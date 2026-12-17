@@ -1,0 +1,107 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.9574468085106383,
+  "gridOffset": [
+    -1,
+    0
+  ],
+  "modules": [
+    {
+      "plugin": "SignalCult",
+      "model": "FormatMaster",
+      "id": 1,
+      "version": "2.5.0",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 15
+        },
+        {
+          "id": 1,
+          "value": 480
+        },
+        {
+          "id": 2,
+          "value": 270
+        },
+        {
+          "id": 3,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "Pattern",
+      "id": 70,
+      "version": "2.5.0",
+      "pos": [
+        19,
+        0
+      ],
+      "params": [
+        {
+          "id": 1,
+          "value": 6
+        },
+        {
+          "id": 2,
+          "value": 0
+        },
+        {
+          "id": 3,
+          "value": 0.61
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "Pixelate",
+      "id": 71,
+      "version": "2.5.0",
+      "pos": [
+        30,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 16
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "Monitor",
+      "id": 72,
+      "version": "2.5.0",
+      "pos": [
+        67,
+        0
+      ],
+      "params": []
+    }
+  ],
+  "cables": [
+    {
+      "id": 52,
+      "outputModuleId": 70,
+      "outputId": 0,
+      "inputModuleId": 71,
+      "inputId": 0,
+      "color": "#05b891"
+    },
+    {
+      "id": 53,
+      "outputModuleId": 71,
+      "outputId": 0,
+      "inputModuleId": 72,
+      "inputId": 0,
+      "color": "#e5334b"
+    }
+  ]
+}

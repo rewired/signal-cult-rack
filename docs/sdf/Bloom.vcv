@@ -1,0 +1,153 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.7746478873239436,
+  "gridOffset": [
+    -1,
+    0
+  ],
+  "modules": [
+    {
+      "plugin": "SignalCult",
+      "model": "FormatMaster",
+      "id": 1,
+      "version": "2.0.6.0",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 15
+        },
+        {
+          "id": 1,
+          "value": 480
+        },
+        {
+          "id": 2,
+          "value": 270
+        },
+        {
+          "id": 3,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "DistanceField",
+      "version": "2.0.6.0",
+      "pos": [
+        19,
+        0
+      ],
+      "id": 11,
+      "params": [
+        {
+          "id": 21,
+          "value": 5
+        },
+        {
+          "id": 3,
+          "value": 8
+        },
+        {
+          "id": 0,
+          "value": 0.94
+        },
+        {
+          "id": 5,
+          "value": 0.041666666666666664
+        },
+        {
+          "id": 30,
+          "value": 0.24
+        },
+        {
+          "id": 8,
+          "value": 5
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "ColorRamp",
+      "version": "2.0.6.0",
+      "pos": [
+        92,
+        0
+      ],
+      "id": 12,
+      "params": [],
+      "data": {
+        "stops": [
+          [
+            0,
+            0.01,
+            0.015,
+            0.085,
+            1
+          ],
+          [
+            0.35,
+            0.04,
+            0.08,
+            0.56,
+            1
+          ],
+          [
+            0.57,
+            0.05,
+            0.92,
+            0.82,
+            1
+          ],
+          [
+            0.85,
+            1,
+            0.36,
+            0.065,
+            1
+          ],
+          [
+            1,
+            1,
+            0.94,
+            0.61,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "Monitor",
+      "version": "2.0.6.0",
+      "pos": [
+        117,
+        0
+      ],
+      "id": 13,
+      "params": []
+    }
+  ],
+  "cables": [
+    {
+      "id": 80,
+      "outputModuleId": 11,
+      "outputId": 2,
+      "inputModuleId": 12,
+      "inputId": 0,
+      "color": "#ef3550"
+    },
+    {
+      "id": 81,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 13,
+      "inputId": 0,
+      "color": "#3d9fec"
+    }
+  ]
+}

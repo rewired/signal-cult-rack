@@ -1,0 +1,2882 @@
+[
+  {
+    "id": "paper-signal",
+    "name": "Paper Signal",
+    "style": "transmission",
+    "description": "Bleached portrait fragments, horizontal sync loss and a restrained red signal layer.",
+    "params": {
+      "tearAmount": 0.68,
+      "bandScale": 96,
+      "tearComplexity": 0.76,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.19,
+      "waveAmount": 0.018,
+      "feedback": 0.91,
+      "feedbackDrift": -0.006,
+      "threshold": 0.5,
+      "surfaceDamage": 0.64,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.72,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.76,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.48,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.34,
+      "evolution": 1,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e8e4d8",
+      "accent": "#ff2638"
+    },
+    "routes": [
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.88,
+        0
+      ],
+      [
+        0.74,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        -0.72,
+        0
+      ],
+      [
+        -0.55,
+        0
+      ],
+      [
+        0.68,
+        0
+      ],
+      [
+        0.62,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "xerox-wake",
+    "name": "Xerox Wake",
+    "style": "xerox",
+    "description": "Dense toner breakup with long copied memories held behind the subject.",
+    "params": {
+      "tearAmount": 0.42,
+      "bandScale": 156,
+      "tearComplexity": 0.9,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.31,
+      "waveAmount": 0.008,
+      "feedback": 0.95,
+      "feedbackDrift": -0.006,
+      "threshold": 0.57,
+      "surfaceDamage": 0.94,
+      "fiberAmount": 0.86,
+      "microDetail": 0.98,
+      "detailRecovery": 0.45,
+      "microEchoes": 0.94,
+      "echoDecay": 0.72,
+      "glitchGrain": 0.96,
+      "erosionHardness": 0.93,
+      "accentAmount": 0.12,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.92,
+      "xeroxGenerations": 6,
+      "xeroxDrift": 0.021,
+      "xeroxDecay": 0.78,
+      "flowInfluence": 0.16,
+      "evolution": 1,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#f2eee3",
+      "accent": "#ff3344"
+    },
+    "routes": [
+      [
+        0.42,
+        0
+      ],
+      [
+        0.88,
+        0
+      ],
+      [
+        0.71,
+        0
+      ],
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -0.38,
+        0
+      ],
+      [
+        0.46,
+        0
+      ],
+      [
+        0.64,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "dry-ink-body",
+    "name": "Dry Ink Body",
+    "style": "dry-ink",
+    "description": "Coarse fibrous erosion stays on the subject while its feedback escapes into the surround.",
+    "params": {
+      "tearAmount": 0.34,
+      "bandScale": 74,
+      "tearComplexity": 0.82,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.14,
+      "waveAmount": 0.018,
+      "feedback": 0.86,
+      "feedbackDrift": -0.006,
+      "threshold": 0.46,
+      "surfaceDamage": 1,
+      "fiberAmount": 1,
+      "microDetail": 0.86,
+      "detailRecovery": 0.62,
+      "microEchoes": 0.72,
+      "echoDecay": 0.58,
+      "glitchGrain": 1,
+      "erosionHardness": 0.78,
+      "accentAmount": 0.28,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.34,
+      "evolution": 1,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d8d0bb",
+      "accent": "#d92b35"
+    },
+    "routes": [
+      [
+        0.22,
+        0
+      ],
+      [
+        0.36,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.12,
+        0
+      ],
+      [
+        0.28,
+        0
+      ],
+      [
+        -0.31,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.16,
+        0
+      ],
+      [
+        0.08,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "redline-collapse",
+    "name": "Redline Collapse",
+    "style": "thermal",
+    "description": "Wide broken bands and hot red timing traces interrupt a scorched monochrome print.",
+    "params": {
+      "tearAmount": 0.82,
+      "bandScale": 42,
+      "tearComplexity": 0.94,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.38,
+      "waveAmount": 0.036,
+      "feedback": 0.89,
+      "feedbackDrift": -0.006,
+      "threshold": 0.63,
+      "surfaceDamage": 0.79,
+      "fiberAmount": 0.7,
+      "microDetail": 0.72,
+      "detailRecovery": 0.74,
+      "microEchoes": 0.82,
+      "echoDecay": 0.46,
+      "glitchGrain": 0.88,
+      "erosionHardness": 0.9,
+      "accentAmount": 0.92,
+      "accentBloom": 0.9,
+      "bloomSpread": 0.67,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.42,
+      "evolution": 1,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#f0d8b6",
+      "accent": "#ff182c"
+    },
+    "routes": [
+      [
+        0.28,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        0.48,
+        0
+      ],
+      [
+        0.4,
+        0
+      ],
+      [
+        0.55,
+        0
+      ],
+      [
+        -0.58,
+        0
+      ],
+      [
+        0.2,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.36,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "motion-residue",
+    "name": "Motion Residue",
+    "style": "motion",
+    "description": "Frame difference becomes a provisional motion field for persistent moving ruptures.",
+    "params": {
+      "tearAmount": 0.73,
+      "bandScale": 118,
+      "tearComplexity": 0.76,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.26,
+      "waveAmount": 0.018,
+      "feedback": 0.975,
+      "feedbackDrift": 0.014,
+      "threshold": 0.5,
+      "surfaceDamage": 0.42,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.72,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.76,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.26,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.96,
+      "evolution": 1.5,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#dbe7e1",
+      "accent": "#ff3154"
+    },
+    "routes": [
+      [
+        0.4,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        0.78,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -0.82,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.52,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "carbon-transfer",
+    "name": "Carbon Transfer",
+    "style": "dry-ink",
+    "description": "A dense carbon copy with blunt displaced masses, crushed midtones and hard missing toner.",
+    "params": {
+      "tearAmount": 0.57,
+      "bandScale": 58,
+      "tearComplexity": 0.88,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.24,
+      "waveAmount": 0.006,
+      "feedback": 0.84,
+      "feedbackDrift": -0.012,
+      "threshold": 0.4,
+      "surfaceDamage": 0.97,
+      "fiberAmount": 0.91,
+      "microDetail": 0.93,
+      "detailRecovery": 0.34,
+      "microEchoes": 0.55,
+      "echoDecay": 0.76,
+      "glitchGrain": 1,
+      "erosionHardness": 0.97,
+      "accentAmount": 0.05,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.12,
+      "evolution": 0.55,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d9d4c7",
+      "accent": "#b51f2c"
+    },
+    "routes": [
+      [
+        -0.58,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -0.84,
+        0
+      ],
+      [
+        -0.66,
+        0
+      ],
+      [
+        0.72,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.78,
+        0
+      ],
+      [
+        -0.7,
+        0
+      ],
+      [
+        -0.45,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "echo-register",
+    "name": "Echo Register",
+    "style": "xerox",
+    "description": "Fine same-height repetitions dominate while the primary image remains comparatively legible.",
+    "params": {
+      "tearAmount": 0.29,
+      "bandScale": 194,
+      "tearComplexity": 0.96,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.075,
+      "waveAmount": 0.004,
+      "feedback": 0.78,
+      "feedbackDrift": -0.002,
+      "threshold": 0.52,
+      "surfaceDamage": 0.58,
+      "fiberAmount": 0.49,
+      "microDetail": 0.96,
+      "detailRecovery": 0.81,
+      "microEchoes": 1,
+      "echoDecay": 0.34,
+      "glitchGrain": 0.7,
+      "erosionHardness": 0.88,
+      "accentAmount": 0.18,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.08,
+      "evolution": 0.7,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#eeeae0",
+      "accent": "#ff293c"
+    },
+    "routes": [
+      [
+        0.36,
+        0
+      ],
+      [
+        0.72,
+        0
+      ],
+      [
+        0.54,
+        0
+      ],
+      [
+        0.92,
+        0
+      ],
+      [
+        0.81,
+        0
+      ],
+      [
+        -0.86,
+        0
+      ],
+      [
+        -0.22,
+        0
+      ],
+      [
+        0.34,
+        0
+      ],
+      [
+        0.2,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "offset-wound",
+    "name": "Offset Wound",
+    "style": "transmission",
+    "description": "A few broad image sections shear vertically from their origin and leave sparse red registration wounds.",
+    "params": {
+      "tearAmount": 0.93,
+      "bandScale": 21,
+      "tearComplexity": 0.79,
+      "directionAngle": 90,
+      "crossAmount": 0.12,
+      "smearLength": 0.46,
+      "waveAmount": 0.012,
+      "feedback": 0.72,
+      "feedbackDrift": -0.026,
+      "threshold": 0.49,
+      "surfaceDamage": 0.74,
+      "fiberAmount": 0.67,
+      "microDetail": 0.62,
+      "detailRecovery": 0.79,
+      "microEchoes": 0.38,
+      "echoDecay": 0.69,
+      "glitchGrain": 0.86,
+      "erosionHardness": 0.91,
+      "accentAmount": 0.82,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.22,
+      "evolution": 0.42,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e5dfd1",
+      "accent": "#ff1b2e"
+    },
+    "routes": [
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.88,
+        0
+      ],
+      [
+        0.74,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        -0.72,
+        0
+      ],
+      [
+        -0.55,
+        0
+      ],
+      [
+        0.68,
+        0
+      ],
+      [
+        0.62,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "dust-channel",
+    "name": "Dust Channel",
+    "style": "dry-ink",
+    "description": "The displacement stays restrained while dirt, fibers and pinholes eat deeply into every copied fragment.",
+    "params": {
+      "tearAmount": 0.26,
+      "bandScale": 132,
+      "tearComplexity": 0.71,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.11,
+      "waveAmount": 0.003,
+      "feedback": 0.66,
+      "feedbackDrift": 0.003,
+      "threshold": 0.44,
+      "surfaceDamage": 1,
+      "fiberAmount": 1,
+      "microDetail": 1,
+      "detailRecovery": 0.55,
+      "microEchoes": 0.68,
+      "echoDecay": 0.83,
+      "glitchGrain": 1,
+      "erosionHardness": 1,
+      "accentAmount": 0.09,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.05,
+      "evolution": 0.3,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#cfc9b9",
+      "accent": "#d22635"
+    },
+    "routes": [
+      [
+        0.22,
+        0
+      ],
+      [
+        0.36,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.12,
+        0
+      ],
+      [
+        0.28,
+        0
+      ],
+      [
+        -0.31,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.16,
+        0
+      ],
+      [
+        0.08,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "signal-suture",
+    "name": "Signal Suture",
+    "style": "thermal",
+    "description": "Thin red timing sutures cross pale, sharply eroded bands with minimal temporal residue.",
+    "params": {
+      "tearAmount": 0.48,
+      "bandScale": 173,
+      "tearComplexity": 0.91,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.17,
+      "waveAmount": 0.021,
+      "feedback": 0.39,
+      "feedbackDrift": 0.007,
+      "threshold": 0.61,
+      "surfaceDamage": 0.69,
+      "fiberAmount": 0.58,
+      "microDetail": 0.89,
+      "detailRecovery": 0.72,
+      "microEchoes": 0.76,
+      "echoDecay": 0.63,
+      "glitchGrain": 0.79,
+      "erosionHardness": 0.95,
+      "accentAmount": 1,
+      "accentBloom": 0.76,
+      "bloomSpread": 0.29,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.17,
+      "evolution": 1.2,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#f3e9d7",
+      "accent": "#ff1028"
+    },
+    "routes": [
+      [
+        0.28,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        0.48,
+        0
+      ],
+      [
+        0.4,
+        0
+      ],
+      [
+        0.55,
+        0
+      ],
+      [
+        -0.58,
+        0
+      ],
+      [
+        0.2,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.36,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "black-archive",
+    "name": "Black Archive",
+    "style": "xerox",
+    "description": "Long-lived fragments accumulate into a dark archival field while the current image survives in damaged islands.",
+    "params": {
+      "tearAmount": 0.69,
+      "bandScale": 83,
+      "tearComplexity": 0.9,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.34,
+      "waveAmount": 0.009,
+      "feedback": 0.99,
+      "feedbackDrift": -0.019,
+      "threshold": 0.67,
+      "surfaceDamage": 0.9,
+      "fiberAmount": 0.83,
+      "microDetail": 0.84,
+      "detailRecovery": 0.42,
+      "microEchoes": 0.87,
+      "echoDecay": 0.51,
+      "glitchGrain": 0.92,
+      "erosionHardness": 0.86,
+      "accentAmount": 0.21,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.76,
+      "xeroxGenerations": 5,
+      "xeroxDrift": 0.034,
+      "xeroxDecay": 0.55,
+      "flowInfluence": 0.47,
+      "evolution": 0.85,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#ddd8cc",
+      "accent": "#e12437"
+    },
+    "routes": [
+      [
+        0.42,
+        0
+      ],
+      [
+        0.88,
+        0
+      ],
+      [
+        0.71,
+        0
+      ],
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -0.38,
+        0
+      ],
+      [
+        0.46,
+        0
+      ],
+      [
+        0.64,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "pale-repeater",
+    "name": "Pale Repeater",
+    "style": "transmission",
+    "description": "A quiet high-detail print broken by delicate repeated contours and lightly abraded scanlines.",
+    "params": {
+      "tearAmount": 0.2,
+      "bandScale": 216,
+      "tearComplexity": 0.84,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.045,
+      "waveAmount": 0.002,
+      "feedback": 0.58,
+      "feedbackDrift": -0.001,
+      "threshold": 0.37,
+      "surfaceDamage": 0.38,
+      "fiberAmount": 0.36,
+      "microDetail": 0.82,
+      "detailRecovery": 1,
+      "microEchoes": 0.92,
+      "echoDecay": 0.27,
+      "glitchGrain": 0.43,
+      "erosionHardness": 0.72,
+      "accentAmount": 0.11,
+      "accentBloom": 0.18,
+      "bloomSpread": 0.14,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.03,
+      "evolution": 0.24,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#f2efe7",
+      "accent": "#f02b3b"
+    },
+    "routes": [
+      [
+        0.18,
+        0
+      ],
+      [
+        0.32,
+        0
+      ],
+      [
+        0.26,
+        0
+      ],
+      [
+        0.2,
+        0
+      ],
+      [
+        0.38,
+        0
+      ],
+      [
+        -0.42,
+        0
+      ],
+      [
+        0.48,
+        0
+      ],
+      [
+        0.25,
+        0
+      ],
+      [
+        0.14,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "blood-fax",
+    "name": "Blood Fax",
+    "style": "xerox",
+    "description": "A crushed fax transfer cut by saturated red bloom that leaks through missing toner.",
+    "params": {
+      "tearAmount": 0.64,
+      "bandScale": 146,
+      "tearComplexity": 0.93,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.27,
+      "waveAmount": 0.007,
+      "feedback": 0.93,
+      "feedbackDrift": -0.011,
+      "threshold": 0.64,
+      "surfaceDamage": 0.96,
+      "fiberAmount": 0.92,
+      "microDetail": 1,
+      "detailRecovery": 0.31,
+      "microEchoes": 0.86,
+      "echoDecay": 0.68,
+      "glitchGrain": 1,
+      "erosionHardness": 0.96,
+      "accentAmount": 1,
+      "accentBloom": 1,
+      "bloomSpread": 0.72,
+      "xeroxStrips": 0.84,
+      "xeroxGenerations": 4,
+      "xeroxDrift": 0.018,
+      "xeroxDecay": 0.87,
+      "flowInfluence": 0.2,
+      "evolution": 0.76,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#ded8cb",
+      "accent": "#ff0924"
+    },
+    "routes": [
+      [
+        0.25,
+        0
+      ],
+      [
+        0.55,
+        0
+      ],
+      [
+        0.42,
+        0
+      ],
+      [
+        0.31,
+        0
+      ],
+      [
+        0.5,
+        0
+      ],
+      [
+        -0.6,
+        0
+      ],
+      [
+        0.15,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        0.3,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "neon-scar",
+    "name": "Neon Scar",
+    "style": "thermal",
+    "description": "Sparse ivory fragments are crossed by a narrow fluorescent scar with a sharply ruptured halo.",
+    "params": {
+      "tearAmount": 0.41,
+      "bandScale": 107,
+      "tearComplexity": 0.87,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.13,
+      "waveAmount": 0.016,
+      "feedback": 0.68,
+      "feedbackDrift": 0.005,
+      "threshold": 0.59,
+      "surfaceDamage": 0.66,
+      "fiberAmount": 0.54,
+      "microDetail": 0.78,
+      "detailRecovery": 0.84,
+      "microEchoes": 0.49,
+      "echoDecay": 0.74,
+      "glitchGrain": 0.82,
+      "erosionHardness": 1,
+      "accentAmount": 1,
+      "accentBloom": 0.88,
+      "bloomSpread": 0.22,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.11,
+      "evolution": 1.35,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#eee6d5",
+      "accent": "#ff164f"
+    },
+    "routes": [
+      [
+        0.28,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        0.48,
+        0
+      ],
+      [
+        0.4,
+        0
+      ],
+      [
+        0.55,
+        0
+      ],
+      [
+        -0.58,
+        0
+      ],
+      [
+        0.2,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.36,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "ash-memory",
+    "name": "Ash Memory",
+    "style": "motion",
+    "description": "Soft moving remains accumulate like ash while faint crimson blooms survive at their torn edges.",
+    "params": {
+      "tearAmount": 0.52,
+      "bandScale": 69,
+      "tearComplexity": 0.74,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.22,
+      "waveAmount": 0.01,
+      "feedback": 0.988,
+      "feedbackDrift": 0.018,
+      "threshold": 0.47,
+      "surfaceDamage": 0.88,
+      "fiberAmount": 0.95,
+      "microDetail": 0.71,
+      "detailRecovery": 0.58,
+      "microEchoes": 0.62,
+      "echoDecay": 0.81,
+      "glitchGrain": 0.91,
+      "erosionHardness": 0.7,
+      "accentAmount": 0.34,
+      "accentBloom": 0.79,
+      "bloomSpread": 0.81,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 1,
+      "evolution": 0.62,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#c9c6bc",
+      "accent": "#c92b3b"
+    },
+    "routes": [
+      [
+        0.4,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        0.78,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -0.82,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.52,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "microfilm-failure",
+    "name": "Microfilm Failure",
+    "style": "transmission",
+    "description": "Extremely fine archival scanlines, pinhole decay and restrained repeating registration marks.",
+    "params": {
+      "tearAmount": 0.24,
+      "bandScale": 220,
+      "tearComplexity": 1,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.06,
+      "waveAmount": 0.003,
+      "feedback": 0.81,
+      "feedbackDrift": -0.002,
+      "threshold": 0.55,
+      "surfaceDamage": 0.82,
+      "fiberAmount": 0.76,
+      "microDetail": 1,
+      "detailRecovery": 0.91,
+      "microEchoes": 1,
+      "echoDecay": 0.39,
+      "glitchGrain": 0.93,
+      "erosionHardness": 0.98,
+      "accentAmount": 0.26,
+      "accentBloom": 0.42,
+      "bloomSpread": 0.18,
+      "xeroxStrips": 0.61,
+      "xeroxGenerations": 5,
+      "xeroxDrift": 0.006,
+      "xeroxDecay": 0.93,
+      "flowInfluence": 0.04,
+      "evolution": 0.2,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e7e2d6",
+      "accent": "#ed3040"
+    },
+    "routes": [
+      [
+        0.36,
+        0
+      ],
+      [
+        0.72,
+        0
+      ],
+      [
+        0.54,
+        0
+      ],
+      [
+        0.92,
+        0
+      ],
+      [
+        0.81,
+        0
+      ],
+      [
+        -0.86,
+        0
+      ],
+      [
+        -0.22,
+        0
+      ],
+      [
+        0.34,
+        0
+      ],
+      [
+        0.2,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "red-fog-register",
+    "name": "Red Fog Register",
+    "style": "thermal",
+    "description": "Broad displaced color exposure hangs around slow black ruptures like contaminated print chemistry.",
+    "params": {
+      "tearAmount": 0.77,
+      "bandScale": 34,
+      "tearComplexity": 0.81,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.36,
+      "waveAmount": 0.029,
+      "feedback": 0.96,
+      "feedbackDrift": -0.021,
+      "threshold": 0.56,
+      "surfaceDamage": 0.72,
+      "fiberAmount": 0.63,
+      "microDetail": 0.65,
+      "detailRecovery": 0.69,
+      "microEchoes": 0.44,
+      "echoDecay": 0.53,
+      "glitchGrain": 0.7,
+      "erosionHardness": 0.61,
+      "accentAmount": 0.9,
+      "accentBloom": 1,
+      "bloomSpread": 1,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.36,
+      "evolution": 0.38,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e4d5bf",
+      "accent": "#e51e35"
+    },
+    "routes": [
+      [
+        0.25,
+        0
+      ],
+      [
+        0.55,
+        0
+      ],
+      [
+        0.42,
+        0
+      ],
+      [
+        0.31,
+        0
+      ],
+      [
+        0.5,
+        0
+      ],
+      [
+        -0.6,
+        0
+      ],
+      [
+        0.15,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        0.3,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "severed-broadcast",
+    "name": "Severed Broadcast",
+    "style": "motion",
+    "description": "Fast crossed tears, long deposits and unstable red blooms produce a violent transmission failure.",
+    "params": {
+      "tearAmount": 1,
+      "bandScale": 91,
+      "tearComplexity": 1,
+      "directionAngle": 0,
+      "crossAmount": 0.82,
+      "smearLength": 0.5,
+      "waveAmount": 0.056,
+      "feedback": 0.98,
+      "feedbackDrift": 0.036,
+      "threshold": 0.6,
+      "surfaceDamage": 0.86,
+      "fiberAmount": 0.73,
+      "microDetail": 0.9,
+      "detailRecovery": 0.51,
+      "microEchoes": 0.95,
+      "echoDecay": 0.43,
+      "glitchGrain": 0.96,
+      "erosionHardness": 0.89,
+      "accentAmount": 0.82,
+      "accentBloom": 0.94,
+      "bloomSpread": 0.64,
+      "xeroxStrips": 0.46,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 1,
+      "evolution": 2.4,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#dce2dc",
+      "accent": "#ff1739"
+    },
+    "routes": [
+      [
+        0.4,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        0.78,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -0.82,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.52,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "combine": "add"
+  },
+  {
+    "id": "cyanotype-fracture",
+    "name": "Cyanotype Fracture",
+    "style": "transmission",
+    "description": "Cold cyan paper exposure fractures into dark blue register echoes and watery copied edges.",
+    "params": {
+      "tearAmount": 0.58,
+      "bandScale": 88,
+      "tearComplexity": 0.86,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.23,
+      "waveAmount": 0.014,
+      "feedback": 0.9,
+      "feedbackDrift": -0.01,
+      "threshold": 0.51,
+      "surfaceDamage": 0.68,
+      "fiberAmount": 0.72,
+      "microDetail": 0.83,
+      "detailRecovery": 0.73,
+      "microEchoes": 0.71,
+      "echoDecay": 0.6,
+      "glitchGrain": 0.78,
+      "erosionHardness": 0.82,
+      "accentAmount": 0.72,
+      "accentBloom": 0.76,
+      "bloomSpread": 0.55,
+      "xeroxStrips": 0.59,
+      "xeroxGenerations": 4,
+      "xeroxDrift": 0.016,
+      "xeroxDecay": 0.67,
+      "flowInfluence": 0.21,
+      "evolution": 0.73,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#c9e8e5",
+      "accent": "#00bfe8"
+    },
+    "routes": [
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.88,
+        0
+      ],
+      [
+        0.74,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        -0.72,
+        0
+      ],
+      [
+        -0.55,
+        0
+      ],
+      [
+        0.68,
+        0
+      ],
+      [
+        0.62,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "sulfur-copy",
+    "name": "Sulfur Copy",
+    "style": "dry-ink",
+    "description": "Dirty sulfur-yellow registration burns through a dense charcoal photocopy with brittle hard erosion.",
+    "params": {
+      "tearAmount": 0.47,
+      "bandScale": 127,
+      "tearComplexity": 0.91,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.18,
+      "waveAmount": 0.005,
+      "feedback": 0.82,
+      "feedbackDrift": 0.006,
+      "threshold": 0.6,
+      "surfaceDamage": 1,
+      "fiberAmount": 0.96,
+      "microDetail": 0.95,
+      "detailRecovery": 0.4,
+      "microEchoes": 0.79,
+      "echoDecay": 0.73,
+      "glitchGrain": 1,
+      "erosionHardness": 1,
+      "accentAmount": 0.86,
+      "accentBloom": 0.69,
+      "bloomSpread": 0.31,
+      "xeroxStrips": 0.83,
+      "xeroxGenerations": 5,
+      "xeroxDrift": 0.012,
+      "xeroxDecay": 0.84,
+      "flowInfluence": 0.09,
+      "evolution": 0.48,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d4d0bd",
+      "accent": "#f2d900"
+    },
+    "routes": [
+      [
+        -0.58,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -0.84,
+        0
+      ],
+      [
+        -0.66,
+        0
+      ],
+      [
+        0.72,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.78,
+        0
+      ],
+      [
+        -0.7,
+        0
+      ],
+      [
+        -0.45,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "cobalt-relay",
+    "name": "Cobalt Relay",
+    "style": "motion",
+    "description": "Deep cobalt vertical signal wounds follow motion and accumulate behind pale blue-grey image fragments.",
+    "params": {
+      "tearAmount": 0.7,
+      "bandScale": 103,
+      "tearComplexity": 0.89,
+      "directionAngle": 90,
+      "crossAmount": 0.18,
+      "smearLength": 0.3,
+      "waveAmount": 0.025,
+      "feedback": 0.975,
+      "feedbackDrift": 0.022,
+      "threshold": 0.54,
+      "surfaceDamage": 0.61,
+      "fiberAmount": 0.57,
+      "microDetail": 0.77,
+      "detailRecovery": 0.76,
+      "microEchoes": 0.65,
+      "echoDecay": 0.56,
+      "glitchGrain": 0.72,
+      "erosionHardness": 0.8,
+      "accentAmount": 0.94,
+      "accentBloom": 0.88,
+      "bloomSpread": 0.7,
+      "xeroxStrips": 0.52,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.029,
+      "xeroxDecay": 0.48,
+      "flowInfluence": 0.92,
+      "evolution": 1.3,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#cbd8e2",
+      "accent": "#245dff"
+    },
+    "routes": [
+      [
+        0.4,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        0.78,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -0.82,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.52,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "combine": "add"
+  },
+  {
+    "id": "magenta-carbon",
+    "name": "Magenta Carbon",
+    "style": "xerox",
+    "description": "High-density carbon generations split into electric magenta halos and fine repeated contours.",
+    "params": {
+      "tearAmount": 0.55,
+      "bandScale": 171,
+      "tearComplexity": 0.98,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.2,
+      "waveAmount": 0.008,
+      "feedback": 0.95,
+      "feedbackDrift": -0.014,
+      "threshold": 0.62,
+      "surfaceDamage": 0.91,
+      "fiberAmount": 0.84,
+      "microDetail": 1,
+      "detailRecovery": 0.49,
+      "microEchoes": 1,
+      "echoDecay": 0.52,
+      "glitchGrain": 0.93,
+      "erosionHardness": 0.94,
+      "accentAmount": 1,
+      "accentBloom": 1,
+      "bloomSpread": 0.47,
+      "xeroxStrips": 0.94,
+      "xeroxGenerations": 6,
+      "xeroxDrift": 0.02,
+      "xeroxDecay": 0.71,
+      "flowInfluence": 0.18,
+      "evolution": 0.88,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e5d9e3",
+      "accent": "#ff1bbd"
+    },
+    "routes": [
+      [
+        0.36,
+        0
+      ],
+      [
+        0.72,
+        0
+      ],
+      [
+        0.54,
+        0
+      ],
+      [
+        0.92,
+        0
+      ],
+      [
+        0.81,
+        0
+      ],
+      [
+        -0.86,
+        0
+      ],
+      [
+        -0.22,
+        0
+      ],
+      [
+        0.34,
+        0
+      ],
+      [
+        0.2,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "phosphor-mold",
+    "name": "Phosphor Mold",
+    "style": "thermal",
+    "description": "Sickly phosphor residue blooms through diagonal fibers and slow organic feedback damage.",
+    "params": {
+      "tearAmount": 0.39,
+      "bandScale": 62,
+      "tearComplexity": 0.74,
+      "directionAngle": -32,
+      "crossAmount": 0.34,
+      "smearLength": 0.16,
+      "waveAmount": 0.031,
+      "feedback": 0.96,
+      "feedbackDrift": 0.009,
+      "threshold": 0.46,
+      "surfaceDamage": 0.93,
+      "fiberAmount": 1,
+      "microDetail": 0.7,
+      "detailRecovery": 0.57,
+      "microEchoes": 0.48,
+      "echoDecay": 0.82,
+      "glitchGrain": 0.97,
+      "erosionHardness": 0.68,
+      "accentAmount": 0.81,
+      "accentBloom": 1,
+      "bloomSpread": 0.92,
+      "xeroxStrips": 0.43,
+      "xeroxGenerations": 4,
+      "xeroxDrift": 0.01,
+      "xeroxDecay": 0.76,
+      "flowInfluence": 0.34,
+      "evolution": 0.29,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d7dfc8",
+      "accent": "#74ef3a"
+    },
+    "routes": [
+      [
+        0.22,
+        0
+      ],
+      [
+        0.36,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.12,
+        0
+      ],
+      [
+        0.28,
+        0
+      ],
+      [
+        -0.31,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.16,
+        0
+      ],
+      [
+        0.08,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "amber-misprint",
+    "name": "Amber Misprint",
+    "style": "thermal",
+    "description": "Warm amber registration slips across scorched paper strips with restrained multi-copy degeneration.",
+    "params": {
+      "tearAmount": 0.63,
+      "bandScale": 47,
+      "tearComplexity": 0.83,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.33,
+      "waveAmount": 0.019,
+      "feedback": 0.87,
+      "feedbackDrift": -0.023,
+      "threshold": 0.57,
+      "surfaceDamage": 0.79,
+      "fiberAmount": 0.7,
+      "microDetail": 0.75,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.59,
+      "echoDecay": 0.66,
+      "glitchGrain": 0.84,
+      "erosionHardness": 0.87,
+      "accentAmount": 0.92,
+      "accentBloom": 0.85,
+      "bloomSpread": 0.59,
+      "xeroxStrips": 0.68,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.038,
+      "xeroxDecay": 0.58,
+      "flowInfluence": 0.26,
+      "evolution": 0.56,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e4d2b7",
+      "accent": "#ff941a"
+    },
+    "routes": [
+      [
+        0.42,
+        0
+      ],
+      [
+        0.88,
+        0
+      ],
+      [
+        0.71,
+        0
+      ],
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -0.38,
+        0
+      ],
+      [
+        0.46,
+        0
+      ],
+      [
+        0.64,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "violet-archive",
+    "name": "Violet Archive",
+    "style": "xerox",
+    "description": "A cool violet archive traps thin copy generations inside long-lived dark feedback bands.",
+    "params": {
+      "tearAmount": 0.46,
+      "bandScale": 154,
+      "tearComplexity": 0.94,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.15,
+      "waveAmount": 0.006,
+      "feedback": 0.992,
+      "feedbackDrift": -0.008,
+      "threshold": 0.66,
+      "surfaceDamage": 0.87,
+      "fiberAmount": 0.81,
+      "microDetail": 0.92,
+      "detailRecovery": 0.46,
+      "microEchoes": 0.91,
+      "echoDecay": 0.44,
+      "glitchGrain": 0.9,
+      "erosionHardness": 0.91,
+      "accentAmount": 0.68,
+      "accentBloom": 0.73,
+      "bloomSpread": 0.39,
+      "xeroxStrips": 0.88,
+      "xeroxGenerations": 6,
+      "xeroxDrift": 0.011,
+      "xeroxDecay": 0.62,
+      "flowInfluence": 0.31,
+      "evolution": 0.41,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#ddd8e4",
+      "accent": "#a64dff"
+    },
+    "routes": [
+      [
+        -0.58,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -0.84,
+        0
+      ],
+      [
+        -0.66,
+        0
+      ],
+      [
+        0.72,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.78,
+        0
+      ],
+      [
+        -0.7,
+        0
+      ],
+      [
+        -0.45,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "oxidized-sepia",
+    "name": "Oxidized Sepia",
+    "style": "dry-ink",
+    "description": "Faded warm ink, copper oxidation and abrasive copy loss evoke a damaged mechanical archive.",
+    "params": {
+      "tearAmount": 0.35,
+      "bandScale": 96,
+      "tearComplexity": 0.8,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.12,
+      "waveAmount": 0.004,
+      "feedback": 0.76,
+      "feedbackDrift": 0.004,
+      "threshold": 0.43,
+      "surfaceDamage": 0.98,
+      "fiberAmount": 1,
+      "microDetail": 0.89,
+      "detailRecovery": 0.66,
+      "microEchoes": 0.7,
+      "echoDecay": 0.79,
+      "glitchGrain": 1,
+      "erosionHardness": 0.92,
+      "accentAmount": 0.64,
+      "accentBloom": 0.58,
+      "bloomSpread": 0.26,
+      "xeroxStrips": 0.72,
+      "xeroxGenerations": 4,
+      "xeroxDrift": 0.009,
+      "xeroxDecay": 0.88,
+      "flowInfluence": 0.07,
+      "evolution": 0.22,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d5b991",
+      "accent": "#b85c2d"
+    },
+    "routes": [
+      [
+        0.22,
+        0
+      ],
+      [
+        0.36,
+        0
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.12,
+        0
+      ],
+      [
+        0.28,
+        0
+      ],
+      [
+        -0.31,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0.16,
+        0
+      ],
+      [
+        0.08,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "column-shear",
+    "name": "Column Shear",
+    "style": "transmission",
+    "description": "The mask binds vertical tears, downward smears and columnar feedback to the subject while the global look stays horizontal.",
+    "params": {
+      "tearAmount": 0.82,
+      "bandScale": 73,
+      "tearComplexity": 0.9,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.39,
+      "waveAmount": 0.017,
+      "feedback": 0.91,
+      "feedbackDrift": 0.019,
+      "threshold": 0.5,
+      "surfaceDamage": 0.67,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.64,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.82,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.38,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.58,
+      "xeroxGenerations": 4,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.32,
+      "evolution": 0.68,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e8e4d8",
+      "accent": "#ff2638"
+    },
+    "routes": [
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        90
+      ],
+      [
+        0.88,
+        90
+      ],
+      [
+        0.74,
+        90
+      ],
+      [
+        0.9,
+        90
+      ],
+      [
+        -0.72,
+        90
+      ],
+      [
+        -0.55,
+        90
+      ],
+      [
+        0.68,
+        90
+      ],
+      [
+        0.62,
+        90
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "orthogonal-memory",
+    "name": "Orthogonal Memory",
+    "style": "xerox",
+    "description": "Horizontal live rupture writes into a vertical feedback and Xerox memory field with a counter-rotated accent.",
+    "params": {
+      "tearAmount": 0.6,
+      "bandScale": 112,
+      "tearComplexity": 0.94,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.24,
+      "waveAmount": 0.018,
+      "feedback": 0.989,
+      "feedbackDrift": -0.028,
+      "threshold": 0.61,
+      "surfaceDamage": 0.86,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.89,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.93,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.57,
+      "accentBloom": 0.74,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.9,
+      "xeroxGenerations": 6,
+      "xeroxDrift": 0.027,
+      "xeroxDecay": 0.69,
+      "flowInfluence": 0.34,
+      "evolution": 0.52,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#dfdbd0",
+      "accent": "#ff2847"
+    },
+    "routes": [
+      [
+        0.42,
+        0
+      ],
+      [
+        0.88,
+        0
+      ],
+      [
+        0.71,
+        0
+      ],
+      [
+        0.82,
+        0
+      ],
+      [
+        1,
+        90
+      ],
+      [
+        -1,
+        90
+      ],
+      [
+        -0.38,
+        0
+      ],
+      [
+        0.46,
+        -90
+      ],
+      [
+        0.64,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "diagonal-press",
+    "name": "Diagonal Press",
+    "style": "dry-ink",
+    "description": "Ink fibers, tears and copy scars split across opposing forty-five-degree press directions.",
+    "params": {
+      "tearAmount": 0.51,
+      "bandScale": 138,
+      "tearComplexity": 0.87,
+      "directionAngle": 0,
+      "crossAmount": 0.24,
+      "smearLength": 0.18,
+      "waveAmount": 0.009,
+      "feedback": 0.79,
+      "feedbackDrift": -0.006,
+      "threshold": 0.45,
+      "surfaceDamage": 1,
+      "fiberAmount": 1,
+      "microDetail": 0.96,
+      "detailRecovery": 0.53,
+      "microEchoes": 0.71,
+      "echoDecay": 0.58,
+      "glitchGrain": 1,
+      "erosionHardness": 0.95,
+      "accentAmount": 0.29,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.66,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.34,
+      "evolution": 0.36,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d8d0bb",
+      "accent": "#e33a2f"
+    },
+    "routes": [
+      [
+        0.22,
+        0
+      ],
+      [
+        0.36,
+        45
+      ],
+      [
+        0.18,
+        45
+      ],
+      [
+        0.12,
+        45
+      ],
+      [
+        0.28,
+        -45
+      ],
+      [
+        -0.31,
+        -45
+      ],
+      [
+        1,
+        45
+      ],
+      [
+        0.16,
+        -45
+      ],
+      [
+        0.08,
+        45
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "counterflow-copy",
+    "name": "Counterflow Copy",
+    "style": "xerox",
+    "description": "Every masked subsystem pulls against its neighbor, producing opposing copy generations and fractured directional echoes.",
+    "params": {
+      "tearAmount": 0.67,
+      "bandScale": 165,
+      "tearComplexity": 1,
+      "directionAngle": 0,
+      "crossAmount": 0.18,
+      "smearLength": 0.29,
+      "waveAmount": 0.014,
+      "feedback": 0.96,
+      "feedbackDrift": 0.031,
+      "threshold": 0.58,
+      "surfaceDamage": 0.88,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 1,
+      "echoDecay": 0.49,
+      "glitchGrain": 0.9,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.42,
+      "accentBloom": 0.65,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 1,
+      "xeroxGenerations": 6,
+      "xeroxDrift": 0.035,
+      "xeroxDecay": 0.73,
+      "flowInfluence": 0.34,
+      "evolution": 0.93,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e3ded2",
+      "accent": "#f31d67"
+    },
+    "routes": [
+      [
+        0.36,
+        0
+      ],
+      [
+        0.72,
+        -35
+      ],
+      [
+        0.54,
+        35
+      ],
+      [
+        0.92,
+        -35
+      ],
+      [
+        0.81,
+        70
+      ],
+      [
+        -0.86,
+        -70
+      ],
+      [
+        -0.22,
+        20
+      ],
+      [
+        0.34,
+        55
+      ],
+      [
+        0.2,
+        -55
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "falling-carbon",
+    "name": "Falling Carbon",
+    "style": "dry-ink",
+    "description": "Inverse mask routing lets dense carbon fragments fall vertically while memory rises in the opposite direction.",
+    "params": {
+      "tearAmount": 0.74,
+      "bandScale": 54,
+      "tearComplexity": 0.84,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.43,
+      "waveAmount": 0.007,
+      "feedback": 0.94,
+      "feedbackDrift": -0.022,
+      "threshold": 0.41,
+      "surfaceDamage": 0.98,
+      "fiberAmount": 0.95,
+      "microDetail": 0.87,
+      "detailRecovery": 0.37,
+      "microEchoes": 0.53,
+      "echoDecay": 0.58,
+      "glitchGrain": 1,
+      "erosionHardness": 0.98,
+      "accentAmount": 0.12,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.78,
+      "xeroxGenerations": 5,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.34,
+      "evolution": 0.44,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#cfc9bd",
+      "accent": "#cc342b"
+    },
+    "routes": [
+      [
+        -0.58,
+        0
+      ],
+      [
+        -1,
+        90
+      ],
+      [
+        -0.84,
+        90
+      ],
+      [
+        -0.66,
+        90
+      ],
+      [
+        0.72,
+        45
+      ],
+      [
+        1,
+        -90
+      ],
+      [
+        0.78,
+        90
+      ],
+      [
+        -0.7,
+        0
+      ],
+      [
+        -0.45,
+        90
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "sideways-bloom",
+    "name": "Sideways Bloom",
+    "style": "thermal",
+    "description": "The image remains horizontally ruptured while the masked spot-color signal blooms vertically through it.",
+    "params": {
+      "tearAmount": 0.48,
+      "bandScale": 128,
+      "tearComplexity": 0.91,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.16,
+      "waveAmount": 0.02,
+      "feedback": 0.73,
+      "feedbackDrift": -0.006,
+      "threshold": 0.6,
+      "surfaceDamage": 0.7,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.68,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.8,
+      "erosionHardness": 0.84,
+      "accentAmount": 1,
+      "accentBloom": 1,
+      "bloomSpread": 0.88,
+      "xeroxStrips": 0.37,
+      "xeroxGenerations": 3,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.19,
+      "evolution": 1.08,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#eee4d4",
+      "accent": "#ff183b"
+    },
+    "routes": [
+      [
+        0.28,
+        0
+      ],
+      [
+        0.66,
+        0
+      ],
+      [
+        0.48,
+        0
+      ],
+      [
+        0.4,
+        0
+      ],
+      [
+        0.55,
+        0
+      ],
+      [
+        -0.58,
+        45
+      ],
+      [
+        0.2,
+        0
+      ],
+      [
+        1,
+        90
+      ],
+      [
+        0.36,
+        0
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "woven-failure",
+    "name": "Woven Failure",
+    "style": "motion",
+    "description": "Alternating horizontal and vertical mask directions weave moving tears, smears, feedback and signal color together.",
+    "params": {
+      "tearAmount": 0.86,
+      "bandScale": 97,
+      "tearComplexity": 0.98,
+      "directionAngle": 0,
+      "crossAmount": 0.61,
+      "smearLength": 0.36,
+      "waveAmount": 0.038,
+      "feedback": 0.978,
+      "feedbackDrift": 0.025,
+      "threshold": 0.5,
+      "surfaceDamage": 0.81,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.91,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.9,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.76,
+      "accentBloom": 0.82,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.7,
+      "xeroxGenerations": 4,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 1,
+      "evolution": 1.7,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d8e2dd",
+      "accent": "#60e8ff"
+    },
+    "routes": [
+      [
+        0.4,
+        0
+      ],
+      [
+        0.9,
+        0
+      ],
+      [
+        0.78,
+        90
+      ],
+      [
+        0.66,
+        90
+      ],
+      [
+        1,
+        -90
+      ],
+      [
+        -0.82,
+        90
+      ],
+      [
+        0.18,
+        0
+      ],
+      [
+        0.52,
+        -90
+      ],
+      [
+        1,
+        90
+      ]
+    ],
+    "combine": "add"
+  },
+  {
+    "id": "split-axis",
+    "name": "Split Axis",
+    "style": "motion",
+    "description": "Nine independently angled mask destinations pull one source into a deliberately unstable multi-axis feedback structure.",
+    "params": {
+      "tearAmount": 0.9,
+      "bandScale": 82,
+      "tearComplexity": 1,
+      "directionAngle": 0,
+      "crossAmount": 0.43,
+      "smearLength": 0.41,
+      "waveAmount": 0.044,
+      "feedback": 0.985,
+      "feedbackDrift": -0.034,
+      "threshold": 0.55,
+      "surfaceDamage": 0.84,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.88,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.94,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.83,
+      "accentBloom": 0.91,
+      "bloomSpread": 0.73,
+      "xeroxStrips": 0.82,
+      "xeroxGenerations": 5,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.92,
+      "evolution": 1.9,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#e1dcd4",
+      "accent": "#b24cff"
+    },
+    "routes": [
+      [
+        0.42,
+        0
+      ],
+      [
+        0.88,
+        -60
+      ],
+      [
+        0.71,
+        60
+      ],
+      [
+        0.82,
+        30
+      ],
+      [
+        1,
+        -30
+      ],
+      [
+        -1,
+        90
+      ],
+      [
+        -0.38,
+        -45
+      ],
+      [
+        0.46,
+        75
+      ],
+      [
+        0.64,
+        -75
+      ]
+    ],
+    "combine": "add"
+  },
+  {
+    "id": "diagonal-echoes",
+    "name": "Diagonal Echoes",
+    "style": "transmission",
+    "description": "Fine mask-bound echoes travel diagonally while feedback and Xerox recurrence return along a counter-axis.",
+    "params": {
+      "tearAmount": 0.38,
+      "bandScale": 207,
+      "tearComplexity": 1,
+      "directionAngle": 0,
+      "crossAmount": 0,
+      "smearLength": 0.12,
+      "waveAmount": 0.006,
+      "feedback": 0.9,
+      "feedbackDrift": 0.011,
+      "threshold": 0.49,
+      "surfaceDamage": 0.63,
+      "fiberAmount": 0.72,
+      "microDetail": 1,
+      "detailRecovery": 0.84,
+      "microEchoes": 1,
+      "echoDecay": 0.31,
+      "glitchGrain": 0.71,
+      "erosionHardness": 0.84,
+      "accentAmount": 0.24,
+      "accentBloom": 0.54,
+      "bloomSpread": 0.38,
+      "xeroxStrips": 0.75,
+      "xeroxGenerations": 5,
+      "xeroxDrift": 0.012,
+      "xeroxDecay": 0.82,
+      "flowInfluence": 0.34,
+      "evolution": 0.33,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#f0ece3",
+      "accent": "#ff9b21"
+    },
+    "routes": [
+      [
+        0.36,
+        0
+      ],
+      [
+        0.72,
+        25
+      ],
+      [
+        0.54,
+        25
+      ],
+      [
+        0.92,
+        65
+      ],
+      [
+        0.81,
+        -65
+      ],
+      [
+        -0.86,
+        -25
+      ],
+      [
+        -0.22,
+        45
+      ],
+      [
+        0.34,
+        0
+      ],
+      [
+        0.2,
+        25
+      ]
+    ],
+    "combine": "max"
+  },
+  {
+    "id": "crossed-cyan",
+    "name": "Crossed Cyan",
+    "style": "thermal",
+    "description": "An inverse cyan accent crosses vertical smear and surface axes while memory recedes diagonally.",
+    "params": {
+      "tearAmount": 0.65,
+      "bandScale": 119,
+      "tearComplexity": 0.93,
+      "directionAngle": 0,
+      "crossAmount": 0.52,
+      "smearLength": 0.28,
+      "waveAmount": 0.026,
+      "feedback": 0.95,
+      "feedbackDrift": 0.017,
+      "threshold": 0.57,
+      "surfaceDamage": 0.77,
+      "fiberAmount": 0.72,
+      "microDetail": 0.78,
+      "detailRecovery": 0.68,
+      "microEchoes": 0.76,
+      "echoDecay": 0.58,
+      "glitchGrain": 0.86,
+      "erosionHardness": 0.84,
+      "accentAmount": 1,
+      "accentBloom": 0.96,
+      "bloomSpread": 0.65,
+      "xeroxStrips": 0.63,
+      "xeroxGenerations": 4,
+      "xeroxDrift": 0.014,
+      "xeroxDecay": 0.64,
+      "flowInfluence": 0.48,
+      "evolution": 0.86,
+      "seed": 71,
+      "amount": 1
+    },
+    "colors": {
+      "ink": "#d6e4e2",
+      "accent": "#00d5ff"
+    },
+    "routes": [
+      [
+        0.25,
+        0
+      ],
+      [
+        0.55,
+        90
+      ],
+      [
+        0.42,
+        0
+      ],
+      [
+        0.31,
+        90
+      ],
+      [
+        0.5,
+        45
+      ],
+      [
+        -0.6,
+        -45
+      ],
+      [
+        0.15,
+        -90
+      ],
+      [
+        -1,
+        90
+      ],
+      [
+        0.3,
+        0
+      ]
+    ],
+    "combine": "max"
+  }
+]

@@ -1,0 +1,68 @@
+"""Assemble a local source snapshot. No Git operations or network access."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import zipfile
+
+root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument("destination", type=Path, help="New directory outside the project")
+dest = parser.parse_args().destination.resolve()
+if dest.exists() or dest == root or root in dest.parents:
+    parser.error("Choose a new directory outside the project")
+
+patterns = [
+    ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "CHANGELOG.md", "LICENSE",
+    "NOTICES.md", "licenses/*.txt", "src/*.hpp", "src/*.cpp", "res/**/*.svg",
+    "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
+    "docs/build.py", "docs/chapters.txt", "docs/guide.in.html", "docs/captures.zip",
+    "docs/tutorials/guides.json", "docs/tutorials/*.png", "docs/Drum Visuals-Audio.vcv",
+    "docs/sdf/*", "docs/scope/*", "docs/druckkammer/*", "docs/vespers/*",
+    "tools/stage.py", "tests/recorder.cpp", "tests/check_audio.py",
+]
+files = set()
+for pattern in patterns:
+    matches = list(root.glob(pattern))
+    if not matches:
+        raise ValueError(f"Missing input: {pattern}")
+    for path in matches:
+        if path.parent.name in {"sdf","scope","druckkammer","vespers"} and path.suffix not in {
+                ".jpg", ".svg", ".webm", ".png", ".vcv"}:
+            continue
+        if not path.is_file() or path.resolve() != path or path.stat().st_size >= 100 * 1024**2:
+            raise ValueError(f"Check file: {path.name}")
+        files.add(path)
+
+def check_patch(patch):
+    for m in patch["modules"]:
+        data = m.get("data") or {}
+        if m["plugin"] == "Core" and data.get("audio"):
+            raise ValueError("Local audio configuration in " + m["model"])
+        if m["model"] == "Media" and data.get("path"):
+            raise ValueError("Media file path in patch")
+
+for file in files:
+    if file.suffix == ".vcv":
+        check_patch(json.loads(file.read_text(encoding="utf-8")))
+    if file.suffix in {".vcv", ".hpp", ".cpp", ".py", ".md", ".txt", ".json", ".html", ".svg"}:
+        text = file.read_text(encoding="utf-8")
+        if re.search(r'(?i)(?:[A-Z]:[\\/](?:Users|WorkData|__DEV|msys64)[\\/]|file:/{3}|/(?:home|Users)/|-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_\w{36,}|gh[pousr]_\w{32,})',text):
+            raise ValueError("Review local path or credential in " + str(file.relative_to(root)))
+with zipfile.ZipFile(root / "docs/captures.zip") as archive:
+    for name in archive.namelist():
+        if Path(name).name != name or Path(name).suffix not in {".txt",".png",".webm",".webp",".tsv",".json"}:
+            raise ValueError("Review capture: " + name)
+    for patch in json.loads(archive.read("examples.json")).values():
+        check_patch(patch)
+
+dest.mkdir(parents=True)
+for path in sorted(files):
+    out = dest / path.relative_to(root)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(path, out)
+    if hashlib.sha256(path.read_bytes()).digest() != hashlib.sha256(out.read_bytes()).digest():
+        raise OSError("Copy failed for " + str(path))
+print(f"Verified {len(files)} source files in {dest}")

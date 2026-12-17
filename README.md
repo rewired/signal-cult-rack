@@ -1,0 +1,58 @@
+# Signal Cult Video for VCV Rack
+
+Patch a video synthesizer in the same rack as your instruments. Use a drum envelope to open a mask, let chords change a gradient, or send an image through a feedback loop and process each echo.
+
+<a href="https://youtu.be/p4tpD6cu3o8"><img src="docs/vespers/part4.jpg" alt="Blacker Vespers — blue and green interference waves" width="49%"></a> <a href="https://youtu.be/Yor1v_KSNAs"><img src="docs/druckkammer/part6.jpg" alt="Druckkammer — a geometric mushroom under the Brandenburg Gate" width="49%"></a>
+
+[Watch Blacker Vespers](https://youtu.be/p4tpD6cu3o8) · [Watch Druckkammer](https://youtu.be/Yor1v_KSNAs) (contains flashing images) · [Deutsche Anleitung](README.de.md)
+
+## Download v0.6.0
+
+**Windows x64 only.** Tested with VCV Rack 2.6.6. Rack displays the plugin version as **2.0.6.0**. There are no macOS or Linux builds in this release.
+
+- [Windows plugin](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.0/SignalCult-2.0.6.0-win-x64.vcvplugin)
+- [Offline visual manual](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.0/SignalCult-0.6.0-Manual.html) with animated examples and 13 tutorials
+- [46 example patches](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.0/SignalCult-0.6.0-Patches.zip)
+- [Release notes and checksums](https://github.com/rewired/signal-cult-video-vcv/releases/tag/v0.6.0)
+
+In Rack, choose **Help → Open user folder**. Close Rack, copy the downloaded `.vcvplugin` file into `plugins-win-x64` in that folder, then restart Rack. Open the downloaded HTML manual in a browser. For video recording, install FFmpeg separately and make sure Windows can find `ffmpeg.exe` on your PATH.
+
+## Make your first image
+
+1. Add **Format Master**, **Pattern** and **Monitor**. Set Format Master to 480 × 270 at 24 fps. Leave it unpatched.
+2. Select **Rings** in Pattern and connect **OUT** to Monitor **IN**. Red rings identify video ports. Turn **Speed** through zero to reverse the motion.
+3. Patch a bipolar LFO to a parameter's CV input. Ctrl + right-click its knob and select **±5 V** to use the full range.
+
+Open [Rings.vcv](Rings.vcv) to see a second Pattern drive Warp while Feedback rotates and scales the previous frame.
+
+## Explore the 39 modules
+
+| Task | Modules |
+| --- | --- |
+| Set up, preview and capture | Format Master, Media, Monitor, Recorder |
+| Generate images and fields | Pattern, Noise, Field Oscillator, Interference Field, Color Synth, Color Source, Coordinates |
+| Build shapes and masks | Distance Field, SDF Boolean, Distance Transform, Key |
+| Mix, move and repeat | Blend, Blend+, Transform, Warp, Scatter, Feedback, Time Field |
+| Work with color and channels | Split, Join, Grade, Curves, Color Ramp, Transfer Function |
+| Connect audio and video | Vector Scope, Video to Signal, Signal to Video |
+| Process the image | Filter, Pixelate, Composite, CRT SIM, Broken FM, Raster Rupture, Grid Rot, Bucket Rot |
+
+## Play the music patches
+
+[Blacker Vespers](docs/vespers/Blacker%20Vespers.vcv) and [Druckkammer](docs/druckkammer/Druckkammer.vcv) include a wired Recorder with stereo audio. Install Signal Cult Audio (Drift), VCV Fundamental, Valley and Vult Modules Free separately. Select your audio interface in Rack before playback. The manual includes links to the required modules and scene-by-scene instructions.
+
+**Music and sound recordings © 2026 Signal Cult. All rights reserved.** The software license excludes both compositions, the musical sequences in the patches and the recorded soundtracks. You may play the tutorials and run the example patches.
+
+## Build from source
+
+Use MSYS2 MinGW64 with Rack SDK 2.6.6 on Windows. Set `RACK_DIR` to the SDK directory.
+
+```sh
+make -j2 RACK_DIR="$RACK_DIR" dist
+```
+
+The plugin package appears in `dist/`. To rebuild the offline manual and the example archive, run `python -X utf8 docs/build.py` with Python 3.10 or later. The included WebM previews work without the original MP4 files.
+
+## License
+
+The original software uses [BSD 3-Clause with Commons Clause 1.0](LICENSE). The Commons Clause restricts selling the software. See [credits and exclusions](NOTICES.md) for music, artwork, fonts and other third-party material. Signal Cult Video is independent of VCV.

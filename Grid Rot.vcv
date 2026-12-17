@@ -1,0 +1,72 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.5,
+  "gridOffset": [
+    -2,
+    0
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "plugin": "SignalCult",
+      "model": "VectorScope",
+      "version": "2.5.0",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 18,
+          "value": 15
+        },
+        {
+          "id": 19,
+          "value": 320
+        },
+        {
+          "id": 20,
+          "value": 240
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "plugin": "SignalCult",
+      "model": "GridRot",
+      "version": "2.5.0",
+      "pos": [
+        36,
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "plugin": "SignalCult",
+      "model": "Monitor",
+      "version": "2.5.0",
+      "pos": [
+        158,
+        0
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": 1,
+      "outputModuleId": 1,
+      "outputId": 1,
+      "inputModuleId": 2,
+      "inputId": 0,
+      "color": "#c9b70e"
+    },
+    {
+      "id": 2,
+      "outputModuleId": 2,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 0,
+      "color": "#0986ad"
+    }
+  ]
+}

@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Signal Cult · Visual Manual</title>
+<style>
+@font-face{font-family:Ox;src:url(@@FONT@@)}
+:root{color-scheme:dark;--accent:#ff6478;--solid:#c6233c;--ink:#f4f3ef;--dim:#b3b3bd;--line:#39393f;--paper:#121214;--surface:#202023}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.53 "Segoe UI",Arial,sans-serif}
+a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ee4763;outline-offset:2px}
+.compare{position:relative;background:black;border-radius:7px;overflow:hidden}.compare .orig{position:absolute;inset:0;clip-path:inset(0 60% 0 0);height:100%}.compare i{position:absolute;inset:0 auto 0 40%;border-left:2px solid white;box-shadow:0 0 4px #000}.cvpic{position:relative;overflow:hidden;aspect-ratio:455/390;background:#111;border-radius:8px}.cvpic img{position:absolute;width:422%;left:-116%;top:-39%}.compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}.compare:focus-within{outline:3px solid var(--accent)}aside{background:#1b1b1e;color:#dbdbdc;position:fixed;inset:0 auto 0 0;width:254px;overflow:auto;padding:21px 17px 45px;scrollbar-width:thin;scrollbar-color:#555 transparent}
+.logo{display:flex;align-items:center;gap:12px;font:22px Ox;letter-spacing:1.6px;color:white}.logo img{height:42px;width:32px;object-fit:contain}
+aside input,#filter{width:100%;border:1px solid #515156;border-radius:5px;padding:8px 11px;background:#28282c;color:white;font-size:14px;margin:20px 0 9px}
+nav a,.start{display:flex;align-items:center;gap:12px;padding:6px 9px;border-radius:4px;font-size:14px}nav a:hover,.start:hover{background:#333338;color:white}
+nav a[aria-current],.start[aria-current]{background:var(--solid);color:white}nav a[aria-current] small{color:white}
+nav small{font:11px Consolas,monospace;color:#aaa}.label,nav h4,.eyebrow,summary{font:600 11px/1.5 "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1.6px}
+nav h4{font-size:10px;color:#abaab0;margin:20px 0 7px 8px}main{margin-left:254px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:16px 4%;gap:8px}
+header .label{color:var(--dim)}.eyebrow{color:var(--accent)}header button{display:none}.stage{max-width:1450px;margin:auto;padding:34px 4% 72px}
+h1,h2,h3{font-family:Ox,sans-serif;line-height:1.12;letter-spacing:-.03em}h1{font-size:clamp(38px,4.7vw,72px);margin:10px 0 8px}h2{font-size:28px;margin:35px 0 14px}h3{font-size:21px;margin:7px 0 12px}
+p{margin:6px 0 14px}.lead{font-size:19px;color:#d0d0d6;max-width:760px;margin:0 0 25px}.hero{background:#1a1a1c;color:white;padding:25px;border-radius:9px}
+.hero img{width:100%;display:block}.steps,.tiles,.twos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:18px}
+.steps>div,.note,.card,.lab,.issue{padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:8px}.steps p,.note,.card p,.issue,.lab{font-size:15px}
+.steps + .row,.tour + .note,.tour + .scopeGrid,.scopeGrid + .row,.row + .scopeGrid,.stage > .note + .note{margin-top:18px}
+.twos > .note > h3:first-child{margin-top:0}
+.twos > .note > p:last-child{margin-bottom:0}
+.twos + .issue{margin-top:15px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.cta{border-radius:5px;color:white;background:var(--solid);font-weight:600;display:inline-block;font-size:14px;padding:10px 17px}
+.card{padding:0;overflow:hidden}.card img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;background:#090909}.card div{padding:15px}.card:hover{border-color:var(--accent)}
+.twos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tour{display:grid;grid-template-columns:minmax(290px,1fr) minmax(306px,1.08fr);align-items:start;gap:23px}
+.viewer{background:#242427;color:#fff;border-radius:8px;overflow:hidden;position:sticky;top:10px;min-width:0}
+.tools{padding:10px 15px;display:flex;gap:15px;align-items:center;justify-content:space-between;color:#ddd;font-size:13px}.tools button:hover,.tools button[aria-pressed=true]{color:#ff6779}
+.viewport{overflow:auto;max-height:76vh;padding:14px;background:#101012;background-image:radial-gradient(#303034 1px,transparent 1px);background-size:12px 12px}
+.frame{margin:auto;position:relative;isolation:isolate}.crop{overflow:hidden;position:absolute;inset:0}.crop img{display:block;position:absolute;max-width:none}
+.marker,.number{border-radius:50%;background:var(--solid);color:white;display:grid;place-items:center;width:24px;height:24px;flex:none;font:bold 13px Arial}
+.marker{position:absolute;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 1px 5px #000b;z-index:2}
+.marker.on{background:#fff;color:var(--solid);border-color:#e5334b;box-shadow:0 0 0 4px #ff39488a}
+.hide .marker{display:none}.spot{pointer-events:none;position:absolute;transform:translate(-50%,-50%);border:2px solid #ff3a52;box-shadow:0 0 0 2px #fff;border-radius:50%}
+.caption{padding:10px 16px;font-size:13px;min-height:40px}.detail{display:block;width:100%;text-align:left;padding:13px 15px;border:1px solid var(--line);background:var(--surface);border-radius:7px;margin-bottom:8px}.detail.on{border-color:var(--accent)}
+.detail b{display:flex;gap:10px;align-items:center;font-size:16px}.detail span.body{display:block;margin:6px 0 0 34px;font-size:15px;color:#cdccd2}
+.wide{display:block}.wide .viewer{position:relative;top:0}.wide .descriptions{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:10px}.wide .detail{height:100%;margin:0;display:flex;flex-direction:column;justify-content:flex-start}
+.scopeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:18px;margin:18px 0 28px}
+.scopeGrid figure{margin:0;min-width:0}.scopeGrid video,.scopeGrid img{width:100%;display:block;aspect-ratio:16/9;border-radius:8px;background:#000}.scopeGrid figcaption{margin-top:10px}.scopeGrid strong{display:block;margin-bottom:4px}
+.preview{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center;border-top:1px solid var(--line);padding-top:22px}
+.motion{max-width:760px;margin:12px auto 22px}.motion.pair{max-width:100%}
+.motion video,.motion iframe{border:0;display:block;width:100%;aspect-ratio:16/9;background:#08080a;border-radius:8px}
+.motion.pair video{aspect-ratio:32/9}
+.motion figcaption{line-height:1.55;font-size:15px}.motion figcaption a{text-decoration:underline}
+.motion .label{display:block;margin-bottom:4px}
+figure{margin:0}figure img{display:block;width:100%;border-radius:7px;background:black}figcaption{font-size:13px;color:var(--dim);margin-top:6px}
+.lab{border-left:4px solid var(--accent)}.issue{background:#1b1b1f;margin-top:16px}.issue b{display:block}
+.quicklinks{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px}.quicklinks a,.quicklinks button{color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:0}#locks,#cv,#fields,#example{scroll-margin-top:85px}
+.cable{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--line);font-size:14px}.cable a:hover{text-decoration:underline}.cable span{color:var(--accent);font-size:22px}.cable small{font-size:13px;display:block;color:var(--dim)}
+details{margin-top:21px;border-top:1px solid var(--line);padding:15px 0}summary{cursor:pointer;font-size:13px}
+#filter{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.ref{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.ref button{font-size:14px;display:block;text-align:left;width:100%;padding:10px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ref button:hover,.detail:hover{background:#2a2a2f}.ref small{display:block;color:var(--dim);font-size:13px}.ref b{color:var(--accent);font-size:11px;letter-spacing:1px;margin-right:8px}
+footer{padding-top:25px;border-top:1px solid var(--line);margin-top:32px}.accent{color:var(--accent);font-weight:600}.mobile{display:none}
+@media(max-width:1060px){.tour{display:block}.viewer{position:relative;top:0;margin-bottom:14px}.steps,.tiles{grid-template-columns:1fr 1fr}.preview{grid-template-columns:1fr}}
+@media(max-width:820px){aside{display:none;z-index:9;width:min(315px,92vw);box-shadow:0 0 0 100vw #0007}body.open aside{display:block}main{margin:0}header button,.mobile{display:block}.mobile{float:right}header{position:sticky;top:0;background:var(--paper);z-index:4}.stage{padding-top:22px}}
+@media(max-width:610px){.steps,.tiles,.twos,.ref{grid-template-columns:1fr}.hero{padding:6px}.detail span.body{margin-left:0}.label{letter-spacing:1px;font-size:10px}.cable{padding:9px 0;gap:8px}.cta{font-size:13px}}
+@media print{aside,header,.tools,.cta,footer,#filter{display:none}main{margin:0}.viewer{position:relative;top:0}.stage{padding:0}body{background:var(--surface)}.frame{max-width:100%}.viewport{max-height:none;overflow:visible}.detail,.viewer,figure,.lab,.issue,.cable{break-inside:avoid}*{print-color-adjust:exact}}
+
+.gallery{margin-top:32px;border-top:1px solid var(--line)}
+.gallery h2{margin:24px 0 12px}.gallery p{font-size:14px;color:var(--dim);margin-top:10px}
+.outputs{display:flex;gap:6px;flex-wrap:wrap}.outputs button,.zoomclose{padding:7px 14px;border:1px solid #494950;background:var(--surface);border-radius:5px;font-weight:600;font-size:13px}
+.outputs button[aria-pressed=true]{background:var(--solid);border-color:#e5334b}
+.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+.samples button{text-align:left;overflow:hidden;border-radius:7px;background:var(--surface);border:1px solid var(--line)}
+.samples button:hover{border-color:var(--accent)}.samples img,dialog img{width:100%;display:block;aspect-ratio:16/9}
+.samples b{display:block;padding:9px 13px;font-size:15px}.samples b:after{content:"↗";float:right;color:var(--accent)}
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;width:min(92vw,820px);padding:0}dialog::backdrop{background:#000c}dialog .row{padding:12px 16px}
+
+.ref .entry{display:flex;align-items:center;border-bottom:1px solid var(--line);gap:8px;min-width:0}
+.entry button{border:0;min-width:0}.entry button:disabled{cursor:default;color:var(--ink)}
+.entry .badge,.entry .absent{width:auto;flex:none;font:600 11px "Segoe UI",sans-serif;letter-spacing:.5px;padding:5px 8px;border-radius:4px}
+.entry .badge{color:#ff8796;border:1px solid #883744;background:#341b21}.entry .absent{color:var(--dim);background:var(--surface)}
+.ref h3{grid-column:1/-1;font-size:18px;margin:18px 0 0}.sources{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 22px}.sources img{aspect-ratio:16/9}
+.samples small{display:block;color:var(--dim);padding:0 13px 12px;font-size:13px}.samples button{align-self:stretch;display:flex;flex-direction:column}.samples b{width:100%}
+
+.factory{margin-top:32px}.factory input[type=search]{border:1px solid #494950;padding:8px 12px;border-radius:5px;background:var(--surface);max-width:100%}
+.factory button[hidden]{display:none}.factory .samples{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
+.factory dialog{width:min(90vw,840px)}.factory dialog p{margin:0;padding:0 16px 10px}.factory .row{margin-bottom:10px}
+@media print{footer.credits{display:block}}
+.credits{max-width:1450px;margin:0 auto;padding:0 4% 32px;color:var(--dim);font-size:14px}
+.credits a{color:var(--accent)}
+.credits pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+</style>
+<body><aside><button class="mobile" onclick="closeNav()">Close ×</button><a class="logo" href="#start"><img alt="" src="@@LOGO@@">signal cult</a><input type="search" id="search" aria-label="Search all guides" placeholder="Find a module or control"><a class="start" href="#start">Quick start &amp; CV</a><nav></nav></aside>
+<main><header><button onclick="document.body.classList.add('open')">☰ Modules</button><span class="label">Signal Cult &nbsp; / &nbsp; Visual manual</span><span class="label">Signal Cult @@INTERNAL@@ &nbsp; · &nbsp; VCV @@VERSION@@</span></header><div class="stage"></div>
+<footer class="credits">
+<p>Rack Component Library graphics © 2016–2023 <a href="https://vcvrack.com/">VCV</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. Signal Cult adds port rings and numbered annotations.</p>
+<details><summary>Credits and licenses</summary>
+<p>Signal Cult Video © 2026 rewired-vfx and contributors. Original code, graphics, guide text and technical patch setups use the <a href="https://github.com/rewired/signal-cult">Signal Cult</a> license below. Third-party material retains its own terms. No separate reuse rights to the films are granted.</p>
+<p>“Blacker Vespers” and “Druckkammer” · Music and sound recordings © 2026 Signal Cult. All rights reserved. The software license excludes both compositions and recordings, including the musical sequences in the patches and the soundtracks in the videos. You may play the tutorials and run the example patches.</p>
+<p><a href="https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE.md">Rack and component credits</a> · Core designs © 2016–2023 VCV, <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This independent plugin is distributed free of charge.</p>
+<h3>Signal Cult</h3><pre>@@LICENSE@@</pre>
+<h3>Oxanium SemiBold</h3><pre>@@OFL@@</pre>
+<h3>NanoSVG</h3><pre>@@NANOSVG@@</pre>
+</details></footer></main>
+<script>
+const db=@@DATA@@, keys=Object.keys(db), $=s=>document.querySelector(s), view=$('.stage'), no=i=>String(i+1).padStart(2,'0'), E=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const searchIndex=Object.fromEntries(keys.map(k=>[k,[k,db[k].name,db[k].group,db[k].lead,...db[k].pins.flat(),...Object.values(db[k].ref).map(r=>r[2])].join(' ').toLowerCase()]))
+function closeNav(){document.body.classList.remove('open')}
+const scope=@@SCOPE@@
+const tutorials=@@TUTORIALS@@,tutorialImages=@@TUTORIALIMAGES@@
+const lessonPatch=id=>id==='drum-visuals'?scope.patch:db[tutorials[id].key].patch
+const score=@@SCORE@@
+const pressure=@@PRESSURE@@
+const lessonIds=['sdf',...Object.keys(tutorials),'blacker','druckkammer']
+const lessonTitle=id=>id==='sdf'?'SDF Workshop':id==='druckkammer'?'Make mushrooms dance':id==='blacker'?'Sequence a music video':tutorials[id].title
+const lessonIndex={druckkammer:'tutorials make mushrooms dance techno druckkammer arcade fly agaric spots drums drift distance field sector pixelate scatter feedback split join',blacker:'tutorials sequence a music video blacker vespers drift clock kick snare chords harmony pitch vector scope warp color source arrangement distance field sdf noise blend color ramp feedback',sdf:'tutorials sdf workshop signed distance field ghost bloom tiles orbit mask svg'}
+for(const [id,t] of Object.entries(tutorials)){
+ const modules=lessonPatch(id).modules.map(n=>db[n.model]?.name||n.model)
+ lessonIndex[id]=['tutorials',t.title,t.lead,modules.join(' '),t.steps.flat().join(' '),t.tip].join(' ').toLowerCase()
+}
+function nav(){
+let text='',group='',q=$('#search').value.toLowerCase().trim()
+keys.forEach((k,i)=>{let m=db[k];if(!searchIndex[k].includes(q))return
+if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
+text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+m.name+'</a>'})
+const matches=lessonIds.filter(id=>lessonIndex[id].includes(q))
+if(matches.length)text+='<h4>Tutorials</h4>'+matches.map(id=>`<a href="#${id}" ${current===id?'aria-current="page"':''}>${E(lessonTitle(id))}</a>`).join('')
+$('nav').innerHTML=text||'<p>No matching results.</p>';$('.start').toggleAttribute('aria-current',current==='start')
+}
+function download(k){let kit=k==='DrumKit',bytes=kit?Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)):JSON.stringify(db[k].patch,null,2),a=document.createElement('a'),u=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.href=u;a.download=kit?'Drum Visuals-Audio.vcv':'Signal Cult - '+db[k].name+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+let current,zoom=1,selected=0
+db.BlendPlus.gallery=db.Blend.gallery
+const lessons=@@WORKSHOP@@
+function lessonFooter(){
+ const i=lessonIds.indexOf(current),prev=lessonIds[i-1],next=lessonIds[i+1]
+ view.insertAdjacentHTML('beforeend',`<footer class="row"><a href="#${prev||'start'}">← ${prev?E(lessonTitle(prev)):'Quick start'}</a><a class="accent" href="#${next||'start'}">${next?E(lessonTitle(next)):'Quick start'} →</a></footer>`)
+}
+function tutorial(id){
+ const t=tutorials[id],k=t.key,m=db[k],drums=id==='drum-visuals',patch=lessonPatch(id)
+ const images={...tutorialImages,upper:m.gallery?.[1]?.images[0],lower:m.gallery?.[3]?.images[0]}
+ document.title=t.title+' · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Tutorials · ${lessonIds.indexOf(id)+1} / ${lessonIds.length}</div>
+ <div class="row"><h1>${E(t.title)}</h1><button class="cta" onclick="download('${drums?'DrumKit':k}')">Download ${drums?'Drum Visuals with audio':E(m.name)} patch ↓</button></div>
+ <p class="lead">${E(t.lead)}</p>${libraryLinks(patch)}
+ ${drums?'<div class="scopeGrid">'+scopeCard('Kit','Drums · audio','Play one clip at a time. Both use the same mix.')+scopeCard('BloomKit','Distance Field × Noise','The same three envelopes drive size, twist and noise.')+'</div>':k==='VectorScope'?scopeGallery(false):motion(k,m)+converterViews(k)}
+ ${t.stages.length?`<h2>Follow the signal</h2>
+ <div class="steps">${t.stages.map(([image,caption])=>`<figure><img src="${m[image]||images[image]}" alt="${E(caption)}"><figcaption>${E(caption)}</figcaption></figure>`).join('')}</div>`:''}
+ ${m.wiring?'<figure><img loading="lazy" src="'+m.wiring+'" alt="Time Field patch with two rows feeding Blend"></figure>':''}
+ <h2>Try it in Rack</h2>
+ <div class="twos">${t.steps.map(([title,copy],i)=>`<div class="note"><h3>${no(i)} · ${E(title)}</h3><p>${E(copy)}</p>${id==='echoes'&&i===3?'<figure><img src="'+images.mushroom+'" alt="Mushroom mask"><figcaption>KEY · white admits feedback</figcaption></figure>':''}</div>`).join('')}</div>
+ <div class="issue"><b>Check your patch</b>${E(t.tip)}</div>
+ <details><summary>Patch by cable · ${patch.cables.length} connections</summary>${route({patch},k)}</details>
+ <p><a class="accent" href="#${k}">Explore the ${E(m.name)} panel and controls ↗</a></p>`
+}
+function performancePlayer(film,poster,title,duration){
+ const hosted=['http:','https:'].includes(location.protocol)
+ return `<figure class="motion">
+ <video id="scorePlayer" controls playsinline preload="metadata" poster="${film.parts[poster]}" aria-label="${E(title)} music video">
+ <source src="${encodeURI(film.fullHd)}" type="video/mp4">
+ <source src="${film.clip}" type="video/webm">
+ </video>
+ <figcaption>${E(title)} · ${duration} · 24 fps · stereo. Recorded directly from the Rack patch.<br>Music and recording © 2026 Signal Cult. All rights reserved. Excluded from the software license.</figcaption>
+ <div class="quicklinks">
+ <a id="watchScore" data-film="${film.youtube}" href="https://youtu.be/${film.youtube}" target="_blank" rel="noopener" onclick="document.querySelector('#scorePlayer')?.pause()">Watch on YouTube ↗</a>
+ ${hosted?'<button id="switchScore" onclick="switchScore()">Use YouTube player</button>':''}
+ </div></figure>`
+}
+function switchScore(){
+ const video=$('#scorePlayer'), frame=$('#youtubeScore'), toggle=$('#switchScore')
+ if(frame){
+  frame.remove()
+  video.style.display=''
+  toggle.textContent='Use YouTube player'
+  return
+ }
+ video.pause()
+ const embed=document.createElement('iframe')
+ embed.id='youtubeScore'
+ embed.title=video.getAttribute('aria-label')
+ embed.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
+ embed.referrerPolicy='strict-origin-when-cross-origin'
+ video.style.display='none'
+ video.after(embed)
+ toggle.textContent='Use local player'
+ seekScore(video.currentTime)
+}
+function seekScore(time){
+ const player=$('#scorePlayer'), link=$('#watchScore'), embed=$('#youtubeScore')
+ const seconds=Math.floor(time)
+ link.href='https://youtu.be/'+link.dataset.film+(seconds?'?t='+seconds:'')
+ link.textContent=seconds?'Watch on YouTube at '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' ↗':'Watch on YouTube ↗'
+ player.currentTime=time
+ if(embed)embed.src='https://www.youtube-nocookie.com/embed/'+link.dataset.film+'?autoplay=1&start='+seconds
+ else player.play().catch(()=>{})
+ ;(embed||player).scrollIntoView({block:'center'})
+}
+function recordPerformance(){
+ return `<h2>Record your performance</h2>
+ <p>Find <a href="#Recorder">Recorder</a> beside Monitor. Both receive the final Blend output. The stereo mix also feeds Audio 2 directly. Channels 1 and 2 of VCV 8vert lower the recording level before L / MONO and R. Adjust them together to preserve the stereo balance.</p>
+ <p>Format Master sets 1920 × 1080 at 24 fps. Select a recording folder and press RECORD / STOP to start. Press it again to finish. The patch selects MP4 with HEVC NVENC. If your GPU lacks a compatible encoder, choose HEVC (CPU) or MKV with FFV1.</p>`
+}
+function druckkammer(){
+ const beat=60/130,bar=beat*4
+ const scenes=[
+ ['Intro','The red cap grows against four rotating paths. Watch the white spots when the offbeat hats start.'],
+ ['Groove','The mushroom steps sideways. Each kick opens the two sector blades.'],
+ ['Build','Twelve mushrooms fill the screen. Every fourth bar cuts back to one.'],
+ ['Pressure','The blades turn as the mushroom shifts across them. Watch the background twist against the steady kick.'],
+ ['Break','The blades retreat. The cap grows through a longer trail. Watch its edges during the snare roll.'],
+ ['Drop','The large cap and the jaws return. The low tom scatters the small mushrooms in bars 88 and 96.'],
+ ['Peak','The grid alternates with the solo mushroom. The ride brightens the foreground on three beats out of four.'],
+ ['Exit','The grid dissolves into a shrinking cap. The hats keep the spots moving after the kick stops.']]
+ const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+ document.title='Druckkammer · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Tutorials · Druckkammer · 130 BPM · 128 bars</div>
+ <div class="row"><h1>Make mushrooms dance</h1><a class="cta" download="Druckkammer.vcv" id="scoreDownload">Download the full Rack patch ↓</a></div>
+ <p class="lead">Build a fly agaric from distance fields and play its white spots with a hi-hat. The Brandenburg Gate lights up behind the cap as two rotating sectors snap to the kick. A third Drift cuts between a single sprite and a grid of twelve.</p>
+ <div class="issue"><b>Before you press Play</b>This video contains rhythmic flicker, moving geometric patterns and quick cuts. Playback starts only when you press Play or choose a scene.</div>
+ ${performancePlayer(pressure,1,'Druckkammer','3:56')}
+ <div class="quicklinks">${[[4,'First hats'],[16,'Watch the spots'],[78,'Snare roll'],[80,'Drop'],[96,'Peak']].map(([n,name])=>`<button onclick="seekScore(${n*bar})">${name} ↗</button>`).join('')}</div>
+ <h2>Follow the eight scenes</h2><p>Select a frame to play its section. At 130 BPM each group of 16 bars lasts just under 30 seconds. Use the clock from the music to keep the picture in time.</p>
+ <div class="tiles">${scenes.map(([name,copy],i)=>`<button class="card" style="text-align:left" onclick="seekScore(${bar*i*16})"><img src="${pressure.parts[i]}" alt=""><div><span class="eyebrow">${clock(i*16*bar)} · Bars ${16*i+1}–${16*i+16}</span><h3>${name}</h3><p>${copy}</p></div></button>`).join('')}</div>
+ <h2>Start the patch</h2><p>Install Signal Cult Audio Drift and Signal Cult Video. Select your device in Audio 2 at low volume. The first three rows hold the original track. Scroll to the blue Drift in row four for the video score. The top Drift clocks both lower sequencers. Keep all three running and use the top button on Pulses to restart them together.</p>
+ ${libraryLinks({modules:pressure.patch.modules.filter(a=>a.plugin!=='DriftLab')})}
+ ${recordPerformance()}
+ <h2>Build the mushroom</h2>
+ <div class="twos">${[
+ ['Cut the cap','Set Distance Field A to Sector at 64% size and an angle close to 180°. Send DIST to Color Ramp. Put orange inside the contour and deep red at its edge. Keep KEY free for the mask.'],
+ ['Add the stem','Use a second Distance Field with Trapezoid rotated 180°. Unlink the axes. Try 27% across and 51% high. Map KEY to warm cream, then lay the red cap over the stem using the cap KEY as the Blend mask.'],
+ ['Play the spots','Select Blob in the third Distance Field. Feed KEY to the Scatter in row nine. Set 128 copies, 13 columns, 8.2% scatter, 85% size and 39% size variation. Seed 29 keeps the same freckles from beat to beat. Try a different seed to move them.'],
+ ['Tint and pulse','Patch the red ramp to Blend A, an ivory Color Source to B and the scattered spots to MASK. The next Blend clips the cap to its silhouette. Send yellow Drift GATE 3 through the third ADSR to A SIZE XY on the Blob. Ctrl + right-click the knob and set direct 0–10 V, 17% depth and −19.5% offset.'],
+ ['Snap the jaws','Set both shapes in the field in row eight to Sector. Turn them +90° and −90°, separate them horizontally and choose Union. Send the first ADSR to both ANGLE inputs. They sweep from about 74° to 144°. Rotate the combined field with blue track 4.'],
+ ['Cut to the grid','Split the pixelated picture into two paths. Transform moves a single sprite. Scatter makes twelve copies in four columns. On each path, patch R, G and B from Split to Join and leave alpha open. This fills transparent regions with opaque black before the cut.']
+ ].map(([name,body],i)=>`<div class="note"><h3>${no(i)} · ${name}</h3><p>${body}</p></div>`).join('')}</div>
+ <h2>Put the Brandenburg Gate behind the cap</h2>
+ <p>Jump to scene 04. Follow the cyan outline up from the six columns to the four horses on the roof. To inspect the silhouette alone, connect KEY from the leftmost SDF Boolean in row nine to a second Monitor.</p>
+ <div class="twos">
+ <div class="note"><h3>01 · Open five passages</h3><p>In row ten, unlink X and Y on the Square shapes. Stretch one into a shaft and a second into its capital. Set REPEAT X to 8. Repeat the two blocks of the base at the same spacing. Union their DIST outputs, then intersect the row with a centered box to keep the middle six columns.</p></div>
+ <div class="note"><h3>02 · Stack the roof</h3><p>The last SDF Boolean in row ten combines the cropped columns with the roof and steps. Set B to Intersection and C and D to Union. Narrow the raised center block in row eleven to see where the Quadriga sits.</p></div>
+ <div class="note"><h3>03 · Suggest the Quadriga</h3><p>The bottom two rows pair four elongated circles with smaller heads. The two outer horses lean away from the central standard. Follow DIST into the Boolean modules in row nine. Disconnect the standard and the heads to see how little detail is needed at this scale.</p></div>
+ <div class="note"><h3>04 · Light the facade</h3><p>Run the final DIST through Color Ramp. Put pale turquoise near 50% to trace the edges and dark blue inside. Feed KEY to the Blend mask. Blue Drift track 3 raises the Screen mix as the sectors grow. Compare the bright gate in scene 04 with the dark break in scene 05.</p></div>
+ </div>
+ <h2>Patch the six drum gates</h2><p>Read the ADSRs from left to right beside the blue Drift. Change one release at a time. The music keeps playing when you disconnect a visual envelope.</p>
+ ${[['Kick','Both sector angles'],['Snare','Pixelate · block width'],['Offbeat hat','White spots · blob size'],['Metal','Background · twist'],['Low tom','Scatter · grid to random'],['Noise ride','Last Screen blend · mix']].map(([name,target],i)=>`<div class="cable"><strong>Gate ${i+1} · ${name}</strong><span>→</span><span>${target}</span></div>`).join('')}
+ <h2>Write your own cuts</h2><p>The blue Drift runs eight 64-step scenes at ×1. One step lasts one beat. Edit velocity on an active step to change its 0–10 V output. Tracks 1–4 control mushroom zoom, horizontal travel, jaw scale with gate lighting and jaw rotation. Tracks 5–8 control the grid cut, polar repeats, background brightness and feedback.</p>
+ <div class="issue"><b>Try a one-bar cut</b>In scene 03 set track 5 velocities to 1% for steps 1–4 and 98% for steps 5–8. The first bar shows a single mushroom. The next bar fills the screen. For less flicker, lower the depth of the final Screen mix and the Pixelate width.</div>
+ <p class="quicklinks">${['DistanceField','SdfBoolean','ColorRamp','Blend','Pixelate','Transform','Scatter','Feedback'].map(k=>`<a href="#${k}">${db[k].name} ↗</a>`).join('')}</p>`
+ $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(JSON.stringify(pressure.patch))
+}
+function vespers(){
+ const scenes=[
+ ['Intro','The ring starts nearly closed. Watch for the first bass note and kick in bar 5.'],
+ ['Verse','Five petals emerge. The snare twists the center on beat three.'],
+ ['Build','Watch the image fold into a kaleidoscope and open again. Short chord pulses rotate the folds.'],
+ ['Chorus','Eight petals pulse on all four beats. Listen for the bass half a beat later and watch its ripple travel across the rings.'],
+ ['Break','The kick drops out. Three small circles recede while the feedback trails linger.'],
+ ['Return','The bass moves alone for two bars. The center pulses again when the kit returns.'],
+ ['Finale','The lead draws a widening trace across nine satellites. Follow the cuts back to the flower and the two-beat drum rest in bar 56.'],
+ ['Outro','The outer rings shrink. The last kick and low D land together in bar 63.']]
+ document.title='Blacker Vespers · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Tutorials · Blacker Vespers · 64 BPM · 64 bars</div>
+ <div class="row"><h1>Sequence a music video</h1><a class="cta" download="Blacker Vespers.vcv" href="#" id="scoreDownload">Download the full Rack patch ↓</a></div>
+ <p class="lead">Play the palette with the chords. The two pad voices color the background and rings, the bass sends ripples across the frame and the lead draws a moving line. A third Drift switches the entire composition between two views.</p>
+ ${performancePlayer(score,3,'Blacker Vespers','4:00')}
+ <div class="quicklinks">${[[15,'First bass'],[157.5,'Drums return'],[208.125,'Two-beat rest'],[232.5,'Last kick']].map(([time,name])=>`<button onclick="seekScore(${time})">${name} ↗</button>`).join('')}</div>
+ <h2>Follow the eight scenes</h2><p>Select a frame to play from the start of that section. At 64 BPM, eight bars of 4/4 take exactly 30 seconds.</p>
+ <div class="tiles">${scenes.map(([name,copy],i)=>`<button class="card" style="text-align:left" onclick="seekScore(${30*i})"><img src="${score.parts[i]}" alt=""><div><span class="eyebrow">${Math.floor(i/2)}:${i%2?'30':'00'} · Bars ${8*i+1}–${8*i+8}</span><h3>${name}</h3><p>${copy}</p></div></button>`).join('')}</div>
+ <h2>Play the patch</h2><p>Install Signal Cult Audio Drift 0.0.5 and Signal Cult Video 0.6.0. The links below cover the other modules. Choose a device in Audio 2 and start at low volume. The original instruments occupy the first three rows. Scroll down to the blue Drift and the two Distance Fields for the video.</p>
+ ${libraryLinks({modules:score.patch.modules.filter(a=>a.plugin!=='DriftLab')})}
+ ${recordPerformance()}
+ <h2>Try it in Rack</h2>
+ <div class="twos">${[
+ ['Share one clock','Keep RUN on for all three Drifts. The top Drift sends its clock to the purple drum sequencer and the blue visual sequencer. Press the top button on Pulses to restart all three together.'],
+ ['Write a bar of light','On the blue Drift, select track 8. Each step lasts one bar at ×¼. Change the velocity of a single step and watch the final Blend fade between the dark background and the composite. Keep the note active so its velocity reaches the output.'],
+ ['Build the center','Open the first Distance Field. A flower morphs into a circle. Track 1 sets the petal count, track 2 sets MORPH and track 3 sets RINGS. Lower MORPH to reveal the petals.'],
+ ['Set the orbit','The second Distance Field repeats a circle around the center. Track 4 changes POLAR and track 5 scales the circle. Lower track 5 to pull the outer rings back from the central flower.'],
+ ['Color the interference','Blend the two RINGS outputs with Difference. Multiply by ridged Noise and screen a little of the same texture back in. The lower pad envelope controls the Multiply mix. Follow the textured field into Color Ramp. The four patched stops move through different hues with the chord voicing.'],
+ ['Choose what lingers','Track 7 controls the previous-frame mix in Feedback. Lower its velocity in the break to shorten the trails. Restore it and compare the edges as the satellites contract.']
+ ].map(([name,body],i)=>`<div class="note"><h3>${no(i)} · ${name}</h3><p>${body}</p></div>`).join('')}</div>
+ <h2>Play the colors with the chords</h2>
+ <p>Jump to the verse at 0:30. Listen for D minor, B♭, G minor and A major. Each chord lasts two bars. The colors follow the actual pitches, so changing a voicing can change the palette even if the chord name stays the same.</p>
+ <div class="twos"><div class="note"><h3>Expand the pitch range</h3><p>Find the two VCV Mix modules beside Noise in the blue Drift row. On the first, connect three copies of V/OCT 2 and three copies of V/OCT 3 from the top Drift. On the second, connect V/OCT 3 to all six inputs. Each mixer sums the voltages so small pitch intervals give visible hue changes.</p></div>
+ <div class="note"><h3>Choose four moving stops</h3><p>Set the four Color Sources to HSV and use bipolar ±5 V on HUE. The first sum controls stops 2 and 5. The second controls stops 3 and 6. Stop 6 runs in reverse. Disconnect stop 3 to compare the live background with its stored color. The endpoints stay fixed.</p></div></div>
+ <h2>Follow the instruments</h2>
+ <div class="twos"><div class="note"><h3>Bass · Ripple</h3><p>The bass envelope opens X displacement on the first Warp. V/OCT 1 sets ripple phase. Lower the displacement depth to keep more of the original rings. The high bell envelope adds color separation.</p></div>
+ <div class="note"><h3>Lead · Vector Scope</h3><p>V/OCT 5 sets the horizontal frequency in XY mode. The lead envelope controls both radius and Screen mix. The bell envelope brightens the line. Set the Screen mix depth to zero and reduce its offset to isolate the rings.</p></div>
+ <div class="note"><h3>Stabs · Kaleidoscope</h3><p>Coordinates sends X and Y to the second Warp in Vector mode. The fourth voice’s envelope turns the mirrored sectors. On the blue Drift, raise track 6 velocity to hear the same notes against the folded picture, then lower it to return to the flower.</p></div>
+ <div class="note"><h3>Upper pad · Zoom</h3><p>Voice 7 opens the final Transform zoom during the chorus and finale. Compare 1:30 with 2:00. The same geometry fills the frame and then pulls away as the sustained voice releases.</p></div></div>
+ <h2>Give each drum one job</h2><p>Each gate from the purple Drift also feeds an ADSR. Follow the five envelopes from left to right. Shorten RELEASE on the first one to make the flower snap back faster.</p>
+ ${[['Kick','Center · A SIZE XY'],['Snare','Center · TWIST'],['Hi-hat','Screen Blend · MIX'],['Metal','Feedback · ROTATION'],['Tom','Outer circles · A ROTATE']].map(([name,target],i)=>`<div class="cable"><strong>Gate ${i+1} · ${name}</strong><span>→</span><span>${target}</span></div>`).join('')}
+ <div class="issue"><b>Check your patch</b>If the picture stutters, lower Format Master to 1280 × 720 or 640 × 360. Leave Drift at 64 BPM. Reset restarts the arrangement. The rotating fields and feedback can still differ between performances.</div>
+ <p class="quicklinks">${['DistanceField','Noise','Blend','ColorSource','ColorRamp','VectorScope','Coordinates','Warp','Transform','Feedback'].map(k=>`<a href="#${k}">${db[k].name} ↗</a>`).join('')}</p>`
+ $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(JSON.stringify(score.patch))
+}
+function workshop(){
+ document.title='SDF Workshop · Signal Cult'
+ const card=(key,title,copy)=>`<article><h2>${title}</h2><div class="preview"><figure class="motion"><video controls loop muted playsinline preload="none" aria-label="${title}" poster="${lessons[key].poster}" src="${lessons[key].clip}"></video><figcaption>480 × 270 · 24 fps · 3 seconds</figcaption></figure><div>${copy}<button class="cta" onclick="downloadLesson('${key}')">Download ${key}.vcv ↓</button></div></div></article>`
+ view.innerHTML=`<div class="eyebrow">Tutorials · Four patches</div><h1>SDF Workshop</h1>
+ <p class="lead">A mask tells you which pixels are inside. A signed distance field also tells you how far each pixel lies from the edge. That extra information lets you grow an outline, carve a moving hole or color the space around a shape.</p>
+ <p>Start with a silhouette in <a class="accent" href="#Media">Media</a> or build your own with <a class="accent" href="#DistanceField">Distance Field</a>. Each of its two shapes has 37 starting forms, independent transforms and CV. Combine the two, then send DIST into <a class="accent" href="#SdfBoolean">SDF Boolean</a> to keep building.</p>
+ <h2>Import a black-and-white image</h2>
+ <div class="steps">${[['Mask','1 · Media OUT','White subject on black'],['Dist','2 · Distance Transform DIST','Dark inside, 50% gray at the edge, light outside'],['Cut','3 · SDF Boolean KEY','A rotating star cuts the silhouette']].map(([key,title,caption])=>'<figure><img src="'+lessons[key]+'" alt="'+caption+'"><figcaption><b>'+title+'</b><br>'+caption+'</figcaption></figure>').join('')}</div>
+ <p>Open Ghost.vcv, then load <a class="accent" download="Ghost.svg" href="${lessons.svg}">Ghost.svg ↓</a> in Media. You can also load your own PNG. The patch leaves the file path empty so it works on another machine.</p>
+ <p>Patch Media OUT to <a class="accent" href="#DistanceTransform">Distance Transform</a> IN. Use Luma at 50% for white on black, Inverted luma for black on white, or Alpha for a transparent background. Adjust THRESHOLD to move the boundary. RANGE sets how far the field extends in pixels on either side. The result follows the image resolution.</p>
+ ${card('Ghost','01 · Cut a glowing ghost','<p>Send the imported DIST to A and the spinning star’s DIST to B. Select Subtract. Feed the resulting DIST into Color Ramp. The white stop at 50% traces both the outline and the new hole.</p><p>Try switching B to Union. Move the star beyond the edge and watch the silhouette grow.</p>')}
+ ${card('Bloom','02 · Twist a flower into a vortex','<p>Choose Flower with eight petals. TWIST bends the petals as they move away from the center. SPIN turns the flower. Use RINGS to drive <a class="accent" href="#ColorRamp">Color Ramp</a>.</p><p>Set TWIST to zero, then sweep it through negative values to reverse the curl.</p>')}
+ ${card('Tiles','03 · Make a moving stencil','<p>Subtract a circle from a six-sided polygon. Repeat it five times horizontally and three vertically. Send KEY into the <a class="accent" href="#Blend">Blend</a> mask to reveal moving stripes over colored noise.</p><p>Raise B SIZE until the circle breaks through the sides. One control changes every tile.</p>')}
+ ${card('Orbit','04 · Counter-rotate a gear and a star','<p>Cut a five-point star out of a nine-tooth gear. Set the two SPIN controls to opposite signs. GRAD feeds Color Ramp, so the bevel catches a different color from the flat face.</p><p>Stop B SPIN to hold the hole still while the teeth turn. Try a wider BEVEL.</p>')}
+ <footer class="row"><a href="#DistanceField">Distance Field</a><a href="#DistanceTransform">Distance Transform</a><a href="#SdfBoolean">SDF Boolean</a></footer>`
+}
+function downloadLesson(key){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(lessons[key].patch,null,2)],{type:'application/octet-stream'}))
+ a.href=url;a.download=key+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
+}
+function home(){
+view.innerHTML=`<div class="eyebrow">01 — First patch</div><h1>Make a moving picture</h1><p class="lead">Start with three modules. Change the image, move it with voltage, then follow a cable into any of the ${keys.length} guides.</p>
+<div class="hero"><img src="@@INTRO@@" alt="Rack patch with Format Master, Pattern and Monitor. A blue cable carries moving rings to the display."></div>
+<div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Choose Free, enter 480 × 270 and select 24 fps. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
+<div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Open the .vcv file in Rack with Signal Cult @@VERSION@@ installed.</p></div>
+<h2>Two shortcuts on the knob</h2><div class="twos"><div class="note" id="locks"><h3>Shift + right-click · Lock a knob</h3>
+<p>On CRT SIM, Broken FM, Raster Rupture, Grid Rot and Bucket Rot, hold Shift and right-click the knob center. A padlock, red ring and red label confirm the lock. The knob holds its saved base value even with CV connected. Dragging, double-click reset and this module’s own preset changes leave it alone.</p>
+<p>Repeat the gesture or right-click and choose <b>Unlock parameter</b>. Rack saves locks in the patch. A full module reset clears them.</p>
+<p><b>Try it in CRT SIM</b> · Lock MASK TYPE and switch between two factory looks. The phosphor mask stays selected. Enable CRT to see it. Pitch and brightness can still change.</p></div>
+<div class="note" id="cv"><h3>Ctrl + right-click · CV modulation</h3>
+<p>Hold Ctrl (Command on macOS) and right-click an unlocked CV knob or fader. You can also choose <b>CV modulation…</b> from its right-click menu.</p>
+<p><b>CV sets value</b> maps 0–10 V or ±5 V across the parameter. For a bipolar LFO choose ±5 V, 100% depth and zero offset. <b>Add to knob</b> adds voltage to the base setting.</p>
+<p><b>Depth</b> controls the sweep. At 50% in direct mode, the sweep covers 25–75%. <b>Offset</b> shifts that range. <b>Inverted</b> reverses it. Watch the arc for the range and the dot for the live value.</p></div></div>
+<h2>Read the panel</h2><div class="twos"><figure><div class="cvpic"><img alt="Frequency CV menu at 50 percent depth, plus ten percent offset and bipolar range" src="@@CV@@"></div><figcaption>Ctrl-right-click a CV knob or fader to open the modulation menu.</figcaption></figure><div class="note"><span class="eyebrow">Worked example · Pattern</span><h3>Limit the sweep</h3><p>Connect an LFO with a −5 V to +5 V output. Select CV sets value and ±5 V. Use 50% depth and +10% offset.</p><p>Frequency spans 1 to 48. With these settings the LFO sweeps from about 17.5 to 41 cycles. Invert the direction to make the pattern spread out as voltage rises.</p><p>For a sweep around the knob position, select Add to knob and start with a small depth.</p></div></div><div class="twos">
+<div class="note"><h3>Picture or voltage?</h3>Red rings mark video. The light socket group marks outputs in the dark theme. Plain jacks carry CV, audio or triggers. A picture can be a mask, color source or displacement field. Hover over a video output with Rack tooltips enabled for a preview.</div>
+
+
+<div class="note"><h3>Read the indicator</h3>The bright arc or fader segment shows the reachable range. The dot shows the live value. A dimmed Blend+ handle marks the stored value under direct CV. Drag the ring or fader track to change depth.</div>
+
+<div class="note"><h3>Follow the picture</h3>Start with Monitor on the source. Move it one stage at a time until the fault appears. For alpha, place a bright layer behind the result. For trails, use Feedback. A cable returning to its own upstream source can create a loop error.</div></div>
+<div class="note" id="fields"><b>FIELD · spatial modulation</b><p>Patch up to four images into FLD A–D. Ctrl-right-click a supported knob and open Video field. Select a source A–D for this knob, then luminance, red, green, blue or alpha. Raise depth from zero. Add offsets the knob value. Multiply scales it. For these modes Bipolar makes middle gray neutral. Unipolar starts at black. Replace blends from the knob to the full black-to-white parameter range and ignores polarity. Invert flips the input. Offset shifts the result and MIN / MAX limit it. Rack CV sets the base value first. One source per knob. Other knobs can use different images. Disconnecting the selected source restores the base value. <a href="#Coordinates">Compare four routes</a>.</p></div>
+<h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>Choose a visual result</h2><p>These are stills from the included patches. Open a card for the panel tour and exact cable list.</p><div class="tiles">`+keys.filter(k=>db[k].output).map(k=>'<a class="card" href="#'+k+'"><img loading="lazy" alt="'+db[k].name+' rendered example" src="'+db[k].output+'"><div><span class="eyebrow">'+E(db[k].group)+'</span><h3>'+db[k].name+' ↗</h3></div></a>').join('')+'</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>'
+}
+function fit(){
+let frame=$('.frame');if(!frame)return
+let [w,x,y,z]=db[current].size, available=$('.viewport').clientWidth-28
+let min=0,pins=db[current].pins
+pins.forEach(([a,b],i)=>pins.slice(0,i).forEach(([c,d])=>min=Math.max(min,27*w/Math.hypot(a-c,b-d))))
+frame.style.width=(Math.max(min,Math.min(available,w*1.52))*zoom)+'px'
+}
+function selectPin(i,move=false){
+let pin=db[current].pins[i];selected=i
+document.querySelectorAll('.marker,.detail').forEach(b=>{b.classList.toggle('on',+b.dataset.n===i);b.setAttribute('aria-pressed',String(+b.dataset.n===i))})
+$('.caption').textContent=no(i)+'   /   '+pin[2]
+let spot=$('.spot');spot.hidden=true
+if(move){$('.frame').classList.remove('hide');$('.toggle').textContent='Hide pins';$('.marker.on').scrollIntoView({block:'nearest',inline:'center'})}
+}
+function magnify(n){
+zoom=n;fit();$('.tools .zoom').textContent=zoom===1?'Enlarge +':'Fit panel';selectPin(selected,true)
+}
+function locate(id){
+let [a,b,name]=db[current].ref[id];if(a<0)return
+let w=db[current].size[0]
+if(w>600)magnify(2)
+$('.frame').classList.add('hide');$('.toggle').textContent='Show pins'
+let el=$('.spot');el.hidden=false;el.style.left=a/w*100+'%';el.style.top=b/380*100+'%';el.style.width=el.style.height=Math.max(22,Math.min(62,$('.frame').offsetWidth*29/w))+'px'
+$('.caption').textContent=name;el.scrollIntoView({block:'center',inline:'center'})
+}
+function reference(q=''){
+let m=db[current],html='',paired=new Set(Object.values(m.cv)),filter=$('#refmode').value
+for(let [kind,title] of [['P','Controls'],['I','Other inputs'],['O','Outputs']]){
+let rows=''
+for(let [id,r] of Object.entries(m.ref)){
+if(id[0]!==kind||paired.has(id))continue
+let cv=m.cv[id],jack=cv?m.ref[cv]:null
+if(filter==='cv'&&!cv||filter==='manual'&&(cv||kind!=='P')||filter==='ports'&&kind==='P')continue
+let [x,y,name,min,max,base,def,...labels]=r
+if(![name,jack?.[2]||'',...labels].join(' ').toLowerCase().includes(q.toLowerCase()))continue
+let summary=id[0]=='P'?((labels.length?labels.join(' · '):'Rack range '+min+' to '+max)+'  /  Default '+def):''
+if(name=='RASTER SIZE')summary='32 × 18 · 64 × 36 · 96 × 54 · 48 × 36 · 64 × 48 · 32 × 32 · 64 × 64 · 36 × 64'
+if(name.includes('RESOLUTION'))summary='Aspect and pixel presets or Free, up to 4096 px per side'
+if(name=='MODULATION STOP')summary='Stop 1 to 16, left to right'
+rows+='<div class="entry"><button '+(x>=0?'onclick="locate(\''+id+'\')"':'disabled')+'><b>'+({P:'CONTROL',I:'IN',O:'OUT'}[id[0]])+'</b>'+E(name)+(x>=0?' ⌖':'')+'<small>'+E(summary)+'</small></button>'
+if(kind==='P')rows+=cv?'<button class="badge" title="'+E(jack[2])+'" aria-label="Locate '+E(jack[2])+'" onclick="locate(\''+cv+'\')">'+(jack[2].includes('V/oct')?'V/OCT':'CV IN')+' ⌖</button>':'<span class="absent">NO CV</span>'
+rows+='</div>'
+}
+if(rows)html+='<h3>'+title+'</h3>'+rows
+}
+$('.ref').innerHTML=html||'No match'
+}
+const libraryNames={
+ 'Valley/Plateau':'Valley Plateau','Fundamental/Mixer':'VCV Mix','Fundamental/ADSR':'VCV ADSR EG','Fundamental/Pulses':'VCV Pulses','Fundamental/VCA-1':'VCV VCA','Fundamental/VCO':'VCV VCO','Fundamental/VCF':'VCV VCF','Fundamental/Delay':'VCV Delay',
+ 'VultModulesFree/Trummor':'Vult Trummor','VultModulesFree/TrummorFM':'Vult Trummor FM','VultModulesFree/Trummor2':'Vult Trummor 2',
+ 'Fundamental/VCMixer':'VCV VCA Mix','Fundamental/8vert':'VCV 8vert','Fundamental/LFO':'VCV LFO'
+}
+function libraryLink(module,socket){
+ const key=module.plugin+'/'+module.model
+ return '<a class="accent" href="https://library.vcvrack.com/'+key+'" target="_blank" rel="noopener noreferrer"><strong>'+E(libraryNames[key]||module.model)+' ↗</strong>'+(socket?'<small>'+E(socket)+'</small>':'')+'</a>'
+}
+function libraryLinks(patch){
+ const modules=new Map()
+ for(const a of patch.modules)if(!['Core','SignalCult'].includes(a.plugin))modules.set(a.plugin+'/'+a.model,a)
+ return modules.size?'<p class="quicklinks"><b>VCV Library</b>'+Array.from(modules.values(),a=>libraryLink(a)).join('')+'</p>':''
+}
+function route(m,currentModule=current){
+let modules=m.patch.modules
+function jack(c,type){
+let a=modules.find(a=>a.id===c[type+'ModuleId']),k=a.model,id=(type==='output'?'O':'I')+c[type+'Id']
+if(a.plugin==='Core'&&k==='AudioInterface2')return '<div><strong>VCV Audio 2</strong><small>To device · 1</small></div>'
+if(a.plugin!=='SignalCult'){
+ const socket=k==='VCMixer'?(type==='input'?'Channel '+c.inputId:'Mix out'):
+ k==='8vert'?'Channel 1 · '+type+' · −1×':
+ k==='LFO'?(id==='O1'?'TRI · Triangle':'SAW · Sawtooth'):
+ type==='input'?'Trigger':'Audio out'
+ return libraryLink(a,socket)
+}
+let row=currentModule==='TimeField'&&['TimeField','Pattern'].includes(k)?(a.pos[1]?'Lower · ':'Upper · '):''
+if(!row){
+ const peers=modules.filter(n=>n.model===k).sort((a,b)=>a.pos[0]-b.pos[0])
+ if(currentModule==='Feedback'&&k==='Monitor')row=a.pos[1]?'Mask · ':'Result · '
+ else if(currentModule==='BlendPlus'&&k==='Monitor')row=['A · ','B · ','MSTR · '][peers.indexOf(a)]
+ else if(peers.length>1)row=(peers.indexOf(a)+1)+' · '
+}
+return '<a href="#'+k+'"><strong>'+row+db[k].name+'</strong><small>'+E(db[k].ref[id][2])+'</small></a>'
+}
+return m.patch.cables.map(c=>'<div class="cable">'+jack(c,'output')+'<span>→</span>'+jack(c,'input')+'</div>').join('')
+}
+function slide(input){let wrap=input.parentNode;wrap.querySelector('.orig').style.clipPath='inset(0 '+(100-input.value)+'% 0 0)';wrap.querySelector('i').style.left=input.value+'%'}
+const presetSource='@@SOURCE@@'
+function previewPreset(n){
+ let popup=$('.factory dialog'),[name,url]=db[current].looks[n]
+ popup.querySelector('.processed').src=url
+ popup.querySelector('b').textContent=name
+ let slider=popup.querySelector('input');slider.value=40;slide(slider)
+ popup.showModal()
+}
+function findPreset(q){
+ let count=0
+ document.querySelectorAll('.factory .samples button').forEach(el=>{
+ el.hidden=!el.textContent.toLowerCase().includes(q.trim().toLowerCase())
+ if(!el.hidden)count++
+ })
+ $('.factory .matches').textContent=count+' / '+db[current].looks.length
+}
+function factory(m){
+ if(!m.looks)return ''
+ return `<section class="factory gallery"><h2>Factory presets</h2>
+ <div class="sources"><figure><img alt="Blue rings over colored cells" src="${presetSource}"><figcaption>Shared input · Pattern and Procedural Noise</figcaption></figure>
+ <div><h3>Compare ${m.looks.length} looks</h3><p>Every preset receives this same still image with no external modulation. History starts empty. Frames are sampled at 24 fps after ${current==='BucketRot'?'4.5 seconds to fill the delay':'0.625 seconds'}. ${current==='BrokenFM'?'Some presets look identical in a still. Their differences can depend on movement, audio or modulation.':''}</p><p>Select any thumbnail and drag the divider to compare it with the original.</p></div></div>
+ <div class="row"><input type="search" aria-label="Filter presets" placeholder="Find a preset" oninput="findPreset(this.value)"><span class="matches label">${m.looks.length} / ${m.looks.length}</span></div>
+ <div class="samples">${m.looks.map(([name,url],j)=>'<button onclick="previewPreset('+j+')"><img loading="lazy" alt="" src="'+url+'"><b>'+E(name)+'</b></button>').join('')}</div>
+ <dialog aria-label="Preset comparison"><div class="compare"><img class="processed" alt="Preset result"><img class="orig" src="${presetSource}" alt="Original"><i></i><input aria-label="Compare input and preset" type="range" min="0" max="100" value="40" oninput="slide(this)"></div><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div><p>Left · Original &nbsp; / &nbsp; Right · Preset</p></dialog></section>`
+}
+function scopeCard(file,title,body,still=false){
+ const pic=file==='ScanRow'?db.VideoToSignal.demoPoster:file==='RasterOut'?db.SignalToVideo.demoPoster:scope[file+'.png']
+ const sound=file==='Kit'||file==='BloomKit'
+ return '<figure>'+(still?'<img loading="lazy" alt="'+title+'" src="'+pic+'">':'<video controls '+(sound?'':'muted ')+'loop playsinline preload="none" aria-label="'+title+'" poster="'+pic+'" src="'+scope[file+'.webm']+'"></video>')+'<figcaption><strong>'+title+'</strong>'+body+'</figcaption></figure>'
+}
+function converterViews(k){
+ if(k==='VideoToSignal')return '<div class="scopeGrid">'+scopeCard('RowBefore','Source · Pattern','Follow a horizontal line 34% down the image. Each light band produces a peak. The probe samples one point at 63% across.',true)+scopeCard('ScanRow','Receiver · Waveform','AUDIO drives X. CV drives HUE. Set TIME to 18.18 ms, then double it to see twice as many cycles.',true)+'</div>'
+ if(k==='SignalToVideo')return '<div class="scopeGrid">'+scopeCard('RasterBefore','Source · RGB','Split the original rings. Send only blue to the raster scanner.',true)+scopeCard('RasterGray','Processed blue','Use the bipolar AUDIO output. VCV 8vert inverts the voltage around zero. Send SYNC directly and delay it by one sample at the receiver.',true)+scopeCard('RasterOut','Result · Join','Patch the reconstructed image to B. Connect R, G and alpha directly from Split. Compare the colored bands and their edges.',true)+'</div>'
+ return ''
+}
+function scopeGallery(includePatch=true){
+ const items=[
+ ['XY','X moves the beam horizontally and Y moves it vertically. Compare the loops with XYZ.'],
+ ['XYZ','Tilt the figure to see Z shift the crossings in depth.'],
+ ['Waveform','Read X from left to right. Change TIME to fit more cycles and EDGE to hold a crossing.'],
+ ['Stereo','Compare the upper X and lower Y traces against the same time axis.'],
+ ['Radial','Time runs around a circle. Peaks push the outline outward.'],
+ ['Spiral','Follow successive turns from the center to the rim to compare cycles.'],
+ ['Ribbon','Look for changes in the width of the band. Raise FILL for a denser surface.'],
+ ['Drums','Send kick to X, snare to Y and hi-hat to Z. Each hit animates a separate ring.']]
+ return '<h2>Eight ways to see a signal</h2><p>The first seven clips use the same test signals at 160, 240 and 80 Hz with a 25 ms window. Each loop lasts four seconds at 24 fps. Press Play on Drums to hear the beat.</p><div class="scopeGrid">'+items.map(([name,body],i)=>scopeCard(i===7?'Kit':'Scope'+i,name,body)).join('')+'</div>'+(includePatch?'<h2>Drum visuals · two views of one beat</h2><p><a class="accent" href="#drum-visuals">Open the audio tutorial ↗</a> · Leave X, Y and Z empty. The 120 BPM rhythm drives both the image and three Vult drum voices. Install Vult Modules Free and VCV Fundamental, then select your device in Audio 2.</p>'+libraryLinks(scope.patch)+'<div class="scopeGrid">'+scopeCard('BloomKit','Distance Field × Noise','Kick expands the flower. Snare twists its petals. Each hat brings a flash of noise through Blend.')+'<div><h3>Follow the envelopes</h3><p>Patch X ENV to A SIZE XY and Y ENV to TWIST. Run RINGS through Color Ramp into Blend A. Feed Noise into B and connect Z ENV to MIX CV. Choose Screen to let the noise brighten the petals.</p><p>Disconnect Z ENV and lower MIX to isolate the flower. Reconnect it and reduce CV depth for quieter hats.</p><button class="cta" onclick="download(\'DrumKit\')">Download Drum Visuals with audio ↓</button></div></div>':'')
+}
+function motion(k,m){
+ const source=db[m.demoSource||k],url=source.demoClip||source.clip
+ const pair=k==='Grade'||k==='ChannelSplit'
+ const notes={
+  Media:'Two Noise sources meet inside a mushroom mask. CRT SIM feeds Feedback, with Pixelate in the return path. Download this sample and load it into the empty Media patch.',
+  FormatMaster:'Pattern at 480 × 270 and 24 fps. The master sets the canvas for the whole patch.',
+  Recorder:'This is the input to the recorder. Recording stays off when you open the patch.',
+  Monitor:'The rings move outward or inward as you change the sign of SPEED on Pattern.',
+  ColorRamp:'Sweep RAMP OFFSET between −32% and +32%. The two color inputs stay fixed.',
+  Coordinates:'Sweep the horizontal offset between −33% and +33%. Track the dark center of the radial output.',
+  TransferFunction:'Sweep AMOUNT from 7 to 1 and back. Count the bands as they disappear and return.',
+  FieldOscillator:'Move PHASE through one cycle to push the rings across the radial ramp.',
+  ColorSynth:'Sweep PHASE on the upstream Field Oscillator through one cycle. The RGB stripes move together.',
+  Filter:'For motion, set Pattern SPEED to 0.33 Hz. Watch Sobel trace the moving edges.',
+  SdfBoolean:'Sweep A POS X on the lower Distance Field from −28% to +28%. The cap slides over the fixed stem before the union.',
+  ChannelSplit:'Left · blue channel. Right · red channel. Both show the same instant.',
+  Grade:'Left · original rings. Right · hue rotated by 135°.',
+  VideoToSignal:'A horizontal cut through the moving rings becomes a waveform. The brightness at the probe controls the trace color.',
+  SignalToVideo:'Only blue passes through VCV 8vert. Compare the rebuilt image with the source below.',
+  Feedback:'Mushroom · Pixelate processes the previous frame on each pass. The fresh CRT SIM picture enters the loop separately.',
+  BrokenFM:'Follow the bends in the scan lines as the Voronoi cells move.',
+  GridRot:'Look for blocks that hold an earlier frame while the rings keep moving.',
+  BucketRot:'Follow the edges of the rings as the delay shifts successive rows.',
+  CrtSim:'Watch the trace fade as the moving beam draws the next curve.',
+  TimeField:'Two linear scans · Lighten'
+ }
+ return `<figure class="motion${pair?' pair':''}"><video aria-label="${E(m.name)} example" controls loop muted playsinline preload="metadata" ${m.demoPoster?'poster="'+m.demoPoster+'"':''} src="${url}"></video><figcaption><span class="label">▶ ${E(m.name)} · ${k==='TimeField'?8:['VideoToSignal','SignalToVideo'].includes(k)?4:3} seconds · 24 fps</span>${E(notes[k]||'')}${k==='Media'?' <a class="accent" href="#" onclick="this.href=this.parentNode.previousElementSibling.src" download="Signal Cult - Mushroom.webm">Download Mushroom.webm ↓</a>':''}</figcaption></figure>`
+}
+function gallery(m){
+ if(!m.gallery)return ''
+ if(['TimeField','Filter','Composite','Coordinates','Feedback','SdfBoolean'].includes(current)){
+ const [title,description,caption]={
+ Feedback:['Mask comparison','Follow the same moving grid over 32 frames. Compare the outer edge of the circle with the unmasked image. Each run uses 90% mix, 3.15° rotation and 1.015× zoom.','Separate mask test · moving grid inside a circular feedback mask'],
+ SdfBoolean:['Compare eight operations','Every image uses a circle on A and a square on B. Morph is halfway between them. The smooth operations use 22% smoothing. Compare the joint where the outlines meet.'],
+ TimeField:['Two paths through time','One VCV LFO sends TRI to both SPEED inputs and SAW to both HUE inputs. The lower Pattern inverts both modulations. The two Time Fields scan 16 frames at 146.52° with 52.3% feedback. Blend uses Lighten to keep the brighter value in each color channel.','Two linear scans · Lighten'],
+ Filter:['Filter kernels','Compare seven kernels at a radius of 3 pixels using the same rings as input.','Directional blur rotating at a radius of 20 pixels'],
+ Composite:['Carrier comparison','Both systems process identical rings. The final example exaggerates chroma delay, leakage and jitter.','PAL with increased leakage, drift and jitter'],
+ Coordinates:['Four independent fields','Connect X, Y, radial distance and angle to Pixelate FLD A, B, C and D. Keep the same rings at IN. On BLOCK X choose Add, unipolar and 10% depth. Change only Source to compare the four maps.','']
+ }[current]
+ return `<section class="gallery"><h2>${title}</h2><p>${description}</p>${m.clip&&current!=='TimeField'?'<figure><video controls loop muted playsinline preload="none" style="width:100%;max-width:640px" poster="'+(current==='Feedback'?m.gallery[0].images[0]:m.output)+'" src="'+m.clip+'"></video><figcaption>'+caption+' · WebM VP9 · 24 fps · '+(current==='Feedback'?'3':'2')+' seconds</figcaption></figure>':''}${current==='TimeField'?'<h3>Follow each row</h3><p>Compare the four pictures at the same instant. The upper path offsets red by +1 and green by −1. The lower path offsets red by −1 and blue by +1.</p>':''}<div class="samples">${m.gallery.map((g,i)=>(current==='TimeField'&&i===4?'<div style="grid-column:1/-1"><h3>Compare scan shapes</h3><p>These separate tests use one frozen buffer of 16 frames. The last example shifts red and blue in opposite directions.</p></div>':'')+'<button onclick="enlarge('+i+')"><img alt="'+E(g.name)+'" src="'+g.images[0]+'"><b>'+E(g.name)+'</b></button>').join('')}</div>
+ <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ }
+ if(current==='Warp'||current==='DistanceTransform'){
+ const warp=current==='Warp'
+ const notes=warp?['Brightness shifts the image along ANGLE.','Two maps drive X and Y.','Red and green split the axes.','Push away from the center.','Rotate around the center.','Oscillate with distance.','Magnify or compress.','Move across contours.','Move along contours.','Resample the field at each step.']:['Mid-gray marks the boundary.','Distance toward the interior.','Distance into the background.','Highlight the threshold crossing.','Horizontal outward direction.','Vertical outward direction.']
+ return `<section class="gallery"><h2>${warp?'Warp modes':'Distance outputs'}</h2><p>${warp?'The same Pattern rings, Voronoi COLOR and grayscale maps drive this gallery. Both amounts are 18%, with Clamp borders and full wet mix.':'All six outputs use the same six-point star at a range of 64 pixels.'} Select an image to enlarge it.</p><div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="'+E(g.name)+'" src="'+g.images[0]+'"><b>'+E(g.name)+'</b><small>'+notes[i]+'</small></button>').join('')}</div>
+ <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ }
+ if(current==='Pixelate'||current==='TransferFunction'){
+ return `<section class="gallery"><h2>${current==='Pixelate'?'Block geometry':'Transfer functions'}</h2><p>${current==='Pixelate'?'The last example drives block width with a horizontal ramp at 25% bipolar depth.':'The same input and amount are used throughout. Curve starts with a straight line.'}</p><div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b></button>').join('')}</div>
+ <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ }
+ if(current==='Blend'||current==='BlendPlus'){
+ const hints=['Fades from A toward B.','Adds channel values and clips highlights.','Darkens the base. White in B leaves A unchanged.','Brightens the base. Black in B leaves A unchanged.','Uses A to decide which channels lighten or darken.','Gently changes contrast according to B.','Keeps the lower value in each channel.','Keeps the higher value in each channel.','Shows absolute differences between channels.','Softens differences around the midtones.','Uses B to decide which channels lighten or darken.']
+ return `<section class="gallery"><h2>Blend modes</h2><p>${current==='Blend'?'Patch A and B as shown. Set MIX to 75%.':'For this separate comparison, use source A on Layer 1 at 100% in Normal mode. Use B on Layer 2 at 75% and change its mode. Route both to MSTR at 100%.'} Both sources are opaque. Leave MASK disconnected. Select a result to enlarge it.</p>
+ <div class="sources"><figure><img src="${db.Pattern.output}" alt="Blue rings"><figcaption>A · Pattern / Rings</figcaption></figure><figure><img src="${db.Blend.second}" alt="Multicolored Voronoi cells"><figcaption>B · Procedural Noise / Voronoi / COLOR</figcaption></figure></div>
+ <div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b><small>'+hints[i]+'</small></button>').join('')}</div>
+ <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ }
+ const hints=["SIZE controls the diameter.", "ASPECT stretches the diagonals.", "ROUND softens corners.", "SIDES sets edge count.", "POINTS sets tip count.", "PETALS sets petal count.", "Try SHELL for an outline.", "Raise EXPONENT for a boxier profile.", "Try ASPECT and ROTATE.", "Use EXPAND to thicken it.", "TURNS sets winding count.", "TEETH sets tooth count.", "STROKE sets thickness and ANGLE sets sweep.", "Set ANGLE to 180° for a semicircle.", "STROKE sets band thickness.", "CORNER rounds the edges. HEIGHT sets the proportions.", "Points 1–3 are vertices.", "TOP and BOTTOM set the two widths.", "START and END position the line. STROKE sets thickness.", "START W and END W set the taper.", "FREQ, AMP and STROKE control the wave.", "OVERLAP opens the lens.", "CUT X moves the hole. CUT RAD sizes it.", "TAPER changes the profile.", "STROKE controls thickness and RADIUS sets the arc.", "RADIUS sets width.", "START and END set direction. SHAFT and HEAD set proportions.", "STROKE sets thickness.", "DOT RAD sets the dot size.", "CTRL bends the line between START and END.", "Move the three centers. RADIUS sizes them and BLEND joins them.", "SYMMETRY sets repetition. POWER and EXPONENT shape the lobes.", "PETALS sets count. PETAL sets reach and CORE fills the center.", "LOBES sets count, ORBIT sets reach and STROKE sets thickness.", "TIP X and TIP Y move the tip.", "LOBES, AMOUNT and PHASE vary the ripples.", "ROUND softens the tips. INNER opens the valleys."]
+ const noise=current==='Noise',ports=noise?['OUT','COLOR']:['KEY','GRAD','RINGS','DIST']
+ return '<section class="gallery"><div class="row"><h2>'+(noise?'Noise types':'Shape library')+'</h2><div class="outputs" role="group" aria-label="Preview output">'+ports.map((p,j)=>'<button aria-pressed="'+(j===0)+'" onclick="outputView(this,'+j+')">'+p+'</button>').join('')+'</div></div><p>'+(noise?'Compare the grayscale field with its color output. FREQ 8, OCTAVES 4, SEED 0, RATE 0 Hz, DISTORT 0.':'Compare the filled mask, gradient and repeating contours. SIZE 78%, SOFT 6%, shape count 5 where applicable, RINGS 6.')+' Select an image to enlarge it.</p><div class="samples">'+m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b>'+(noise?'':'<small>'+hints[i]+'</small>')+'</button>').join('')+'</div><dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest(\'dialog\').close()">Close ×</button></div></dialog></section>'
+}
+function outputView(b,j){
+ for(const el of b.parentNode.children)el.setAttribute('aria-pressed',el===b)
+ document.querySelectorAll('.samples img').forEach((el,i)=>el.src=db[current].gallery[i].images[j])
+}
+function enlarge(i){
+ const modal=$('dialog'),item=db[current].gallery[i]
+ modal.querySelector('img').src=document.querySelectorAll('.samples img')[i].src
+ modal.querySelector('b').textContent=item.name+' · '+($('.outputs [aria-pressed=true]')?.textContent||(['Blend','BlendPlus'].includes(current)?'75%':'Preview'))
+ modal.showModal()
+}
+function show(){
+current=lessonIds.includes(location.hash.slice(1))||keys.includes(location.hash.slice(1))?location.hash.slice(1):'start';zoom=1;selected=0
+closeNav();nav();window.scrollTo(0,0)
+document.title=(db[current]?.name||'Quick start')+' · Signal Cult'
+let active=$('nav [aria-current]');if(active)active.scrollIntoView({block:'nearest'})
+if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else tutorial(current);lessonFooter();return}
+if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
+let k=current,i=keys.indexOf(k),m=db[k],[w,x,y,z,pw,ph]=m.size
+let pins=m.pins.map(([a,b,t],j)=>`<button class="marker" title="${E(t)}" aria-label="${E(t)}" data-n="${j}" style="left:${a/w*100}%;top:${b/380*100}%" onclick="selectPin(${j});$('.detail.on').scrollIntoView({block:'nearest'})">${j+1}</button>`).join('')
+let detail=m.pins.map(([a,b,t,body],j)=>`<button class="detail" data-n="${j}" onclick="selectPin(${j},true)"><b><span class="number">${j+1}</span>${E(t)}</b><span class="body">${E(body)}</span></button>`).join('')
+let before=m.demoRef?(k==='DistanceTransform'?'DistanceField':'Pattern'):['Feedback','Warp','Blend','BlendPlus','ChannelSplit','ChannelJoin','Transform','Grade','Key','Curves','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'Pattern':['Scatter','CrtSim'].includes(k)?'VectorScope':null
+const referenceImage=m.demoRef||db[before]?.output
+const left=k==='Feedback'?'Internal feedback':db[before]?.name
+const right=k==='Feedback'?'Pixelate in the return path':m.name
+let result=before&&referenceImage&&m.output?`<figure><div class="compare"><img src="${m.output}" alt="${E(right)}"><img class="orig" alt="Reference ${E(left)}" src="${referenceImage}"><i></i><input aria-label="Compare reference with processed image" type="range" min="0" max="100" value="40" oninput="slide(this)"></div><figcaption>Drag across the picture · ${E(left)} on the left, ${E(right)} on the right.</figcaption></figure>`:m.output?'<figure><img alt="Output from the '+m.name+' example patch" src="'+m.output+'"><figcaption>Example preview · 480 × 270 · Live settings can differ from the default panel above.</figcaption></figure>':''
+if(m.groupA)result='<div class="steps"><figure><img alt="Recolored rings" src="'+m.groupA+'"><figcaption>A · Grade</figcaption></figure><figure><img alt="Pixelated star" src="'+m.groupB+'"><figcaption>B · Pixelate</figcaption></figure><figure><img alt="Star over rings" src="'+m.output+'"><figcaption>MSTR · A + B</figcaption></figure></div>'
+if(m.blueChannel)result='<div class="twos"><figure><img alt="Red channel" src="'+m.output+'"><figcaption>Red · right monitor</figcaption></figure><figure><img alt="Blue channel" src="'+m.blueChannel+'"><figcaption>Blue · left monitor</figcaption></figure></div>'
+view.innerHTML=`<div class="eyebrow">${no(i)} / ${keys.length} &nbsp; · &nbsp; ${E(m.group)}</div><div class="row"><h1>${m.name}</h1><button class="cta" onclick="download(current)">Example patch ↓</button></div><p class="lead">${k==='Composite'?E(m.lead).replaceAll('CRT SIM','<a class="accent" href="#CrtSim">CRT SIM</a>'):E(m.lead)}</p>
+<p class="quicklinks">${Object.entries(tutorials).filter(([,t])=>t.key===k).map(([id,t])=>`<a href="#${id}">Tutorial · ${E(t.title)} ↗</a>`).join('')}${['DistanceField','DistanceTransform','SdfBoolean','Media','Warp','ColorRamp','Blend'].includes(k)?'<a href="#sdf">SDF Workshop · 4 patches ↗</a>':''}<button onclick="document.getElementById('example').scrollIntoView()">Watch the demo ↓</button>
+${['CrtSim','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'<a href="#locks">Parameter locks ↗</a>':''}
+${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
+
+
+
+
+
+
+
+<div class="tour ${w>420?'wide':''}"><div class="viewer">
+<div class="tools"><span class="label">Panel · ${w/15} HP</span><button class="toggle" onclick="this.textContent=$('.frame').classList.toggle('hide')?'Show pins':'Hide pins';$('.spot').hidden=true">Hide pins</button><button class="zoom" onclick="magnify(zoom===1?2:1)">Enlarge +</button></div>
+<div class="viewport"><div class="frame" style="aspect-ratio:${w}/380"><div class="crop"><img alt="${m.name} panel in VCV Rack" src="${m.panel}" style="width:${pw/(w*z)*100}%;height:${ph/(380*z)*100}%;left:${-x/(w*z)*100}%;top:${-y/(380*z)*100}%"></div>${pins}<div class="spot" hidden></div></div></div>
+<div class="caption"></div></div><div class="descriptions">${detail}</div></div>
+${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
+
+
+<h2>Patch by cable</h2>${k==='TimeField'?'<figure><img style="width:100%" src="'+m.wiring+'" alt="Two rows of Pattern and Time Field connected to Blend and Monitor, modulated by a single VCV LFO"><figcaption>Requires VCV LFO from the Fundamental plugin. If playback slows down, set Format Master to Free at 480 × 270. Keep 24 fps.</figcaption></figure>':''}<p>${k==='TimeField'?'The example uses Format Master at 1920 × 1080 and 24 fps.':k==='SdfBoolean'?'The example follows the input format.':'The example uses Format Master at 480 × 270 and 24 fps.'} ${k=='Media'?'Load a local file after opening the patch.':k=='Recorder'?'Choose your folder before starting. Recording is off when the patch opens.':'Select a module name to open its guide.'}</p>
+${route(m)}<div class="issue"><b>${E(m.help[0])}</b>${E(m.help[1])}</div>
+${gallery(m)}${factory(m)}
+<details><summary>Controls &amp; sockets · ${Object.keys(m.ref).length-Object.keys(m.cv).length} entries</summary><p>Select a name marked ⌖ to locate the control, or its CV IN badge to locate the matching jack. NO CV means there is no dedicated CV input. Some controls appear only in another mode or menu. Rack ranges are internal parameter values. The displayed value can use different units.</p>
+<label>Show <select id="refmode" onchange="reference($('#filter').value)"><option value="all">All entries</option><option value="cv">Controls with CV</option><option value="manual">Controls without CV</option><option value="ports">Other inputs and outputs</option></select></label>
+<input type="search" placeholder="Find a name, socket or mode" id="filter" aria-label="Filter this module" oninput="reference(this.value)"><div class="ref"></div></details>
+<footer class="row"><a href="#${i?keys[i-1]:'start'}">← ${i?db[keys[i-1]].name:'Quick start'}</a><a href="#start">All modules</a><a class="accent" href="#${keys[i+1]||'start'}">${db[keys[i+1]]?.name||'Quick start'} →</a></footer>`
+fit();selectPin(0);reference()
+}
+$('#search').oninput=nav
+$('aside').addEventListener('click',e=>{if(e.target.closest('a'))closeNav()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav()})
+window.addEventListener('hashchange',show);window.addEventListener('resize',fit);show()
+</script></body></html>

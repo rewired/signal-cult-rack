@@ -1,0 +1,31 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.67,
+  "gridOffset": [-2, 0],
+  "modules": [
+    { "id": 1, "plugin": "SignalCult", "model": "Pattern", "version": "2.4.16", "pos": [0, 0],
+      "params": [{ "id": 1, "value": 4 }, { "id": 3, "value": 0.08 }, { "id": 4, "value": 15 }, { "id": 5, "value": 640 }, { "id": 6, "value": 360 }] },
+    { "id": 2, "plugin": "SignalCult", "model": "Pattern", "version": "2.4.16", "pos": [0, 1],
+      "params": [{ "id": 0, "value": 1 }, { "id": 1, "value": 7 }, { "id": 3, "value": 0.62 }, { "id": 4, "value": 15 }, { "id": 5, "value": 640 }, { "id": 6, "value": 360 }] },
+    { "id": 3, "plugin": "SignalCult", "model": "BlendPlus", "version": "2.4.30", "pos": [16, 0],
+      "params": [{ "id": 1, "value": 0.65 }, { "id": 10, "value": 3 }, { "id": 34, "value": 1 }] },
+    { "id": 4, "plugin": "SignalCult", "model": "Monitor", "version": "2.4.17", "pos": [88, 0] },
+    { "id": 5, "plugin": "SignalCult", "model": "Monitor", "version": "2.4.17", "pos": [88, 1] },
+    { "id": 6, "plugin": "SignalCult", "model": "Monitor", "version": "2.4.17", "pos": [56, 1] },
+    { "id": 7, "plugin": "SignalCult", "model": "Grade", "version": "2.4.18", "pos": [16, 1],
+      "params": [{ "id": 4, "value": 1 }] },
+    { "id": 8, "plugin": "SignalCult", "model": "Grade", "version": "2.4.18", "pos": [28, 1],
+      "params": [{ "id": 0, "value": 0.6 }] }
+  ],
+  "cables": [
+    { "id": 1, "outputModuleId": 1, "outputId": 0, "inputModuleId": 3, "inputId": 0, "color": "#c9b70e" },
+    { "id": 2, "outputModuleId": 2, "outputId": 0, "inputModuleId": 3, "inputId": 2, "color": "#e65043" },
+    { "id": 3, "outputModuleId": 3, "outputId": 0, "inputModuleId": 4, "inputId": 0, "color": "#0986ad" },
+    { "id": 4, "outputModuleId": 3, "outputId": 1, "inputModuleId": 5, "inputId": 0, "color": "#508f34" },
+    { "id": 5, "outputModuleId": 3, "outputId": 4, "inputModuleId": 6, "inputId": 0, "color": "#e65043" },
+    { "id": 6, "outputModuleId": 3, "outputId": 12, "inputModuleId": 7, "inputId": 0, "color": "#e65043" },
+    { "id": 7, "outputModuleId": 7, "outputId": 0, "inputModuleId": 3, "inputId": 29, "color": "#e65043" },
+    { "id": 8, "outputModuleId": 3, "outputId": 19, "inputModuleId": 8, "inputId": 0, "color": "#508f34" },
+    { "id": 9, "outputModuleId": 8, "outputId": 0, "inputModuleId": 3, "inputId": 36, "color": "#508f34" }
+  ]
+}

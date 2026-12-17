@@ -1,0 +1,182 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.65,
+  "gridOffset": [-2, 0],
+  "modules": [
+    {
+      "id": 1,
+      "plugin": "SignalCult",
+      "model": "Pattern",
+      "version": "2.0.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0
+        },
+        {
+          "id": 1,
+          "value": 8
+        },
+        {
+          "id": 2,
+          "value": 0.18
+        },
+        {
+          "id": 3,
+          "value": 0.12
+        },
+        {
+          "id": 4,
+          "value": 0
+        },
+        {
+          "id": 5,
+          "value": 1280
+        },
+        {
+          "id": 6,
+          "value": 720
+        }
+      ],
+      "leftModuleId": -1,
+      "rightModuleId": -1,
+      "pos": [
+        24,
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "plugin": "SignalCult",
+      "model": "Pattern",
+      "version": "2.0.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 1
+        },
+        {
+          "id": 1,
+          "value": 5
+        },
+        {
+          "id": 2,
+          "value": -0.05
+        },
+        {
+          "id": 3,
+          "value": 0.48
+        },
+        {
+          "id": 4,
+          "value": 0
+        },
+        {
+          "id": 5,
+          "value": 1280
+        },
+        {
+          "id": 6,
+          "value": 720
+        }
+      ],
+      "leftModuleId": -1,
+      "rightModuleId": -1,
+      "pos": [
+        40,
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "plugin": "SignalCult",
+      "model": "Warp",
+      "version": "2.0.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.45
+        }
+      ],
+      "leftModuleId": -1,
+      "rightModuleId": -1,
+      "pos": [
+        56,
+        0
+      ]
+    },
+    {
+      "id": 4,
+      "plugin": "SignalCult",
+      "model": "Feedback",
+      "version": "2.0.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.72
+        },
+        {
+          "id": 1,
+          "value": 2
+        },
+        {
+          "id": 2,
+          "value": 1.025
+        }
+      ],
+      "leftModuleId": -1,
+      "rightModuleId": -1,
+      "pos": [
+        80,
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "plugin": "SignalCult",
+      "model": "Monitor",
+      "version": "2.0.0",
+      "params": [],
+      "leftModuleId": -1,
+      "rightModuleId": -1,
+      "pos": [
+        0,
+        0
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": 1,
+      "outputModuleId": 1,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 0,
+      "color": "#c9b70e"
+    },
+    {
+      "id": 2,
+      "outputModuleId": 2,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 1,
+      "color": "#e65043"
+    },
+    {
+      "id": 3,
+      "outputModuleId": 3,
+      "outputId": 0,
+      "inputModuleId": 4,
+      "inputId": 0,
+      "color": "#0c8e15"
+    },
+    {
+      "id": 4,
+      "outputModuleId": 4,
+      "outputId": 0,
+      "inputModuleId": 5,
+      "inputId": 0,
+      "color": "#0986ad"
+    }
+  ]
+}

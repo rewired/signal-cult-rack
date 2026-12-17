@@ -1,0 +1,325 @@
+{
+  "slug": "SignalCult",
+  "name": "Signal Cult Video",
+  "version": "2.0.6.0",
+  "internalVersion": "0.6.0",
+  "license": "proprietary",
+  "brand": "Signal Cult Video",
+  "modules": [
+    {
+      "slug": "FormatMaster",
+      "name": "Format Master",
+      "description": "Patch-wide resolution, frame rate, media sizing and clip clock",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "Pattern",
+      "name": "Pattern",
+      "description": "GPU video pattern generator",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "ColorSource",
+      "name": "Color Source",
+      "description": "Solid 16-bit RGBA video from RGB, CIELAB, HSV or HSL with per-channel CV and alpha",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "DistanceTransform",
+      "name": "Distance Transform",
+      "description": "Convert luminance or alpha into a distance field, edges and surface normals",
+      "tags": ["Visual", "Effect"]
+    },
+    {"slug": "TimeField", "name": "Time Field", "description": "Time-map delay, slit scan, RGB offsets, freeze and feedback", "tags": ["Visual", "Effect"]},
+    {"slug": "Filter", "name": "Filter", "description": "Gaussian blur, sharpen, Sobel, high pass, emboss and median filtering", "tags": ["Visual", "Effect"]},
+    {"slug": "Composite", "name": "Composite", "description": "PAL and NTSC composite video simulation with chroma delay and signal interference", "tags": ["Visual", "Effect"]},
+    {
+      "slug": "Warp",
+      "name": "Warp",
+      "description": "Ten displacement modes with vector maps, contour flow and chromatic dispersion",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Feedback",
+      "name": "Feedback",
+      "description": "Rotating video feedback with decay",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Monitor",
+      "name": "Monitor",
+      "description": "Aspect-correct video preview",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Blend",
+      "name": "Blend",
+      "description": "Compact A/B fader with eleven blend modes, mix CV and a luminance mask",
+      "tags": [
+        "Visual",
+        "Mixer"
+      ]
+    },
+    {
+      "slug": "BlendPlus",
+      "name": "Blend+",
+      "description": "Eight-layer RGBA mixer with two group buses, layer and group inserts, direct outputs and opacity CV",
+      "tags": [
+        "Visual",
+        "Mixer"
+      ]
+    },
+    {
+      "slug": "Key",
+      "name": "Key",
+      "description": "Create a soft luminance mask",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Transform",
+      "name": "Transform",
+      "description": "Rotate, zoom, shift and mirror a video frame",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Scatter",
+      "name": "Scatter",
+      "description": "Repeat an RGBA image from a regular grid to random placement with variable size and rotation",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Media",
+      "name": "Media",
+      "description": "Load video, GIF, raster and SVG files with CV playback and seeking",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Pixelate",
+      "name": "Pixelate",
+      "description": "Square or rectangular mosaic with rotated grid, scroll and alpha-aware sampling",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Recorder",
+      "name": "Recorder",
+      "description": "Record MKV, MP4, WebM or MOV with stereo audio and optional alpha in ProRes 4444, VP9 or FFV1",
+      "tags": [
+        "Visual",
+        "Recording"
+      ]
+    },
+    {
+      "slug": "ChannelSplit",
+      "name": "Split",
+      "description": "Split video into RGB, CIELAB, HSV or HSL plus alpha",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "ChannelJoin",
+      "name": "Join",
+      "description": "Combine RGB, CIELAB, HSV or HSL plus alpha into one video signal",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "VideoToSignal",
+      "name": "Video to Signal",
+      "description": "Scan video to output CV, audio or a synchronized pixel stream",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "SignalToVideo",
+      "name": "Signal to Video",
+      "description": "Turn CV and audio into grayscale video or reconstruct a pixel stream",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "Grade",
+      "name": "Grade",
+      "description": "Black and white, hue, saturation, contrast and inversion with CV",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Curves",
+      "name": "Curves",
+      "description": "Shape-preserving RGB, red, green, blue and alpha curves with mix CV",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "ColorRamp",
+      "name": "Color Ramp",
+      "description": "Map video levels to editable RGBA stops or a procedural cosine palette",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "BrokenFM",
+      "name": "Broken FM",
+      "description": "Spatial PM and FM with carrier instability, signal feedback and phosphor afterglow",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Coordinates",
+      "name": "Coordinates",
+      "description": "Cartesian, polar, logarithmic and kaleidoscopic coordinates with perspective and tiling",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "TransferFunction",
+      "name": "Transfer Function",
+      "description": "RGB transfer functions, editable curves, quantization and live output histogram",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "FieldOscillator",
+      "name": "Field Oscillator",
+      "description": "Morph waves, audio and image wavetables with detuned voices, RGB phases and video modulation",
+      "tags": [
+        "Visual",
+        "Oscillator"
+      ]
+    },
+    {
+      "slug": "ColorSynth",
+      "name": "Color Synth",
+      "description": "Route video or RGBA into HSV, HSL, RGB or Lab with per-channel shaping and alpha output",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "DistanceField",
+      "name": "Distance Field",
+      "description": "Morph and combine 37 shapes with signed distance, contours and asymmetric feathering",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "SdfBoolean",
+      "name": "SDF Boolean",
+      "description": "Combine four signed distance fields, fit their contour and transform the result",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "Noise",
+      "name": "Noise",
+      "description": "21 textures including simplex, curl and Gabor with loopable motion, domain warp and tiling",
+      "tags": [
+        "Visual",
+        "Noise"
+      ]
+    },
+    {
+      "slug": "VectorScope",
+      "name": "Vector Scope",
+      "description": "Polyphonic XYZ scope with internal oscillators, 3D rotation and phosphor trails",
+      "tags": [
+        "Visual",
+        "Oscillator"
+      ]
+    },
+    {
+      "slug": "InterferenceField",
+      "name": "Interference Field",
+      "description": "Combine two wave fields with phase offsets, interference and beat output",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "RasterRupture",
+      "name": "Raster Rupture",
+      "description": "Directional raster damage, toner, Xerox memory and nine independent video-mask routes",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "GridRot",
+      "name": "Grid Rot",
+      "description": "Cell damage, moving clusters, fracture, infection and 13 spatial and temporal operators",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "BucketRot",
+      "name": "Bucket Rot",
+      "description": "64-stage clocked video delay with packet damage, independent waves and feedback",
+      "tags": [
+        "Visual",
+        "Delay",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "CrtSim",
+      "name": "CRT SIM",
+      "description": "Independent CRT and pixel stages with phosphor masks, analog signal damage and 26 factory looks",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    }
+  ]
+}

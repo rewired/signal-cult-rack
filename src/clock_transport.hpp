@@ -1,0 +1,47 @@
+#pragma once
+
+namespace video {
+
+struct ClockTransport {
+	dsp::SchmittTrigger edge;
+	double elapsed = 0.;
+	double period = 0.;
+	int64_t pulse = 0;
+	bool started = false;
+	std::atomic<double> position{-1.};
+
+	void restart() {
+		elapsed = 0.;
+		pulse = 0;
+		started = false;
+	}
+
+	void process(Input& input, float sampleTime) {
+		if (!input.isConnected()) {
+			if (position.load(std::memory_order_relaxed) >= 0.) {
+				restart();
+				edge.reset();
+				period = 0.;
+				position.store(-1., std::memory_order_relaxed);
+			}
+			return;
+		}
+		elapsed += sampleTime;
+		if (edge.process(input.getVoltage(), .1f, 1.f)) {
+			if (started) {
+				period = elapsed;
+				++pulse;
+			}
+			started = true;
+			elapsed = 0.;
+		}
+		const double fraction = started && period > 0. ? std::min(elapsed / period, .99999) : 0.;
+		position.store(pulse + fraction, std::memory_order_relaxed);
+	}
+};
+
+inline float clipPhase(double pulses, int beats) {
+	return static_cast<float>(std::fmod(pulses, beats) / beats);
+}
+
+} // namespace video

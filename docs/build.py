@@ -1,0 +1,173 @@
+from pathlib import Path
+import base64,json,sys,zipfile,struct
+from html import escape
+root=Path(__file__).resolve().parents[1]
+docs=root/'docs'
+import tempfile
+if len(sys.argv)>1:
+ d=Path(sys.argv[1])
+else:
+ temp=tempfile.TemporaryDirectory()
+ d=Path(temp.name)
+ with zipfile.ZipFile(docs/'captures.zip') as archive:archive.extractall(d)
+def uri(path,typ='image/png'):
+ return 'data:'+typ+';base64,'+base64.b64encode(path.read_bytes()).decode()
+ex=json.loads((d/'examples.json').read_text(encoding='utf-8'))
+meta=json.loads((root/'plugin.json').read_text(encoding='utf-8'))
+assert meta['version']=='2.'+meta['internalVersion']
+for patch in ex.values():
+ for module in patch['modules']:
+  if module['plugin']==meta['slug']: module['version']=meta['version']
+mods={m['slug']:m['name'] for m in meta['modules']}
+db={}
+for line in (docs/'chapters.txt').read_text(encoding='utf-8').splitlines():
+ if not line:continue
+ if line.startswith('#'):category=line[1:];continue
+ if line.startswith('@'):
+  key,lead=line[1:].split('|')
+  rows=(d/(key+'.txt')).read_text(encoding='utf-8').splitlines()
+  width,x,y,z=map(float,rows[0].split())
+  panel=d/(key+'.png')
+  pw,ph=struct.unpack('>II',panel.read_bytes()[16:24])
+  assert x+width*z<=pw and y+380*z<=ph
+  c={}
+  for r in rows[1:]:
+   kind,n,px,py,name,*values=r.split('\t')
+   c[kind+n]=[float(px),float(py),name,*values]
+  result=d/(key+'-out.png')
+  m=db[key]=dict(name=mods[key],group=category,lead=lead,pins=[],ref=c,panel=uri(panel),size=[width,x,y,z,pw,ph],patch=ex[key],output=uri(result) if result.exists() else '')
+ elif line.startswith('!'):m['lab']=line[1:].split('|')
+ elif line.startswith('?'):m['help']=line[1:].split('|')
+ else:
+  point,title,body=line.split('|')
+  a,b=map(float,point.split(',')) if ',' in point else c[point][:2]
+  assert 0<a<width and 0<b<380,(key,point,a,b)
+  m['pins'].append([a,b,title,body])
+for n,(slug,param,count,outputs) in enumerate([('DistanceField','P21',37,4),('Noise','P21',21,2),('Blend','P1',11,1),('Warp','P12',10,1)]):
+ names=db[slug]['ref'][param][7:]
+ assert len(names)==count
+ db[slug]['gallery']=[dict(name=name,images=[uri(d/f'gallery{n}-{i}-{o}.png') for o in range(outputs)]) for i,name in enumerate(names)]
+db['DistanceTransform']['gallery']=[dict(name=name,images=[uri(d/f'gallery4-{i}-0.png')]) for i,name in enumerate(['DIST','IN','OUT','EDGE','NX','NY'])]
+db['Feedback']['gallery']=[dict(name=name,images=[uri(d/(file+'.png'))]) for name,file in [
+ ('Live input','fbsource'),('Mask · KEY','fbmask'),('Normal · no mask','fbdemo0'),
+ ('Normal · masked','fbdemo1'),('Screen · masked','fbdemo2'),('Difference · masked','fbdemo3')]]
+db['SdfBoolean']['gallery']=[dict(name=name,images=[uri(d/f'operation{i}.png')]) for i,name in enumerate(db['SdfBoolean']['ref']['P23'][7:])]
+db['Blend']['second']=uri(d/'voronoi.png')
+db['TransferFunction']['gallery']=[dict(name=name,images=[uri(d/f'transfer{i}.png')]) for i,name in enumerate(db['TransferFunction']['ref']['P6'][7:])]
+db['Pixelate']['gallery']=[dict(name=name,images=[uri(d/(file+'.png'))]) for name,file in [('Square','fieldoff'),('Rectangle · Average 16','rect16'),('Width from FIELD','fieldon')]]
+for n,(key,names) in enumerate([
+ ('TimeField',['Linear','Radial','Angular','Linear · RGB offsets']),
+ ('Filter',db['Filter']['ref']['P6'][7:]),
+ ('Composite',['PAL','NTSC','NTSC · worn broadcast']),
+ ('Coordinates',['A · Horizontal','B · Vertical','C · Radial','D · Angle'])],5):
+ db[key]['gallery']=[dict(name=name,images=[uri(d/f'gallery{n}-{i}-0.png')]) for i,name in enumerate(names)]
+ if n<8:db[key]['clip']=uri(d/(key+'Demo.webm'),'video/webm')
+tf=db['TimeField']
+tf['wiring']=uri(d/'tfpatch.png')
+tf['gallery']=[dict(name=label,images=[uri(d/f'tfstage{i}.png')]) for i,label in enumerate(
+ ['Upper · Pattern','Upper · Time Field','Lower · Pattern','Lower · Time Field'])]+tf['gallery']
+assert all(db['BlendPlus']['ref'][f'P{i}'][7:]==db['Blend']['ref']['P1'][7:] for i in range(9,17))
+for slug,m in db.items():
+ refs=m['ref']
+ controls={r[2].upper():k for k,r in refs.items() if k.startswith('P')}
+ cv={}
+ for key,r in refs.items():
+  if not key.startswith('I'):continue
+  if slug=='VideoToSignal' and key=='I3':cv['P2']=key
+  elif r[2].upper().endswith(' CV'):
+   param='P'+str(int(key[1:])-1) if slug=='Feedback' else controls[r[2].upper()[:-3]]
+   assert param not in cv
+   cv[param]=key
+ for suffix,field in [('-a.png','groupA'),('-b.png','groupB'),('-ref.png','demoRef'),('-blue.png','blueChannel'),('.webm','demoClip')]:
+  asset=d/f'demo-{slug}{suffix}'
+  if asset.is_file():m[field]=uri(asset,'video/webm' if suffix=='.webm' else 'image/png')
+ m['cv']=cv
+db['Feedback']['clip']=db['Feedback'].pop('demoClip')
+db['Media']['demoPoster']=uri(d/'demo-Pilz.png')
+# Several guides share the same visible output. Embed each video only once.
+for slug,sourceKey in {'Feedback':'Media','FormatMaster':'Pattern','Recorder':'Pattern','Monitor':'Pattern'}.items():
+ db[slug]['demoSource']=sourceKey
+for slug,m in db.items():
+ assert db[m.get('demoSource',slug)].get('demoClip') or (slug=='TimeField' and m['clip']),slug
+for line in (d/'factory.tsv').read_text(encoding='utf-8').splitlines():
+ i,slug,title=line.split('\t')
+ picture=uri(d/f'look{i}.webp','image/webp')
+ if i=='0':source=picture
+ else:db[slug].setdefault('looks',[]).append([title,picture])
+assert sum(len(m.get('looks',[])) for m in db.values())==150
+assert set(db)==set(mods)
+if len(sys.argv)>1:
+ with zipfile.ZipFile(docs/'captures.zip','w',zipfile.ZIP_DEFLATED) as z:
+  for pattern in ('demo-*.png','demo-*.webm','fb*.png','operation*.png','tfstage*.png','tfpatch.png'):
+   for p in d.glob(pattern):z.write(p,p.name)
+  z.write(d/'factory.tsv','factory.tsv')
+  for p in d.glob('look*.webp'):z.write(p,p.name)
+  for key in ['TimeField','Filter','Composite']:z.write(d/(key+'Demo.webm'),key+'Demo.webm')
+  for p in sorted(d.glob('gallery*.png')):z.write(p,p.name)
+  for name in ['fieldon.png','fieldoff.png','rect16.png','voronoi.png']+[f'transfer{i}.png' for i in range(12)]+['cv.png','intro.png','examples.json']+[k+e for k in db for e in ['.png','.txt','-out.png']]:
+   if (d/name).exists(): z.write(d/name,name)
+workshop=docs/'sdf'
+lessons={}
+for key in ['Ghost','Bloom','Tiles','Orbit']:
+ patch=json.loads((workshop/(key+'.vcv')).read_text(encoding='utf-8'))
+ nodes={m['id']:m['model'] for m in patch['modules']}
+ for c in patch['cables']:
+  for end,prefix in [('input','I'),('output','O')]:
+   assert prefix+str(c[end+'Id']) in db[nodes[c[end+'ModuleId']]]['ref']
+ lessons[key]=dict(patch=patch,poster=uri(workshop/(key+'.png')),clip=uri(workshop/(key+'.webm'),'video/webm'))
+for key in ['Mask','Dist','Cut']:lessons[key]=uri(workshop/(key+'.png'))
+lessons['svg']=uri(workshop/'Ghost.svg','image/svg+xml')
+# Portable Rack JSON, with no machine-specific audio device.
+drumFile=docs/'Drum Visuals-Audio.vcv'
+drumPatch=json.loads(drumFile.read_text(encoding="utf-8"))
+if any('audio' in (m.get('data') or {}) for m in drumPatch['modules'] if m['plugin']=='Core'):
+ raise ValueError('Remove local audio settings from the drum patch before packaging')
+if (root/'LICENSE').read_bytes() != (root/'licenses/Signal-Cult.txt').read_bytes():
+ raise ValueError('Plugin and distribution license texts differ')
+with zipfile.ZipFile(root/'Signal Cult - Example Patches.zip','w',zipfile.ZIP_DEFLATED) as z:
+ for item in ['LICENSE','NOTICES.md','licenses/Oxanium-OFL.txt','licenses/NanoSVG.txt']:
+  z.write(root/item,item)
+ z.write(drumFile,drumFile.name)
+ z.write(docs/'druckkammer'/'Druckkammer.vcv','Druckkammer.vcv')
+ z.write(docs/'vespers'/'Blacker Vespers.vcv','Blacker Vespers.vcv')
+ for path in sorted(workshop.glob('*.vcv'))+[workshop/'Ghost.svg']:
+  z.write(path,'SDF Workshop/'+path.name)
+ for k,m in db.items():
+  z.writestr(m['name']+'.vcv',json.dumps(ex[k],indent=2))
+  assert len(m['pins'])>=3 and m['help'] and m['lab']
+  for cable in ex[k]['cables']:
+   for prefix,kind in [('input','I'),('output','O')]:
+    node=next(i for i in ex[k]['modules'] if i['id']==cable[prefix+'ModuleId'])
+    if node['plugin']=='Fundamental':
+     assert (node['model']=='LFO' and kind=='O' and cable['outputId'] in (1,2)) or (node['model']=='8vert' and cable[prefix+'Id']==0)
+    else:
+     assert kind+str(cable[prefix+'Id']) in db[node['model']]['ref']
+ patch_count=sum(n.endswith(".vcv") for n in z.namelist())
+tutorialDir=docs/'tutorials'
+tutorials={}
+for slug,title,key,lead,stages,steps,tip in json.loads((tutorialDir/'guides.json').read_text(encoding='utf-8')):
+ assert slug not in tutorials and slug not in db and slug not in ('start','sdf')
+ assert db[db[key].get('demoSource',key)].get('demoClip') or db[key].get('clip')
+ for image,_ in stages:
+  assert image in db[key] or image in ('upper','lower') or (tutorialDir/(image+'.png')).exists()
+ tutorials[slug]=dict(title=title,key=key,lead=lead,stages=stages,steps=steps,tip=tip)
+tutorialImages={f.stem:uri(f) for f in tutorialDir.glob('*.png')}
+scope={p.name:uri(p,'video/webm' if p.suffix=='.webm' else 'image/png') for p in (docs/'scope').iterdir() if p.suffix in ('.png','.webm') and p.stem not in ('RasterOut','ScanRow')}
+scope['patch']=drumPatch
+scope['archive']=base64.b64encode(drumFile.read_bytes()).decode('ascii')
+for slug,file in [('VideoToSignal','ScanRow'),('SignalToVideo','RasterOut')]:
+ db[slug]['demoPoster']=uri(docs/'scope'/(file+'.png'))
+def musicVideo(folder,title,youtube):
+ directory=docs/folder
+ return dict(patch=json.loads((directory/(title+'.vcv')).read_text(encoding='utf-8')),
+             youtube=youtube,fullHd=title+' - 1080p24.mp4',
+             clip=uri(directory/'score.webm','video/webm'),
+             parts=[uri(directory/f'part{i}.jpg','image/jpeg') for i in range(1,9)])
+score=musicVideo('vespers','Blacker Vespers','p4tpD6cu3o8')
+pressure=musicVideo('druckkammer','Druckkammer','Yor1v_KSNAs')
+html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(d/'intro.png')).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png')).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
+html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
+(root/'Signal Cult - Visual Manual.html').write_text(html,encoding='utf-8')
+
+
+print(f'{len(db)} modules, {patch_count} example patches')

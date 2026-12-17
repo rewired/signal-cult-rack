@@ -1,0 +1,43 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.55,
+  "gridOffset": [-2, 0],
+  "modules": [
+    {
+      "id": 1,
+      "plugin": "SignalCult",
+      "model": "Pattern",
+      "version": "2.4.8",
+      "params": [
+        { "id": 0, "value": 0 },
+        { "id": 1, "value": 6 },
+        { "id": 2, "value": 0.12 },
+        { "id": 3, "value": 0.12 }
+      ],
+      "pos": [0, 0]
+    },
+    {
+      "id": 2,
+      "plugin": "SignalCult",
+      "model": "BrokenFM",
+      "version": "2.4.8",
+      "params": [
+        { "id": 7, "value": 4 },
+        { "id": 8, "value": 1 }
+      ],
+      "data": { "preset": "clean-fm" },
+      "pos": [16, 0]
+    },
+    {
+      "id": 3,
+      "plugin": "SignalCult",
+      "model": "Monitor",
+      "version": "2.4.8",
+      "pos": [64, 0]
+    }
+  ],
+  "cables": [
+    { "id": 1, "outputModuleId": 1, "outputId": 0, "inputModuleId": 2, "inputId": 0, "color": "#c9b70e" },
+    { "id": 2, "outputModuleId": 2, "outputId": 0, "inputModuleId": 3, "inputId": 0, "color": "#0986ad" }
+  ]
+}

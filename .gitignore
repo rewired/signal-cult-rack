@@ -1,0 +1,21 @@
+/build/
+/plugin.dll
+/plugin.so
+/plugin.dylib
+/dist/
+/.dep/
+/dep/
+/.deps/
+/release/
+/*.mp4
+/*.flac
+/*.wav
+/*.zip
+/*.html
+/*.vcvplugin
+/docs/Drum Visuals.vcv
+/docs/TimeFieldDemo.webm
+__pycache__/
+*.pyc
+.env
+.env.*
