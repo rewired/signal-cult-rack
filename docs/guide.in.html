@@ -150,7 +150,7 @@ function performancePlayer(film,poster,title,duration){
  const hosted=['http:','https:'].includes(location.protocol)
  return `<figure class="motion">
  <video id="scorePlayer" controls playsinline preload="metadata" poster="${film.parts[poster]}" aria-label="${E(title)} music video">
- <source src="${encodeURI(film.fullHd)}" type="video/mp4">
+ ${film.fullHd ? `<source src="${encodeURI(film.fullHd)}" type="video/mp4">` : ''}
  <source src="${film.clip}" type="video/webm">
  </video>
  <figcaption>${E(title)} · ${duration} · 24 fps · stereo. Recorded directly from the Rack patch.<br>Music and recording © 2026 Signal Cult. All rights reserved. Excluded from the software license.</figcaption>

@@ -1,17 +1,29 @@
 from pathlib import Path
-import base64,json,sys,zipfile,struct
+import argparse,base64,hashlib,json,zipfile,struct
 from html import escape
 root=Path(__file__).resolve().parents[1]
 docs=root/'docs'
 import tempfile
-if len(sys.argv)>1:
- d=Path(sys.argv[1])
+parser=argparse.ArgumentParser()
+parser.add_argument('captures',nargs='?',type=Path)
+parser.add_argument('--site',type=Path,help='Build a web manual with separate media in a new directory')
+args=parser.parse_args()
+if args.site:
+ (args.site/'assets').mkdir(parents=True,exist_ok=False)
+if args.captures:
+ d=args.captures
 else:
  temp=tempfile.TemporaryDirectory()
  d=Path(temp.name)
  with zipfile.ZipFile(docs/'captures.zip') as archive:archive.extractall(d)
 def uri(path,typ='image/png'):
- return 'data:'+typ+';base64,'+base64.b64encode(path.read_bytes()).decode()
+ data=path.read_bytes()
+ if args.site:
+  name=hashlib.sha256(data).hexdigest()[:24]+path.suffix.lower()
+  asset=args.site/'assets'/name
+  if not asset.exists():asset.write_bytes(data)
+  return 'assets/'+name
+ return 'data:'+typ+';base64,'+base64.b64encode(data).decode()
 ex=json.loads((d/'examples.json').read_text(encoding='utf-8'))
 meta=json.loads((root/'plugin.json').read_text(encoding='utf-8'))
 assert meta['version']=='2.'+meta['internalVersion']
@@ -96,7 +108,7 @@ for line in (d/'factory.tsv').read_text(encoding='utf-8').splitlines():
  else:db[slug].setdefault('looks',[]).append([title,picture])
 assert sum(len(m.get('looks',[])) for m in db.values())==150
 assert set(db)==set(mods)
-if len(sys.argv)>1:
+if args.captures:
  with zipfile.ZipFile(docs/'captures.zip','w',zipfile.ZIP_DEFLATED) as z:
   for pattern in ('demo-*.png','demo-*.webm','fb*.png','operation*.png','tfstage*.png','tfpatch.png'):
    for p in d.glob(pattern):z.write(p,p.name)
@@ -160,14 +172,15 @@ for slug,file in [('VideoToSignal','ScanRow'),('SignalToVideo','RasterOut')]:
 def musicVideo(folder,title,youtube):
  directory=docs/folder
  return dict(patch=json.loads((directory/(title+'.vcv')).read_text(encoding='utf-8')),
-             youtube=youtube,fullHd=title+' - 1080p24.mp4',
+             youtube=youtube,fullHd='' if args.site else title+' - 1080p24.mp4',
              clip=uri(directory/'score.webm','video/webm'),
              parts=[uri(directory/f'part{i}.jpg','image/jpeg') for i in range(1,9)])
 score=musicVideo('vespers','Blacker Vespers','p4tpD6cu3o8')
 pressure=musicVideo('druckkammer','Druckkammer','Yor1v_KSNAs')
 html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(d/'intro.png')).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png')).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
-(root/'Signal Cult - Visual Manual.html').write_text(html,encoding='utf-8')
+output=args.site/'index.html' if args.site else root/'Signal Cult - Visual Manual.html'
+output.write_text(html,encoding='utf-8')
 
 
 print(f'{len(db)} modules, {patch_count} example patches')
