@@ -108,6 +108,9 @@ for line in (d/'factory.tsv').read_text(encoding='utf-8').splitlines():
  else:db[slug].setdefault('looks',[]).append([title,picture])
 assert sum(len(m.get('looks',[])) for m in db.values())==150
 assert set(db)==set(mods)
+for module in meta['modules']:
+ if module.get('manualUrl') != meta['manualUrl']+'#'+module['slug']:
+  raise ValueError('Incorrect manual link for '+module['slug'])
 if args.captures:
  with zipfile.ZipFile(docs/'captures.zip','w',zipfile.ZIP_DEFLATED) as z:
   for pattern in ('demo-*.png','demo-*.webm','fb*.png','operation*.png','tfstage*.png','tfpatch.png'):

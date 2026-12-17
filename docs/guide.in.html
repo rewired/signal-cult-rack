@@ -308,6 +308,11 @@ function downloadLesson(key){
 }
 function home(){
 view.innerHTML=`<div class="eyebrow">01 — First patch</div><h1>Make a moving picture</h1><p class="lead">Start with three modules. Change the image, move it with voltage, then follow a cable into any of the ${keys.length} guides.</p>
+${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="musicVideos">
+<b>Watch on YouTube</b>
+<a href="https://youtu.be/${score.youtube}" target="_blank" rel="noopener">Blacker Vespers ↗</a>
+<span><a href="https://youtu.be/${pressure.youtube}" target="_blank" rel="noopener">Druckkammer ↗</a> (flashing images)</span>
+</div>`:''}
 <div class="hero"><img src="@@INTRO@@" alt="Rack patch with Format Master, Pattern and Monitor. A blue cable carries moving rings to the display."></div>
 <div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Choose Free, enter 480 × 270 and select 24 fps. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
 <div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Open the .vcv file in Rack with Signal Cult @@VERSION@@ installed.</p></div>
