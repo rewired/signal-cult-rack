@@ -8,16 +8,18 @@ Patch a video synthesizer in the same rack as your instruments. Use a drum envel
 
 [Watch Blacker Vespers](https://youtu.be/p4tpD6cu3o8) · [Watch Druckkammer](https://youtu.be/Yor1v_KSNAs) (contains flashing images) · [Deutsche Anleitung](README.de.md)
 
-## Download v0.6.0
+## Download v0.6.1
 
-**Windows x64 only.** Tested with VCV Rack 2.6.6. Rack displays the plugin version as **2.0.6.0**. There are no macOS or Linux builds in this release.
+**Windows x64 only.** Tested with VCV Rack 2.6.6. Rack displays the plugin version as **2.0.6.1**. There are no macOS or Linux builds in this release.
 
-- [Windows plugin](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.0/SignalCult-2.0.6.0-win-x64.vcvplugin)
-- [Offline visual manual](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.0/SignalCult-0.6.0-Manual.html) with animated examples and 13 tutorials
-- [46 example patches](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.0/SignalCult-0.6.0-Patches.zip)
-- [Release notes and checksums](https://github.com/rewired/signal-cult-video-vcv/releases/tag/v0.6.0)
+- [Windows plugin](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.1/SignalCult-2.0.6.1-win-x64.vcvplugin)
+- [Offline visual manual](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.1/SignalCult-0.6.1-Manual.html) with animated examples and 13 tutorials
+- [46 example patches](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.6.1/SignalCult-0.6.1-Patches.zip)
+- [Release notes and checksums](https://github.com/rewired/signal-cult-video-vcv/releases/tag/v0.6.1)
 
 In Rack, choose **Help → Open user folder**. Close Rack, copy the downloaded `.vcvplugin` file into `plugins-win-x64` in that folder, then restart Rack. Open the downloaded HTML manual in a browser. For video recording, install FFmpeg separately and make sure Windows can find `ffmpeg.exe` on your PATH.
+
+Right-click any Signal Cult module and choose **Manual** or press **Ctrl+F1** while hovering over it to open the corresponding chapter.
 
 ## Make your first image
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.1
+
+**Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.6.1**
+
+- Right-click any of the 39 modules and choose **Manual**, or hover over the module and press **Ctrl+F1** to open its chapter.
+- [Open the online manual](https://rewired.github.io/signal-cult-video-vcv/) and follow the new YouTube links to [Blacker Vespers](https://youtu.be/p4tpD6cu3o8) and [Druckkammer](https://youtu.be/Yor1v_KSNAs) (flashing images).
+- The offline manual and 46 example patches are available below.
+
+In Rack, choose **Help → Open user folder**. Close Rack, copy the new `.vcvplugin` file into `plugins-win-x64` and restart. This update changes the plugin manifest and documentation. The audio and video processing code is unchanged.
+
+
 ## v0.6.0
 
 First public release of Signal Cult Video for VCV Rack. **Windows x64 only**, tested with Rack 2.6.6. The plugin manifest uses version 2.0.6.0.

@@ -259,7 +259,7 @@ function vespers(){
  <div class="quicklinks">${[[15,'First bass'],[157.5,'Drums return'],[208.125,'Two-beat rest'],[232.5,'Last kick']].map(([time,name])=>`<button onclick="seekScore(${time})">${name} ↗</button>`).join('')}</div>
  <h2>Follow the eight scenes</h2><p>Select a frame to play from the start of that section. At 64 BPM, eight bars of 4/4 take exactly 30 seconds.</p>
  <div class="tiles">${scenes.map(([name,copy],i)=>`<button class="card" style="text-align:left" onclick="seekScore(${30*i})"><img src="${score.parts[i]}" alt=""><div><span class="eyebrow">${Math.floor(i/2)}:${i%2?'30':'00'} · Bars ${8*i+1}–${8*i+8}</span><h3>${name}</h3><p>${copy}</p></div></button>`).join('')}</div>
- <h2>Play the patch</h2><p>Install Signal Cult Audio Drift 0.0.5 and Signal Cult Video 0.6.0. The links below cover the other modules. Choose a device in Audio 2 and start at low volume. The original instruments occupy the first three rows. Scroll down to the blue Drift and the two Distance Fields for the video.</p>
+ <h2>Play the patch</h2><p>Install Signal Cult Audio Drift 0.0.5 and Signal Cult Video @@INTERNAL@@. The links below cover the other modules. Choose a device in Audio 2 and start at low volume. The original instruments occupy the first three rows. Scroll down to the blue Drift and the two Distance Fields for the video.</p>
  ${libraryLinks({modules:score.patch.modules.filter(a=>a.plugin!=='DriftLab')})}
  ${recordPerformance()}
  <h2>Try it in Rack</h2>

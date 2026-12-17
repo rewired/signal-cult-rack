@@ -2,7 +2,7 @@
 
 **[Englisches Handbuch online öffnen](https://rewired.github.io/signal-cult-video-vcv/)** · [Blacker Vespers](https://rewired.github.io/signal-cult-video-vcv/#blacker) · [Druckkammer](https://rewired.github.io/signal-cult-video-vcv/#druckkammer) (enthält rhythmisches Flackern)
 
-Interne Version **0.6.0** · VCV Rack **2.0.6.0**
+Interne Version **0.6.1** · VCV Rack **2.0.6.1**
 
 ## Musikvideos
 
@@ -12,6 +12,8 @@ Interne Version **0.6.0** · VCV Rack **2.0.6.0**
 **Musik und Aufnahmen © 2026 Signal Cult. Alle Rechte vorbehalten.** Die Softwarelizenz schließt die Kompositionen und Aufnahmen von „Blacker Vespers“ und „Druckkammer“ aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du kannst die Tutorials abspielen und die Patches in Rack ausprobieren.
 
 ## Handbuch und Patches
+
+Öffne das passende Kapitel per Rechtsklick auf das Modul und **Manual** oder mit **Strg+F1** über dem Modul.
 
 Das englische Handbuch und die Beispielpatches werden mit `python -X utf8 docs/build.py` erzeugt. Öffne anschließend **Signal Cult - Visual Manual.html** oder entpacke **Signal Cult - Example Patches.zip**. Der Build gibt die aktuelle Anzahl der Module und Patches aus.
 
@@ -225,7 +227,7 @@ Unter **Free…** lassen sich Breite und Höhe unabhängig von 1 bis 4096 Pixel 
 
 Diese Version unterstützt ausschließlich Windows x64.
 
-Kopiere `dist/SignalCult-2.0.6.0-win-x64.vcvplugin` in den Ordner `plugins-win-x64` im Rack-Benutzerordner und starte Rack neu. Den Benutzerordner findest du in Rack unter **Help → Open user folder**.
+Kopiere `dist/SignalCult-2.0.6.1-win-x64.vcvplugin` in den Ordner `plugins-win-x64` im Rack-Benutzerordner und starte Rack neu. Den Benutzerordner findest du in Rack unter **Help → Open user folder**.
 
 Die inspirierten Module speichern die IDs `Coordinates`, `TransferFunction`, `FieldOscillator`, `ColorSynth`, `DistanceField`, `Noise`, `VectorScope` und `InterferenceField`. Die Beispielpatches verwenden diese IDs. Rack-Patches mit früheren IDs melden die betroffenen Module als fehlend.
 

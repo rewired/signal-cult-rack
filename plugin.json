@@ -1,8 +1,8 @@
 {
   "slug": "SignalCult",
   "name": "Signal Cult Video",
-  "version": "2.0.6.0",
-  "internalVersion": "0.6.0",
+  "version": "2.0.6.1",
+  "internalVersion": "0.6.1",
   "license": "proprietary",
   "brand": "Signal Cult Video",
   "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
