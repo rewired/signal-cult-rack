@@ -1,5 +1,7 @@
 # Signal Cult Video for VCV Rack
 
+> **Open beta** · **Transparency** — This plugin was coded with AI assistance.
+
 **[Open the visual manual](https://rewired.github.io/signal-cult-video-vcv/)** · [Blacker Vespers tutorial](https://rewired.github.io/signal-cult-video-vcv/#blacker) · [Druckkammer tutorial](https://rewired.github.io/signal-cult-video-vcv/#druckkammer) (flashing images)
 
 Patch a video synthesizer in the same rack as your instruments. Use a drum envelope to open a mask, let chords change a gradient, or send an image through a feedback loop and process each echo.
