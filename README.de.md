@@ -1,6 +1,6 @@
 # Signal Cult Video
 
-> **Offene Beta** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
+> **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
 **[Englisches Handbuch online öffnen](https://rewired.github.io/signal-cult-video-vcv/)** · [Blacker Vespers](https://rewired.github.io/signal-cult-video-vcv/#blacker) · [Druckkammer](https://rewired.github.io/signal-cult-video-vcv/#druckkammer) (enthält rhythmisches Flackern)
 
