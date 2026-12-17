@@ -193,6 +193,12 @@ function recordPerformance(){
  <p>Find <a href="#Recorder">Recorder</a> beside Monitor. Both receive the final Blend output. The stereo mix also feeds Audio 2 directly. Channels 1 and 2 of VCV 8vert lower the recording level before L / MONO and R. Adjust them together to preserve the stereo balance.</p>
  <p>Format Master sets 1920 × 1080 at 24 fps. Select a recording folder and press RECORD / STOP to start. Press it again to finish. The patch selects MP4 with HEVC NVENC. If your GPU lacks a compatible encoder, choose HEVC (CPU) or MKV with FFV1.</p>`
 }
+const audioProject="https://github.com/rewired/signal-cult-audio-vcv"
+const driftRequirement=`<div class="quicklinks">
+<b>Required for the patch</b>
+<a href="${audioProject}" target="_blank" rel="noopener">Signal Cult Audio · Drift ↗</a>
+<a href="${audioProject}/releases/tag/v0.0.5" target="_blank" rel="noopener">Download Drift v0.0.5 ↗</a>
+</div>`
 function druckkammer(){
  const beat=60/130,bar=beat*4
  const scenes=[
@@ -208,13 +214,14 @@ function druckkammer(){
  document.title='Druckkammer · Signal Cult'
  view.innerHTML=`<div class="eyebrow">Tutorials · Druckkammer · 130 BPM · 128 bars</div>
  <div class="row"><h1>Make mushrooms dance</h1><a class="cta" download="Druckkammer.vcv" id="scoreDownload">Download the full Rack patch ↓</a></div>
+ ${driftRequirement}
  <p class="lead">Build a fly agaric from distance fields and play its white spots with a hi-hat. The Brandenburg Gate lights up behind the cap as two rotating sectors snap to the kick. A third Drift cuts between a single sprite and a grid of twelve.</p>
  <div class="issue"><b>Before you press Play</b>This video contains rhythmic flicker, moving geometric patterns and quick cuts. Playback starts only when you press Play or choose a scene.</div>
  ${performancePlayer(pressure,1,'Druckkammer','3:56')}
  <div class="quicklinks">${[[4,'First hats'],[16,'Watch the spots'],[78,'Snare roll'],[80,'Drop'],[96,'Peak']].map(([n,name])=>`<button onclick="seekScore(${n*bar})">${name} ↗</button>`).join('')}</div>
  <h2>Follow the eight scenes</h2><p>Select a frame to play its section. At 130 BPM each group of 16 bars lasts just under 30 seconds. Use the clock from the music to keep the picture in time.</p>
  <div class="tiles">${scenes.map(([name,copy],i)=>`<button class="card" style="text-align:left" onclick="seekScore(${bar*i*16})"><img src="${pressure.parts[i]}" alt=""><div><span class="eyebrow">${clock(i*16*bar)} · Bars ${16*i+1}–${16*i+16}</span><h3>${name}</h3><p>${copy}</p></div></button>`).join('')}</div>
- <h2>Start the patch</h2><p>Install Signal Cult Audio Drift and Signal Cult Video. Select your device in Audio 2 at low volume. The first three rows hold the original track. Scroll to the blue Drift in row four for the video score. The top Drift clocks both lower sequencers. Keep all three running and use the top button on Pulses to restart them together.</p>
+ <h2>Start the patch</h2><p>Install Signal Cult Video @@INTERNAL@@, <a class="accent" href="${audioProject}" target="_blank" rel="noopener">Signal Cult Audio (Drift)</a> and the modules linked below. Select your device in Audio 2 at low volume. The first three rows hold the original track. Scroll to the blue Drift in row four for the video score. The top Drift clocks both lower sequencers. Keep all three running and use the top button on Pulses to restart them together.</p>
  ${libraryLinks({modules:pressure.patch.modules.filter(a=>a.plugin!=='DriftLab')})}
  ${recordPerformance()}
  <h2>Build the mushroom</h2>
@@ -254,12 +261,13 @@ function vespers(){
  document.title='Blacker Vespers · Signal Cult'
  view.innerHTML=`<div class="eyebrow">Tutorials · Blacker Vespers · 64 BPM · 64 bars</div>
  <div class="row"><h1>Sequence a music video</h1><a class="cta" download="Blacker Vespers.vcv" href="#" id="scoreDownload">Download the full Rack patch ↓</a></div>
+ ${driftRequirement}
  <p class="lead">Play the palette with the chords. The two pad voices color the background and rings, the bass sends ripples across the frame and the lead draws a moving line. A third Drift switches the entire composition between two views.</p>
  ${performancePlayer(score,3,'Blacker Vespers','4:00')}
  <div class="quicklinks">${[[15,'First bass'],[157.5,'Drums return'],[208.125,'Two-beat rest'],[232.5,'Last kick']].map(([time,name])=>`<button onclick="seekScore(${time})">${name} ↗</button>`).join('')}</div>
  <h2>Follow the eight scenes</h2><p>Select a frame to play from the start of that section. At 64 BPM, eight bars of 4/4 take exactly 30 seconds.</p>
  <div class="tiles">${scenes.map(([name,copy],i)=>`<button class="card" style="text-align:left" onclick="seekScore(${30*i})"><img src="${score.parts[i]}" alt=""><div><span class="eyebrow">${Math.floor(i/2)}:${i%2?'30':'00'} · Bars ${8*i+1}–${8*i+8}</span><h3>${name}</h3><p>${copy}</p></div></button>`).join('')}</div>
- <h2>Play the patch</h2><p>Install Signal Cult Audio Drift 0.0.5 and Signal Cult Video @@INTERNAL@@. The links below cover the other modules. Choose a device in Audio 2 and start at low volume. The original instruments occupy the first three rows. Scroll down to the blue Drift and the two Distance Fields for the video.</p>
+ <h2>Play the patch</h2><p>Install Signal Cult Video @@INTERNAL@@, <a class="accent" href="${audioProject}" target="_blank" rel="noopener">Signal Cult Audio (Drift)</a> and the modules linked below. Choose a device in Audio 2 and start at low volume. The original instruments occupy the first three rows. Scroll down to the blue Drift and the two Distance Fields for the video.</p>
  ${libraryLinks({modules:score.patch.modules.filter(a=>a.plugin!=='DriftLab')})}
  ${recordPerformance()}
  <h2>Try it in Rack</h2>

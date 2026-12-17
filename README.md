@@ -43,7 +43,7 @@ Open [Rings.vcv](Rings.vcv) to see a second Pattern drive Warp while Feedback ro
 
 ## Play the music patches
 
-[Blacker Vespers](docs/vespers/Blacker%20Vespers.vcv) and [Druckkammer](docs/druckkammer/Druckkammer.vcv) include a wired Recorder with stereo audio. Install Signal Cult Audio (Drift), VCV Fundamental, Valley and Vult Modules Free separately. Select your audio interface in Rack before playback. The manual includes links to the required modules and scene-by-scene instructions.
+[Blacker Vespers](docs/vespers/Blacker%20Vespers.vcv) and [Druckkammer](docs/druckkammer/Druckkammer.vcv) include a wired Recorder with stereo audio. Both tracks use three instances of **Drift** from [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv) to sequence the music and visuals. Install [Drift v0.0.5](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.5), VCV Fundamental, Valley and Vult Modules Free before opening either patch. Select your audio interface in Rack before playback. The manual includes links to the required modules and scene-by-scene instructions.
 
 **Music and sound recordings © 2026 Signal Cult. All rights reserved.** The software license excludes both compositions, the musical sequences in the patches and the recorded soundtracks. You may play the tutorials and run the example patches.
 

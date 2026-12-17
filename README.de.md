@@ -9,6 +9,8 @@ Interne Version **0.6.1** · VCV Rack **2.0.6.1**
 - [Signal Cult – Blacker Vespers](https://youtu.be/p4tpD6cu3o8) · [Rack-Patch mit Recorder](docs/vespers/Blacker%20Vespers.vcv)
 - [Signal Cult – Druckkammer](https://youtu.be/Yor1v_KSNAs) · [Rack-Patch mit Recorder](docs/druckkammer/Druckkammer.vcv) · Enthält rhythmisches Flackern.
 
+Beide Patches verwenden jeweils drei **Drift**-Module aus [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv) für die Musik und die Bildsteuerung. Installiere vor dem Öffnen [Drift v0.0.5](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.5), VCV Fundamental, Valley und Vult Modules Free.
+
 **Musik und Aufnahmen © 2026 Signal Cult. Alle Rechte vorbehalten.** Die Softwarelizenz schließt die Kompositionen und Aufnahmen von „Blacker Vespers“ und „Druckkammer“ aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du kannst die Tutorials abspielen und die Patches in Rack ausprobieren.
 
 ## Handbuch und Patches
