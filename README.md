@@ -1,5 +1,7 @@
 # Signal Cult Video for VCV Rack
 
+**[Open the visual manual](https://rewired.github.io/signal-cult-video-vcv/)** · [Blacker Vespers tutorial](https://rewired.github.io/signal-cult-video-vcv/#blacker) · [Druckkammer tutorial](https://rewired.github.io/signal-cult-video-vcv/#druckkammer) (flashing images)
+
 Patch a video synthesizer in the same rack as your instruments. Use a drum envelope to open a mask, let chords change a gradient, or send an image through a feedback loop and process each echo.
 
 <a href="https://youtu.be/p4tpD6cu3o8"><img src="docs/vespers/part4.jpg" alt="Blacker Vespers — blue and green interference waves" width="49%"></a> <a href="https://youtu.be/Yor1v_KSNAs"><img src="docs/druckkammer/part6.jpg" alt="Druckkammer — a geometric mushroom under the Brandenburg Gate" width="49%"></a>
@@ -52,6 +54,8 @@ make -j2 RACK_DIR="$RACK_DIR" dist
 ```
 
 The plugin package appears in `dist/`. To rebuild the offline manual and the example archive, run `python -X utf8 docs/build.py` with Python 3.10 or later. The included WebM previews work without the original MP4 files.
+
+For the web version, run `python -X utf8 docs/build.py --site _site` with a fresh output directory. GitHub Actions publishes the manual to GitHub Pages when its sources change on `main`.
 
 ## License
 

@@ -1,5 +1,7 @@
 # Signal Cult Video
 
+**[Englisches Handbuch online öffnen](https://rewired.github.io/signal-cult-video-vcv/)** · [Blacker Vespers](https://rewired.github.io/signal-cult-video-vcv/#blacker) · [Druckkammer](https://rewired.github.io/signal-cult-video-vcv/#druckkammer) (enthält rhythmisches Flackern)
+
 Interne Version **0.6.0** · VCV Rack **2.0.6.0**
 
 ## Musikvideos
