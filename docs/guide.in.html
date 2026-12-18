@@ -127,15 +127,16 @@ for(const [id,t] of Object.entries(tutorials)){
  lessonIndex[id]=['tutorials',t.title,t.lead,modules.join(' '),t.steps.flat().join(' '),t.tip].join(' ').toLowerCase()
 }
 const streams=@@STREAMS@@
+const panels={...db,...streams}
 function streamGuide(k){
  if(k==='Splice'){
   document.title='Theia Bridge · Signal Cult'
   view.innerHTML=`<div class="eyebrow">Live video · Windows</div><h1>Theia Bridge</h1>
   <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library build of Theia 2.0.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
-  <div class="twos"><figure><img src="@@BRIDGE@@" style="max-width:275px;width:100%" alt="Bridge with the green LIVE and yellow LINKED indicators"></figure>
-  <div><h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
+  ${panelTour(k)}
+  <h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
   <p><b>VIDEO IN → Source</b> sends live RGB at 1280 × 720. LIVE means the bridge is updating Source. A file you selected takes priority. Choose Clear in the Source menu to resume.</p>
-  <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. The Library build of Output has no output jacks.</p></div></div>
+  <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. The Library build of Output has no output jacks.</p>
   <p>There is no alpha channel or guaranteed frame lock. Disconnecting can leave the last frame visible. Source can save an absolute path to the SC-Live.png placeholder. After moving a patch, clear Source if it reports SOURCE BUSY.</p>
   <h2>Tape Loop</h2><p>Flashing images. Turn down the volume first. Choose your device in Audio 2. RUN starts the score at 92 BPM. To restart, switch RUN off and tap RST. Change Pulse rings to Grid and turn ZOOM on Live input. Contrast processes blue, B R G reorders the channels and Trails adds feedback. Turn MIX down to see the direct return.</p>
   <p>Shift+1 · Result and RUN/RST<br>Shift+5 · Pulse rings<br>Shift+6 · Two-way (Bridge)<br>Shift+7 · Pulse score</p>
@@ -144,9 +145,10 @@ function streamGuide(k){
   return
  }
  const send=k==='VideoSend'
- document.title=streams[k]+' · Signal Cult'
- view.innerHTML=`<div class="eyebrow">Spout · Windows</div><h1>${streams[k]}</h1>
+ document.title=streams[k].name+' · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Spout · Windows</div><h1>${streams[k].name}</h1>
  <p class="lead">${send?'Share a live picture with other Spout applications on this computer.':'Use a live Spout sender as a video source in Rack.'}</p>
+ ${panelTour(k)}
  ${send?`<h2>Publish a picture</h2><ol><li>Patch the purple output of <a href="#Pattern">Pattern</a> or your final effect into IN.</li><li>Click the sender name, type a unique name and press Enter.</li><li>Select the name shown under Sending in your receiving application. The stream uses the input resolution and continues when the module scrolls out of view. Bypass or unplug IN to stop sharing.</li></ol>`:
  `<h2>Choose a source</h2><ol><li>Start a Spout sender on this computer.</li><li>Click Active sender and select a name to keep the connection tied to that source. Rack saves your choice. If the sender exits, the module waits for it to return.</li><li>Patch OUT to <a href="#Monitor">Monitor</a> or a video effect. The received resolution follows the sender.</li></ol>`}
  <h2>Check the connection</h2><p>Try <a href="#Pattern">Pattern</a> → <a href="#VideoSend">Video Send</a> and <a href="#VideoReceive">Video Receive</a> → <a href="#Monitor">Monitor</a>. Select the same name on both sides. Check the preview and dimensions. If the picture is upside down, right-click one module and select Flip vertically.</p>
@@ -157,9 +159,9 @@ let text='',group='',q=$('#search').value.toLowerCase().trim()
 keys.forEach((k,i)=>{let m=db[k];if(!searchIndex[k].includes(q))return
 if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
 text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+m.name+'</a>'})
-let live=Object.keys(streams).filter(k=>k!=='Splice'&&(k+' '+streams[k]+' spout windows').toLowerCase().includes(q))
-if(live.length)text+='<h4>Spout · Windows</h4>'+live.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k])}</a>`).join('')
-if('theia bridge splice tape loop experimental live video'.includes(q))text+='<h4>Experimental</h4><a href="#Splice" '+(current==='Splice'?'aria-current="page"':'')+'>Theia Bridge</a>'
+let live=Object.keys(streams).filter(k=>k!=='Splice'&&(k+' '+streams[k].name+' spout windows '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
+if(live.length)text+='<h4>Spout · Windows</h4>'+live.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k].name)}</a>`).join('')
+if(('theia bridge splice tape loop experimental live video '+streams.Splice.pins.flat().join(' ')).toLowerCase().includes(q))text+='<h4>Experimental</h4><a href="#Splice" '+(current==='Splice'?'aria-current="page"':'')+'>Theia Bridge</a>'
 const matches=lessonIds.filter(id=>lessonIndex[id].includes(q))
 if(matches.length)text+='<h4>Tutorials</h4>'+matches.map(id=>`<a href="#${id}" ${current===id?'aria-current="page"':''}>${E(lessonTitle(id))}</a>`).join('')
 $('nav').innerHTML=text||'<p>No matching results.</p>';$('.start').toggleAttribute('aria-current',current==='start')
@@ -449,22 +451,33 @@ ${digitalCables()}
 <div class="note" id="fields"><b>FIELD · spatial modulation</b><p>Patch up to four images into FLD A–D. Ctrl-right-click a supported knob and open Video field. Select a source A–D for this knob, then luminance, red, green, blue or alpha. Raise depth from zero. Add offsets the knob value. Multiply scales it. For these modes Bipolar makes middle gray neutral. Unipolar starts at black. Replace blends from the knob to the full black-to-white parameter range and ignores polarity. Invert flips the input. Offset shifts the result and MIN / MAX limit it. Rack CV sets the base value first. One source per knob. Other knobs can use different images. Disconnecting the selected source restores the base value. <a href="#Coordinates">Compare four routes</a>.</p></div>
 <h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='labyrinth'?labyrinth.parts[0]:id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>Choose a visual result</h2><p>These are stills from the included patches. Open a card for the panel tour and exact cable list.</p><div class="tiles">`+keys.filter(k=>db[k].output).map(k=>'<a class="card" href="#'+k+'"><img loading="lazy" alt="'+db[k].name+' rendered example" src="'+db[k].output+'"><div><span class="eyebrow">'+E(db[k].group)+'</span><h3>'+db[k].name+' ↗</h3></div></a>').join('')+'</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>'
 }
+function panelTour(k){
+const m=panels[k], [w,x,y,z,pw,ph]=m.size
+const [primary,alternate]=m.variants||(k==='Recorder'?['Ready','Rendering']:['Project ready','No project folder'])
+let pins=m.pins.map(([a,b,t],j)=>`<button class="marker" title="${E(t)}" aria-label="${E(t)}" data-n="${j}" style="left:${a/w*100}%;top:${b/380*100}%" onclick="selectPin(${j});$('.detail.on').scrollIntoView({block:'nearest'})">${j+1}</button>`).join('')
+let detail=m.pins.map(([a,b,t,body],j)=>`<button class="detail" data-n="${j}" onclick="selectPin(${j},true)"><b><span class="number">${j+1}</span>${E(t)}</b><span class="body">${E(body)}</span></button>`).join('')
+return `<div class="tour ${w>420?'wide':''}"><div class="viewer">
+<div class="tools"><span class="label">Panel · ${w/15} HP</span><button class="toggle" onclick="this.textContent=$('.frame').classList.toggle('hide')?'Show pins':'Hide pins';$('.spot').hidden=true">Hide pins</button><button class="zoom" onclick="magnify(zoom===1?2:1)">Enlarge +</button></div>
+${m.alternatePanel?`<div class="tools" role="group" aria-label="Panel view"><button data-variant="main" aria-pressed="true" onclick="switchPanel(this)">${primary}</button><button data-variant="alternate" aria-pressed="false" onclick="switchPanel(this)">${alternate}</button></div>`:''}
+<div class="viewport"><div class="frame" style="aspect-ratio:${w}/380"><div class="crop"><img alt="${m.name} panel in VCV Rack" src="${m.panel}" style="width:${pw/(w*z)*100}%;height:${ph/(380*z)*100}%;left:${-x/(w*z)*100}%;top:${-y/(380*z)*100}%"></div>${pins}<div class="spot" hidden></div></div></div>
+<div class="caption"></div></div><div class="descriptions">${detail}</div></div>`
+}
 function fit(){
 let frame=$('.frame');if(!frame)return
-let [w,x,y,z]=db[current].size, available=$('.viewport').clientWidth-28
-let min=0,pins=db[current].pins
+let [w,x,y,z]=panels[current].size, available=$('.viewport').clientWidth-28
+let min=0,pins=panels[current].pins
 pins.forEach(([a,b],i)=>pins.slice(0,i).forEach(([c,d])=>min=Math.max(min,27*w/Math.hypot(a-c,b-d))))
 frame.style.width=(Math.max(min,Math.min(available,w*1.52))*zoom)+'px'
 }
 function selectPin(i,move=false){
-let pin=db[current].pins[i];selected=i
+let pin=panels[current].pins[i];selected=i
 document.querySelectorAll('.marker,.detail').forEach(b=>{b.classList.toggle('on',+b.dataset.n===i);b.setAttribute('aria-pressed',String(+b.dataset.n===i))})
 $('.caption').textContent=no(i)+'   /   '+pin[2]
 let spot=$('.spot');spot.hidden=true
 if(move){$('.frame').classList.remove('hide');$('.toggle').textContent='Hide pins';$('.marker.on').scrollIntoView({block:'nearest',inline:'center'})}
 }
 function switchPanel(button){
- const m=db[current], alt=button.dataset.variant==='alternate'
+ const m=panels[current], alt=button.dataset.variant==='alternate'
  const img=$('.crop img')
  img.src=alt?m.alternatePanel:m.panel
  img.alt=m.name+' · '+button.textContent
@@ -728,12 +741,10 @@ current=Object.keys(streams).includes(location.hash.slice(1))||lessonIds.include
 closeNav();nav();window.scrollTo(0,0)
 document.title=(db[current]?.name||'Quick start')+' · Signal Cult'
 let active=$('nav [aria-current]');if(active)active.scrollIntoView({block:'nearest'})
-if(Object.hasOwn(streams,current)){streamGuide(current);return}
+if(Object.hasOwn(streams,current)){streamGuide(current);fit();selectPin(0);return}
 if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);lessonFooter();return}
 if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
-let k=current,i=keys.indexOf(k),m=db[k],[w,x,y,z,pw,ph]=m.size
-let pins=m.pins.map(([a,b,t],j)=>`<button class="marker" title="${E(t)}" aria-label="${E(t)}" data-n="${j}" style="left:${a/w*100}%;top:${b/380*100}%" onclick="selectPin(${j});$('.detail.on').scrollIntoView({block:'nearest'})">${j+1}</button>`).join('')
-let detail=m.pins.map(([a,b,t,body],j)=>`<button class="detail" data-n="${j}" onclick="selectPin(${j},true)"><b><span class="number">${j+1}</span>${E(t)}</b><span class="body">${E(body)}</span></button>`).join('')
+let k=current,i=keys.indexOf(k),m=db[k]
 let before=m.demoRef?(k==='DistanceTransform'?'DistanceField':'Pattern'):['Feedback','Warp','Blend','BlendPlus','ChannelSplit','ChannelJoin','Transform','Grade','Key','Curves','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'Pattern':['Scatter','CrtSim'].includes(k)?'VectorScope':null
 const referenceImage=m.demoRef||db[before]?.output
 const left=k==='Feedback'?'Internal feedback':db[before]?.name
@@ -768,11 +779,7 @@ ${['FormatMaster','Recorder'].includes(k)?`<section class="note">
 <p>To render again, choose <b>Project folder → Select take…</b> in Format Master for the intended idle Recorder. Choose the codec and size in Format Master and click <b>Render take</b> in <a href="#Recorder">Recorder</a>. The take keeps its recorded frame rate. Cancelling a render preserves the take. Even an imported take exports to the current project.</p>
 <p>The base folder is shared by all Recorders in this Rack profile. Rack remembers it locally in SignalCult-recorder-paths.txt. An existing recording folder becomes the base. Direct live encoding and its SSD buffer have been removed. Unsaved patches use <b>Untitled</b>. Patches with the same name share a folder. Changing the base or saving under a new patch name leaves older files in place. Active jobs keep their original destination.</p>
 </section>`:''}
-<div class="tour ${w>420?'wide':''}"><div class="viewer">
-<div class="tools"><span class="label">Panel · ${w/15} HP</span><button class="toggle" onclick="this.textContent=$('.frame').classList.toggle('hide')?'Show pins':'Hide pins';$('.spot').hidden=true">Hide pins</button><button class="zoom" onclick="magnify(zoom===1?2:1)">Enlarge +</button></div>
-${m.alternatePanel?`<div class="tools" role="group" aria-label="Panel view"><button data-variant="main" aria-pressed="true" onclick="switchPanel(this)">${k==='Recorder'?'Ready':'Project ready'}</button><button data-variant="alternate" aria-pressed="false" onclick="switchPanel(this)">${k==='Recorder'?'Rendering':'No project folder'}</button></div>`:''}
-<div class="viewport"><div class="frame" style="aspect-ratio:${w}/380"><div class="crop"><img alt="${m.name} panel in VCV Rack" src="${m.panel}" style="width:${pw/(w*z)*100}%;height:${ph/(380*z)*100}%;left:${-x/(w*z)*100}%;top:${-y/(380*z)*100}%"></div>${pins}<div class="spot" hidden></div></div></div>
-<div class="caption"></div></div><div class="descriptions">${detail}</div></div>
+${panelTour(k)}
 ${k==='FormatMaster'?digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}
 ${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}${volumeStudies(m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
 

@@ -1,0 +1,5 @@
+130,72|Source selector|Choose Active sender to follow the active Spout source, or select a specific name. Rack saves your choice with the patch.
+90,141|Preview|Check the incoming picture before adding effects. If it is upside down, right-click the module and choose Flip vertically.
+26,207|Receiving · Stream name|Check the connected sender here. If a named sender stops, the module waits for it to return. Open the selector to switch to another source.
+157,237|Frame size|The sender sets the width and height. Compare these numbers with Video Send to check the resolution reaching Rack.
+149,306|OUT · Received video|Patch this purple jack to Monitor or a video effect. Spout carries the picture and alpha. Route audio separately.

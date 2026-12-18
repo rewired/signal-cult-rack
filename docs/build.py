@@ -168,7 +168,20 @@ for line in (d/'factory.tsv').read_text(encoding='utf-8').splitlines():
  else:db[slug].setdefault('looks',[]).append([title,picture])
 assert sum(len(m.get('looks',[])) for m in db.values())==150
 # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
-streams={key:mods[key] for key in ('VideoSend','VideoReceive','Splice')}
+streams={}
+for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210)]:
+ panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
+ for panel in panels:
+  assert struct.unpack('>II',panel.read_bytes()[16:24])==(width*2,760),panel
+ pins=[]
+ for line in (docs/'live'/f'{key}.txt').read_text(encoding='utf-8').splitlines():
+  point,title,body=line.split('|')
+  x,y=map(int,point.split(','))
+  assert 0<x<width and 0<y<380,(key,point)
+  pins.append([x,y,title,body])
+ streams[key]=dict(name=mods[key],pins=pins,size=[width,0,0,2,width*2,760],
+                   panel=uri(panels[0],lossless=True),alternatePanel=uri(panels[1],lossless=True),
+                   variants=['Light','Dark'])
 assert set(db).isdisjoint(streams) and set(db)|set(streams)==set(mods)
 for module in meta['modules']:
  if module.get('manualUrl') != meta['manualUrl']+'#'+module['slug']:
@@ -252,7 +265,7 @@ assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
 html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 tape=docs/'Tape Loop.vcv'
 check_public_patch(json.loads(tape.read_text(encoding='utf-8')))
-html=html.replace('@@STREAMS@@',json.dumps(streams)).replace('@@TAPE@@',base64.b64encode(tape.read_bytes()).decode()).replace('@@BRIDGE@@',uri(docs/'theia-bridge.png',lossless=True))
+html=html.replace('@@STREAMS@@',json.dumps(streams)).replace('@@TAPE@@',base64.b64encode(tape.read_bytes()).decode())
 html=html.replace('@@PALETTE@@','data:application/json;base64,'+base64.b64encode((docs/'signal cult.vcvm').read_bytes()).decode())
 html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
 html=html.replace('@@LABSCRIPT@@',(docs/'labyrinth'/'tutorial.js').read_text(encoding='utf-8')).replace('@@LABDATA@@',json.dumps(lab).replace('</','<\\/'))
