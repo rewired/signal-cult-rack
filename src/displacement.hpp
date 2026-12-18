@@ -94,7 +94,7 @@ struct DistanceTransformPanel : VideoSynthPanel<DistanceTransform> {
 	explicit DistanceTransformPanel(DistanceTransform* m):VideoSynthPanel(m,"Distance Transform",24,2){
 		outlets.resize(6);
 		selector(m,DistanceTransform::CHANNEL,DistanceTransform::channels,0,1,"",150);
-		inputSection(1);videoIn(0,0,"IN");
+		inputSection(1);videoIn(0,0,"IN")->kind = VideoKind::Mask;
 		for(int i=0;i<4;i++){
 			float x=84+64*i;
 			addInput(createInputCentered<VideoPort>(Vec(x,220),m,5+i));
@@ -102,7 +102,7 @@ struct DistanceTransformPanel : VideoSynthPanel<DistanceTransform> {
 		}
 		outputSection(6);
 		const char* names[]={"DIST","IN","OUT","EDGE","NX","NY"};
-		for(int i=0;i<6;i++)videoOutput(i,i,6,names[i]);
+		for(int i=0;i<6;i++)videoOutput(i,i,6,names[i],i==0 ? VideoKind::Distance : VideoKind::Image);
 	}
 	void onContextDestroy(const widget::Widget::ContextDestroyEvent& e) override {
 		for(auto& t:scratch)t.release();

@@ -12,7 +12,7 @@ Die HTML-Datei lässt sich lokal im Browser öffnen. Jedes Modulkapitel enthält
 
 Ein modularer Videosynth für VCV Rack 2. Die Buchsen mit rotem Ring verbinden die GPU-Texturen der Signal-Cult-Module. CV-Buchsen nehmen die normalen Spannungen aus Rack an.
 
-Videoein- und -ausgänge haben einen roten Ring. Bei den Ausgängen ist er breiter. Rack zeichnet die üblichen Patchkabel. Mono und Poly bezeichnen ein oder mehrere Spannungssignale auf einem Rack-Kabel. Ein Video-Patchkabel verbindet zwei Signal-Cult-Videobuchsen, die auf dieselbe GPU-Textur zugreifen. Signal Cult prüft beim Einstecken an seinen Buchsen, ob die Gegenseite zum Signaltyp passt. Videoausgänge geben keine Steuerspannung aus.
+Videoein- und -ausgänge haben einen roten Ring. Bei den Ausgängen ist er breiter. Ein Video-Patchkabel verbindet zwei Signal-Cult-Videobuchsen, die auf dieselbe GPU-Textur zugreifen. Signal Cult prüft beim Einstecken an seinen Buchsen, ob die Gegenseite zum Signaltyp passt. Videoausgänge geben keine Steuerspannung aus.
 
 Mit aktivierten Rack-Tooltips erscheint beim Verweilen auf einem Videoausgang eine Live-Miniatur oberhalb des Mauszeigers. Sie zeigt das Bild und seine Pixelgröße.
 
@@ -64,6 +64,29 @@ Die nummerierten Buchsen **STOP COLORS 1–16** nehmen je eine eigene **Color So
 Beide Module speichern Kurvenpunkte und Farbstopps im Patch und verarbeiten das Bild in der Eingangsauflösung mit 16 Bit pro RGBA-Kanal. Für einen räumlichen Farbverlauf patche **Coordinates → Color Ramp → Monitor**.
 
 ## Format Master und Scatter
+
+### Videokabel erkennen
+
+Klicke mit der rechten Maustaste auf den Format Master mit der Anzeige **Active in this patch**. **Digital video cables** ist standardmäßig eingeschaltet. Schalte die Option aus, um die ursprünglichen Rack-Farben zu sehen. Der Patch speichert die Einstellung.
+
+Nur Kabel zwischen zwei Signal-Cult-Videobuchsen bekommen eine schwarze Innenlinie. Zähle die weißen Striche an einem der beiden Stecker.
+
+| Striche | Farbe | Signal |
+|---|---|---|
+| 1 | Hellgrau | Einzelkanal aus Split oder Alpha aus Color Synth |
+| 2 | Anthrazit | Maske oder KEY aus Distance Field und SDF Boolean |
+| 3 | Rotorange | DIST oder einer der vier Operanden von SDF Boolean |
+| 4 | Violett | Vollbild, Koordinaten oder Feedback |
+
+![Rack-Beispiel mit Pattern, Split, Join und Monitor](docs/cables/join.png)
+
+Im Beispiel **Join** kreuzen sich Rot und Blau. Die vier hellgrauen Kabel tragen je einen Strich. Am Ausgang von Join läuft wieder ein vollständiges Bild mit vier Strichen zum Monitor. Die Zifferntasten für die Rack-Palette sind davon unabhängig.
+
+Normalerweise bestimmt der Ausgang die Kennzeichnung. Ziehst du ein Bild zu **MASK**, erscheinen an beiden Enden zwei Striche. An den Eingängen **A–D** von SDF Boolean sind es drei.
+
+**Wireworks** zeichnet gebündelte Kabel selbst. Löse den Kabelbinder, um die Striche wieder zu sehen. Falls bewegte Striche die schwarze Innenlinie überdecken, schalte in **Clarity** die Option **Animate cable directions** aus.
+
+### Auflösung und Bildrate
 
 Ein **Format Master** im Patch gibt Generatoren und Media die gemeinsame Auflösung. Das Auflösungsmenü zeigt Seitenverhältnis, Pixelmaße und Megapixel und bietet **Free**. **FRAME RATE** taktet die Videoausgabe. Bei niedrigerer Rack-Bildrate werden Ausgabebilder ausgelassen. Die Wiedergabegeschwindigkeit von Clips bleibt dabei erhalten. Ohne Format Master verwenden Generatoren ihre lokalen Einstellungen. Falls mehrere Master im selben Patch aktiv sind, führt der mit der niedrigsten Modul-ID.
 

@@ -339,6 +339,28 @@ function downloadLesson(key){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(lessons[key].patch,null,2)],{type:'application/octet-stream'}))
  a.href=url;a.download=key+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
 }
+function digitalCables(){
+const kinds=[
+ ['#d1d1d5','Channel','One component from Split or the alpha output of Color Synth.'],
+ ['#343438','Mask','A mask input or a KEY output from Distance Field or SDF Boolean.'],
+ ['#bf702e','Signed distance','A DIST output or an operand on SDF Boolean.'],
+ ['#8b4ade','Image','A full picture, coordinates or video feedback.']
+]
+return `<h2>Digital video cables</h2>
+<p>Right-click the active <a class="accent" href="#FormatMaster">Format Master</a> and choose <b>Digital video cables</b>. This option is on by default. Switch it off to see the original Rack colors. The patch remembers the setting.</p>
+<p>Follow the black center line and count the white bands at either end. Both sleeves show the same number. Only cables between two Signal Cult video sockets get these markings.</p>
+<div class="twos">${kinds.map(([color,name,description],i)=>`<div class="note">
+<svg width="100%" height="40" viewBox="0 0 220 40" aria-hidden="true">
+<path d="M10 15 Q110 38 210 15" stroke="${i===1?'#97979d':'#0a0a0c'}" fill="none" stroke-width="14"/>
+<path d="M10 15 Q110 38 210 15" stroke="${color}" fill="none" stroke-width="12"/>
+<path d="M10 15 Q110 38 210 15" stroke="black" fill="none" stroke-width="4"/>
+${[0,1].map(side=>`<g transform="translate(${side?210:10} 15) scale(${side?-1:1} 1) rotate(12)">
+<rect x="-7" y="-10" width="32" height="20" rx="3" fill="#080809" stroke="#828287"/>
+<path d="M-6 0H24" stroke="${color}" stroke-width="4"/>
+${Array.from({length:i+1},(_,j)=>`<path d="M${9+6*(j-i/2)} -7v14" stroke="white" stroke-width="2.6"/>`).join('')}</g>`).join('')}</svg>
+<h3>${i+1} ${i?'bands':'band'} · ${name}</h3>${description}</div>`).join('')}</div>
+<p>The output usually sets the markings. A picture patched into MASK gets two bands. A cable into A, B, C or D on SDF Boolean gets three. Changing the Rack palette leaves the markings intact.</p>`
+}
 function home(){
 view.innerHTML=`<div class="eyebrow">01 — First patch</div><h1>Make a moving picture</h1><p class="lead">Start with three modules. Change the image, move it with voltage, then follow a cable into any of the ${keys.length} guides.</p>
 <div class="quicklinks" id="musicTutorials">
@@ -353,10 +375,11 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <a href="https://youtu.be/${score.youtube}" target="_blank" rel="noopener">Blacker Vespers ↗</a>
 <span><a href="https://youtu.be/${pressure.youtube}" target="_blank" rel="noopener">Druckkammer ↗</a> (flashing images)</span>
 </div>`:''}
-<div class="hero"><img src="@@INTRO@@" alt="Rack patch with Format Master, Pattern and Monitor. A blue cable carries moving rings to the display."></div>
+<div class="hero"><img src="@@INTRO@@" alt="Format Master, Pattern and Monitor in Rack. A purple video cable with four white bands connects Pattern OUT to Monitor IN."></div>
 <div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Choose Free, enter 480 × 270 and select 24 fps. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
 <div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Open the .vcv file in Rack with Signal Cult Video installed.</p></div>
-<h2>Read the cables</h2>
+${digitalCables()}
+<h2>Rack cable colors</h2>
 <p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–8 for video. If Rack keeps your own colors, enable loading colors and key mappings in Inklen, then load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> via the module’s preset menu. This changes the Rack palette.</p>
 <div class="quicklinks"><span><span style="color:#f3374b">●</span> 1 · Red · Audio</span>
 <span><span style="color:#ffb437">●</span> 2 · Yellow · V/oct pitch</span>
@@ -366,7 +389,7 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <span><span style="color:#343438;-webkit-text-stroke:1px #999">●</span> 6 · Charcoal · Masks and keys</span>
 <span><span style="color:#bf702e">●</span> 7 · Burnt orange · Signed distance</span>
 <span><span style="color:#d1d1d5">●</span> 8 · Light gray · Individual channels and alpha</span></div>
-<p>A red ring identifies a video socket. Follow the orange DIST cable into SDF Boolean, the charcoal KEY cable into MASK and the purple composite to Monitor. Split and Join use light gray for individual channels.</p>
+<p>The numbers above are keyboard shortcuts. For example, press 5 for purple when you patch an image. The four white bands on the sleeve identify the image signal.</p>
 <h2>Two shortcuts on the knob</h2><div class="twos"><div class="note" id="locks"><h3>Shift + right-click · Lock a knob</h3>
 <p>On CRT SIM, Broken FM, Raster Rupture, Grid Rot and Bucket Rot, hold Shift and right-click the knob center. A padlock, red ring and red label confirm the lock. The knob holds its saved base value even with CV connected. Dragging, double-click reset and this module’s own preset changes leave it alone.</p>
 <p>Repeat the gesture or right-click and choose <b>Unlock parameter</b>. Rack saves locks in the patch. A full module reset clears them.</p>
@@ -669,10 +692,12 @@ ${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
 <div class="tools"><span class="label">Panel · ${w/15} HP</span><button class="toggle" onclick="this.textContent=$('.frame').classList.toggle('hide')?'Show pins':'Hide pins';$('.spot').hidden=true">Hide pins</button><button class="zoom" onclick="magnify(zoom===1?2:1)">Enlarge +</button></div>
 <div class="viewport"><div class="frame" style="aspect-ratio:${w}/380"><div class="crop"><img alt="${m.name} panel in VCV Rack" src="${m.panel}" style="width:${pw/(w*z)*100}%;height:${ph/(380*z)*100}%;left:${-x/(w*z)*100}%;top:${-y/(380*z)*100}%"></div>${pins}<div class="spot" hidden></div></div></div>
 <div class="caption"></div></div><div class="descriptions">${detail}</div></div>
+${k==='FormatMaster'?digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}
 ${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}${volumeStudies(m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
 
 
 <h2>Patch by cable</h2>${k==='TimeField'?'<figure><img style="width:100%" src="'+m.wiring+'" alt="Two rows of Pattern and Time Field connected to Blend and Monitor, modulated by a single VCV LFO"><figcaption>Requires VCV LFO from the Fundamental plugin. If playback slows down, set Format Master to Free at 480 × 270. Keep 24 fps.</figcaption></figure>':''}<p>${k==='TimeField'?'The example uses Format Master at 1920 × 1080 and 24 fps.':k==='SdfBoolean'?'The example follows the input format.':'The example uses Format Master at 480 × 270 and 24 fps.'} ${k=='Media'?'Load a local file after opening the patch.':k=='Recorder'?'Choose your folder before starting. Recording is off when the patch opens.':'Select a module name to open its guide.'}</p>
+${k==='ChannelJoin'?'<figure><img style="width:100%" src="'+m.channelPatch+'" alt="Pattern connected to Split, four channel cables crossing into Join and the result on Monitor"><figcaption>Follow the light gray cables from Split to Join. Each has one white band. Red and blue cross in this example. The purple output from Join carries the complete image and has four bands.</figcaption></figure>':''}
 ${route(m)}<div class="issue"><b>${E(m.help[0])}</b>${E(m.help[1])}</div>
 ${gallery(m)}${factory(m)}
 <details><summary>Controls &amp; sockets · ${Object.keys(m.ref).length-Object.keys(m.cv).length} entries</summary><p>Select a name marked ⌖ to locate the control, or its CV IN badge to locate the matching jack. NO CV means there is no dedicated CV input. Some controls appear only in another mode or menu. Rack ranges are internal parameter values. The displayed value can use different units.</p>

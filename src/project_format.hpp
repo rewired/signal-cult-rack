@@ -32,6 +32,19 @@ struct ProjectFormat {
 };
 
 struct FormatMaster : StyledModule {
+	std::atomic<bool> digitalCables{true};
+
+	json_t* dataToJson() override {
+		json_t* root = StyledModule::dataToJson();
+		json_object_set_new(root, "digitalCables", json_boolean(digitalCables.load()));
+		return root;
+	}
+
+	void dataFromJson(json_t* root) override {
+		StyledModule::dataFromJson(root);
+		digitalCables.store(!json_is_false(json_object_get(root, "digitalCables")));
+	}
+
 	enum { RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RATE, MEDIA_FIT, PARAMS };
 	enum { CLOCK, RESET, INPUTS };
 	ClockTransport transport;

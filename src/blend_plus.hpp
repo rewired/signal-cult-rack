@@ -281,7 +281,9 @@ struct BlendPlusPanel : VideoNode {
 			const float y = bankRow(layer);
 			addChild(new Caption(Vec(25.f, y), std::to_string(layer + 1)));
 			addInput(createInputCentered<VideoPort>(Vec(49.f, y), module, 2 * layer));
-			addInput(createInputCentered<VideoPort>(Vec(85.f, y), module, 2 * layer + 1));
+			auto* mask = createInputCentered<VideoPort>(Vec(85.f, y), module, 2 * layer + 1);
+			mask->kind = VideoKind::Mask;
+			addInput(mask);
 		}
 		addChild(new Section({Vec(inset, 273.f), Vec(94.f, 77.f)}, Section::InputArea));
 		addChild(new Caption(Vec(40.f, 293.f), "CHAIN"));

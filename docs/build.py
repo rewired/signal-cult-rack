@@ -113,7 +113,8 @@ for n,(key,names) in enumerate([
  db[key]['gallery']=[dict(name=name,images=[uri(d/f'gallery{n}-{i}-0.png')]) for i,name in enumerate(names)]
  if n<8:db[key]['clip']=uri(d/(key+'Demo.webm'),'video/webm')
 tf=db['TimeField']
-tf['wiring']=uri(d/'tfpatch.png',lossless=True)
+tf['wiring']=uri(docs/'cables/time-field.png',lossless=True)
+db['ChannelJoin']['channelPatch']=uri(docs/'cables/join.png',lossless=True)
 tf['gallery']=[dict(name=label,images=[uri(d/f'tfstage{i}.png')]) for i,label in enumerate(
  ['Upper · Pattern','Upper · Time Field','Lower · Pattern','Lower · Time Field'])]+tf['gallery']
 assert all(db['BlendPlus']['ref'][f'P{i}'][7:]==db['Blend']['ref']['P1'][7:] for i in range(9,17))
@@ -228,7 +229,7 @@ pressure=musicVideo('druckkammer','Druckkammer','Yor1v_KSNAs')
 lab=musicVideo('labyrinth','The Architecture of Silence','JnArLdIyt3c')
 lab['trace']=json.loads((docs/'labyrinth'/'trace.json').read_text(encoding='utf-8'))
 assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
-html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(d/'intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
+html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 html=html.replace('@@PALETTE@@','data:application/json;base64,'+base64.b64encode((docs/'signal cult.vcvm').read_bytes()).decode())
 html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
 html=html.replace('@@LABSCRIPT@@',(docs/'labyrinth'/'tutorial.js').read_text(encoding='utf-8')).replace('@@LABDATA@@',json.dumps(lab).replace('</','<\\/'))

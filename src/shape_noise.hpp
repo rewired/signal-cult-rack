@@ -703,11 +703,22 @@ struct VideoGeneratorPanel : VideoSynthPanel<Generator> {
 		Generator::menus(*this,generator);
 		this->inputSection(Generator::INPUT_COUNT+4);
 		this->fieldPorts(generator,Generator::fieldIndex(Generator::INPUT_COUNT),Generator::INPUT_COUNT);
-		for (size_t i = 0; i < Generator::inputLabels.size(); ++i)
-			this->videoIn(i, i, Generator::inputLabels[i]);
+		for (size_t i = 0; i < Generator::inputLabels.size(); ++i) {
+			auto* port = this->videoIn(i, i, Generator::inputLabels[i]);
+			if constexpr (std::is_same_v<Generator, SdfBoolean>)
+				port->kind = VideoKind::Distance;
+		}
 		this->outputSection(Generator::outputLabels.size());
-		for (size_t i = 0; i < Generator::outputLabels.size(); ++i)
-			this->videoOutput(i, i, Generator::outputLabels.size(), Generator::outputLabels[i]);
+		for (size_t i = 0; i < Generator::outputLabels.size(); ++i) {
+			auto kind = VideoKind::Image;
+			if constexpr (isSdf) {
+				if (i == 0) kind = VideoKind::Mask;
+				if (i == 3) kind = VideoKind::Distance;
+			}
+			if constexpr (std::is_same_v<Generator, ColorSynth>)
+				if (i == 2) kind = VideoKind::Channel;
+			this->videoOutput(i, i, Generator::outputLabels.size(), Generator::outputLabels[i], kind);
+		}
 	}
 
 	Frame renderNode(const RenderContext& context, int output) override {

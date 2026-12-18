@@ -140,7 +140,7 @@ struct VolumePanel : VideoSynthPanel<Volume<fractal>> {
 		},[m]{if(m&&currentProjectFormat().master<0)openResolutions(m);});
 		this->outputSection(7);
 		const char* ports[]={"OUT","DEPTH","NORM","MASK","ORBIT","ITER","AO"};
-		for(int i=0;i<7;i++)this->videoOutput(i,i,7,ports[i]);
+		for(int i=0;i<7;i++)this->videoOutput(i,i,7,ports[i],i==3 ? VideoKind::Mask : VideoKind::Image);
 	}
 	void step() override {
 		if constexpr(!fractal){

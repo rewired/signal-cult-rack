@@ -1,8 +1,26 @@
 #pragma once
+#include "digital_cables.hpp"
 
 namespace video {
 
 struct FormatMasterPanel : Panel {
+	std::shared_ptr<DigitalCableLayer::Owner> cableOwner;
+
+	void step() override {
+		Panel::step();
+		auto* master = static_cast<FormatMaster*>(module);
+		if (!master || !master->digitalCables.load() || master->isBypassed()
+				|| master->id < 0 || currentProjectFormat().master != master->id) {
+			cableOwner.reset();
+			return;
+		}
+		if (!cableOwner) {
+			auto* rack = APP->scene->rack;
+			cableOwner = std::make_shared<DigitalCableLayer::Owner>();
+			rack->addChildAbove(new DigitalCableLayer(cableOwner), rack->getCableContainer());
+		}
+	}
+
 	explicit FormatMasterPanel(FormatMaster* master) : Panel(master, 18, "Format Master") {
 		const float width = box.size.x - 2.f * inset;
 		setting(0, width, "RESOLUTION", [master] {
@@ -25,6 +43,11 @@ struct FormatMasterPanel : Panel {
 	void appendContextMenu(ui::Menu* menu) override {
 		Panel::appendContextMenu(menu);
 		menu->addChild(new ui::MenuSeparator);
+		auto* master = static_cast<FormatMaster*>(module);
+		if (master)
+			menu->addChild(createCheckMenuItem("Digital video cables", "",
+				[master] { return master->digitalCables.load(); },
+				[master] { master->digitalCables.store(!master->digitalCables.load()); }));
 		menu->addChild(createCheckMenuItem("GPU profiling", "",[]{return profileGpu;},[]{profileGpu=!profileGpu;}));
 		if(!profileGpu)return;
 		menu->addChild(createMenuLabel("GPU time including upstream work"));

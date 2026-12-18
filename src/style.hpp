@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <cstring>
 #include "capture_clock.hpp"
 
 namespace video {
@@ -728,7 +729,10 @@ struct CvPort : SignalPort {
 
 struct VideoHoverPreview;
 
+enum class VideoKind { Channel = 1, Mask, Distance, Image };
+
 struct VideoPort : SignalPort {
+	VideoKind kind = VideoKind::Image;
 	VideoHoverPreview* hoverPreview = nullptr;
 
 	VideoPort() : SignalPort(true) {}
@@ -934,17 +938,21 @@ struct Panel : ModuleWidget {
 		addChild(new Caption(Vec(x, y), label, NVG_ALIGN_CENTER, output));
 	}
 
-	PortWidget* videoIn(int id, int slot = 0, const char* label = "IN") {
+	VideoPort* videoIn(int id, int slot = 0, const char* label = "IN") {
 		const float x = inputX(slot);
 		auto* input = createInputCentered<VideoPort>(Vec(x, portY), module, id);
+		if (std::strcmp(label, "MASK") == 0)
+			input->kind = VideoKind::Mask;
 		addInput(input);
 		portCaption(x, label, false);
 		return input;
 	}
 
-	void videoOutput(int id, int slot, int count, const char* label) {
+	void videoOutput(int id, int slot, int count, const char* label, VideoKind kind = VideoKind::Image) {
 		const float x = outputX(slot, count);
-		addOutput(createOutputCentered<VideoPort>(Vec(x, portY), module, id));
+		auto* output = createOutputCentered<VideoPort>(Vec(x, portY), module, id);
+		output->kind = kind;
+		addOutput(output);
 		portCaption(x, label, true);
 	}
 
@@ -959,7 +967,10 @@ struct Panel : ModuleWidget {
 		addChild(new Section({Vec(inset, bodyTop), Vec(box.size.x - 2.f * inset, rowPitch * count)}, Section::InputArea));
 		for (size_t i = 0; i < count; ++i) {
 			const float y = rowY(i);
-			addInput(createInputCentered<VideoPort>(Vec(portOffset, y), module, i));
+			auto* input = createInputCentered<VideoPort>(Vec(portOffset, y), module, i);
+			if (std::strcmp(labels[i], "MASK") == 0)
+				input->kind = VideoKind::Mask;
+			addInput(input);
 			captions[i] = new Caption(Vec(portOffset + 20.f, y), labels[i], NVG_ALIGN_LEFT);
 			addChild(captions[i]);
 		}
@@ -974,7 +985,9 @@ struct Panel : ModuleWidget {
 			Section::OutputArea));
 		for (size_t i = 0; i < count; ++i) {
 			const float y = first + rowPitch * i;
-			addOutput(createOutputCentered<VideoPort>(Vec(outputX(0, 1), y), module, i));
+			auto* output = createOutputCentered<VideoPort>(Vec(outputX(0, 1), y), module, i);
+			output->kind = VideoKind::Channel;
+			addOutput(output);
 			captions[i] = new Caption(Vec(inset + 11.f, y), labels[i], NVG_ALIGN_LEFT, true);
 			addChild(captions[i]);
 		}
