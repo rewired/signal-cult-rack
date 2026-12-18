@@ -1,4 +1,4 @@
-# Signal Cult Video · Videosynthese direkt in VCV Rack
+# Signal Cult Video · 42 Module für Videosynthese direkt in VCV Rack
 
 **Musik und Bild entstehen in Echtzeit im selben VCV-Rack-Patch.** Öffne mit der Kick eine Maske, zeichne eine Wellenform auf dem Vektorskop oder mische das letzte Bild ins nächste.
 

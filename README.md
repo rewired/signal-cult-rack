@@ -1,4 +1,4 @@
-# Signal Cult Video · Video synthesis inside VCV Rack
+# Signal Cult Video · 42 modules for video synthesis inside VCV Rack
 
 **Generate music and visuals in real time in the same VCV Rack patch.** Use a kick drum to open a mask, send a waveform to a vector scope or feed the last frame back into the next one.
 
