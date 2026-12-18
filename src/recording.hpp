@@ -190,7 +190,7 @@ public:
 		audio->push({position, id, left, right});
 	}
 
-	void arm(std::string path, int bits, FrameRate rate, RecordingCodec codec = RecordingCodec::Ffv1, std::string bufferDirectory = {}) {
+	void arm(std::string path, int bits, FrameRate rate, RecordingCodec codec = RecordingCodec::Ffv1, std::string bufferDirectory = {}, std::string workDirectory = {}) {
 		{
 			std::lock_guard<std::mutex> lock(mutex);
 			if (state.phase == Phase::Recording || state.phase == Phase::Saving || state.phase == Phase::Armed)
@@ -205,6 +205,7 @@ public:
 		state.format.bits = bits;
 		state.format.rate = rate;
 		state.format.codec = codec;
+		state.format.workDirectory = std::move(workDirectory);
 		state.format.bufferDirectory = std::move(bufferDirectory);
 		length = 0;
 	}

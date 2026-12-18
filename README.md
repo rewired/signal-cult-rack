@@ -60,6 +60,8 @@ The three music patches use **Drift** from [Signal Cult Audio](https://github.co
 
 ## Build from source
 
+Install Git LFS and run `git lfs pull` after cloning to retrieve the Rack captures and three tutorial videos for manual builds. A plugin-only build does not need those media. See [Renderer tests](tools/Renderers.md) for the isolated graph host and Take Lab. These developer programs are built separately.
+
 Use MSYS2 MinGW64 with Rack SDK 2.6.6 on Windows. Set `RACK_DIR` to the SDK directory.
 
 ```sh
@@ -73,6 +75,8 @@ The offline build writes the patches ZIP with the visual manual and `signal cult
 For the web version, run `python -X utf8 docs/build.py --site _site` with a fresh output directory. GitHub Actions publishes the manual to GitHub Pages when its sources change on `main`.
 
 ## License
+
+This Windows plugin is distributed free of charge under the [VCV Rack Non-Commercial Plugin License Exception](https://vcvrack.com/manual/PluginLicensing). The manifest uses `proprietary` because the additional Commons Clause restricts sale. The exact license is in LICENSE. Reassess the Rack license before any paid distribution or port outside Rack. The test hosts and renderers are source-only developer tools and are outside the plugin package.
 
 The original software uses [BSD 3-Clause with Commons Clause 1.0](LICENSE). The Commons Clause restricts selling the software. See [credits and exclusions](NOTICES.md) for music, artwork, fonts and other third-party material. Signal Cult Video is independent of VCV.
 

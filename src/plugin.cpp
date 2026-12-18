@@ -11,10 +11,22 @@ using namespace rack;
 #include "style.hpp"
 #include "project_format.hpp"
 #include "video_fader.hpp"
+#ifdef SC_TAKE_LAB
+#include "take.hpp"
+#endif
 
 namespace video {
 
 struct Pattern : CvModule<4> {
+#ifdef SC_TAKE_LAB
+	take::Tap<take::Source> tap;
+	void sampleTake(const ProcessArgs& args) {
+		if (tap.busy.load()) {
+			auto value = [&](int id) { return cv[id].value(getParam(id).getValue()); };
+			tap.push(args, {value(SHAPE), value(FREQUENCY), float(phase), value(HUE), value(SPEED)});
+		}
+	}
+#endif
 	enum { SHAPE, FREQUENCY, SPEED, HUE, RESOLUTION, FREE_WIDTH, FREE_HEIGHT, PARAMS };
 	enum { FREQ_CV, HUE_CV, SPEED_CV, SHAPE_CV, INPUTS };
 
@@ -55,8 +67,12 @@ struct Pattern : CvModule<4> {
 	}
 
 	void processVideo(const ProcessArgs& args) override {
-		if (!sampleControls.process())
+		if (!sampleControls.process()) {
+#ifdef SC_TAKE_LAB
+			sampleTake(args);
+#endif
 			return;
+		}
 		cv[SHAPE].update(getParam(SHAPE).getValue(), getInput(SHAPE_CV), .2f, 0.f, 2.f, false, true);
 		cv[FREQUENCY].update(getParam(FREQUENCY).getValue(), getInput(FREQ_CV), 4.7f, 1.f, 48.f);
 		const float speed = cv[SPEED].update(getParam(SPEED).getValue(), getInput(SPEED_CV), .4f, -2.f, 2.f);
@@ -64,6 +80,9 @@ struct Pattern : CvModule<4> {
 		phase += speed * args.sampleTime * sampleControls.getDivision();
 		phase -= std::floor(phase);
 		framePhase.store(phase, std::memory_order_relaxed);
+#ifdef SC_TAKE_LAB
+		sampleTake(args);
+#endif
 	}
 };
 
@@ -94,11 +113,20 @@ struct Feedback : ResettableEffect<CvModule<3>> {
 		return clamp(int(getParam(MODE).getValue()), 0, int(blendModes.size()) - 1);
 	}
 
-	void processVideo(const ProcessArgs&) override {
+#ifdef SC_TAKE_LAB
+	take::Tap<take::Echo> tap;
+#endif
+	void processVideo(const ProcessArgs& args) override {
 		effectReset.process(getInput(RESET));
 		cv[MIX].update(getParam(MIX).getValue(), getInput(MIX_CV), .1f, 0.f, .98f);
 		cv[ROTATE].update(getParam(ROTATE).getValue(), getInput(ROTATE_CV), 3.f, -15.f, 15.f);
 		cv[ZOOM].update(getParam(ZOOM).getValue(), getInput(ZOOM_CV), .024f, .88f, 1.12f);
+#ifdef SC_TAKE_LAB
+		if (tap.busy.load()) {
+			auto value = [&](int id) { return cv[id].value(getParam(id).getValue()); };
+			tap.push(args, {value(MIX), value(ROTATE), value(ZOOM), mixMode(), effectReset.revision.load()});
+		}
+#endif
 	}
 };
 
@@ -1095,10 +1123,16 @@ struct MonitorPanel : Panel {
 #include "studio.hpp"
 #include "splice.hpp"
 #include "spout.hpp"
+#ifdef SC_TAKE_LAB
+#include "take_lab.hpp"
+#endif
 
 void init(Plugin* plugin) {
 	using namespace video;
 	pluginInstance = plugin;
+#ifdef SC_TAKE_LAB
+	plugin->addModel(createModel<TakeLab, TakePanel>("TakeLab"));
+#endif
 	plugin->addModel(createModel<FormatMaster, FormatMasterPanel>("FormatMaster"));
 	plugin->addModel(createModel<Pattern, PatternPanel>("Pattern"));
 	plugin->addModel(createModel<ColorSource, ColorSourcePanel>("ColorSource"));

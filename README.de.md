@@ -58,7 +58,13 @@ Per Rechtsklick auf ein Signal-Cult-Modul und **Manual** öffnest du das passend
 
 Die drei Musikpatches nutzen **Drift** aus [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv). Installiere vor dem Öffnen die im jeweiligen Tutorial verlinkten Module. Wähle dein Audiogerät, springe mit **Umschalt+1** zum Monitor und drücke **RUN**. Für einen Neustart halte die Wiedergabe an und tippe auf **RST**.
 
+## Quellcode und Testprogramme
+
+Für den Handbuchbau nach dem Klonen Git LFS installieren und `git lfs pull` ausführen. Die [Renderer-Tests](tools/Renderers.md) laufen getrennt vom veröffentlichten Plugin.
+
 ## Lizenz und Quellen
+
+Das kostenlose Plugin nutzt die [VCV-Ausnahme für nicht kommerzielle Plugins](https://vcvrack.com/manual/PluginLicensing). Die Commons Clause schränkt den Verkauf ein. Vor einem kostenpflichtigen Vertrieb ist die Lizenzfrage erneut zu prüfen.
 
 Für den eigenen Code, die Grafiken, die Anleitungstexte und den technischen Aufbau der Beispielpatches gilt wie beim [OFX-Projekt](https://github.com/rewired/signal-cult) die [BSD 3-Clause License mit Commons Clause 1.0](LICENSE). [Die Musik ist ausgenommen](NOTICES.md#music). Die Commons Clause schränkt den Verkauf ein. Die Weitergabe des Rack-Plugins erfolgt kostenlos. Die [Quellen und Drittanbieterhinweise](NOTICES.md) gelten zusätzlich für die dort aufgeführten Bestandteile.
 
