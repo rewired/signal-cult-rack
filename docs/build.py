@@ -1,6 +1,7 @@
 from pathlib import Path
 import argparse,base64,hashlib,json,shutil,zipfile,struct
 from html import escape
+from navigation import add_navigation, check_navigation
 root=Path(__file__).resolve().parents[1]
 docs=root/'docs'
 import tempfile
@@ -54,11 +55,12 @@ def cable_color(source,port,target,inlet):
   return CV if dest=='SignalToVideo' else AUDIO
  if model=='LFO':return CV
  raise ValueError(f'No cable color for {model} output {port}')
-for patch in ex.values():
+for slug,patch in ex.items():
  nodes={m['id']:m for m in patch['modules']}
  for c in patch['cables']:
   c['color']=cable_color(nodes[c['outputModuleId']],c['outputId'],nodes[c['inputModuleId']],c['inputId'])
  add_key(patch)
+ add_navigation(patch,slug)
 volume=docs/'volume'
 for patch in volume.glob('*.vcv'):
  ex[patch.stem]=json.loads(patch.read_text(encoding='utf-8'))
@@ -192,6 +194,7 @@ lessons['svg']=uri(workshop/'Ghost.svg','image/svg+xml')
 drumFile=docs/'Drum Visuals-Audio.vcv'
 drumPatch=json.loads(drumFile.read_text(encoding="utf-8"))
 def check_public_patch(patch):
+ check_navigation(patch)
  for m in patch['modules']:
   if m['plugin']=='Core' and 'audio' in (m.get('data') or {}):
    raise ValueError('Remove local audio settings before packaging')

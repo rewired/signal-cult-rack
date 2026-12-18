@@ -9,6 +9,8 @@
 
 - Public patches open without a selected audio device. Choose your stereo output in Audio 2 and press RUN. Drum Visuals now sends its mono mix to both channels and uses MindMeld PatchMaster, VCV Free and stoermelder PackOne for transport and navigation.
 
+- All 50 example patches now include PackOne GLUE and GOTO. In the module examples and SDF workshop, Shift+1 jumps to the monitor and Shift+6 to the featured control. Existing music video shortcuts are unchanged. Download the updated patches to use these labels and jumps.
+
 ## v0.7.1
 
 **Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.7.1**

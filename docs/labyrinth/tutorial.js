@@ -60,7 +60,7 @@ function labTutorial(){
  <p>Use VCV Rack on Windows, Signal Cult Video >= 0.7.1 and <a class="accent" href="${audioProject}">Signal Cult Audio · Drift</a> >= 0.0.6. Install the following dependencies before opening the file. Missing Formula One modules will leave cameras and cuts without their timing signals.</p>
  ${libraryLinks({modules:patch.modules.filter(m=>m.plugin!=='DriftLab')})}
  <h3>Find a section in Rack</h3>
- <p>Use <b>GOTO</b> beside Recorder. Hold Shift and press a number with the pointer over the rack. Press Shift+1 to return to the player. The labels come from <b>GLUE</b> and follow their modules. Cyan marks picture sources and effects, yellow marks clock and modulation, and peach marks audio and transport.</p>
+ <p>Use <b>GOTO</b> beside Recorder. Hold Shift and press a number with the pointer over the rack. Press Shift+1 to return to the player. The labels come from <b>GLUE</b> and follow their modules. Cyan marks picture sources and effects, yellow marks clock and modulation, and peach marks audio. Reset is yellow.</p>
  <div class="labbar">${['Monitor / RUN','Drums','Drum voices','Drum bus','Scene rows','Corridor','Bulb','Inversion','Cube','Hat / tom'].map((name,i)=>`<div><b>Shift+${(i+1)%10}</b><br>${name}</div>`).join('')}</div>
  <ol><li>Find Audio 2. The patch opens without a selected device. Choose your stereo output before pressing RUN. A silent device does not imply a silent Recorder.</li>
  <li>Find PatchMaster beside <a href="#Monitor">Monitor</a>. Leave RUN off, tap RST and release it. Press RUN once. Both Drifts must stay adjacent, with Follow adjacent Drift enabled on the right. The left one plays drums. The right one supplies melodic voices and the clock for the visuals.</li>
@@ -140,7 +140,7 @@ Cube ─────────┘      ↑
  <p>In <a href="#FormatMaster">Format Master</a> select Free, 1920 × 1080 and 24 fps. Confirm the last Blend feeds both Monitor and <a href="#Recorder">Recorder</a>. Start from RUN off. Tap RST, choose a recording folder, start recording, then press RUN. Count 48 bars. If the sequence wraps, trim the new downbeat at 192 × 60/76 ≈ 151.579 s. This take fades out before that hit. Turn RUN off, reset and save.</p>
  <p>Check Recorder for repeated frames. If rendering exceeds 41.67 ms per frame, lower internal quality before changing the project frame rate. The reference film was captured in a separate Rack session with a fixed ratio of 48,000/24 = 2,000 stereo sample pairs per picture, then encoded as H.264 with AAC audio. This keeps the original tempo even if computing a frame takes longer than its playback time.</p>
  <p>To make a variation, change only the 20-beat period to 16 by setting a to 0.25. Replay scenes two and five and compare the bulb shape at each entrance. Then try moving the snare cable from camera roll to light azimuth. The same rhythm can move the observer or the light.</p></div>`
- $('#labDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(JSON.stringify(patch))
+ $('#labDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(rackJSON(patch))
  const v=$('#labFilm')
  const lastFrame=film.trailer?film.trailer*24-1:film.trace.length-1
  let displayed=0

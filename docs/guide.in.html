@@ -131,7 +131,12 @@ const matches=lessonIds.filter(id=>lessonIndex[id].includes(q))
 if(matches.length)text+='<h4>Tutorials</h4>'+matches.map(id=>`<a href="#${id}" ${current===id?'aria-current="page"':''}>${E(lessonTitle(id))}</a>`).join('')
 $('nav').innerHTML=text||'<p>No matching results.</p>';$('.start').toggleAttribute('aria-current',current==='start')
 }
-function download(k){let kit=k==='DrumKit',bytes=kit?Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)):JSON.stringify(db[k].patch,null,2),a=document.createElement('a'),u=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.href=u;a.download=kit?'Drum Visuals-Audio.vcv':'Signal Cult - '+db[k].name+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+// PackOne reads real-valued fields with json_real_value. JSON.stringify
+// otherwise turns 15.0 into an integer token and GLUE restores a zero size.
+function rackJSON(patch){
+ return JSON.stringify(patch,null,2).replace(/("(?:x|y|width|size|angle|skew|opacity|zoom)"\s*:\s*-?\d+)(?=\s*[,}])/g,'$1.0')
+}
+function download(k){let kit=k==='DrumKit',bytes=kit?Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)):rackJSON(db[k].patch),a=document.createElement('a'),u=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.href=u;a.download=kit?'Drum Visuals-Audio.vcv':'Signal Cult - '+db[k].name+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 let current,zoom=1,selected=0
 db.BlendPlus.gallery=db.Blend.gallery
 const lessons=@@WORKSHOP@@
@@ -271,7 +276,7 @@ function druckkammer(){
  <h2>Write your own cuts</h2><p>Visual score runs eight 64-step scenes at ×1. One step lasts one beat. Edit velocity on an active step to change its 0–10 V output. Tracks 1–4 control mushroom zoom, horizontal travel, jaw scale with gate lighting and jaw rotation. Tracks 5–8 control the grid cut, polar repeats, background brightness and feedback.</p>
  <div class="issue"><b>Try a one-bar cut</b>In scene 03 set track 5 velocities to 1% for steps 1–4 and 98% for steps 5–8. The first bar shows a single mushroom. The next bar fills the screen. For less flicker, lower the depth of the final Screen mix and the Pixelate width.</div>
  <p class="quicklinks">${['DistanceField','SdfBoolean','ColorRamp','Blend','Pixelate','Transform','Scatter','Feedback'].map(k=>`<a href="#${k}">${db[k].name} ↗</a>`).join('')}</p>`
- $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(JSON.stringify(pressure.patch))
+ $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(rackJSON(pressure.patch))
 }
 function vespers(){
  const scenes=[
@@ -317,7 +322,7 @@ function vespers(){
  ${[['Kick','Center · A SIZE XY'],['Snare','Center · TWIST'],['Hi-hat','Screen Blend · MIX'],['Metal','Feedback · ROTATION'],['Tom','Outer circles · A ROTATE']].map(([name,target],i)=>`<div class="cable"><strong>Gate ${i+1} · ${name}</strong><span>→</span><span>${target}</span></div>`).join('')}
  <div class="issue"><b>Check your patch</b>If the picture stutters, lower Format Master to 1280 × 720 or 640 × 360. Leave Drift at 64 BPM. Reset restarts the arrangement. The rotating fields and feedback can still differ between performances.</div>
  <p class="quicklinks">${['DistanceField','Noise','Blend','ColorSource','ColorRamp','VectorScope','Coordinates','Warp','Transform','Feedback'].map(k=>`<a href="#${k}">${db[k].name} ↗</a>`).join('')}</p>`
- $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(JSON.stringify(score.patch))
+ $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(rackJSON(score.patch))
 }
 function workshop(){
  document.title='SDF Workshop · Signal Cult'
@@ -325,6 +330,8 @@ function workshop(){
  view.innerHTML=`<div class="eyebrow">Tutorials · Four patches</div><h1>SDF Workshop</h1>
  <p class="lead">A mask tells you which pixels are inside. A signed distance field also tells you how far each pixel lies from the edge. That extra information lets you grow an outline, carve a moving hole or color the space around a shape.</p>
  <p>Start with a silhouette in <a class="accent" href="#Media">Media</a> or build your own with <a class="accent" href="#DistanceField">Distance Field</a>. Each of its two shapes has 37 starting forms, independent transforms and CV. Combine the two, then send DIST into <a class="accent" href="#SdfBoolean">SDF Boolean</a> to keep building.</p>
+ ${libraryLinks(lessons.Ghost.patch)}
+ <p>Shift+6 selects Combine in Ghost and Shape in Bloom, Orbit and Tiles. Shift+1 returns to Result in all four patches.</p>
  <h2>Import a black-and-white image</h2>
  <div class="steps">${[['Mask','1 · Media OUT','White subject on black'],['Dist','2 · Distance Transform DIST','Dark inside, 50% gray at the edge, light outside'],['Cut','3 · SDF Boolean KEY','A rotating star cuts the silhouette']].map(([key,title,caption])=>'<figure><img src="'+lessons[key]+'" alt="'+caption+'"><figcaption><b>'+title+'</b><br>'+caption+'</figcaption></figure>').join('')}</div>
  <p>Open Ghost.vcv, then load <a class="accent" download="Ghost.svg" href="${lessons.svg}">Ghost.svg ↓</a> in Media. You can also load your own PNG. The patch leaves the file path empty so it works on another machine.</p>
@@ -336,7 +343,7 @@ function workshop(){
  <footer class="row"><a href="#DistanceField">Distance Field</a><a href="#DistanceTransform">Distance Transform</a><a href="#SdfBoolean">SDF Boolean</a></footer>`
 }
 function downloadLesson(key){
- const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(lessons[key].patch,null,2)],{type:'application/octet-stream'}))
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([rackJSON(lessons[key].patch)],{type:'application/octet-stream'}))
  a.href=url;a.download=key+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
 }
 function digitalCables(){
@@ -456,6 +463,7 @@ if(rows)html+='<h3>'+title+'</h3>'+rows
 $('.ref').innerHTML=html||'No match'
 }
 const libraryNames={
+ 'Stoermelder-P1/Glue':'PackOne GLUE','Stoermelder-P1/Goto':'PackOne GOTO',
  'Inklen-CableColourKey/CableColourKey':'Inklen Cable Colour Key',
  'Valley/Plateau':'Valley Plateau','Fundamental/Mixer':'VCV Mix','Fundamental/ADSR':'VCV ADSR EG','Fundamental/Pulses':'VCV Pulses','Fundamental/VCA-1':'VCV VCA','Fundamental/VCO':'VCV VCO','Fundamental/VCF':'VCV VCF','Fundamental/Delay':'VCV Delay',
  'VultModulesFree/Trummor':'Vult Trummor','VultModulesFree/TrummorFM':'Vult Trummor FM','VultModulesFree/Trummor2':'Vult Trummor 2',
@@ -465,10 +473,20 @@ function libraryLink(module,socket){
  const key=module.plugin+'/'+module.model
  return '<a class="accent" href="https://library.vcvrack.com/'+key+'" target="_blank" rel="noopener noreferrer"><strong>'+E(libraryNames[key]||module.model)+' ↗</strong>'+(socket?'<small>'+E(socket)+'</small>':'')+'</a>'
 }
+function exampleJumps(patch){
+ const points=patch.modules.find(m=>m.model==='Goto')?.data.jumpPoints
+ if(!points || patch.modules.some(m=>m.model==='PatchMaster'))return ''
+ const labels=patch.modules.find(m=>m.model==='Glue').data.labels
+ const jumps=points.map(({moduleId},i)=>{
+  const label=labels.find(l=>l.moduleId===moduleId)
+  return label?'<kbd>Shift+'+((i+1)%10)+'</kbd> '+E(label.text):''
+ }).filter(Boolean)
+ return '<p>Move the pointer over the rack. Use GOTO to jump to the GLUE labels. '+jumps.join(' · ')+'</p>'
+}
 function libraryLinks(patch){
  const modules=new Map()
  for(const a of patch.modules)if(!['Core','SignalCult'].includes(a.plugin))modules.set(a.plugin+'/'+a.model,a)
- return modules.size?'<p class="quicklinks"><b>VCV Library</b>'+Array.from(modules.values(),a=>libraryLink(a)).join('')+'</p>':''
+ return modules.size?exampleJumps(patch)+'<p class="quicklinks"><b>VCV Library</b>'+Array.from(modules.values(),a=>libraryLink(a)).join('')+'</p>':''
 }
 function route(m,currentModule=current){
 let modules=m.patch.modules
