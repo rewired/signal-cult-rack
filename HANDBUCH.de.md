@@ -203,6 +203,14 @@ Bei installiertem **FFmpeg** lädt Media 10- und 12-Bit-Clips über einen 16-Bit
 
 Generatoren und die meisten Effekte arbeiten mit **RGBA16F**. Diese Texturen runden präzise Quellwerte auf die darstellbare Float16-Stufe. Grade, Transform, die Kanalmischer und Signal to Video nutzen normierte 16-Bit-Texturen. Media speichert auch über WIC als 16-Bit-RGBA eingelesene Rasterbilder in einer normierten 16-Bit-Quelltextur. SVG wird mit 8 Bit pro Kanal rasterisiert.
 
+## Video Send und Video Receive unter Windows
+
+**Video Send** veröffentlicht das Bild am violetten Eingang IN in der Auflösung der Quelle. Klicke oben auf den Sendernamen, gib einen eindeutigen Namen ein und bestätige mit Enter. Wähle den angezeigten Namen in der empfangenden Spout-Anwendung. Ein Monitor ist dafür nicht nötig. Bypass oder das Abziehen des Kabels beendet die Übertragung.
+
+**Video Receive** zeigt unter „Active sender“ den aktiven Spout-Sender. Wähle im Menü einen konkreten Namen für eine feste Zuordnung. Wenn der Sender pausiert oder verschwindet, bleibt der Name gespeichert. Sobald der Sender wieder verfügbar ist, verbindet sich das Modul erneut. Verbinde OUT mit Monitor oder einem Effekt.
+
+Für einen Test in Rack verbinde Pattern mit Video Send und Video Receive mit Monitor. Wähle den Namen von Video Send in Video Receive. Bei einem auf dem Kopf stehenden Bild aktiviere im Kontextmenü eines der beiden Module „Flip vertically“. Spout überträgt hier nur das Livebild einschließlich Alpha. Audio bleibt separat. Verwende für reproduzierbare Offline-Exporte eine aufgezeichnete Quelle.
+
 ## Recorder
 
 ### Projektordner im Format Master
@@ -306,3 +314,11 @@ python tests/check_audio.py "$testdir"
 ```
 
 Der Test prüft einen blockierten Encoder, zwei aufeinanderfolgende Aufnahmen und die Position eines Pegelwechsels nach einem Audioüberlauf. Fehlende Samples werden durch Stille ersetzt. Die nachfolgenden Samples bleiben synchron.
+
+## Theia Bridge · experimentell
+
+**Instabil. Speichere vor dem Test eine Kopie.** Die Bridge greift auf die interne Grafikdarstellung von Theia und NanoVG zu. Ein Update kann zu einem schwarzen oder eingefrorenen Bild oder zu einem Absturz von Rack führen. Getestet mit der unveränderten Library-Version Theia 2.0.0 und Rack 2.6.6 unter Windows x64. Keine Aufnahme über Recorder, kein Offline-Rendering, keine garantierte Bildsynchronität.
+
+Platziere Theia Output links, die 14 HP breite Bridge in der Mitte und eine leere Theia Source rechts in derselben Reihe. Lasse pro Seite höchstens 1 HP Abstand. Für eine Richtung genügt der jeweilige Nachbar. VIDEO IN überträgt 1280 × 720 RGB an Source. VIDEO OUT übernimmt das Bild von Output. Ein selbst gewähltes Bild hat Vorrang. Mit Clear im Kontextmenü von Source gibst du die Verbindung wieder frei. Theia kann den lokalen Pfad von SC-Live.png im Patch speichern. Nach einem Rechnerwechsel gegebenenfalls Clear wählen. Beim Trennen kann das letzte Bild stehen bleiben.
+
+[Tape Loop und benötigte Module](https://rewired.github.io/signal-cult-video-vcv/#Splice) · RUN startet die Sequenz. Zum Neustart RUN ausschalten und RST kurz drücken. Umschalt+1 führt zu Result und RUN/RST, Umschalt+5 zu Pulse rings, Umschalt+6 zu Two-way und Umschalt+7 zu Pulse score.

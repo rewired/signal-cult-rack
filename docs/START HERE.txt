@@ -11,3 +11,5 @@ Keys 1-4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5-8
 6 Charcoal - masks and key
 7 Burnt orange - distance fields
 8 Light gray - color channels and alpha
+
+Tape Loop.vcv uses the experimental Theia Bridge. Read Theia Bridge in the manual before opening the patch. Save your work first. Updates to Theia or Rack can break the connection or cause a crash. Use the Library build of Theia 2.0.0.

@@ -1,8 +1,8 @@
 {
   "slug": "SignalCult",
   "name": "Signal Cult Video",
-  "version": "2.0.8.0",
-  "internalVersion": "0.8.0",
+  "version": "2.0.9.0",
+  "internalVersion": "0.9.0",
   "license": "proprietary",
   "brand": "Signal Cult Video",
   "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
@@ -12,6 +12,36 @@
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FormatMaster",
       "name": "Format Master",
       "description": "Project folder, preview, offline output, recording controls, media sizing and clip clock",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "Splice",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Splice",
+      "name": "Theia Bridge",
+      "description": "Experimental live video bridge to Theia 2.0.0. Place Output on the left and Source on the right.",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "VideoSend",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoSend",
+      "name": "Video Send",
+      "description": "Share a live video texture with Spout applications on Windows",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "VideoReceive",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoReceive",
+      "name": "Video Receive",
+      "description": "Bring a live Windows Spout sender into the video graph",
       "tags": [
         "Visual",
         "Utility"

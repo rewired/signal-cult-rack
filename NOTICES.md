@@ -6,6 +6,10 @@ Copyright © 2026 rewired-vfx and contributors. The project LICENSE applies to t
 
 Third-party material retains its own terms. The preview films are provided for demonstration. No separate reuse rights to the films are granted.
 
+## Spout for Windows
+
+Video Send and Video Receive use [Spout 2.007.018](https://github.com/leadedge/Spout2/releases/tag/2.007.018) by Lynn Jarvis. See [the Spout license](licenses/Spout.txt). The x64 MT DLL comes from `Spout-SDK-binaries_2-007-018.zip` (SHA-256 `6b6101ad860b7c42128d715a6d8f2dfdfcc1df2a64dde7c04317c11d059d27ea`). The header in `vendor/spout` reserves the MSVC overload slot for GetName and omits the static factory declaration for dynamic loading with MinGW. Only use the C-compatible method signatures across this compiler boundary.
+
 ## Music
 
 “Blacker Vespers”, “Druckkammer” and “The Architecture of Silence” were composed and recorded by Signal Cult. Music and sound recordings © 2026 Signal Cult. All rights reserved.

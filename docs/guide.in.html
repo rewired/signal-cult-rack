@@ -94,6 +94,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .stage > .note + .tour,.stage > .steps + figure,.gallery > figure + .samples{margin-top:18px}
 .stage > .row + .quicklinks{margin-top:8px}
 .stage > .quicklinks + .lead{margin-top:14px}
+.stage > .quicklinks + .hero,.stage > .twos + .note,.stage > figure + .cable{margin-top:18px}
 </style>
 <body><aside><button class="mobile" onclick="closeNav()">Close ×</button><a class="logo" href="#start"><img alt="" src="@@LOGO@@">signal cult</a><input type="search" id="search" aria-label="Search all guides" placeholder="Find a module or control"><a class="start" href="#start">Quick start &amp; CV</a><nav></nav></aside>
 <main><header><button onclick="document.body.classList.add('open')">☰ Modules</button><span class="label">Signal Cult &nbsp; / &nbsp; Visual manual</span><span class="label">Signal Cult @@INTERNAL@@</span><a href="https://rewired.github.io/signal-cult-audio-vcv/">Audio modules ↗</a></header><div class="stage"></div>
@@ -125,11 +126,40 @@ for(const [id,t] of Object.entries(tutorials)){
  const modules=lessonPatch(id).modules.map(n=>db[n.model]?.name||n.model)
  lessonIndex[id]=['tutorials',t.title,t.lead,modules.join(' '),t.steps.flat().join(' '),t.tip].join(' ').toLowerCase()
 }
+const streams=@@STREAMS@@
+function streamGuide(k){
+ if(k==='Splice'){
+  document.title='Theia Bridge · Signal Cult'
+  view.innerHTML=`<div class="eyebrow">Live video · Windows</div><h1>Theia Bridge</h1>
+  <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library build of Theia 2.0.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
+  <div class="twos"><figure><img src="@@BRIDGE@@" style="max-width:275px;width:100%" alt="Bridge with the green LIVE and yellow LINKED indicators"></figure>
+  <div><h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
+  <p><b>VIDEO IN → Source</b> sends live RGB at 1280 × 720. LIVE means the bridge is updating Source. A file you selected takes priority. Choose Clear in the Source menu to resume.</p>
+  <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. The Library build of Output has no output jacks.</p></div></div>
+  <p>There is no alpha channel or guaranteed frame lock. Disconnecting can leave the last frame visible. Source can save an absolute path to the SC-Live.png placeholder. After moving a patch, clear Source if it reports SOURCE BUSY.</p>
+  <h2>Tape Loop</h2><p>Flashing images. Turn down the volume first. Choose your device in Audio 2. RUN starts the score at 92 BPM. To restart, switch RUN off and tap RST. Change Pulse rings to Grid and turn ZOOM on Live input. Contrast processes blue, B R G reorders the channels and Trails adds feedback. Turn MIX down to see the direct return.</p>
+  <p>Shift+1 · Result and RUN/RST<br>Shift+5 · Pulse rings<br>Shift+6 · Two-way (Bridge)<br>Shift+7 · Pulse score</p>
+  <p>Install <a href="https://library.vcvrack.com/Theia/Image">Source</a>, <a href="https://library.vcvrack.com/Theia/Proc">Proc</a>, <a href="https://library.vcvrack.com/Theia/Color">Color</a> and <a href="https://library.vcvrack.com/Theia/Output">Output</a> from Theia. Also required are <a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Signal Cult Audio (Drift)</a>, <a href="https://library.vcvrack.com/Fundamental/VCO">VCO</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Fundamental/Pulses">Pulses</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a> and <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>.</p>
+  <a class="cta" download="Tape Loop.vcv" href="data:application/json;base64,@@TAPE@@">Download Tape Loop ↓</a>`
+  return
+ }
+ const send=k==='VideoSend'
+ document.title=streams[k]+' · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Spout · Windows</div><h1>${streams[k]}</h1>
+ <p class="lead">${send?'Share a live picture with other Spout applications on this computer.':'Use a live Spout sender as a video source in Rack.'}</p>
+ ${send?`<h2>Publish a picture</h2><ol><li>Patch the purple output of <a href="#Pattern">Pattern</a> or your final effect into IN.</li><li>Click the sender name, type a unique name and press Enter.</li><li>Select the name shown under Sending in your receiving application. The stream uses the input resolution and continues when the module scrolls out of view. Bypass or unplug IN to stop sharing.</li></ol>`:
+ `<h2>Choose a source</h2><ol><li>Start a Spout sender on this computer.</li><li>Click Active sender and select a name to keep the connection tied to that source. Rack saves your choice. If the sender exits, the module waits for it to return.</li><li>Patch OUT to <a href="#Monitor">Monitor</a> or a video effect. The received resolution follows the sender.</li></ol>`}
+ <h2>Check the connection</h2><p>Try <a href="#Pattern">Pattern</a> → <a href="#VideoSend">Video Send</a> and <a href="#VideoReceive">Video Receive</a> → <a href="#Monitor">Monitor</a>. Select the same name on both sides. Check the preview and dimensions. If the picture is upside down, right-click one module and select Flip vertically.</p>
+ <p>The Windows plugin includes Spout. The stream carries live video with alpha. Route audio separately. For repeatable offline renders, record the source first.</p>`
+}
 function nav(){
 let text='',group='',q=$('#search').value.toLowerCase().trim()
 keys.forEach((k,i)=>{let m=db[k];if(!searchIndex[k].includes(q))return
 if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
 text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+m.name+'</a>'})
+let live=Object.keys(streams).filter(k=>k!=='Splice'&&(k+' '+streams[k]+' spout windows').toLowerCase().includes(q))
+if(live.length)text+='<h4>Spout · Windows</h4>'+live.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k])}</a>`).join('')
+if('theia bridge splice tape loop experimental live video'.includes(q))text+='<h4>Experimental</h4><a href="#Splice" '+(current==='Splice'?'aria-current="page"':'')+'>Theia Bridge</a>'
 const matches=lessonIds.filter(id=>lessonIndex[id].includes(q))
 if(matches.length)text+='<h4>Tutorials</h4>'+matches.map(id=>`<a href="#${id}" ${current===id?'aria-current="page"':''}>${E(lessonTitle(id))}</a>`).join('')
 $('nav').innerHTML=text||'<p>No matching results.</p>';$('.start').toggleAttribute('aria-current',current==='start')
@@ -372,7 +402,8 @@ ${Array.from({length:i+1},(_,j)=>`<path d="M${9+6*(j-i/2)} -7v14" stroke="white"
 <p>The output usually sets the markings. A picture patched into MASK gets two bands. A cable into A, B, C or D on SDF Boolean gets three. Changing the Rack palette leaves the markings intact.</p>`
 }
 function home(){
-view.innerHTML=`<div class="eyebrow">01 — First patch</div><h1>Make a moving picture</h1><p class="lead">Start with three modules. Change the image, move it with voltage, then follow a cable into any of the ${keys.length} guides.</p>
+view.innerHTML=`<div class="eyebrow">01 — First patch</div><h1>Make a moving picture</h1><p class="lead">Start with three modules. Change the image, move it with voltage, then follow a cable into any of the ${keys.length} patch guides.</p>
+<p>Live connections · <a href="#VideoSend">Spout send</a> · <a href="#VideoReceive">Spout receive</a> · <a href="#Splice">Theia Bridge (experimental)</a></p>
 <div class="quicklinks" id="musicTutorials">
 <b>Music video tutorials</b>
 <a href="#labyrinth">Fly through a fractal ↗</a>
@@ -693,10 +724,11 @@ function enlarge(i){
  modal.showModal()
 }
 function show(){
-current=lessonIds.includes(location.hash.slice(1))||keys.includes(location.hash.slice(1))?location.hash.slice(1):'start';zoom=1;selected=0
+current=Object.keys(streams).includes(location.hash.slice(1))||lessonIds.includes(location.hash.slice(1))||keys.includes(location.hash.slice(1))?location.hash.slice(1):'start';zoom=1;selected=0
 closeNav();nav();window.scrollTo(0,0)
 document.title=(db[current]?.name||'Quick start')+' · Signal Cult'
 let active=$('nav [aria-current]');if(active)active.scrollIntoView({block:'nearest'})
+if(Object.hasOwn(streams,current)){streamGuide(current);return}
 if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);lessonFooter();return}
 if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
 let k=current,i=keys.indexOf(k),m=db[k],[w,x,y,z,pw,ph]=m.size

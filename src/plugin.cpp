@@ -1093,6 +1093,8 @@ struct MonitorPanel : Panel {
 #include "volume.hpp"
 #include "displacement.hpp"
 #include "studio.hpp"
+#include "splice.hpp"
+#include "spout.hpp"
 
 void init(Plugin* plugin) {
 	using namespace video;
@@ -1107,6 +1109,9 @@ void init(Plugin* plugin) {
 	plugin->addModel(createModel<DistanceTransform, DistanceTransformPanel>("DistanceTransform"));
 	plugin->addModel(createModel<Feedback, FeedbackPanel>("Feedback"));
 	plugin->addModel(createModel<Monitor, MonitorPanel>("Monitor"));
+	plugin->addModel(createModel<Splice, SplicePanel>("Splice"));
+	plugin->addModel(createModel<VideoSend, SpoutPanel<true>>("VideoSend"));
+	plugin->addModel(createModel<VideoReceive, SpoutPanel<false>>("VideoReceive"));
 	plugin->addModel(createModel<ImageEffect<Pass::Blend>, ImageEffectPanel<Pass::Blend>>("Blend"));
 	plugin->addModel(createModel<BlendPlus, BlendPlusPanel>("BlendPlus"));
 	plugin->addModel(createModel<ImageEffect<Pass::Key>, ImageEffectPanel<Pass::Key>>("Key"));

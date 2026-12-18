@@ -1,10 +1,14 @@
-# Signal Cult Video · 42 modules for video synthesis inside VCV Rack
+# Signal Cult Video · 45 modules for video synthesis inside VCV Rack
 
 **Generate music and visuals in real time in the same VCV Rack patch.** Use a kick drum to open a mask, send a waveform to a vector scope or feed the last frame back into the next one.
 
 **[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visual manual](https://rewired.github.io/signal-cult-video-vcv/) · [Deutsch](README.de.md)
 
 > **Open beta · Windows x64 only for now** · **Transparency** — This plugin was coded with AI assistance.
+
+**[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) is experimental.** It depends on Theia 2.0.0 display internals and may stop working after updates. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
+
+**Spout for Windows** · Use Video Send to publish a video output over Spout. Select a sender in Video Receive and patch OUT to Monitor. The plugin includes the Spout runtime.
 
 ## Three music videos made in VCV Rack
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.0 · Live video connections
+
+**Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.9.0**
+
+- Video Send and Video Receive share live video and alpha over Spout. The Windows runtime is bundled.
+- The 14 HP Theia Bridge sends and receives live RGB with the unmodified VCV Library build of Theia 2.0.0. This experimental adapter depends on the display implementation. Updates can break it or cause a crash. Save a copy before testing. Offline rendering and Recorder capture through the bridge are unsupported.
+- Tape Loop demonstrates both directions. Existing released patches need no migration. For earlier private prototypes, rebuild the connection with one Bridge between Output on the left and Source on the right. Do not load old prototypes wired to nonexistent Theia Output jacks.
+
 ## v0.8.0 · Offline recording
 
 **Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.8.0**
