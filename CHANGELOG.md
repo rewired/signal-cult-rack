@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.3 · Plugin author
+
+The Rack manifest now lists Signal Cult as the author. Module IDs, controls and patch compatibility are unchanged from v0.9.2.
+
 ## v0.9.2 · Windows build, verification and licensing
 
 Signal Cult Video now uses [GPL-3.0-or-later](LICENSE), matching Signal Cult Audio and Link. [Music, musical sequences and recordings](NOTICES.md#music) remain excluded.
