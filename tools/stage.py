@@ -18,8 +18,11 @@ patterns = [
     ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "CHANGELOG.md", "LICENSE",
     "NOTICES.md", "licenses/*.txt", "src/*.hpp", "src/*.cpp", "res/**/*.svg",
     "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
-    "docs/build.py", "docs/chapters.txt", "docs/guide.in.html", "docs/captures.zip",
+    "docs/build.py", "docs/compact.py", "docs/Signal Cult.vcvm",
+    "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",
+    "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/guide.in.html", "docs/captures.zip",
     "docs/tutorials/guides.json", "docs/tutorials/*.png", "docs/Drum Visuals-Audio.vcv",
+    "docs/volume/*.vcv", "docs/volume/*.png", "docs/volume/*.jpg", "docs/volume/*.txt", "docs/volume/*.webm",
     "docs/sdf/*", "docs/scope/*", "docs/druckkammer/*", "docs/vespers/*",
     "tools/stage.py", "tests/recorder.cpp", "tests/check_audio.py",
 ]
@@ -40,14 +43,17 @@ def check_patch(patch):
     for m in patch["modules"]:
         data = m.get("data") or {}
         if m["plugin"] == "Core" and data.get("audio"):
-            raise ValueError("Local audio configuration in " + m["model"])
+            # Music video patches use the shared Rack workspace output preset.
+            if data["audio"] != dict(driver=6, deviceName="Line (Steinberg UR816C)",
+                                     sampleRate=48000, blockSize=256, inputOffset=0, outputOffset=0):
+                raise ValueError("Unexpected audio configuration in " + m["model"])
         if m["model"] == "Media" and data.get("path"):
             raise ValueError("Media file path in patch")
 
 for file in files:
     if file.suffix == ".vcv":
         check_patch(json.loads(file.read_text(encoding="utf-8")))
-    if file.suffix in {".vcv", ".hpp", ".cpp", ".py", ".md", ".txt", ".json", ".html", ".svg"}:
+    if file.suffix in {".vcv", ".vcvm", ".js", ".hpp", ".cpp", ".py", ".md", ".txt", ".json", ".html", ".svg"}:
         text = file.read_text(encoding="utf-8")
         if re.search(r'(?i)(?:[A-Z]:[\\/](?:Users|WorkData|__DEV|msys64)[\\/]|file:/{3}|/(?:home|Users)/|-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_\w{36,}|gh[pousr]_\w{32,})',text):
             raise ValueError("Review local path or credential in " + str(file.relative_to(root)))

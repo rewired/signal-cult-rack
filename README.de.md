@@ -2,18 +2,25 @@
 
 > **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
-**[Englisches Handbuch online öffnen](https://rewired.github.io/signal-cult-video-vcv/)** · [Blacker Vespers](https://rewired.github.io/signal-cult-video-vcv/#blacker) · [Druckkammer](https://rewired.github.io/signal-cult-video-vcv/#druckkammer) (enthält rhythmisches Flackern)
+**[Englisches Handbuch online öffnen](https://rewired.github.io/signal-cult-video-vcv/)** · [Blacker Vespers](https://rewired.github.io/signal-cult-video-vcv/#blacker) · [Druckkammer](https://rewired.github.io/signal-cult-video-vcv/#druckkammer) · [The Architecture of Silence](https://rewired.github.io/signal-cult-video-vcv/#labyrinth) (enthält rhythmisches Flackern)
 
-Interne Version **0.6.1** · VCV Rack **2.0.6.1**
+Interne Version **0.7.1** · VCV Rack **2.0.7.1**
+
+## Download v0.7.1 · Windows x64
+
+- [Windows-Plugin](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.7.1/SignalCult-2.0.7.1-win-x64.vcvplugin)
+- [Offline-Handbuch (Englisch)](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.7.1/SignalCult-0.7.1-Manual.html)
+- [50 Beispielpatches](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.7.1/SignalCult-0.7.1-Patches.zip)
+- [SHA-256-Prüfsummen](https://github.com/rewired/signal-cult-video-vcv/releases/download/v0.7.1/SHA256SUMS.txt) · [Versionshinweise](https://github.com/rewired/signal-cult-video-vcv/releases/tag/v0.7.1)
 
 ## Musikvideos
 
 - [Signal Cult – Blacker Vespers](https://youtu.be/p4tpD6cu3o8) · [Rack-Patch mit Recorder](docs/vespers/Blacker%20Vespers.vcv)
 - [Signal Cult – Druckkammer](https://youtu.be/Yor1v_KSNAs) · [Rack-Patch mit Recorder](docs/druckkammer/Druckkammer.vcv) · Enthält rhythmisches Flackern.
 
-Beide Patches verwenden jeweils drei **Drift**-Module aus [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv) für die Musik und die Bildsteuerung. Installiere vor dem Öffnen [Drift v0.0.5](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.5), VCV Fundamental, Valley und Vult Modules Free.
+Beide Patches verwenden jeweils drei **Drift**-Module aus [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv) für die Musik und die Bildsteuerung. Installiere vor dem Öffnen [Drift v0.0.8](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.8), VCV Fundamental, Valley und Vult Modules Free.
 
-**Musik und Aufnahmen © 2026 Signal Cult. Alle Rechte vorbehalten.** Die Softwarelizenz schließt die Kompositionen und Aufnahmen von „Blacker Vespers“ und „Druckkammer“ aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du kannst die Tutorials abspielen und die Patches in Rack ausprobieren.
+**Musik und Aufnahmen © 2026 Signal Cult. Alle Rechte vorbehalten.** Die Softwarelizenz schließt die Kompositionen und Aufnahmen von „Blacker Vespers“, „Druckkammer“ und „The Architecture of Silence“ aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du kannst die Tutorials abspielen und die Patches in Rack ausprobieren.
 
 ## Handbuch und Patches
 
@@ -47,6 +54,10 @@ In [Color Mask.vcv](Color%20Mask.vcv) erscheint ein zweites Muster nur in den he
 - **Grade** bietet Schwarzweiß, Farbton, Sättigung, Kontrast und Invertierung mit je einem CV-Eingang. Der Alphakanal bleibt erhalten.
 
 In [Folded Coordinates.vcv](Folded%20Coordinates.vcv) formt **Transfer Function** einen horizontalen Verlauf zu Streifen. **Coordinates** liefert außerdem vertikale, radiale und Winkelverläufe. Position, Drehung und Skalierung haben CV-Eingänge. Das Formatmenü bietet dieselben Presets und freien Pixelmaße wie Pattern. **Transfer Function** verarbeitet auch Farbbilder kanalweise und erhält Alpha. Neben Fold gibt es Sine Fold, Wrap und Steps mit CV für Amount, Bias und Mix.
+
+## 3D und Fast Blur im Entwicklungsstand
+
+Fractal bietet zehn Fraktaltypen. Distance Field 3D kombiniert zwei von fünfzehn Grundformen. Beide Module liefern OUT, DEPTH, NORM, MASK, ORBIT, ITER und AO aus demselben Renderdurchgang. Die Qualitätsstufe Live halbiert die interne Breite und Höhe. Das Ausgangsbild behält die Projektgröße. Fast Blur bietet fünf CV-Regler und einen Maskeneingang. Die neuen Module erfordern einen Build aus diesem Quellstand.
 
 ## Blend+
 
@@ -231,7 +242,7 @@ Unter **Free…** lassen sich Breite und Höhe unabhängig von 1 bis 4096 Pixel 
 
 Diese Version unterstützt ausschließlich Windows x64.
 
-Kopiere `dist/SignalCult-2.0.6.1-win-x64.vcvplugin` in den Ordner `plugins-win-x64` im Rack-Benutzerordner und starte Rack neu. Den Benutzerordner findest du in Rack unter **Help → Open user folder**.
+Kopiere `dist/SignalCult-2.0.7.1-win-x64.vcvplugin` in den Ordner `plugins-win-x64` im Rack-Benutzerordner und starte Rack neu. Den Benutzerordner findest du in Rack unter **Help → Open user folder**.
 
 Die inspirierten Module speichern die IDs `Coordinates`, `TransferFunction`, `FieldOscillator`, `ColorSynth`, `DistanceField`, `Noise`, `VectorScope` und `InterferenceField`. Die Beispielpatches verwenden diese IDs. Rack-Patches mit früheren IDs melden die betroffenen Module als fehlend.
 
@@ -251,7 +262,7 @@ make RACK_DIR=/pfad/zum/Rack-SDK dist
 
 ### Lokaler Test und Quellpaket
 
-Das Handbuch braucht Python 3.10 oder neuer. Der Standardlauf verwendet die geprüften Bilddaten aus `docs/captures.zip` und benötigt keine lokale Rack-Installation. Die großen MP4-Dateien sind optional. Ohne sie spielen die eingebetteten Videos.
+Das Offline-Handbuch benötigt Python ab 3.10, Pillow mit WebP-Unterstützung und FFmpeg mit libvpx-vp9 und libopus im PATH. Der Standardlauf verwendet die geprüften Bilddaten aus `docs/captures.zip` und benötigt keine lokale Rack-Installation. Die großen MP4-Dateien sind optional. Ohne sie spielen die eingebetteten Videos.
 
 Im MinGW64-Terminal mit gesetztem `RACK_DIR`, Rack-Laufzeitbibliotheken und FFmpeg im PATH:
 

@@ -1073,6 +1073,7 @@ struct MonitorPanel : Panel {
 #include "tone_panel.hpp"
 #include "ramps_shaper.hpp"
 #include "pixelate.hpp"
+#include "volume.hpp"
 #include "displacement.hpp"
 #include "studio.hpp"
 
@@ -1105,6 +1106,9 @@ void init(Plugin* plugin) {
 	plugin->addModel(createModel<ColorRamp, ColorRampPanel>("ColorRamp"));
 	plugin->addModel(createModel<BrokenFm, BrokenFmPanel>("BrokenFM"));
 	plugin->addModel(createModel<Coordinates, VideoGeneratorPanel<Coordinates>>("Coordinates"));
+	plugin->addModel(createModel<Volume<true>, VolumePanel<true>>("Fractal"));
+	plugin->addModel(createModel<Volume<false>, VolumePanel<false>>("DistanceField3D"));
+	plugin->addModel(createModel<FastBlur, FastBlurPanel>("FastBlur"));
 	plugin->addModel(createModel<Pixelate, PixelatePanel>("Pixelate"));
 	plugin->addModel(createModel<TransferFunction, TransferFunctionPanel>("TransferFunction"));
 	plugin->addModel(createModel<FieldOscillator, FieldOscillatorPanel>("FieldOscillator"));

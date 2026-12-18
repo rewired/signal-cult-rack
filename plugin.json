@@ -1,8 +1,8 @@
 {
   "slug": "SignalCult",
   "name": "Signal Cult Video",
-  "version": "2.0.6.1",
-  "internalVersion": "0.6.1",
+  "version": "2.0.7.1",
+  "internalVersion": "0.7.1",
   "license": "proprietary",
   "brand": "Signal Cult Video",
   "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
@@ -162,6 +162,36 @@
       "description": "Load video, GIF, raster and SVG files with CV playback and seeking",
       "tags": [
         "Visual"
+      ]
+    },
+    {
+      "slug": "Fractal",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Fractal",
+      "name": "Fractal",
+      "description": "Explore ten raymarched fractals with CV camera motion and seven render passes",
+      "tags": [
+        "Visual",
+        "Synth"
+      ]
+    },
+    {
+      "slug": "DistanceField3D",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#DistanceField3D",
+      "name": "Distance Field 3D",
+      "description": "Combine two 3D primitives with Boolean operations, smooth blends and extrusion",
+      "tags": [
+        "Visual",
+        "Synth"
+      ]
+    },
+    {
+      "slug": "FastBlur",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FastBlur",
+      "name": "Fast Blur",
+      "description": "Variable-radius GPU blur with independent axes, rotation and a wet mask",
+      "tags": [
+        "Visual",
+        "Effect"
       ]
     },
     {

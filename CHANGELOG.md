@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.7.1
+
+**Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.7.1**
+
+- Labyrinth takes Fractal through a looping 24-point route with a moving light and continuous camera orientation.
+- Explore ten fractal families in Fractal or combine two of fifteen solids in Distance Field 3D. Both renderers share camera paths, adjustable internal resolution, seven video outputs and 48 CV inputs each.
+- Blur video with five CV controls, a wet mask and adjustable working resolution in Fast Blur.
+- The manual includes 25 animated studies, two camera demonstrations, three more example patches and a panel guide for each new module.
+
 ## v0.6.1
 
 **Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.6.1**

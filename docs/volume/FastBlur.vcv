@@ -1,0 +1,115 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.7189542483660131,
+  "gridOffset": [
+    -1,
+    0
+  ],
+  "modules": [
+    {
+      "plugin": "SignalCult",
+      "model": "FormatMaster",
+      "id": 1,
+      "version": "2.0.7.0",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 15
+        },
+        {
+          "id": 1,
+          "value": 480
+        },
+        {
+          "id": 2,
+          "value": 270
+        },
+        {
+          "id": 3,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "Pattern",
+      "id": 101,
+      "version": "2.0.7.0",
+      "pos": [
+        19,
+        0
+      ],
+      "params": [
+        {
+          "id": 1,
+          "value": 6
+        },
+        {
+          "id": 2,
+          "value": 0.18
+        },
+        {
+          "id": 3,
+          "value": 0.12
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "FastBlur",
+      "id": 103,
+      "version": "2.0.7.0",
+      "pos": [
+        30,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 16
+        },
+        {
+          "id": 1,
+          "value": 0.4
+        },
+        {
+          "id": 2,
+          "value": 35
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCult",
+      "model": "Monitor",
+      "id": 104,
+      "version": "2.0.7.0",
+      "pos": [
+        55,
+        0
+      ],
+      "params": []
+    },{"id":8200,"plugin":"Inklen-CableColourKey","model":"CableColourKey","version":"2.0.3","pos":[-4,0],"params":[],"data":{"theme":3,"keyMappings":[49,50,51,52,53,54,55,56,57,48],"cableColors":["#f3374b","#ffb437","#00b56e","#3695ef","#8b4ade","#343438","#bf702e","#d1d1d5"]}}
+  ],
+  "cables": [
+    {
+      "id": 200,
+      "outputModuleId": 101,
+      "outputId": 0,
+      "inputModuleId": 103,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 202,
+      "outputModuleId": 103,
+      "outputId": 0,
+      "inputModuleId": 104,
+      "inputId": 0,
+      "color": "#8b4ade"
+    }
+  ]
+}

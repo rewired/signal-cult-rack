@@ -16,15 +16,52 @@ else:
  temp=tempfile.TemporaryDirectory()
  d=Path(temp.name)
  with zipfile.ZipFile(docs/'captures.zip') as archive:archive.extractall(d)
-def uri(path,typ='image/png'):
+if not args.site:
+ from compact import encode, START, LENGTH
+def uri(path,typ='image/png',lossless=False):
  data=path.read_bytes()
  if args.site:
   name=hashlib.sha256(data).hexdigest()[:24]+path.suffix.lower()
   asset=args.site/'assets'/name
   if not asset.exists():asset.write_bytes(data)
   return 'assets/'+name
+ data,typ=encode(path,data,typ,lossless)
  return 'data:'+typ+';base64,'+base64.b64encode(data).decode()
 ex=json.loads((d/'examples.json').read_text(encoding='utf-8'))
+# The captured examples predate the shared Rack cable palette.
+AUDIO,PITCH,TIMING,CV,VIDEO='#f3374b','#ffb437','#3695ef','#00b56e','#8b4ade'
+MASK,SDF,CHANNEL='#343438','#bf702e','#d1d1d5'
+def add_key(patch):
+ modules=patch['modules']
+ assert not any(m['id']==8200 or m['model']=='CableColourKey' for m in modules)
+ x,y=min((m['pos'] for m in modules),key=lambda p:(p[1],p[0]))
+ modules.append(dict(id=8200,plugin='Inklen-CableColourKey',model='CableColourKey',version='2.0.3',
+                     pos=[x-4,y],params=[],data=dict(theme=3,keyMappings=list(range(49,58))+[48],
+                     cableColors=[AUDIO,PITCH,CV,TIMING,VIDEO,MASK,SDF,CHANNEL])))
+def cable_color(source,port,target,inlet):
+ model=source['model']
+ dest=target['model']
+ if source['plugin']=='SignalCult':
+  if model=='VectorScope' and port>=2:return CV
+  if model=='VideoToSignal':return (CV,AUDIO,TIMING)[port]
+  if (dest,inlet) in (('Blend',2),('Feedback',6),('DistanceTransform',0)) or (dest=='BlendPlus' and inlet in range(1,16,2)):return MASK
+  if (model in ('DistanceField','SdfBoolean') and port==3) or (model=='DistanceTransform' and port==0) or (dest=='SdfBoolean' and inlet<4):return SDF
+  if model=='ChannelSplit' or (dest in ('ChannelJoin','ColorSynth') and inlet<4):return CHANNEL
+  if model=='Key' or (model in ('DistanceField','SdfBoolean') and port==0) or (model in ('Fractal','DistanceField3D','DistanceTransform') and port==3):return MASK
+  return VIDEO
+ if model=='8vert':
+  if dest=='Merge':return PITCH
+  return CV if dest=='SignalToVideo' else AUDIO
+ if model=='LFO':return CV
+ raise ValueError(f'No cable color for {model} output {port}')
+for patch in ex.values():
+ nodes={m['id']:m for m in patch['modules']}
+ for c in patch['cables']:
+  c['color']=cable_color(nodes[c['outputModuleId']],c['outputId'],nodes[c['inputModuleId']],c['inputId'])
+ add_key(patch)
+volume=docs/'volume'
+for patch in volume.glob('*.vcv'):
+ ex[patch.stem]=json.loads(patch.read_text(encoding='utf-8'))
 meta=json.loads((root/'plugin.json').read_text(encoding='utf-8'))
 assert meta['version']=='2.'+meta['internalVersion']
 for patch in ex.values():
@@ -37,17 +74,18 @@ for line in (docs/'chapters.txt').read_text(encoding='utf-8').splitlines():
  if line.startswith('#'):category=line[1:];continue
  if line.startswith('@'):
   key,lead=line[1:].split('|')
-  rows=(d/(key+'.txt')).read_text(encoding='utf-8').splitlines()
+  captures=volume if (volume/(key+'.txt')).is_file() else d
+  rows=(captures/(key+'.txt')).read_text(encoding='utf-8').splitlines()
   width,x,y,z=map(float,rows[0].split())
-  panel=d/(key+'.png')
+  panel=captures/(key+'.png')
   pw,ph=struct.unpack('>II',panel.read_bytes()[16:24])
   assert x+width*z<=pw and y+380*z<=ph
   c={}
   for r in rows[1:]:
    kind,n,px,py,name,*values=r.split('\t')
    c[kind+n]=[float(px),float(py),name,*values]
-  result=d/(key+'-out.png')
-  m=db[key]=dict(name=mods[key],group=category,lead=lead,pins=[],ref=c,panel=uri(panel),size=[width,x,y,z,pw,ph],patch=ex[key],output=uri(result) if result.exists() else '')
+  result=captures/(key+'-out.png')
+  m=db[key]=dict(name=mods[key],group=category,lead=lead,pins=[],ref=c,panel=uri(panel,lossless=True),size=[width,x,y,z,pw,ph],patch=ex[key],output=uri(result) if result.exists() else '')
  elif line.startswith('!'):m['lab']=line[1:].split('|')
  elif line.startswith('?'):m['help']=line[1:].split('|')
  else:
@@ -75,7 +113,7 @@ for n,(key,names) in enumerate([
  db[key]['gallery']=[dict(name=name,images=[uri(d/f'gallery{n}-{i}-0.png')]) for i,name in enumerate(names)]
  if n<8:db[key]['clip']=uri(d/(key+'Demo.webm'),'video/webm')
 tf=db['TimeField']
-tf['wiring']=uri(d/'tfpatch.png')
+tf['wiring']=uri(d/'tfpatch.png',lossless=True)
 tf['gallery']=[dict(name=label,images=[uri(d/f'tfstage{i}.png')]) for i,label in enumerate(
  ['Upper · Pattern','Upper · Time Field','Lower · Pattern','Lower · Time Field'])]+tf['gallery']
 assert all(db['BlendPlus']['ref'][f'P{i}'][7:]==db['Blend']['ref']['P1'][7:] for i in range(9,17))
@@ -94,13 +132,30 @@ for slug,m in db.items():
   asset=d/f'demo-{slug}{suffix}'
   if asset.is_file():m[field]=uri(asset,'video/webm' if suffix=='.webm' else 'image/png')
  m['cv']=cv
+for slug,count in [('Fractal',10),('DistanceField3D',15),('FastBlur',0)]:
+ item=db[slug]
+ knobs,first=(48,3) if count else (5,2)
+ assert item['cv']=={f'P{i}':f'I{i+first}' for i in range(knobs)},slug
+ for key,ref in item['ref'].items():
+  if key.startswith(('I','O')):
+   assert 0<ref[0]<item['size'][0] and 0<ref[1]<380,(slug,key)
+ if count:
+  names=item['ref']['P51'][7:]
+  assert len(names)==count
+  item['studies']=[dict(name=name,poster=uri(volume/f'{slug}{i}.jpg','image/jpeg'),
+    clip=uri(volume/f'{slug}{i}.webm','video/webm')) for i,name in enumerate(names)]
+ if slug!='Fractal':
+  item['demoClip']=uri(volume/f'{slug}{count}.webm','video/webm')
+db['Fractal']['labyrinth']=dict(poster=uri(volume/'Labyrinth.jpg','image/jpeg'),clip=uri(volume/'Labyrinth.webm','video/webm'))
+db['Fractal']['paths']=[dict(name=name,poster=uri(volume/f'{name}.jpg','image/jpeg'),
+ clip=uri(volume/f'{name}.webm','video/webm')) for name in ('Zoom','Flight')]
 db['Feedback']['clip']=db['Feedback'].pop('demoClip')
 db['Media']['demoPoster']=uri(d/'demo-Pilz.png')
 # Several guides share the same visible output. Embed each video only once.
 for slug,sourceKey in {'Feedback':'Media','FormatMaster':'Pattern','Recorder':'Pattern','Monitor':'Pattern'}.items():
  db[slug]['demoSource']=sourceKey
 for slug,m in db.items():
- assert db[m.get('demoSource',slug)].get('demoClip') or (slug=='TimeField' and m['clip']),slug
+ assert m.get('studies') or db[m.get('demoSource',slug)].get('demoClip') or (slug=='TimeField' and m['clip']),slug
 for line in (d/'factory.tsv').read_text(encoding='utf-8').splitlines():
  i,slug,title=line.split('\t')
  picture=uri(d/f'look{i}.webp','image/webp')
@@ -143,6 +198,8 @@ with zipfile.ZipFile(root/'Signal Cult - Example Patches.zip','w',zipfile.ZIP_DE
  for item in ['LICENSE','NOTICES.md','licenses/Oxanium-OFL.txt','licenses/NanoSVG.txt']:
   z.write(root/item,item)
  z.write(drumFile,drumFile.name)
+ z.write(docs/'Signal Cult.vcvm','Signal Cult.vcvm')
+ z.write(docs/'labyrinth'/'The Architecture of Silence.vcv','The Architecture of Silence.vcv')
  z.write(docs/'druckkammer'/'Druckkammer.vcv','Druckkammer.vcv')
  z.write(docs/'vespers'/'Blacker Vespers.vcv','Blacker Vespers.vcv')
  for path in sorted(workshop.glob('*.vcv'))+[workshop/'Ghost.svg']:
@@ -175,13 +232,18 @@ for slug,file in [('VideoToSignal','ScanRow'),('SignalToVideo','RasterOut')]:
 def musicVideo(folder,title,youtube):
  directory=docs/folder
  return dict(patch=json.loads((directory/(title+'.vcv')).read_text(encoding='utf-8')),
-             youtube=youtube,fullHd='' if args.site else title+' - 1080p24.mp4',
+             youtube=youtube,start=0 if args.site else START[folder],trailer=0 if args.site else LENGTH,
              clip=uri(directory/'score.webm','video/webm'),
              parts=[uri(directory/f'part{i}.jpg','image/jpeg') for i in range(1,9)])
 score=musicVideo('vespers','Blacker Vespers','p4tpD6cu3o8')
 pressure=musicVideo('druckkammer','Druckkammer','Yor1v_KSNAs')
-html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(d/'intro.png')).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png')).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
+lab=musicVideo('labyrinth','The Architecture of Silence','JnArLdIyt3c')
+lab['trace']=json.loads((docs/'labyrinth'/'trace.json').read_text(encoding='utf-8'))
+assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
+html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(d/'intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
+html=html.replace('@@LABSCRIPT@@',(docs/'labyrinth'/'tutorial.js').read_text(encoding='utf-8')).replace('@@LABDATA@@',json.dumps(lab).replace('</','<\\/'))
+html=html.replace('@@PREVIEW_FPS@@','24' if args.site else '15')
 output=args.site/'index.html' if args.site else root/'Signal Cult - Visual Manual.html'
 output.write_text(html,encoding='utf-8')
 

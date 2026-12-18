@@ -8,9 +8,9 @@ Third-party material retains its own terms. The preview films are provided for d
 
 ## Music
 
-“Blacker Vespers” and “Druckkammer” were composed and recorded by Signal Cult. Music and sound recordings © 2026 Signal Cult. All rights reserved.
+“Blacker Vespers”, “Druckkammer” and “The Architecture of Silence” were composed and recorded by Signal Cult. Music and sound recordings © 2026 Signal Cult. All rights reserved.
 
-The software license excludes both compositions and their recordings, including the music encoded in the Rack sequences and the audio embedded in the tutorial videos. You may play the tutorials and run the example patches. The license for the technical patch setup grants no rights to reuse or distribute the music separately.
+The software license excludes these compositions and their recordings, including the music encoded in the Rack sequences and the audio embedded in the tutorial videos. You may play the tutorials and run the example patches. The license for the technical patch setup grants no rights to reuse or distribute the music separately.
 
 ## Source inventory
 

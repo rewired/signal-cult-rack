@@ -90,7 +90,7 @@ struct ScopedGlState {
 	}
 };
 
-enum class Pass { Pattern, Warp, Feedback, Preview, Palette, Blend, Key, Transform, ChannelSplit, ChannelJoin, ReadRow = 11, Grade, ReadRaster, BrokenFm, BrokenFmSeed, ScanPrefix, Coordinates, TransferFunction, FieldOscillator, OscillatorScan, OscillatorClock, ColorSynth, DistanceField, Noise, FmHistory, FmHistoryTap, FmPersistence, FmMix, InterferenceField, BlendPlus, MediaResize, ScatterResolve, Curves, ColorRamp, ColorCenter, NvencPlanes, BucketMix, BucketDamage, ScopeTrail, Pixelate, DistanceTransform, TimeStore, TimeRead, Filter, Composite, SdfBoolean, SdfBounds };
+enum class Pass { Pattern, Warp, Feedback, Preview, Palette, Blend, Key, Transform, ChannelSplit, ChannelJoin, ReadRow = 11, Grade, ReadRaster, BrokenFm, BrokenFmSeed, ScanPrefix, Coordinates, TransferFunction, FieldOscillator, OscillatorScan, OscillatorClock, ColorSynth, DistanceField, Noise, FmHistory, FmHistoryTap, FmPersistence, FmMix, InterferenceField, BlendPlus, MediaResize, ScatterResolve, Curves, ColorRamp, ColorCenter, NvencPlanes, BucketMix, BucketDamage, ScopeTrail, Pixelate, DistanceTransform, TimeStore, TimeRead, Filter, Composite, SdfBoolean, SdfBounds, Volume, Resolve3D, FastBlur };
 
 struct BrokenFmDraw {
 	std::array<float, 4> modulation{1.f, 0.f, 2.5f, 4.f}; // Luma gain, bias, edges, local contrast
@@ -131,54 +131,9 @@ void main() {
 }
 )GLSL";
 
-constexpr const char* fragmentSource = R"GLSL(
-#version 120
-varying vec2 uv;
-uniform sampler2D image;
-uniform sampler2D secondary;
-uniform sampler2D maskImage;
-uniform sampler2D fourth;
-uniform int mode;
-uniform int shape;
-uniform bool hasImage;
-uniform bool hasSecondary;
-uniform bool hasMask;
-uniform bool hasFourth;
-uniform vec2 size;
-uniform vec3 controls;
-uniform float extra;
-uniform vec2 pmTexel;
-uniform ivec4 pmModes;
-uniform vec4 pmModulation;
-uniform vec4 pmPhase;
-uniform vec4 pmCarrier;
-uniform vec4 pmGrade;
-uniform vec3 pmWaveform;
-uniform vec4 pmFm;
-uniform vec3 pmAudio;
-uniform sampler2D fifth;
-uniform sampler2D sixth;
-uniform sampler2D seventh;
-uniform ivec3 signalHasAux;
-uniform vec4 signalValues;
-uniform vec4 signalDetails;
-uniform ivec4 signalOptions;
-uniform sampler2D fieldImage,fieldB,fieldC,fieldD, waveTable, audioTable;
-uniform bool hasTable,hasAudioTable;
-uniform ivec4 fieldActive;
-uniform int fieldSource[53];
-vec4 sampleField(int channel,vec2 coord){
-	if(channel==1)return fieldActive.y!=0?texture2D(fieldB,coord):vec4(0.);
-	if(channel==2)return fieldActive.z!=0?texture2D(fieldC,coord):vec4(0.);
-	if(channel==3)return fieldActive.w!=0?texture2D(fieldD,coord):vec4(0.);
-	return fieldActive.x!=0?texture2D(fieldImage,coord):vec4(0.);
-}
-uniform vec4 fieldParams[53], fieldWeights[53];
-vec4 fieldSample[4];
-float knob(int i) {
-	vec4 p=fieldParams[i];
-	return clamp(p.x+p.y*dot(fieldSample[fieldSource[i]],fieldWeights[i]),p.z,p.w);
-}
+constexpr const char* fragmentSource =
+#include "field_header.glsl.hpp"
+R"GLSL(
 uniform vec4 pmInstability;
 uniform vec4 pmDrift;
 uniform vec4 pmJitter;
@@ -1438,11 +1393,11 @@ struct VideoProgram {
 		return program;
 	}
 
-	bool initialize() {
+	bool initialize(const char* shaderSource=fragmentSource) {
 		if (id || failed)
 			return id != 0;
 
-		id = link(vertexSource, fragmentSource);
+		id = link(vertexSource, shaderSource);
 		failed = !id;
 		if (failed)
 			return false;
@@ -1508,7 +1463,7 @@ struct VideoProgram {
 			glUniform1i(hasAudioTable,signal->audioTable.id!=0);
 		}
 		GLint activeFields[4]{};
-		if(signal && (pass==Pass::Filter || pass==Pass::Composite || pass==Pass::TimeStore || pass==Pass::TimeRead ||
+		if(signal && (pass==Pass::Volume || pass==Pass::FastBlur || pass==Pass::Filter || pass==Pass::Composite || pass==Pass::TimeStore || pass==Pass::TimeRead ||
 			pass==Pass::Warp || pass==Pass::DistanceTransform || pass==Pass::Pixelate || pass==Pass::ScopeTrail || pass==Pass::Coordinates || pass==Pass::TransferFunction || pass==Pass::FieldOscillator ||
 			pass==Pass::ColorSynth || pass==Pass::DistanceField || pass==Pass::SdfBoolean || pass==Pass::Noise || pass==Pass::InterferenceField)){
 			for(int j=0;j<4;j++){

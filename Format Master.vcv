@@ -9,10 +9,10 @@
       "params": [{ "id": 1, "value": 4 }, { "id": 3, "value": 0.58 }] },
     { "id": 3, "plugin": "SignalCult", "model": "Scatter", "version": "2.4.19", "pos": [34, 0],
       "params": [{ "id": 0, "value": 20 }, { "id": 1, "value": 5 }, { "id": 2, "value": 0.7 }, { "id": 4, "value": 0.65 }, { "id": 5, "value": 30 }] },
-    { "id": 4, "plugin": "SignalCult", "model": "Monitor", "version": "2.4.19", "pos": [58, 0] }
+    { "id": 4, "plugin": "SignalCult", "model": "Monitor", "version": "2.4.19", "pos": [58, 0] },{"id":8200,"plugin":"Inklen-CableColourKey","model":"CableColourKey","version":"2.0.3","pos":[-4,0],"params":[],"data":{"theme":3,"keyMappings":[49,50,51,52,53,54,55,56,57,48],"cableColors":["#f3374b","#ffb437","#00b56e","#3695ef","#8b4ade","#343438","#bf702e","#d1d1d5"]}}
   ],
   "cables": [
-    { "id": 1, "outputModuleId": 2, "outputId": 0, "inputModuleId": 3, "inputId": 0, "color": "#c9b70e" },
-    { "id": 2, "outputModuleId": 3, "outputId": 0, "inputModuleId": 4, "inputId": 0, "color": "#0986ad" }
+    { "id": 1, "outputModuleId": 2, "outputId": 0, "inputModuleId": 3, "inputId": 0, "color": "#8b4ade" },
+    { "id": 2, "outputModuleId": 3, "outputId": 0, "inputModuleId": 4, "inputId": 0, "color": "#8b4ade" }
   ]
 }

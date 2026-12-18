@@ -173,7 +173,7 @@
       ],
       "id": 16,
       "params": []
-    }
+    },{"id":8200,"plugin":"Inklen-CableColourKey","model":"CableColourKey","version":"2.0.3","pos":[-4,0],"params":[],"data":{"theme":3,"keyMappings":[49,50,51,52,53,54,55,56,57,48],"cableColors":["#f3374b","#ffb437","#00b56e","#3695ef","#8b4ade","#343438","#bf702e","#d1d1d5"]}}
   ],
   "cables": [
     {
@@ -182,7 +182,7 @@
       "outputId": 0,
       "inputModuleId": 12,
       "inputId": 0,
-      "color": "#ef3550"
+      "color": "#343438"
     },
     {
       "id": 81,
@@ -190,7 +190,7 @@
       "outputId": 0,
       "inputModuleId": 14,
       "inputId": 0,
-      "color": "#3d9fec"
+      "color": "#bf702e"
     },
     {
       "id": 82,
@@ -198,7 +198,7 @@
       "outputId": 3,
       "inputModuleId": 14,
       "inputId": 1,
-      "color": "#e1b537"
+      "color": "#bf702e"
     },
     {
       "id": 83,
@@ -206,7 +206,7 @@
       "outputId": 3,
       "inputModuleId": 15,
       "inputId": 0,
-      "color": "#05b891"
+      "color": "#bf702e"
     },
     {
       "id": 84,
@@ -214,7 +214,7 @@
       "outputId": 0,
       "inputModuleId": 16,
       "inputId": 0,
-      "color": "#ef3550"
+      "color": "#8b4ade"
     }
   ]
 }
