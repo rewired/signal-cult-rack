@@ -226,6 +226,8 @@ make RACK_DIR=/pfad/zum/Rack-SDK dist
 
 ### Lokaler Test und Quellpaket
 
+Der Offline-Build legt das ZIP mit den Beispielpatches, dem visuellen Handbuch und `signal cult.vcvm` unter `release/v<Version>/` ab. Dort entstehen auch die separaten HTML-Downloads und `SHA256SUMS.txt`. Lege das fertige Plugin vor dem Build in diesen Ordner, damit seine Prüfsumme enthalten ist. `--site` erzeugt nur die Webfassung.
+
 Das Offline-Handbuch benötigt Python ab 3.10, Pillow mit WebP-Unterstützung und FFmpeg mit libvpx-vp9 und libopus im PATH. Der Standardlauf verwendet die geprüften Bilddaten aus `docs/captures.zip` und benötigt keine lokale Rack-Installation. Die großen MP4-Dateien sind optional. Ohne sie spielen die eingebetteten Videos.
 
 Im MinGW64-Terminal mit gesetztem `RACK_DIR`, Rack-Laufzeitbibliotheken und FFmpeg im PATH:

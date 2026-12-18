@@ -1,5 +1,5 @@
 from pathlib import Path
-import argparse,base64,hashlib,json,zipfile,struct
+import argparse,base64,hashlib,json,shutil,zipfile,struct
 from html import escape
 root=Path(__file__).resolve().parents[1]
 docs=root/'docs'
@@ -194,27 +194,15 @@ if any('audio' in (m.get('data') or {}) for m in drumPatch['modules'] if m['plug
  raise ValueError('Remove local audio settings from the drum patch before packaging')
 if (root/'LICENSE').read_bytes() != (root/'licenses/Signal-Cult.txt').read_bytes():
  raise ValueError('Plugin and distribution license texts differ')
-with zipfile.ZipFile(root/'Signal Cult - Example Patches.zip','w',zipfile.ZIP_DEFLATED) as z:
- for item in ['LICENSE','NOTICES.md','licenses/Oxanium-OFL.txt','licenses/NanoSVG.txt']:
-  z.write(root/item,item)
- z.write(drumFile,drumFile.name)
- z.write(docs/'signal cult.vcvm','signal cult.vcvm')
- z.write(docs/'labyrinth'/'The Architecture of Silence.vcv','The Architecture of Silence.vcv')
- z.write(docs/'druckkammer'/'Druckkammer.vcv','Druckkammer.vcv')
- z.write(docs/'vespers'/'Blacker Vespers.vcv','Blacker Vespers.vcv')
- for path in sorted(workshop.glob('*.vcv'))+[workshop/'Ghost.svg']:
-  z.write(path,'SDF Workshop/'+path.name)
- for k,m in db.items():
-  z.writestr(m['name']+'.vcv',json.dumps(ex[k],indent=2))
-  assert len(m['pins'])>=3 and m['help'] and m['lab']
-  for cable in ex[k]['cables']:
-   for prefix,kind in [('input','I'),('output','O')]:
-    node=next(i for i in ex[k]['modules'] if i['id']==cable[prefix+'ModuleId'])
-    if node['plugin']=='Fundamental':
-     assert (node['model']=='LFO' and kind=='O' and cable['outputId'] in (1,2)) or (node['model']=='8vert' and cable[prefix+'Id']==0)
-    else:
-     assert kind+str(cable[prefix+'Id']) in db[node['model']]['ref']
- patch_count=sum(n.endswith(".vcv") for n in z.namelist())
+for k,m in db.items():
+ assert len(m['pins'])>=3 and m['help'] and m['lab']
+ for cable in ex[k]['cables']:
+  for prefix,kind in [('input','I'),('output','O')]:
+   node=next(i for i in ex[k]['modules'] if i['id']==cable[prefix+'ModuleId'])
+   if node['plugin']=='Fundamental':
+    assert (node['model']=='LFO' and kind=='O' and cable['outputId'] in (1,2)) or (node['model']=='8vert' and cable[prefix+'Id']==0)
+   else:
+    assert kind+str(cable[prefix+'Id']) in db[node['model']]['ref']
 tutorialDir=docs/'tutorials'
 tutorials={}
 for slug,title,key,lead,stages,steps,tip in json.loads((tutorialDir/'guides.json').read_text(encoding='utf-8')):
@@ -249,4 +237,45 @@ output=args.site/'index.html' if args.site else root/'Signal Cult - Visual Manua
 output.write_text(html,encoding='utf-8')
 
 
-print(f'{len(db)} modules, {patch_count} example patches')
+print(f'{len(db)} modules · {output}')
+def sha256(path):
+    digest=hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+if not args.site:
+ version=meta['internalVersion']
+ release=root/'release'/f'v{version}'
+ release.mkdir(parents=True,exist_ok=True)
+ prefix=f'SignalCult-{version}'
+ with tempfile.TemporaryDirectory(dir=release) as folder:
+  stage=Path(folder)
+  archive=stage/f'{prefix}-Patches.zip'
+  manual=stage/f'{prefix}-Manual.html'
+  shutil.copyfile(output,manual)
+  with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
+   z.write(output,output.name)
+   z.write(docs/'START HERE.txt','START HERE.txt')
+   for item in ['LICENSE','NOTICES.md','licenses/Oxanium-OFL.txt','licenses/NanoSVG.txt']:
+    z.write(root/item,item)
+   z.write(drumFile,drumFile.name)
+   z.write(docs/'signal cult.vcvm','signal cult.vcvm')
+   z.write(docs/'labyrinth'/'The Architecture of Silence.vcv','The Architecture of Silence.vcv')
+   z.write(docs/'druckkammer'/'Druckkammer.vcv','Druckkammer.vcv')
+   z.write(docs/'vespers'/'Blacker Vespers.vcv','Blacker Vespers.vcv')
+   for path in sorted(workshop.glob('*.vcv'))+[workshop/'Ghost.svg']:
+    z.write(path,'SDF Workshop/'+path.name)
+   for k,m in db.items():
+    z.writestr(m['name']+'.vcv',json.dumps(ex[k],indent=2))
+   patch_count=sum(n.endswith('.vcv') for n in z.namelist())
+  files=[archive,manual,*release.glob('*.vcvplugin')]
+  sums=stage/'SHA256SUMS.txt'
+  sums.write_text(''.join(f'{sha256(f)}  {f.name}\n'
+                          for f in sorted(files,key=lambda p:p.name)),encoding='ascii')
+  for path in (archive,manual,sums):
+   path.replace(release/path.name)
+  # Keep the existing local download name for the manual workflow.
+  shutil.copyfile(release/archive.name,root/'Signal Cult - Example Patches.zip')
+ print(f'{patch_count} example patches · {release/archive.name}')

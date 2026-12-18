@@ -60,6 +60,8 @@ make -j2 RACK_DIR="$RACK_DIR" dist
 
 The plugin package appears in `dist/`. To rebuild the offline manual and the example archive, run `python -X utf8 docs/build.py` with Python 3.10 or later. The offline build requires Pillow with WebP support (`python -m pip install Pillow`) and FFmpeg on PATH with libvpx-vp9 and libopus. It caches transcoded previews in `build/manual-cache/`. The standalone HTML includes the module loops and three 12-second stereo excerpts. The chapter links open the full tracks on YouTube. The original MP4 files are optional.
 
+The offline build writes the patches ZIP with the visual manual and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition.
+
 For the web version, run `python -X utf8 docs/build.py --site _site` with a fresh output directory. GitHub Actions publishes the manual to GitHub Pages when its sources change on `main`.
 
 ## License
