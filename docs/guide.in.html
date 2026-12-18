@@ -128,12 +128,24 @@ for(const [id,t] of Object.entries(tutorials)){
 }
 const streams=@@STREAMS@@
 const panels={...db,...streams}
+function theiaGuide(){
+ document.title='Theia and Spout · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Theia · Windows</div><h1>Can Spout connect the two?</h1>
+ <p class="lead">Theia 2.0.0 from the VCV Library has no native Spout input or output. There’s a possible shortcut if you only need the picture from Theia.</p>
+ <h2>Theia → Signal Cult</h2>
+ <p>Open the separate window in Theia Output. In an app that supports both window capture and Spout output, capture just that window and publish it. Select the app’s sender in <a href="#VideoReceive">Video Receive</a> and patch OUT to <a href="#Monitor">Monitor</a>.</p>
+ <p>This workaround is untested. Window capture can add latency.</p>
+ <h2>Signal Cult → Theia</h2>
+ <p>Theia Source loads images and video files. It cannot subscribe to <a href="#VideoSend">Video Send</a>. For live video in either direction inside Rack, see <a href="#Splice">Theia Bridge and the Tape Loop patch</a>.</p>
+ <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>`
+}
 function streamGuide(k){
  if(k==='Splice'){
   document.title='Theia Bridge · Signal Cult'
   view.innerHTML=`<div class="eyebrow">Live video · Windows</div><h1>Theia Bridge</h1>
   <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library build of Theia 2.0.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
   ${panelTour(k)}
+  <p class="quicklinks"><a href="#theia">Can Spout connect the two? ↗</a></p>
   <h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
   <p><b>VIDEO IN → Source</b> sends live RGB at 1280 × 720. LIVE means the bridge is updating Source. A file you selected takes priority. Choose Clear in the Source menu to resume.</p>
   <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. The Library build of Output has no output jacks.</p>
@@ -152,7 +164,8 @@ function streamGuide(k){
  ${send?`<h2>Publish a picture</h2><ol><li>Patch the purple output of <a href="#Pattern">Pattern</a> or your final effect into IN.</li><li>Click the sender name, type a unique name and press Enter.</li><li>Select the name shown under Sending in your receiving application. The stream uses the input resolution and continues when the module scrolls out of view. Bypass or unplug IN to stop sharing.</li></ol>`:
  `<h2>Choose a source</h2><ol><li>Start a Spout sender on this computer.</li><li>Click Active sender and select a name to keep the connection tied to that source. Rack saves your choice. If the sender exits, the module waits for it to return.</li><li>Patch OUT to <a href="#Monitor">Monitor</a> or a video effect. The received resolution follows the sender.</li></ol>`}
  <h2>Check the connection</h2><p>Try <a href="#Pattern">Pattern</a> → <a href="#VideoSend">Video Send</a> and <a href="#VideoReceive">Video Receive</a> → <a href="#Monitor">Monitor</a>. Select the same name on both sides. Check the preview and dimensions. If the picture is upside down, right-click one module and select Flip vertically.</p>
- <p>The Windows plugin includes Spout. The stream carries live video with alpha. Route audio separately. For repeatable offline renders, record the source first.</p>`
+ <p>The Windows plugin includes Spout. The stream carries live video with alpha. Route audio separately. For repeatable offline renders, record the source first.</p>
+ <p class="quicklinks"><a href="#theia">Using Spout with Theia ↗</a></p>`
 }
 function nav(){
 let text='',group='',q=$('#search').value.toLowerCase().trim()
@@ -161,7 +174,11 @@ if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
 text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+m.name+'</a>'})
 let live=Object.keys(streams).filter(k=>k!=='Splice'&&(k+' '+streams[k].name+' spout windows '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
 if(live.length)text+='<h4>Spout · Windows</h4>'+live.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k].name)}</a>`).join('')
-if(('theia bridge splice tape loop experimental live video '+streams.Splice.pins.flat().join(' ')).toLowerCase().includes(q))text+='<h4>Experimental</h4><a href="#Splice" '+(current==='Splice'?'aria-current="page"':'')+'>Theia Bridge</a>'
+const showTip='theia and spout windows window capture video send video receive'.includes(q)
+const showBridge=('theia bridge splice tape loop experimental live video '+streams.Splice.pins.flat().join(' ')).toLowerCase().includes(q)
+if(showTip||showBridge)text+='<h4>Theia</h4>'
+if(showTip)text+=`<a href="#theia" ${current==='theia'?'aria-current="page"':''}>Theia and Spout</a>`
+if(showBridge)text+=`<a href="#Splice" ${current==='Splice'?'aria-current="page"':''}>Theia Bridge · Experimental</a>`
 const matches=lessonIds.filter(id=>lessonIndex[id].includes(q))
 if(matches.length)text+='<h4>Tutorials</h4>'+matches.map(id=>`<a href="#${id}" ${current===id?'aria-current="page"':''}>${E(lessonTitle(id))}</a>`).join('')
 $('nav').innerHTML=text||'<p>No matching results.</p>';$('.start').toggleAttribute('aria-current',current==='start')
@@ -737,10 +754,11 @@ function enlarge(i){
  modal.showModal()
 }
 function show(){
-current=Object.keys(streams).includes(location.hash.slice(1))||lessonIds.includes(location.hash.slice(1))||keys.includes(location.hash.slice(1))?location.hash.slice(1):'start';zoom=1;selected=0
+current=location.hash==="#theia"||Object.keys(streams).includes(location.hash.slice(1))||lessonIds.includes(location.hash.slice(1))||keys.includes(location.hash.slice(1))?location.hash.slice(1):'start';zoom=1;selected=0
 closeNav();nav();window.scrollTo(0,0)
 document.title=(db[current]?.name||'Quick start')+' · Signal Cult'
 let active=$('nav [aria-current]');if(active)active.scrollIntoView({block:'nearest'})
+if(current==="theia"){theiaGuide();return}
 if(Object.hasOwn(streams,current)){streamGuide(current);fit();selectPin(0);return}
 if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);lessonFooter();return}
 if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
