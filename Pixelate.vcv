@@ -7,7 +7,7 @@
   ],
   "modules": [
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "FormatMaster",
       "id": 1,
       "version": "2.5.0",
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "id": 70,
       "version": "2.5.0",
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pixelate",
       "id": 71,
       "version": "2.5.0",
@@ -75,7 +75,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "id": 72,
       "version": "2.5.0",

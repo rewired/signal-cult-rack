@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "version": "2.1.0",
       "params": [
@@ -48,7 +48,7 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "version": "2.1.0",
       "params": [
@@ -88,7 +88,7 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Transform",
       "version": "2.1.0",
       "params": [
@@ -116,7 +116,7 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "ColorRamp",
       "version": "2.4.32",
       "params": [
@@ -140,7 +140,7 @@
     },
     {
       "id": 5,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Key",
       "version": "2.1.0",
       "params": [
@@ -164,7 +164,7 @@
     },
     {
       "id": 6,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Blend",
       "version": "2.1.0",
       "params": [
@@ -180,7 +180,7 @@
     },
     {
       "id": 7,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "version": "2.1.0",
       "params": [],

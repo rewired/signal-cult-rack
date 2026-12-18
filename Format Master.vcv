@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "FormatMaster",
       "version": "2.4.19",
       "pos": [
@@ -36,7 +36,7 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "version": "2.4.19",
       "pos": [
@@ -56,7 +56,7 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Scatter",
       "version": "2.4.19",
       "pos": [
@@ -88,7 +88,7 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "version": "2.4.19",
       "pos": [

@@ -44,7 +44,7 @@ def add_key(patch):
 def cable_color(source,port,target,inlet):
  model=source['model']
  dest=target['model']
- if source['plugin']=='SignalCult':
+ if source['plugin']=='SignalCultVideo':
   if model=='VectorScope' and port>=2:return CV
   if model=='VideoToSignal':return (CV,AUDIO,TIMING)[port]
   if (dest,inlet) in (('Blend',2),('Feedback',6),('DistanceTransform',0)) or (dest=='BlendPlus' and inlet in range(1,16,2)):return MASK
@@ -58,6 +58,9 @@ def cable_color(source,port,target,inlet):
  if model=='LFO':return CV
  raise ValueError(f'No cable color for {model} output {port}')
 for slug,patch in ex.items():
+ # Original Rack captures use the pre-migration plugin ID.
+ for module in patch['modules']:
+  if module['plugin']=='SignalCult': module['plugin']='SignalCultVideo'
  nodes={m['id']:m for m in patch['modules']}
  for c in patch['cables']:
   c['color']=cable_color(nodes[c['outputModuleId']],c['outputId'],nodes[c['inputModuleId']],c['inputId'])
@@ -286,7 +289,7 @@ if not args.site and not args.preview:
  version=meta['internalVersion']
  release=root/'release'/f'v{version}'
  release.mkdir(parents=True,exist_ok=True)
- prefix=f'SignalCult-{version}'
+ prefix=f'SignalCultVideo-{version}'
  with tempfile.TemporaryDirectory(dir=release) as folder:
   stage=Path(folder)
   archive=stage/f'{prefix}-Patches.zip'
@@ -297,6 +300,7 @@ if not args.site and not args.preview:
    z.write(docs/'START HERE.txt','START HERE.txt')
    for item in ['LICENSE','NOTICES.md','licenses/Oxanium-OFL.txt','licenses/NanoSVG.txt','licenses/Spout.txt']:
     z.write(root/item,item)
+   z.write(docs/'Signal Cult Migration.html','Signal Cult Migration.html')
    z.write(tape,tape.name)
    z.write(drumFile,drumFile.name)
    z.write(docs/'signal cult.vcvm','signal cult.vcvm')

@@ -58,7 +58,7 @@ function labTutorial(){
  <div class="tiles">${shots.map(([title,text],i)=>`<${film.trailer?`a class="card" href="https://youtu.be/${film.youtube}?t=${Math.floor(times[i])}" target="_blank" rel="noopener" onclick="document.querySelector('#labFilm').pause()"`:`button class="card" data-shot="${i}"`}><img src="${film.parts[i]}" alt=""><div><span class="eyebrow">${no(i)} · ${stamp(times[i])} · bars ${i*6+1}–${i*6+6}</span><h3>${title}</h3><b>${[4,12,20].map(j=>pretty(modules.get(530).params[j+i].value)).join(' / ')} V</b><p>${text}</p></div></${film.trailer?'a':'button'}>`).join('')}</div>
  <h2>1 · Get the same starting point</h2>
  <p>Use VCV Rack on Windows, Signal Cult Video >= 0.7.1 and <a class="accent" href="${audioProject}">Signal Cult Audio · Drift</a> >= 0.0.6. Install the following dependencies before opening the file. Missing Formula One modules will leave cameras and cuts without their timing signals.</p>
- ${libraryLinks({modules:patch.modules.filter(m=>m.plugin!=='DriftLab')})}
+ ${libraryLinks({modules:patch.modules.filter(m=>m.plugin!=='SignalCultAudio')})}
  <h3>Find a section in Rack</h3>
  <p>Use <b>GOTO</b> beside Recorder. Hold Shift and press a number with the pointer over the rack. Press Shift+1 to return to the player. The labels come from <b>GLUE</b> and follow their modules. Cyan marks picture sources and effects, yellow marks clock and modulation, and peach marks audio. Reset is yellow.</p>
  <div class="labbar">${['Monitor / RUN','Drums','Drum voices','Drum bus','Scene rows','Corridor','Bulb','Inversion','Cube','Hat / tom'].map((name,i)=>`<div><b>Shift+${(i+1)%10}</b><br>${name}</div>`).join('')}</div>

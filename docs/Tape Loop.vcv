@@ -43,7 +43,7 @@
       }
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "version": "2.0.9.0",
       "params": [
@@ -158,7 +158,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Splice",
       "version": "2.0.9.0",
       "params": [],
@@ -169,7 +169,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Feedback",
       "version": "2.0.9.0",
       "params": [
@@ -197,7 +197,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "version": "2.0.9.0",
       "id": 120,
@@ -550,7 +550,7 @@
     {
       "id": 1,
       "model": "Drift",
-      "plugin": "DriftLab",
+      "plugin": "SignalCultAudio",
       "version": "2.0.0.5",
       "pos": [
         4,

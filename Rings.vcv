@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "version": "2.0.0",
       "params": [
@@ -50,7 +50,7 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "version": "2.0.0",
       "params": [
@@ -92,7 +92,7 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Warp",
       "version": "2.0.0",
       "params": [
@@ -110,7 +110,7 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Feedback",
       "version": "2.0.0",
       "params": [
@@ -136,7 +136,7 @@
     },
     {
       "id": 5,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "version": "2.0.0",
       "params": [],

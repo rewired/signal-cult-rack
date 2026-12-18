@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 6843638657015206,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "DistanceField",
       "version": "2.0.6.0",
       "params": [
@@ -1087,7 +1087,7 @@
     },
     {
       "id": 855653446267111,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "version": "2.0.6.0",
       "params": [],
@@ -1106,7 +1106,7 @@
     },
     {
       "id": 3083252059781219,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Noise",
       "version": "2.0.6.0",
       "params": [
@@ -1499,7 +1499,7 @@
     },
     {
       "id": 1320047229971121,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Blend",
       "version": "2.0.6.0",
       "params": [
@@ -1545,7 +1545,7 @@
     },
     {
       "id": 6736029841867681,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Noise",
       "version": "2.0.6.0",
       "params": [
@@ -1938,7 +1938,7 @@
     },
     {
       "id": 769704483448582,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "version": "2.0.6.0",
       "params": [],
@@ -1957,7 +1957,7 @@
     },
     {
       "id": 3311082313362815,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "CrtSim",
       "version": "2.0.6.0",
       "params": [
@@ -2558,7 +2558,7 @@
     },
     {
       "id": 8777421105495908,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "FormatMaster",
       "version": "2.0.6.0",
       "params": [
@@ -2595,7 +2595,7 @@
     },
     {
       "id": 8512754429681762,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Feedback",
       "version": "2.0.6.0",
       "params": [
@@ -2651,7 +2651,7 @@
     },
     {
       "id": 3653560809017088,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pixelate",
       "version": "2.0.6.0",
       "params": [

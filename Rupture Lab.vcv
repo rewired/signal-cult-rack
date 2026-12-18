@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "VectorScope",
       "version": "2.5.0",
       "pos": [
@@ -18,7 +18,7 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "InterferenceField",
       "version": "2.5.0",
       "pos": [
@@ -28,7 +28,7 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "RasterRupture",
       "version": "2.5.0",
       "pos": [
@@ -38,7 +38,7 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "version": "2.5.0",
       "pos": [
@@ -48,7 +48,7 @@
     },
     {
       "id": 5,
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "ColorSource",
       "version": "2.5.0",
       "pos": [

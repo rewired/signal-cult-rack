@@ -7,7 +7,7 @@
   ],
   "modules": [
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "FormatMaster",
       "id": 1,
       "version": "2.0.7.0",
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Pattern",
       "id": 101,
       "version": "2.0.7.0",
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "FastBlur",
       "id": 103,
       "version": "2.0.7.0",
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "plugin": "SignalCult",
+      "plugin": "SignalCultVideo",
       "model": "Monitor",
       "id": 104,
       "version": "2.0.7.0",
