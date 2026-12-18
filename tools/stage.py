@@ -18,7 +18,7 @@ patterns = [
     ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "HANDBUCH.de.md", "CHANGELOG.md", "LICENSE",
     "NOTICES.md", "licenses/*.txt", "src/*.hpp", "src/*.cpp", "res/**/*.svg",
     "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
-    "docs/build.py", "docs/compact.py", "docs/Signal Cult.vcvm",
+    "docs/build.py", "docs/compact.py", "docs/signal cult.vcvm",
     "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",
     "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/guide.in.html", "docs/captures.zip",
     "docs/tutorials/guides.json", "docs/tutorials/*.png", "docs/Drum Visuals-Audio.vcv",

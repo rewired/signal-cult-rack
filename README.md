@@ -24,6 +24,19 @@
 
 Install [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey) for the examples. Open [Rings.vcv](Rings.vcv) to see how a second Pattern bends the rings through **Warp**. Turn down **Feedback** to see how much of the image comes from previous frames.
 
+## Cable colors
+
+[Download the **signal cult** preset](https://raw.githubusercontent.com/rewired/signal-cult-video-vcv/main/docs/signal%20cult.vcvm) for [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Enable loading and saving colors and key mappings in Inklen, then load `signal cult.vcvm` from the module’s preset menu. This replaces Rack’s global cable palette.
+
+The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds four colors for video. Press a number while dragging a cable.
+
+| Key | Color | Signal | Key | Color | Signal |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Red | Audio | 5 | Purple | Video |
+| 2 | Yellow | Pitch (V/oct) | 6 | Charcoal | Masks and key |
+| 3 | Green | Modulation and other CV | 7 | Burnt orange | Distance fields |
+| 4 | Blue | Clock, gates and triggers | 8 | Light gray | Color channels and alpha |
+
 ## Explore the visual manual
 
 - [Drum visuals](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) · Use the kick, snare and hi-hat to animate a picture.
