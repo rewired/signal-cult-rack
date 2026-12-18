@@ -208,7 +208,7 @@ function performanceNavigation({patch}){
  names.set(patch.modules.find(m=>m.model==='Monitor').id,'Monitor & RUN')
  const jumps=find('Goto').jumpPoints.map((point,i)=>`<div><kbd>Shift + ${(i+1)%10}</kbd> · ${names.get(point.moduleId)}</div>`)
  return `<h2>Play the patch</h2>
- <p>Install Signal Cult Video @@INTERNAL@@, Drift and the modules linked below. MindMeld PatchMaster controls playback. Stoermelder PackOne supplies GLUE for labels and GOTO for navigation. Audio 2 is set to the Steinberg UR816C. Select your own stereo output and start at low volume.</p>
+ <p>Install Signal Cult Video, Drift and the modules linked below. MindMeld PatchMaster controls playback. Stoermelder PackOne supplies GLUE for labels and GOTO for navigation. Audio 2 is set to the Steinberg UR816C. Select your own stereo output and start at low volume.</p>
  <p>Move the pointer over the rack and press <b>Shift + 1</b>. Tap RST below RUN to cue the first bar. Press RUN once to start Melody, Drums and Visual score together. Press it again to stop. The shortcuts move your view without changing the music.</p>
  <div class="twos jump-map"><div class="note"><h3>Transport & rhythm</h3>${jumps.slice(0,5).join('')}</div><div class="note"><h3>Picture</h3>${jumps.slice(5).join('')}</div></div>
  <p>Peach labels mark the instruments and audio mix. Yellow marks the reset button, visual sequencer and envelopes. Cyan marks the image layers and effects.</p>`
@@ -355,7 +355,7 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 </div>`:''}
 <div class="hero"><img src="@@INTRO@@" alt="Rack patch with Format Master, Pattern and Monitor. A blue cable carries moving rings to the display."></div>
 <div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Choose Free, enter 480 × 270 and select 24 fps. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
-<div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Open the .vcv file in Rack with Signal Cult @@INTERNAL@@ installed.</p></div>
+<div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Open the .vcv file in Rack with Signal Cult Video installed.</p></div>
 <h2>Read the cables</h2>
 <p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. The numbers below assume the Signal Cult palette and default number keys. If Rack keeps your own colors, load <b>Signal Cult.vcvm</b> from the example ZIP via the module’s preset menu. This changes the Rack palette.</p>
 <div class="quicklinks"><span><span style="color:#f3374b">●</span> 1 · Red · Audio</span>
