@@ -95,6 +95,16 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .stage > .row + .quicklinks{margin-top:8px}
 .stage > .quicklinks + .lead{margin-top:14px}
 .stage > .quicklinks + .hero,.stage > .twos + .note,.stage > figure + .cable{margin-top:18px}
+:root{--entry:#ff6478}
+.setup{margin:14px 0 24px;border-block:1px solid var(--line);padding:0;overflow-wrap:anywhere}
+.setup summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:revert;display:list-item}
+.setup summary,.setup a,.begin a{color:var(--entry)}
+.setup a,.begin a{text-decoration:underline;text-underline-offset:3px}
+.setup ol{max-width:76ch;padding-left:22px;margin:0 0 16px}
+.setup li{margin:6px 0}
+.begin{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;font-size:15px;font-weight:600;margin:16px 0}
+.begin a:first-child{padding:9px 14px;background:var(--entry);color:#101115;border-radius:6px;text-decoration:none}
+.begin a:hover{text-decoration:underline}
 </style>
 <body><aside><button class="mobile" onclick="closeNav()">Close ×</button><a class="logo" href="#start"><img alt="" src="@@LOGO@@">signal cult</a><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a> · <a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube ↗</a><input type="search" id="search" aria-label="Search all guides" placeholder="Find a module or control"><a class="start" href="#start">Quick start &amp; CV</a><nav></nav></aside>
 <main><header><button onclick="document.body.classList.add('open')">☰ Modules</button><span class="label">Signal Cult &nbsp; / &nbsp; Visual manual</span><span class="label">Signal Cult @@INTERNAL@@</span><a href="https://rewired.github.io/signal-cult-audio-vcv/">Audio modules ↗</a></header><div class="stage"></div>
@@ -421,8 +431,27 @@ ${Array.from({length:i+1},(_,j)=>`<path d="M${9+6*(j-i/2)} -7v14" stroke="white"
 <p>The output usually sets the markings. A picture patched into MASK gets two bands. A cable into A, B, C or D on SDF Boolean gets three. Changing the Rack palette leaves the markings intact.</p>`
 }
 function home(){
-view.innerHTML=`<div class="eyebrow">01 — First patch</div><h1>Make a moving picture</h1><p class="lead">Start with three modules. Change the image, move it with voltage, then follow a cable into any of the ${keys.length} patch guides.</p>
-<p>Live connections · <a href="#VideoSend">Spout send</a> · <a href="#VideoReceive">Spout receive</a> · <a href="#Splice">Theia Bridge (experimental)</a></p>
+view.innerHTML=`<div class="eyebrow">Signal Cult Video · VCV Rack 2</div>
+<h1>Create music videos inside VCV Rack.</h1>
+<p class="lead">Build a picture with virtual synthesizer modules. Connect a drum hit to a camera or use a melody to change colors. One Rack patch can generate both the music and the moving image.</p>
+<p>See it in your browser. Open the fractal tutorial, select a scene and scrub through the footage to see how each kick moves the camera. The video contains flashing images.</p>
+<div class="begin"><a href="#labyrinth">Explore the fractal video →</a><a href="#rings">First Rack patch →</a></div>
+<details class="setup">
+<summary>Install Signal Cult Video · Windows x64</summary>
+<ol>
+<li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
+<li>Open <a href="https://github.com/rewired/signal-cult-video-vcv/releases/latest">Signal Cult Video downloads</a>. Under Assets, choose the file ending in <b>win-x64.vcvplugin</b>. Leave it packed.</li>
+<li>In Rack, choose <b>Help → Open user folder</b>. Quit Rack and copy the file into <b>plugins-win-x64</b> in that folder.</li>
+<li>Restart Rack, right-click an empty space and search for <b>Signal Cult Video</b>. Add Format Master, Pattern and Monitor to build the example below.</li>
+</ol>
+</details>
+<h2 id="rings">Make moving rings</h2>
+<p>Start with an empty Rack patch. Add the three modules below and connect one cable. You only need Signal Cult Video for this exercise.</p>
+<div class="hero"><img src="@@INTRO@@" alt="The first patch in Rack with the cable key, GOTO, GLUE, Format Master, Pattern and Monitor. A purple video cable with four white bands connects Pattern OUT to Monitor IN."></div>
+<div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Under Preview, choose Free, enter 480 × 270 and select 24 fps. A red project LED is fine for preview. Choose a folder before recording. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
+<div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Prefer a ready-made patch? For its labels, shortcuts and cable key, also install the modules listed below. Choose File → Open in Rack and select the .vcv file.</p></div>
+${libraryLinks(db.Pattern.patch)}
+<h2>Explore the finished videos</h2>
 <div class="quicklinks" id="musicTutorials">
 <b>Music video tutorials</b>
 <a href="#labyrinth">Fly through a fractal ↗</a>
@@ -435,9 +464,7 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <a href="https://youtu.be/${score.youtube}" target="_blank" rel="noopener">Blacker Vespers ↗</a>
 <span><a href="https://youtu.be/${pressure.youtube}" target="_blank" rel="noopener">Druckkammer ↗</a> (flashing images)</span>
 </div>`:''}
-<div class="hero"><img src="@@INTRO@@" alt="The first patch in Rack with the cable key, GOTO, GLUE, Format Master, Pattern and Monitor. A purple video cable with four white bands connects Pattern OUT to Monitor IN."></div>
-<div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Under Preview, choose Free, enter 480 × 270 and select 24 fps. A red project LED is fine for preview. Choose a folder before recording. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
-<div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Open the .vcv file in Rack with Signal Cult Video installed.</p></div>
+<p>Live connections · <a href="#VideoSend">Spout send</a> · <a href="#VideoReceive">Spout receive</a> · <a href="#Splice">Theia Bridge (experimental)</a></p>
 ${digitalCables()}
 <h2>Rack cable colors</h2>
 <p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–8 for video. If Rack keeps your own colors, enable loading colors and key mappings in Inklen, then load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> via the module’s preset menu. This changes the Rack palette.</p>
@@ -761,7 +788,7 @@ let active=$('nav [aria-current]');if(active)active.scrollIntoView({block:'neare
 if(current==="theia"){theiaGuide();return}
 if(Object.hasOwn(streams,current)){streamGuide(current);fit();selectPin(0);return}
 if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);lessonFooter();return}
-if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
+if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields','rings'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
 let k=current,i=keys.indexOf(k),m=db[k]
 let before=m.demoRef?(k==='DistanceTransform'?'DistanceField':'Pattern'):['Feedback','Warp','Blend','BlendPlus','ChannelSplit','ChannelJoin','Transform','Grade','Key','Curves','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'Pattern':['Scatter','CrtSim'].includes(k)?'VectorScope':null
 const referenceImage=m.demoRef||db[before]?.output
