@@ -6,3 +6,7 @@
 *.zip -text
 *.dll -text
 *.webm -text
+docs/captures.zip filter=lfs diff=lfs merge=lfs -text
+docs/druckkammer/score.webm filter=lfs diff=lfs merge=lfs -text
+docs/vespers/score.webm filter=lfs diff=lfs merge=lfs -text
+docs/labyrinth/score.webm filter=lfs diff=lfs merge=lfs -text
