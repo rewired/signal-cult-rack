@@ -76,10 +76,10 @@ For the web version, run `python -X utf8 docs/build.py --site _site` with a fres
 
 ## License
 
-This Windows plugin is distributed free of charge under the [VCV Rack Non-Commercial Plugin License Exception](https://vcvrack.com/manual/PluginLicensing). The manifest uses `proprietary` because the additional Commons Clause restricts sale. The exact license is in LICENSE. Reassess the Rack license before any paid distribution or port outside Rack. The test hosts and renderers are source-only developer tools and are outside the plugin package.
+Signal Cult Video is licensed under the GNU General Public License, version 3 or any later version ([GPL-3.0-or-later](LICENSE)). See [credits and exclusions](NOTICES.md) for the scope of the license and third-party terms. Signal Cult Video is independent of VCV.
 
-The original software uses [BSD 3-Clause with Commons Clause 1.0](LICENSE). The Commons Clause restricts selling the software. See [credits and exclusions](NOTICES.md) for music, artwork, fonts and other third-party material. Signal Cult Video is independent of VCV.
+The test hosts and renderers are source-only developer tools and are outside the plugin package.
 
-**Music and sound recordings © 2026 Signal Cult. All rights reserved.** The software license excludes all three compositions, the musical sequences in the patches and the recorded soundtracks. You may play the tutorials and run the example patches.
+**Music and sound recordings © 2026 Signal Cult. All rights reserved.** The software license excludes all compositions, musical sequences in the patches and sound recordings, including tutorial soundtracks. You may play the tutorials and run the example patches.
 
 [Changelog](CHANGELOG.md) · [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv)

@@ -3,7 +3,7 @@
   "name": "Signal Cult Video",
   "version": "2.0.9.2",
   "internalVersion": "0.9.2",
-  "license": "proprietary",
+  "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
   "modules": [

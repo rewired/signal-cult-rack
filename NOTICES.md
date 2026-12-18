@@ -2,7 +2,7 @@
 
 ## Scope
 
-Copyright © 2026 rewired-vfx and contributors. The project LICENSE applies to the original Signal Cult code, shaders, presets, graphics, documentation and example patches. It combines BSD 3-Clause with Commons Clause 1.0, including the restriction on selling the software. Keep both parts together. The same text is included in licenses/Signal-Cult.txt for existing source references.
+Copyright © 2026 rewired-vfx and contributors. The original Signal Cult Video code, shaders, presets, graphics, documentation and technical setup of the example patches are licensed under the GNU General Public License, version 3 or any later version ([GPL-3.0-or-later](LICENSE)). The plugin includes the same license text in [licenses/Signal-Cult.txt](licenses/Signal-Cult.txt). [Music, musical sequences and recordings](#music) are excluded.
 
 Third-party material retains its own terms. The preview films are provided for demonstration. No separate reuse rights to the films are granted.
 
@@ -32,7 +32,7 @@ The shape and noise implementations are in src/distance.glsl.hpp, src/shape_nois
 
 ## Runtime and assets
 
-- [VCV Rack 2.6.6](https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE.md) supplies the host and SDK. This plugin uses the non-commercial plugin exception and is distributed free of charge. The project is independent of VCV.
+- [VCV Rack 2.6.6](https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE.md) supplies the host and SDK. The project is independent of VCV.
 - [Rack Component Library](https://github.com/VCVRack/Rack/tree/v2.6.6/res/ComponentLibrary) graphics © 2016–2023 [VCV](https://vcvrack.com/), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The host supplies the jack artwork. Signal Cult adds colored rings. Manual illustrations include screenshots, cropping and numbered overlays. Core module designs, where visible, are © 2016–2023 VCV under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
 - Oxanium SemiBold © 2019 [The Oxanium Project Authors](https://github.com/sevmeyer/oxanium), SIL Open Font License 1.1. See licenses/Oxanium-OFL.txt. Other Rack fonts are loaded from the host.
 - [NanoSVG](https://github.com/memononen/nanosvg), © 2013–2014 Mikko Mononen. src/media_decode.cpp compiles the rasterizer from the Rack SDK. See licenses/NanoSVG.txt for the header notice.

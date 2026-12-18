@@ -1,6 +1,8 @@
 # Changelog
 
-## v0.9.2 · Windows build and verification
+## v0.9.2 · Windows build, verification and licensing
+
+Signal Cult Video now uses [GPL-3.0-or-later](LICENSE), matching Signal Cult Audio and Link. [Music, musical sequences and recordings](NOTICES.md#music) remain excluded.
 
 Shader sources now compile separately from the Rack modules. CV controls have their own header. Windows builds check the plugin, resolution parsing and the offline renderer. The source tree includes isolated Take Lab and graph renderer tests. The distributed plugin still contains 45 modules. Git LFS stores the original capture archive and three tutorial films. The visual manual includes the Signal Cult project index.
 

@@ -64,12 +64,10 @@ Für den Handbuchbau nach dem Klonen Git LFS installieren und `git lfs pull` aus
 
 ## Lizenz und Quellen
 
-Das kostenlose Plugin nutzt die [VCV-Ausnahme für nicht kommerzielle Plugins](https://vcvrack.com/manual/PluginLicensing). Die Commons Clause schränkt den Verkauf ein. Vor einem kostenpflichtigen Vertrieb ist die Lizenzfrage erneut zu prüfen.
-
-Für den eigenen Code, die Grafiken, die Anleitungstexte und den technischen Aufbau der Beispielpatches gilt wie beim [OFX-Projekt](https://github.com/rewired/signal-cult) die [BSD 3-Clause License mit Commons Clause 1.0](LICENSE). [Die Musik ist ausgenommen](NOTICES.md#music). Die Commons Clause schränkt den Verkauf ein. Die Weitergabe des Rack-Plugins erfolgt kostenlos. Die [Quellen und Drittanbieterhinweise](NOTICES.md) gelten zusätzlich für die dort aufgeführten Bestandteile.
+Für Signal Cult Video gilt die GNU General Public License in Version 3 oder einer späteren Version ([GPL-3.0-or-later](LICENSE)). Die [Lizenz- und Quellenhinweise](NOTICES.md) erläutern, welche Bestandteile die Lizenz abdeckt und welche Bedingungen für Material Dritter gelten.
 
 Rack Component Library © 2016–2023 [VCV](https://vcvrack.com/), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Die Abbildungen zeigen unter anderem Buchsen mit zusätzlichen Signalringen und nummerierte Bedienhinweise.
 
-**Musik und Aufnahmen © 2026 Signal Cult. Alle Rechte vorbehalten.** Die Softwarelizenz schließt die Kompositionen und Aufnahmen von „Blacker Vespers“, „Druckkammer“ und „The Architecture of Silence“ aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du kannst die Tutorials abspielen und die Patches in Rack ausprobieren.
+**Musik und Aufnahmen © 2026 Signal Cult. Alle Rechte vorbehalten.** Die Softwarelizenz schließt alle Kompositionen und Tonaufnahmen aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du kannst die Tutorials abspielen und die Patches in Rack ausprobieren.
 
 [Changelog](CHANGELOG.md) · [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv)
