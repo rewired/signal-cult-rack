@@ -17,6 +17,16 @@
 #include <sstream>
 
 namespace video {
+
+bool writableDirectory(const std::filesystem::path& path) {
+	HANDLE dir = CreateFileW(path.c_str(), FILE_ADD_FILE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+		nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+	if (dir == INVALID_HANDLE_VALUE) return false;
+	CloseHandle(dir);
+	std::error_code ec;
+	return std::filesystem::is_directory(path, ec);
+}
+
 namespace {
 
 class Handle {
@@ -117,8 +127,15 @@ class Process {
 public:
 	~Process() { close(); }
 
-	void close() {
+	void close(bool waitForFiles = false) {
+		// Let FFmpeg close the container before releasing the process tree.
+		// The executable on PATH may itself be a launcher.
+		if (waitForFiles && process && WaitForSingleObject(process.get(),0)==WAIT_TIMEOUT)
+			finish(1500);
 		job.reset();
+		// Windows releases the child's file handles asynchronously on cancellation.
+		if (waitForFiles && process)
+			WaitForSingleObject(process.get(), 1500);
 		process.reset();
 		stdoutPipe.write.reset();
 		stderrPipe.write.reset();
@@ -599,14 +616,15 @@ struct VideoEncoder::Implementation {
 
 	bool temporary(std::filesystem::path& path) {
 		wchar_t name[MAX_PATH]{};
-		if (!GetTempFileNameW(destination.parent_path().c_str(), L"scc", 0, name))
+		auto folder = format.workDirectory.empty() ? destination.parent_path() : std::filesystem::u8path(format.workDirectory);
+		if (!GetTempFileNameW(folder.c_str(), L"scc", 0, name))
 			return false;
 		path = name;
 		return true;
 	}
 
 	~Implementation() {
-		encoder.close();
+		encoder.close(true);
 		audio.close();
 		std::error_code error;
 		buffer.close();

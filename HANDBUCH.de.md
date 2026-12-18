@@ -88,7 +88,7 @@ Normalerweise bestimmt der Ausgang die Kennzeichnung. Ziehst du ein Bild zu **MA
 
 ### Auflösung und Bildrate
 
-Ein **Format Master** im Patch gibt Generatoren und Media die gemeinsame Auflösung. Das Auflösungsmenü zeigt Seitenverhältnis, Pixelmaße und Megapixel und bietet **Free**. **FRAME RATE** taktet die Videoausgabe. Bei niedrigerer Rack-Bildrate werden Ausgabebilder ausgelassen. Die Wiedergabegeschwindigkeit von Clips bleibt dabei erhalten. Ohne Format Master verwenden Generatoren ihre lokalen Einstellungen. Falls mehrere Master im selben Patch aktiv sind, führt der mit der niedrigsten Modul-ID.
+Ein **Format Master** im Patch gibt Generatoren und Media die gemeinsame Auflösung. Das Auflösungsmenü zeigt Seitenverhältnis, Pixelmaße und Megapixel und bietet **Free**. **PREVIEW** legt die Taktung und Größe der Vorschau fest. Bei niedrigerer Rack-Bildrate können Vorschaubilder ausfallen. Die Offline-Ausgabe hat eine eigene Bildrate. Die Wiedergabegeschwindigkeit von Clips bleibt dabei erhalten. Ohne Format Master verwenden Generatoren ihre lokalen Einstellungen. Falls mehrere Master im selben Patch aktiv sind, führt der mit der niedrigsten Modul-ID.
 
 Für Media ist **Fit** die Vorgabe. Das ganze Bild bleibt mit transparenten Rändern sichtbar. **Fill** füllt die Fläche und schneidet mittig zu. **Stretch** streckt auf die Projektmaße. **Pixel 1:1** zentriert das Bild ohne Skalierung. Jedes Media-Modul kann die Vorgabe im Kontextmenü überschreiben. Der Rastermodus von **Signal to Video** behält seine Pixelzahl für die CV-/Audio-Übertragung.
 
@@ -205,21 +205,55 @@ Generatoren und die meisten Effekte arbeiten mit **RGBA16F**. Diese Texturen run
 
 ## Recorder
 
-Im Formatmenü oder per Rechtsklick aktiviert **SSD buffer** das Zwischenspeichern vor dem Kodieren. Unter **Choose temp folder…** wählst du einen eigenen Ordner, mit **Use recording folder** wieder das Aufnahmeverzeichnis. Der Recorder merkt sich beide Ordner lokal im Rack-Profil. Der Schalter wird im Patch gespeichert. Während **Saving…** läuft die Kodierung. Bei 1080p24 benötigen die unkomprimierten Daten bis zu 18 GB pro Minute, mit Alpha bis zu 24 GB. Halte zusätzlich Platz für die Ausgabedatei frei.
+### Projektordner im Format Master
 
-**MP4 · HEVC (NVENC)** nutzt eine kompatible NVIDIA-GPU und FFmpeg mit HEVC-NVENC für 10 Bit 4:4:4. Für 12 Bit wähle **MP4 · HEVC (CPU)**. Die GPU bereitet die 10-Bit-Farbkanäle für NVENC vor, sofern die Bildgröße es zulässt. Für 4K empfiehlt sich der SSD-Puffer. UHD bei 24 fps benötigt rund 1,2 GB/s Schreibdurchsatz und 72 GB pro Minute. **repeated** zählt ersetzte Bilder bei ausbleibenden Frames oder einer vollen Encoder-Warteschlange.
+Klicke im **Format Master** auf **Set project folder…** und wähle den Basisordner auf einem Laufwerk mit ausreichend freiem Platz. Beim ersten manuellen Aufnahmestart ohne gültiges Ziel öffnet sich die Auswahl auch automatisch. Abbrechen startet keine Aufnahme. Ein CV-Trigger öffnet keinen Dialog. Prüfe deshalb vor dem ersten Trigger die LED.
 
-1. Patche einen **Video Out** in **Recorder → Video In**. Für eine Vorschau kannst du denselben Ausgang zusätzlich mit **Monitor** verbinden.
-2. Wähle Format, Bittiefe und Bildrate. Ein Klick auf das Dateifeld wählt den Aufnahmeordner. Der Ordnerbutton öffnet ihn im Explorer. Jeder Take erhält automatisch den Namen `Patchname-YYYY-MM-DD_HH-MM-SS` mit der passenden Endung. Ungespeicherte Patches heißen `Untitled`. Bei Kollisionen folgt ein Zähler ab `-2`. Für Ton patche vor Aufnahmebeginn **AUDIO L/MONO** und optional **R**. Ein einzelnes linkes Signal wird auf beide Kanäle gelegt. ±5 V entsprechen Vollaussteuerung.
-3. Starte oder beende den Take über **Record / Stop** oder den Trigger-Eingang daneben.
+- **Grün** bedeutet, dass die Projektordner erreichbar sind und Dateien annehmen können. Prüfe den freien Platz zusätzlich.
+- **Rot** bedeutet, dass das Ziel fehlt oder nicht beschreibbar ist. Verbinde das Laufwerk wieder oder wähle ein anderes Ziel. Der Recorder weicht nicht auf einen anderen Speicherort aus.
+- **Project folder → Open project folder** öffnet den aktuellen Patchordner. Über **Set project folder…** kannst du den Basisordner wechseln. Die Aktionen stehen auch im Kontextmenü des Format Masters.
 
-Recorder nutzt `ffmpeg.exe` aus dem Windows-`PATH`. **MKV** enthält verlustfreies FFV1 in RGB mit 10 oder 12 Bit und optional 24-Bit-PCM. **MP4** nutzt HEVC (libx265, 4:4:4, 10 oder 12 Bit) und optional AAC mit 48 kHz. **MOV** nutzt ProRes 422 HQ mit 10 Bit und optional 24-Bit-PCM. Für ProRes 422 HQ muss die Breite gerade sein. Der Recorder fügt die Tonspur beim Speichern hinzu. Recorder übernimmt die Bildgröße vom Eingang. Ändert sie sich während der Aufnahme, wird der laufende Take abgeschlossen. Im Display steht, wie viele Frames geschrieben und wie viele davon zur Einhaltung der Aufnahme-FPS wiederholt wurden.
+Wenn du etwa `D:\Videos` wählst und `Blacker Vespers.vcv` öffnest, entsteht folgender Aufbau.
 
-Für Transparenz wähle **MOV · ProRes 4444 + Alpha** oder **MKV · FFV1 + Alpha**. Beide speichern die Farbkanäle getrennt von der Deckkraft (Straight Alpha). ProRes 4444 nutzt den 10-Bit-Eingang des FFmpeg-Encoders und schreibt eine 16-Bit-Alphaspur mit entsprechend begrenzter Eingangspräzision. FFV1 speichert RGBA mit 10 oder 12 Bit pro Kanal verlustfrei nach der Quantisierung. Die übrigen Formate mischen transparente Bereiche auf Schwarz.
+```text
+D:\Videos\Blacker Vespers\
+  Takes\
+    Blacker Vespers-2026-12-18_20-15-00.sctake
+  Videos\
+    Blacker Vespers-2026-12-18_20-15-00-1080p.mp4
+    Blacker Vespers-2026-12-18_20-15-00-4K.mp4
+  Temp\
+```
 
-Im FPS-Menü übernimmt **Follow Format Master** die aktuelle Projektbildrate, einschließlich 23,976, 29,97 und 59,94 fps. Unter **Own Recording FPS** wählst du eine eigene Bildrate. Ohne aktiven Master verwendet der Recorder seine zuletzt gewählte eigene Rate. Beim Start eines Takes wird die Aufnahmerate festgeschrieben.
+**Takes** enthält die Aufzeichnungen für spätere Exporte. Bewahre die `.sctake` zusammen mit deinem Patch auf. **Videos** enthält fertige Offline-Exporte aller Formate. Für MP4 wählst du HEVC. Offline-Exporte tragen die Auflösung im Namen. Bei Namenskollisionen vergibt der Recorder zusätzliche Nummern.
 
-Die Aufnahme berechnet die Bildzeitpunkte anhand der Audio-Uhr. Bei 6 Rack-fps und 24 Aufnahme-fps rendert sie im laufenden Betrieb vier Zeitschritte je Rack-Durchlauf. Der Grafikthread bleibt für OpenGL zuständig. Für längere Aussetzer, langsame Effekte, fehlende Quellbilder oder eine volle Warteschlange sind weiterhin Wiederholungen möglich. Der Zähler erfasst vom Recorder ersetzte Bilder, keine inhaltlich identischen Quellbilder.
+**Temp** enthält laufende Takes (`.part`) und Arbeitsdateien für Bild und Ton. Warte vor dem Verschieben oder Abziehen des Laufwerks auf **Saved** oder **Take saved**. Nach erfolgreichem Abschluss verschwinden die zugehörigen Arbeitsdateien. Nach einem Absturz können Reste bleiben. Sichere sie bei Bedarf und lösche sie erst, wenn alle Recorder beendet sind. Eine `.part` ist kein fertiger Take.
+
+Die Wahl gilt für alle Recorder im lokalen Rack-Profil. Der Basisordner steht in `SignalCult-recorder-paths.txt` und wird nicht im Patch weitergegeben. Ein bisher gewählter Aufnahmeordner dient als Basis. Der frühere separate SSD-Pfad entfällt. Der Patchname bestimmt den Unterordner, ungespeicherte Patches verwenden `Untitled`. Gleichnamige Patches teilen sich den Ordner. Speichern unter einem neuen Namen oder ein Wechsel des Basisordners lässt vorhandene Dateien am alten Ort. Laufende Aufnahmen und Exporte behalten ihr Ziel. Die Rack-Datei selbst speicherst du weiterhin in Rack.
+
+### Vom Take zur MP4
+
+1. Verbinde **VIDEO** und bei Bedarf **L/MONO** und **R** am Recorder. Mono links wird auf beide Kanäle kopiert. ±5 V entsprechen Vollaussteuerung. Für die Videodatei muss `ffmpeg.exe` im Windows-PATH verfügbar sein.
+2. Stelle im aktiven Format Master unter **PREVIEW** die Arbeitsauflösung und Bildrate ein. Für eine leichte Vorschau kannst du unter **Free** 640 × 360 und daneben 15 fps wählen.
+3. Wähle unter **OUTPUT** beispielsweise **1080p** oder **4K UHD**, **24 fps** und **MP4 · HEVC (CPU)**. Eine kompatible NVIDIA-Karte und FFmpeg mit HEVC-NVENC erlauben **MP4 · HEVC (NVENC)** mit 10 Bit. CPU-HEVC erlaubt 10 oder 12 Bit. MP4 enthält AAC-Ton. Weitere Optionen sind MKV mit FFV1, MOV mit ProRes und WebM mit VP9. Die mit **+ Alpha** markierten Formate erhalten Transparenz. Bei fester Bittiefe bleibt die Anzeige gesperrt.
+4. Wähle **Save and render** für den automatischen Export. Die Vorgabe **Save take only** wartet nach dem Speichern auf **Render take**. Alle Recorder folgen demselben aktiven Master. Die Einstellungen des Masters werden mit dem Patch gespeichert. Prüfe bei älteren Patches die Ausgabe im Master vor der ersten Aufnahme.
+5. Im Modus **Manual** drückst du **REC / STOP** vor dem Start der Performance und erneut am Ende. Zwei positive Trigger an der Buchse daneben wirken ebenso. Der Recorder schreibt Stereo, Parameteränderungen und anliegende Steuersignale fortlaufend in einen Take. Es gibt keine feste Zeitgrenze.
+6. Bei **Save and render** beginnt der Export nach dem erfolgreichen Speichern. Der Recorder zeigt Fortschritt, Bildzähler, Geschwindigkeit, Laufzeit und geschätzte Restzeit. **Cancel render** bewahrt die Aufnahme. Im Kontextmenü des Masters zeigt **Show render on connected monitors** den Export auf Monitoren, die am selben Videoausgang wie der Recorder hängen.
+7. Warte auf **Saved** und öffne über **Project folder → Open project folder** den Ordner **Videos**. Die Dateinamen enthalten Patchname, Datum, Uhrzeit und Auflösung.
+
+### Mit dem Transport aufnehmen
+
+Wähle im Master **Arm for RUN gate** und verbinde das RUN-Gate des Patches mit der Triggerbuchse am Recorder. Stelle RUN aus und setze den Patch zurück. Drücke **REC / STOP** zum Scharfschalten. Bei **WAITING FOR RUN** startet die nächste steigende Flanke die Aufnahme. Die fallende Flanke beendet sie. Ein kurzer Puls erzeugt nur eine kurze Aufnahme. Ein zweiter Tastendruck vor RUN hebt die Bereitschaft auf.
+
+### Einen Take erneut rendern
+
+Wähle **Project folder → Select take…** im Master für den gewünschten Recorder. Stelle im Master Größe, Codec und Bittiefe ein und drücke am Recorder **Render take**. Der Export übernimmt die beim Aufnahmestart gespeicherte Ausgabe-Bildrate. Änderungen der FPS gelten für neue Takes. Ein importierter Take exportiert in das aktuelle Projekt. Die Originalaufnahme bleibt erhalten.
+
+### Zufall und Grenzen der Wiedergabe
+
+Der Take enthält die tatsächlichen Werte externer Zufalls-CVs an den Eingängen der Videokette und das aufgezeichnete Audio. Ein externer Zufallsgenerator muss dafür keinen zweiten identischen Durchlauf liefern. Scatter berechnet seine Verteilung aus dem Seed. Ein intern erzeugter Zufallswert ohne gespeicherten Zustand lässt sich aus einem Patch allein nicht rekonstruieren.
+
+Der Renderer initialisiert Generatoren und Feedback-Bildspeicher neu. Nimm deshalb ab dem Reset auf und plane bei Bedarf Vorlauf ein. Bei anderer Auflösung oder Taktung kann Feedback von der Vorschau abweichen. Media-Quellen und die früheren Take-Lab- und Benchmarkformate werden nicht unterstützt. Bei geänderter Verkabelung, Bypass, einem Wechsel der Audio-Uhr oder einem vollen 16-MiB-Schreibpuffer kann die Aufnahme vorzeitig enden. Bei einem Fehler startet kein automatischer Export. Prüfe einen eventuell gespeicherten Teil-Take vor dem manuellen Rendern.
 
 ## CV und Panels
 

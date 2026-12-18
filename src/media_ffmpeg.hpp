@@ -6,6 +6,8 @@
 
 namespace video {
 
+bool writableDirectory(const std::filesystem::path& path);
+
 class FfmpegDecoder {
 	struct Implementation;
 	std::unique_ptr<Implementation> impl;

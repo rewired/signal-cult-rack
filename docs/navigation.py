@@ -5,7 +5,7 @@ from collections import Counter
 HP = {
     'FormatMaster':18, 'DistanceField':72, 'Blend':8, 'ColorRamp':24, 'Feedback':12,
     'ColorSource':24, 'Monitor':24, 'Warp':24, 'VectorScope':36, 'Coordinates':36,
-    'Transform':12, 'Recorder':16, 'Pixelate':24, 'Scatter':24, 'ChannelSplit':8,
+    'Transform':12, 'Recorder':12, 'Pixelate':24, 'Scatter':24, 'ChannelSplit':8,
     'ChannelJoin':8, 'SdfBoolean':36, 'Fractal':84, 'FastBlur':24, 'Media':16,
     'DistanceTransform':24, 'Pattern':10, 'Curves':18, 'Grade':12, 'TransferFunction':36,
     'FieldOscillator':36, 'ColorSynth':36, 'InterferenceField':36, 'DistanceField3D':84,

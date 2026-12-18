@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <cstring>
+#include <memory>
 #include "capture_clock.hpp"
 
 namespace video {
@@ -15,6 +16,16 @@ inline NVGcolor outputInk() { return themed(0xEFEFED, 0x252525); }
 inline NVGcolor brandRed(bool onGlass = false) { return onGlass ? rgb(0xe5334b) : themed(0xc8102e, 0xe5334b); }
 
 struct StyledModule : Module {
+	// The Recorder checks these tokens on the engine thread before using any
+	// captured port pointers. Rack removes modules between processing blocks.
+	std::shared_ptr<std::atomic<uint64_t>> takeRevision = std::make_shared<std::atomic<uint64_t>>(0);
+	void onRemove(const RemoveEvent& e) override { ++*takeRevision; Module::onRemove(e); }
+	void onPortChange(const PortChangeEvent& e) override {
+		if(e.type==engine::Port::INPUT) ++*takeRevision;
+		Module::onPortChange(e);
+	}
+	void onBypass(const BypassEvent& e) override { ++*takeRevision; Module::onBypass(e); }
+	void onUnBypass(const UnBypassEvent& e) override { ++*takeRevision; Module::onUnBypass(e); }
 	std::array<float, 4> screwAngles{};
 
 	StyledModule() {

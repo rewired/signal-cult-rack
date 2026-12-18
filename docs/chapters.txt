@@ -1,10 +1,17 @@
 #Project & playback
-@FormatMaster|Set one canvas and one frame rate for the patch. Add this module anywhere. It works without a video cable.
-130,72|Canvas|Select an aspect ratio and check the pixel dimensions. MP is the pixel count in millions. Free exposes width and height independently, from 1 to 4096 pixels per side.
-130,136|Project cadence|Choose the target rate, including fractional film and broadcast rates. The recorder can follow this setting or keep its own rate.
-130,200|Footage framing|Fit keeps the whole image and leaves transparent borders. Fill crops centrally. Stretch changes proportions. Pixel 1:1 centers the original pixels. Media can override this choice.
-I0|Shared transport|Send regular pulses to CLOCK to synchronize Media clips. Each player sets its own pulses per clip. RESET restarts the project clock phase.
-130,261|Measure GPU time|Right-click Format Master and enable GPU profiling. Keep a monitor or recorder active. The module headers show a rolling GPU time in milliseconds. Reopen this menu for a snapshot. Each measurement includes any upstream work requested during that render, so do not sum the times. Cached outputs are skipped. The switch is session-wide and requires GPU timer queries.
+@FormatMaster|Manage project storage, preview, offline video output and recording behavior for all Recorders.
+135,61|Project folder|Choose the base folder here. Green means the current patch folders are writable. Red means the path is missing or unavailable. Open the menu to reveal the folder or select an earlier take.
+72,106|Preview canvas|Select a preset or enter a Free size such as 640 × 360. Lower preview resolution reduces the work during your performance.
+210,106|Preview cadence|Choose how often Rack updates the picture. At 15 fps the preview can run more slowly than a 24 fps output.
+72,151|Output size|Select 1080p or 4K UHD. You can export the same take at both sizes.
+210,151|Take frame rate|Select the output cadence before recording. Takes keep their own rate when loaded again.
+66,180|Codec and container|Choose MP4 with HEVC on the CPU or NVIDIA NVENC. MKV offers lossless FFV1, MOV offers ProRes and WebM uses VP9. Select an option marked + Alpha for transparency.
+224,180|Bit depth|CPU HEVC and FFV1 support 10 or 12 bits. NVENC and ProRes use 10-bit input. VP9 with alpha uses 8 bits. Fixed modes lock the display.
+70,209|After stop|Save take only waits for Render take. Save and render starts an export as soon as the take is successfully finalized. Right-click Format Master to show the export on monitors connected to the same output.
+210,209|Record control|Manual accepts a button or trigger. Arm for RUN gate waits for a rising gate after you press REC / STOP. The falling edge ends capture.
+135,238|Media sizing|Fit keeps the whole image. Fill crops, Stretch changes proportions and Pixel 1:1 centers native pixels. Media can override this choice.
+I0|Shared transport|Send pulses to CLOCK to synchronize Media clips. RESET restarts clock phase. Connect a RUN gate directly to Recorder for recording control.
+130,266|Active master|The active master controls every Recorder. Right-click for digital cables and GPU profiling.
 !Make a portrait project|Open the patch at 480 × 270 and 24 fps. Change the canvas to 9:16 at 720 × 1280. Watch Pattern redraw at the new aspect ratio. Add Media and compare Fit with Fill.
 ?A second master seems inactive|The active, unbypassed master with the lowest Rack module ID wins. Check the status display and bypass the other master.
 @Media|Play a local clip, hold a still, or scan a trimmed section with a voltage. WebM files tagged with VP9 alpha use the libvpx decoder to preserve transparency.
@@ -22,15 +29,15 @@ I0|Connect a picture|Patch a red-ring output to IN. The display reports the inco
 290,306|Present fullscreen|Use FULLSCREEN to fill the display while preserving the aspect ratio. Press Escape or click to return to the patch.
 !Check a transparent edge|Patch a rotated Transform into the monitor. Then route it through Blend+ over a bright CHAIN background. The newly visible background identifies transparent corners.
 ?A preview looks softer than the file|Inspect fine details at 1:1. The small panel scales the picture down. A preview window does not change the recorded resolution.
-@Recorder|Capture the incoming picture with optional stereo audio. Choose the delivery format before you start.
-120,72|Container and codec|MKV uses lossless FFV1. MP4 uses HEVC on CPU or NVIDIA NVENC. MOV offers ProRes 422 HQ or 4444. WebM uses VP9 on the CPU. For transparency choose FFV1 + Alpha, ProRes 4444 + Alpha or WebM VP9 + Alpha.
-60,103|Precision|FFV1, opaque WebM and CPU HEVC offer 10 or 12 bits. VP9 + Alpha exports 8-bit 4:2:0 color with transparency. An alpha-aware decoder is required. NVENC uses 10-bit 4:4:4. ProRes takes a 10-bit input. Its 4444 alpha track has 16-bit storage with input precision limited by that path.
-180,103|Timing|Select Follow Format Master or Own Recording FPS. The take keeps the rate it started with. A change of input dimensions ends the take.
-105,134|File location|Choose the output folder. The adjacent folder icon opens it in Explorer. Files use Patchname-YYYY-MM-DD_HH-MM-SS. Right-click to enable SSD buffer and choose a separate temporary folder.
-I1|Start and finish|Click RECORD / STOP or send a trigger. Wait for Saved before closing Rack. The status shows total frames and replacements made by the recorder.
-I2|Sound|Patch L / MONO for both channels or connect R for stereo. Connect before recording. The input clips above +5 V and below −5 V. Reduce both channels equally if peaks exceed this range. If the audio buffer fills, Recorder inserts silence at the gap and flags the take. Lower the resolution or use a faster encoder before recording again. MKV and MOV use PCM, MP4 uses AAC and WebM uses stereo Opus at 48 kHz. Install FFmpeg with libvpx-vp9 and libopus for WebM.
-!Record a ten-second test|Install FFmpeg on the Windows PATH. Connect IN, choose 24 fps and start the moving example. Stop after ten seconds. Expect about 240 frames. Check motion and audio sync in the saved file.
-?Repeated frames are increasing|For UHD24 try SSD buffer on a fast drive with about 72 GB free per minute plus output space. Encoding continues after stop. Lower the project size if effects still run slowly. A zero repeat count cannot detect identical source pictures.
+@Recorder|Capture a performance with stereo audio, then render it offline. Format Master holds all recording and export settings.
+90,68|Status|Check the output format and stop behavior here. During capture the display shows elapsed time and data size. Rendering shows frames, speed, elapsed time and estimated time left.
+90,191|Render take|Render the last or selected take. Cancel render keeps the source. Save and render starts automatically only after a clean stop.
+I1|Trigger or RUN gate|Use two pulses in Manual mode. For transport sync select Arm for RUN gate in Format Master and connect a sustained gate here.
+100,247|REC / STOP|Start and stop manually, or arm while RUN is low. Press again before RUN to disarm. Wait for Saved or Take saved before closing Rack.
+I0|Video|Connect a procedural video chain. External random CV and audio are recorded as values. Unstored internal random state and previous feedback history cannot be recovered. Start at reset. Media sources are unsupported.
+I2|Stereo|Patch L / MONO for both channels or connect R for stereo. The input clips beyond ±5 V.
+!Record a ten-second test|Install FFmpeg on the Windows PATH. Choose a project folder in Format Master. Set Output to 1080p, 24 fps and MP4 · HEVC (CPU). Choose Save and render. Press REC / STOP twice about ten seconds apart. Look in Videos for the finished MP4.
+?My new frame rate is ignored|Output FPS is fixed at capture. Change the frame rate before the next performance. You can change resolution, codec and bit depth for a new render of an existing take.
 #Generators
 @Fractal|Fly around a fractal or through its folds. Use the same camera and light across ten different families, then patch the surface data into other modules.
 110,250|Choose a formula|Start with Mandelbulb. POWER changes its symmetry. ITER sets the number of transformations at each sample. Increase it in small steps and compare the edge detail with the render time.

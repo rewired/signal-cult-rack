@@ -42,7 +42,7 @@ The first four colors follow **Omri Cohen’s cable color convention**. Signal C
 - [Drum visuals](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) · Use the kick, snare and hi-hat to animate a picture.
 - [SDF workshop](https://rewired.github.io/signal-cult-video-vcv/#sdf) · Combine shapes, cut holes and turn outlines into masks.
 - [Fractal](https://rewired.github.io/signal-cult-video-vcv/#Fractal) · Pick a fractal family and move the camera through it.
-- [Recorder](https://rewired.github.io/signal-cult-video-vcv/#Recorder) · Capture video with stereo sound. Install FFmpeg and add its folder to your PATH.
+- [Recorder](https://rewired.github.io/signal-cult-video-vcv/#Recorder) · Capture a performance with stereo audio and render it offline. In Format Master, set the project folder and output, then choose **Save and render**. Use **REC / STOP** twice on Recorder. Install FFmpeg on PATH for video export.
 
 Right-click any Signal Cult module and choose **Manual** to open its chapter.
 

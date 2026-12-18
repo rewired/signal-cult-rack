@@ -91,6 +91,9 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .credits{max-width:1450px;margin:0 auto;padding:0 4% 32px;color:var(--dim);font-size:14px}
 .credits a{color:var(--accent)}
 .credits pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.stage > .note + .tour,.stage > .steps + figure,.gallery > figure + .samples{margin-top:18px}
+.stage > .row + .quicklinks{margin-top:8px}
+.stage > .quicklinks + .lead{margin-top:14px}
 </style>
 <body><aside><button class="mobile" onclick="closeNav()">Close ×</button><a class="logo" href="#start"><img alt="" src="@@LOGO@@">signal cult</a><input type="search" id="search" aria-label="Search all guides" placeholder="Find a module or control"><a class="start" href="#start">Quick start &amp; CV</a><nav></nav></aside>
 <main><header><button onclick="document.body.classList.add('open')">☰ Modules</button><span class="label">Signal Cult &nbsp; / &nbsp; Visual manual</span><span class="label">Signal Cult @@INTERNAL@@</span><a href="https://rewired.github.io/signal-cult-audio-vcv/">Audio modules ↗</a></header><div class="stage"></div>
@@ -221,7 +224,7 @@ function performanceNavigation({patch}){
 function recordPerformance(){
  return `<h2>Record your performance</h2>
  <p>Find <a href="#Recorder">Recorder</a> beside Monitor. Both receive the final Blend output. The stereo mix also feeds Audio 2 directly. Channels 1 and 2 of VCV 8vert lower the recording level before L / MONO and R. Adjust them together to preserve the stereo balance.</p>
- <p>Format Master sets 1920 × 1080 at 24 fps. With RUN off, tap RST. Select a recording folder, press RECORD / STOP, then press RUN. At the end, press RECORD / STOP again, stop RUN and tap RST. The patch selects MP4 with HEVC NVENC. If your GPU lacks a compatible encoder, choose HEVC (CPU) or MKV with FFV1.</p>`
+ <p>Format Master sets 1920 × 1080 at 24 fps. With RUN off, tap RST. Check for a green project LED in Format Master, press REC / STOP, then press RUN. At the end, press REC / STOP again, stop RUN and tap RST. In Format Master choose MP4 with HEVC NVENC and Save and render before recording. If your GPU lacks a compatible encoder, choose HEVC (CPU) or MKV with FFV1.</p>`
 }
 const audioProject="https://github.com/rewired/signal-cult-audio-vcv"
 const driftRequirement=`<div class="quicklinks">
@@ -382,8 +385,8 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <a href="https://youtu.be/${score.youtube}" target="_blank" rel="noopener">Blacker Vespers ↗</a>
 <span><a href="https://youtu.be/${pressure.youtube}" target="_blank" rel="noopener">Druckkammer ↗</a> (flashing images)</span>
 </div>`:''}
-<div class="hero"><img src="@@INTRO@@" alt="Format Master, Pattern and Monitor in Rack. A purple video cable with four white bands connects Pattern OUT to Monitor IN."></div>
-<div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Choose Free, enter 480 × 270 and select 24 fps. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
+<div class="hero"><img src="@@INTRO@@" alt="The first patch in Rack with the cable key, GOTO, GLUE, Format Master, Pattern and Monitor. A purple video cable with four white bands connects Pattern OUT to Monitor IN."></div>
+<div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Under Preview, choose Free, enter 480 × 270 and select 24 fps. A red project LED is fine for preview. Choose a folder before recording. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
 <div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Open the .vcv file in Rack with Signal Cult Video installed.</p></div>
 ${digitalCables()}
 <h2>Rack cable colors</h2>
@@ -428,6 +431,14 @@ document.querySelectorAll('.marker,.detail').forEach(b=>{b.classList.toggle('on'
 $('.caption').textContent=no(i)+'   /   '+pin[2]
 let spot=$('.spot');spot.hidden=true
 if(move){$('.frame').classList.remove('hide');$('.toggle').textContent='Hide pins';$('.marker.on').scrollIntoView({block:'nearest',inline:'center'})}
+}
+function switchPanel(button){
+ const m=db[current], alt=button.dataset.variant==='alternate'
+ const img=$('.crop img')
+ img.src=alt?m.alternatePanel:m.panel
+ img.alt=m.name+' · '+button.textContent
+ for(const option of button.parentElement.querySelectorAll('button'))
+  option.setAttribute('aria-pressed',String(option===button))
 }
 function magnify(n){
 zoom=n;fit();$('.tools .zoom').textContent=zoom===1?'Enlarge +':'Fit panel';selectPin(selected,true)
@@ -709,8 +720,25 @@ ${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
 
 
 
+${['FormatMaster','Recorder'].includes(k)?`<section class="note">
+<h2>From performance to MP4</h2>
+<p>Set <b>Preview</b> for comfortable playback, then select <b>Output</b> size, frame rate, codec and depth in Format Master. All Recorders share those settings. For older patches, review them before your first take. Install FFmpeg on the Windows PATH.</p>
+<p>Choose <b>Save and render</b> and <b>Manual</b>. Press <b>REC / STOP</b> before playing and again at the end. A successful save starts the video export automatically. To capture several performances first, use <b>Save take only</b>. To follow transport, select <b>Arm for RUN gate</b>, patch a sustained RUN signal to Recorder and arm it while RUN is low. The high interval determines the recorded samples.</p>
+<p>Start from reset. Audio and external random control values are captured at the sample rate. The offline graph starts with fresh feedback buffers. Randomness generated inside a module needs a reproducible seed or recorded state. Media sources are unsupported.</p>
+<h3>Where your recordings go</h3>
+<p>Choose <b>Set project folder…</b> on <a href="#FormatMaster">Format Master</a>. Pick a base folder on a drive with enough free space. A green LED means the project folders are writable. A red LED means you need to choose a folder, reconnect the drive or restore write access. The first manual recording asks for a folder if needed. Cancelling leaves recording off. A trigger never opens a dialog.</p>
+<p>Choose <b>Project folder → Open project folder</b> to see the current patch in Explorer. For example, choosing <code>D:/Videos</code> with Blacker Vespers open creates <code>D:/Videos/Blacker Vespers/</code> with three folders.</p>
+<ul>
+<li><b>Takes</b> holds performances such as <code>Blacker Vespers-2026-12-18_20-15-00.sctake</code>. Keep these files for future renders. A take stores the video graph, control signals, parameter changes and stereo audio. Keep the original Rack patch for editing.</li>
+<li><b>Videos</b> holds finished offline renders. Choose MP4 · HEVC for an MP4. An offline render adds <code>-1080p</code> or <code>-4K</code> to the take name. Repeat exports get a number to protect existing files.</li>
+<li><b>Temp</b> holds unfinished takes (.part), temporary video and audio files. Wait for <b>Saved</b> or <b>Take saved</b> before disconnecting the drive. After a crash, check leftovers only when all recorders have stopped. A .part file cannot be rendered as a finished take.</li>
+</ul>
+<p>To render again, choose <b>Project folder → Select take…</b> in Format Master for the intended idle Recorder. Choose the codec and size in Format Master and click <b>Render take</b> in <a href="#Recorder">Recorder</a>. The take keeps its recorded frame rate. Cancelling a render preserves the take. Even an imported take exports to the current project.</p>
+<p>The base folder is shared by all Recorders in this Rack profile. Rack remembers it locally in SignalCult-recorder-paths.txt. An existing recording folder becomes the base. Direct live encoding and its SSD buffer have been removed. Unsaved patches use <b>Untitled</b>. Patches with the same name share a folder. Changing the base or saving under a new patch name leaves older files in place. Active jobs keep their original destination.</p>
+</section>`:''}
 <div class="tour ${w>420?'wide':''}"><div class="viewer">
 <div class="tools"><span class="label">Panel · ${w/15} HP</span><button class="toggle" onclick="this.textContent=$('.frame').classList.toggle('hide')?'Show pins':'Hide pins';$('.spot').hidden=true">Hide pins</button><button class="zoom" onclick="magnify(zoom===1?2:1)">Enlarge +</button></div>
+${m.alternatePanel?`<div class="tools" role="group" aria-label="Panel view"><button data-variant="main" aria-pressed="true" onclick="switchPanel(this)">${k==='Recorder'?'Ready':'Project ready'}</button><button data-variant="alternate" aria-pressed="false" onclick="switchPanel(this)">${k==='Recorder'?'Rendering':'No project folder'}</button></div>`:''}
 <div class="viewport"><div class="frame" style="aspect-ratio:${w}/380"><div class="crop"><img alt="${m.name} panel in VCV Rack" src="${m.panel}" style="width:${pw/(w*z)*100}%;height:${ph/(380*z)*100}%;left:${-x/(w*z)*100}%;top:${-y/(380*z)*100}%"></div>${pins}<div class="spot" hidden></div></div></div>
 <div class="caption"></div></div><div class="descriptions">${detail}</div></div>
 ${k==='FormatMaster'?digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}

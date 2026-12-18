@@ -34,6 +34,7 @@ struct RecordingFormat {
 	int sampleRate = 0;
 	std::string bufferDirectory;
 	bool gpuPlanes = false;
+	std::string workDirectory;
 };
 
 class VideoEncoder {

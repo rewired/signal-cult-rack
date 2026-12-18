@@ -42,7 +42,7 @@ Die ersten vier Farben folgen **Omri Cohens Farbkonvention**. Signal Cult ergän
 - [Drum Visuals](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) · Bringe mit Kick, Snare und Hi-Hat Bewegung ins Bild.
 - [SDF-Workshop](https://rewired.github.io/signal-cult-video-vcv/#sdf) · Kombiniere Formen, schneide Löcher aus und erzeuge Masken aus Konturen.
 - [Fractal](https://rewired.github.io/signal-cult-video-vcv/#Fractal) · Wähle eine Fraktalfamilie und fliege mit der Kamera hindurch.
-- [Recorder](https://rewired.github.io/signal-cult-video-vcv/#Recorder) · Nimm das Video mit Stereoton auf. Installiere dafür FFmpeg und füge dessen Ordner zum PATH hinzu.
+- [Recorder](https://rewired.github.io/signal-cult-video-vcv/#Recorder) · Nimm eine Performance mit Stereoton auf und rendere sie offline. Wähle im Format Master Projektordner, Ausgabeformat und **Save and render**. Drücke am Recorder zum Starten und Stoppen jeweils **REC / STOP**. Für den Videoexport muss FFmpeg im PATH liegen.
 
 Per Rechtsklick auf ein Signal-Cult-Modul und **Manual** öffnest du das passende Kapitel. Die [deutsche Anleitung](HANDBUCH.de.md) beschreibt die Module, die Aufnahme und den Build im Detail.
 

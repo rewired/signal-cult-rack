@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <limits>
+#include <map>
 
 using namespace rack;
 
@@ -122,7 +123,10 @@ struct Frame {
 	const char* error = nullptr;
 };
 
+struct VideoNode;
+using OfflineLinks = std::map<PortWidget*,std::pair<VideoNode*,int>>;
 struct RenderContext {
+	const OfflineLinks* offline = nullptr;
 	VideoProgram& program;
 	ProjectFormat format;
 	double time;
@@ -249,6 +253,12 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 		*patched = false;
 	if (!input || !input->module)
 		return {};
+	if (context.offline) {
+		auto it = context.offline->find(input);
+		if (it == context.offline->end()) return {};
+		if (patched) *patched = true;
+		return it->second.first->render(context,it->second.second);
+	}
 	bool mismatched = false;
 	for (CableWidget* cable : APP->scene->rack->getCablesOnPort(input)) {
 		if (!cable->isComplete() || cable->inputPort != input)
@@ -507,6 +517,9 @@ struct FeedbackPanel : VideoNode {
 	}
 };
 
+// Only monitors patched to the same output as an exporting recorder opt in.
+Frame offlinePreview(PortWidget* input);
+
 struct Preview : widget::OpenGlWidget {
 	VideoProgram program;
 	PortWidget* input = nullptr;
@@ -521,6 +534,10 @@ struct Preview : widget::OpenGlWidget {
 			return {{}, "Video shader could not start"};
 		if (source)
 			return source(context);
+		if (dynamic_cast<Monitor*>(input->module)) {
+			auto offline=offlinePreview(input);
+			if (offline.texture.id) return offline;
+		}
 		return readVideo(input, context);
 	}
 

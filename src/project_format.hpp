@@ -2,6 +2,7 @@
 
 #include "clock_transport.hpp"
 #include "frame_rate.hpp"
+#include "video_encoder.hpp"
 
 namespace video {
 
@@ -31,6 +32,20 @@ struct ProjectFormat {
 	Size canvas(Size fallback) const { return master >= 0 ? size : fallback; }
 };
 
+struct ExportSettings {
+	inline static const std::vector<std::string> codecs{
+		"MKV · FFV1", "MP4 · HEVC (CPU)", "MOV · ProRes 422 HQ", "MOV · ProRes 4444 + Alpha",
+		"MKV · FFV1 + Alpha", "MP4 · HEVC (NVENC)", "WebM · VP9", "WebM · VP9 + Alpha"};
+	inline static constexpr std::array extensions{".mkv", ".mp4", ".mov", ".mov", ".mkv", ".mp4", ".webm", ".webm"};
+	int size=1, codec=1;
+	bool twelve=false, automatic=false, gate=false, monitor=false;
+	FrameRate rate{24};
+	RecordingCodec encoding() const { return RecordingCodec(codec); }
+	bool fixed() const { return encoding()==RecordingCodec::Vp9Alpha || isProRes(encoding()) || encoding()==RecordingCodec::HevcNvenc; }
+	int bits() const { return !fixed() && twelve ? 12 : 10; }
+	int displayBits() const { return encoding()==RecordingCodec::Vp9Alpha ? 8 : bits(); }
+};
+
 struct FormatMaster : StyledModule {
 	std::atomic<bool> digitalCables{true};
 
@@ -45,7 +60,7 @@ struct FormatMaster : StyledModule {
 		digitalCables.store(!json_is_false(json_object_get(root, "digitalCables")));
 	}
 
-	enum { RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RATE, MEDIA_FIT, PARAMS };
+	enum { RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RATE, MEDIA_FIT, OUTPUT_SIZE, OUTPUT_RATE, CODEC, DEPTH, AUTO_RENDER, GATE, SHOW_RENDER, PARAMS };
 	enum { CLOCK, RESET, INPUTS };
 	ClockTransport transport;
 	dsp::SchmittTrigger reset;
@@ -57,6 +72,14 @@ struct FormatMaster : StyledModule {
 		configParam(FREE_HEIGHT, 1.f, dimensionLimit, 720.f, "Free height", " px")->snapEnabled = true;
 		configSwitch(RATE, 0.f, projectRates.size() - 1, defaultProjectRate, "Project frame rate", projectRateLabels);
 		configSwitch(MEDIA_FIT, 0.f, mediaFits.size() - 1, 0.f, "Default media sizing", mediaFits);
+		configSwitch(OUTPUT_SIZE, 0, 1, 0, "Offline resolution", {"1080p", "4K UHD"});
+		configSwitch(OUTPUT_RATE, 0, projectRates.size()-1, 3, "Take frame rate", projectRateLabels);
+		configSwitch(CODEC, 0, ExportSettings::codecs.size()-1, 1, "Export codec", ExportSettings::codecs);
+		configSwitch(DEPTH, 0, 1, 0, "Export precision", {"10 bit","12 bit"});
+		configSwitch(AUTO_RENDER, 0, 1, 0, "After stop", {"Save take only","Save and render"});
+		configSwitch(GATE, 0, 1, 0, "Record control", {"Manual / trigger","Arm for RUN gate"});
+		configSwitch(SHOW_RENDER, 0, 1, 0, "Monitor export", {"Off","On"});
+		for(int i=OUTPUT_SIZE;i<PARAMS;++i) getParamQuantity(i)->randomizeEnabled=false;
 		configInput(CLOCK, "Project media clock");
 		configInput(RESET, "Reset project clock phase");
 	}
@@ -72,6 +95,18 @@ struct FormatMaster : StyledModule {
 		transport.process(getInput(CLOCK), args.sampleTime);
 	}
 
+	ExportSettings outputSettings() {
+		auto index=[this](int p,int max){ return clamp(int(std::round(getParam(p).getValue())),0,max); };
+		ExportSettings out;
+		out.size=1+index(OUTPUT_SIZE,1);
+		out.rate=projectRates[index(OUTPUT_RATE,projectRates.size()-1)];
+		out.codec=index(CODEC,ExportSettings::codecs.size()-1);
+		out.twelve=index(DEPTH,1);
+		out.automatic=index(AUTO_RENDER,1);
+		out.gate=index(GATE,1);
+		out.monitor=index(SHOW_RENDER,1);
+		return out;
+	}
 	int resolutionMode() { return clamp(static_cast<int>(getParam(RESOLUTION).getValue()), 0, freeMode); }
 	Size freeSize() {
 		return {clamp(static_cast<int>(getParam(FREE_WIDTH).getValue()), 1, dimensionLimit),
@@ -90,6 +125,18 @@ struct ProjectFrame {
 	double time = 0.;
 };
 
+inline FormatMaster* activeFormatMaster() {
+	auto* context=contextGet();
+	if (!context || !context->scene || !context->scene->rack) return nullptr;
+	FormatMaster* master = nullptr;
+	for (auto* panel : context->scene->rack->getModules()) {
+		auto* candidate = dynamic_cast<FormatMaster*>(panel->module);
+		if (candidate && candidate->id >= 0 && !candidate->isBypassed() && (!master || candidate->id < master->id))
+			master = candidate;
+	}
+	return master;
+}
+
 inline ProjectFrame projectFrameAt(double now) {
 	struct Clock {
 		Context* context = nullptr;
@@ -104,12 +151,7 @@ inline ProjectFrame projectFrameAt(double now) {
 	if (clock.context == context && clock.windowFrame == now)
 		return clock.frame;
 
-	FormatMaster* master = nullptr;
-	for (auto* panel : context->scene->rack->getModules()) {
-		auto* candidate = dynamic_cast<FormatMaster*>(panel->module);
-		if (candidate && candidate->id >= 0 && !candidate->isBypassed() && (!master || candidate->id < master->id))
-			master = candidate;
-	}
+	auto* master = activeFormatMaster();
 	const ProjectFormat format = master
 		? ProjectFormat{master->id, master->resolution(), projectRates[master->rateIndex()], static_cast<MediaFit>(master->fitIndex()),
 			master->transport.position.load(std::memory_order_relaxed)}

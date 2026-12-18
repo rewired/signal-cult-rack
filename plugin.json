@@ -1,8 +1,8 @@
 {
   "slug": "SignalCult",
   "name": "Signal Cult Video",
-  "version": "2.0.7.2",
-  "internalVersion": "0.7.2",
+  "version": "2.0.8.0",
+  "internalVersion": "0.8.0",
   "license": "proprietary",
   "brand": "Signal Cult Video",
   "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
@@ -11,7 +11,7 @@
       "slug": "FormatMaster",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FormatMaster",
       "name": "Format Master",
-      "description": "Patch-wide resolution, frame rate, media sizing and clip clock",
+      "description": "Project folder, preview, offline output, recording controls, media sizing and clip clock",
       "tags": [
         "Visual",
         "Utility"
@@ -208,7 +208,7 @@
       "slug": "Recorder",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Recorder",
       "name": "Recorder",
-      "description": "Record MKV, MP4, WebM or MOV with stereo audio and optional alpha in ProRes 4444, VP9 or FFV1",
+      "description": "Capture performance takes and render video offline using Format Master settings",
       "tags": [
         "Visual",
         "Recording"

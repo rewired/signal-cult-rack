@@ -8,7 +8,9 @@ import tempfile
 parser=argparse.ArgumentParser()
 parser.add_argument('captures',nargs='?',type=Path)
 parser.add_argument('--site',type=Path,help='Build a web manual with separate media in a new directory')
+parser.add_argument('--preview',type=Path,help='Build just the offline HTML for a local development plugin')
 args=parser.parse_args()
+if args.preview and args.site:parser.error('Choose either --preview or --site')
 if args.site:
  (args.site/'assets').mkdir(parents=True,exist_ok=False)
 if args.captures:
@@ -169,6 +171,11 @@ assert set(db)==set(mods)
 for module in meta['modules']:
  if module.get('manualUrl') != meta['manualUrl']+'#'+module['slug']:
   raise ValueError('Incorrect manual link for '+module['slug'])
+for slug,variant in [('FormatMaster','FormatMasterRed.png'),('Recorder','RecorderTake.png')]:
+ panel=d/variant
+ size=struct.unpack('>II',panel.read_bytes()[16:24])
+ assert list(size)==db[slug]['size'][-2:],variant
+ db[slug]['alternatePanel']=uri(panel,lossless=True)
 if args.captures:
  with zipfile.ZipFile(docs/'captures.zip','w',zipfile.ZIP_DEFLATED) as z:
   for pattern in ('demo-*.png','demo-*.webm','fb*.png','operation*.png','tfstage*.png','tfpatch.png'):
@@ -177,7 +184,7 @@ if args.captures:
   for p in d.glob('look*.webp'):z.write(p,p.name)
   for key in ['TimeField','Filter','Composite']:z.write(d/(key+'Demo.webm'),key+'Demo.webm')
   for p in sorted(d.glob('gallery*.png')):z.write(p,p.name)
-  for name in ['fieldon.png','fieldoff.png','rect16.png','voronoi.png']+[f'transfer{i}.png' for i in range(12)]+['cv.png','intro.png','examples.json']+[k+e for k in db for e in ['.png','.txt','-out.png']]:
+  for name in ['FormatMasterRed.png','RecorderTake.png','fieldon.png','fieldoff.png','rect16.png','voronoi.png']+[f'transfer{i}.png' for i in range(12)]+['cv.png','intro.png','examples.json']+[k+e for k in db for e in ['.png','.txt','-out.png']]:
    if (d/name).exists(): z.write(d/name,name)
 workshop=docs/'sdf'
 lessons={}
@@ -245,7 +252,7 @@ html=html.replace('@@PALETTE@@','data:application/json;base64,'+base64.b64encode
 html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
 html=html.replace('@@LABSCRIPT@@',(docs/'labyrinth'/'tutorial.js').read_text(encoding='utf-8')).replace('@@LABDATA@@',json.dumps(lab).replace('</','<\\/'))
 html=html.replace('@@PREVIEW_FPS@@','24' if args.site else '15')
-output=args.site/'index.html' if args.site else root/'Signal Cult - Visual Manual.html'
+output=args.site/'index.html' if args.site else (args.preview or root/'Signal Cult - Visual Manual.html')
 output.write_text(html,encoding='utf-8')
 
 
@@ -257,7 +264,7 @@ def sha256(path):
             digest.update(chunk)
     return digest.hexdigest()
 
-if not args.site:
+if not args.site and not args.preview:
  version=meta['internalVersion']
  release=root/'release'/f'v{version}'
  release.mkdir(parents=True,exist_ok=True)

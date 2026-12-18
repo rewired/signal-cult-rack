@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0 · Offline recording
+
+**Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.8.0**
+
+- Recorder now occupies 12 HP and captures performance takes only. All four jack IDs are unchanged. Existing patches retain their cables. Previous live encoding, SSD buffer and local Recorder format controls are retired. Use an active Format Master and check Output before your first take. Older Recorder parameters are ignored.
+- Set the project folder, preview size and rate, output format, after-stop action and trigger mode on Format Master. Choose Save and render for automatic export. Older .sctake recordings retain their stored frame rate.
+- External CV and stereo audio are captured at sample rate. Start at reset for feedback. Media inputs and historical Take Lab files are unsupported.
+
 ## v0.7.2
 
 **Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.7.2**
