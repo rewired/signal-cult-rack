@@ -64,8 +64,13 @@ def add_navigation(patch, featured):
         elif counts[model]>1:
             text += ' '+chr(64+seen[model])
         color = '#ffe593' if model in ('LFO','8vert') else '#7afcff'
-        labels.append(dict(moduleId=m['id'], text=text, x=HP[model]*7.5, y=1.0,
-                           width=10.0*len(text)+12.0, size=15.0, angle=0.0, skew=0.0,
+        # GLUE places the left edge, not the midpoint, at x.
+        width = 10.0*len(text)+12.0
+        left = (HP[model]*15.0-width)/2.0
+        if left < 0:
+            raise ValueError(f'Label exceeds {model} panel width')
+        labels.append(dict(moduleId=m['id'], text=text, x=left, y=1.0,
+                           width=width, size=15.0, angle=0.0, skew=0.0,
                            color=color, fontColor='#121216', opacity=1.0, font=0))
 
     # Leave existing modules and wires in place. Insert the pair after the palette.

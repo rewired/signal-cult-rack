@@ -257,7 +257,7 @@
           {
             "moduleId": 1,
             "text": "Pattern A",
-            "x": 75.0,
+            "x": 24.0,
             "y": 1.0,
             "width": 102.0,
             "size": 15.0,
@@ -271,7 +271,7 @@
           {
             "moduleId": 2,
             "text": "Pattern B",
-            "x": 75.0,
+            "x": 24.0,
             "y": 1.0,
             "width": 102.0,
             "size": 15.0,
@@ -285,7 +285,7 @@
           {
             "moduleId": 3,
             "text": "Warp",
-            "x": 180.0,
+            "x": 154.0,
             "y": 1.0,
             "width": 52.0,
             "size": 15.0,
@@ -299,7 +299,7 @@
           {
             "moduleId": 4,
             "text": "Trails",
-            "x": 90.0,
+            "x": 54.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,
@@ -313,7 +313,7 @@
           {
             "moduleId": 5,
             "text": "Result",
-            "x": 180.0,
+            "x": 144.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,

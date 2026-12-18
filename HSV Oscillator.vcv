@@ -172,7 +172,7 @@
           {
             "moduleId": 1,
             "text": "UV field",
-            "x": 270.0,
+            "x": 224.0,
             "y": 1.0,
             "width": 92.0,
             "size": 15.0,
@@ -186,7 +186,7 @@
           {
             "moduleId": 2,
             "text": "Oscillator",
-            "x": 270.0,
+            "x": 214.0,
             "y": 1.0,
             "width": 112.0,
             "size": 15.0,
@@ -200,7 +200,7 @@
           {
             "moduleId": 3,
             "text": "Color mix",
-            "x": 270.0,
+            "x": 219.0,
             "y": 1.0,
             "width": 102.0,
             "size": 15.0,
@@ -214,7 +214,7 @@
           {
             "moduleId": 4,
             "text": "Result",
-            "x": 180.0,
+            "x": 144.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,

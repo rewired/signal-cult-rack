@@ -206,7 +206,7 @@
           {
             "moduleId": 1,
             "text": "Canvas",
-            "x": 135.0,
+            "x": 99.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,
@@ -220,7 +220,7 @@
           {
             "moduleId": 2,
             "text": "Pattern",
-            "x": 75.0,
+            "x": 34.0,
             "y": 1.0,
             "width": 82.0,
             "size": 15.0,
@@ -234,7 +234,7 @@
           {
             "moduleId": 3,
             "text": "Scatter",
-            "x": 180.0,
+            "x": 139.0,
             "y": 1.0,
             "width": 82.0,
             "size": 15.0,
@@ -248,7 +248,7 @@
           {
             "moduleId": 4,
             "text": "Result",
-            "x": 180.0,
+            "x": 144.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,

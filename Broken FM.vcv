@@ -177,7 +177,7 @@
           {
             "moduleId": 1,
             "text": "Pattern",
-            "x": 75.0,
+            "x": 34.0,
             "y": 1.0,
             "width": 82.0,
             "size": 15.0,
@@ -191,7 +191,7 @@
           {
             "moduleId": 2,
             "text": "FM distortion",
-            "x": 360.0,
+            "x": 289.0,
             "y": 1.0,
             "width": 142.0,
             "size": 15.0,
@@ -205,7 +205,7 @@
           {
             "moduleId": 3,
             "text": "Result",
-            "x": 180.0,
+            "x": 144.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,

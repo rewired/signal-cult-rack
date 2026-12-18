@@ -184,7 +184,7 @@
           {
             "moduleId": 1,
             "text": "Trace",
-            "x": 270.0,
+            "x": 239.0,
             "y": 1.0,
             "width": 62.0,
             "size": 15.0,
@@ -198,7 +198,7 @@
           {
             "moduleId": 2,
             "text": "Interference",
-            "x": 270.0,
+            "x": 204.0,
             "y": 1.0,
             "width": 132.0,
             "size": 15.0,
@@ -212,7 +212,7 @@
           {
             "moduleId": 3,
             "text": "Rupture",
-            "x": 450.0,
+            "x": 409.0,
             "y": 1.0,
             "width": 82.0,
             "size": 15.0,
@@ -226,7 +226,7 @@
           {
             "moduleId": 4,
             "text": "Result",
-            "x": 180.0,
+            "x": 144.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,
@@ -240,7 +240,7 @@
           {
             "moduleId": 5,
             "text": "Color",
-            "x": 180.0,
+            "x": 149.0,
             "y": 1.0,
             "width": 62.0,
             "size": 15.0,

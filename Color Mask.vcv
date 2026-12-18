@@ -299,7 +299,7 @@
           {
             "moduleId": 1,
             "text": "Pattern A",
-            "x": 75.0,
+            "x": 24.0,
             "y": 1.0,
             "width": 102.0,
             "size": 15.0,
@@ -313,7 +313,7 @@
           {
             "moduleId": 2,
             "text": "Pattern B",
-            "x": 75.0,
+            "x": 24.0,
             "y": 1.0,
             "width": 102.0,
             "size": 15.0,
@@ -327,7 +327,7 @@
           {
             "moduleId": 3,
             "text": "Transform",
-            "x": 90.0,
+            "x": 39.0,
             "y": 1.0,
             "width": 102.0,
             "size": 15.0,
@@ -341,7 +341,7 @@
           {
             "moduleId": 4,
             "text": "Palette",
-            "x": 180.0,
+            "x": 139.0,
             "y": 1.0,
             "width": 82.0,
             "size": 15.0,
@@ -355,7 +355,7 @@
           {
             "moduleId": 5,
             "text": "Mask",
-            "x": 90.0,
+            "x": 64.0,
             "y": 1.0,
             "width": 52.0,
             "size": 15.0,
@@ -369,7 +369,7 @@
           {
             "moduleId": 6,
             "text": "Mix",
-            "x": 60.0,
+            "x": 39.0,
             "y": 1.0,
             "width": 42.0,
             "size": 15.0,
@@ -383,7 +383,7 @@
           {
             "moduleId": 7,
             "text": "Result",
-            "x": 180.0,
+            "x": 144.0,
             "y": 1.0,
             "width": 72.0,
             "size": 15.0,
