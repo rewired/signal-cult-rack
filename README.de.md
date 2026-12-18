@@ -1,5 +1,7 @@
 # Signal Cult Video · 45 Module für Videosynthese direkt in VCV Rack
 
+[← Signal Cult · Alle Handbücher und Downloads](https://rewired.github.io/signal-cult-vcv/)
+
 **Ältere Patches öffnen** · Audio 0.0.9 und Video 0.9.1 ändern die Plugin-IDs. Sichere deine Dateien, installiere für gemischte Patches beide neuen Plugins und öffne das [Offline-Migrationswerkzeug](docs/Signal%20Cult%20Migration.html) aus dem entpackten Patches-ZIP. [Anleitung auf Englisch](CHANGELOG.md).
 
 **Musik und Bild entstehen in Echtzeit im selben VCV-Rack-Patch.** Öffne mit der Kick eine Maske, zeichne eine Wellenform auf dem Vektorskop oder mische das letzte Bild ins nächste.
