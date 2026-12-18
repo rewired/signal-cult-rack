@@ -42,11 +42,8 @@ for pattern in patterns:
 def check_patch(patch):
     for m in patch["modules"]:
         data = m.get("data") or {}
-        if m["plugin"] == "Core" and data.get("audio"):
-            # Music video patches use the shared Rack workspace output preset.
-            if data["audio"] != dict(driver=6, deviceName="Line (Steinberg UR816C)",
-                                     sampleRate=48000, blockSize=256, inputOffset=0, outputOffset=0):
-                raise ValueError("Unexpected audio configuration in " + m["model"])
+        if m["plugin"] == "Core" and "audio" in data:
+            raise ValueError("Remove local audio settings from " + m["model"])
         if m["model"] == "Media" and data.get("path"):
             raise ValueError("Media file path in patch")
 

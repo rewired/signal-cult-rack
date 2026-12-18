@@ -208,7 +208,7 @@ function performanceNavigation({patch}){
  names.set(patch.modules.find(m=>m.model==='Monitor').id,'Monitor & RUN')
  const jumps=find('Goto').jumpPoints.map((point,i)=>`<div><kbd>Shift + ${(i+1)%10}</kbd> · ${names.get(point.moduleId)}</div>`)
  return `<h2>Play the patch</h2>
- <p>Install Signal Cult Video, Drift and the modules linked below. MindMeld PatchMaster controls playback. Stoermelder PackOne supplies GLUE for labels and GOTO for navigation. Audio 2 is set to the Steinberg UR816C. Select your own stereo output and start at low volume.</p>
+ <p>Install Signal Cult Video, Drift and the modules linked below. MindMeld PatchMaster controls playback. Stoermelder PackOne supplies GLUE for labels and GOTO for navigation. Audio 2 opens without a selected device. Select your own stereo output and start at low volume.</p>
  <p>Move the pointer over the rack and press <b>Shift + 1</b>. Tap RST below RUN to cue the first bar. Press RUN once to start Melody, Drums and Visual score together. Press it again to stop. The shortcuts move your view without changing the music.</p>
  <div class="twos jump-map"><div class="note"><h3>Transport & rhythm</h3>${jumps.slice(0,5).join('')}</div><div class="note"><h3>Picture</h3>${jumps.slice(5).join('')}</div></div>
  <p>Peach labels mark the instruments and audio mix. Yellow marks the reset button, visual sequencer and envelopes. Cyan marks the image layers and effects.</p>`
@@ -474,9 +474,12 @@ function route(m,currentModule=current){
 let modules=m.patch.modules
 function jack(c,type){
 let a=modules.find(a=>a.id===c[type+'ModuleId']),k=a.model,id=(type==='output'?'O':'I')+c[type+'Id']
-if(a.plugin==='Core'&&k==='AudioInterface2')return '<div><strong>VCV Audio 2</strong><small>To device · 1</small></div>'
+if(a.plugin==='Core'&&k==='AudioInterface2')return '<div><strong>VCV Audio 2</strong><small>To device · '+(c.inputId+1)+'</small></div>'
 if(a.plugin!=='SignalCult'){
- const socket=k==='VCMixer'?(type==='input'?'Channel '+c.inputId:'Mix out'):
+ const socket=k==='Pulses'?(c.outputId===10?'RUN gate':'RST gate'):
+ k==='Logic'?(type==='input'?(c.inputId?'B':'A'):(c.outputId===0?'NOT A':'AND')):
+ k==='CVMap'?'Display mode · input 1':
+ k==='VCMixer'?(type==='input'?'Channel '+c.inputId:'Mix out'):
  k==='8vert'?'Channel 1 · '+type+' · −1×':
  k==='LFO'?(id==='O1'?'TRI · Triangle':'SAW · Sawtooth'):
  type==='input'?'Trigger':'Audio out'
@@ -539,7 +542,7 @@ function scopeGallery(includePatch=true){
  ['Spiral','Follow successive turns from the center to the rim to compare cycles.'],
  ['Ribbon','Look for changes in the width of the band. Raise FILL for a denser surface.'],
  ['Drums','Send kick to X, snare to Y and hi-hat to Z. Each hit animates a separate ring.']]
- return '<h2>Eight ways to see a signal</h2><p>The first seven clips use the same test signals at 160, 240 and 80 Hz with a 25 ms window. Each loop lasts four seconds at @@PREVIEW_FPS@@ fps. Press Play on Drums to hear the beat.</p><div class="scopeGrid">'+items.map(([name,body],i)=>scopeCard(i===7?'Kit':'Scope'+i,name,body)).join('')+'</div>'+(includePatch?'<h2>Drum visuals · two views of one beat</h2><p><a class="accent" href="#drum-visuals">Open the audio tutorial ↗</a> · Leave X, Y and Z empty. The 120 BPM rhythm drives both the image and three Vult drum voices. Install Vult Modules Free and VCV Fundamental, then select your device in Audio 2.</p>'+libraryLinks(scope.patch)+'<div class="scopeGrid">'+scopeCard('BloomKit','Distance Field × Noise','Kick expands the flower. Snare twists its petals. Each hat brings a flash of noise through Blend.')+'<div><h3>Follow the envelopes</h3><p>Patch X ENV to A SIZE XY and Y ENV to TWIST. Run RINGS through Color Ramp into Blend A. Feed Noise into B and connect Z ENV to MIX CV. Choose Screen to let the noise brighten the petals.</p><p>Disconnect Z ENV and lower MIX to isolate the flower. Reconnect it and reduce CV depth for quieter hats.</p><button class="cta" onclick="download(\'DrumKit\')">Download Drum Visuals with audio ↓</button></div></div>':'')
+ return '<h2>Eight ways to see a signal</h2><p>The first seven clips use the same test signals at 160, 240 and 80 Hz with a 25 ms window. Each loop lasts four seconds at @@PREVIEW_FPS@@ fps. Press Play on Drums to hear the beat.</p><div class="scopeGrid">'+items.map(([name,body],i)=>scopeCard(i===7?'Kit':'Scope'+i,name,body)).join('')+'</div>'+(includePatch?'<h2>Drum visuals · two views of one beat</h2><p><a class="accent" href="#drum-visuals">Open the audio tutorial ↗</a> · Leave X, Y and Z empty. The 120 BPM rhythm drives both the image and three Vult drum voices. Install the linked modules, choose your device in Audio 2 and press Shift+1 to find RUN and RST. Press RUN to start.</p>'+libraryLinks(scope.patch)+'<div class="scopeGrid">'+scopeCard('BloomKit','Distance Field × Noise','Kick expands the flower. Snare twists its petals. Each hat brings a flash of noise through Blend.')+'<div><h3>Follow the envelopes</h3><p>Patch X ENV to A SIZE XY and Y ENV to TWIST. Run RINGS through Color Ramp into Blend A. Feed Noise into B and connect Z ENV to MIX CV. Choose Screen to let the noise brighten the petals.</p><p>Disconnect Z ENV and lower MIX to isolate the flower. Reconnect it and reduce CV depth for quieter hats.</p><button class="cta" onclick="download(\'DrumKit\')">Download Drum Visuals with audio ↓</button></div></div>':'')
 }
 function motion(k,m){
  const source=db[m.demoSource||k],url=source.demoClip||source.clip||source.studies?.[0].clip

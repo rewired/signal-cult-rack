@@ -191,8 +191,14 @@ lessons['svg']=uri(workshop/'Ghost.svg','image/svg+xml')
 # Portable Rack JSON, with no machine-specific audio device.
 drumFile=docs/'Drum Visuals-Audio.vcv'
 drumPatch=json.loads(drumFile.read_text(encoding="utf-8"))
-if any('audio' in (m.get('data') or {}) for m in drumPatch['modules'] if m['plugin']=='Core'):
- raise ValueError('Remove local audio settings from the drum patch before packaging')
+def check_public_patch(patch):
+ for m in patch['modules']:
+  if m['plugin']=='Core' and 'audio' in (m.get('data') or {}):
+   raise ValueError('Remove local audio settings before packaging')
+  if m['model']=='AudioInterface2':
+   channels={c['inputId'] for c in patch['cables'] if c['inputModuleId']==m['id']}
+   if not {0,1} <= channels:
+    raise ValueError('Connect both channels of Audio 2')
 if (root/'LICENSE').read_bytes() != (root/'licenses/Signal-Cult.txt').read_bytes():
  raise ValueError('Plugin and distribution license texts differ')
 for k,m in db.items():
@@ -227,6 +233,8 @@ def musicVideo(folder,title,youtube):
 score=musicVideo('vespers','Blacker Vespers','p4tpD6cu3o8')
 pressure=musicVideo('druckkammer','Druckkammer','Yor1v_KSNAs')
 lab=musicVideo('labyrinth','The Architecture of Silence','JnArLdIyt3c')
+for patch in [*ex.values(),drumPatch,score['patch'],pressure['patch'],lab['patch']]+[lessons[k]['patch'] for k in ('Bloom','Orbit','Ghost','Tiles')]:
+ check_public_patch(patch)
 lab['trace']=json.loads((docs/'labyrinth'/'trace.json').read_text(encoding='utf-8'))
 assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
 html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))

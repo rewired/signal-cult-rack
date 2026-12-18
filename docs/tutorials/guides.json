@@ -268,11 +268,11 @@
     [
       [
         "Start the beat",
-        "Choose Drums and leave X, Y and Z empty. Vector Scope generates a 120 BPM rhythm. Its three envelope outputs trigger Trummor, Trummor FM and Trummor 2 while driving the visuals."
+        "Choose your device in Audio 2 and leave X, Y and Z empty. Shift+1 jumps to RUN and RST beside the monitor. Press RUN to select Drums. Hold RST to pause the beat and release it to restart. Shift+3 jumps to the drum voices and Shift+4 to the drum bus. Vector Scope generates a 120 BPM rhythm. Its three envelope outputs trigger Trummor, Trummor FM and Trummor 2 while driving the visuals."
       ],
       [
         "Follow the audio",
-        "The three voices feed channels 1, 2 and 3 of VCA Mix. Its mono mix goes to output 1 of Audio 2. Lower one channel at a time. The corresponding shape keeps moving because the envelopes split before the mixer."
+        "The three voices feed channels 1, 2 and 3 of VCA Mix. Its mono mix feeds both channels of Audio 2. Lower one channel at a time. The corresponding shape keeps moving because the envelopes split before the mixer."
       ],
       [
         "Make the kick expand",

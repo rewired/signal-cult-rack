@@ -7,6 +7,8 @@
 - Format Master now marks Signal Cult video connections with a black center line and one to four white bands on each plug. **Digital video cables** defaults to on, including in existing patches. Turn it off in the active Format Master's context menu to restore Rack's display. The patch remembers this choice and keeps the original cable colors.
 - The visual manual includes a cable legend and new Rack screenshots for Pattern, Time Field and Join. Wireworks draws bundled cables itself. Release the bundle to see the markings again.
 
+- Public patches open without a selected audio device. Choose your stereo output in Audio 2 and press RUN. Drum Visuals now sends its mono mix to both channels and uses MindMeld PatchMaster, VCV Free and stoermelder PackOne for transport and navigation.
+
 ## v0.7.1
 
 **Windows x64 · VCV Rack 2.6.6 · Plugin version 2.0.7.1**
