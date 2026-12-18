@@ -3,99 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signal Cult for VCV Rack 2 · Audio, Video and Link</title>
-<meta name="description" content="Explore Signal Cult for VCV Rack 2. Open the interactive manuals, try a patch and download Audio, Video or Link for Windows x64.">
+<title>Signal Cult · Audio, Video and Link for VCV Rack</title>
+<meta name="description" content="Sequence music, synthesize video and sync performances in VCV Rack 2. Explore Signal Cult plugins, watch patches in action and open the interactive manuals.">
 <link rel="icon" href="assets/signal-cult-dark.svg">
-<style>
-@font-face{font-family:Ox;src:url("assets/Oxanium-SemiBold.ttf");font-display:swap}
-:root{color-scheme:dark;--accent:#f5f5f1;--muted:#b6b6bf;--line:#343439}
-*{box-sizing:border-box}
-body{margin:0;background:#111113;color:#f5f5f1;font:16px/1.5 "Segoe UI",sans-serif}
-header,main,footer{width:min(92%,1320px);margin:auto}
-header,footer,.row,.links,.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header,footer,.row{justify-content:space-between}
-header{padding:21px 0;border-bottom:1px solid var(--line)}
-.brand{font:24px Ox,sans-serif;gap:12px;letter-spacing:.04em}
-a{color:inherit;text-decoration:none}
-a:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
-a:hover{color:var(--accent)}
-header,footer,.links{font-size:14px}
-main{padding:clamp(28px,4vw,58px) 0}
-.tag,small{font:600 11px/1.5 "Segoe UI",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-h1,h2{font-family:Ox,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.03em}
-h1{font-size:clamp(38px,5vw,68px);margin:10px 0 32px}
-h2{font-size:clamp(32px,3vw,40px);margin:0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.4vw,36px)}
-article{display:flex;flex-direction:column;min-width:0}
-.audio{--accent:#20e6c1}
-.video{--accent:#e5334b;--text:#ff6478}
-.link{--accent:#6491ff}
-article a:hover{color:var(--text,var(--accent))}
-.panel{display:block;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px #0005,0 0 0 1px #49494e;margin-bottom:24px;background:black}
-.panel img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
-.panel:hover{box-shadow:0 0 0 2px var(--accent)}
-small,footer{color:var(--muted)}
-p{color:#c8c8cf;margin:12px 0 22px}
-.links{margin-top:auto}
-article .links a:first-child{background:var(--accent);color:#08090b;border-radius:6px;padding:9px 16px;font-weight:600}
-article .links a:first-child:hover{filter:brightness(1.15)}
-footer{padding:22px 0 36px;border-top:1px solid var(--line)}
-@media(max-width:900px){
-  header,main,footer{max-width:560px}
-  .grid{grid-template-columns:1fr;gap:46px}
-  .panel{margin-bottom:20px}
-  header,footer{gap:12px}
-  .brand{font-size:21px}
-}
-</style>
+<link rel="preload" href="assets/Oxanium-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
 </head>
 <body>
-<header>
-  <div class="brand"><img src="assets/signal-cult-dark.svg" alt="" width="32" height="40">signal cult</div>
-  <a href="https://vcvrack.com/Rack">Get VCV Rack ↗</a>
-</header>
+<header><div class="wrap bar">
+  <a class="brand" href="./"><img src="assets/signal-cult-dark.svg" width="40" height="40" alt="">signal cult</a>
+  <nav aria-label="Main"><a href="#plugins">Plugins</a><a href="#patches">Patches</a><a href="https://github.com/rewired/signal-cult-vcv">GitHub ↗</a></nav>
+</div></header>
 <main>
-  <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Windows x64</div>
-  <h1>Manuals &amp; downloads</h1>
+<section class="hero wrap" aria-labelledby="headline">
+  <div class="intro">
+    <div class="label"><i></i> VCV Rack 2 <span>/</span> Windows x64</div>
+    <h1 id="headline">Sound into<br>vision<span>.</span></h1>
+    <p>Write a sequence. Turn the beat into moving images. Keep every Rack session in time.</p>
+    <div class="actions"><a class="primary" href="#plugins">Explore plugins <span>↓</span></a><a href="#patches">Patch tutorials ↓</a></div>
+  </div>
+  <div class="show">
+    <img id="still" src="assets/silence.webp" alt="A glowing fractal cube rendered inside VCV Rack" fetchpriority="high">
+    <div class="player">
+      <button class="play" aria-describedby="counter" aria-label="Preview The Architecture of Silence"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M6 3L21 12L6 21Z"/></svg></button>
+      <div aria-live="polite"><div class="label" id="counter">01 / 03 · Flashing images</div><strong id="track">The Architecture of Silence</strong></div>
+      <button class="prev" aria-label="Previous patch">←</button><button class="next" aria-label="Next patch">→</button>
+    </div>
+  </div>
+</section>
+<section class="wrap block" id="plugins">
+  <div class="heading"><h2>Plugins</h2><span class="label">Manuals &amp; downloads</span></div>
   <div class="grid">
     <article class="audio">
-      <a class="panel" href="https://rewired.github.io/signal-cult-audio-vcv/drift/#all"><img src="assets/audio.webp" alt="Explore the Drift sequencer panel"></a>
-      <div class="row"><h2>Audio</h2><small>Open beta</small></div>
-      <p>Write a melody across eight tracks in Drift. Hear how Filter Cult shapes the same sound with 71 different filters.</p>
-      <nav class="links" aria-label="Audio">
-        <a href="https://rewired.github.io/signal-cult-audio-vcv/">Open manuals →</a>
-        <a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Download ↓</a>
-      </nav>
+      <a class="cover" href="https://rewired.github.io/signal-cult-audio-vcv/"><h3>Audio</h3><span class="label">Open beta</span><svg viewBox="0 0 400 180" aria-hidden="true"></svg></a>
+      <p>Sequence eight tracks with Drift. Shape the sound with 71 filter models in Filter Cult.</p>
+      <div class="actions"><a href="https://rewired.github.io/signal-cult-audio-vcv/">Manuals →</a><a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Download ↓</a></div>
     </article>
     <article class="video">
-      <a class="panel" href="https://rewired.github.io/signal-cult-video-vcv/#labyrinth"><img src="assets/video.jpg" alt="Explore the fractal cube in The Architecture of Silence"></a>
-      <div class="row"><h2>Video</h2><small>Open beta</small></div>
-      <p>Build a scene from shapes, color and feedback. Patch a snare hit into the animation and record the result with stereo sound.</p>
-      <nav class="links" aria-label="Video">
-        <a href="https://rewired.github.io/signal-cult-video-vcv/">Open manual →</a>
-        <a href="https://github.com/rewired/signal-cult-video-vcv/releases/latest">Download ↓</a>
-      </nav>
+      <a class="cover" href="https://rewired.github.io/signal-cult-video-vcv/"><h3>Video</h3><span class="label">Open beta</span><svg viewBox="0 0 400 180" aria-hidden="true"></svg></a>
+      <p>Build scenes from shapes, color and feedback. Record the performance with stereo audio.</p>
+      <div class="actions"><a href="https://rewired.github.io/signal-cult-video-vcv/">Manual →</a><a href="https://github.com/rewired/signal-cult-video-vcv/releases/latest">Download ↓</a></div>
     </article>
     <article class="link">
-      <a class="panel" href="https://rewired.github.io/signal-cult-link-vcv/#tour"><img src="assets/link.webp" alt="Explore the Session, Send and Receive panels"></a>
-      <div class="row"><h2>Link</h2><small>Preview</small></div>
-      <p>Sync tempo and transport between Rack sessions. Share pitch, gates, triggers and modulation over a trusted, isolated local network.</p>
-      <nav class="links" aria-label="Link">
-        <a href="https://rewired.github.io/signal-cult-link-vcv/">Open manual →</a>
-        <a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1">Download ↓</a>
-      </nav>
+      <a class="cover" href="https://rewired.github.io/signal-cult-link-vcv/"><h3>Link</h3><span class="label">Preview</span><svg viewBox="0 0 400 180" aria-hidden="true"></svg></a>
+      <p>Share tempo, transport and control signals across Rack sessions on a trusted, isolated network.</p>
+      <div class="actions"><a href="https://rewired.github.io/signal-cult-link-vcv/">Manual →</a><a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1">Download ↓</a></div>
     </article>
   </div>
+</section>
+<section class="wrap block" id="patches">
+  <div class="heading"><h2>Patch tutorials</h2><span class="label">Made in Rack</span></div>
+  <a href="https://rewired.github.io/signal-cult-video-vcv/#labyrinth"><img src="assets/video.jpg" alt="" loading="lazy"><span>The Architecture of Silence</span><small>Fractals &amp; rhythm</small>↗</a>
+  <a href="https://rewired.github.io/signal-cult-video-vcv/#blacker"><img src="assets/vespers.webp" alt="" loading="lazy"><span>Blacker Vespers</span><small>Waves &amp; feedback</small>↗</a>
+  <a href="https://rewired.github.io/signal-cult-video-vcv/#druckkammer"><img src="assets/druckkammer.webp" alt="" loading="lazy"><span>Druckkammer</span><small>Shapes &amp; masks</small>↗</a>
+</section>
 </main>
-<footer>
-  <span>Signal Cult for VCV Rack 2</span>
-  <nav class="links" aria-label="Source code">
-    GitHub
-    <a href="https://github.com/rewired/signal-cult-audio-vcv">Audio ↗</a>
-    <a href="https://github.com/rewired/signal-cult-video-vcv">Video ↗</a>
-    <a href="https://github.com/rewired/signal-cult-link-vcv">Link ↗</a>
-  </nav>
-</footer>
+<footer class="wrap bar"><span>© 2026 Signal Cult</span>
+<nav aria-label="Project repositories"><a href="https://github.com/rewired/signal-cult-audio-vcv">Audio ↗</a><a href="https://github.com/rewired/signal-cult-video-vcv">Video ↗</a><a href="https://github.com/rewired/signal-cult-link-vcv">Link ↗</a></nav>
+<a href="https://vcvrack.com/Rack">Get VCV Rack ↗</a></footer>
+<dialog aria-labelledby="film">
+  <div class="bar"><h3 id="film"></h3><button aria-label="Close preview">×</button></div>
+  <video controls playsinline preload="none" aria-label="Instrumental patch performance"></video>
+  <div class="bar"><small>Flashing images · Sound</small><a id="lesson">Open tutorial ↗</a></div>
+</dialog>
 </body>
 </html>
 

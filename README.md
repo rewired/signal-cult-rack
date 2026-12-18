@@ -17,3 +17,9 @@ Each project publishes its own manual. The previous `link/` path forwards reader
 Open `index.html` in a browser to preview the site locally. GitHub Pages serves the root of `main` directly. No build step is required.
 
 The site uses Oxanium SemiBold under the [SIL Open Font License](assets/Oxanium-OFL.txt).
+
+## Patch previews
+
+Use the arrows on the landing page to choose a performance. Press Play for an 18-second excerpt with sound. The videos contain flashing images. Each preview links to its patch tutorial.
+
+Music, recordings and video excerpts © 2026 Signal Cult. All rights reserved. The excerpts are provided for demonstration only. See the [project notices](https://github.com/rewired/signal-cult-video-vcv/blob/main/NOTICES.md).
