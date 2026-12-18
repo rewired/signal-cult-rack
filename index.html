@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Cult for VCV Rack 2 · Audio, Video and Link</title>
+<meta name="description" content="Explore Signal Cult for VCV Rack 2. Open the interactive manuals, try a patch and download Audio, Video or Link for Windows x64.">
+<link rel="icon" href="assets/signal-cult-dark.svg">
+<style>
+@font-face{font-family:Ox;src:url("assets/Oxanium-SemiBold.ttf");font-display:swap}
+:root{color-scheme:dark;--accent:#20e6c1;--muted:#b6b6bf;--line:#343439}
+*{box-sizing:border-box}
+body{margin:0;background:#111113;color:#f5f5f1;font:16px/1.5 "Segoe UI",sans-serif}
+header,main,footer{width:min(92%,1320px);margin:auto}
+header,footer,.row,.links,.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line)}
+.brand{font:24px Ox,sans-serif;gap:12px;letter-spacing:.04em}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+a:hover{color:var(--accent)}
+header,footer,.links{font-size:14px}
+main{padding:clamp(28px,4vw,58px) 0}
+.tag,small{font:600 11px/1.5 "Segoe UI",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1,h2{font-family:Ox,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.03em}
+h1{font-size:clamp(38px,5vw,68px);margin:10px 0 32px}
+h2{font-size:clamp(32px,3vw,40px);margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.4vw,36px)}
+article{display:flex;flex-direction:column;min-width:0}
+.panel{display:block;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px #0005,0 0 0 1px #49494e;margin-bottom:24px;background:black}
+.panel img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+.panel:hover{box-shadow:0 0 0 2px var(--accent)}
+small,footer{color:var(--muted)}
+p{color:#c8c8cf;margin:12px 0 22px}
+.links{margin-top:auto}
+article .links a:first-child{background:var(--accent);color:#08211c;border-radius:6px;padding:9px 16px;font-weight:600}
+article .links a:first-child:hover{background:#84ffe4}
+footer{padding:22px 0 36px;border-top:1px solid var(--line)}
+@media(max-width:900px){
+  header,main,footer{max-width:560px}
+  .grid{grid-template-columns:1fr;gap:46px}
+  .panel{margin-bottom:20px}
+  header,footer{gap:12px}
+  .brand{font-size:21px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="assets/signal-cult-dark.svg" alt="" width="32" height="40">signal cult</div>
+  <a href="https://vcvrack.com/Rack">Get VCV Rack ↗</a>
+</header>
+<main>
+  <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Windows x64</div>
+  <h1>Manuals &amp; downloads</h1>
+  <div class="grid">
+    <article>
+      <a class="panel" href="https://rewired.github.io/signal-cult-audio-vcv/drift/#all"><img src="assets/audio.webp" alt="Explore the Drift sequencer panel"></a>
+      <div class="row"><h2>Audio</h2><small>Open beta</small></div>
+      <p>Write a melody across eight tracks in Drift. Hear how Filter Cult shapes the same sound with 71 different filters.</p>
+      <nav class="links" aria-label="Audio">
+        <a href="https://rewired.github.io/signal-cult-audio-vcv/">Open manuals →</a>
+        <a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Download ↓</a>
+      </nav>
+    </article>
+    <article>
+      <a class="panel" href="https://rewired.github.io/signal-cult-video-vcv/#labyrinth"><img src="assets/video.jpg" alt="Explore the fractal cube in The Architecture of Silence"></a>
+      <div class="row"><h2>Video</h2><small>Open beta</small></div>
+      <p>Build a scene from shapes, color and feedback. Patch a snare hit into the animation and record the result with stereo sound.</p>
+      <nav class="links" aria-label="Video">
+        <a href="https://rewired.github.io/signal-cult-video-vcv/">Open manual →</a>
+        <a href="https://github.com/rewired/signal-cult-video-vcv/releases/latest">Download ↓</a>
+      </nav>
+    </article>
+    <article>
+      <a class="panel" href="link/index.html#tour"><img src="assets/link.webp" alt="Explore the Session, Send and Receive panels"></a>
+      <div class="row"><h2>Link</h2><small>Preview</small></div>
+      <p>Sync tempo and transport between Rack sessions. Share pitch, gates, triggers and modulation over a trusted, isolated local network.</p>
+      <nav class="links" aria-label="Link">
+        <a href="link/index.html">Open manual →</a>
+        <a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.0">Download ↓</a>
+      </nav>
+    </article>
+  </div>
+</main>
+<footer>
+  <span>Signal Cult for VCV Rack 2</span>
+  <nav class="links" aria-label="Source code">
+    GitHub
+    <a href="https://github.com/rewired/signal-cult-audio-vcv">Audio ↗</a>
+    <a href="https://github.com/rewired/signal-cult-video-vcv">Video ↗</a>
+    <a href="https://github.com/rewired/signal-cult-link-vcv">Link ↗</a>
+  </nav>
+</footer>
+</body>
+</html>
+
