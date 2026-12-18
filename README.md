@@ -20,6 +20,6 @@ The site uses Oxanium SemiBold under the [SIL Open Font License](assets/Oxanium-
 
 ## Patch previews
 
-Use the arrows on the landing page to choose a performance. Press Play for an 18-second excerpt with sound. The videos contain flashing images. Each preview links to its patch tutorial.
+Use the arrows on the landing page to choose a performance. Press Play for an 18-second excerpt with sound. The videos contain flashing images. Each preview links to the full video on YouTube in a new tab and to a tutorial with the downloadable Rack patch. Each row in the examples section pairs the tutorial with its YouTube video. Keep the rows in the same order as the preview files in `site.js`.
 
 Music, recordings and video excerpts © 2026 Signal Cult. All rights reserved. The excerpts are provided for demonstration only. See the [project notices](https://github.com/rewired/signal-cult-video-vcv/blob/main/NOTICES.md).
