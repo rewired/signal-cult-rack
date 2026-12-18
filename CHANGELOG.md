@@ -46,3 +46,8 @@ First public release of Signal Cult Video for VCV Rack. **Windows x64 only**, te
 
 - Rendering speed depends on the patch, resolution and hardware. Recorder reports repeated frames when it cannot sustain the selected frame rate.
 - No macOS or Linux build is included.
+
+
+### Migration from pre-release patches
+
+Rack may report missing modules in patches saved before the module IDs changed. Replace the affected modules and reconnect their cables using the bundled examples as a reference. The current IDs are `Coordinates`, `TransferFunction`, `FieldOscillator`, `ColorSynth`, `DistanceField`, `Noise`, `VectorScope` and `InterferenceField`.

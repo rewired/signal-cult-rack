@@ -15,7 +15,7 @@ if dest.exists() or dest == root or root in dest.parents:
     parser.error("Choose a new directory outside the project")
 
 patterns = [
-    ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "CHANGELOG.md", "LICENSE",
+    ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "HANDBUCH.de.md", "CHANGELOG.md", "LICENSE",
     "NOTICES.md", "licenses/*.txt", "src/*.hpp", "src/*.cpp", "res/**/*.svg",
     "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
     "docs/build.py", "docs/compact.py", "docs/Signal Cult.vcvm",
