@@ -1,12 +1,12 @@
-# Signal Cult Video for VCV Rack
+# Signal Cult Video · Video synthesis inside VCV Rack
 
-> **Open beta · Windows x64 only for now** · **Transparency** — This plugin was coded with AI assistance.
+**Generate music and visuals in real time in the same VCV Rack patch.** Use a kick drum to open a mask, send a waveform to a vector scope or feed the last frame back into the next one.
 
 **[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visual manual](https://rewired.github.io/signal-cult-video-vcv/) · [Deutsch](README.de.md)
 
-Patch a video synthesizer alongside your instruments. Use a kick drum to open a mask, send a waveform to a vector scope or feed the last frame back into the next one.
+> **Open beta · Windows x64 only for now** · **Transparency** — This plugin was coded with AI assistance.
 
-## Watch the tracks and open the patches
+## Three music videos made in VCV Rack
 
 **Flashing images.** Select a still to watch the track on YouTube. Each tutorial pairs a short stereo excerpt with a scene-by-scene walkthrough.
 

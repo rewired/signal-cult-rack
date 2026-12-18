@@ -1,12 +1,12 @@
-# Signal Cult Video für VCV Rack
+# Signal Cult Video · Videosynthese direkt in VCV Rack
 
-> **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
+**Musik und Bild entstehen in Echtzeit im selben VCV-Rack-Patch.** Öffne mit der Kick eine Maske, zeichne eine Wellenform auf dem Vektorskop oder mische das letzte Bild ins nächste.
 
 **[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visuelles Handbuch](https://rewired.github.io/signal-cult-video-vcv/) · [Deutsche Anleitung](HANDBUCH.de.md) · [English](README.md)
 
-Bau deinen Videosynthesizer direkt neben deinen Instrumenten auf. Öffne mit der Kick eine Maske, zeichne eine Wellenform auf dem Vektorskop oder mische das letzte Bild ins nächste.
+> **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
-## Musikvideos und Patches
+## Drei Musikvideos aus VCV Rack
 
 **Achtung, die Videos enthalten Lichtblitze.** Ein Klick auf das Bild öffnet das Stück auf YouTube. Im Tutorial kannst du einen kurzen Ausschnitt in Stereo hören und den Patch Szene für Szene nachvollziehen.
 
