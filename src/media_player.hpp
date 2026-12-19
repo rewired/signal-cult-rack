@@ -174,10 +174,10 @@ private:
 		return !abandoned(request) && !seeking() && state.looping;
 	}
 
-	void playClip(MediaDecoder& decoder, uint64_t request, ClipFrame start, ClipFrame pending) {
+	void playClip(MediaDecoder& decoder, uint64_t request, ClipFrame& previous, ClipFrame& pending) {
 		const auto fallback = std::chrono::nanoseconds(std::chrono::milliseconds(33));
 		std::string error;
-		ClipFrame previous = start.pixels ? std::move(start) : decoder.next(error);
+		if (!previous.pixels) previous = decoder.next(error);
 		if (!previous.pixels) {
 			fail(request, error.empty() ? "Clip contains no video frames" : error);
 			return;
@@ -199,7 +199,11 @@ private:
 			const auto frameDuration = previous.duration.count() > 0 ? previous.duration : fallback;
 			const auto interval = next.pixels && delta.count() > 0 ? delta : frameDuration;
 			if (next.pixels) {
-				if (!waitUntil(request, due, interval) || !present(request, next, true,
+				if (!waitUntil(request, due, interval)) {
+					pending = std::move(next);
+					return;
+				}
+				if (!present(request, next, true,
 					delta.count() > 0 ? delta : next.duration, {}, 0.f, due))
 					return;
 				previous = std::move(next);
@@ -210,11 +214,15 @@ private:
 			ClipFrame primed;
 			if (isLooping(request) && decoder.rewind(error))
 				primed = decoder.next(error);
-			if (!waitUntil(request, due, interval))
+			if (!waitUntil(request, due, interval)) {
+				pending = std::move(primed);
 				return;
+			}
 			const bool continuous = isLooping(request);
-			if (!waitForReplay(request))
+			if (!waitForReplay(request)) {
+				pending = std::move(primed);
 				return;
+			}
 			if (!continuous)
 				due = Clock::now();
 			if (!primed.pixels && !decoder.rewind(error)) {
@@ -370,7 +378,7 @@ private:
 		}
 	}
 
-	SeekFrames scrubClip(MediaDecoder& decoder, uint64_t request, std::chrono::nanoseconds duration, ScrubCache& cache) {
+	SeekFrames scrubClip(MediaDecoder& decoder, uint64_t request, std::chrono::nanoseconds duration, ScrubCache& cache, SeekFrames resume) {
 		using Time = std::chrono::nanoseconds;
 		uint64_t handled = std::numeric_limits<uint64_t>::max();
 		SeekFrames frames;
@@ -410,6 +418,8 @@ private:
 					return {};
 				if (!seeking()) {
 					state.playhead = -1.;
+					if (handled == std::numeric_limits<uint64_t>::max())
+						return resume;
 					lock.unlock();
 					if (fromCache || pending.valid()) {
 						join();
@@ -418,6 +428,7 @@ private:
 					}
 					return frames;
 				}
+				resume = {};
 				const auto now = Clock::now();
 				const double elapsed = std::chrono::duration<double>(now - anchor).count();
 				anchor = now;
@@ -540,7 +551,7 @@ private:
 				scrub = seeking();
 			}
 			if (scrub)
-				start = scrubClip(decoder, request, duration, scrubCache);
+				start = scrubClip(decoder, request, duration, scrubCache, std::move(start));
 			{
 				std::lock_guard<std::mutex> lock(mutex);
 				if (abandoned(request))
@@ -548,9 +559,11 @@ private:
 				if (seeking())
 					continue;
 			}
-			playClip(decoder, request, std::move(start.current), std::move(start.next));
+			playClip(decoder, request, start.current, start.next);
 			std::lock_guard<std::mutex> lock(mutex);
-			if (abandoned(request) || !seeking())
+			// A seek can be cancelled between waitUntil() and this lock. Resume
+			// the buffered pair instead of retiring the worker until the next load.
+			if (abandoned(request) || !state.error.empty())
 				return;
 		}
 	}

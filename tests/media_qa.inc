@@ -27,6 +27,12 @@ if (std::getenv("SC_MEDIA_QA") && glfwGetCurrentContext()) {
 					check(clipPhase(beat,32)==(beat%32)/32., "Legacy clock");
 				}
 				check(!initial.pingPong,"Legacy mode changed");
+				// Rapid mode changes must leave the paused decoder responsive.
+				for (int i=0; i<128; ++i) {
+					player.togglePingPong();
+					std::this_thread::yield();
+					player.togglePingPong();
+				}
 				player.togglePingPong();
 				auto* saved=m->dataToJson();
 				Media restored;
