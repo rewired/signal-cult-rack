@@ -119,8 +119,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 <h3>NanoSVG</h3><pre>@@NANOSVG@@</pre>
 </details></footer></main>
 <script>
-const db=@@DATA@@, keys=Object.keys(db), $=s=>document.querySelector(s), view=$('.stage'), no=i=>String(i+1).padStart(2,'0'), E=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const searchIndex=Object.fromEntries(keys.map(k=>[k,[k,db[k].name,db[k].group,db[k].lead,...db[k].pins.flat(),...Object.values(db[k].ref).map(r=>r[2])].join(' ').toLowerCase()]))
+const db=@@DATA@@, keys=@@CHAPTERS@@, $=s=>document.querySelector(s), view=$('.stage'), no=i=>String(i+1).padStart(2,'0'), E=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function closeNav(){document.body.classList.remove('open')}
 const scope=@@SCOPE@@
 const tutorials=@@TUTORIALS@@,tutorialImages=@@TUTORIALIMAGES@@
@@ -138,6 +137,21 @@ for(const [id,t] of Object.entries(tutorials)){
 }
 const streams=@@STREAMS@@
 const panels={...db,...streams}
+const keywords={
+ Plate:'preview',Splice:'experimental windows tape loop',VideoSend:'spout windows',VideoReceive:'spout windows',
+ ReactionDiffusion:'cellular current image processing',FlowField:'cellular current image processing',
+ TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
+}
+const searchIndex=Object.fromEntries(keys.map(k=>{
+ const m=panels[k]
+ return [k,[k,m.name,m.group,m.lead,keywords[k],...(m.examples||[]).map(e=>e[0]),...m.pins.flat(),...Object.values(m.ref||{}).map(r=>r[2])].join(' ').toLowerCase()]
+}))
+function chapterHeading(i){
+ return `${no(i)} / ${keys.length} &nbsp; · &nbsp; ${E(panels[keys[i]].group)}`
+}
+function chapterFooter(i){
+ return `<footer class="row"><a href="#${i?keys[i-1]:'start'}">← ${i?panels[keys[i-1]].name:'Quick start'}</a><a href="#start">All modules</a><a class="accent" href="#${keys[i+1]||'start'}">${panels[keys[i+1]]?.name||'Quick start'} →</a></footer>`
+}
 function theiaGuide(){
  document.title='Theia and Spout · Signal Cult'
  view.innerHTML=`<div class="eyebrow">Theia · Windows</div><h1>Can Spout connect the two?</h1>
@@ -156,7 +170,7 @@ function streamGuide(k){
  if(k==='ReactionDiffusion'||k==='FlowField'){
   const reaction=k==='ReactionDiffusion',m=streams[k]
   document.title=m.name+' · Signal Cult Video'
-  view.innerHTML=`<div class="eyebrow">Image processing</div><h1>${m.name}</h1>
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${m.name}</h1>
   <p class="lead">${reaction?'Grow a living pattern from a few spots or a video mask. Two simulated chemicals spread and react on a grid.':'Create a direction and strength at every pixel. Generate a field from scratch or follow the contours of a picture.'}</p>
   ${panelTour(k)}
   ${reaction?`<h2>Grow a labyrinth</h2>
@@ -179,7 +193,7 @@ function streamGuide(k){
  if(k==='TileSampler'||k==='VideoQuantizer'){
   const tile=k==='TileSampler'
   document.title=streams[k].name+' · Signal Cult Video'
-  view.innerHTML=`<div class="eyebrow">Image processing</div><h1>${streams[k].name}</h1>
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
   <p class="lead">${tile?'Build a grid of video copies. Six maps control the appearance and position-independent orientation of each copy.':'Turn smooth changes into distinct levels. Process an RGB picture, brightness or one channel and choose the output range you need.'}</p>
   ${panelTour(k)}
   ${tile?`<h2>Try quarter turns</h2><p>Leave SRC and FLOW open. Connect grayscale <a href="#Noise">Noise</a> to <a href="#VideoQuantizer">Video Quantizer</a> IN. Set STEPS to 4, patch LOW to ROT and connect OUT to <a href="#Monitor">Monitor</a>. At ANGLE 0° and TURN 360°, the wedges point right, up, left or down. Increase GAIN on the quantizer if only two directions appear.</p>
@@ -197,7 +211,7 @@ function streamGuide(k){
  }
  if(k==='Plate'){
   document.title='Plate · Signal Cult Video'
-  view.innerHTML=`<div class="eyebrow">Organization · 8 HP</div><h1>Plate</h1>
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate</h1>
   <p class="lead">Label a row and inspect its picture while you work on the next stage.</p>
   ${panelTour(k)}
   <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
@@ -206,7 +220,7 @@ function streamGuide(k){
  }
  if(k==='Splice'){
   document.title='Theia Bridge · Signal Cult'
-  view.innerHTML=`<div class="eyebrow">Live video · Windows</div><h1>Theia Bridge</h1>
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Windows</div><h1>Theia Bridge</h1>
   <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library builds of Theia 2.0.0 and 2.1.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
   ${panelTour(k)}
   <p class="quicklinks"><a href="#theia">Can Spout connect the two? ↗</a></p>
@@ -225,7 +239,7 @@ function streamGuide(k){
  }
  const send=k==='VideoSend'
  document.title=streams[k].name+' · Signal Cult'
- view.innerHTML=`<div class="eyebrow">Spout · Windows</div><h1>${streams[k].name}</h1>
+ view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Spout · Windows</div><h1>${streams[k].name}</h1>
  <p class="lead">${send?'Share a live picture with other Spout applications on this computer.':'Use a live Spout sender as a video source in Rack.'}</p>
  ${panelTour(k)}
  ${send?`<h2>Publish a picture</h2><ol><li>Patch the purple output of <a href="#Pattern">Pattern</a> or your final effect into IN.</li><li>Click the sender name, type a unique name and press Enter.</li><li>Select the name shown under Sending in your receiving application. The stream uses the input resolution and continues when the module scrolls out of view. Bypass or unplug IN to stop sharing.</li></ol>`:
@@ -236,19 +250,11 @@ function streamGuide(k){
 }
 function nav(){
 let text='',group='',q=$('#search').value.toLowerCase().trim()
-keys.forEach((k,i)=>{let m=db[k];if(!searchIndex[k].includes(q))return
+keys.forEach((k,i)=>{let m=panels[k];if(!searchIndex[k].includes(q))return
 if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
-text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+m.name+'</a>'})
-if(('plate organization preview '+streams.Plate.pins.flat().join(' ')).toLowerCase().includes(q))text+=`<h4>Organization</h4><a href="#Plate" ${current==='Plate'?'aria-current="page"':''}>Plate</a>`
-const processing=['TileSampler','VideoQuantizer','ReactionDiffusion','FlowField'].filter(k=>(k+' '+streams[k].name+' image processing '+(streams[k].examples||[]).map(e=>e[0]).join(' ')+' '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
-if(processing.length)text+='<h4>Image processing</h4>'+processing.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k].name)}</a>`).join('')
-let live=['VideoSend','VideoReceive'].filter(k=>(k+' '+streams[k].name+' spout windows '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
-if(live.length)text+='<h4>Spout · Windows</h4>'+live.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k].name)}</a>`).join('')
-const showTip='theia and spout windows window capture video send video receive'.includes(q)
-const showBridge=('theia bridge splice tape loop experimental live video '+streams.Splice.pins.flat().join(' ')).toLowerCase().includes(q)
-if(showTip||showBridge)text+='<h4>Theia</h4>'
-if(showTip)text+=`<a href="#theia" ${current==='theia'?'aria-current="page"':''}>Theia and Spout</a>`
-if(showBridge)text+=`<a href="#Splice" ${current==='Splice'?'aria-current="page"':''}>Theia Bridge · Experimental</a>`
+text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+E(m.name)+(k==='Splice'?' · Experimental':'')+'</a>'})
+if('theia and spout windows window capture video send video receive'.includes(q))
+ text+=`<h4>Guides</h4><a href="#theia" ${current==='theia'?'aria-current="page"':''}>Theia and Spout</a>`
 const matches=lessonIds.filter(id=>lessonIndex[id].includes(q))
 if(matches.length)text+='<h4>Tutorials</h4>'+matches.map(id=>`<a href="#${id}" ${current===id?'aria-current="page"':''}>${E(lessonTitle(id))}</a>`).join('')
 $('nav').innerHTML=text||'<p>No matching results.</p>';$('.start').toggleAttribute('aria-current',current==='start')
@@ -553,7 +559,7 @@ ${digitalCables()}
 
 <div class="note"><h3>Follow the picture</h3>Start with Monitor on the source. Move it one stage at a time until the fault appears. For alpha, place a bright layer behind the result. For trails, use Feedback. A cable returning to its own upstream source can create a loop error.</div></div>
 <div class="note" id="fields"><b>FIELD · spatial modulation</b><p>Patch up to four images into FLD A–D. Ctrl-right-click a supported knob and open Video field. Select a source A–D for this knob, then luminance, red, green, blue or alpha. Raise depth from zero. Add offsets the knob value. Multiply scales it. For these modes Bipolar makes middle gray neutral. Unipolar starts at black. Replace blends from the knob to the full black-to-white parameter range and ignores polarity. Invert flips the input. Offset shifts the result and MIN / MAX limit it. Rack CV sets the base value first. One source per knob. Other knobs can use different images. Disconnecting the selected source restores the base value. <a href="#Coordinates">Compare four routes</a>.</p></div>
-<h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='labyrinth'?labyrinth.parts[0]:id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>Choose a visual result</h2><p>These are stills from the included patches. Open a card for the panel tour and exact cable list.</p><div class="tiles">`+keys.filter(k=>db[k].output).map(k=>'<a class="card" href="#'+k+'"><img loading="lazy" alt="'+db[k].name+' rendered example" src="'+db[k].output+'"><div><span class="eyebrow">'+E(db[k].group)+'</span><h3>'+db[k].name+' ↗</h3></div></a>').join('')+'</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>'
+<h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='labyrinth'?labyrinth.parts[0]:id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>Choose a visual result</h2><p>These are stills from the included patches. Open a card for the panel tour and exact cable list.</p><div class="tiles">`+keys.filter(k=>db[k]?.output).map(k=>'<a class="card" href="#'+k+'"><img loading="lazy" alt="'+db[k].name+' rendered example" src="'+db[k].output+'"><div><span class="eyebrow">'+E(db[k].group)+'</span><h3>'+db[k].name+' ↗</h3></div></a>').join('')+'</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>'
 }
 function panelTour(k){
 const m=panels[k], [w,x,y,z,pw,ph]=m.size
@@ -846,7 +852,7 @@ closeNav();nav();window.scrollTo(0,0)
 document.title=(db[current]?.name||'Quick start')+' · Signal Cult'
 let active=$('nav [aria-current]');if(active)active.scrollIntoView({block:'nearest'})
 if(current==="theia"){theiaGuide();return}
-if(Object.hasOwn(streams,current)){streamGuide(current);fit();selectPin(0);return}
+if(Object.hasOwn(streams,current)){streamGuide(current);view.insertAdjacentHTML('beforeend',chapterFooter(keys.indexOf(current)));fit();selectPin(0);return}
 if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);lessonFooter();return}
 if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields','rings'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
 let k=current,i=keys.indexOf(k),m=db[k]
@@ -857,7 +863,7 @@ const right=k==='Feedback'?'Pixelate in the return path':m.name
 let result=before&&referenceImage&&m.output?`<figure><div class="compare"><img src="${m.output}" alt="${E(right)}"><img class="orig" alt="Reference ${E(left)}" src="${referenceImage}"><i></i><input aria-label="Compare reference with processed image" type="range" min="0" max="100" value="40" oninput="slide(this)"></div><figcaption>Drag across the picture · ${E(left)} on the left, ${E(right)} on the right.</figcaption></figure>`:m.output?'<figure><img alt="Output from the '+m.name+' example patch" src="'+m.output+'"><figcaption>Example preview · 480 × 270 · Live settings can differ from the default panel above.</figcaption></figure>':''
 if(m.groupA)result='<div class="steps"><figure><img alt="Recolored rings" src="'+m.groupA+'"><figcaption>A · Grade</figcaption></figure><figure><img alt="Pixelated star" src="'+m.groupB+'"><figcaption>B · Pixelate</figcaption></figure><figure><img alt="Star over rings" src="'+m.output+'"><figcaption>MSTR · A + B</figcaption></figure></div>'
 if(m.blueChannel)result='<div class="twos"><figure><img alt="Red channel" src="'+m.output+'"><figcaption>Red · right monitor</figcaption></figure><figure><img alt="Blue channel" src="'+m.blueChannel+'"><figcaption>Blue · left monitor</figcaption></figure></div>'
-view.innerHTML=`<div class="eyebrow">${no(i)} / ${keys.length} &nbsp; · &nbsp; ${E(m.group)}</div><div class="row"><h1>${m.name}</h1><button class="cta" onclick="download(current)">Example patch ↓</button></div><p class="lead">${k==='Composite'?E(m.lead).replaceAll('CRT SIM','<a class="accent" href="#CrtSim">CRT SIM</a>'):E(m.lead)}</p>
+view.innerHTML=`<div class="eyebrow">${chapterHeading(i)}</div><div class="row"><h1>${m.name}</h1><button class="cta" onclick="download(current)">Example patch ↓</button></div><p class="lead">${k==='Composite'?E(m.lead).replaceAll('CRT SIM','<a class="accent" href="#CrtSim">CRT SIM</a>'):E(m.lead)}</p>
 <p class="quicklinks">${['Fractal','FastBlur','Warp','Blend','Recorder'].includes(k)?'<a href="#labyrinth">Fly through a fractal ↗</a>':''}${Object.entries(tutorials).filter(([,t])=>t.key===k).map(([id,t])=>`<a href="#${id}">Tutorial · ${E(t.title)} ↗</a>`).join('')}${['DistanceField','DistanceTransform','SdfBoolean','Media','Warp','ColorRamp','Blend'].includes(k)?'<a href="#sdf">SDF Workshop · 4 patches ↗</a>':''}<button onclick="document.getElementById('example').scrollIntoView()">Watch the demo ↓</button>
 ${['CrtSim','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'<a href="#locks">Parameter locks ↗</a>':''}
 ${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
@@ -905,7 +911,7 @@ ${gallery(m)}${factory(m)}
 <details><summary>Controls &amp; sockets · ${Object.keys(m.ref).length-Object.keys(m.cv).length} entries</summary><p>Select a name marked ⌖ to locate the control, or its CV IN badge to locate the matching jack. NO CV means there is no dedicated CV input. Some controls appear only in another mode or menu. Rack ranges are internal parameter values. The displayed value can use different units.</p>
 <label>Show <select id="refmode" onchange="reference($('#filter').value)"><option value="all">All entries</option><option value="cv">Controls with CV</option><option value="manual">Controls without CV</option><option value="ports">Other inputs and outputs</option></select></label>
 <input type="search" placeholder="Find a name, socket or mode" id="filter" aria-label="Filter this module" oninput="reference(this.value)"><div class="ref"></div></details>
-<footer class="row"><a href="#${i?keys[i-1]:'start'}">← ${i?db[keys[i-1]].name:'Quick start'}</a><a href="#start">All modules</a><a class="accent" href="#${keys[i+1]||'start'}">${db[keys[i+1]]?.name||'Quick start'} →</a></footer>`
+${chapterFooter(i)}`
 fit();selectPin(0);reference()
 }
 $('#search').oninput=nav

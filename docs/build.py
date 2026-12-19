@@ -193,6 +193,20 @@ for slug,examples in {
 }.items():
  streams[slug]['examples']=[[title,uri(docs/'live'/f'{slug}-{title}.png')] for title in examples]
 assert set(db).isdisjoint(streams) and set(db)|set(streams)==set(mods)
+# Keep the custom panel tours in the same chapter sequence as the captured examples.
+chapters=list(db)
+for after,group,slugs in [
+ ('Noise','Generators',['ReactionDiffusion','FlowField']),
+ ('Scatter','Spatial',['TileSampler']),
+ ('Pixelate','Processing',['VideoQuantizer']),
+ ('GridRot','Live video',['VideoSend','VideoReceive','Splice']),
+ ('Splice','Organization',['Plate'])
+]:
+ index=chapters.index(after)+1
+ chapters[index:index]=slugs
+ for slug in slugs:
+  streams[slug]['group']=group
+assert len(chapters)==len(mods) and set(chapters)==set(mods)
 for module in meta['modules']:
  if module.get('manualUrl') != meta['manualUrl']+'#'+module['slug']:
   raise ValueError('Incorrect manual link for '+module['slug'])
@@ -283,6 +297,7 @@ quarter=root/'Quarter Turn.vcv'
 check_public_patch(json.loads(quarter.read_bytes()))
 html=html.replace('@@QUARTER@@',base64.b64encode(quarter.read_bytes()).decode('ascii'))
 check_public_patch(json.loads(tape.read_text(encoding='utf-8')))
+html=html.replace('@@CHAPTERS@@',json.dumps(chapters))
 html=html.replace('@@STREAMS@@',json.dumps(streams)).replace('@@TAPE@@',base64.b64encode(tape.read_bytes()).decode())
 html=html.replace('@@PALETTE@@','data:application/json;base64,'+base64.b64encode((docs/'signal cult.vcvm').read_bytes()).decode())
 html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
