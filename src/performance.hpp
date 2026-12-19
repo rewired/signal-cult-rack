@@ -1,5 +1,6 @@
 #pragma once
 #include <chrono>
+#include <xmmintrin.h>
 #include <filesystem>
 #include <fstream>
 #include <thread>
@@ -45,12 +46,44 @@ struct Guard {
 #include "take_media.hpp"
 namespace video::performance {
 
+// Module parameter arrays are stable for the lifetime of the take. Compare
+// four values per pass, including on samples between video frames.
+struct ParamGroups {
+	struct Group { engine::Param* data; size_t count; };
+	std::vector<Group> groups;
+	size_t count=0;
+	void add(std::vector<engine::Param>& params){
+		if(!params.empty())groups.push_back({params.data(),params.size()});
+		count+=params.size();
+	}
+	template<class Emit>
+	void changes(float* last,bool first,Emit emit) const {
+		uint32_t index=0;
+		for(auto group:groups){
+			auto* data=group.data;
+			size_t j=0;
+			for(;j+4<=group.count;j+=4,index+=4){
+				auto values=_mm_setr_ps(data[j].getValue(),data[j+1].getValue(),data[j+2].getValue(),data[j+3].getValue());
+				int mask=first?15:_mm_movemask_ps(_mm_cmpneq_ps(values,_mm_loadu_ps(last+index)));
+				if(!mask)continue;
+				_mm_storeu_ps(last+index,values);
+				for(int lane=0;lane<4;++lane)
+					if(mask&(1<<lane))emit(index+lane,last[index+lane]);
+			}
+			for(;j<group.count;++j,++index){
+				float value=data[j].getValue();
+				if(first || value!=last[index])emit(index,last[index]=value);
+			}
+		}
+	}
+};
+
 // Only the UI traverses Rack widgets. The engine gets stable, pre-indexed inputs.
 struct Snapshot {
 	Json root{json_object(),json_decref};
 	std::vector<Guard> guards;
 	std::vector<MediaTrack> media;
-	std::vector<engine::Param*> params;
+	ParamGroups params;
 	std::vector<engine::Input*> inputs;
 	std::map<VideoNode*,int> ids;
 	json_t* nodes=json_array();
@@ -78,7 +111,7 @@ struct Snapshot {
 			media.push_back({state.timeline,{}});
 			state.timeline->read(media.back().selected);
 		}
-		for(auto& p:m->params) params.push_back(&p);
+		params.add(m->params);
 		for(auto* input:node->getInputs()) {
 			for(auto* cable:APP->scene->rack->getCablesOnPort(input)) {
 				if(!cable->isComplete() || cable->inputPort!=input) continue;
@@ -169,10 +202,10 @@ struct Capture {
 		mediaFrame=nextMediaSample=0;
 		scale=uint64_t(rate)*fps.denominator;
 		numerator=fps.numerator;
-		scratch.resize(16+graph->media.size()*sizeof(MediaSelection)+graph->inputs.size()*69+graph->params.size()*8);
+		scratch.resize(16+graph->media.size()*sizeof(MediaSelection)+graph->inputs.size()*69+graph->params.count*8);
 		check(scratch.size()<capacity,"Graph too large");
 		ring.resize(capacity);
-		last.resize(graph->params.size());
+		last.resize(graph->params.count);
 		lanes.assign(graph->inputs.size(),Lane{});
 		head=0; tail=0; count=0; error=nullptr;
 		state=armed?State::Armed:State::Recording;
@@ -245,12 +278,9 @@ struct Capture {
 			std::memcpy(p,&j,4); p+=4; *p++=channels;
 			std::memcpy(p,l.v,size); p+=size; ++n;
 		}
-		for(uint32_t j=0;j<last.size();++j) {
-			float v=graph->params[j]->getValue();
-			if(i && last[j]==v) continue;
-			last[j]=v;
+		graph->params.changes(last.data(),!i,[&](uint32_t j,float v){
 			std::memcpy(p,&j,4); std::memcpy(p+4,&v,4); p+=8; ++k;
-		}
+		});
 		// Match Export::next's integer frame clock, including fractional rates.
 		if(!graph->media.empty() && i==nextMediaSample) {
 			for(auto& track:graph->media) {

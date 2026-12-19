@@ -50,6 +50,7 @@ struct MediaTimeline {
 
 class MediaPlayer {
 public:
+	const std::shared_ptr<DecoderUpload> upload=std::make_shared<DecoderUpload>();
 	struct State {
 		std::string path;
 		std::shared_ptr<MediaTimeline> timeline = std::make_shared<MediaTimeline>();
@@ -115,7 +116,7 @@ private:
 		state.timeline->publish({source.address, following.address, blend});
 		if (video && keepFrames && CaptureClock::readers.load(std::memory_order_relaxed)) {
 			// Limit retained decoder buffers per active source, including large 16-bit clips.
-			const auto bytes = frame->bytes.size() + (next ? next->bytes.size() : 0);
+			const auto bytes = frame->byteCount() + (next ? next->byteCount() : 0);
 			const size_t limit = std::clamp<size_t>((192u << 20) / std::max<size_t>(1, bytes), 1, 64);
 			while (recentFrames.size() >= limit)
 				recentFrames.pop_front();
@@ -262,7 +263,7 @@ private:
 		}
 
 		void remember(const ClipFrame& frame, Time until = {}, bool last = false) {
-			if (!frame.pixels || frame.pixels->bytes.size() > byteLimit)
+			if (!frame.pixels || frame.pixels->byteCount() > byteLimit)
 				return;
 			auto existing = frames.find(frame.timestamp);
 			if (existing != frames.end()) {
@@ -273,10 +274,10 @@ private:
 				}
 				return;
 			}
-			const size_t cost = frame.pixels->bytes.size();
+			const size_t cost = frame.pixels->byteCount();
 			while (!recent.empty() && (bytes + cost > byteLimit || frames.size() >= frameLimit)) {
 				auto oldest = frames.find(recent.front());
-				bytes -= oldest->second.frame.pixels->bytes.size();
+				bytes -= oldest->second.frame.pixels->byteCount();
 				frames.erase(oldest);
 				recent.pop_front();
 			}
@@ -351,7 +352,7 @@ private:
 		while (first != cache.frames.begin() && std::prev(first)->second.until == first->first)
 			--first;
 		const auto edge = first->first;
-		const auto cost = std::max<size_t>(1, current.pixels->bytes.size());
+		const auto cost = std::max<size_t>(1, current.pixels->byteCount());
 		const int count = int(std::min<size_t>(120, ScrubCache::byteLimit / cost));
 		const auto step = current.duration.count() > 0 ? current.duration : Time{33333333};
 		if (count < 6 || edge <= low || current.timestamp - edge >= step * count) return {};
@@ -590,7 +591,7 @@ private:
 					MediaDecoder decoder([this, request] {
 						std::lock_guard<std::mutex> lock(mutex);
 						return abandoned(request);
-					});
+					},upload);
 					std::string error;
 					if (!decoder.open(path, error, preview,native))
 						fail(request, error);

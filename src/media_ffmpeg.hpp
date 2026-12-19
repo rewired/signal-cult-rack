@@ -13,7 +13,7 @@ class FfmpegDecoder {
 	std::unique_ptr<Implementation> impl;
 
 public:
-	explicit FfmpegDecoder(std::function<bool()> interrupted);
+	explicit FfmpegDecoder(std::function<bool()> interrupted, std::shared_ptr<DecoderUpload> upload = {});
 	~FfmpegDecoder();
 
 	bool available() const;

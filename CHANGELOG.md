@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.7 · Playback and recording
+
+- Fast Blur and Filter reuse temporary textures by size and format. Mixing resolutions no longer reallocates them every frame. Empty video inputs skip repeated cable searches until the patch changes. Scatter and Vector Scope share shader programs.
+- Recorder copies mapped export frames on the encoding thread. It compares parameters in groups of four on every audio sample, including changes that last a single sample.
+- Media can decode large RGB frames directly into persistent OpenGL upload buffers. FFmpeg prepares large high-depth frames as RGBA16. A six-slot CPU pool grows on demand and uses extra storage when retained frames occupy all six slots.
+- In Format Master, enable **GPU profiling** and reopen the menu to see mapped frames, CPU pool use and misses. Pattern shows **Live 1/2** beside the preview size when **Half-size live canvas** is enabled. Offline output keeps its selected size.
+
+No patch migration is required from 0.9.6.
+
 ## v0.9.6 · Rendering and performance
 
 - Recorder overlaps GPU readback, frame packing and FFmpeg encoding. Export keeps video frames and stereo samples in order. Cancel discards the unfinished file.

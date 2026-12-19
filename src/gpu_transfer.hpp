@@ -36,18 +36,26 @@ struct PixelRead {
 	GLuint buffer=0;
 	GLsync fence=nullptr;
 	size_t capacity=0;
+	bool mapped=false;
+	bool unmap(){
+		if(!mapped)return true;
+		PackBinding bind(buffer);
+		mapped=false;
+		return glUnmapBuffer(GL_PIXEL_PACK_BUFFER)==GL_TRUE;
+	}
 	PixelRead()=default;
 	PixelRead(const PixelRead&)=delete;
 	~PixelRead(){release();}
 	static bool supported(){return GLEW_VERSION_3_2 || (GLEW_ARB_sync && GLEW_ARB_pixel_buffer_object);}
 	void release(){
+		unmap();
 		if(fence) glDeleteSync(fence);
 		if(buffer) glDeleteBuffers(1,&buffer);
 		fence=nullptr; buffer=0; capacity=0;
 	}
 	template<class Issue>
 	bool submit(size_t bytes,Issue issue){
-		if(fence || !supported()) return false;
+		if(mapped || fence || !supported()) return false;
 		if(!buffer) glGenBuffers(1,&buffer);
 		if(!buffer) return false;
 		PackBinding bind(buffer);
@@ -63,7 +71,7 @@ struct PixelRead {
 		return fence!=nullptr;
 	}
 	enum Result { Pending, Ready, Error };
-	Result collect(void* dst,size_t bytes){
+	Result collect(void* dst,size_t bytes,const void** view=nullptr){
 		if(!fence || bytes!=capacity) return Error;
 		auto status=glClientWaitSync(fence,GL_SYNC_FLUSH_COMMANDS_BIT,0);
 		if(status==GL_TIMEOUT_EXPIRED) return Pending;
@@ -71,7 +79,11 @@ struct PixelRead {
 		if(status==GL_WAIT_FAILED) return Error;
 		PackBinding bind(buffer);
 		auto start=PerfClock::now();
-		glGetBufferSubData(GL_PIXEL_PACK_BUFFER,0,bytes,dst);
+		if(view && (GLEW_VERSION_3_0 || GLEW_ARB_map_buffer_range)){
+			*view=glMapBufferRange(GL_PIXEL_PACK_BUFFER,0,bytes,GL_MAP_READ_BIT);
+			mapped=*view!=nullptr;
+		}
+		if(!mapped)glGetBufferSubData(GL_PIXEL_PACK_BUFFER,0,bytes,dst);
 		stats.readMs+=millisSince(start); ++stats.reads;
 		return Ready;
 	}
@@ -110,17 +122,24 @@ struct LiveRead {
 struct LinkedProgram {
 	GLuint id=0;
 	~LinkedProgram(){if(id) glDeleteProgram(id);}
+	using Key=std::pair<GLFWwindow*,std::string>;
+	inline static thread_local std::map<Key,std::weak_ptr<LinkedProgram>> cache;
 	template<class Build>
-	static std::shared_ptr<LinkedProgram> acquire(const std::string& key,Build build){
-		using Key=std::pair<GLFWwindow*,std::string>;
-		static thread_local std::map<Key,std::weak_ptr<LinkedProgram>> cache;
-		auto& slot=cache[{glfwGetCurrentContext(),key}];
-		if(auto existing=slot.lock()) return existing;
+	static std::shared_ptr<LinkedProgram> acquire(const std::string& name,Build build){
+		const Key key{glfwGetCurrentContext(),name};
+		auto found=cache.find(key);
+		if(found!=cache.end()){
+			if(auto existing=found->second.lock())return existing;
+		}
+		for(auto it=cache.begin();it!=cache.end();){
+			if(it->second.expired())it=cache.erase(it);
+			else ++it;
+		}
 		auto owner=std::make_shared<LinkedProgram>();
 		auto start=PerfClock::now();
 		owner->id=build();
 		stats.linkMs+=millisSince(start); ++stats.links;
-		if(owner->id) slot=owner;
+		if(owner->id) cache.emplace(key,owner);
 		return owner;
 	}
 };

@@ -24,9 +24,10 @@ struct ProjectFormat {
 	FrameRate rate{0};
 	MediaFit fit = MediaFit::Fit;
 	double clock = -1.;
+	bool halfPreview = false;
 
 	bool operator==(const ProjectFormat& other) const {
-		return master == other.master && size == other.size && rate == other.rate && fit == other.fit;
+		return master == other.master && size == other.size && rate == other.rate && fit == other.fit && halfPreview == other.halfPreview;
 	}
 
 	Size canvas(Size fallback) const { return master >= 0 ? size : fallback; }
@@ -157,7 +158,8 @@ inline ProjectFrame projectFrameAt(double now) {
 		? ProjectFormat{master->id, master->resolution(), projectRates[master->rateIndex()], static_cast<MediaFit>(master->fitIndex()),
 			master->transport.position.load(std::memory_order_relaxed)}
 		: ProjectFormat{};
-	if(master && master->halfPreview)
+	format.halfPreview=master && master->halfPreview;
+	if(format.halfPreview)
 		format.size={std::max(1,format.size.width/2),std::max(1,format.size.height/2)};
 	const double slot = master ? std::floor(now * format.rate.fps() + 1e-8) : now;
 	// All consumers use the first Rack frame sampled in a project slot. A late

@@ -10,6 +10,8 @@ namespace video::performance {
 struct ExportQueue {
 	struct Slot {
 		PixelRead transfer;
+		const void* view=nullptr;
+		double copyMs=0;
 		std::vector<uint16_t> pixels;
 		std::vector<float> audio;
 	};
@@ -18,7 +20,7 @@ struct ExportQueue {
 	std::thread worker;
 	std::mutex mutex;
 	std::condition_variable changed;
-	uint64_t submitted=0, ready=0, consumed=0;
+	uint64_t submitted=0, ready=0, consumed=0, retired=0, mappedReads=0;
 	bool stopping=false, final=false, finished=false, planar=false;
 	std::exception_ptr failure;
 	bool blocked=false;
@@ -51,6 +53,11 @@ struct ExportQueue {
 					if(consumed==ready)break;
 					auto& slot=slots[consumed%slots.size()];
 					lock.unlock();
+					if(slot.view){
+						auto start=PerfClock::now();
+						std::memcpy(slot.pixels.data(),slot.view,slot.transfer.capacity);
+						slot.copyMs=millisSince(start);
+					}
 					if(!(planar?encoder.writePlanes(slot.pixels,error):encoder.write(slot.pixels,error))
 						|| !encoder.writeAudio(slot.audio.data(),slot.audio.size()/2,error))
 						throw std::runtime_error(error);
@@ -71,7 +78,7 @@ struct ExportQueue {
 		while(ready<submitted){
 			auto& slot=slots[ready%slots.size()];
 			if(slot.transfer.fence){
-				auto result=slot.transfer.collect(slot.pixels.data(),slot.pixels.size()*2);
+				auto result=slot.transfer.collect(slot.pixels.data(),slot.pixels.size()*2,&slot.view);
 				if(result==PixelRead::Pending)break;
 				check(result==PixelRead::Ready && glGetError()==GL_NO_ERROR,"Export readback failed");
 			}
@@ -81,7 +88,18 @@ struct ExportQueue {
 		}
 		std::lock_guard<std::mutex> lock(mutex);
 		if(failure)std::rethrow_exception(failure);
-		if(end && ready==submitted && !final){final=true;changed.notify_one();}
+		// The worker relinquishes the view at consumed. Validate it before
+		// the next submission or before letting finish publish the file.
+		while(retired<consumed){
+			auto& slot=slots[retired++%slots.size()];
+			if(slot.view){
+				check(slot.transfer.unmap(),"Invalid export buffer");
+				slot.view=nullptr;
+				++mappedReads;
+				stats.readMs+=slot.copyMs;
+			}
+		}
+		if(end && retired==submitted && !final){final=true;changed.notify_one();}
 		blocked=end || submitted-consumed==slots.size();
 		return finished;
 	}

@@ -206,7 +206,7 @@ struct MediaDecoder::Implementation {
 	VideoArea videoArea;
 	LONG stride = 0;
 
-	explicit Implementation(std::function<bool()> interrupted) : ffmpeg(std::move(interrupted)) {}
+	explicit Implementation(std::function<bool()> interrupted, std::shared_ptr<DecoderUpload> upload) : ffmpeg(std::move(interrupted),std::move(upload)) {}
 
 	~Implementation() {
 		reader.reset();
@@ -247,8 +247,8 @@ struct MediaDecoder::Implementation {
 	}
 };
 
-MediaDecoder::MediaDecoder(std::function<bool()> interrupted)
-	: impl(std::make_unique<Implementation>(std::move(interrupted))) {}
+MediaDecoder::MediaDecoder(std::function<bool()> interrupted, std::shared_ptr<DecoderUpload> upload)
+	: impl(std::make_unique<Implementation>(std::move(interrupted),std::move(upload))) {}
 MediaDecoder::~MediaDecoder() = default;
 
 bool MediaDecoder::open(const std::string& path, std::string& error, bool preview, bool native420) {

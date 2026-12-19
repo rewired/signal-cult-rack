@@ -50,6 +50,7 @@ struct Scatter : ResettableEffect<CvModule<8>> {
 };
 
 struct ScatterPanel : VideoNode {
+	std::shared_ptr<LinkedProgram> linked;
 	GLuint shader = 0;
 	GLint opacity = -1;
 	bool failed = false;
@@ -92,7 +93,8 @@ void main() {
 	gl_FragColor = vec4(pixel.rgb * a, a);
 }
 )GLSL";
-		shader = VideoProgram::link(vertex, fragment);
+		linked=LinkedProgram::acquire("scatter",[]{return VideoProgram::link(vertex,fragment);});
+		shader=linked->id;
 		failed = !shader;
 		if (!shader)
 			return false;
@@ -103,8 +105,7 @@ void main() {
 	}
 
 	void releaseShader() {
-		if (shader)
-			glDeleteProgram(shader);
+		linked.reset();
 		shader = 0;
 		failed = false;
 	}

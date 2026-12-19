@@ -130,6 +130,8 @@ struct FormatMasterPanel : Panel {
 		menu->addChild(createMenuLabel(string::f("Targets %.1f MiB · %d allocations",stats.bytes/1048576.,int(stats.allocations))));
 		menu->addChild(createMenuLabel(string::f("Shader links %d · %.1f ms",int(stats.links),stats.linkMs)));
 		menu->addChild(createMenuLabel(string::f("Readbacks %d · %.1f ms CPU copy",int(stats.reads),stats.readMs)));
+		menu->addChild(createMenuLabel(string::f("Decode · %llu mapped · %llu pooled · %llu misses",
+			(unsigned long long)decoderMapped.load(),(unsigned long long)decoderHits.load(),(unsigned long long)decoderMisses.load())));
 		menu->addChild(createMenuLabel(string::f("Reused static passes %d",int(stats.reused))));
 		for(auto* w:APP->scene->rack->getModules()){
 			auto* rec=dynamic_cast<RecorderPanel*>(w);

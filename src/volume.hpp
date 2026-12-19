@@ -232,6 +232,7 @@ struct FastBlur : VideoSynthControls<5> {
 };
 
 struct FastBlurPanel : VideoSynthPanel<FastBlur> {
+	ScratchTarget scratch[2];
 	VideoProgram post;
 	explicit FastBlurPanel(FastBlur* m):VideoSynthPanel(m,"Fast Blur",24,1,true){
 		controlBank(12,336,5);
@@ -256,16 +257,19 @@ struct FastBlurPanel : VideoSynthPanel<FastBlur> {
 		for(int i=0;i<=count;i++){
 			bool final=i==count;
 			auto size=final?full:small;
-			auto& dest=final?targets[2]:context.program.scratch[i%2];
-			if(!dest.resize(size))return {{},"Blur buffer allocation failed"};
-			glBindFramebuffer(GL_FRAMEBUFFER,dest.fbo);
+			auto* dest=final?&targets[2]:scratch[i%2].get(size,i%2);
+			if(!dest || (final && !dest->resize(size)))return {{},"Blur buffer allocation failed"};
+			glBindFramebuffer(GL_FRAMEBUFFER,dest->fbo);
 			glViewport(0,0,size.width,size.height);
 			post.draw(Pass::FastBlur,full,previous,final?src.texture:Texture{},final?-1:i,
 				float(1<<i)/float((1<<count)-1),0,0,0,final?mask.texture:Texture{},{},nullptr,&sig);
-			previous=dest.texture;
+			previous=dest->texture;
 		}
 		return {previous,nullptr};
 	}
-	void onContextDestroy(const ContextDestroyEvent& e) override {post.release();VideoNode::onContextDestroy(e);}
+	void onContextDestroy(const ContextDestroyEvent& e) override {
+		for(auto& t:scratch)t.release();
+		post.release();VideoNode::onContextDestroy(e);
+	}
 };
 } // namespace video

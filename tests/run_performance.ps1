@@ -34,6 +34,8 @@ foreach($bits in 8,10){
  ffmpeg -v error -f lavfi -i "nullsrc=s=64x32:r=24,format=$fmt,geq=lum='if(lt(Y,H/2),63,32)*$($bits -eq 8 ? 1 : 4)':cb='if(lt(Y,H/2),102,240)*$($bits -eq 8 ? 1 : 4)':cr='if(lt(Y,H/2),240,118)*$($bits -eq 8 ? 1 : 4)',setparams=range=limited:colorspace=bt709" -frames:v 8 -colorspace bt709 -color_range tv -chroma_sample_location left -c:v ffv1 "$dir/colors$bits.mkv"
  if($LASTEXITCODE){throw 'Color fixture failed'}
 }
+ffmpeg -v error -f lavfi -i "testsrc2=s=1920x1080:r=24,format=yuv420p10le" -frames:v 2 -c:v ffv1 "$dir/high.mkv"
+if($LASTEXITCODE){throw 'High-depth fixture failed'}
 $patch=(Resolve-Path 'Format Master.vcv').Path
 $dir
 $proc=Start-Process -FilePath 'build/perf_host.exe' -WorkingDirectory (Get-Location) -ArgumentList "`"$Rack`" `"$dir`" `"$patch`" manual" -WindowStyle Hidden -PassThru -RedirectStandardError "$dir/host.log" -RedirectStandardOutput "$dir/out.log"

@@ -121,6 +121,7 @@ struct VectorScopePanel : VideoSynthPanel<VectorScope> {
 	std::array<int,2> index{};
 	RenderTarget beam;
 	void resetVideo() override { last.fill(-1); }
+	std::shared_ptr<LinkedProgram> linked;
 	GLuint program = 0;
 	GLint beamUniform = -1;
 	GLint colorUniform = -1;
@@ -173,8 +174,7 @@ struct VectorScopePanel : VideoSynthPanel<VectorScope> {
 	void release() {
 		if(stream)glDeleteBuffers(1,&stream);
 		stream=0;
-		if (program)
-			glDeleteProgram(program);
+		linked.reset();
 		program = 0;
 		failed = false;
 	}
@@ -210,7 +210,8 @@ void main() {
 	gl_FragColor = vec4(max(mix(hue, vec3(1.0), 0.30) * core, hue * halo), 1.0);
 }
 )GLSL";
-		program = VideoProgram::link(vertex, fragment);
+		linked=LinkedProgram::acquire("scope",[]{return VideoProgram::link(vertex,fragment);});
+		program=linked->id;
 		failed = !program;
 		if (program) {
 			beamUniform = glGetUniformLocation(program, "beam");

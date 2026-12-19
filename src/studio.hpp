@@ -77,6 +77,7 @@ struct Composite : StudioEffect<12,1> {
 
 template<class T>
 struct StudioPanel : VideoSynthPanel<T> {
+	ScratchTarget filterScratch;
 	double start=-1;
 	int cursor=-1,filled=0,columns=0,rows=0;
 	Size tile{};
@@ -92,7 +93,7 @@ struct StudioPanel : VideoSynthPanel<T> {
 	}
 	void resetVideo() override {cursor=-1;filled=0;start=-1;}
 	void onContextDestroy(const widget::Widget::ContextDestroyEvent& e) override{
-		resetVideo();tile={};VideoNode::onContextDestroy(e);
+		filterScratch.release();resetVideo();tile={};VideoNode::onContextDestroy(e);
 	}
 	void draw(const widget::Widget::DrawArgs& args) override {
 		Panel::draw(args);
@@ -109,7 +110,6 @@ struct StudioPanel : VideoSynthPanel<T> {
 		auto f=this->fieldFor(m,sig,context);if(f.error)return f;
 		auto size=src.texture.size;
 		auto& out=this->targets[0];
-		auto& temp=std::is_same_v<T,Filter>?context.program.scratch[2]:this->targets[1];
 		if(!out.resize(size,GL_RGBA16F))return {{},"Frame allocation failed"};
 		if(start<0||context.time<start){resetVideo();start=context.time;}
 		int mode=m.choice(T::MODE);
@@ -118,6 +118,7 @@ struct StudioPanel : VideoSynthPanel<T> {
 		};
 		glViewport(0,0,size.width,size.height);
 		if constexpr(std::is_same_v<T,TimeField>){
+			auto& temp=this->targets[1];
 			auto map=readVideo(this->getInput(1),context);if(map.error)return map;
 			int shift=m.choice(T::SCALE);
 			Size small{std::max(1,size.width>>shift),std::max(1,size.height>>shift)};
@@ -150,13 +151,16 @@ struct StudioPanel : VideoSynthPanel<T> {
 			draw(Pass::TimeRead,src.texture,temp.texture,0,map.texture);
 		}
 		if constexpr(std::is_same_v<T,Filter>){
+			Texture filtered=src.texture;
 			if(mode<3){
-				if(!temp.resize(size))return {{},"Filter buffer allocation failed"};
-				glBindFramebuffer(GL_FRAMEBUFFER,temp.fbo);
+				auto* temp=filterScratch.get(size,0);
+				if(!temp)return {{},"Filter buffer allocation failed"};
+				filtered=temp->texture;
+				glBindFramebuffer(GL_FRAMEBUFFER,temp->fbo);
 				draw(Pass::Filter,src.texture,{},1);
 			}
 			glBindFramebuffer(GL_FRAMEBUFFER,out.fbo);
-			draw(Pass::Filter,mode<3?temp.texture:src.texture,mode<3?src.texture:Texture{});
+			draw(Pass::Filter,filtered,mode<3?src.texture:Texture{});
 		}
 		if constexpr(std::is_same_v<T,Composite>){
 			glBindFramebuffer(GL_FRAMEBUFFER,out.fbo);

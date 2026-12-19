@@ -2,6 +2,7 @@
 
 #include "resolution.hpp"
 #include "gpu_transfer.hpp"
+#include <tuple>
 
 namespace video {
 
@@ -67,6 +68,39 @@ struct RenderTarget {
 		if(charged)*charged+=bytes;
 		stats.bytes+=bytes; ++stats.allocations;
 		return true;
+	}
+};
+
+// Nodes resolve all inputs before borrowing scratch space and never expose
+// scratch as an output. Equal sizes can share a target, but the two sides
+// of a ping-pong pass must be distinct. Only live nodes retain storage.
+class ScratchTarget {
+	using Key=std::tuple<GLFWwindow*,int,int,int,GLint>;
+	Key current{};
+	std::shared_ptr<RenderTarget> target;
+public:
+	void release(){target.reset();}
+
+	RenderTarget* get(Size size, int side, GLint format=GL_RGBA16F){
+		static thread_local std::map<Key,std::weak_ptr<RenderTarget>> pool;
+		const Key key{glfwGetCurrentContext(),size.width,size.height,side,format};
+		if(target && key==current)return target.get();
+		target.reset();
+		current=key;
+		auto found=pool.find(key);
+		if(found!=pool.end())target=found->second.lock();
+		if(!target){
+			for(auto it=pool.begin();it!=pool.end();){
+				if(it->second.expired())it=pool.erase(it);
+				else ++it;
+			}
+			auto fresh=std::make_shared<RenderTarget>();
+			fresh->shared=true;
+			if(!fresh->resize(size,format))return nullptr;
+			pool.emplace(key,fresh);
+			target=std::move(fresh);
+		}
+		return target.get();
 	}
 };
 
@@ -138,10 +172,6 @@ extern const char* const fragmentSource;
 
 inline thread_local bool specialize=false, pairedScan=false;
 struct VideoProgram {
-	// Consumers finish each scratch sequence before following another link.
-	// Only final outputs and temporal history need node-local storage.
-	mutable std::array<RenderTarget,3> scratch;
-	VideoProgram(){for(auto& t:scratch)t.shared=true;}
 	mutable std::array<std::unique_ptr<VideoProgram>,3> variants;
 	bool central=false;
 	std::shared_ptr<LinkedProgram> owner;
@@ -182,7 +212,6 @@ struct VideoProgram {
 
 	void release() {
 		for(auto& v:variants)v.reset();
-		for(auto& t:scratch)t.release();
 		owner.reset();
 		id = 0;
 		failed = false;

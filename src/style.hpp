@@ -448,6 +448,7 @@ struct VideoNode;
 struct VideoPort : SignalPort {
 	std::weak_ptr<int> lifetime;
 	VideoNode* sourceNode=nullptr;
+	bool cachedEmpty=false;
 	uint64_t revision=0;
 	int sourceId=0;
 	VideoKind kind = VideoKind::Image;

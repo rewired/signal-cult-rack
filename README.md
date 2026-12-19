@@ -16,7 +16,7 @@
 
 ## Rendering performance
 
-Right-click [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) and enable **GPU profiling**. Reopen the menu during playback to compare each module’s own GPU time with the time including its inputs. **Half-size live canvas** reduces both dimensions during playback and leaves offline output resolution unchanged. See [performance checks](tests/Performance.md) for controlled comparisons.
+Right-click [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) and enable **GPU profiling**. Reopen the menu during playback to compare each module’s own GPU time with the time including its inputs. **Half-size live canvas** reduces both dimensions during playback and leaves offline output resolution unchanged. Pattern then labels its preview size **Live 1/2**. The **Decode** counters show direct GPU uploads, CPU pool use and extra allocations when all six slots are busy. See [performance checks](tests/Performance.md) for controlled comparisons.
 
 ## Recording and video clips on Windows
 

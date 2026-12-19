@@ -3,6 +3,9 @@
 #include "resolution.hpp"
 
 #include <chrono>
+#include <array>
+#include <atomic>
+#include <mutex>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -18,6 +21,8 @@ struct MediaPixels {
 	enum Format { RGBA8, BGRA8, RGBA16, RGB8, RGB16, YUV420, YUV420_10 } format = RGBA8;
 	int sourceBits = 0;
 	std::vector<unsigned char> bytes;
+	unsigned char* mapped=nullptr;
+	unsigned int unpack=0;
 
 	bool planar() const { return format==YUV420 || format==YUV420_10; }
 	size_t byteCount() const {
@@ -27,6 +32,17 @@ struct MediaPixels {
 	bool sixteenBit() const { return format == RGBA16 || format == RGB16; }
 	bool rgbOnly() const { return format == RGB8 || format == RGB16; }
 	int bytesPerPixel() const { return (rgbOnly() ? 3 : 4) * (sixteenBit() ? 2 : 1); }
+};
+
+inline std::atomic<uint64_t> decoderHits{0}, decoderMisses{0}, decoderMapped{0};
+
+// Published once by the context owner. The decoder takes a lease only
+// during pipe I/O. Neither thread calls GL on behalf of the other.
+struct DecoderUpload {
+	std::mutex gate;
+	std::atomic<bool> closing{false};
+	size_t capacity=0;
+	std::array<std::shared_ptr<MediaPixels>,4> slots{};
 };
 
 // Exact decoder address, independent of rounded timestamps and variable frame rates.
@@ -50,7 +66,7 @@ class MediaDecoder {
 	ClipFrame decode(std::string& error);
 
 public:
-	explicit MediaDecoder(std::function<bool()> interrupted = {});
+	explicit MediaDecoder(std::function<bool()> interrupted = {}, std::shared_ptr<DecoderUpload> upload = {});
 	~MediaDecoder();
 
 	bool open(const std::string& path, std::string& error, bool preview = false, bool native420 = false);

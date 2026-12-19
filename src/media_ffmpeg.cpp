@@ -256,7 +256,9 @@ public:
 			if (wait == WAIT_TIMEOUT && pump())
 				continue;
 			CancelIoEx(pipe, &operation);
-			GetOverlappedResult(pipe, &operation, &bytes, TRUE);
+			// A read may have completed just before cancellation.
+			if(GetOverlappedResult(pipe, &operation, &bytes, TRUE) && bytes)
+				return static_cast<int>(bytes);
 			return wait == WAIT_TIMEOUT ? -3 : -2;
 		}
 	}
@@ -510,12 +512,14 @@ void ClipAudio::run(std::string path) {
 
 struct FfmpegDecoder::Implementation {
 	// Decoder-thread ownership only. Published frames can outlive the decoder.
-	std::array<std::shared_ptr<MediaPixels>,3> pool;
+	std::shared_ptr<DecoderUpload> upload;
+	std::array<std::shared_ptr<MediaPixels>,6> pool;
 	std::shared_ptr<MediaPixels> acquire(){
 		for(auto& slot:pool){
 			if(!slot) slot=std::make_shared<MediaPixels>();
-			if(slot.use_count()==1) return slot;
+			if(slot.use_count()==1){++decoderHits;return slot;}
 		}
+		++decoderMisses;
 		return std::make_shared<MediaPixels>();
 	}
 	struct Timing {
@@ -602,7 +606,9 @@ struct FfmpegDecoder::Implementation {
 		vp9Alpha=codec&&std::string(codec)=="vp9"&&alpha&&std::string(alpha)=="1";
 		const bool rgbOnly = !vp9Alpha && pixelFormat && opaquePixelFormat(pixelFormat);
 		const bool eightBit = bits > 0 && bits <= 8;
-		if (rgbOnly) {
+		// Have FFmpeg expand large opaque high-depth frames off the UI
+		// thread so their layout matches GL_RGBA16 on upload.
+		if (rgbOnly && (eightBit || size_t(size.width)*size.height*6 < 4u*1024*1024)) {
 			pixelsFormat = eightBit ? MediaPixels::RGB8 : MediaPixels::RGB16;
 			rawFormat = eightBit ? L"rgb24" : L"rgb48le";
 		}
@@ -686,8 +692,8 @@ struct FfmpegDecoder::Implementation {
 	}
 };
 
-FfmpegDecoder::FfmpegDecoder(std::function<bool()> interrupted)
-	: impl(std::make_unique<Implementation>(std::move(interrupted))) {}
+FfmpegDecoder::FfmpegDecoder(std::function<bool()> interrupted,std::shared_ptr<DecoderUpload> upload)
+	: impl(std::make_unique<Implementation>(std::move(interrupted))) { impl->upload=std::move(upload); }
 FfmpegDecoder::~FfmpegDecoder() = default;
 
 bool FfmpegDecoder::available() const { return !impl->ffprobe.empty() && !impl->ffmpeg.empty(); }
@@ -711,21 +717,52 @@ bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& err
 
 ClipFrame FfmpegDecoder::next(std::string& error) {
 	error.clear();
-	auto pixels = impl->acquire();
+	MediaPixels layout;
+	layout.size=impl->size;
+	layout.format=impl->pixelsFormat;
+	const auto length=layout.byteCount();
+	auto& upload=impl->upload;
+	std::unique_lock<std::mutex> lease;
+	std::shared_ptr<MediaPixels> pixels;
+	if(upload && !layout.planar()){
+		lease=std::unique_lock<std::mutex>(upload->gate);
+		if(upload->capacity==length && !upload->closing)
+			for(auto& slot:upload->slots)
+				if(slot.use_count()==1){pixels=slot;break;}
+		if(!pixels)lease.unlock();
+	}
+	if(!pixels)pixels=impl->acquire();
 	pixels->size = impl->size;
 	pixels->original = impl->original;
 	pixels->format = impl->pixelsFormat;
 	pixels->sourceBits = impl->bits;
-	pixels->bytes.resize(pixels->byteCount());
+	if(!pixels->mapped)pixels->bytes.resize(length);
+	auto* destination=pixels->mapped?pixels->mapped:pixels->bytes.data();
 	size_t offset = 0;
-	while (offset < pixels->bytes.size()) {
+	while (offset < length) {
 		if (impl->cancelled())
 			return {};
 		impl->drainTiming();
-		const int count = impl->clip.readVideo(pixels->bytes.data() + offset, pixels->bytes.size() - offset, [this] {
+		const int count = impl->clip.readVideo(destination + offset, length - offset, [&] {
 			impl->drainTiming();
-			return !impl->cancelled();
+			return !impl->cancelled() && !(pixels->mapped && upload->closing);
 		});
+		// On context loss finish this frame in host memory, preserving
+		// the bytes already consumed and the FFmpeg frame boundary.
+		if(pixels->mapped && upload->closing && !impl->cancelled() && (count>=0 || count==-3)){
+			if(count>0)offset+=count;
+			auto host=impl->acquire();
+			host->size=pixels->size;
+			host->original=pixels->original;
+			host->format=pixels->format;
+			host->sourceBits=pixels->sourceBits;
+			host->bytes.resize(length);
+			std::memcpy(host->bytes.data(),destination,offset);
+			pixels=std::move(host);
+			destination=pixels->bytes.data();
+			lease.unlock();
+			continue;
+		}
 		if (count == -3)
 			return {};
 		if (count < 0) {
@@ -736,6 +773,7 @@ ClipFrame FfmpegDecoder::next(std::string& error) {
 		offset += count;
 	}
 	impl->drainTiming();
+	if(pixels->mapped)++decoderMapped;
 	if (!impl->timing.empty()) {
 		const auto timing = impl->timing.front();
 		impl->timing.pop_front();

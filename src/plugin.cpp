@@ -350,6 +350,9 @@ struct VideoNode : Panel {
 	}
 };
 
+#ifdef SC_PERF_TEST
+static size_t videoCableScans=0;
+#endif
 Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) {
 	if (patched)
 		*patched = false;
@@ -364,15 +367,26 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 	auto* jack=dynamic_cast<VideoPort*>(input);
 	auto* dest=dynamic_cast<StyledModule*>(input->module);
 	const uint64_t revision=dest?dest->takeRevision->load():0;
-	if(jack && dest && jack->revision==revision && !jack->lifetime.expired()){
-		if(patched)*patched=true;
-		return jack->sourceNode->render(context,jack->sourceId);
+	if(jack && dest && jack->revision==revision){
+		if(jack->cachedEmpty)return {};
+		if(!jack->lifetime.expired()){
+			if(patched)*patched=true;
+			return jack->sourceNode->render(context,jack->sourceId);
+		}
 	}
-	if(jack)jack->lifetime.reset();
+	if(jack){
+		jack->lifetime.reset();
+		jack->cachedEmpty=false;
+	}
+	bool connected=false;
+#ifdef SC_PERF_TEST
+	++videoCableScans;
+#endif
 	bool mismatched = false;
 	for (CableWidget* cable : APP->scene->rack->getCablesOnPort(input)) {
 		if (!cable->isComplete() || cable->inputPort != input)
 			continue;
+		connected=true;
 		if (patched)
 			*patched = true;
 		auto* output = dynamic_cast<VideoPort*>(cable->outputPort);
@@ -390,6 +404,11 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 		}
 		else
 			mismatched = true;
+	}
+	// A complete cable with an unsupported source must still report patched.
+	if(jack && dest && !connected){
+		jack->revision=revision;
+		jack->cachedEmpty=true;
 	}
 	return mismatched ? Frame{{}, "Connect a video output to this port"} : Frame{};
 }
@@ -509,8 +528,9 @@ struct PatternPanel : VideoNode {
 		resolution->box = math::Rect(Vec(inset, lowerChoiceY), Vec(box.size.x - 2.f * inset, choiceHeight));
 		resolution->label = [pattern] {
 			const auto project = currentProjectFormat();
-			if (project.master >= 0)
-				return string::f("Master  %s", megapixelLabel(project.size).c_str());
+			if (project.master >= 0) {
+				return string::f(project.halfPreview ? "Live 1/2  %s" : "Master  %s", megapixelLabel(project.size).c_str());
+			}
 			const int mode = pattern ? pattern->resolutionMode() : 0;
 			const Size size = pattern ? pattern->resolution() : presets[0].size;
 			return string::f("%s  %s", mode == freeMode ? "Free" : presets[mode].ratio, megapixelLabel(size).c_str());

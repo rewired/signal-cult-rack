@@ -88,6 +88,48 @@ static void checkGraph(std::ostream& log){
 	ctx.time+=1.;
 	auto c=grade->render(ctx,0);
 	check(c.version && c.version!=b.version,"stale grade cache");
+	// Both branches use the same program, but different scratch dimensions.
+	auto other=make("Pattern"), quarter=make("FastBlur"), half=make("FastBlur");
+	auto filterA=make("Filter"), filterB=make("Filter");
+	quarter->module->params[FastBlur::QUALITY].setValue(0);
+	half->module->params[FastBlur::QUALITY].setValue(1);
+	for(auto* node:{quarter.get(),half.get(),filterA.get()})
+		links[node->getInput(0)]={source.get(),0};
+	links[filterB->getInput(0)]={other.get(),0};
+	auto renderBranches=[&]{
+		ctx.time+=1.;
+		ctx.format.size={64,32};
+		for(auto* node:{quarter.get(),half.get(),filterA.get()})
+			check(node->render(ctx,0).texture.size==ctx.format.size,"branch A output");
+		ctx.format.size={96,48};
+		check(filterB->render(ctx,0).texture.size==ctx.format.size,"branch B output");
+	};
+	renderBranches();
+	auto before=stats.allocations;
+	for(int i=0;i<30;i++)renderBranches();
+	log<<"Mixed blur/filter allocations over 30 frames: "<<stats.allocations-before<<std::endl;
+	check(stats.allocations==before,"scratch allocation churn");
+	// Two equal-size nodes should hold one allocation until the last release.
+	{
+		auto initial=stats.bytes;
+		ScratchTarget one,two,otherSide;
+		auto* t=one.get({37,23},0);
+		check(t && two.get({37,23},0)==t && otherSide.get({37,23},1)!=t,"scratch sharing");
+		one.release();
+		check(glIsTexture(t->texture.id),"premature scratch deletion");
+		two.release();
+		otherSide.release();
+		check(stats.bytes==initial,"scratch retained after final release");
+	}
+	for(auto slug:{"Scatter","VectorScope"}){
+		auto first=make(slug),second=make(slug);
+		auto init=[](VideoNode* node){
+			if(auto* scatter=dynamic_cast<ScatterPanel*>(node))return scatter->initialize();
+			return static_cast<VectorScopePanel*>(node)->initialize();
+		};
+		auto linksBefore=stats.links;
+		check(init(first.get()) && init(second.get()) && stats.links<=linksBefore+1,"duplicate shader link");
+	}
 	auto* g=static_cast<GridRotPanel*>(grid.get());
 	check(g->initShader(),"Grid Rot initialization");
 	for(int depth:{2,32,1,32,2,1,2}){
@@ -99,6 +141,59 @@ static void checkGraph(std::ostream& log){
 	log<<"PASS target accounting, static invalidation, Grid Rot storage"<<std::endl;
 }
 
+static void checkLiveCable(std::ostream& log){
+	// Rewire only the isolated test host's copy of Format Master.vcv.
+	auto* rack=APP->scene->rack;
+	PortWidget* input=nullptr;
+	for(auto* panel:rack->getModules())
+		if(dynamic_cast<MonitorPanel*>(panel))input=panel->getInput(0);
+	check(input,"test Monitor missing");
+	auto* cable=rack->getTopCable(input);
+	check(cable && cable->isComplete(),"test cable missing");
+	auto* output=cable->outputPort;
+	VideoProgram shader;
+	check(shader.initialize(),"cable shader");
+	RenderContext ctx{shader,APP->window->getFrameTime()};
+	bool patched=false;
+	check(readVideo(input,ctx,&patched).texture.id && patched,"live source missing");
+	rack->clearCablesOnPort(input);
+	auto scans=videoCableScans;
+	for(int i=0;i<30;i++){
+		ctx.time+=.1;
+		check(!readVideo(input,ctx,&patched).texture.id && !patched,"stale cable after disconnect");
+	}
+	check(videoCableScans==scans+1,"empty port rescanned");
+	auto* replacement=new CableWidget;
+	replacement->inputPort=input;
+	replacement->outputPort=output;
+	replacement->updateCable();
+	rack->addCable(replacement);
+	check(readVideo(input,ctx,&patched).texture.id && patched,"empty cache survived reconnect");
+	scans=videoCableScans;
+	check(readVideo(input,ctx,&patched).texture.id && patched && scans==videoCableScans,"source rescanned");
+	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
+}
+
+static void checkAutomation(std::ostream& log){
+	performance::ParamGroups groups;
+	std::vector<engine::Param> a(7),b(4);
+	groups.add(a);groups.add(b);
+	std::vector<float> last(groups.count);
+	for(int sample=0;sample<32;++sample){
+		a[2].setValue(sample==7);
+		a[6].setValue(sample==7);
+		b[3].setValue(sample==7);
+		std::vector<unsigned> seen;
+		groups.changes(last.data(),!sample,[&](unsigned j,float value){
+			check(value==(sample==7?1.f:0.f),"sample value");
+			seen.push_back(j);
+		});
+		if(!sample)check(seen.size()==11,"initial params");
+		else if(sample==7 || sample==8)check(seen==std::vector<unsigned>{2,6,10},"single sample automation");
+		else check(seen.empty(),"redundant automation");
+	}
+	log<<"PASS sample-accurate automation"<<std::endl;
+}
 static void checkMedia(std::ostream& log){
 	MediaPlanes planes;
 	RenderTarget target;
@@ -119,7 +214,44 @@ static void checkMedia(std::ostream& log){
 		auto copy=pixels->bytes;
 		for(int j=0;j<5;j++)check(bool(decoder.next(error).pixels),"decode buffer reuse");
 		check(copy==pixels->bytes,"retained frame changed");
+		auto pool=std::make_shared<DecoderUpload>();
+		MediaUpload transfers;
+		FfmpegDecoder rgbDecoder([]{return false;},pool);
+		check(rgbDecoder.open(std::filesystem::u8path(path),error,false),"RGB open");
+		auto reference=rgbDecoder.next(error).pixels;
+		check(bool(reference),"RGB fixture");
+		transfers.prepare(pool,reference->byteCount());
+		auto frame=std::async(std::launch::async,[&]{return rgbDecoder.next(error).pixels;}).get();
+		check(frame && frame->mapped && frame->unpack,"mapped pipe output");
+		check(!std::memcmp(frame->mapped,reference->bytes.data(),reference->byteCount()),"mapped RGB data");
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER,frame->unpack);
+		glBindTexture(GL_TEXTURE_2D,target.texture.id);
+		glTexSubImage2D(GL_TEXTURE_2D,0,0,0,64,32,GL_RGB,bits==8?GL_UNSIGNED_BYTE:GL_UNSIGNED_SHORT,nullptr);
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER,0);
+		transfers.submitted(*frame);
+		check(transfers.flights[0].pin==frame,"missing GPU pin");
+		transfers.release();
+		check(!frame->unpack && frame->bytes==reference->bytes,"retained mapped frame");
+		auto misses=decoderMisses.load();
+		std::vector<ClipFrame> retained;
+		for(int j=0;j<6;++j){
+			retained.push_back(rgbDecoder.next(error));
+			check(bool(retained.back().pixels),"pool fixture");
+		}
+		check(decoderMisses.load()==misses+1,"pool overflow accounting");
 	}
+	auto pool=std::make_shared<DecoderUpload>();
+	MediaUpload transfers;
+	FfmpegDecoder high([]{return false;},pool);
+	std::string error;
+	check(high.open(std::filesystem::u8path(asset::user("high.mkv")),error,false),"high depth open");
+	transfers.prepare(pool,1920*1080*8);
+	auto hd=std::async(std::launch::async,[&]{return high.next(error).pixels;}).get();
+	check(hd && hd->mapped && hd->format==MediaPixels::RGBA16,"HD mapped RGBA16");
+	auto* words=reinterpret_cast<const uint16_t*>(hd->mapped);
+	for(size_t i=3;i<1920*1080*4;i+=4)check(words[i]==65535,"opaque RGBA16");
+	transfers.release();
+	log<<"PASS mapped RGB, HD RGBA16, retained buffers and overflow"<<std::endl;
 	check(glGetError()==GL_NO_ERROR,"YUV GL state");
 	log<<"PASS native BT.709 8/10 bit, direction and retained frames"<<std::endl;
 }
@@ -146,11 +278,14 @@ void runPerformanceTests(){
 			performance::Export job(asset::user("fixture.sctake"),asset::user("render.mkv"),fmt);
 			check(bool(job.packer),"GPU packer fallback");
 			while(!job.next())if(job.queue.blocked)std::this_thread::yield();
+			check(job.queue.mappedReads==job.queue.submitted && job.queue.mappedReads,"worker readback");
 			log<<"frames "<<job.frame<<" seconds "<<millisSince(job.start)/1000.<<std::endl;
 		}
 		checkPasses(log);
+		checkAutomation(log);
 		checkMedia(log);
 		checkGraph(log);
+		checkLiveCable(log);
 		{
 			performance::Export cancel(asset::user("fixture.sctake"),asset::user("cancel.mkv"),fmt);
 			cancel.next();

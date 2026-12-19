@@ -3,6 +3,7 @@
 #include "media_player.hpp"
 #include "clip_audio.hpp"
 #include "media_planes.hpp"
+#include "media_upload.hpp"
 
 #include <osdialog.h>
 
@@ -203,11 +204,10 @@ struct Media : CvModule<2> {
 struct MediaPanel : VideoNode {
 	MediaPlanes planes;
 	uint64_t originalVersion=0, scaledVersion=0;
-	GLuint uploadBuffer=0;
+	MediaUpload transfers;
 	void releaseUpload(){
 		planes.release();
-		if(uploadBuffer)glDeleteBuffers(1,&uploadBuffer);
-		uploadBuffer=0;
+		transfers.release();
 	}
 	~MediaPanel(){releaseUpload();}
 	MediaPlayer::State state;
@@ -477,18 +477,10 @@ struct MediaPanel : VideoNode {
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 		GLint previous=0;
 		glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING,&previous);
-		const void* data=pixels.bytes.data();
-		if(pixels.bytes.size()>=4u*1024*1024 && GLEW_VERSION_3_0){
-			if(!uploadBuffer)glGenBuffers(1,&uploadBuffer);
-			glBindBuffer(GL_PIXEL_UNPACK_BUFFER,uploadBuffer);
-			glBufferData(GL_PIXEL_UNPACK_BUFFER,pixels.bytes.size(),nullptr,GL_STREAM_DRAW);
-			if(auto* mapped=glMapBufferRange(GL_PIXEL_UNPACK_BUFFER,0,pixels.bytes.size(),GL_MAP_WRITE_BIT|GL_MAP_INVALIDATE_BUFFER_BIT)){
-				std::memcpy(mapped,data,pixels.bytes.size());
-				if(glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER))data=nullptr;
-			}
-		}
-		if(data)glBindBuffer(GL_PIXEL_UNPACK_BUFFER,0);
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER,pixels.unpack);
+		const void* data=pixels.unpack?nullptr:pixels.bytes.data();
 		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pixels.size.width, pixels.size.height,format,type,data);
+		transfers.submitted(pixels);
 		glBindBuffer(GL_PIXEL_UNPACK_BUFFER,previous);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
 		return true;
@@ -510,6 +502,10 @@ struct MediaPanel : VideoNode {
 			fitted = false;
 			uploadError = nullptr;
 			return {{}, current.error.empty() ? nullptr : "Could not load the media"};
+		}
+		if(!context.offline){
+			auto bytes=pixels->byteCount();
+			transfers.prepare(media->player.upload,current.video && !pixels->planar() && bytes>=4u*1024*1024?bytes:0);
 		}
 		auto& target = targets[0];
 		if (uploaded != pixels) {

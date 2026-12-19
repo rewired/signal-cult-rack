@@ -22,7 +22,7 @@
 
 ## Renderleistung
 
-Aktiviere im Kontextmenü von [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) **GPU profiling**. Öffne das Menü während der Wiedergabe erneut, um die GPU-Zeit jedes Moduls mit der Zeit einschließlich seiner Eingänge zu vergleichen. **Half-size live canvas** halbiert Breite und Höhe der Live-Vorschau. Die Auflösung des Offline-Exports bleibt erhalten.
+Aktiviere im Kontextmenü von [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) **GPU profiling**. Öffne das Menü während der Wiedergabe erneut, um die GPU-Zeit jedes Moduls mit der Zeit einschließlich seiner Eingänge zu vergleichen. **Half-size live canvas** halbiert Breite und Höhe der Live-Vorschau. Die Auflösung des Offline-Exports bleibt erhalten. Pattern kennzeichnet die reduzierte Vorschaugröße mit **Live 1/2**. Die Zähler unter **Decode** zeigen direkte GPU-Uploads, die Nutzung des CPU-Pools und zusätzliche Speicheranforderungen bei sechs belegten Plätzen.
 
 ## Drei Musikvideos aus VCV Rack
 
