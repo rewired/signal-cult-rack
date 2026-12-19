@@ -16,10 +16,13 @@
 #include <unordered_set>
 #include <osdialog.h>
 #include "bridge_client.hpp"
+#include "cv_mappings.hpp"
+#include "preferences.hpp"
 #include "vst_browser_catalog.hpp"
 #include <winver.h>
 
 using namespace rack;
+using namespace patchport;
 
 namespace {
 
@@ -151,196 +154,6 @@ struct PatchportModule : Module {
 	}
 };
 
-enum class CvRange { unipolar10, bipolar5, unipolar5 };
-constexpr std::array<const char*, 3> cvRangeNames{{"0 to 10 V", "−5 to +5 V", "0 to 5 V"}};
-constexpr float disconnectedCv = std::numeric_limits<float>::quiet_NaN();
-
-struct CvMapping {
-	std::string classId;
-	uint32_t parameter = 0;
-	CvRange range = CvRange::unipolar10;
-	std::string title;
-	bool modulated = false;
-	float base = .5f;
-	float depth = 0.f;
-
-	float low() const { return range == CvRange::bipolar5 ? -5.f : 0.f; }
-	float high() const { return range == CvRange::unipolar10 ? 10.f : 5.f; }
-	float normalized(float volts) const { return clamp((volts - low()) / (high() - low()), 0.f, 1.f); }
-
-	float value(float volts) const {
-		if (!modulated)
-			return normalized(volts);
-		const float source = !std::isfinite(volts) ? 0.f :
-			range == CvRange::bipolar5 ? clamp(volts / 5.f, -1.f, 1.f) : normalized(volts);
-		return clamp(base + depth * source, 0.f, 1.f);
-	}
-
-	void setModulated(bool enabled, float volts) {
-		if (enabled && !modulated && std::isfinite(volts) && depth == 0.f)
-			base = normalized(volts);
-		modulated = enabled;
-	}
-};
-
-template <size_t Size>
-struct CvMappings {
-	struct AudioEntry {
-		char classId[bridge::classIdLength + 1]{};
-		uint8_t classIdLen = 0;
-		uint32_t parameter = 0;
-		CvRange range = CvRange::unipolar10;
-		bool modulated = false;
-		float base = .5f;
-		float depth = 0.f;
-
-		float normalized(float volts) const {
-			if (!std::isfinite(volts))
-				return .5f;
-			const float low = range == CvRange::unipolar10 ? 0.f : -5.f;
-			const float high = range == CvRange::unipolar10 ? 10.f : 5.f;
-			return clamp((volts - low) / (high - low), 0.f, 1.f);
-		}
-
-		float value(float volts) const {
-			if (!modulated)
-				return normalized(volts);
-			const float source = !std::isfinite(volts) ? 0.f :
-				range == CvRange::bipolar5 ? clamp(volts / 5.f, -1.f, 1.f) : normalized(volts);
-			return clamp(base + depth * source, 0.f, 1.f);
-		}
-	};
-
-	std::mutex mutex;
-	std::array<CvMapping, Size> entries;
-	std::array<AudioEntry, Size> audioEntries{};
-	std::atomic<uint32_t> audioSeq{0};
-	std::array<std::atomic<float>, Size> voltages;
-
-	void publishAudioLocked() {
-		const uint32_t seq = audioSeq.load(std::memory_order_relaxed);
-		audioSeq.store(seq + 1, std::memory_order_relaxed);
-		std::atomic_thread_fence(std::memory_order_release);
-		for (size_t i = 0; i < Size; ++i) {
-			const auto& src = entries[i];
-			auto& dst = audioEntries[i];
-			const size_t len = std::min(src.classId.size(), bridge::classIdLength);
-			std::memcpy(dst.classId, src.classId.data(), len);
-			dst.classId[len] = '\0';
-			dst.classIdLen = static_cast<uint8_t>(len);
-			dst.parameter = src.parameter;
-			dst.range = src.range;
-			dst.modulated = src.modulated;
-			dst.base = src.base;
-			dst.depth = src.depth;
-		}
-		audioSeq.store(seq + 2, std::memory_order_release);
-	}
-
-	CvMappings() {
-		for (auto& voltage : voltages)
-			voltage.store(disconnectedCv, std::memory_order_relaxed);
-	}
-
-	void monitor(size_t input, bool connected, float volts) {
-		voltages[input].store(connected ? volts : disconnectedCv, std::memory_order_relaxed);
-	}
-
-	std::array<CvMapping, Size> snapshot() {
-		std::lock_guard<std::mutex> guard(mutex);
-		return entries;
-	}
-
-	void assign(size_t input, CvMapping mapping) {
-		std::lock_guard<std::mutex> guard(mutex);
-		entries[input] = std::move(mapping);
-		publishAudioLocked();
-	}
-
-	void save(json_t* root) {
-		const auto mappings = snapshot();
-		json_t* array = json_array();
-		for (size_t i = 0; i < Size; ++i) {
-			const auto& entry = mappings[i];
-			if (entry.classId.empty())
-				continue;
-			auto* object = json_pack("{s:i,s:s,s:I,s:i}", "input", int(i), "classId", entry.classId.c_str(),
-				"parameter", json_int_t(entry.parameter), "range", int(entry.range));
-			if (!entry.title.empty())
-				json_object_set_new(object, "title", json_string(entry.title.c_str()));
-			json_object_set_new(object, "modulated", json_boolean(entry.modulated));
-			json_object_set_new(object, "base", json_real(entry.base));
-			json_object_set_new(object, "depth", json_real(entry.depth));
-			json_array_append_new(array, object);
-		}
-		if (json_array_size(array))
-			json_object_set_new(root, "cvMappings", array);
-		else
-			json_decref(array);
-	}
-
-	void restore(json_t* root) {
-		std::lock_guard<std::mutex> guard(mutex);
-		entries = {};
-		size_t index;
-		json_t* entry;
-		json_array_foreach(json_object_get(root, "cvMappings"), index, entry) {
-			json_int_t input, parameter;
-			const char* classId;
-			int range = int(CvRange::unipolar10);
-			if (json_unpack(entry, "{s:I,s:s,s:I,s?i}", "input", &input, "classId", &classId,
-					"parameter", &parameter, "range", &range) || input < 0 || input >= json_int_t(Size) ||
-					parameter < 0 || parameter > UINT32_MAX || range < 0 || size_t(range) >= cvRangeNames.size())
-				continue;
-			const std::string id(classId);
-			const auto* title = json_string_value(json_object_get(entry, "title"));
-			if (id.size() != bridge::classIdLength || id.find_first_not_of("0123456789ABCDEFabcdef") != std::string::npos)
-				continue;
-			auto& mapping = entries[input];
-			mapping = {id, uint32_t(parameter), CvRange(range), title ? title : ""};
-			mapping.modulated = json_is_true(json_object_get(entry, "modulated"));
-			const auto* base = json_object_get(entry, "base");
-			const auto* depth = json_object_get(entry, "depth");
-			if (json_is_number(base))
-				mapping.base = std::clamp(json_number_value(base), 0., 1.);
-			if (json_is_number(depth))
-				mapping.depth = std::clamp(json_number_value(depth), -1., 1.);
-		}
-		publishAudioLocked();
-	}
-
-	template <class ReadInput>
-	void collect(bridge::Slot& slot, std::string_view classId, ReadInput readInput) {
-		std::array<AudioEntry, Size> local{};
-		bool consistent = false;
-		for (int attempt = 0; attempt < 3; ++attempt) {
-			const uint32_t s1 = audioSeq.load(std::memory_order_acquire);
-			if (s1 & 1u)
-				continue;
-			local = audioEntries;
-			std::atomic_thread_fence(std::memory_order_acquire);
-			if (audioSeq.load(std::memory_order_relaxed) == s1) {
-				consistent = true;
-				break;
-			}
-		}
-		if (!consistent)
-			return;
-		for (size_t i = 0; i < Size; ++i) {
-			if (slot.controlCount >= bridge::maxControls)
-				break;
-			const auto& mapping = local[i];
-			if (!mapping.classIdLen || std::string_view(mapping.classId, mapping.classIdLen) != classId)
-				continue;
-			float volts = disconnectedCv;
-			if (!readInput(i, volts) || !std::isfinite(volts))
-				volts = disconnectedCv;
-			if (mapping.modulated || std::isfinite(volts))
-				slot.controls[slot.controlCount++] = {mapping.parameter, mapping.value(volts)};
-		}
-	}
-};
-
 struct CvBank {
 	int64_t frame = -1;
 	uint32_t connected = 0;
@@ -401,21 +214,6 @@ struct CvSidecar : PatchportModule {
 	}
 };
 
-struct AudioRoute {
-	std::string classId;
-	int bus = -1;
-	int channel = -1;
-
-	bool matches(const bridge::AudioCatalog& catalog, const bridge::AudioOutput& entry) const {
-		return classId == catalog.classId && bus == entry.bus && channel == entry.channel;
-	}
-
-	bool operator==(const AudioRoute& other) const {
-		return classId == other.classId && bus == other.bus && channel == other.channel;
-	}
-};
-
-using AudioRoutePair = std::array<AudioRoute, 2>;
 constexpr int audioOutPairs = 8;
 constexpr int audioOutPorts = 2 * audioOutPairs;
 
@@ -528,313 +326,6 @@ struct AudioOutSidecar : PatchportModule {
 		dataFromJson(nullptr);
 	}
 };
-
-static std::wstring preferencesPath() {
-	return std::filesystem::u8path(asset::user("Patchport.json")).wstring();
-}
-
-static std::mutex preferencesMutex;
-
-static json_t* readPreferencesUnlocked(const std::wstring& path) {
-	FILE* file = _wfopen(path.c_str(), L"rb");
-	if (!file)
-		return nullptr;
-	json_t* preferences = json_loadf(file, 0, nullptr);
-	std::fclose(file);
-	return preferences;
-}
-
-static json_t* readPreferences(const std::wstring& path) {
-	std::lock_guard<std::mutex> guard(preferencesMutex);
-	return readPreferencesUnlocked(path);
-}
-
-static std::string fileVersion(const std::filesystem::path& path) {
-	const DWORD size = GetFileVersionInfoSizeW(path.c_str(), nullptr);
-	if (!size || size > 1024 * 1024)
-		return {};
-
-	std::vector<unsigned char> data(size);
-	if (!GetFileVersionInfoW(path.c_str(), 0, size, data.data()))
-		return {};
-
-	void* block = nullptr;
-	UINT length = 0;
-	if (!VerQueryValueW(data.data(), L"\\", &block, &length) || length < sizeof(VS_FIXEDFILEINFO))
-		return {};
-
-	const auto& info = *static_cast<const VS_FIXEDFILEINFO*>(block);
-	if (info.dwSignature != VS_FFI_SIGNATURE)
-		return {};
-	return std::to_string(HIWORD(info.dwFileVersionMS)) + "." +
-		std::to_string(LOWORD(info.dwFileVersionMS)) + "." +
-		std::to_string(HIWORD(info.dwFileVersionLS)) + "." +
-		std::to_string(LOWORD(info.dwFileVersionLS));
-}
-
-static std::filesystem::path resolveVst3Path(const std::filesystem::path& selected, const std::wstring& preferences) {
-	const auto document = std::unique_ptr<json_t, decltype(&json_decref)>(readPreferences(preferences), json_decref);
-	json_t* overrides = json_object_get(document.get(), "vst3FileOverrides");
-	if (!json_is_array(overrides))
-		return selected;
-
-	size_t index;
-	json_t* entry;
-	json_array_foreach(overrides, index, entry) {
-		const char* from = json_string_value(json_object_get(entry, "source"));
-		const char* version = json_string_value(json_object_get(entry, "sourceVersion"));
-		const char* to = json_string_value(json_object_get(entry, "replacement"));
-		if (!from || !version || !to)
-			continue;
-
-		const auto replacement = std::filesystem::u8path(to);
-		std::error_code error;
-		if (replacement.is_absolute() && string::lowercase(replacement.extension().u8string()) == ".vst3" &&
-				std::filesystem::exists(replacement, error) &&
-				std::filesystem::equivalent(selected, std::filesystem::u8path(from), error) &&
-				fileVersion(selected) == version)
-			return replacement;
-	}
-	return selected;
-}
-
-template <class Edit>
-bool updatePreferences(const std::wstring& target, Edit edit) {
-	std::lock_guard<std::mutex> guard(preferencesMutex);
-	const auto temporary = target + L"." + std::to_wstring(GetCurrentProcessId()) + L".tmp";
-	FILE* file = _wfopen(temporary.c_str(), L"wb");
-	if (!file)
-		return false;
-
-	json_t* preferences = readPreferencesUnlocked(target);
-	if (!json_is_object(preferences)) {
-		json_decref(preferences);
-		preferences = json_object();
-	}
-	const bool written = edit(preferences) && json_dumpf(preferences, file, JSON_INDENT(2)) == 0;
-	json_decref(preferences);
-	const bool closed = std::fclose(file) == 0;
-	if (written && closed && MoveFileExW(temporary.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING))
-		return true;
-	DeleteFileW(temporary.c_str());
-	return false;
-}
-
-static void rememberPluginPath(const std::string& path, const std::wstring& target) {
-	std::error_code error;
-	const auto canonical = std::filesystem::canonical(std::filesystem::u8path(path), error);
-	const auto trustedPath = error ? std::string{} : canonical.u8string();
-	updatePreferences(target, [&](json_t* preferences) {
-		auto* trusted = json_object_get(preferences, "trustedVst3Paths");
-		if (!json_is_object(trusted)) {
-			if (json_object_set_new(preferences, "trustedVst3Paths", json_object()) != 0)
-				return false;
-			trusted = json_object_get(preferences, "trustedVst3Paths");
-		}
-		return (trustedPath.empty() || json_object_set_new(trusted, trustedPath.c_str(), json_true()) == 0) &&
-			json_object_set_new(preferences, "lastVstPath", json_string(path.c_str())) == 0;
-	});
-}
-
-using HiddenGroups = std::set<std::string>;
-
-static HiddenGroups readHiddenGroups(const std::wstring& target, const std::string& classId) {
-	const auto document = std::unique_ptr<json_t, decltype(&json_decref)>(readPreferences(target), json_decref);
-	auto* groups = json_object_get(json_object_get(document.get(), "hiddenCvGroups"), classId.c_str());
-	HiddenGroups hidden;
-	size_t i;
-	json_t* entry;
-	json_array_foreach(groups, i, entry) {
-		const char* path = json_string_value(entry);
-		if (path && *path)
-			hidden.emplace(path);
-	}
-	return hidden;
-}
-
-static bool writeHiddenGroup(const std::wstring& target, const std::string& classId, const std::string& path, bool hide) {
-	if (classId.empty())
-		return false;
-	return updatePreferences(target, [&](json_t* preferences) {
-		auto* groups = json_object_get(preferences, "hiddenCvGroups");
-		if (!json_is_object(groups)) {
-			if (json_object_set_new(preferences, "hiddenCvGroups", json_object()) != 0)
-				return false;
-			groups = json_object_get(preferences, "hiddenCvGroups");
-		}
-		auto* paths = json_object_get(groups, classId.c_str());
-		if (!json_is_array(paths)) {
-			if (!hide)
-				return true;
-			if (json_object_set_new(groups, classId.c_str(), json_array()) != 0)
-				return false;
-			paths = json_object_get(groups, classId.c_str());
-		}
-		for (size_t i = json_array_size(paths); i > 0; --i) {
-			const char* entry = json_string_value(json_array_get(paths, i - 1));
-			if (entry && path == entry) {
-				if (hide)
-					return true;
-				json_array_remove(paths, i - 1);
-			}
-		}
-		if (hide)
-			return json_array_append_new(paths, json_string(path.c_str())) == 0;
-		if (!json_array_size(paths))
-			json_object_del(groups, classId.c_str());
-		return true;
-	});
-}
-
-struct Vst3Folders {
-	std::vector<std::string> saved;
-	std::string start = "all";
-	std::string lastPlugin;
-};
-
-static Vst3Folders readVst3Folders(const std::wstring& target) {
-	const auto preferences = std::unique_ptr<json_t, decltype(&json_decref)>(readPreferences(target), json_decref);
-	Vst3Folders folders;
-	size_t index;
-	json_t* entry;
-	json_array_foreach(json_object_get(preferences.get(), "vst3Folders"), index, entry) {
-		if (const auto* path = json_string_value(entry); path && *path)
-			folders.saved.emplace_back(path);
-	}
-	if (const auto* path = json_string_value(json_object_get(preferences.get(), "vst3StartFolder")))
-		folders.start = path;
-	if (const auto* path = json_string_value(json_object_get(preferences.get(), "lastVstPath")))
-		folders.lastPlugin = path;
-	return folders;
-}
-
-static bool editVst3Folder(const std::wstring& target, const std::string& path, bool remove) {
-	return updatePreferences(target, [&](json_t* settings) {
-		auto* folders = json_object_get(settings, "vst3Folders");
-		if (!json_is_array(folders)) {
-			if (json_object_set_new(settings, "vst3Folders", json_array()) != 0)
-				return false;
-			folders = json_object_get(settings, "vst3Folders");
-		}
-		for (size_t i = json_array_size(folders); i > 0; --i) {
-			const char* existing = json_string_value(json_array_get(folders, i - 1));
-			if (existing && string::lowercase(existing) == string::lowercase(path))
-				json_array_remove(folders, i - 1);
-		}
-		if (!remove)
-			return json_array_append_new(folders, json_string(path.c_str())) == 0 &&
-				json_object_set_new(settings, "vst3StartFolder", json_string(path.c_str())) == 0;
-		const auto* start = json_string_value(json_object_get(settings, "vst3StartFolder"));
-		return !start || string::lowercase(start) != string::lowercase(path) ||
-			json_object_set_new(settings, "vst3StartFolder", json_string("last")) == 0;
-	});
-}
-
-static std::vector<std::filesystem::path> defaultVst3Directories() {
-	std::vector<std::filesystem::path> paths;
-	if (const auto* system = _wgetenv(L"CommonProgramFiles"))
-		paths.push_back(std::filesystem::path(system) / L"VST3");
-	if (const auto* user = _wgetenv(L"LOCALAPPDATA"))
-		paths.push_back(std::filesystem::path(user) / L"Programs/Common/VST3");
-	return paths;
-}
-
-static std::string vst3Directory(const Vst3Folders& folders) {
-	std::error_code error;
-	if (folders.start == "last" || folders.start == "all") {
-		const auto previous = std::filesystem::u8path(folders.lastPlugin).parent_path();
-		if (!previous.empty() && std::filesystem::is_directory(previous, error))
-			return previous.u8string();
-	}
-	else if (std::find(folders.saved.begin(), folders.saved.end(), folders.start) != folders.saved.end() &&
-			std::filesystem::is_directory(std::filesystem::u8path(folders.start), error)) {
-		return folders.start;
-	}
-
-	for (const auto& directory : defaultVst3Directories())
-		if (std::filesystem::is_directory(directory, error))
-			return directory.u8string();
-	return {};
-}
-
-static void addVst3FolderMenu(ui::Menu* menu) {
-	menu->addChild(createSubmenuItem("VST3 start folder", "", [](ui::Menu* choices) {
-		const auto target = preferencesPath();
-		const auto folders = readVst3Folders(target);
-		const auto setStart = [target](const std::string& path) {
-			if (!updatePreferences(target, [&](json_t* settings) {
-				return json_object_set_new(settings, "vst3StartFolder", json_string(path.c_str())) == 0;
-			}))
-				osdialog_message(OSDIALOG_WARNING, OSDIALOG_OK, "Could not save the VST3 start folder.");
-		};
-		const auto option = [&](const std::string& label, const std::string& path) {
-			choices->addChild(createCheckMenuItem(label, "",
-				[active = folders.start, path] { return path == active; },
-				[setStart, path] { setStart(path); }));
-		};
-		option("All VST3 folders", "all");
-		option("Last used folder", "last");
-		option("System VST3 folder", "system");
-		if (!folders.saved.empty()) {
-			choices->addChild(new ui::MenuSeparator);
-			for (const auto& path : folders.saved)
-				option(path, path);
-		}
-		choices->addChild(new ui::MenuSeparator);
-		choices->addChild(createMenuItem("Add folder…", "", [target, initial = vst3Directory(folders)] {
-			const std::unique_ptr<char, decltype(&std::free)> selection(
-				osdialog_file(OSDIALOG_OPEN_DIR, initial.empty() ? nullptr : initial.c_str(), nullptr, nullptr), std::free);
-			if (!selection)
-				return;
-			std::error_code error;
-			const auto directory = std::filesystem::canonical(std::filesystem::u8path(selection.get()), error);
-			if (error || !std::filesystem::is_directory(directory, error) ||
-					!editVst3Folder(target, directory.u8string(), false))
-				osdialog_message(OSDIALOG_WARNING, OSDIALOG_OK, "Could not save the selected VST3 folder.");
-		}));
-		if (!folders.saved.empty())
-			choices->addChild(createSubmenuItem("Remove saved folder", "", [paths = folders.saved, target](ui::Menu* remove) {
-				for (const auto& path : paths)
-					remove->addChild(createMenuItem(path, "", [target, path] {
-						if (!editVst3Folder(target, path, true))
-							osdialog_message(OSDIALOG_WARNING, OSDIALOG_OK, "Could not remove the saved folder.");
-					}));
-			}));
-	}));
-}
-
-bool isLocalVst3(const std::filesystem::path& path) {
-	const auto drive = path.root_name().wstring();
-	return path.is_absolute() && drive.size() == 2 && drive[1] == L':' &&
-		string::lowercase(path.extension().u8string()) == ".vst3";
-}
-
-bool canRecallVst3(const std::filesystem::path& path, const std::wstring& preferences) {
-	if (!isLocalVst3(path))
-		return false;
-	const auto document = std::unique_ptr<json_t, decltype(&json_decref)>(readPreferences(preferences), json_decref);
-	std::error_code error;
-	const auto canonical = std::filesystem::canonical(path, error);
-	if (error || !isLocalVst3(canonical))
-		return false;
-	if (json_is_true(json_object_get(json_object_get(document.get(), "trustedVst3Paths"), canonical.u8string().c_str())))
-		return true;
-	for (const wchar_t* name : {L"CommonProgramFiles", L"LOCALAPPDATA"}) {
-		const wchar_t* directory = _wgetenv(name);
-		if (!directory)
-			continue;
-		auto root = std::filesystem::path(directory);
-		if (std::wcscmp(name, L"LOCALAPPDATA") == 0)
-			root /= L"Programs/Common";
-		root = std::filesystem::canonical(root / L"VST3", error);
-		if (error)
-			continue;
-		for (auto parent = canonical.parent_path(); parent.has_relative_path(); parent = parent.parent_path())
-			if (std::filesystem::equivalent(parent, root, error))
-				return true;
-	}
-	return false;
-}
 
 // The callback owns its inputs and holds a DLL reference until it returns.
 struct BackgroundWork {
@@ -1145,17 +636,36 @@ struct PluginHost : PatchportModule {
 		if (id)
 			snapshot->classId = id;
 		try {
-			const auto decode = [plugin](const char* key) {
+			const auto isValidBase64 = [](const char* data, size_t len) {
+				if (len == 0)
+					return true;
+				if ((len & 3u) != 0)
+					return false;
+				size_t pad = 0;
+				if (data[len - 1] == '=') {
+					++pad;
+					if (data[len - 2] == '=')
+						++pad;
+				}
+				const size_t body = len - pad;
+				for (size_t i = 0; i < body; ++i) {
+					const unsigned char c = static_cast<unsigned char>(data[i]);
+					const bool ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+						(c >= '0' && c <= '9') || c == '+' || c == '/';
+					if (!ok)
+						return false;
+				}
+				return true;
+			};
+			const auto decode = [plugin, &isValidBase64](const char* key) {
 				json_t* encoded = json_object_get(plugin, key);
 				if (!encoded)
 					return std::vector<uint8_t>();
-				if (!json_is_string(encoded) || json_string_length(encoded) > (bridge::maxStateBytes + 2) / 3 * 4)
+				const size_t len = json_is_string(encoded) ? json_string_length(encoded) : 0;
+				if (!json_is_string(encoded) || len > (bridge::maxStateBytes + 2) / 3 * 4 ||
+						!isValidBase64(json_string_value(encoded), len))
 					throw std::runtime_error("Invalid VST3 state");
-				const std::string bytes = json_string_value(encoded);
-				auto decoded = string::fromBase64(bytes);
-				if (string::toBase64(decoded) != bytes)
-					throw std::runtime_error("Invalid VST3 state");
-				return decoded;
+				return string::fromBase64(std::string(json_string_value(encoded), len));
 			};
 			snapshot->component = decode("component");
 			snapshot->controller = decode("controller");
@@ -1496,6 +1006,7 @@ struct Vst3Browser : widget::OpaqueWidget {
 	std::vector<std::filesystem::path> roots;
 	std::shared_ptr<Scan> scanning;
 	std::vector<vstbrowser::Entry> entries;
+	std::vector<std::string> searchableEntries;
 	std::vector<size_t> visibleEntries;
 	std::vector<std::pair<size_t, Row*>> rows;
 	std::set<std::string> collapsed;
@@ -1640,6 +1151,7 @@ struct Vst3Browser : widget::OpaqueWidget {
 		roots = std::move(locations);
 		location->text = title;
 		entries.clear();
+		searchableEntries.clear();
 		selected.reset();
 		collapsed.clear();
 		list->offset = Vec();
@@ -1699,7 +1211,7 @@ struct Vst3Browser : widget::OpaqueWidget {
 		std::map<std::string, std::vector<size_t>> groups;
 		for (size_t i = 0; i < entries.size(); ++i) {
 			const auto& entry = entries[i];
-			const auto searchable = string::lowercase(entry.name + " " + entry.vendor + " " + entry.type + entry.tags);
+			const auto& searchable = searchableEntries[i];
 			if (!std::all_of(words.begin(), words.end(), [&](const auto& word) { return searchable.find(word) != std::string::npos; }))
 				continue;
 			visibleEntries.push_back(i);
@@ -1761,6 +1273,10 @@ struct Vst3Browser : widget::OpaqueWidget {
 			std::stable_sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
 				return string::lowercase(a.name) < string::lowercase(b.name);
 			});
+			searchableEntries.clear();
+			searchableEntries.reserve(entries.size());
+			for (const auto& entry : entries)
+				searchableEntries.push_back(string::lowercase(entry.name + " " + entry.vendor + " " + entry.type + entry.tags));
 			rebuild();
 			if (failed)
 				status->text = "Could not scan folders";
@@ -1814,6 +1330,140 @@ struct CvPicker : widget::OpaqueWidget {
 		std::vector<Result*> parameters;
 	};
 
+	struct VirtualRow {
+		bool isGroup = false;
+		bool muted = false;
+		bool isHidden = false;
+		bool searching = false;
+		size_t depth = 0;
+		uint32_t paramId = 0;
+		Group* group = nullptr;
+		std::string title;
+		std::string groupKey;
+	};
+
+	struct VirtualRowList : widget::OpaqueWidget {
+		static constexpr float rowHeight = 24.f;
+		static constexpr float actionWidth = 67.f;
+		CvPicker* picker = nullptr;
+		ui::ScrollWidget* scroll = nullptr;
+		std::vector<VirtualRow> items;
+		int hoveredRow = -1;
+		bool hoveredAction = false;
+		bool hasSelection = false;
+		uint32_t selectedParam = 0;
+
+		void syncSize() {
+			box.pos = Vec(0.f, 0.f);
+			box.size = Vec(std::max(0.f, scroll->box.size.x - 15.f), rowHeight * float(items.size()));
+		}
+
+		void onHover(const HoverEvent& e) override {
+			const int idx = int(std::floor(e.pos.y / rowHeight));
+			if (idx >= 0 && idx < int(items.size())) {
+				hoveredRow = idx;
+				hoveredAction = items[idx].isGroup && e.pos.x >= box.size.x - actionWidth;
+			}
+			else {
+				hoveredRow = -1;
+				hoveredAction = false;
+			}
+			e.consume(this);
+		}
+
+		void onLeave(const LeaveEvent&) override {
+			hoveredRow = -1;
+			hoveredAction = false;
+		}
+
+		void onButton(const ButtonEvent& e) override {
+			if (e.button == GLFW_MOUSE_BUTTON_LEFT && e.action == GLFW_PRESS && picker) {
+				const int idx = int(std::floor(e.pos.y / rowHeight));
+				if (idx >= 0 && idx < int(items.size())) {
+					const auto& item = items[idx];
+					if (item.isGroup) {
+						if (e.pos.x >= box.size.x - actionWidth) {
+							picker->setGroupHidden(item.groupKey, !item.isHidden);
+						}
+						else if (item.group) {
+							if (item.searching)
+								item.group->searchCollapsed = !item.group->searchCollapsed;
+							else
+								item.group->expanded = !item.group->expanded;
+							picker->treeDirty = true;
+						}
+					}
+					else {
+						picker->map(item.paramId);
+					}
+					e.consume(this);
+					return;
+				}
+			}
+			OpaqueWidget::onButton(e);
+		}
+
+		void draw(const DrawArgs& args) override {
+			const auto& font = APP->window->uiFont;
+			if (!font || items.empty() || !scroll)
+				return;
+			const auto& theme = *bndGetTheme();
+			const auto background = theme.menuTheme.innerColor;
+			const bool dark = background.r + background.g + background.b < 1.5f;
+			const float viewTop = std::max(0.f, scroll->offset.y);
+			const float viewBottom = viewTop + scroll->box.size.y;
+			const size_t first = std::min(items.size(), size_t(std::floor(viewTop / rowHeight)));
+			const size_t last = std::min(items.size(), size_t(std::ceil(viewBottom / rowHeight)) + 1);
+			auto* vg = args.vg;
+			nvgFontFaceId(vg, font->handle);
+			nvgFontSize(vg, 13.f);
+			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+			for (size_t i = first; i < last; ++i) {
+				const auto& item = items[i];
+				const float y = rowHeight * float(i);
+				const float indent = 14.f * float(item.depth);
+				const float mainWidth = std::max(0.f, box.size.x - indent - (item.isGroup ? actionWidth : 0.f));
+				const bool isSelected = !item.isGroup && hasSelection && item.paramId == selectedParam;
+				const bool isMainHover = hoveredRow == int(i) && !(item.isGroup && hoveredAction);
+				if (isSelected || isMainHover) {
+					nvgBeginPath(vg);
+					nvgRoundedRect(vg, indent, y + 1.f, mainWidth, rowHeight - 2.f, 3.f);
+					nvgFillColor(vg, isSelected ? neutralColor(theme.menuItemTheme.innerSelectedColor) :
+						dark ? gray(63) : gray(227));
+					nvgFill(vg);
+				}
+				nvgSave(vg);
+				nvgIntersectScissor(vg, indent, y, std::max(0.f, mainWidth - 4.f), rowHeight);
+				auto textColor = neutralColor(isSelected ? theme.menuItemTheme.textSelectedColor : theme.menuTheme.textColor);
+				if (item.muted)
+					textColor.a *= .72f;
+				else if (item.isGroup)
+					textColor = dark ? gray(211) : gray(66);
+				nvgFillColor(vg, textColor);
+				nvgText(vg, indent + 8.f, y + rowHeight * 0.5f, item.title.c_str(), nullptr);
+				nvgRestore(vg);
+
+				if (item.isGroup) {
+					const float ax = box.size.x - actionWidth;
+					if (hoveredRow == int(i) && hoveredAction) {
+						nvgBeginPath(vg);
+						nvgRoundedRect(vg, ax, y + 1.f, actionWidth, rowHeight - 2.f, 3.f);
+						nvgFillColor(vg, dark ? gray(63) : gray(227));
+						nvgFill(vg);
+					}
+					nvgSave(vg);
+					nvgIntersectScissor(vg, ax, y, actionWidth - 4.f, rowHeight);
+					auto actionColor = neutralColor(theme.menuTheme.textColor);
+					if (!item.isHidden)
+						actionColor.a *= .72f;
+					nvgFillColor(vg, actionColor);
+					nvgText(vg, ax + 8.f, y + rowHeight * 0.5f, item.isHidden ? "Unhide" : "Hide", nullptr);
+					nvgRestore(vg);
+				}
+			}
+		}
+	};
+
 	ui::MenuOverlay* overlay;
 	std::string classId;
 	std::vector<CvMapping> mappings;
@@ -1821,7 +1471,7 @@ struct CvPicker : widget::OpaqueWidget {
 	std::function<float(size_t)> readVoltage;
 	std::vector<Result> results;
 	Group root;
-	std::vector<std::pair<uint32_t, CvPickerButton*>> rows;
+	VirtualRowList* rowList = nullptr;
 	std::vector<CvPickerButton*> inputs;
 	std::array<CvPickerButton*, cvRangeNames.size()> ranges{};
 	CvPickerSearch* search;
@@ -1868,7 +1518,7 @@ struct CvPicker : widget::OpaqueWidget {
 		learn->hide();
 		makeButton(this, Vec(width - 76.f, 10.f), Vec(62.f, 25.f), "Done", close);
 
-		const float inputWidth = (width - 28.f) / this->mappings.size();
+		const float inputWidth = this->mappings.empty() ? (width - 28.f) : (width - 28.f) / this->mappings.size();
 		for (size_t i = 0; i < this->mappings.size(); ++i)
 			inputs.push_back(makeButton(this, Vec(14.f + i * inputWidth, 43.f), Vec(inputWidth - 4.f, 25.f),
 				"CV " + std::to_string(i + 1), [this, i] {
@@ -1901,6 +1551,10 @@ struct CvPicker : widget::OpaqueWidget {
 		});
 		list = createWidget<ui::ScrollWidget>(Vec(14.f, listTop));
 		list->box.size = Vec(width - 28.f, box.size.y - listTop - 99.f);
+		rowList = new VirtualRowList;
+		rowList->picker = this;
+		rowList->scroll = list;
+		list->container->addChild(rowList);
 		addChild(list);
 
 		current = makeLabel(Vec(14.f, box.size.y - 84.f), "");
@@ -1932,9 +1586,17 @@ struct CvPicker : widget::OpaqueWidget {
 			if (!entry.title.empty() && titleCount[entry.title] > 1)
 				title += "  #" + id;
 			std::vector<std::string> path;
-			std::istringstream units(entry.group);
-			for (std::string unit; std::getline(units, unit, bridge::groupSeparator);)
-				path.push_back(unit);
+			std::string_view units(entry.group);
+			size_t pos = 0;
+			while (pos <= units.size() && !units.empty()) {
+				const size_t next = units.find(bridge::groupSeparator, pos);
+				if (next == std::string_view::npos) {
+					path.emplace_back(units.substr(pos));
+					break;
+				}
+				path.emplace_back(units.substr(pos, next - pos));
+				pos = next + 1;
+			}
 			std::string label = title;
 			for (size_t i = 0; i < path.size(); ++i)
 				label += (i ? " › " : "  ·  ") + path[i];
@@ -2048,8 +1710,10 @@ struct CvPicker : widget::OpaqueWidget {
 			inputs[i]->selected = i == active;
 		for (size_t i = 0; i < ranges.size(); ++i)
 			ranges[i]->selected = i == size_t(mapping.range);
-		for (const auto& [id, row] : rows)
-			row->selected = assigned && mapping.classId == classId && id == mapping.parameter;
+		if (rowList) {
+			rowList->hasSelection = assigned && mapping.classId == classId;
+			rowList->selectedParam = mapping.parameter;
+		}
 		clear->visible = assigned;
 		mode->visible = assigned;
 		mode->selected = mapping.modulated;
@@ -2066,18 +1730,12 @@ struct CvPicker : widget::OpaqueWidget {
 		treeDirty = true;
 	}
 
-	CvPickerButton* addResultRow(const std::string& title, size_t depth, std::function<void()> action) {
-		constexpr float rowHeight = 24.f;
-		const float indent = 14.f * depth;
-		auto* row = makeButton(list->container, Vec(indent, rowHeight * visibleRows++),
-			Vec(list->box.size.x - indent - 15.f, rowHeight), title, std::move(action));
-		row->row = true;
-		return row;
-	}
-
 	void addParameter(const Result& result, size_t depth, bool fullLabel) {
-		auto* row = addResultRow(fullLabel ? result.label : result.title, depth, [this, id = result.id] { map(id); });
-		rows.emplace_back(result.id, row);
+		VirtualRow row;
+		row.depth = depth;
+		row.paramId = result.id;
+		row.title = fullLabel ? result.label : result.title;
+		rowList->items.push_back(std::move(row));
 	}
 
 	size_t countMatches(Group& branch, bool suppressed = false) {
@@ -2112,23 +1770,18 @@ struct CvPicker : widget::OpaqueWidget {
 			if (!child.matches)
 				continue;
 			auto* group = &child;
-			const bool isHidden = hidden.count(group->key);
+			const bool isHidden = hidden.count(group->key) != 0;
 			const bool expanded = searching ? !group->searchCollapsed : group->expanded;
-			auto* row = addResultRow((expanded ? "▾  " : "▸  ") + group->title, depth, [this, group, searching] {
-				if (searching)
-					group->searchCollapsed = !group->searchCollapsed;
-				else
-					group->expanded = !group->expanded;
-				treeDirty = true;
-			});
-			row->group = true;
-			row->muted = isHidden;
-			constexpr float actionWidth = 67.f;
-			row->box.size.x -= actionWidth;
-			auto* action = makeButton(list->container, row->box.getTopRight(), Vec(actionWidth, row->box.size.y),
-				isHidden ? "Unhide" : "Hide", [this, key = group->key, isHidden] { setGroupHidden(key, !isHidden); });
-			action->row = true;
-			action->muted = !isHidden;
+			VirtualRow row;
+			row.isGroup = true;
+			row.muted = isHidden;
+			row.isHidden = isHidden;
+			row.searching = searching;
+			row.depth = depth;
+			row.group = group;
+			row.title = (expanded ? "▾  " : "▸  ") + group->title;
+			row.groupKey = group->key;
+			rowList->items.push_back(std::move(row));
 			if (expanded)
 				addGroup(*group, depth + 1, searching);
 		}
@@ -2148,9 +1801,8 @@ struct CvPicker : widget::OpaqueWidget {
 			});
 		const auto matches = countMatches(root);
 		queryChanged = false;
-		rows.clear();
-		list->container->clearChildren();
-		visibleRows = 0;
+		rowList->items.clear();
+		rowList->hoveredRow = -1;
 		groupsTab->selected = browseGroups;
 		allTab->selected = !browseGroups;
 		hiddenTab->visible = browseGroups && !hidden.empty() && !results.empty();
@@ -2160,10 +1812,12 @@ struct CvPicker : widget::OpaqueWidget {
 			addGroup(root, 0, !tokens.empty());
 		}
 		else {
+			rowList->items.reserve(matches);
 			for (const auto& result : results)
 				if (result.matches)
 					addParameter(result, 0, true);
 		}
+		rowList->syncSize();
 		count->text = saveFailed ? "Save failed" : results.empty() ? "" : !matches ? "No matches" :
 			tokens.empty() ? std::to_string(matches) + " parameters" : std::to_string(matches) + " / " + std::to_string(results.size());
 		updateSelection();
@@ -2529,15 +2183,63 @@ struct OutputPort : app::ThemedSvgPort {
 	}
 };
 
+struct ThemeFramebuffer : widget::FramebufferWidget {
+	bool lastDark = false;
+	bool initialized = false;
+
+	void step() override {
+		const bool dark = settings::preferDarkPanels;
+		if (!initialized || dark != lastDark) {
+			lastDark = dark;
+			initialized = true;
+			setDirty();
+		}
+		widget::FramebufferWidget::step();
+	}
+};
+
+const std::string& brandTitleFontPath() {
+	static const std::string path = asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf");
+	return path;
+}
+
+const std::string& brandFooterFontPath() {
+	static const std::string path = asset::system("res/fonts/Nunito-Bold.ttf");
+	return path;
+}
+
+const std::string& monoFontPath() {
+	static const std::string path = asset::system("res/fonts/ShareTechMono-Regular.ttf");
+	return path;
+}
+
+const std::string& dsegFontPath() {
+	static const std::string path = asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf");
+	return path;
+}
+
 struct PanelButton : ui::Button {
 	std::function<void()> activate;
 	PluginHost* editorHost = nullptr;
 	bool isEditor = false;
+	bool cachedEnabled = true;
+	double nextEnablePoll = 0.;
 	std::shared_ptr<window::Svg> released = window::Svg::load(asset::system("res/ComponentLibrary/VCVButton_0.svg"));
 	std::shared_ptr<window::Svg> pressed = window::Svg::load(asset::system("res/ComponentLibrary/VCVButton_1.svg"));
 
 	bool enabled() const {
 		return !isEditor || (editorHost && editorHost->canOpenEditor());
+	}
+
+	void step() override {
+		if (isEditor) {
+			const double now = system::getTime();
+			if (now >= nextEnablePoll) {
+				cachedEnabled = editorHost && editorHost->canOpenEditor();
+				nextEnablePoll = now + .1;
+			}
+		}
+		ui::Button::step();
 	}
 
 	void onAction(const ActionEvent&) override {
@@ -2550,7 +2252,7 @@ struct PanelButton : ui::Button {
 		if (!font)
 			return;
 
-		const bool active = enabled();
+		const bool active = isEditor ? cachedEnabled : true;
 		const bool down = active && APP->event->getDraggedWidget() == this;
 		const bool hovered = active && APP->event->getHoveredWidget() == this;
 		const auto& face = down ? pressed : released;
@@ -2596,7 +2298,10 @@ struct SignalCultPanelBrand : widget::TransparentWidget {
 		: title(title), titleX(titleX), titleRight(titleRight), showFooter(showFooter) {}
 
 	void drawSignet(NVGcontext* vg, window::Svg& svg, Vec position, float height) {
-		const float scale = height / svg.getSize().y;
+		const float svgHeight = svg.getSize().y;
+		if (svgHeight <= 0.f)
+			return;
+		const float scale = height / svgHeight;
 		nvgSave(vg);
 		nvgTranslate(vg, position.x, position.y - height * .5f);
 		nvgScale(vg, scale, scale);
@@ -2607,23 +2312,25 @@ struct SignalCultPanelBrand : widget::TransparentWidget {
 	void draw(const DrawArgs& args) override {
 		auto* vg = args.vg;
 		const auto& signet = settings::preferDarkPanels ? dark : light;
-		const auto titleFont = APP->window->loadFont(asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf"));
+		const auto titleFont = APP->window->loadFont(brandTitleFontPath());
 
 		nvgSave(vg);
 		if (signet)
 			drawSignet(vg, *signet, Vec(titleX, 21.f), 30.f);
 		const float textX = titleX + (signet ? 35.f : 0.f);
-		nvgFontFaceId(vg, (titleFont ? titleFont : APP->window->uiFont)->handle);
-		nvgFontSize(vg, 12.2f);
-		nvgTextLetterSpacing(vg, 0.f);
-		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
-		const float width = nvgTextBounds(vg, 0.f, 0.f, title.c_str(), nullptr, nullptr);
-		nvgTextLetterSpacing(vg, std::min(.8f, (titleRight - textX - width) / float(title.size())));
-		nvgFillColor(vg, panelGray(20, 244));
-		nvgText(vg, textX, 25.3f, title.c_str(), nullptr);
+		if (!title.empty()) {
+			nvgFontFaceId(vg, (titleFont ? titleFont : APP->window->uiFont)->handle);
+			nvgFontSize(vg, 12.2f);
+			nvgTextLetterSpacing(vg, 0.f);
+			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
+			const float width = nvgTextBounds(vg, 0.f, 0.f, title.c_str(), nullptr, nullptr);
+			nvgTextLetterSpacing(vg, std::min(.8f, (titleRight - textX - width) / float(title.size())));
+			nvgFillColor(vg, panelGray(20, 244));
+			nvgText(vg, textX, 25.3f, title.c_str(), nullptr);
+		}
 
 		if (showFooter) {
-			const auto footerFont = APP->window->loadFont(asset::system("res/fonts/Nunito-Bold.ttf"));
+			const auto footerFont = APP->window->loadFont(brandFooterFontPath());
 			constexpr const char* brand = "SIGNAL CULT AUDIO";
 			nvgFontFaceId(vg, (footerFont ? footerFont : APP->window->uiFont)->handle);
 			nvgFontSize(vg, 7.5f);
@@ -2642,20 +2349,36 @@ struct SignalCultPanelBrand : widget::TransparentWidget {
 };
 
 void addPanelBrand(ModuleWidget& panel, const char* title, float titleX, float titleRight, bool showFooter = false) {
+	auto* fb = new ThemeFramebuffer;
+	fb->box.size = panel.box.size;
 	auto* brand = new SignalCultPanelBrand(title, titleX, titleRight, showFooter);
 	brand->box.size = panel.box.size;
-	panel.addChild(brand);
+	fb->addChild(brand);
+	panel.addChild(fb);
 }
 
 struct PluginStatus : widget::Widget {
 	PluginHost* host = nullptr;
+	std::string rawText = "No plugin / Audio thru";
+	std::string cachedRaw;
+	std::string cachedDisplay;
+	float cachedWidth = -1.f;
+	double nextPoll = 0.;
+
+	void step() override {
+		const double now = system::getTime();
+		if (now >= nextPoll) {
+			rawText = host ? host->status(true) : "No plugin / Audio thru";
+			nextPoll = now + .1;
+		}
+		widget::Widget::step();
+	}
 
 	void draw(const DrawArgs& args) override {
-		const auto font = APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf"));
+		const auto font = APP->window->loadFont(monoFontPath());
 		if (!font)
 			return;
 
-		std::string text = host ? host->status(true) : "No plugin / Audio thru";
 		nvgSave(args.vg);
 		nvgIntersectScissor(args.vg, 0.f, 0.f, box.size.x, box.size.y);
 		nvgFontFaceId(args.vg, font->handle);
@@ -2663,18 +2386,23 @@ struct PluginStatus : widget::Widget {
 		nvgFillColor(args.vg, displayAccent(host));
 		nvgTextAlign(args.vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 		const float textWidth = box.size.x;
-		float width = nvgTextBounds(args.vg, 0.f, 0.f, text.c_str(), nullptr, nullptr);
-		if (width > textWidth) {
-			size_t cut = text.size();
-			do {
+		if (rawText != cachedRaw || textWidth != cachedWidth) {
+			cachedRaw = rawText;
+			cachedWidth = textWidth;
+			cachedDisplay = rawText;
+			float width = nvgTextBounds(args.vg, 0.f, 0.f, cachedDisplay.c_str(), nullptr, nullptr);
+			if (width > textWidth) {
+				size_t cut = cachedDisplay.size();
 				do {
-					--cut;
-				} while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80);
-				text.replace(cut, std::string::npos, "…");
-				width = nvgTextBounds(args.vg, 0.f, 0.f, text.c_str(), nullptr, nullptr);
-			} while (width > textWidth && cut > 0);
+					do {
+						--cut;
+					} while (cut > 0 && (static_cast<unsigned char>(cachedDisplay[cut]) & 0xC0) == 0x80);
+					cachedDisplay.replace(cut, std::string::npos, "…");
+					width = nvgTextBounds(args.vg, 0.f, 0.f, cachedDisplay.c_str(), nullptr, nullptr);
+				} while (width > textWidth && cut > 0);
+			}
 		}
-		nvgText(args.vg, 0.f, box.size.y / 2.f, text.c_str(), nullptr);
+		nvgText(args.vg, 0.f, box.size.y / 2.f, cachedDisplay.c_str(), nullptr);
 		nvgRestore(args.vg);
 	}
 };
@@ -2744,8 +2472,16 @@ struct ClockStatus : ui::Button {
 		const bool waiting = bpm == waitingForClock;
 		const int ppq = host ? host->clockPpq.load(std::memory_order_relaxed) : 1;
 		const float manualBpm = host ? host->internalBpm.load(std::memory_order_relaxed) : defaultInternalTempo;
-		const auto tempo = waiting ? std::string("Waiting for clock") : string::f("%.1f", internal ? manualBpm : bpm);
-		const auto source = internal ? std::string("INT") : std::to_string(ppq) + " PPQ";
+		char tempoBuf[24];
+		if (waiting)
+			std::snprintf(tempoBuf, sizeof(tempoBuf), "Waiting for clock");
+		else
+			std::snprintf(tempoBuf, sizeof(tempoBuf), "%.1f", internal ? manualBpm : bpm);
+		char sourceBuf[16];
+		if (internal)
+			std::snprintf(sourceBuf, sizeof(sourceBuf), "INT");
+		else
+			std::snprintf(sourceBuf, sizeof(sourceBuf), "%d PPQ", ppq);
 		const bool editing = host && internal && APP->event->getHoveredWidget() == this;
 		nvgSave(args.vg);
 		nvgIntersectScissor(args.vg, 0.f, 0.f, box.size.x, box.size.y);
@@ -2755,12 +2491,12 @@ struct ClockStatus : ui::Button {
 			nvgFillColor(args.vg, displayAccent(host, .12f));
 			nvgFill(args.vg);
 		}
-		const auto digits = waiting ? font : APP->window->loadFont(asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf"));
+		const auto digits = waiting ? font : APP->window->loadFont(dsegFontPath());
 		nvgFontFaceId(args.vg, digits ? digits->handle : font->handle);
 		nvgFontSize(args.vg, waiting ? 8.5f : 19.f);
 		nvgTextAlign(args.vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 		nvgFillColor(args.vg, displayAccent(host, waiting ? .8f : 1.f));
-		nvgText(args.vg, 0.f, box.size.y * .5f, tempo.c_str(), nullptr);
+		nvgText(args.vg, 0.f, box.size.y * .5f, tempoBuf, nullptr);
 		if (waiting) {
 			nvgRestore(args.vg);
 			return;
@@ -2772,7 +2508,7 @@ struct ClockStatus : ui::Button {
 		nvgFillColor(args.vg, displayAccent(host));
 		nvgText(args.vg, box.size.x - 1.f, 10.f, "BPM", nullptr);
 		nvgFillColor(args.vg, displayAccent(host, .8f));
-		nvgText(args.vg, box.size.x - 1.f, 21.f, source.c_str(), nullptr);
+		nvgText(args.vg, box.size.x - 1.f, 21.f, sourceBuf, nullptr);
 		nvgRestore(args.vg);
 	}
 };
@@ -2781,6 +2517,10 @@ struct CvPortCaption : ui::Button {
 	std::function<void()> activate;
 	ui::Tooltip* tooltip = nullptr;
 	bool available = false;
+	std::string cachedLabel;
+	float cachedWidth = -1.f;
+	std::array<std::string, 2> cachedLines;
+	int cachedLineCount = 0;
 
 	~CvPortCaption() override { closeTooltip(); }
 
@@ -2849,29 +2589,37 @@ struct CvPortCaption : ui::Button {
 		nvgTextAlign(args.vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 		const auto ink = panelGray(35, hovered ? 249 : 238);
 		nvgFillColor(args.vg, available || hovered ? ink : panelGray(95, 164));
-		const std::string label = text.empty() ? "Assign…" : text;
-		const auto* end = label.data() + label.size();
+		static const std::string assignPrompt = "Assign…";
+		const std::string& label = text.empty() ? assignPrompt : text;
 		constexpr float inset = 5.f;
 		const float width = box.size.x - 2.f * inset;
-		NVGtextRow lines[2];
-		const int count = nvgTextBreakLines(args.vg, label.data(), end, width, lines, 2);
-		constexpr float lineHeight = 12.f;
-		for (int i = 0; i < count; ++i) {
-			const float y = (box.size.y - (count - 1) * lineHeight) * 0.5f + i * lineHeight;
-			const auto& line = lines[i];
-			if (i == count - 1 && line.next < end) {
-				std::string caption(line.start, line.end);
-				size_t length = caption.size();
-				caption += "…";
-				while (length && nvgTextBounds(args.vg, 0.f, 0.f, caption.c_str(), nullptr, nullptr) > width) {
-					do { --length; } while (length && (static_cast<unsigned char>(caption[length]) & 0xC0) == 0x80);
-					caption.replace(length, std::string::npos, "…");
+		if (label != cachedLabel || width != cachedWidth) {
+			cachedLabel = label;
+			cachedWidth = width;
+			const auto* end = label.data() + label.size();
+			NVGtextRow lines[2];
+			cachedLineCount = nvgTextBreakLines(args.vg, label.data(), end, width, lines, 2);
+			for (int i = 0; i < cachedLineCount; ++i) {
+				const auto& line = lines[i];
+				if (i == cachedLineCount - 1 && line.next < end) {
+					std::string caption(line.start, line.end);
+					size_t length = caption.size();
+					caption += "…";
+					while (length && nvgTextBounds(args.vg, 0.f, 0.f, caption.c_str(), nullptr, nullptr) > width) {
+						do { --length; } while (length && (static_cast<unsigned char>(caption[length]) & 0xC0) == 0x80);
+						caption.replace(length, std::string::npos, "…");
+					}
+					cachedLines[i] = std::move(caption);
 				}
-				nvgText(args.vg, inset, y, caption.c_str(), nullptr);
+				else {
+					cachedLines[i].assign(line.start, line.end);
+				}
 			}
-			else {
-				nvgText(args.vg, inset, y, line.start, line.end);
-			}
+		}
+		constexpr float lineHeight = 12.f;
+		for (int i = 0; i < cachedLineCount; ++i) {
+			const float y = (box.size.y - (cachedLineCount - 1) * lineHeight) * 0.5f + i * lineHeight;
+			nvgText(args.vg, inset, y, cachedLines[i].c_str(), nullptr);
 		}
 		nvgRestore(args.vg);
 	}
@@ -2900,11 +2648,24 @@ struct CvModulationKnob : widget::OpaqueWidget {
 		e.consume(this);
 	}
 
+	void onDoubleClick(const DoubleClickEvent& e) override {
+		if (!assign || mapping.classId.empty())
+			return;
+		mapping.setModulated(true, volts());
+		if (adjustDepth)
+			mapping.depth = 0.f;
+		else
+			mapping.base = 0.5f;
+		assign(mapping);
+		e.consume(this);
+	}
+
 	void onDragMove(const DragMoveEvent& e) override {
 		if (!assign || mapping.classId.empty() || e.button != GLFW_MOUSE_BUTTON_LEFT || e.mouseDelta.y == 0.f)
 			return;
 		mapping.setModulated(true, volts());
-		const float delta = -e.mouseDelta.y / 150.f;
+		const float fine = (APP->window->getMods() & GLFW_MOD_SHIFT) ? 0.1f : 1.f;
+		const float delta = (-e.mouseDelta.y / 150.f) * fine;
 		if (adjustDepth)
 			mapping.depth = clamp(mapping.depth + delta, -1.f, 1.f);
 		else
@@ -3568,15 +3329,18 @@ struct AudioOutWidget : ModuleWidget {
 		addChild(connection);
 		addPanelScrews(*this, module);
 		addPanelBrand(*this, "audio out", 16.f, 109.f);
+		auto* legendFb = new ThemeFramebuffer;
+		legendFb->box.size = box.size;
+		auto* legend = createWidget<AudioPairLegend>(Vec());
+		legend->box.size = box.size;
+		legendFb->addChild(legend);
+		addChild(legendFb);
 		auto* map = createWidget<PanelButton>(Vec(111.f, 6.f));
 		map->box.size = Vec(46.f, 33.f);
 		map->text = "MAP AUDIO";
 		if (module)
 			map->activate = [module] { addAudioRoutesMenu(createMenu(), module); };
 		addChild(map);
-		auto* legend = createWidget<AudioPairLegend>(Vec());
-		legend->box.size = box.size;
-		addChild(legend);
 		for (size_t i = 0; i < audioOutPairs; ++i) {
 			const float y = cvRowTop + cvRowSpacing * i;
 			addOutput(createOutputCentered<OutputPort>(Vec(105.f, y), module, 2 * i));
@@ -3789,7 +3553,7 @@ struct TriggerNoteDisplay : app::Knob {
 	}
 
 	void draw(const DrawArgs& args) override {
-		const auto font = APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf"));
+		const auto font = APP->window->loadFont(monoFontPath());
 		if (!font)
 			return;
 		auto* notes = static_cast<TriggerNotes*>(module);
@@ -3813,11 +3577,12 @@ struct TriggerNoteDisplay : app::Knob {
 		const auto name = TriggerNoteQuantity::nameOf(note);
 		nvgText(vg, 6.f, box.size.y * .5f, name.c_str(), nullptr);
 		if (enabled) {
-			const auto number = std::to_string(note);
+			char numBuf[8];
+			std::snprintf(numBuf, sizeof(numBuf), "%d", note);
 			nvgFontSize(vg, 9.5f);
 			nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
 			nvgFillColor(vg, nvgRGB(181, 159, 91));
-			nvgText(vg, box.size.x - 5.f, box.size.y * .5f, number.c_str(), nullptr);
+			nvgText(vg, box.size.x - 5.f, box.size.y * .5f, numBuf, nullptr);
 		}
 		nvgRestore(vg);
 	}
@@ -3835,8 +3600,9 @@ struct TriggerNotesLabels : widget::TransparentWidget {
 		nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
 		nvgFillColor(vg, panelGray(63, 193));
 		for (int channel = 0; channel < bridge::voices; ++channel) {
-			const auto label = std::to_string(channel + 1);
-			nvgText(vg, 18.f + (channel / 8) * 86.f, 65.5f + (channel % 8) * 30.f, label.c_str(), nullptr);
+			char label[8];
+			std::snprintf(label, sizeof(label), "%d", channel + 1);
+			nvgText(vg, 18.f + (channel / 8) * 86.f, 65.5f + (channel % 8) * 30.f, label, nullptr);
 		}
 		nvgFontSize(vg, 8.f);
 		nvgText(vg, 34.f, 315.f, "TRIG IN", nullptr);
@@ -3854,9 +3620,12 @@ struct TriggerNotesWidget : ModuleWidget {
 			asset::plugin(pluginInstance, "res/TriggerNotes-dark.svg")));
 		addPanelScrews(*this, module);
 		addPanelBrand(*this, "trigger notes", 16.f, 164.f);
+		auto* labelsFb = new ThemeFramebuffer;
+		labelsFb->box.size = box.size;
 		auto* labels = createWidget<TriggerNotesLabels>(Vec());
 		labels->box.size = box.size;
-		addChild(labels);
+		labelsFb->addChild(labels);
+		addChild(labelsFb);
 		for (int channel = 0; channel < bridge::voices; ++channel)
 			addParam(createParam<TriggerNoteDisplay>(Vec(29.f + (channel / 8) * 86.f, 53.f + (channel % 8) * 30.f),
 				module, channel));
