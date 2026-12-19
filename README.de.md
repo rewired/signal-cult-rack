@@ -10,7 +10,7 @@
 
 > **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
-**[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) ist experimentell.** Das Modul greift auf interne Darstellungsfunktionen von Theia 2.0.0 zu. Updates können die Verbindung unterbrechen. Vor dem Test mit [Tape Loop](docs/Tape%20Loop.vcv) eine Kopie speichern. Nur für Live-Bilder.
+**[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) ist experimentell.** Mit Theia 2.0.0 und 2.1.0 getestet. Die Bridge prüft beide Richtungen getrennt. Änderungen an der Bilddarstellung können Rack zum Absturz bringen. Vor dem Test mit [Tape Loop](docs/Tape%20Loop.vcv) eine Kopie speichern. Nur für Live-Bilder.
 
 **Spout für Windows** · Video Send gibt das Bild über Spout aus. Wähle in Video Receive einen Sender und verbinde OUT mit Monitor. Die Spout-Bibliothek ist im Plugin enthalten.
 

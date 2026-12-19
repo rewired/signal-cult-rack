@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.4 · Theia Bridge
+
+The experimental bridge now works in both directions with Theia 2.1.0 and 2.0.0 on Windows. It checks Source and Output independently instead of requiring a specific version number. Other versions are untested. Save a copy first. A change to Theia or Rack can still freeze the image or crash Rack.
+
+Connect VIDEO OUT to Video Send to publish Theia Output over Spout. See [Theia and Spout](https://rewired.github.io/signal-cult-video-vcv/#theia). No patch migration is needed from v0.9.3.
+
 ## v0.9.3 · Plugin author
 
 The Rack manifest now lists Signal Cult as the author. Module IDs, controls and patch compatibility are unchanged from v0.9.2.

@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultVideo",
   "name": "Signal Cult Video",
-  "version": "2.0.9.3",
-  "internalVersion": "0.9.3",
+  "version": "2.0.9.4",
+  "internalVersion": "0.9.4",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
@@ -22,7 +22,7 @@
       "slug": "Splice",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Splice",
       "name": "Theia Bridge",
-      "description": "Experimental live video bridge to Theia 2.0.0. Place Output on the left and Source on the right.",
+      "description": "Experimental live RGB bridge tested with Theia 2.0.0 and 2.1.0. Place Output on the left and Source on the right.",
       "tags": [
         "Visual",
         "Utility"

@@ -1,6 +1,6 @@
 #pragma once
 
-// Experimental adapter for Theia 2.0.0 Output on Rack 2.6.6 GL2.
+// Experimental adapter for Theia Output on Rack 2.6.6 GL2.
 // Only replay the display's image fill, synchronously on Rack's UI thread.
 namespace theia_lab {
 struct Picture { GLuint texture; int width, height; };
@@ -32,7 +32,7 @@ struct DisplayPass {
 };
 inline bool readDisplay(rack::app::ModuleWidget* output, Picture& out) {
     auto* vg=APP->window->vg;
-    if (!vg) return false;
+    if (!vg || !output) return false;
     rack::widget::Widget* screen=nullptr;
     for (auto* child:output->children) {
         const auto size=child->box.size;
@@ -42,6 +42,8 @@ inline bool readDisplay(rack::app::ModuleWidget* output, Picture& out) {
         }
     }
     if (!screen) return false;
+    auto* params=nvgInternalParams(vg);
+    if (!params || !params->renderFill || !params->renderTriangles || !params->renderGetTextureSize) return false;
     int id=0;
     {
         DisplayPass pass(vg);
@@ -52,7 +54,6 @@ inline bool readDisplay(rack::app::ModuleWidget* output, Picture& out) {
         id=pass.image;
     }
     if (!id) return false;
-    auto* params=nvgInternalParams(vg);
     if (!params->renderGetTextureSize(params->userPtr,id,&out.width,&out.height) ||
         out.width<=0 || out.height<=0) return false;
     out.texture=nvglImageHandleGL2(vg,id);
@@ -96,7 +97,7 @@ struct SplicePanel : VideoNode {
         face->send=[this](){return std::string(status);};
         face->receive=[this](){
             auto* src=leftOutput();
-            return std::string(!src?"NO OUTPUT":src->module->isBypassed()?"BYPASS":"LINKED");
+            return std::string(!src?"NO OUTPUT":src->module->isBypassed()?"BYPASS":waitingFor==src->module->id?"NO IMAGE":"LINKED");
         };
         addChildAbove(face,getPanel());
         addInput(createInputCentered<VideoPort>(Vec(52,109),m,0));
@@ -114,28 +115,23 @@ struct SplicePanel : VideoNode {
     }
     ~SplicePanel(){release();}
     void onContextDestroy(const ContextDestroyEvent& e) override {release();VideoNode::onContextDestroy(e);}
-    ModuleWidget* rightSource(){
-        for(auto* w:APP->scene->rack->getModules()){
-            if(!w->module || !w->model || !w->model->plugin ||
-               w->model->slug!="Image" || w->model->plugin->slug!="Theia" ||
-               w->model->plugin->version!="2.0.0")continue;
-            float gap=w->box.pos.x-box.pos.x-box.size.x;
-            if(std::abs(w->box.pos.y-box.pos.y)<.5f && gap>=-.5f && gap<=15.5f)return w;
-        }
-        return nullptr;
-    }
-    ModuleWidget* leftOutput() {
+    int64_t waitingFor=-1;
+    // Match Rack identities and geometry. Check each direction's capabilities
+    // independently so that a new Theia version can still work on either side.
+    ModuleWidget* neighbor(const char* slug, bool right) {
         if (!module || !APP->scene) return nullptr;
         for (auto* w:APP->scene->rack->getModules()) {
             if (!w->module || !w->model || !w->model->plugin ||
-                w->model->slug!="Output" || w->model->plugin->slug!="Theia" ||
-                w->model->plugin->version!="2.0.0") continue;
-            const float gap=box.pos.x-w->box.pos.x-w->box.size.x;
+                w->model->slug!=slug || w->model->plugin->slug!="Theia") continue;
+            const float gap=right ? w->box.pos.x-box.pos.x-box.size.x
+                                  : box.pos.x-w->box.pos.x-w->box.size.x;
             if (std::abs(box.pos.y-w->box.pos.y)<.5f && gap>=-.5f && gap<=15.5f)
                 return w;
         }
         return nullptr;
     }
+    ModuleWidget* rightSource(){return neighbor("Image",true);}
+    ModuleWidget* leftOutput(){return neighbor("Output",false);}
     void step() override {
         VideoNode::step();
         if(!module || !APP->scene || !APP->window || !APP->window->vg ||
@@ -148,10 +144,17 @@ struct SplicePanel : VideoNode {
         if (!module->inputs[0].isConnected()){status="NO VIDEO";return;}
         auto* vg=APP->window->vg;
         auto* params=nvgInternalParams(vg);
+        if(!params || !params->renderGetTextureSize){
+            image=0;bound=-1;status="NO TEXTURE";return;
+        }
         auto marker=asset::plugin(pluginInstance,"res/SC-Live.png");
         json_t* data=src->module->dataToJson();
         const char* name=json_string_value(json_object_get(data,"path"));
-        bool available=name && (!*name || marker==name);
+        if(!name){
+            json_decref(data);
+            image=0;bound=-1;status="NO PATH";return;
+        }
+        bool available=!*name || marker==name;
         bool assigned=name && marker==name;
         json_decref(data);
         if(!available){image=0;bound=-1;status="SOURCE BUSY";return;}
@@ -193,9 +196,11 @@ struct SplicePanel : VideoNode {
         if (!src || src->module->isBypassed())
             return {{}, "Place Theia Output directly left of Bridge"};
         theia_lab::Picture p{};
+        waitingFor=src->module->id;
         if (!APP->window || glfwGetCurrentContext()!=APP->window->win ||
             !theia_lab::readDisplay(src,p))
             return {{}, "Waiting for Theia display"};
+        waitingFor=-1;
         Size size{p.width,p.height};
         auto& dst=targets[0];
         if (!dst.resize(size,GL_RGBA16)) return {{}, "Bridge texture allocation failed"};

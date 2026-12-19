@@ -141,10 +141,13 @@ const panels={...db,...streams}
 function theiaGuide(){
  document.title='Theia and Spout · Signal Cult'
  view.innerHTML=`<div class="eyebrow">Theia · Windows</div><h1>Can Spout connect the two?</h1>
- <p class="lead">Theia 2.0.0 from the VCV Library has no native Spout input or output. There’s a possible shortcut if you only need the picture from Theia.</p>
+ <p class="lead">On Windows, use Theia Bridge to send the picture from Theia Output to a Spout application. Theia 2.0.0 and 2.1.0 work without a custom build.</p>
  <h2>Theia → Signal Cult</h2>
- <p>Open the separate window in Theia Output. In an app that supports both window capture and Spout output, capture just that window and publish it. Select the app’s sender in <a href="#VideoReceive">Video Receive</a> and patch OUT to <a href="#Monitor">Monitor</a>.</p>
- <p>This workaround is untested. Window capture can add latency.</p>
+ <ol><li>Place <a href="#Splice">Theia Bridge</a> immediately to the right of Theia Output. Leave VIDEO IN empty for a one-way feed.</li>
+ <li>Connect VIDEO OUT to IN on <a href="#VideoSend">Video Send</a>. Check that the preview matches Output and the status reads Sending.</li>
+ <li>Select the name shown under Sending in your Spout application. To check inside Rack, select that name in <a href="#VideoReceive">Video Receive</a> and patch OUT to <a href="#Monitor">Monitor</a>.</li></ol>
+ <p>Change the gain on a Theia Proc feeding Output. The same change should appear in the receiver. The bridge carries live RGB. Route audio separately.</p>
+ <details><summary>Alternative without the bridge</summary><p>An external app could capture the separate Theia Output window and publish it over Spout. This workaround is untested and can add latency.</p></details>
  <h2>Signal Cult → Theia</h2>
  <p>Theia Source loads images and video files. It cannot subscribe to <a href="#VideoSend">Video Send</a>. For live video in either direction inside Rack, see <a href="#Splice">Theia Bridge and the Tape Loop patch</a>.</p>
  <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>`
@@ -153,12 +156,15 @@ function streamGuide(k){
  if(k==='Splice'){
   document.title='Theia Bridge · Signal Cult'
   view.innerHTML=`<div class="eyebrow">Live video · Windows</div><h1>Theia Bridge</h1>
-  <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library build of Theia 2.0.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
+  <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library builds of Theia 2.0.0 and 2.1.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
   ${panelTour(k)}
   <p class="quicklinks"><a href="#theia">Can Spout connect the two? ↗</a></p>
   <h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
   <p><b>VIDEO IN → Source</b> sends live RGB at 1280 × 720. LIVE means the bridge is updating Source. A file you selected takes priority. Choose Clear in the Source menu to resume.</p>
-  <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. The Library build of Output has no output jacks.</p>
+  <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. Patch VIDEO OUT to <a href="#VideoSend">Video Send</a> to share the picture over Spout.</p>
+  <h3>Checking a connection</h3>
+  <p>The bridge tries each direction independently, including on untested versions. NO SOURCE or NO OUTPUT means the matching neighbor is missing or unavailable. Check the row and spacing first.</p>
+  <p>NO PATH means the bridge cannot identify the Source file setting. LOAD FAILED or NO TEXTURE means it could not access the live image. NO IMAGE means the bridge found Output but could not read its display. Check that Output shows a picture and VIDEO OUT feeds an active receiver. If the problem persists, try a tested version.</p>
   <p>There is no alpha channel or guaranteed frame lock. Disconnecting can leave the last frame visible. Source can save an absolute path to the SC-Live.png placeholder. After moving a patch, clear Source if it reports SOURCE BUSY.</p>
   <h2>Tape Loop</h2><p>Flashing images. Turn down the volume first. Choose your device in Audio 2. RUN starts the score at 92 BPM. To restart, switch RUN off and tap RST. Change Pulse rings to Grid and turn ZOOM on Live input. Contrast processes blue, B R G reorders the channels and Trails adds feedback. Turn MIX down to see the direct return.</p>
   <p>Shift+1 · Result and RUN/RST<br>Shift+5 · Pulse rings<br>Shift+6 · Two-way (Bridge)<br>Shift+7 · Pulse score</p>
