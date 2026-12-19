@@ -26,7 +26,7 @@ jobs:
           mkdir -p .deps
           curl -fSL https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip -o .deps/Rack-SDK.zip
           unzip -q .deps/Rack-SDK.zip -d .deps
-          git clone --depth 1 --branch v3.8.1_build_30 --recurse-submodules https://github.com/steinbergmedia/vst3sdk.git .deps/vst3sdk
+          git clone --depth 1 --branch v3.8.1_build_84 --recurse-submodules https://github.com/steinbergmedia/vst3sdk.git .deps/vst3sdk
       - name: Build plugin, worker, dist package, and regression binary
         run: |
           make -j4 RACK_DIR="$(pwd)/.deps/Rack-SDK" VST3_SDK_DIR="$(pwd)/.deps/vst3sdk" dist build/patchport-regression.exe
