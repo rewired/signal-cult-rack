@@ -54,7 +54,7 @@ article{display:flex;flex-direction:column}
 article p{margin:18px 0 20px;max-width:41ch}
 article .actions{margin-top:auto;gap:20px}
 article .actions a:first-child{color:var(--text,var(--accent))}
-.intro p a,.watch a,.patch a,dialog a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#676970}
+.intro p a,.watch a,.patch a,.link p a,dialog a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#676970}
 .intro p a{color:var(--white)}
 .watch{width:min(93%,470px);padding:10px 0 0 62px;font-size:14px;color:#dddde2}
 #patches>p{max-width:72ch;margin-bottom:28px}
