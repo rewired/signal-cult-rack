@@ -1,5 +1,8 @@
 // Included by the isolated Rack GPU test host in testMaps().
 {
+// Windows headers included by the Spout runtime define OUT after Relief is declared.
+#pragma push_macro("OUT")
+#undef OUT
 	using M = Relief;
 	std::unique_ptr<VideoNode> relief(makePanel("Relief")), growth(makePanel("ReactionDiffusion"));
 	auto* m = static_cast<M*>(relief->module);
@@ -10,10 +13,10 @@
 	links.clear();
 	ctx.format.size = {4,1};
 	auto pass = [&](int id) { return readPixels(relief->render(ctx,id)); };
-	auto near = [](float a,float b) { return std::abs(a-b)<.003f; };
+	auto closeEnough = [](float a,float b) { return std::abs(a-b)<.003f; };
 	ctx.time++;
 	auto flat = pass(M::NORMAL_OUT);
-	requireTile(near(flat[0],.5f) && near(flat[1],.5f) && near(flat[2],1),"flat normal");
+	requireTile(closeEnough(flat[0],.5f) && closeEnough(flat[1],.5f) && closeEnough(flat[2],1),"flat normal");
 	links[relief->getInput(M::HEIGHT_MAP)] = {&src,0};
 	m->params[M::HEIGHT].setValue(120);
 	ctx.time++;
@@ -21,7 +24,7 @@
 	m->params[M::HEIGHT].setValue(-120);
 	ctx.time++;
 	auto down = pass(M::NORMAL_OUT);
-	requireTile(up[4]<.49f && down[4]>.51f && near(up[4]+down[4],1),"signed height");
+	requireTile(up[4]<.49f && down[4]>.51f && closeEnough(up[4]+down[4],1),"signed height");
 	TestSource surface;
 	requireTile(surface.targets[0].resize({1,1},GL_RGBA16F),"surface");
 	auto upload = [&](float x,float y,float z,float a) {
@@ -34,13 +37,13 @@
 	upload(1,.5,.5,1);
 	m->params[M::AZIMUTH].setValue(0);
 	m->params[M::ELEVATION].setValue(0);
-	requireTile(near(pass(M::DIFFUSE_OUT)[0],1),"normal override +X");
+	requireTile(closeEnough(pass(M::DIFFUSE_OUT)[0],1),"normal override +X");
 	m->params[M::AZIMUTH].setValue(180);
 	ctx.time++;
-	requireTile(near(pass(M::DIFFUSE_OUT)[0],0),"opposite light");
+	requireTile(closeEnough(pass(M::DIFFUSE_OUT)[0],0),"opposite light");
 	upload(.5,1,.5,1);
 	m->params[M::AZIMUTH].setValue(90);
-	requireTile(near(pass(M::DIFFUSE_OUT)[0],1),"positive Y");
+	requireTile(closeEnough(pass(M::DIFFUSE_OUT)[0],1),"positive Y");
 	upload(.5,.5,1,1);
 	m->params[M::ELEVATION].setValue(60);
 	links[relief->getInput(M::ROUGH_MAP)] = {&src,0};
@@ -52,9 +55,10 @@
 	links[relief->getInput(M::MASK)] = {&src,0};
 	upload(.2,.3,.4,.6);
 	auto result=pass(M::OUT), diffuse=pass(M::DIFFUSE_OUT), shade=pass(M::SHADE);
+#pragma pop_macro("OUT")
 	spec=pass(M::SPECULAR_OUT);
-	requireTile(near(result[0],.2f) && near(result[3],.6f) && near(result[15],.6f),"mask and alpha");
-	requireTile(near(diffuse[12]+.12f,shade[12]) && near(result[12],.2f*shade[12]+spec[12]),"lighting passes");
+	requireTile(closeEnough(result[0],.2f) && closeEnough(result[3],.6f) && closeEnough(result[15],.6f),"mask and alpha");
+	requireTile(closeEnough(diffuse[12]+.12f,shade[12]) && closeEnough(result[12],.2f*shade[12]+spec[12]),"lighting passes");
 	links.clear();
 	ctx.format.size={640,360};
 	links[relief->getInput(M::HEIGHT_MAP)]={growth.get(),0};
