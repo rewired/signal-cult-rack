@@ -26,7 +26,7 @@ patterns = [
     "docs/tutorials/guides.json", "docs/tutorials/*.png", "docs/cables/*.png", "docs/Drum Visuals-Audio.vcv",
     "docs/volume/*.vcv", "docs/volume/*.png", "docs/volume/*.jpg", "docs/volume/*.txt", "docs/volume/*.webm",
     "docs/sdf/*", "docs/scope/*", "docs/druckkammer/*", "docs/vespers/*",
-    "tools/stage.py", "tools/Renderers.md", "tools/Graph-Renderer.md", "tools/*.cpp", "tools/*.ps1", "tests/Performance.md", "tests/performance.cpp", "tests/run_performance.ps1", "tests/build_take.ps1", "tests/run_take.ps1", "tests/take_host.cpp", "tests/run_tiles.ps1", "tests/tile_sampler.cpp", "tests/fields.inc", "docs/Quarter Turn.md", "tests/take_patch.py", "tests/check_take.py", "tests/Take Lab.*", "tests/check_export.py", "tests/check_graph.py", "tests/resolution.cpp", "tests/recorder.cpp", "tests/check_audio.py",
+    "tools/stage.py", "tools/Renderers.md", "tools/Graph-Renderer.md", "tools/*.cpp", "tools/*.ps1", "tests/Performance.md", "tests/performance.cpp", "tests/run_performance.ps1", "tests/build_take.ps1", "tests/run_take.ps1", "tests/take_host.cpp", "tests/run_tiles.ps1", "tests/tile_sampler.cpp", "tests/fields.inc", "docs/Quarter Turn.md", "docs/Tidal Memory.md", "tests/take_patch.py", "tests/check_take.py", "tests/Take Lab.*", "tests/check_export.py", "tests/check_graph.py", "tests/resolution.cpp", "tests/recorder.cpp", "tests/check_audio.py",
 ]
 files = set()
 for pattern in patterns:
