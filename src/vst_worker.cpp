@@ -49,6 +49,8 @@ class Processor {
 	ProcessContext context{};
 	EventList events{bridge::maxNotes + bridge::voices};
 	std::array<int, bridge::voices> playingNotes{};
+	std::array<int32, bridge::voices> playingNoteIds{};
+	int32 nextNoteId = 1;
 	EventList outputEvents{256};
 	std::string name;
 	std::string classId;
@@ -134,6 +136,7 @@ public:
 		if (!library)
 			throw std::runtime_error(error.empty() ? "Could not load VST3 module" : error);
 		playingNotes.fill(-1);
+		playingNoteIds.fill(-1);
 		const auto& factory = library->getFactory();
 		factory.setHostContext(host.get());
 		std::string initializationError = saved.classId[0] ? "Saved VST3 class is unavailable" : "No VST3 audio component found";
@@ -333,30 +336,37 @@ public:
 					off.busIndex = noteInput;
 					off.type = Event::kNoteOffEvent;
 					off.noteOff.pitch = static_cast<int16>(playingNotes[voice]);
-					off.noteOff.noteId = voice;
+					off.noteOff.noteId = playingNoteIds[voice];
 					events.addEvent(off);
 					playingNotes[voice] = -1;
+					playingNoteIds[voice] = -1;
 				}
 			}
 			for (unsigned i = 0; i < std::min(block.noteCount, uint32_t(bridge::maxNotes)); ++i) {
 				const auto& note = block.notes[i];
 				if (note.voice >= bridge::voices || note.offset >= frames)
 					continue;
-				playingNotes[note.voice] = note.on ? note.pitch : -1;
 				Event event{};
 				event.busIndex = noteInput;
 				event.sampleOffset = note.offset;
 				event.flags = Event::kIsLive;
 				if (note.on) {
+					const int32 noteId = nextNoteId++;
+					if (nextNoteId <= 0)
+						nextNoteId = 1;
+					playingNotes[note.voice] = note.pitch;
+					playingNoteIds[note.voice] = noteId;
 					event.type = Event::kNoteOnEvent;
 					event.noteOn.pitch = note.pitch;
 					event.noteOn.velocity = note.velocity;
-					event.noteOn.noteId = note.voice;
+					event.noteOn.noteId = noteId;
 				}
 				else {
 					event.type = Event::kNoteOffEvent;
 					event.noteOff.pitch = note.pitch;
-					event.noteOff.noteId = note.voice;
+					event.noteOff.noteId = playingNoteIds[note.voice] >= 0 ? playingNoteIds[note.voice] : note.voice;
+					playingNotes[note.voice] = -1;
+					playingNoteIds[note.voice] = -1;
 				}
 				events.addEvent(event);
 			}
@@ -503,12 +513,14 @@ int wmain(int argc, wchar_t** argv) {
 				return;
 			bridge::publish(shared->status, bridge::running);
 			size_t next = 0;
-			while (!stop.load(std::memory_order_acquire) && WaitForSingleObject(wake, INFINITE) == WAIT_OBJECT_0) {
+			while (!stop.load(std::memory_order_acquire)) {
+				bool didWork = false;
 				while (!stop.load(std::memory_order_acquire)) {
 					if (flushRequested.exchange(false, std::memory_order_acquire)) {
 						std::lock_guard<std::mutex> guard(processingMutex);
 						flushSucceeded.store(processor.flushParameterEdits(), std::memory_order_release);
 						SetEvent(flushFinished);
+						didWork = true;
 					}
 					auto& slot = shared->slots[next];
 					if (bridge::read(slot.state) != bridge::ready)
@@ -519,7 +531,23 @@ int wmain(int argc, wchar_t** argv) {
 					}
 					bridge::publish(slot.state, bridge::done);
 					next = (next + 1) % bridge::slotCount;
+					didWork = true;
 				}
+				if (stop.load(std::memory_order_acquire))
+					break;
+				bridge::publish(shared->workerSleeping, 1);
+				MemoryBarrier();
+				if (flushRequested.load(std::memory_order_acquire) ||
+						bridge::read(shared->slots[next].state) == bridge::ready ||
+						stop.load(std::memory_order_acquire)) {
+					bridge::publish(shared->workerSleeping, 0);
+					continue;
+				}
+				const DWORD waited = WaitForSingleObject(wake, INFINITE);
+				bridge::publish(shared->workerSleeping, 0);
+				if (waited != WAIT_OBJECT_0)
+					break;
+				(void)didWork;
 			}
 		})};
 

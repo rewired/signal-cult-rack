@@ -43,8 +43,14 @@ class ParameterEdits final : public IComponentHandler {
 	std::vector<ParamID> ids;
 	std::unordered_map<ParamID, size_t> index;
 	std::unordered_map<ParamID, CvParameter> cvParameters;
+	static constexpr size_t dirtyQueueSize = 64;
 	std::unique_ptr<PendingValue[]> pending;
+	std::atomic<size_t> dirtyRing[dirtyQueueSize]{};
+	std::atomic<uint32_t> dirtyWrite{0};
+	std::atomic<uint32_t> dirtyRead{0};
+	std::atomic<bool> dirtyOverflow{false};
 	std::atomic<bool> hasEdits{false};
+	std::atomic<bool> hasCvUpdates{false};
 	ParameterChanges input;
 	bridge::Shared* shared = nullptr;
 	DWORD editorThread = 0;
@@ -139,7 +145,17 @@ public:
 			cv->second.editorValue.store(noValue, std::memory_order_relaxed);
 		auto& edit = pending[found->second];
 		edit.value.store(value, std::memory_order_relaxed);
-		edit.dirty.store(true, std::memory_order_release);
+		if (!edit.dirty.exchange(true, std::memory_order_acq_rel)) {
+			const uint32_t w = dirtyWrite.load(std::memory_order_relaxed);
+			const uint32_t r = dirtyRead.load(std::memory_order_acquire);
+			if (w - r < dirtyQueueSize) {
+				dirtyRing[w & (dirtyQueueSize - 1)].store(found->second, std::memory_order_relaxed);
+				dirtyWrite.store(w + 1, std::memory_order_release);
+			}
+			else {
+				dirtyOverflow.store(true, std::memory_order_release);
+			}
+		}
 		hasEdits.store(true, std::memory_order_release);
 		return kResultOk;
 	}
@@ -159,15 +175,32 @@ public:
 		if (!hasEdits.exchange(false, std::memory_order_acquire))
 			return &input;
 
-		for (size_t i = 0; i < ids.size(); ++i) {
+		const auto pushIndex = [&](size_t i) {
+			if (i >= ids.size() || !pending[i].dirty.load(std::memory_order_relaxed))
+				return;
 			if (!pending[i].dirty.exchange(false, std::memory_order_acquire))
-				continue;
+				return;
 			int32 queueIndex = 0;
 			auto* queue = input.addParameterData(ids[i], queueIndex);
 			if (queue) {
 				int32 pointIndex = 0;
 				queue->addPoint(0, pending[i].value.load(std::memory_order_relaxed), pointIndex);
 			}
+		};
+
+		if (dirtyOverflow.exchange(false, std::memory_order_acquire)) {
+			dirtyRead.store(dirtyWrite.load(std::memory_order_acquire), std::memory_order_release);
+			for (size_t i = 0; i < ids.size(); ++i)
+				pushIndex(i);
+		}
+		else {
+			uint32_t r = dirtyRead.load(std::memory_order_relaxed);
+			const uint32_t w = dirtyWrite.load(std::memory_order_acquire);
+			while (r != w) {
+				pushIndex(dirtyRing[r & (dirtyQueueSize - 1)].load(std::memory_order_relaxed));
+				++r;
+			}
+			dirtyRead.store(r, std::memory_order_release);
 		}
 		return &input;
 	}
@@ -203,9 +236,13 @@ public:
 			parameter.editorValue.store(parameter.blockValue, std::memory_order_relaxed);
 			parameter.blockValue = noValue;
 		}
+		if (changedCount)
+			hasCvUpdates.store(true, std::memory_order_release);
 	}
 
 	void syncCvToEditor(IEditController& controller) {
+		if (!hasCvUpdates.exchange(false, std::memory_order_acquire))
+			return;
 		syncingCv = true;
 		for (auto& [id, parameter] : cvParameters) {
 			if (parameter.editorValue.load(std::memory_order_relaxed) == noValue)

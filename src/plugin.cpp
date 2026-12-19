@@ -185,9 +185,57 @@ struct CvMapping {
 
 template <size_t Size>
 struct CvMappings {
+	struct AudioEntry {
+		char classId[bridge::classIdLength + 1]{};
+		uint8_t classIdLen = 0;
+		uint32_t parameter = 0;
+		CvRange range = CvRange::unipolar10;
+		bool modulated = false;
+		float base = .5f;
+		float depth = 0.f;
+
+		float normalized(float volts) const {
+			if (!std::isfinite(volts))
+				return .5f;
+			const float low = range == CvRange::unipolar10 ? 0.f : -5.f;
+			const float high = range == CvRange::unipolar10 ? 10.f : 5.f;
+			return clamp((volts - low) / (high - low), 0.f, 1.f);
+		}
+
+		float value(float volts) const {
+			if (!modulated)
+				return normalized(volts);
+			const float source = !std::isfinite(volts) ? 0.f :
+				range == CvRange::bipolar5 ? clamp(volts / 5.f, -1.f, 1.f) : normalized(volts);
+			return clamp(base + depth * source, 0.f, 1.f);
+		}
+	};
+
 	std::mutex mutex;
 	std::array<CvMapping, Size> entries;
+	std::array<AudioEntry, Size> audioEntries{};
+	std::atomic<uint32_t> audioSeq{0};
 	std::array<std::atomic<float>, Size> voltages;
+
+	void publishAudioLocked() {
+		const uint32_t seq = audioSeq.load(std::memory_order_relaxed);
+		audioSeq.store(seq + 1, std::memory_order_relaxed);
+		std::atomic_thread_fence(std::memory_order_release);
+		for (size_t i = 0; i < Size; ++i) {
+			const auto& src = entries[i];
+			auto& dst = audioEntries[i];
+			const size_t len = std::min(src.classId.size(), bridge::classIdLength);
+			std::memcpy(dst.classId, src.classId.data(), len);
+			dst.classId[len] = '\0';
+			dst.classIdLen = static_cast<uint8_t>(len);
+			dst.parameter = src.parameter;
+			dst.range = src.range;
+			dst.modulated = src.modulated;
+			dst.base = src.base;
+			dst.depth = src.depth;
+		}
+		audioSeq.store(seq + 2, std::memory_order_release);
+	}
 
 	CvMappings() {
 		for (auto& voltage : voltages)
@@ -206,6 +254,7 @@ struct CvMappings {
 	void assign(size_t input, CvMapping mapping) {
 		std::lock_guard<std::mutex> guard(mutex);
 		entries[input] = std::move(mapping);
+		publishAudioLocked();
 	}
 
 	void save(json_t* root) {
@@ -257,16 +306,31 @@ struct CvMappings {
 			if (json_is_number(depth))
 				mapping.depth = std::clamp(json_number_value(depth), -1., 1.);
 		}
+		publishAudioLocked();
 	}
 
 	template <class ReadInput>
 	void collect(bridge::Slot& slot, std::string_view classId, ReadInput readInput) {
-		std::unique_lock<std::mutex> guard(mutex, std::try_to_lock);
-		if (!guard.owns_lock())
+		std::array<AudioEntry, Size> local{};
+		bool consistent = false;
+		for (int attempt = 0; attempt < 3; ++attempt) {
+			const uint32_t s1 = audioSeq.load(std::memory_order_acquire);
+			if (s1 & 1u)
+				continue;
+			local = audioEntries;
+			std::atomic_thread_fence(std::memory_order_acquire);
+			if (audioSeq.load(std::memory_order_relaxed) == s1) {
+				consistent = true;
+				break;
+			}
+		}
+		if (!consistent)
 			return;
 		for (size_t i = 0; i < Size; ++i) {
-			const auto& mapping = entries[i];
-			if (mapping.classId.empty() || mapping.classId != classId)
+			if (slot.controlCount >= bridge::maxControls)
+				break;
+			const auto& mapping = local[i];
+			if (!mapping.classIdLen || std::string_view(mapping.classId, mapping.classIdLen) != classId)
 				continue;
 			float volts = disconnectedCv;
 			if (!readInput(i, volts) || !std::isfinite(volts))
@@ -303,16 +367,24 @@ struct CvSidecar : PatchportModule {
 		auto& bank = *static_cast<CvBank*>(channel.producerMessage);
 		bank.frame = args.frame;
 		bank.connected = 0;
+		const bool updateLights = (args.frame & 31) == 0;
+		const bool updateMonitor = args.frame % bridge::smallestBlockSize == bridge::smallestBlockSize - 1;
 		for (int i = 0; i < sidecarSlots; ++i) {
 			const bool connected = inputs[i].isConnected();
 			if (connected)
 				bank.connected |= 1u << i;
 			bank.volts[i] = inputs[i].getVoltage();
-			if (args.frame % bridge::smallestBlockSize == bridge::smallestBlockSize - 1)
+			if (updateMonitor)
 				mappings.monitor(i, connected, bank.volts[i]);
-			lights[CV_LIGHTS + i].setBrightnessSmooth(std::min(1.f, std::abs(bank.volts[i]) / 10.f), args.sampleTime);
+			if (updateLights)
+				lights[CV_LIGHTS + i].setBrightnessSmooth(std::min(1.f, std::abs(bank.volts[i]) / 10.f), args.sampleTime * 32.f);
 		}
 		channel.requestMessageFlip();
+	}
+
+	void processBypass(const ProcessArgs&) override {
+		for (int i = 0; i < sidecarSlots; ++i)
+			lights[CV_LIGHTS + i].setBrightness(0.f);
 	}
 
 	json_t* dataToJson() override {
@@ -358,6 +430,8 @@ struct AudioOutSidecar : PatchportModule {
 	std::array<AudioRoute, audioOutPorts> routes;
 	std::array<int, audioOutPorts> channels{};
 	uint64_t routedGeneration = 0;
+	std::atomic<uint64_t> routeVersion{1};
+	uint64_t routedVersion = 0;
 
 	AudioOutSidecar() {
 		config(0, 0, audioOutPorts, 0);
@@ -370,12 +444,14 @@ struct AudioOutSidecar : PatchportModule {
 	}
 
 	void send(int64_t frame, const bridge::AudioPlayback& playback, int sample, bool available) {
-		if (available && (sample == 0 || routedGeneration != playback.generation)) {
+		const uint64_t currentVersion = routeVersion.load(std::memory_order_acquire);
+		if (available && (routedGeneration != playback.generation || routedVersion != currentVersion)) {
 			if (routedGeneration != playback.generation)
 				channels.fill(-1);
 			std::unique_lock<std::mutex> guard(routeMutex, std::try_to_lock);
 			if (guard.owns_lock()) {
 				routedGeneration = playback.generation;
+				routedVersion = currentVersion;
 				const auto& catalog = playback.catalog;
 				for (size_t port = 0; port < routes.size(); ++port) {
 					channels[port] = -1;
@@ -415,6 +491,7 @@ struct AudioOutSidecar : PatchportModule {
 	void assignPair(size_t pair, AudioRoutePair route) {
 		std::lock_guard<std::mutex> guard(routeMutex);
 		std::move(route.begin(), route.end(), routes.begin() + 2 * pair);
+		routeVersion.fetch_add(1, std::memory_order_release);
 	}
 
 	json_t* dataToJson() override {
@@ -443,6 +520,7 @@ struct AudioOutSidecar : PatchportModule {
 					port >= 0 && port < audioOutPorts && bus >= 0 && channel >= 0 && std::strlen(id) == bridge::classIdLength)
 				routes[port] = {id, bus, channel};
 		}
+		routeVersion.fetch_add(1, std::memory_order_release);
 	}
 
 	void onReset(const ResetEvent& event) override {
@@ -1124,6 +1202,7 @@ struct PluginHost : PatchportModule {
 	std::array<uint8_t, bridge::voices> pitches{};
 	uint64_t generation = 0;
 	uint32_t noteCount = 0;
+	int activeGateVoices = 0;
 	int sample = 0;
 	int activeBlockFrames = bridge::smallestBlockSize;
 	bool useWorker = false;
@@ -1225,22 +1304,29 @@ struct PluginHost : PatchportModule {
 			static_cast<AudioOutSidecar*>(neighbor)->send(args.frame, playback, sample, enabled && haveOutput);
 
 		if (useWorker) {
-			const int channels = enabled ? inputs[GATE_INPUT].getChannels() : 0;
-			for (int voice = 0; voice < bridge::voices; ++voice) {
+			const int channels = enabled ? std::min(inputs[GATE_INPUT].getChannels(), bridge::voices) : 0;
+			const int activeCount = std::max(channels, activeGateVoices);
+			int highestActive = 0;
+			const bool hasVelocity = inputs[VELOCITY_INPUT].isConnected();
+			for (int voice = 0; voice < activeCount; ++voice) {
 				const bool wasOn = gates[voice].isHigh();
 				const float gate = voice < channels ? inputs[GATE_INPUT].getVoltage(voice) : 0.f;
 				gates[voice].process(gate, 0.1f, 1.f);
 				const bool on = gates[voice].isHigh();
+				if (on)
+					highestActive = voice + 1;
 				if (wasOn == on)
 					continue;
 				if (on) {
 					const float pitch = inputs[PITCH_INPUT].getPolyVoltage(voice);
 					pitches[voice] = static_cast<uint8_t>(std::lround(clamp(midiMiddleC + pitch * semitonesPerOctave, 0.f, 127.f)));
 				}
-				const float velocity = inputs[VELOCITY_INPUT].isConnected()
+				const float velocity = hasVelocity
 					? clamp(inputs[VELOCITY_INPUT].getPolyVoltage(voice) / 10.f, 1.f / 127.f, 1.f) : 0.8f;
-				notes[noteCount++] = {static_cast<uint16_t>(sample), static_cast<uint8_t>(voice), pitches[voice], velocity, on};
+				if (noteCount < bridge::maxNotes)
+					notes[noteCount++] = {static_cast<uint16_t>(sample), static_cast<uint8_t>(voice), pitches[voice], velocity, on};
 			}
+			activeGateVoices = highestActive;
 		}
 
 		if (++sample == activeBlockFrames) {
@@ -1261,11 +1347,13 @@ struct PluginHost : PatchportModule {
 					activeBlockFrames = audioLoad->client.framesPerBlock();
 				}
 			}
-			if (!result.submitted || result.generation != generation)
+			if (!result.submitted || result.generation != generation) {
 				for (auto& gate : gates) {
 					gate.reset();
 					gate.process(0.f, 0.1f, 1.f);
 				}
+				activeGateVoices = 0;
+			}
 			generation = result.generation;
 			useWorker = result.running;
 			submittedNotes = result.submitted;
@@ -1295,9 +1383,11 @@ struct PluginHost : PatchportModule {
 	void process(const ProcessArgs& args) override {
 		processAudio(args, true);
 
-		for (int i = 0; i < hostSlots; ++i) {
-			const float level = std::abs(inputs[CV_INPUTS + i].getVoltage());
-			lights[CV_SLOT_LIGHTS + i].setBrightnessSmooth(std::min(1.f, level / 10.f), args.sampleTime);
+		if ((args.frame & 31) == 0) {
+			for (int i = 0; i < hostSlots; ++i) {
+				const float level = std::abs(inputs[CV_INPUTS + i].getVoltage());
+				lights[CV_SLOT_LIGHTS + i].setBrightnessSmooth(std::min(1.f, level / 10.f), args.sampleTime * 32.f);
+			}
 		}
 	}
 

@@ -44,6 +44,7 @@ class Client {
 	std::mutex lifecycleMutex;
 	HANDLE job = nullptr;
 	HANDLE process = nullptr;
+	HANDLE processWait = nullptr;
 	HANDLE mapping = nullptr;
 	HANDLE wake = nullptr;
 	HANDLE editorWake = nullptr;
@@ -61,12 +62,18 @@ class Client {
 	int lead = minimumLead;
 	unsigned missedInWindow = 0;
 	unsigned windowBlocks = 0;
+	unsigned cleanWindows = 0;
+	std::atomic<bool> processAlive{false};
 	std::atomic<unsigned> lateBlocks{0};
 	std::atomic<int> bufferLead{minimumLead};
 	std::atomic<int> blockFrames{smallestBlockSize};
 	double sampleRate = 0;
 	std::string lastStatus = "No plugin loaded";
 	static inline std::atomic<uint64_t> nextGeneration{0};
+
+	static void CALLBACK onProcessExit(PVOID context, BOOLEAN) {
+		static_cast<std::atomic<bool>*>(context)->store(false, std::memory_order_release);
+	}
 
 	static void closeHandle(HANDLE& handle) {
 		if (handle)
@@ -112,7 +119,7 @@ class Client {
 		submitIndex = releaseIndex = 0;
 		nextPlayback = 0;
 		lead = minimumLead;
-		missedInWindow = windowBlocks = 0;
+		missedInWindow = windowBlocks = cleanWindows = 0;
 		lateBlocks.store(0, std::memory_order_relaxed);
 		bufferLead.store(minimumLead, std::memory_order_relaxed);
 		blockFrames.store(smallestBlockSize, std::memory_order_relaxed);
@@ -122,6 +129,11 @@ class Client {
 				SetEvent(wake);
 			WaitForSingleObject(process, 500);
 		}
+		if (processWait) {
+			UnregisterWaitEx(processWait, INVALID_HANDLE_VALUE);
+			processWait = nullptr;
+		}
+		processAlive.store(false, std::memory_order_release);
 		closeHandle(job);
 		closeHandle(process);
 		closeHandle(wake);
@@ -225,6 +237,9 @@ public:
 		CloseHandle(info.hThread);
 		if (!resumed)
 			return launchFailed("Could not start worker in its process group");
+		processAlive.store(true, std::memory_order_release);
+		if (!RegisterWaitForSingleObject(&processWait, process, onProcessExit, &processAlive, INFINITE, WT_EXECUTEONLYONCE))
+			processWait = nullptr;
 
 		sampleRate = rate;
 		lastStatus = "Starting VST3 worker";
@@ -379,7 +394,7 @@ public:
 		if (!guard.owns_lock())
 			return {audioGeneration, false, false, false};
 		if (!shared || sampleRate != rate || frames != shared->framesPerBlock || read(shared->status) != running ||
-				WaitForSingleObject(process, 0) != WAIT_TIMEOUT)
+				!processAlive.load(std::memory_order_acquire))
 			return {generation, false, false, false};
 
 		// Rack can generate an entire device buffer before the worker gets
@@ -421,10 +436,19 @@ public:
 				if (!received) {
 					lateBlocks.fetch_add(1, std::memory_order_relaxed);
 					++missedInWindow;
+					cleanWindows = 0;
 				}
 				if (++windowBlocks == 32 || missedInWindow == 3) {
-					if (missedInWindow == 3 && lead < leadLimit)
+					if (missedInWindow == 3 && lead < leadLimit) {
 						++lead;
+						cleanWindows = 0;
+					}
+					else if (missedInWindow == 0 && lead > callbackLead) {
+						if (++cleanWindows >= 128) {
+							--lead;
+							cleanWindows = 0;
+						}
+					}
 					missedInWindow = windowBlocks = 0;
 				}
 			}
@@ -441,13 +465,15 @@ public:
 		if (shared->parameters.count)
 			fillControls(slot, std::string_view(shared->parameters.classId, strnlen(shared->parameters.classId, classIdLength)));
 		slot.resetNotes = !wasRunning || generation != audioGeneration;
-		slot.noteCount = generation == audioGeneration ? noteCount : 0;
+		slot.noteCount = generation == audioGeneration ? std::min(noteCount, uint32_t(maxNotes)) : 0;
 		std::memcpy(slot.notes, notes, slot.noteCount * sizeof(Note));
 		for (int channel = 0; channel < 2; ++channel)
 			std::memcpy(slot.in[channel], input[channel], frames * sizeof(float));
 		publish(slot.state, ready);
 		submitIndex = (submitIndex + 1) % slotCount;
-		SetEvent(wake);
+		MemoryBarrier();
+		if (read(shared->workerSleeping) != 0)
+			SetEvent(wake);
 		return {generation, true, received, true};
 	}
 };

@@ -18,19 +18,19 @@ namespace bridge {
 constexpr int smallestBlockSize = 128;
 constexpr int blockSize = 512;
 constexpr int minimumLead = 1;
-constexpr int maximumLead = 64;
+constexpr int maximumLead = 20;
 constexpr int slotCount = maximumLead + 4;
 constexpr int voices = 16;
 constexpr size_t maxStateBytes = 32 * 1024 * 1024;
 constexpr size_t classIdLength = 32;
-constexpr int maxNotes = blockSize * voices;
+constexpr int maxNotes = 512;
 constexpr int hostCvInputs = 6;
 constexpr int sidecarCvInputs = 8;
 constexpr int maxSidecars = 16;
 constexpr int maxExtraAudio = 32;
 constexpr int maxControls = hostCvInputs + sidecarCvInputs * maxSidecars;
 constexpr uint32_t maxParameters = 4096;
-constexpr wchar_t protocolVersion[] = L"cv6";
+constexpr wchar_t protocolVersion[] = L"cv7";
 constexpr char groupSeparator = '\x1f';
 
 enum SlotState : LONG { freeSlot, ready, done };
@@ -85,7 +85,7 @@ struct AudioCatalog {
 	AudioOutput entries[maxExtraAudio];
 };
 
-struct Slot {
+struct alignas(64) Slot {
 	volatile LONG state;
 	uint64_t sequence;
 	uint32_t noteCount;
@@ -109,11 +109,12 @@ struct StateBuffer {
 };
 
 struct Shared {
-	volatile LONG status;
+	alignas(64) volatile LONG status;
 	volatile LONG workerPid;
-	volatile LONG editorStatus;
-	alignas(8) volatile LONG64 learn;
-	double sampleRate;
+	alignas(64) volatile LONG editorStatus;
+	alignas(64) volatile LONG64 learn;
+	alignas(64) volatile LONG workerSleeping;
+	alignas(64) double sampleRate;
 	int framesPerBlock;
 	uint32_t outputBuses;
 	char message[512];
@@ -124,15 +125,15 @@ struct Shared {
 };
 
 inline LONG64 learnStatus(Shared& shared) {
-	return InterlockedCompareExchange64(&shared.learn, learnIdle, learnIdle);
+	return __atomic_load_n(&shared.learn, __ATOMIC_ACQUIRE);
 }
 
 inline LONG read(volatile LONG& state) {
-	return InterlockedCompareExchange(&state, 0, 0);
+	return __atomic_load_n(&state, __ATOMIC_ACQUIRE);
 }
 
 inline void publish(volatile LONG& state, LONG value) {
-	InterlockedExchange(&state, value);
+	__atomic_store_n(&state, value, __ATOMIC_RELEASE);
 }
 
 } // namespace bridge
