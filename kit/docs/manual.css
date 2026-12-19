@@ -152,35 +152,52 @@ code { font-family: var(--sc-font-mono); color: var(--a-text); overflow-wrap: an
 .figure.rail-mode .pin.rail-right { left: calc(100% + 21px); }
 .figure.rail-mode .rail-lead {
   position: absolute;
-  height: 1.5px;
+  height: 1px;
   background: var(--a);
-  opacity: 0.65;
+  opacity: 0.28;
   pointer-events: none;
   transform: translateY(-50%);
 }
-.figure.rail-mode .rail-lead.active { opacity: 1; height: 2px; }
+.figure.rail-mode .rail-lead.active { opacity: 0.95; height: 2px; }
 
 /* Rect Mode (rectangular hotspot overlays for wide rack views / Drift / FilterCult) */
 .hot {
   position: absolute;
-  border: 1.5px solid var(--a);
+  border: 1.5px solid color-mix(in srgb, var(--a) 28%, transparent);
   background: transparent;
   border-radius: 5px;
   padding: 0;
-  opacity: 0.72;
+  opacity: 1;
 }
 .hot:hover, .hot.active {
-  opacity: 1;
+  border-color: var(--a);
   background: var(--a-ring);
   box-shadow: 0 0 0 2px var(--a-ring);
   z-index: 2;
 }
 .hot .pin {
-  top: 0;
-  left: 0;
-  width: 22px;
-  height: 22px;
+  top: 3px;
+  left: 3px;
+  transform: none;
+  width: 20px;
+  height: 20px;
   font-size: 11px;
+  line-height: 18px;
+}
+.hot:hover .pin, .hot.active .pin {
+  color: #081214;
+  background: var(--a);
+  box-shadow: 0 0 0 3px var(--a-ring), 0 2px 6px #000c;
+}
+@media (max-width: 720px) {
+  .hot .pin {
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+    line-height: 14px;
+  }
 }
 
 /* Control List & Detail */

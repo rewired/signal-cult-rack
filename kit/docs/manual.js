@@ -3,6 +3,12 @@
   const $ = q => document.querySelector(q);
   const pageHooks = new Map();
   const actionHooks = new Map();
+  const stateHooks = [];
+
+  function notifyState(reason) {
+    const payload = { reason, page: state.active, state, $ };
+    for (const fn of stateHooks) fn(payload);
+  }
 
   const state = {
     config: null,
@@ -244,6 +250,7 @@
     document.querySelectorAll('.detail').forEach(el => {
       el.innerHTML = '<h3><span style="color:var(--a-text)">' + (clamped + 1) + ' · </span>' + esc(meta.name) + '</h3><p>' + meta.desc + '</p>';
     });
+    notifyState('select');
   }
 
   function showSpot(idx) {
@@ -353,6 +360,7 @@
 
     const hook = pageHooks.get(p.id);
     if (hook) hook({ page: p, state, $ });
+    notifyState('page');
 
     window.scrollTo(0, 0);
   }
@@ -464,6 +472,7 @@
           const btn = $('[data-action="' + t + '"]');
           if (btn) btn.setAttribute('aria-pressed', String(t === state.theme));
         }
+        notifyState('theme');
         return;
       }
       if (act === 'variant') {
@@ -472,12 +481,14 @@
         document.querySelectorAll('[data-action="variant"]').forEach(btn => {
           btn.setAttribute('aria-pressed', String(btn.dataset.variant === state.variant));
         });
+        notifyState('variant');
         return;
       }
       if (act === 'pins') {
         state.pins = !state.pins;
         document.querySelectorAll('.marks').forEach(m => (m.hidden = !state.pins));
         b.textContent = state.pins ? 'Hide markers' : 'Show markers';
+        notifyState('pins');
         return;
       }
       if (act === 'zoom') {
@@ -486,6 +497,7 @@
         select(state.point);
         dialog.showModal();
         dialog.scrollTo(0, 0);
+        notifyState('zoom');
         return;
       }
       if (act === 'lang') {
@@ -530,5 +542,6 @@
     getState: () => state,
     registerPageHook: (pageId, fn) => pageHooks.set(pageId, fn),
     registerAction: (actionName, fn) => actionHooks.set(actionName, fn),
+    registerStateHook: fn => stateHooks.push(fn),
   };
 })();
