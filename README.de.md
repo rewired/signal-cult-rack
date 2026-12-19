@@ -26,7 +26,7 @@
 
 **Ton aus Media** · Verbinde OUT mit Recorder VIDEO sowie L und R mit L/MONO und R. Recorder nimmt weiterhin Stereo auf. Media liest bei bekannter Clipdauer die erste Tonspur. Mono liegt an beiden Buchsen an, Surround wird für L/R auf Stereo gemischt. POLY liefert die einzelnen Kanäle bis 7.1. Mit [VCV Split](https://library.vcvrack.com/Fundamental/Split) kannst du sie einzeln bearbeiten.
 
-**Spout für Windows** · Video Send gibt das Bild über Spout aus. Wähle in Video Receive einen Sender und verbinde OUT mit Monitor. Die Spout-Bibliothek ist im Plugin enthalten.
+**Spout für Windows** · Video Send gibt das Bild über Spout aus. Wähle in Video Receive einen Sender und verbinde OUT mit Monitor. Spout ist direkt einkompiliert. Eine separate Spout-DLL ist nicht erforderlich.
 
 ## Renderleistung
 

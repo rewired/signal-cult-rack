@@ -1244,12 +1244,15 @@ struct MonitorPanel : Panel {
 #include "displacement.hpp"
 #include "studio.hpp"
 #include "splice.hpp"
-#include "spout.hpp"
+#include "sharing_panel.hpp"
 #ifdef SC_TAKE_LAB
 #include "take_lab.hpp"
 #endif
 
 #include "plate.hpp"
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
 void init(Plugin* plugin) {
 	using namespace video;
 	pluginInstance = plugin;
@@ -1267,8 +1270,8 @@ void init(Plugin* plugin) {
 	plugin->addModel(createModel<Feedback, FeedbackPanel>("Feedback"));
 	plugin->addModel(createModel<Monitor, MonitorPanel>("Monitor"));
 	plugin->addModel(createModel<Splice, SplicePanel>("Splice"));
-	plugin->addModel(createModel<VideoSend, SpoutPanel<true>>("VideoSend"));
-	plugin->addModel(createModel<VideoReceive, SpoutPanel<false>>("VideoReceive"));
+	plugin->addModel(createModel<VideoSend, SharingPanel<true>>("VideoSend"));
+	plugin->addModel(createModel<VideoReceive, SharingPanel<false>>("VideoReceive"));
 	plugin->addModel(createModel<ImageEffect<Pass::Blend>, ImageEffectPanel<Pass::Blend>>("Blend"));
 	plugin->addModel(createModel<BlendPlus, BlendPlusPanel>("BlendPlus"));
 	plugin->addModel(createModel<ImageEffect<Pass::Key>, ImageEffectPanel<Pass::Key>>("Key"));

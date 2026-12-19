@@ -1,33 +1,14 @@
 #pragma once
-
-// Keep Windows headers after the other Rack modules.
-#include "../vendor/spout/SpoutLibrary.h"
+#include "video_sharing.hpp"
 
 namespace video {
 
-struct SpoutRuntime {
-	HMODULE library = nullptr;
-	using Factory = SPOUTHANDLE (WINAPI*)();
-	Factory create = nullptr;
-
-	SpoutRuntime() {
-		auto path = std::filesystem::u8path(asset::plugin(pluginInstance, "vendor/spout/SpoutLibrary.dll"));
-		library = LoadLibraryExW(path.c_str(), nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-		if (library)
-			create = reinterpret_cast<Factory>(reinterpret_cast<void*>(GetProcAddress(library, "GetSpout")));
-	}
-	~SpoutRuntime() {
-		if (library)
-			FreeLibrary(library);
-	}
-};
-
 template<bool sending>
-struct SpoutModule : StyledModule {
+struct SharingModule : StyledModule {
 	std::string name = sending ? "Signal Cult" : "";
 	bool flip = false;
 
-	SpoutModule() {
+	SharingModule() {
 		config(0, sending, !sending, 0);
 		if (sending) configInput(0, "Video");
 		else configOutput(0, "Video");
@@ -48,25 +29,27 @@ struct SpoutModule : StyledModule {
 	}
 };
 
-using VideoSend = SpoutModule<true>;
-using VideoReceive = SpoutModule<false>;
+using VideoSend = SharingModule<true>;
+using VideoReceive = SharingModule<false>;
 
 template<bool sending>
-struct SpoutPanel : VideoNode {
-	SpoutModule<sending>* link;
-	SPOUTHANDLE api = nullptr;
+struct SharingPanel : VideoNode {
+	SharingModule<sending>* link;
+	std::unique_ptr<sharing::Sender> sender;
+	std::unique_ptr<sharing::Receiver> receiver;
 	VideoProgram shader;
 	std::string selection, connected, status = sending ? "Patch video IN" : "Waiting";
 	Frame picture;
 
-	SpoutPanel(SpoutModule<sending>* m)
+	SharingPanel(SharingModule<sending>* m)
 	: VideoNode(m, 12, sending ? "Video Send" : "Video Receive"), link(m) {
 		if (sending) {
 			inputSection(1);
 			videoIn(0);
 		}
 		else videoOut();
-		controlBank(inset, 156, 0, sending ? "SPOUT  /  SENDER" : "SPOUT  /  SOURCE");
+		auto title = std::string(sharing::protocol()) + (sending ? "  /  SENDER" : "  /  SOURCE");
+		controlBank(inset, 156, 0, title.c_str());
 		auto* choice = new Choice;
 		choice->box = math::Rect(Vec(inset, bodyTop), Vec(156, choiceHeight));
 		choice->label = [this]() -> std::string {
@@ -85,7 +68,7 @@ struct SpoutPanel : VideoNode {
 	void selectSource() {
 		auto* menu = createMenu();
 		if (sending) {
-			auto* label = createMenuLabel("Sender name · Enter to apply");
+			auto* label = createMenuLabel("Sender name Â· Enter to apply");
 			menu->addChild(label);
 			auto* field = new DimensionField;
 			field->box.size = Vec(220, 22);
@@ -93,7 +76,7 @@ struct SpoutPanel : VideoNode {
 			field->apply = [=] {
 				auto name = string::trim(field->text);
 				if (name.empty() || name.size() > 255) {
-					label->text = "Enter 1–255 bytes";
+					label->text = "Enter 1â€“255 bytes";
 					return false;
 				}
 				link->name = name;
@@ -109,12 +92,9 @@ struct SpoutPanel : VideoNode {
 				[this,name] { return link->name == name; }, [this,name] { link->name = name; }));
 		};
 		option("");
-		int count = api ? api->GetSenderCount() : 0;
-		for (int i = 0; i < count; ++i) {
-			char name[256]{};
-			if (api->GetSender(i, name, sizeof(name))) option(name);
-		}
-		if (!count) menu->addChild(createMenuLabel("No senders found"));
+		auto names = sharing::sources();
+		for (const auto& name : names) option(name);
+		if (names.empty()) menu->addChild(createMenuLabel("No senders found"));
 	}
 
 	void appendContextMenu(ui::Menu* menu) override {
@@ -124,12 +104,8 @@ struct SpoutPanel : VideoNode {
 	}
 
 	void disconnect() {
-		if (api) {
-			if (sending) api->ReleaseSender();
-			else api->ReleaseReceiver();
-			api->Release();
-			api = nullptr;
-		}
+		sender.reset();
+		receiver.reset();
 		connected.clear();
 		picture = {};
 	}
@@ -147,52 +123,49 @@ struct SpoutPanel : VideoNode {
 				return;
 			}
 		}
-		if (!api) {
-			static SpoutRuntime runtime;
-			api = runtime.create ? runtime.create() : nullptr;
-			if (!api) { status = "Spout unavailable"; return; }
-			selection = link->name;
-			if (sending) api->SetSenderName(selection.c_str());
-			else api->SetReceiverName(selection.empty() ? nullptr : selection.c_str());
-		}
+		selection = link->name;
 		glActiveTexture(GL_TEXTURE0);
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
-		if (sending) {
-			auto t = source.texture;
-			if (!api->SendTexture(t.id, GL_TEXTURE_2D, t.size.width, t.size.height, !link->flip)) {
+		if constexpr (sending) {
+			if (!sender) sender = sharing::makeSender(selection);
+			const auto& t = source.texture;
+			if (!sender || !sender->publish({t.id, t.size.width, t.size.height}, link->flip)) {
 				status = "Send failed";
 				disconnect();
 				return;
 			}
 			picture = source;
-			connected = api->GetName();
+			connected = sender->name();
 			status = "Sending";
-			return;
 		}
-
-		auto& target = targets[0];
-		picture = {};
-		connected.clear();
-		status = "Waiting for sender";
-		// Spout signals a new shared handle before copying any pixels.
-		for (int attempt = 0; attempt < 2; ++attempt) {
-			bool ok = api->ReceiveTexture(target.texture.id, GL_TEXTURE_2D, !link->flip);
-			if (api->IsUpdated()) {
-				Size size{int(api->GetSenderWidth()), int(api->GetSenderHeight())};
-				if (!target.resize(size, GL_RGBA16F)) {
-					status = "Unsupported size";
-					disconnect();
-					return;
-				}
+		else {
+			picture = {};
+			connected.clear();
+			if (!receiver) receiver = sharing::makeReceiver(selection);
+			if (!receiver) { status = "Receive failed"; return; }
+			auto& target = targets[0];
+			auto allocate = [&](int width, int height) -> unsigned {
+				bool ok = target.resize({width, height}, GL_RGBA16F);
 				glBindFramebuffer(GL_FRAMEBUFFER, 0);
-				continue;
+				return ok ? target.texture.id : 0;
+			};
+			switch (receiver->receive(allocate, link->flip)) {
+				case sharing::Result::Ready:
+					picture = {target.texture};
+					connected = receiver->name();
+					status = "Receiving";
+					break;
+				case sharing::Result::Waiting:
+					status = "Waiting for sender";
+					break;
+				case sharing::Result::UnsupportedSize:
+					status = "Unsupported size";
+					break;
+				case sharing::Result::Failed:
+					status = "Receive failed";
+					disconnect();
+					break;
 			}
-			if (ok && api->IsConnected() && target.texture.id) {
-				picture = {target.texture};
-				connected = api->GetSenderName();
-				status = "Receiving";
-			}
-			break;
 		}
 	}
 
@@ -224,7 +197,7 @@ struct SpoutPanel : VideoNode {
 		shader.release();
 		VideoNode::onContextDestroy(event);
 	}
-	~SpoutPanel() override { disconnect(); }
+	~SharingPanel() override { disconnect(); }
 };
 
 } // namespace video

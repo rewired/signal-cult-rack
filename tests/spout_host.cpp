@@ -39,7 +39,7 @@ struct SpoutProbe : widget::Widget {
 	SPOUTHANDLE source = nullptr, sink = nullptr;
 	std::vector<unsigned char> pixels, result;
 	int matches = 0;
-	app::ModuleWidget* output = nullptr;
+	app::ModuleWidget *input = nullptr, *output = nullptr;
 	std::string sourceName = "SC QA source " + std::to_string(GetCurrentProcessId());
 	std::string returnName = "SC QA return " + std::to_string(GetCurrentProcessId());
 
@@ -63,16 +63,19 @@ struct SpoutProbe : widget::Widget {
 		++tick;
 		if (tick == 1) {
 			auto dll = LoadLibraryW(L"vendor/spout/SpoutLibrary.dll");
+			assert(dll);
 			auto factory = (SPOUTHANDLE(WINAPI*)())GetProcAddress(dll,"GetSpout");
+			assert(factory);
 			source = factory();
 			sink = factory();
+			assert(source && sink);
 			source->SetSenderName(sourceName.c_str());
 			sink->SetReceiverName(returnName.c_str());
-			auto* in = add("VideoReceive", sourceName.c_str(), 1500);
+			input = add("VideoReceive", sourceName.c_str(), 1500);
 			output = add("VideoSend", returnName.c_str(), 1695);
 			auto* wire = new app::CableWidget;
 			wire->inputPort = output->getInput(0);
-			wire->outputPort = in->getOutput(0);
+			wire->outputPort = input->getOutput(0);
 			wire->color = nvgRGB(0x8b, 0x4a, 0xde);
 			wire->updateCable();
 			APP->scene->rack->addCable(wire);
@@ -85,10 +88,11 @@ struct SpoutProbe : widget::Widget {
 			}
 			assert(found);
 		}
-		if (tick == 31 || tick == 38) {
-			auto* data = output->module->dataToJson();
-			json_object_set_new(data, "flip", json_boolean(tick == 31));
-			output->module->dataFromJson(data);
+		if (tick == 31 || tick == 38 || tick == 75 || tick == 82) {
+			auto* module = (tick < 75 ? output : input)->module;
+			auto* data = module->dataToJson();
+			json_object_set_new(data, "flip", json_boolean(tick == 31 || tick == 75));
+			module->dataFromJson(data);
 			json_decref(data);
 		}
 		if (tick == 40) source->ReleaseSender();
@@ -108,11 +112,11 @@ struct SpoutProbe : widget::Widget {
 		}
 		bool ok = sink->ReceiveImage(result.data());
 		bool changed = sink->IsUpdated();
-		if (tick == 36 && ok) {
+		if ((tick == 36 || tick == 80) && ok) {
 			bool flipped = true;
 			for (int y = 0; y < h; ++y)
 				flipped &= !memcmp(result.data()+4*w*y, pixels.data()+4*w*(h-1-y), 4*w);
-			fprintf(stderr, "Vertical flip verified: %d\n", flipped);
+			fprintf(stderr, "%s flip verified: %d\n", tick == 36 ? "Send" : "Receive", flipped);
 			matches += flipped;
 		}
 		if (tick%10 == 0 || tick == 49) {
@@ -120,8 +124,15 @@ struct SpoutProbe : widget::Widget {
 			if (tick == 49) matches += !ok;
 			if ((tick==10 || tick==30 || tick==70) && ok && !changed && pixels==result) matches++;
 		}
-		if (tick == 75) {
-			passed = matches == 5;
+		if (tick == 86) APP->engine->bypassModule(output->module, true);
+		if (tick == 93) {
+			fprintf(stderr, "Bypassed sender disconnected: %d\n", !ok);
+			matches += !ok;
+			APP->engine->bypassModule(output->module, false);
+		}
+		if (tick == 106) {
+			passed = matches == 7 && ok && !changed && pixels == result;
+			fprintf(stderr, "Checks %d/7, restored RGBA match: %d\n", matches, pixels == result);
 			sink->ReleaseReceiver();
 			source->ReleaseSender();
 			sink->Release();

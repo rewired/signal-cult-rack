@@ -20,7 +20,7 @@
 
 **[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) is experimental.** Tested with Theia 2.0.0 and 2.1.0. The bridge checks each direction separately. Other versions are untested and changes to display internals can crash Rack. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
 
-**Spout for Windows** · Use Video Send to publish a video output over Spout. Select a sender in Video Receive and patch OUT to Monitor. The plugin includes the Spout runtime. To [send Theia Output over Spout](https://rewired.github.io/signal-cult-video-vcv/#theia), patch the bridge’s VIDEO OUT to Video Send.
+**Spout for Windows** · Use Video Send to publish a video output over Spout. Select a sender in Video Receive and patch OUT to Monitor. Spout is compiled into the plugin. No separate Spout DLL is required. To [send Theia Output over Spout](https://rewired.github.io/signal-cult-video-vcv/#theia), patch the bridge’s VIDEO OUT to Video Send.
 
 ## Rendering performance
 

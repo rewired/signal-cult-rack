@@ -15,7 +15,8 @@ New-Item -ItemType Directory -Force build | Out-Null
 $flags=@('-std=c++17','-Ishared/kit/cpp/include','-march=nehalem','-D_USE_MATH_DEFINES','-O2',"-I$sdk/include","-I$sdk/dep/include")
 g++ @flags tests/take_host.cpp "-L$sdk" -lRack -lopengl32 -o build/perf_host.exe
 if($LASTEXITCODE){throw 'Host build failed'}
-g++ @flags -shared -static-libstdc++ tests/performance.cpp src/media_decode.cpp src/media_ffmpeg.cpp src/shaders.cpp "-L$sdk" -lRack -lopengl32 -lole32 -lwindowscodecs -lmfplat -lmfreadwrite -lmfuuid -luuid -o build/qaVideo.dll
+$spoutSources = Get-ChildItem -Path vendor/spout/gl/*.cpp | Where-Object Name -ne 'SpoutSender.cpp' | ForEach-Object FullName
+g++ @flags -shared -static-libstdc++ tests/performance.cpp src/media_decode.cpp src/media_ffmpeg.cpp src/shaders.cpp src/sharing_spout.cpp @spoutSources "-L$sdk" -ld3d11 -ldxgi -lgdi32 -lcomctl32 -lversion -lwinmm -luser32 -lshell32 -ladvapi32 -lshlwapi -lpsapi -lRack -lopengl32 -lole32 -lwindowscodecs -lmfplat -lmfreadwrite -lmfuuid -luuid -o build/qaVideo.dll
 if($LASTEXITCODE){throw 'Plugin build failed'}
 $env:Path="$Rack;$env:Path"
 $env:SC_UHD=if($Mode -eq '4k'){'1'}else{$null}

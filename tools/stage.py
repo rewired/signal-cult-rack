@@ -16,15 +16,17 @@ if dest.exists() or dest == root or root in dest.parents:
 
 patterns = [
     ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "HANDBUCH.de.md", "CHANGELOG.md", "LICENSE",
-    "NOTICES.md", "licenses/*.txt", "vendor/spout/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "res/**/*.svg",
-    "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
+    "NOTICES.md", "licenses/*.txt", "vendor/spout/*.h", "vendor/spout/*.dll", "vendor/spout/gl/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "tests/VideoSharing.md", "res/**/*.svg",
+    "shared/kit/LICENSE", "shared/kit/mk/*.mk", "shared/kit/cpp/include/**/*.hpp", "shared/kit/assets/brand/*",
+    "shared/kit/docs/tokens.css", "shared/kit/docs/migration.html", "shared/kit/docs/signal cult.vcvm",
+    "tests/relief.inc", "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
     "docs/build.py", "docs/Signal Cult Migration.html", "docs/navigation.py", "docs/compact.py", "docs/START HERE.txt", "docs/signal cult.vcvm",
     "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",
     "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/guide.in.html", "docs/captures.zip",
     "docs/tutorials/guides.json", "docs/tutorials/*.png", "docs/cables/*.png", "docs/Drum Visuals-Audio.vcv",
     "docs/volume/*.vcv", "docs/volume/*.png", "docs/volume/*.jpg", "docs/volume/*.txt", "docs/volume/*.webm",
     "docs/sdf/*", "docs/scope/*", "docs/druckkammer/*", "docs/vespers/*",
-    "tools/stage.py", "tools/Renderers.md", "tools/Graph-Renderer.md", "tools/*.cpp", "tools/*.ps1", "tests/Performance.md", "tests/performance.cpp", "tests/run_performance.ps1", "tests/build_take.ps1", "tests/run_take.ps1", "tests/take_host.cpp", "tests/run_tiles.ps1", "tests/tile_sampler.cpp", "docs/Quarter Turn.md", "tests/take_patch.py", "tests/check_take.py", "tests/Take Lab.*", "tests/check_export.py", "tests/check_graph.py", "tests/resolution.cpp", "tests/recorder.cpp", "tests/check_audio.py",
+    "tools/stage.py", "tools/Renderers.md", "tools/Graph-Renderer.md", "tools/*.cpp", "tools/*.ps1", "tests/Performance.md", "tests/performance.cpp", "tests/run_performance.ps1", "tests/build_take.ps1", "tests/run_take.ps1", "tests/take_host.cpp", "tests/run_tiles.ps1", "tests/tile_sampler.cpp", "tests/fields.inc", "docs/Quarter Turn.md", "tests/take_patch.py", "tests/check_take.py", "tests/Take Lab.*", "tests/check_export.py", "tests/check_graph.py", "tests/resolution.cpp", "tests/recorder.cpp", "tests/check_audio.py",
 ]
 files = set()
 for pattern in patterns:
