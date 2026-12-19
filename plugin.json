@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultVideo",
   "name": "Signal Cult Video",
-  "version": "2.0.9.10",
-  "internalVersion": "0.9.10",
+  "version": "2.0.9.11",
+  "internalVersion": "0.9.11",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
@@ -199,6 +199,20 @@
       "name": "Video Quantizer",
       "description": "Quantize RGB, luminance or a single channel into 2 to 64 levels with three output ranges",
       "tags": ["Visual", "Effect"]
+    },
+    {
+      "slug": "ReactionDiffusion",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ReactionDiffusion",
+      "name": "Reaction Diffusion",
+      "description": "Grow Gray-Scott patterns with image seeds, triggered injection, masks and vector advection",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "FlowField",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FlowField",
+      "name": "Flow Field",
+      "description": "Generate animated vector fields or derive directions from image gradients, contours and angle maps",
+      "tags": ["Visual"]
     },
     {
       "slug": "Media",

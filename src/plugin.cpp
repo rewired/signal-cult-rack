@@ -1217,6 +1217,8 @@ struct MonitorPanel : Panel {
 #include "effects.hpp"
 #include "scatter.hpp"
 #include "tile_sampler.hpp"
+#include "flow_field.hpp"
+#include "reaction_diffusion.hpp"
 #include "media_panel.hpp"
 #include "recorder_panel.hpp"
 #include "channels.hpp"
@@ -1273,6 +1275,8 @@ void init(Plugin* plugin) {
 	plugin->addModel(createModel<Scatter, ScatterPanel>("Scatter"));
 	plugin->addModel(createModel<TileSampler, TileSamplerPanel>("TileSampler"));
 	plugin->addModel(createModel<VideoQuantizer, VideoQuantizerPanel>("VideoQuantizer"));
+	plugin->addModel(createModel<ReactionDiffusion, ReactionDiffusionPanel>("ReactionDiffusion"));
+	plugin->addModel(createModel<FlowField, FlowFieldPanel>("FlowField"));
 	plugin->addModel(createModel<Media, MediaPanel>("Media"));
 	plugin->addModel(createModel<Recorder, RecorderPanel>("Recorder"));
 	plugin->addModel(createModel<ChannelSplit, ChannelSplitPanel>("ChannelSplit"));

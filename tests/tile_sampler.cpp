@@ -141,6 +141,7 @@ void testMaps(std::ostream& log) {
 	glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
 	std::ofstream(asset::user("noise.rgba"),std::ios::binary).write((char*)pixels.data(),pixels.size());
 	log << "Noise to Quantizer to Tile Sampler passed" << std::endl;
+#include "fields.inc"
 }
 }
 }

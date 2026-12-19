@@ -63,6 +63,18 @@ Die nummerierten Buchsen **STOP COLORS 1–16** nehmen je eine eigene **Color So
 
 Beide Module speichern Kurvenpunkte und Farbstopps im Patch und verarbeiten das Bild in der Eingangsauflösung mit 16 Bit pro RGBA-Kanal. Für einen räumlichen Farbverlauf patche **Coordinates → Color Ramp → Monitor**.
 
+## Reaction Diffusion und Flow Field
+
+Verbinde **Reaction Diffusion OUT** mit Monitor und wähle unter **LOOKS** den Eintrag Labyrinth. Aus den Punkten wachsen verzweigte Linien. Die sieben Vorgaben setzen FEED, KILL und beide Diffusionsraten und starten die Simulation neu. SPEED bestimmt die Rechenschritte pro Sekunde, CELLS die Höhe des Simulationsrasters. Die Regler LEVEL und EDGE verändern nur die Darstellung.
+
+**SEED** liest beim Neustart ein Bild als Ausgangsmuster ein. **INK** bestimmt, was ein Tasterdruck oder Trigger an INJECT ergänzt. Ohne Kabel entstehen neue Punkte. **MASK** begrenzt das Wachstum auf helle Flächen. **HOLD** friert die Entwicklung ein. Mit **RESET** beginnt das Wachstum erneut. Beim Laden eines Patches startet die Simulation frisch. **A** und **B** liefern die beiden Konzentrationen, **EDGE** die Grenzen des Musters.
+
+Verbinde **Flow Field FLOW** mit **Reaction Diffusion FLOW**. Vortex lenkt das Wachstum im Kreis. Drehe DRIFT durch null, um die Richtung zu wechseln. Die Modi Radial, Waves, Curl und Uniform funktionieren ebenfalls ohne Eingang. Über RATE animierst du die Phase. RST setzt sie zurück.
+
+Für eine zweite Variante verbindest du **Reaction Diffusion OUT** mit **Flow Field IN** und wählst Contour. Schicke FLOW an **Tile Sampler FLOW**. Die Kacheln folgen den Konturen des wachsenden Musters. Verwende zwei Flow-Field-Module, wenn du gleichzeitig die Simulation bewegen möchtest. So vermeidest du eine Rückkopplung.
+
+FLOW kodiert X in Rot und Y in Grün. 50 % auf beiden Kanälen bedeutet Stillstand. ANGLE liefert eine Umdrehung als Graustufen, MAG die Vektorlänge. Für Vierteldrehungen ziehst du das FLOW-Kabel am Tile Sampler ab und patchst ANGLE über Video Quantizer mit vier Stufen und LOW auf ROT. Stelle TURN auf 360° und ANGLE am Tile Sampler auf 0°.
+
 ## Video Quantizer und Tile Sampler
 
 **Video Quantizer** verarbeitet beliebige Videobilder und Maps. CHANNEL wählt RGB, Helligkeit oder einen einzelnen Kanal. RGB quantisiert jede Farbkomponente separat. ALPHA zeigt die Deckkraft als Graustufenbild. STEPS legt 2 bis 64 Stufen fest, auch per CV. GAIN verändert den Kontrast um Mittelgrau, OFFSET verschiebt anschließend die Helligkeit. Das Display zeigt die Kennlinie von FULL. LOW liefert die Untergrenzen der Stufen, HIGH die Obergrenzen und FULL verteilt die Werte von Schwarz bis Weiß.

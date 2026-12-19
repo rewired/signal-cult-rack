@@ -1,4 +1,6 @@
-# Signal Cult Video · 48 modules for video synthesis inside VCV Rack
+# Signal Cult Video · 50 modules for video synthesis inside VCV Rack
+
+**[Cellular Current](docs/Cellular%20Current.md) · 0.9.11** · Reaction Diffusion grows seven starting patterns from procedural or external seeds. Flow Field generates vectors and reads gradients, contours and angle maps. Patch FLOW to Reaction Diffusion for advection or to Tile Sampler for orientation. Download the patch from either chapter in the visual manual.
 
 **[Quarter Turn](docs/Quarter%20Turn.md) · 0.9.10** · [Video Quantizer](https://rewired.github.io/signal-cult-video-vcv/#VideoQuantizer) reduces RGB, luminance or a single channel to 2–64 levels. [Tile Sampler](https://rewired.github.io/signal-cult-video-vcv/#TileSampler) reads six maps per cell. For quarter turns, patch grayscale Noise through a four-step quantizer and connect LOW to ROT. Connect HIGH to SCL for four nonzero sizes.
 

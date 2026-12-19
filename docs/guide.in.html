@@ -153,6 +153,29 @@ function theiaGuide(){
  <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>`
 }
 function streamGuide(k){
+ if(k==='ReactionDiffusion'||k==='FlowField'){
+  const reaction=k==='ReactionDiffusion',m=streams[k]
+  document.title=m.name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">Image processing</div><h1>${m.name}</h1>
+  <p class="lead">${reaction?'Grow a living pattern from a few spots or a video mask. Two simulated chemicals spread and react on a grid.':'Create a direction and strength at every pixel. Generate a field from scratch or follow the contours of a picture.'}</p>
+  ${panelTour(k)}
+  ${reaction?`<h2>Grow a labyrinth</h2>
+  <p>Patch OUT to <a href="#Monitor">Monitor</a>. Choose Labyrinth from LOOKS and watch the spots stretch into branching paths over several seconds. Click HOLD, press INJECT and release HOLD. The new spots grow into the old pattern. Compare EDGE with OUT.</p>
+  <p>Connect <a href="#FlowField">Flow Field</a> FLOW to FLOW. Choose Vortex, then move DRIFT slowly through zero to reverse the current. For rhythmic growth, patch a kick trigger into the jack beside INJECT. Connect <a href="#Key">Key</a> to INK to stamp a shape on each hit.</p>
+  <h2>Compare seven starting points</h2><p>LOOKS changes FEED, KILL and both diffusion rates, then reseeds. These examples use the internal seeds and no flow. A patch stores the controls. To reproduce a starting frame, send RESET at the start of playback. The simulation runs when a downstream module requests frames. After a long gap it advances at most a quarter second per frame.</p>`:
+  `<h2>Turn a grid into a vortex</h2>
+  <p>Connect FLOW to FLOW on <a href="#TileSampler">Tile Sampler</a> and its OUT to <a href="#Monitor">Monitor</a>. Leave SRC open to use the wedges. Choose Vortex and set RATE to 0.1 Hz. The entire field turns once every ten seconds. Set RATE back to zero and pulse RST.</p>
+  <p>For quarter turns, disconnect FLOW. Patch ANGLE through <a href="#VideoQuantizer">Video Quantizer</a> with four steps and route LOW to ROT. Set TURN to 360° and ANGLE to 0° on Tile Sampler. Use MAG to control SCL if you want to hide stationary cells.</p>
+  <h2>Trace a growing image</h2><p>Restore the direct FLOW cable and unplug ROT. Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to IN and choose Contour. Wedges now follow the edges of the growing pattern. This mode reads brightness differences within one frame. It does not estimate motion between frames. Use a second Flow Field for advection to avoid a cable loop.</p>`}
+  <h2>Cellular Current · Follow the kick</h2>
+  <a class="cta" download="Cellular Current.vcv" href="data:application/json;base64,@@CELLULAR@@">Download Cellular Current.vcv ↓</a>
+  <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick injects fresh material into Bloom and makes the tiles swell. Watch the raw growth on Shift+0, then return to Shift+1 to see the triangles follow its contours.</p>
+  <p>Undertow sends a vortex into Bloom. Trace reads the contours and sends MAG to SCL. ANGLE passes through Compass to ROT. Press Shift+7 and switch STEPS from 8 to 4 to hear the same beat while the triangles turn in 90° steps. Size and color remain continuous.</p>
+  <details><summary>GOTO shortcuts</summary><p>Hold Shift and press 1 for Result and RUN/RST, 2 for Pulse 120, 3 for Kick, 4 for Bus, 5 for Bloom, 6 for Shoal, 7 for Compass, 8 for Undertow, 9 for Trace or 0 for Culture. Stop with RUN, then tap RST to start fresh.</p></details>
+  <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.11 or later. Also use <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>
+  <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="${E(name)} in Rack"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>`
+  return
+ }
  if(k==='TileSampler'||k==='VideoQuantizer'){
   const tile=k==='TileSampler'
   document.title=streams[k].name+' · Signal Cult Video'
@@ -217,7 +240,7 @@ keys.forEach((k,i)=>{let m=db[k];if(!searchIndex[k].includes(q))return
 if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
 text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+m.name+'</a>'})
 if(('plate organization preview '+streams.Plate.pins.flat().join(' ')).toLowerCase().includes(q))text+=`<h4>Organization</h4><a href="#Plate" ${current==='Plate'?'aria-current="page"':''}>Plate</a>`
-const processing=['TileSampler','VideoQuantizer'].filter(k=>(k+' '+streams[k].name+' image processing quantization '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
+const processing=['TileSampler','VideoQuantizer','ReactionDiffusion','FlowField'].filter(k=>(k+' '+streams[k].name+' image processing '+(streams[k].examples||[]).map(e=>e[0]).join(' ')+' '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
 if(processing.length)text+='<h4>Image processing</h4>'+processing.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k].name)}</a>`).join('')
 let live=['VideoSend','VideoReceive'].filter(k=>(k+' '+streams[k].name+' spout windows '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
 if(live.length)text+='<h4>Spout · Windows</h4>'+live.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k].name)}</a>`).join('')
