@@ -36,6 +36,25 @@ struct MapControls : CvModule<N> {
 	}
 };
 
+struct MapSwitch : app::Switch {
+	void draw(const DrawArgs& args) override {
+		auto* vg = args.vg;
+		auto* q = getParamQuantity();
+		nvgBeginPath(vg);
+		nvgCircle(vg,12,12,10);
+		nvgFillColor(vg,themed(0xc8c8c8,0x353535));
+		nvgFill(vg);
+		nvgStrokeColor(vg,themed(0x707070,0x111111));
+		nvgStrokeWidth(vg,1);
+		nvgStroke(vg);
+		nvgBeginPath(vg);
+		nvgCircle(vg,12,12,4);
+		nvgFillColor(vg,q && q->getValue() > .5f ? brandRed(true) : themed(0x707070,0xaaaaaa));
+		nvgFill(vg);
+	}
+	MapSwitch() { box.size = Vec(24,24); }
+};
+
 struct MapPanel : VideoNode {
 	using VideoNode::VideoNode;
 	std::shared_ptr<LinkedProgram> linked;
@@ -64,10 +83,10 @@ void main() {
 		}
 	}
 
-	bool start(const char* key, const char* vertex, const char* fragment, RenderTarget& target, Size size) {
+	bool start(const char* key, const char* vertex, const char* fragment, RenderTarget& target, Size size, GLint format = GL_RGBA16F) {
 		if (!linked)
 			linked = LinkedProgram::acquire(key, [=]{ return VideoProgram::link(vertex, fragment); });
-		if (!linked->id || !target.resize(size, GL_RGBA16F)) return false;
+		if (!linked->id || !target.resize(size, format)) return false;
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
 		glViewport(0, 0, size.width, size.height);
 		glUseProgram(linked->id);

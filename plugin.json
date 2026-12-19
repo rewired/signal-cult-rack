@@ -215,6 +215,13 @@
       "tags": ["Visual"]
     },
     {
+      "slug": "Islands",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Islands",
+      "name": "Islands",
+      "description": "Track connected mask regions and generate IDs, random values, colors, area, centroids, local UV, gradients and edges",
+      "tags": ["Visual"]
+    },
+    {
       "slug": "Relief",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Relief",
       "name": "Relief",

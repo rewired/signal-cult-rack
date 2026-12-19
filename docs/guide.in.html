@@ -139,6 +139,7 @@ for(const [id,t] of Object.entries(tutorials)){
 const streams=@@STREAMS@@
 const panels={...db,...streams}
 const keywords={
+ Islands:'connected components segmentation flood fill region tracking centroid time map',
  Plate:'preview',Splice:'experimental windows tape loop',VideoSend:'spout windows',VideoReceive:'spout windows',
  Relief:'molten tide',ReactionDiffusion:'molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
@@ -176,6 +177,24 @@ function moltenTide(){
   <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.12 or later. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
 }
 function streamGuide(k){
+ if(k==='Islands'){
+  const m=streams[k]
+  document.title='Islands · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Islands</h1>
+  <p class="lead">Turn a mask into separate regions. Give each one a color, a delay or its own coordinate system. All eight outputs share one analysis of the current frame.</p>
+  ${panelTour(k)}
+  <h2>Find the islands</h2>
+  <p>Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to MASK and COLOR to <a href="#Monitor">Monitor</a>. Start with THRESHOLD at 50%, MIN AREA at 4 and TRACK on. Raise THRESHOLD until neighboring shapes separate. Watch the region counter and compare COLOR with EDGE. Each knob has a CV input on its left. Drag the center for the base value and the ring for signed Influence.</p>
+  <h2>Give each region its own delay</h2>
+  <p>Connect an animated <a href="#Pattern">Pattern</a> to <a href="#TimeField">Time Field</a> IN and Islands RAND to its MAP. Set HISTORY to 32 frames, TIME to zero and DEPTH to +100%. Send Time Field OUT to Monitor and allow the history to fill. The moving picture should now jump between different moments at the island boundaries. Change SEED to redistribute those delays.</p>
+  <h2>Eight maps from one frame</h2>
+  <p>Each output uses opaque black outside the selected regions. All maps use 16-bit normalized channels at canvas resolution. Analysis runs on a smaller grid when ROWS or the width limit requires it. For these examples, SPREAD is 180° and SIZE GAIN is 75×.</p>
+  <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="Islands ${E(name)} map of the same growth pattern"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>
+  <h2>How tracking works</h2>
+  <p>TRACK compares the last two analyzed masks. The largest shared area gets first choice, and an ID can be assigned only once. When a region splits, the part with the greatest overlap keeps its ID. On a merge, the old region contributing the most cells usually wins. Equal overlaps use scan order and then the lower internal ID. A region that moves without any overlap gets a new ID.</p>
+  <p>Tracking starts fresh when loading a patch, changing grid dimensions or resetting. Bypass passes MASK through and clears tracking when rendered. The display reports the last requested frame. Analysis reads the thresholded grid back to the CPU. Lower ROWS if large masks slow down playback.</p>`
+  return
+ }
  if(k==='Relief'){
   const m=streams[k]
   document.title='Relief · Signal Cult Video'

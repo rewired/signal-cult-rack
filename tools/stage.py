@@ -19,7 +19,7 @@ patterns = [
     "NOTICES.md", "licenses/*.txt", "vendor/spout/*.h", "vendor/spout/*.dll", "vendor/spout/gl/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "tests/VideoSharing.md", "res/**/*.svg",
     "shared/kit/LICENSE", "shared/kit/mk/*.mk", "shared/kit/cpp/include/**/*.hpp", "shared/kit/assets/brand/*",
     "shared/kit/docs/tokens.css", "shared/kit/docs/migration.html", "shared/kit/docs/signal cult.vcvm",
-    "tests/relief.inc", "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
+    "tests/relief.inc", "tests/islands.inc", "tests/island_labels.cpp", "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
     "docs/build.py", "docs/Signal Cult Migration.html", "docs/navigation.py", "docs/compact.py", "docs/START HERE.txt", "docs/signal cult.vcvm",
     "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",
     "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/guide.in.html", "docs/captures.zip",

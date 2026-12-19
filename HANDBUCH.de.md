@@ -63,6 +63,14 @@ Die nummerierten Buchsen **STOP COLORS 1–16** nehmen je eine eigene **Color So
 
 Beide Module speichern Kurvenpunkte und Farbstopps im Patch und verarbeiten das Bild in der Eingangsauflösung mit 16 Bit pro RGBA-Kanal. Für einen räumlichen Farbverlauf patche **Coordinates → Color Ramp → Monitor**.
 
+## Islands
+
+Verbinde **Reaction Diffusion OUT** mit **Islands MASK** und **COLOR** mit Monitor. THRESHOLD trennt helle Flächen vom Hintergrund. MIN AREA entfernt kleine Flecken. Mit 8-WAY zählen auch diagonal benachbarte Zellen als verbunden. ROWS bestimmt die Auflösung der Analyse. Bei niedrigen Werten können schmale Zwischenräume verschwinden.
+
+TRACK vergibt die bisherigen IDs nach der größten Überlappung. Bei einer Teilung behält die am stärksten überlappende Fläche die ID. Ohne Überlappung entsteht eine neue ID. RESET startet die Zuordnung neu. SEED ändert die Zufallswerte, Farben und individuellen Verlaufsrichtungen.
+
+Schicke ein bewegtes Bild an **Time Field IN** und **RAND** an **MAP**. Bei HISTORY 32, TIME 0 und DEPTH +100 % zeigt jede Insel einen eigenen Zeitpunkt. SIZE liefert die Fläche, CTR den Schwerpunkt, UV die lokalen Koordinaten und EDGE die innere Kontur. Verbinde GRAD mit **Relief HGT** und drehe SPREAD auf 180°, um jede Fläche anders zu neigen.
+
 ## Relief
 
 Verbinde **Reaction Diffusion OUT** mit **HGT** und **Relief OUT** mit Monitor. Stelle HEIGHT auf 18 und drehe AZIMUTH von 0° auf 180°. Der Lichtpunkt im Kompass wandert von rechts nach links. Negative Höhe macht aus erhabenen Linien Vertiefungen. Mit ELEVATION hebst du das Licht an. In der Mitte des Kompasses steht es senkrecht über der Fläche.

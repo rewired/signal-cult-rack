@@ -143,6 +143,7 @@ void testMaps(std::ostream& log) {
 	log << "Noise to Quantizer to Tile Sampler passed" << std::endl;
 #include "fields.inc"
 #include "relief.inc"
+#include "islands.inc"
 }
 }
 }

@@ -1,4 +1,6 @@
-# Signal Cult Video · 51 Module für Videosynthese direkt in VCV Rack
+# Signal Cult Video · 52 Module für Videosynthese direkt in VCV Rack
+
+**Lokaler Entwicklungsstand · Islands** erkennt und verfolgt zusammenhängende Maskenflächen. Verbinde Reaction Diffusion OUT mit MASK und Islands COLOR mit Monitor. Probiere RAND als Zeitkarte in Time Field aus. Die veröffentlichte Version 0.9.12 enthält 51 Module.
 
 **[Molten Tide](docs/Molten%20Tide.md) · 0.9.12** · Relief beleuchtet Höhenkarten und RGB-Normalen. Verbinde Reaction Diffusion OUT mit HGT und bewege AZIMUTH. OUT, NORM, DIFF, SPEC und SHADE sind separate Videoausgänge. Den Demo-Patch findest du in den Kapiteln Relief und Reaction Diffusion.
 

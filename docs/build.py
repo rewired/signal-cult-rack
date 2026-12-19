@@ -174,7 +174,7 @@ assert sum(len(m.get('looks',[])) for m in db.values())==150
 # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
 streams={}
 for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),
-                  ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360)]:
+                  ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
  panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
  for panel in panels:
   assert struct.unpack('>II',panel.read_bytes()[16:24])==(width*2,760),panel
@@ -190,6 +190,7 @@ for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate'
 for slug,examples in {
  'ReactionDiffusion':['Labyrinth','Turbulent ribbons','Coral','Branches','Spots','Thick walls','Islands'],
  'FlowField':['Vortex','Contour'],
+ 'Islands':['ID','Random','Color','Size','Center','UV','Gradient','Edge'],
  'Relief':['Lit surface','Normal map','Diffuse','Specular','Shade']
 }.items():
  streams[slug]['examples']=[[title,uri(docs/'live'/f'{slug}-{title}.png')] for title in examples]
@@ -197,6 +198,7 @@ assert set(db).isdisjoint(streams) and set(db)|set(streams)==set(mods)
 # Keep the custom panel tours in the same chapter sequence as the captured examples.
 chapters=list(db)
 for after,group,slugs in [
+ ('SdfBoolean','Masks & distance',['Islands']),
  ('Noise','Generators',['ReactionDiffusion','FlowField']),
  ('Scatter','Spatial',['TileSampler']),
  ('Pixelate','Processing',['VideoQuantizer','Relief']),

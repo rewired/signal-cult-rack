@@ -63,25 +63,6 @@ struct ReactionDiffusion : MapControls<12> {
 	}
 };
 
-struct ReactionSwitch : app::Switch {
-	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		auto* q = getParamQuantity();
-		nvgBeginPath(vg);
-		nvgCircle(vg,12,12,10);
-		nvgFillColor(vg,themed(0xc8c8c8,0x353535));
-		nvgFill(vg);
-		nvgStrokeColor(vg,themed(0x707070,0x111111));
-		nvgStrokeWidth(vg,1);
-		nvgStroke(vg);
-		nvgBeginPath(vg);
-		nvgCircle(vg,12,12,4);
-		nvgFillColor(vg,q && q->getValue() > .5f ? brandRed(true) : themed(0x707070,0xaaaaaa));
-		nvgFill(vg);
-	}
-	ReactionSwitch() { box.size = Vec(24,24); }
-};
-
 struct ReactionDiffusionPanel : MapPanel {
 	using R = ReactionDiffusion;
 	RenderTarget state[2];
@@ -125,7 +106,7 @@ struct ReactionDiffusionPanel : MapPanel {
 		for (int i=0; i<3; ++i) {
 			float x = portOffset + 112*i;
 			addInput(createInputCentered<CvPort>(Vec(x,254),m,R::TRIGGER+i));
-			auto* button = createParamCentered<ReactionSwitch>(Vec(x+29,254),m,R::TRIGGER_BUTTON+i);
+			auto* button = createParamCentered<MapSwitch>(Vec(x+29,254),m,R::TRIGGER_BUTTON+i);
 			button->momentary = i != 1;
 			addParam(button);
 			addChild(new Caption(Vec(x+44,254),labels[i],NVG_ALIGN_LEFT));
