@@ -480,8 +480,9 @@ public:
 		if (shared->parameters.count)
 			fillControls(slot, std::string_view(shared->parameters.classId, strnlen(shared->parameters.classId, classIdLength)));
 		slot.resetNotes = forceNoteReset || !wasRunning || generation != audioGeneration;
-		slot.noteCount = generation == audioGeneration ? std::min(noteCount, uint32_t(maxNotes)) : 0;
-		std::memcpy(slot.notes, notes, slot.noteCount * sizeof(Note));
+		slot.noteCount = (generation == audioGeneration && notes) ? std::min(noteCount, uint32_t(maxNotes)) : 0;
+		if (slot.noteCount)
+			std::memcpy(slot.notes, notes, slot.noteCount * sizeof(Note));
 		for (int channel = 0; channel < 2; ++channel)
 			std::memcpy(slot.in[channel], input[channel], frames * sizeof(float));
 		publish(slot.state, ready);
