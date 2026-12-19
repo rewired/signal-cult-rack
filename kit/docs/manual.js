@@ -222,8 +222,8 @@
       })
       .join('');
     return (
-      '<h2>Controls &amp; sockets</h2><table class="ctrl-table"><thead><tr><th></th><th>Name</th><th>Type</th><th>Range</th><th>Description</th></tr></thead><tbody>' +
-      rows + '</tbody></table>'
+      '<h2>Controls &amp; sockets</h2><div class="table-wrap"><table class="ctrl-table"><thead><tr><th></th><th>Name</th><th>Type</th><th>Range</th><th>Description</th></tr></thead><tbody>' +
+      rows + '</tbody></table></div>'
     );
   }
 

@@ -231,10 +231,11 @@ code { font-family: var(--sc-font-mono); color: var(--a-text); overflow-wrap: an
 .lab output { float: right; font-variant-numeric: tabular-nums; }
 
 /* Optional Controls & Sockets Table */
+.table-wrap { max-width: 100%; overflow-x: auto; margin: 16px 0 26px; }
 .ctrl-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 16px 0 26px;
+  margin: 0;
   font-size: 14px;
 }
 .ctrl-table th, .ctrl-table td {
