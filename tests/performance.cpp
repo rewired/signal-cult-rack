@@ -211,6 +211,24 @@ static void checkMedia(std::ostream& log){
 		glReadPixels(0,0,64,32,GL_RGBA,GL_UNSIGNED_BYTE,rgb.data());
 		auto top=&rgb[64*28*4],bottom=&rgb[64*4*4];
 		check(top[0]>250 && top[1]<4 && top[2]<4 && bottom[0]<4 && bottom[1]<4 && bottom[2]>250,"YUV color / orientation");
+		if(bits==10){
+			MediaPixels packed;
+			packed.size=pixels->size;
+			packed.format=MediaPixels::P010;
+			packed.bytes.resize(packed.byteCount());
+			auto* src=reinterpret_cast<const uint16_t*>(pixels->bytes.data());
+			auto* dst=reinterpret_cast<uint16_t*>(packed.bytes.data());
+			constexpr size_t n=64*32;
+			for(size_t i=0;i<n;++i)dst[i]=src[i]<<6;
+			for(size_t i=0;i<n/4;++i){
+				dst[n+2*i]=src[n+i]<<6;
+				dst[n+2*i+1]=src[n+n/4+i]<<6;
+			}
+			check(planes.upload(target,packed),"P010 upload");
+			decltype(rgb) result{};
+			glReadPixels(0,0,64,32,GL_RGBA,GL_UNSIGNED_BYTE,result.data());
+			check(rgb==result,"P010 conversion or chroma order");
+		}
 		auto copy=pixels->bytes;
 		for(int j=0;j<5;j++)check(bool(decoder.next(error).pixels),"decode buffer reuse");
 		check(copy==pixels->bytes,"retained frame changed");
@@ -245,13 +263,12 @@ static void checkMedia(std::ostream& log){
 	FfmpegDecoder high([]{return false;},pool);
 	std::string error;
 	check(high.open(std::filesystem::u8path(asset::user("high.mkv")),error,false),"high depth open");
-	transfers.prepare(pool,1920*1080*8);
+	transfers.prepare(pool,1920*1080*6);
 	auto hd=std::async(std::launch::async,[&]{return high.next(error).pixels;}).get();
-	check(hd && hd->mapped && hd->format==MediaPixels::RGBA16,"HD mapped RGBA16");
-	auto* words=reinterpret_cast<const uint16_t*>(hd->mapped);
-	for(size_t i=3;i<1920*1080*4;i+=4)check(words[i]==65535,"opaque RGBA16");
+	check(hd && hd->mapped && hd->format==MediaPixels::RGB16,"HD mapped RGB48");
 	transfers.release();
-	log<<"PASS mapped RGB, HD RGBA16, retained buffers and overflow"<<std::endl;
+	check(hd->bytes.size()==1920*1080*6,"opaque RGB48");
+	log<<"PASS mapped RGB, HD RGB48, retained buffers and overflow"<<std::endl;
 	check(glGetError()==GL_NO_ERROR,"YUV GL state");
 	log<<"PASS native BT.709 8/10 bit, direction and retained frames"<<std::endl;
 }

@@ -1,6 +1,8 @@
 #pragma once
 #include <chrono>
+#if defined(__SSE__) || defined(_M_X64)
 #include <xmmintrin.h>
+#endif
 #include <filesystem>
 #include <fstream>
 #include <thread>
@@ -62,6 +64,7 @@ struct ParamGroups {
 		for(auto group:groups){
 			auto* data=group.data;
 			size_t j=0;
+#if defined(__SSE__) || defined(_M_X64)
 			for(;j+4<=group.count;j+=4,index+=4){
 				auto values=_mm_setr_ps(data[j].getValue(),data[j+1].getValue(),data[j+2].getValue(),data[j+3].getValue());
 				int mask=first?15:_mm_movemask_ps(_mm_cmpneq_ps(values,_mm_loadu_ps(last+index)));
@@ -70,6 +73,7 @@ struct ParamGroups {
 				for(int lane=0;lane<4;++lane)
 					if(mask&(1<<lane))emit(index+lane,last[index+lane]);
 			}
+#endif
 			for(;j<group.count;++j,++index){
 				float value=data[j].getValue();
 				if(first || value!=last[index])emit(index,last[index]=value);

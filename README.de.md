@@ -24,7 +24,9 @@
 
 ## Renderleistung
 
-Aktiviere im Kontextmenü von [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) **GPU profiling**. Öffne das Menü während der Wiedergabe erneut, um die GPU-Zeit jedes Moduls mit der Zeit einschließlich seiner Eingänge zu vergleichen. **Half-size live canvas** halbiert Breite und Höhe der Live-Vorschau. Die Auflösung des Offline-Exports bleibt erhalten. Pattern kennzeichnet die reduzierte Vorschaugröße mit **Live 1/2**. Die Zähler unter **Decode** zeigen direkte GPU-Uploads, die Nutzung des CPU-Pools und zusätzliche Speicheranforderungen bei sechs belegten Plätzen.
+Aktiviere im Kontextmenü von [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) **GPU profiling**. Öffne das Menü während der Wiedergabe erneut, um die GPU-Zeit jedes Moduls mit der Zeit einschließlich seiner Eingänge zu vergleichen. **Half-size live canvas** halbiert Breite und Höhe der Live-Vorschau. Die Auflösung des Offline-Exports bleibt erhalten. Pattern kennzeichnet die reduzierte Vorschaugröße mit **Live 1/2**. Die Zähler unter **Decode** zeigen direkte Uploads, Pool-Nutzung und zusätzliche Speicheranforderungen. Für jedes Media-Modul siehst du die Dekodier- und Upload-Bildrate, übersprungene Bilder und die mittlere Lesezeit.
+
+Media konvertiert geeignetes BT.709-Material mit 4:2:0 und begrenztem Wertebereich automatisch auf der GPU, auch in der Pingpong-Vorschau. Für RGB-Interpolation schaltest du **Native BT.709 4:2:0** aus. Bestehende Takes behalten ihren gespeicherten Pfad. Der Softwaredecoder nutzt standardmäßig Auto. Du kannst auch 4 oder 6 Threads wählen. Das experimentelle **D3D11VA** nutzt unter Windows P010 für geeignete 10-Bit-HEVC-Clips außerhalb von Pingpong. Wähle diese Optionen vor der Aufnahme.
 
 ## Drei Musikvideos aus VCV Rack
 

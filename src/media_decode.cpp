@@ -252,6 +252,7 @@ MediaDecoder::MediaDecoder(std::function<bool()> interrupted, std::shared_ptr<De
 MediaDecoder::~MediaDecoder() = default;
 
 bool MediaDecoder::open(const std::string& path, std::string& error, bool preview, bool native420) {
+	ahead.clear();
 	cursor = {};
 	impl->reader.reset();
 	impl->ffmpeg.close();
@@ -316,11 +317,46 @@ bool MediaDecoder::open(const std::string& path, std::string& error, bool previe
 	return impl->readFormat(error);
 }
 
+std::unique_ptr<MediaDecoder> MediaDecoder::duplicate() const {
+	if(!impl->usingFfmpeg)return {};
+	auto copy=std::make_unique<MediaDecoder>();
+	copy->impl->ffmpeg.copySource(impl->ffmpeg);
+	copy->impl->usingFfmpeg=true;
+	return copy;
+}
+
+void MediaDecoder::adopt(MediaDecoder& prepared) {
+	ahead.swap(prepared.ahead);
+	impl.swap(prepared.impl);
+	impl->ffmpeg.activate();
+	std::swap(cursor,prepared.cursor);
+}
+
 bool MediaDecoder::usesFfmpeg() const { return impl->usingFfmpeg; }
 bool MediaDecoder::isVideo() const { return impl->usingFfmpeg || !!impl->reader; }
 std::shared_ptr<const MediaPixels> MediaDecoder::still() const { return impl->stillImage; }
 
+void MediaDecoder::bufferAhead(size_t bytes){
+	// Reserve a few more pictures for a late clock tick. The saved frame
+	// addresses still describe the origin and index of the actual pipe.
+	std::deque<ClipFrame> buffered;
+	std::string error;
+	while(bytes && buffered.size()<4){
+		auto frame=next(error);
+		if(!frame.pixels)break;
+		bytes-=std::min(bytes,frame.pixels->byteCount());
+		buffered.push_back(std::move(frame));
+	}
+	ahead.swap(buffered);
+}
+
 ClipFrame MediaDecoder::next(std::string& error) {
+	if(!ahead.empty()){
+		error.clear();
+		auto frame=std::move(ahead.front());
+		ahead.pop_front();
+		return frame;
+	}
 	auto result = decode(error);
 	result.address = cursor;
 	if (result.pixels)
@@ -373,6 +409,7 @@ std::chrono::nanoseconds MediaDecoder::duration() const {
 }
 
 bool MediaDecoder::seek(std::chrono::nanoseconds time, std::string& error) {
+	ahead.clear();
 	cursor = {uint32_t(std::chrono::duration_cast<std::chrono::milliseconds>(time).count()), 0};
 	if (impl->usingFfmpeg)
 		return impl->ffmpeg.seek(time, error);

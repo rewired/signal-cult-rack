@@ -16,6 +16,8 @@ public:
 	explicit FfmpegDecoder(std::function<bool()> interrupted, std::shared_ptr<DecoderUpload> upload = {});
 	~FfmpegDecoder();
 
+	void copySource(const FfmpegDecoder& other);
+	void activate();
 	bool available() const;
 	void close();
 	bool open(const std::filesystem::path& filename, std::string& error, bool preview, bool native420=false);

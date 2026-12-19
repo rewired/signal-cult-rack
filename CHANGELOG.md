@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.9 · Media playback and loop preparation
+
+- Media automatically uses GPU conversion for explicitly tagged, limited-range BT.709 4:2:0 video with left-sited chroma, even dimensions and 8 or 10 bits. This includes ping-pong previews. Unsupported clips keep RGB decoding. Chroma interpolation can look different. Turn off **Native BT.709 4:2:0** in Media before recording to force RGB. Existing takes keep their recorded path.
+- Opaque high-depth clips use RGB48 and four scale threads. The software decoder defaults to Auto. Choose four or six decoder threads per Media module to test CPU headroom. The optional experimental D3D11VA path handles eligible 10-bit HEVC in P010 on Windows, with software fallback on startup failure.
+- Media prepares loop frames ahead of time during free playback, trimmed playback and following a clock or clip audio. Free playback resets its timing after long stalls. Ping-pong recycles evicted preview buffers without reserving mapped upload slots.
+- Enable GPU profiling in Format Master to compare decoded and uploaded fps per Media module. Check skipped publications and average pipe read time independently of graph fps.
+- Recorder has a scalar parameter comparison fallback on targets without SSE. This Windows release does not include a macOS build.
+
+No patch migration is required from 0.9.8.
+
 ## v0.9.8 · Plate
 
 The new 8 HP Plate labels a row and previews a video signal. Connect IN at the bottom. Portrait and landscape frames share a fixed jack position. Double-click the picture for fullscreen. Existing patches need no migration.

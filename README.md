@@ -18,7 +18,9 @@
 
 ## Rendering performance
 
-Right-click [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) and enable **GPU profiling**. Reopen the menu during playback to compare each module’s own GPU time with the time including its inputs. **Half-size live canvas** reduces both dimensions during playback and leaves offline output resolution unchanged. Pattern then labels its preview size **Live 1/2**. The **Decode** counters show direct GPU uploads, CPU pool use and extra allocations when all six slots are busy. See [performance checks](tests/Performance.md) for controlled comparisons.
+Right-click [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) and enable **GPU profiling**. Reopen the menu during playback to compare each module’s own GPU time with the time including its inputs. **Half-size live canvas** reduces both dimensions during playback and leaves offline output resolution unchanged. Pattern then labels its preview size **Live 1/2**. The **Decode** counters show direct uploads, pool use and extra allocations. Each Media row reports decoded and uploaded fps, skipped pictures and average pipe read time.
+
+Media automatically converts eligible limited-range BT.709 4:2:0 clips on the GPU, including ping-pong previews. Disable **Native BT.709 4:2:0** for RGB interpolation. Existing takes keep their recorded path. Software decoding defaults to Auto, with 4 or 6 threads available. Experimental **D3D11VA** uses P010 for compatible 10-bit HEVC clips outside ping-pong on Windows. Set these options before recording. See [performance checks](tests/Performance.md) for controlled comparisons.
 
 ## Recording and video clips on Windows
 

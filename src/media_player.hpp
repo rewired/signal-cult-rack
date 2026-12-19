@@ -61,6 +61,7 @@ public:
 		bool video = false;
 		bool ffmpeg = false;
 		bool loading = false;
+		uint64_t publication=0;
 		bool playing = true;
 		bool looping = true;
 		bool pingPong = false;
@@ -90,7 +91,7 @@ private:
 	float requestedPlayhead = -1.f;
 	float trimIn = 0.f;
 	float trimOut = 1.f;
-	bool interpolatePlayhead = false;
+	bool interpolatePlayhead = false, timedPlayhead=false;
 	uint64_t playheadRevision = 0;
 	std::thread worker;
 
@@ -126,6 +127,7 @@ private:
 			keepFrames = false;
 		}
 		state.timestamp = std::chrono::duration<double>(source.timestamp).count();
+		if(state.frame!=frame)++state.publication;
 		state.frame = std::move(frame);
 		state.nextFrame = std::move(next);
 		state.blend = blend;
@@ -152,8 +154,13 @@ private:
 					? std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::duration<double>(1. / state.forcedFps))
 					: nativeInterval;
 				due = anchor + interval;
-				if (Clock::now() >= due)
+				auto now=Clock::now();
+				if(now>=due){
+					// Only the free clock may rebase. Never replay a queue
+					// of overdue frames at decoder speed after a long stall.
+					if(now-due>std::max(interval*2,std::chrono::nanoseconds{50000000}))due=now;
 					return true;
+				}
 				changed.wait_until(lock, due);
 			}
 		}
@@ -175,6 +182,56 @@ private:
 		return !abandoned(request) && !seeking() && state.looping;
 	}
 
+	struct SeekFrames {
+		ClipFrame current, next;
+	};
+
+	// The player thread owns both decoder objects and their COM lifetimes.
+	// Only the independent FFmpeg stream is touched by the prefetch task.
+	struct LoopLead {
+		using Time=std::chrono::nanoseconds;
+		std::unique_ptr<MediaDecoder> stream;
+		std::future<SeekFrames> pending;
+		Time entry{};
+		void start(MediaDecoder& decoder,Time at){
+			if(pending.valid() || !decoder.usesFfmpeg())return;
+			try{
+				entry=at;
+				stream=decoder.duplicate();
+				pending=std::async(std::launch::async,[d=stream.get(),at]{
+					std::string error;
+					SeekFrames pair;
+					// Include the picture spanning a non-frame-aligned IN.
+					auto origin=std::max(std::chrono::milliseconds{0},
+						std::chrono::floor<std::chrono::milliseconds>(at)-std::chrono::milliseconds{250});
+					if(!d->seek(origin,error))return pair;
+					pair.current=d->next(error);
+					while(pair.current.pixels && error.empty()){
+						pair.next=d->next(error);
+						if(!pair.next.pixels || pair.next.timestamp>at)break;
+						pair.current=std::move(pair.next);
+					}
+					if(!error.empty())return SeekFrames{};
+					if(pair.next.pixels){
+						auto bytes=pair.next.pixels->byteCount();
+						if(bytes && bytes<=(32u<<20))d->bufferAhead(((96u<<20)/bytes)*bytes);
+					}
+					return pair;
+				});
+			}catch(...){stream.reset();}
+		}
+		bool take(MediaDecoder& decoder,Time at,SeekFrames& frames){
+			if(!pending.valid())return false;
+			SeekFrames pair;
+			try{pair=pending.get();}catch(...){stream.reset();return false;}
+			if(entry!=at || !pair.current.pixels){stream.reset();return false;}
+			decoder.adopt(*stream);
+			stream.reset();
+			frames=std::move(pair);
+			return true;
+		}
+	};
+
 	void playClip(MediaDecoder& decoder, uint64_t request, ClipFrame& previous, ClipFrame& pending) {
 		const auto fallback = std::chrono::nanoseconds(std::chrono::milliseconds(33));
 		std::string error;
@@ -183,10 +240,15 @@ private:
 			fail(request, error.empty() ? "Clip contains no video frames" : error);
 			return;
 		}
+		LoopLead lead;
+		const auto duration=decoder.duration();
 		auto due = Clock::now();
 		if (!present(request, previous, true, previous.duration, {}, 0.f, due))
 			return;
 		for (;;) {
+			if(duration.count()>0 && duration-previous.timestamp<=std::chrono::milliseconds(1500)
+					&& isLooping(request))
+				lead.start(decoder,{});
 			ClipFrame next;
 			if (pending.pixels)
 				std::swap(next, pending);
@@ -211,26 +273,21 @@ private:
 				continue;
 			}
 
-			// Start reopening the decoder while the last frame is still displayed.
-			ClipFrame primed;
-			if (isLooping(request) && decoder.rewind(error))
-				primed = decoder.next(error);
-			if (!waitUntil(request, due, interval)) {
-				pending = std::move(primed);
-				return;
-			}
+			// Keep the primed pair at its original take address.
+			SeekFrames primed;
+			if (!waitUntil(request, due, interval))return;
 			const bool continuous = isLooping(request);
-			if (!waitForReplay(request)) {
-				pending = std::move(primed);
-				return;
-			}
+			if (!waitForReplay(request))return;
+			if(lead.take(decoder,{},primed))++upload->prepared;
 			if (!continuous)
 				due = Clock::now();
-			if (!primed.pixels && !decoder.rewind(error)) {
+			if (!primed.current.pixels && !decoder.rewind(error)) {
 				fail(request, error);
 				return;
 			}
-			previous = primed.pixels ? std::move(primed) : decoder.next(error);
+			previous = primed.current.pixels ? std::move(primed.current) : decoder.next(error);
+			pending=std::move(primed.next);
+			if(Clock::now()-due>std::chrono::milliseconds(50))due=Clock::now();
 			if (!previous.pixels) {
 				fail(request, error.empty() ? "Could not restart the clip" : error);
 				return;
@@ -239,10 +296,6 @@ private:
 				return;
 		}
 	}
-
-	struct SeekFrames {
-		ClipFrame current, next;
-	};
 
 	struct ScrubCache {
 		using Time = std::chrono::nanoseconds;
@@ -394,6 +447,7 @@ private:
 		// Only the FFmpeg pipe may move between threads. The background task owns
 		// the decoder exclusively until get() or destruction joins it.
 		ScrubCache earlier;
+		LoopLead lead;
 		std::future<SeekFrames> pending;
 		auto join = [&] {
 			if (!pending.valid()) return;
@@ -407,7 +461,7 @@ private:
 			double low, upper;
 			bool ended = false;
 			bool priming = false;
-			bool blendFrames;
+			bool blendFrames, cyclic;
 			{
 				std::unique_lock<std::mutex> lock(mutex);
 				const auto dirty = [&] { return abandoned(request) || !seeking() || playheadRevision != handled; };
@@ -438,6 +492,7 @@ private:
 				const double span = upper - low;
 				const bool backwards = trimIn > trimOut;
 				const bool external = requestedPlayhead >= 0.f;
+				cyclic=state.looping && !state.pingPong && (!external || timedPlayhead);
 				if (external) {
 					cursor = trimIn + (double(trimOut) - trimIn) * requestedPlayhead;
 					returning = false;
@@ -451,7 +506,10 @@ private:
 					const bool bounce = state.looping && state.pingPong;
 					double travelled = std::abs(cursor - trimIn);
 					if (bounce && returning) travelled = 2. * span - travelled;
-					travelled += elapsed * speed / seconds;
+					// Do not skip a whole group of frames after a long free-running
+					// stall. External phase is always used exactly as supplied.
+					double tick=1./std::max(1.,state.forcedFps>0.?double(state.forcedFps):state.frameRate);
+					travelled += (elapsed>std::max(.08,3*tick)?tick:elapsed) * speed / seconds;
 					ended = !state.looping && travelled >= span;
 					returning = bounce && std::fmod(travelled, 2. * span) >= span;
 					double distance = ended ? span : std::fmod(travelled, span);
@@ -479,6 +537,17 @@ private:
 				target -= Time{1};
 			target = std::clamp(target, Time{}, duration - Time{1});
 			std::string error;
+			auto begin=std::chrono::duration_cast<Time>(duration*low);
+			auto end=std::chrono::duration_cast<Time>(duration*upper);
+			auto entry=reverse?end-Time{1}:begin;
+			auto span=end-begin;
+			auto edge=std::min(Time{1500000000},span*3/4);
+			bool wrapped=previous.count()>=0 && (reverse?target-previous:previous-target)>span/2;
+			if(cyclic && wrapped && pending.valid())join();
+			if(cyclic && span.count()>0 && wrapped && lead.take(decoder,entry,frames)){
+				reachedEnd=!frames.next.pixels;
+				++upload->prepared;
+			}
 			auto cached = cache.find(target, blendFrames);
 			fromCache = !!cached.current.pixels;
 			if (!fromCache && pending.valid()) {
@@ -502,7 +571,10 @@ private:
 				if (!seeking())
 					continue;
 			}
-			if (current.pixels && !pending.valid() && target < previous
+			if(cyclic && current.pixels && !pending.valid() && span.count()>0 &&
+					(reverse?target-begin:end-target)<=edge && !cache.find(entry,true).current.pixels)
+				lead.start(decoder,entry);
+			if (!wrapped && current.pixels && !pending.valid() && target < previous
 					&& previous - target < std::chrono::milliseconds(250) && decoder.usesFfmpeg())
 				pending = prefetchReverse(decoder, cache, earlier, current, std::chrono::duration_cast<Time>(duration * low));
 			previous = target;
@@ -708,7 +780,14 @@ public:
 			changed.notify_one();
 	}
 
-	bool native420=false;
+	bool native420=true;
+	void configureDecoder(bool native,bool hardware,int threads){
+		std::lock_guard<std::mutex> lock(mutex);
+		native420=native;
+		upload->hardware=hardware;
+		upload->threads=threads==4 || threads==6?threads:0;
+		replaceSource(state.path);
+	}
 	void toggleNative420(){
 		std::lock_guard<std::mutex> lock(mutex);
 		native420=!native420;
@@ -733,10 +812,11 @@ public:
 		changed.notify_one();
 	}
 
-	void setPlayhead(float position, bool interpolate = false, float start = 0.f, float end = 1.f) {
+	void setPlayhead(float position, bool interpolate = false, float start = 0.f, float end = 1.f, bool timed=false) {
 		std::lock_guard<std::mutex> lock(mutex);
-		if (position == requestedPlayhead && interpolate == interpolatePlayhead && start == trimIn && end == trimOut)
+		if (timed==timedPlayhead && position == requestedPlayhead && interpolate == interpolatePlayhead && start == trimIn && end == trimOut)
 			return;
+		timedPlayhead=timed;
 		trimIn = start;
 		trimOut = end;
 		requestedPlayhead = position;

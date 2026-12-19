@@ -134,6 +134,14 @@ struct FormatMasterPanel : Panel {
 			(unsigned long long)decoderMapped.load(),(unsigned long long)decoderHits.load(),(unsigned long long)decoderMisses.load())));
 		menu->addChild(createMenuLabel(string::f("Reused static passes %d",int(stats.reused))));
 		for(auto* w:APP->scene->rack->getModules()){
+			if(auto* panel=dynamic_cast<MediaPanel*>(w)){
+				auto& m=panel->meter;
+				auto frame=panel->uploaded;
+				const char* path=!frame?"idle":frame->format==MediaPixels::P010?"P010":frame->planar()?"420":"RGB";
+				menu->addChild(createMenuLabel(string::f("Media #%lld %s · %.1f decoded · %.1f uploaded fps",
+					(long long)panel->module->id,path,m.decodedFps,m.uploadFps)));
+				menu->addChild(createMenuLabel(string::f("Skipped %.1f/s · pipe %.2f ms/frame",m.skipRate,m.readMs)));
+			}
 			auto* rec=dynamic_cast<RecorderPanel*>(w);
 			if(!rec || !rec->exporting)continue;
 			auto& job=*rec->exporting;

@@ -510,11 +510,45 @@ void ClipAudio::run(std::string path) {
 	}
 }
 
+// Preview frames may be retained by two reverse blocks and by the UI.
+// Reclaim on the last release, independent of which thread evicts the frame.
+struct PreviewBuffers : std::enable_shared_from_this<PreviewBuffers> {
+	std::mutex mutex;
+	std::array<std::unique_ptr<MediaPixels>,128> free;
+	size_t count=0,bytes=0;
+	void recycle(MediaPixels* raw){
+		std::unique_ptr<MediaPixels> frame(raw);
+		std::lock_guard<std::mutex> lock(mutex);
+		if(count==free.size() || bytes+frame->bytes.capacity()>(256u<<20))return;
+		bytes+=frame->bytes.capacity();
+		free[count++]=std::move(frame);
+	}
+	std::shared_ptr<MediaPixels> get(){
+		std::unique_ptr<MediaPixels> frame;
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			if(count){
+				frame=std::move(free[--count]);
+				bytes-=frame->bytes.capacity();
+			}
+		}
+		if(frame)++decoderHits;
+		else {++decoderMisses;frame=std::make_unique<MediaPixels>();}
+		std::weak_ptr<PreviewBuffers> owner=shared_from_this();
+		return {frame.release(),[owner](MediaPixels* p){
+			if(auto pool=owner.lock())pool->recycle(p);
+			else delete p;
+		}};
+	}
+};
+
 struct FfmpegDecoder::Implementation {
+	std::shared_ptr<PreviewBuffers> recycled;
 	// Decoder-thread ownership only. Published frames can outlive the decoder.
 	std::shared_ptr<DecoderUpload> upload;
 	std::array<std::shared_ptr<MediaPixels>,6> pool;
 	std::shared_ptr<MediaPixels> acquire(){
+		if(preview)return recycled->get();
 		for(auto& slot:pool){
 			if(!slot) slot=std::make_shared<MediaPixels>();
 			if(slot.use_count()==1){++decoderHits;return slot;}
@@ -534,7 +568,9 @@ struct FfmpegDecoder::Implementation {
 	Process clip;
 	Size size, original;
 	int bits = 0;
-	bool vp9Alpha=false, allow420=false;
+	bool vp9Alpha=false, allow420=false, preview=false, hardware=false, preparing=false;
+	int threads=0;
+	size_t produced=0;
 	MediaPixels::Format pixelsFormat = MediaPixels::RGBA16;
 	std::wstring rawFormat = L"rgba64le";
 	Time frameDuration = std::chrono::milliseconds(33);
@@ -553,7 +589,7 @@ struct FfmpegDecoder::Implementation {
 		Process probe;
 		// Uppercase V excludes attached album artwork and thumbnails.
 		if (!probe.start(ffprobe, {L"-v", L"error", L"-protocol_whitelist", L"file,pipe", L"-select_streams", L"V:0",
-			L"-show_entries", L"stream=codec_name,width,height,pix_fmt,color_space,color_range,chroma_location,bits_per_raw_sample,avg_frame_rate,duration:stream_tags=alpha_mode:stream_side_data=rotation:format=duration",
+			L"-show_entries", L"stream=codec_name,width,height,pix_fmt,color_space,color_range,color_transfer,color_primaries,chroma_location,bits_per_raw_sample,avg_frame_rate,duration:stream_tags=alpha_mode:stream_side_data=rotation:format=duration",
 			L"-of", L"json", L"-i", filename.native()})) {
 			error = "Could not start ffprobe";
 			return false;
@@ -606,9 +642,8 @@ struct FfmpegDecoder::Implementation {
 		vp9Alpha=codec&&std::string(codec)=="vp9"&&alpha&&std::string(alpha)=="1";
 		const bool rgbOnly = !vp9Alpha && pixelFormat && opaquePixelFormat(pixelFormat);
 		const bool eightBit = bits > 0 && bits <= 8;
-		// Have FFmpeg expand large opaque high-depth frames off the UI
-		// thread so their layout matches GL_RGBA16 on upload.
-		if (rgbOnly && (eightBit || size_t(size.width)*size.height*6 < 4u*1024*1024)) {
+		// Preserve three channels for opaque sources, including scrub previews.
+		if (rgbOnly) {
 			pixelsFormat = eightBit ? MediaPixels::RGB8 : MediaPixels::RGB16;
 			rawFormat = eightBit ? L"rgb24" : L"rgb48le";
 		}
@@ -622,13 +657,16 @@ struct FfmpegDecoder::Implementation {
 			auto* tag=json_string_value(json_object_get(stream,key));
 			return tag && !std::strcmp(tag,value);
 		};
-		if(allow420 && !vp9Alpha && rotation==0 && size.width%2==0 && size.height%2==0
+		const bool sdr=!matches("color_transfer","smpte2084") && !matches("color_transfer","arib-std-b67")
+			&& !matches("color_primaries","bt2020");
+		if(allow420 && sdr && !vp9Alpha && rotation==0 && size.width%2==0 && size.height%2==0
 				&& matches("color_space","bt709") && matches("color_range","tv")
 				&& matches("chroma_location","left")
 				&& (matches("pix_fmt","yuv420p") || matches("pix_fmt","yuv420p10le"))){
 			bool ten=matches("pix_fmt","yuv420p10le");
 			pixelsFormat=ten?MediaPixels::YUV420_10:MediaPixels::YUV420;
 			rawFormat=ten?L"yuv420p10le":L"yuv420p";
+			hardware=ten && !preview && upload && upload->hardware && matches("codec_name","hevc");
 		}
 		frameDuration = std::chrono::milliseconds(33);
 		if (const char* rate = json_string_value(json_object_get(stream, "avg_frame_rate"))) {
@@ -649,10 +687,20 @@ struct FfmpegDecoder::Implementation {
 		seekOrigin = position;
 		nextTimestamp = position;
 		const bool planar=pixelsFormat==MediaPixels::YUV420 || pixelsFormat==MediaPixels::YUV420_10;
-		const std::wstring filter = planar ? L"showinfo=checksum=0,format="+rawFormat : L"showinfo=checksum=0,scale=" + std::to_wstring(size.width) + L":" +
-			std::to_wstring(size.height) + L",vflip,format=" + rawFormat;
+		produced=0;
+		std::wstring filter=L"showinfo=checksum=0,";
+		if(!planar || size!=original){
+			filter+=L"scale="+std::to_wstring(size.width)+L":"+std::to_wstring(size.height)+L":threads=4";
+			if(planar)filter+=L":in_range=tv:out_range=tv:in_h_chr_pos=0:out_h_chr_pos=0";
+			filter+=L",";
+		}
+		if(!planar)filter+=L"vflip,";
+		filter+=L"format=";
+		filter+=hardware?L"p010le":rawFormat;
 		std::vector<std::wstring> args{L"-nostdin", L"-hide_banner", L"-loglevel", L"info", L"-nostats",
 			L"-protocol_whitelist", L"file,pipe"};
+		if(hardware)args.insert(args.end(),{L"-hwaccel",L"d3d11va"});
+		else if(threads==4 || threads==6)args.insert(args.end(),{L"-threads:v",std::to_wstring(threads)});
 		if (position.count() > 0) {
 			args.push_back(L"-ss");
 			args.push_back(std::to_wstring(std::chrono::duration_cast<std::chrono::microseconds>(position).count()) + L"us");
@@ -696,12 +744,42 @@ FfmpegDecoder::FfmpegDecoder(std::function<bool()> interrupted,std::shared_ptr<D
 	: impl(std::make_unique<Implementation>(std::move(interrupted))) { impl->upload=std::move(upload); }
 FfmpegDecoder::~FfmpegDecoder() = default;
 
+// Clone immutable source metadata only. Pipe, events and timing queues
+// belong to the new stream. No second probe at the loop boundary.
+void FfmpegDecoder::copySource(const FfmpegDecoder& other){
+	impl->preparing=true;
+	impl->upload=other.impl->upload;
+	impl->interrupted=other.impl->interrupted;
+	impl->ffmpeg=other.impl->ffmpeg;
+	impl->ffprobe=other.impl->ffprobe;
+	impl->filename=other.impl->filename;
+	impl->size=other.impl->size;
+	impl->original=other.impl->original;
+	impl->bits=other.impl->bits;
+	impl->vp9Alpha=other.impl->vp9Alpha;
+	impl->allow420=other.impl->allow420;
+	impl->preview=other.impl->preview;
+	impl->recycled=other.impl->recycled;
+	impl->hardware=other.impl->hardware;
+	impl->threads=other.impl->threads;
+	impl->pixelsFormat=other.impl->pixelsFormat;
+	impl->rawFormat=other.impl->rawFormat;
+	impl->frameDuration=other.impl->frameDuration;
+	impl->clipDuration=other.impl->clipDuration;
+}
+
+void FfmpegDecoder::activate(){ impl->preparing=false; }
+
 bool FfmpegDecoder::available() const { return !impl->ffprobe.empty() && !impl->ffmpeg.empty(); }
 void FfmpegDecoder::close() { impl->clip.close(); }
 
 bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& error, bool preview, bool native420) {
 	impl->clip.close();
-	impl->allow420=native420 && !preview;
+	impl->allow420=native420;
+	impl->preview=preview;
+	impl->recycled=preview?std::make_shared<PreviewBuffers>():nullptr;
+	impl->hardware=false;
+	impl->threads=impl->upload?impl->upload->threads.load():0;
 	impl->filename = filename;
 	if (!impl->readMetadata(error)) return false;
 	impl->original = impl->size;
@@ -712,6 +790,10 @@ bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& err
 		impl->size = {std::max(1, int(std::round(impl->size.width * ratio))),
 			std::max(1, int(std::round(impl->size.height * ratio)))};
 	}
+	if(impl->pixelsFormat==MediaPixels::YUV420 || impl->pixelsFormat==MediaPixels::YUV420_10){
+		impl->size.width=std::max(2,impl->size.width & ~1);
+		impl->size.height=std::max(2,impl->size.height & ~1);
+	}
 	return impl->startClip(error);
 }
 
@@ -719,12 +801,12 @@ ClipFrame FfmpegDecoder::next(std::string& error) {
 	error.clear();
 	MediaPixels layout;
 	layout.size=impl->size;
-	layout.format=impl->pixelsFormat;
+	layout.format=impl->hardware?MediaPixels::P010:impl->pixelsFormat;
 	const auto length=layout.byteCount();
 	auto& upload=impl->upload;
 	std::unique_lock<std::mutex> lease;
 	std::shared_ptr<MediaPixels> pixels;
-	if(upload && !layout.planar()){
+	if(upload && !impl->preparing && !impl->preview && !layout.planar()){
 		lease=std::unique_lock<std::mutex>(upload->gate);
 		if(upload->capacity==length && !upload->closing)
 			for(auto& slot:upload->slots)
@@ -734,10 +816,11 @@ ClipFrame FfmpegDecoder::next(std::string& error) {
 	if(!pixels)pixels=impl->acquire();
 	pixels->size = impl->size;
 	pixels->original = impl->original;
-	pixels->format = impl->pixelsFormat;
+	pixels->format = layout.format;
 	pixels->sourceBits = impl->bits;
 	if(!pixels->mapped)pixels->bytes.resize(length);
 	auto* destination=pixels->mapped?pixels->mapped:pixels->bytes.data();
+	const auto readStart=std::chrono::steady_clock::now();
 	size_t offset = 0;
 	while (offset < length) {
 		if (impl->cancelled())
@@ -766,6 +849,12 @@ ClipFrame FfmpegDecoder::next(std::string& error) {
 		if (count == -3)
 			return {};
 		if (count < 0) {
+			if(impl->hardware && !impl->produced && !impl->cancelled()){
+				// A missing driver or unsupported profile must not prevent playback.
+				impl->hardware=false;
+				if(impl->startClip(error,impl->seekOrigin))return next(error);
+				return {};
+			}
 			if (offset || count != -1 || !impl->clip.succeeded())
 				error = "FFmpeg could not decode a complete 16-bit frame";
 			return {};
@@ -773,6 +862,11 @@ ClipFrame FfmpegDecoder::next(std::string& error) {
 		offset += count;
 	}
 	impl->drainTiming();
+	++impl->produced;
+	if(upload){
+		upload->waitUs+=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-readStart).count();
+		++upload->decoded;
+	}
 	if(pixels->mapped)++decoderMapped;
 	if (!impl->timing.empty()) {
 		const auto timing = impl->timing.front();

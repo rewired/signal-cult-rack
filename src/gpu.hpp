@@ -63,7 +63,7 @@ struct RenderTarget {
 		}
 		texture.size = size;
 		internalFormat = format;
-		bytes=uint64_t(size.width)*size.height*(format==GL_R8?1:format==GL_R16?2:(format==GL_RGBA8 || format==GL_RG16F || format==GL_R32F)?4:format==GL_RGBA32F?16:8);
+		bytes=uint64_t(size.width)*size.height*(format==GL_R8?1:format==GL_R16?2:(format==GL_RGBA8 || format==GL_RG16 || format==GL_RG16F || format==GL_R32F)?4:format==GL_RGBA32F?16:8);
 		charged=shared?nullptr:TargetAccounting::current;
 		if(charged)*charged+=bytes;
 		stats.bytes+=bytes; ++stats.allocations;

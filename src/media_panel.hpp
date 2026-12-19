@@ -182,6 +182,9 @@ struct Media : CvModule<2> {
 		const auto state = player.snapshot();
 		json_t* root = CvModule<2>::dataToJson();
 		json_object_set_new(root, "path", json_string(state.path.c_str()));
+		json_object_set_new(root,"native420",json_boolean(player.native420));
+		json_object_set_new(root,"hardware420",json_boolean(player.upload->hardware.load()));
+		json_object_set_new(root,"decodeThreads",json_integer(player.upload->threads.load()));
 		json_object_set_new(root, "playing", json_boolean(state.playing));
 		json_object_set_new(root, "pingPong", json_boolean(state.pingPong));
 		json_object_set_new(root, "looping", json_boolean(state.looping));
@@ -191,6 +194,8 @@ struct Media : CvModule<2> {
 	void dataFromJson(json_t* root) override {
 		CvModule<2>::dataFromJson(root);
 		const char* path = json_string_value(json_object_get(root, "path"));
+		player.configureDecoder(!json_is_false(json_object_get(root,"native420")),
+			json_is_true(json_object_get(root,"hardware420")),int(json_integer_value(json_object_get(root,"decodeThreads"))));
 		player.restore(path ? path : "", !json_is_false(json_object_get(root, "playing")),
 			!json_is_false(json_object_get(root, "looping")), json_is_true(json_object_get(root, "pingPong")));
 	}
@@ -198,6 +203,7 @@ struct Media : CvModule<2> {
 	void onReset(const ResetEvent& event) override {
 		Module::onReset(event);
 		player.restore("", true, true);
+		player.configureDecoder(true,false,0);
 	}
 };
 
@@ -205,6 +211,21 @@ struct MediaPanel : VideoNode {
 	MediaPlanes planes;
 	uint64_t originalVersion=0, scaledVersion=0;
 	MediaUpload transfers;
+	struct Meter {
+		uint64_t lastDecoded=0,lastUs=0,uploads=0,skips=0,seen=0;
+		double start=-1,decodedFps=0,uploadFps=0,readMs=0,skipRate=0;
+		void sample(double now,const DecoderUpload& source){
+			if(start>=0 && now-start<1.)return;
+			auto decoded=source.decoded.load(), us=source.waitUs.load();
+			if(start>=0){
+				decodedFps=(decoded-lastDecoded)/(now-start);
+				uploadFps=uploads/(now-start);
+				skipRate=skips/(now-start);
+				readMs=decoded>lastDecoded?(us-lastUs)/1000./(decoded-lastDecoded):0.;
+			}
+			start=now;lastDecoded=decoded;lastUs=us;uploads=skips=0;
+		}
+	} meter;
 	void releaseUpload(){
 		planes.release();
 		transfers.release();
@@ -320,6 +341,7 @@ struct MediaPanel : VideoNode {
 			const auto frame = projectFrameAt(APP->window->getFrameTime());
 			const double clock = local ? localClock : frame.format.clock;
 			const double now = APP->window->getFrameTime();
+			meter.sample(now,*media->player.upload);
 			const double elapsed = now - projectTime;
 			projectTime = now;
 			const double pulseRate = !local && lastClock >= 0. && elapsed > 0. && clock >= lastClock
@@ -372,7 +394,7 @@ struct MediaPanel : VideoNode {
 				const double audioPosition = media->audioPhase.load();
 				const float freePhase = driven ? float(audioPosition >= 0. ? audioPosition : media->initialPhase.load()) : -1.f;
 				const float head = manual ? position : clocked ? float(clipHead(clockPhase)) : freePhase;
-				media->player.setPlayhead(head, blend, media->trim(0), media->trim(1));
+				media->player.setPlayhead(head, blend, media->trim(0), media->trim(1), !manual && (clocked || driven));
 			}
 			media->player.setFps(media->fps.load(std::memory_order_relaxed));
 		}
@@ -450,6 +472,17 @@ struct MediaPanel : VideoNode {
 			[media](size_t option) { media->getParamQuantity(Media::SIZING)->setValue(option); }));
 		menu->addChild(createCheckMenuItem("Native BT.709 4:2:0 (reload clip)", "",
 			[media]{return media->player.native420;},[media]{media->player.toggleNative420();}));
+		menu->addChild(createCheckMenuItem("D3D11VA for 10-bit HEVC (experimental)", "",
+			[media]{return media->player.upload->hardware.load();},[media]{
+				auto& p=media->player;
+				p.configureDecoder(p.native420,!p.upload->hardware,p.upload->threads);
+			}));
+		menu->addChild(createIndexSubmenuItem("Software decoder threads (reload clip)", {"Auto","4","6"},
+			[media]()->size_t{int t=media->player.upload->threads;return t==4?1:t==6?2:0;},
+			[media](size_t option){
+				auto& p=media->player;
+				p.configureDecoder(p.native420,p.upload->hardware,option==1?4:option==2?6:0);
+			}));
 		menu->addChild(createCheckMenuItem("Ping-pong loop", "",
 			[media] { return media->player.snapshot().pingPong; },
 			[media] { media->player.togglePingPong(); }));
@@ -505,7 +538,7 @@ struct MediaPanel : VideoNode {
 		}
 		if(!context.offline){
 			auto bytes=pixels->byteCount();
-			transfers.prepare(media->player.upload,current.video && !pixels->planar() && bytes>=4u*1024*1024?bytes:0);
+			transfers.prepare(media->player.upload,current.video && !current.pingPong && !pixels->planar() && bytes>=4u*1024*1024?bytes:0);
 		}
 		auto& target = targets[0];
 		if (uploaded != pixels) {
@@ -513,6 +546,12 @@ struct MediaPanel : VideoNode {
 			if (!upload(target, *pixels)) {
 				uploadError = "Could not allocate the media texture";
 				return {{}, uploadError};
+			}
+			if(!context.offline && current.video){
+				++meter.uploads;
+				if(meter.seen && current.publication>meter.seen+1)
+					meter.skips+=current.publication-meter.seen-1;
+				meter.seen=current.publication;
 			}
 			uploaded = pixels;
 			originalVersion=contentVersion();
