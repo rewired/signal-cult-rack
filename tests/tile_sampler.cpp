@@ -142,6 +142,7 @@ void testMaps(std::ostream& log) {
 	std::ofstream(asset::user("noise.rgba"),std::ios::binary).write((char*)pixels.data(),pixels.size());
 	log << "Noise to Quantizer to Tile Sampler passed" << std::endl;
 #include "fields.inc"
+#include "relief.inc"
 }
 }
 }

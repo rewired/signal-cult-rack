@@ -1,4 +1,6 @@
-# Signal Cult Video · 50 modules for video synthesis inside VCV Rack
+# Signal Cult Video · 51 modules for video synthesis inside VCV Rack
+
+**[Molten Tide](docs/Molten%20Tide.md) · 0.9.12** · Relief lights video height maps and RGB normals. Send Reaction Diffusion OUT to HGT, then sweep AZIMUTH. OUT, NORM, DIFF, SPEC and SHADE are separate video outputs. Download the demo in the Relief and Reaction Diffusion chapters.
 
 **[Cellular Current](docs/Cellular%20Current.md) · 0.9.11** · Reaction Diffusion grows seven starting patterns from procedural or external seeds. Flow Field generates vectors and reads gradients, contours and angle maps. Patch FLOW to Reaction Diffusion for advection or to Tile Sampler for orientation. Download the patch from either chapter in the visual manual.
 

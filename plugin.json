@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultVideo",
   "name": "Signal Cult Video",
-  "version": "2.0.9.11",
-  "internalVersion": "0.9.11",
+  "version": "2.0.9.12",
+  "internalVersion": "0.9.12",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
@@ -212,6 +212,13 @@
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FlowField",
       "name": "Flow Field",
       "description": "Generate animated vector fields or derive directions from image gradients, contours and angle maps",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "Relief",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Relief",
+      "name": "Relief",
+      "description": "Light height maps or RGB normals with separate diffuse, specular and shading passes",
       "tags": ["Visual"]
     },
     {

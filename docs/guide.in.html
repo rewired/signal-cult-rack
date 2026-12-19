@@ -139,7 +139,7 @@ const streams=@@STREAMS@@
 const panels={...db,...streams}
 const keywords={
  Plate:'preview',Splice:'experimental windows tape loop',VideoSend:'spout windows',VideoReceive:'spout windows',
- ReactionDiffusion:'cellular current image processing',FlowField:'cellular current image processing',
+ Relief:'molten tide',ReactionDiffusion:'molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
 }
 const searchIndex=Object.fromEntries(keys.map(k=>{
@@ -166,7 +166,31 @@ function theiaGuide(){
  <p>Theia Source loads images and video files. It cannot subscribe to <a href="#VideoSend">Video Send</a>. For live video in either direction inside Rack, see <a href="#Splice">Theia Bridge and the Tape Loop patch</a>.</p>
  <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>`
 }
+function moltenTide(){
+ return `<h2>Molten Tide · Light the beat</h2>
+  <a class="cta" download="Molten Tide.vcv" href="data:application/json;base64,@@MOLTEN@@">Download Molten Tide.vcv ↓</a>
+  <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick feeds Reaction Diffusion and raises the copper ridges in Relief. Compare the raw growth on Shift+0 with the lit surface on Shift+1.</p>
+  <p>Press Shift+6 and drag the HEIGHT ring below zero. Watch each hit push the surface inward. The light sweeps out and back in eight seconds, or four bars at 120 BPM. If you change tempo, set the LFO frequency in Hz to BPM divided by 960.</p>
+  <details><summary>GOTO shortcuts</summary><p>Hold Shift and press 1 for Result and RUN/RST, 2 for Pulse 120, 3 for Kick, 4 for Bus, 5 for Culture, 6 for Emboss, 7 for Orbit, 8 for Oxide, 9 for Patina or 0 for Height. Stop with RUN and tap RST to reseed the pattern.</p></details>
+  <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.12 or later. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
+}
 function streamGuide(k){
+ if(k==='Relief'){
+  const m=streams[k]
+  document.title='Relief · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Relief</h1>
+  <p class="lead">Light a moving height map or an RGB normal map. Follow the red point on the compass as you move the light. The surface stays in place while the highlights travel.</p>
+  ${panelTour(k)}
+  ${moltenTide()}
+  <h2>Light a growing surface</h2>
+  <p>Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to HGT and Relief OUT to <a href="#Monitor">Monitor</a>. Leave NORM open. Set HEIGHT to 18 and sweep AZIMUTH from 0° to 180°. Look for highlights moving to the opposite side of the ridges. Turn HEIGHT below zero to make the ridges look engraved.</p>
+  <p>For color, split the same growth signal through <a href="#ColorRamp">Color Ramp</a> into COLOR. Patch <a href="#Noise">Noise</a> into RGH and compare SPEC with OUT. Drag the center of each knob for its base value and the ring for signed CV Influence. Try a slow LFO on AZIMUTH or a kick envelope on HEIGHT with Add to knob enabled.</p>
+  <h2>Compare the five outputs</h2>
+  <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="${E(name)} from the same Reaction Diffusion frame"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>
+  <p>For a second light, connect NORM to NORM on another Relief. Use the same COLOR source and change the second azimuth. You can also feed <a href="#DistanceField3D">Distance Field 3D</a> NORM into Relief. Those normals use world axes. HGT and HEIGHT are inactive whenever NORM is connected.</p>
+  <p>Bypass passes COLOR through, falling back to HGT. Without either input, bypass has no picture. Relief shades a surface without displacing pixels or casting shadows.</p>`
+  return
+ }
  if(k==='ReactionDiffusion'||k==='FlowField'){
   const reaction=k==='ReactionDiffusion',m=streams[k]
   document.title=m.name+' · Signal Cult Video'
@@ -181,6 +205,7 @@ function streamGuide(k){
   <p>Connect FLOW to FLOW on <a href="#TileSampler">Tile Sampler</a> and its OUT to <a href="#Monitor">Monitor</a>. Leave SRC open to use the wedges. Choose Vortex and set RATE to 0.1 Hz. The entire field turns once every ten seconds. Set RATE back to zero and pulse RST.</p>
   <p>For quarter turns, disconnect FLOW. Patch ANGLE through <a href="#VideoQuantizer">Video Quantizer</a> with four steps and route LOW to ROT. Set TURN to 360° and ANGLE to 0° on Tile Sampler. Use MAG to control SCL if you want to hide stationary cells.</p>
   <h2>Trace a growing image</h2><p>Restore the direct FLOW cable and unplug ROT. Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to IN and choose Contour. Wedges now follow the edges of the growing pattern. This mode reads brightness differences within one frame. It does not estimate motion between frames. Use a second Flow Field for advection to avoid a cable loop.</p>`}
+  ${reaction?moltenTide():''}
   <h2>Cellular Current · Follow the kick</h2>
   <a class="cta" download="Cellular Current.vcv" href="data:application/json;base64,@@CELLULAR@@">Download Cellular Current.vcv ↓</a>
   <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick injects fresh material into Bloom and makes the tiles swell. Watch the raw growth on Shift+0, then return to Shift+1 to see the triangles follow its contours.</p>

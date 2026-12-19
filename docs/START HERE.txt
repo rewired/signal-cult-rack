@@ -1,5 +1,7 @@
 Extract the ZIP before opening Signal Cult - Visual Manual.html in a browser. Keep the HTML files together.
 
+Open Molten Tide.vcv for Relief and Reaction Diffusion. See Molten Tide.md for dependencies. Select a stereo device in Audio 2, press Shift+1 and click RUN. Press Shift+6 to adjust the lighting.
+
 Open Cellular Current.vcv for Reaction Diffusion and Flow Field. See Cellular Current.md for dependencies. Select a stereo device in Audio 2, press Shift+1 and click RUN. Compare the raw growth on Shift+0 with the tiles on Shift+1.
 
 Open Quarter Turn.vcv for the Tile Sampler and Video Quantizer demo. See Quarter Turn.md for dependencies. Select a stereo device in Audio 2, press Shift+1 and click RUN. Press Shift+7 and change STEPS from 4 to 8.

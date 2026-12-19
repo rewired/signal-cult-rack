@@ -1,4 +1,6 @@
-# Signal Cult Video · 50 Module für Videosynthese direkt in VCV Rack
+# Signal Cult Video · 51 Module für Videosynthese direkt in VCV Rack
+
+**[Molten Tide](docs/Molten%20Tide.md) · 0.9.12** · Relief beleuchtet Höhenkarten und RGB-Normalen. Verbinde Reaction Diffusion OUT mit HGT und bewege AZIMUTH. OUT, NORM, DIFF, SPEC und SHADE sind separate Videoausgänge. Den Demo-Patch findest du in den Kapiteln Relief und Reaction Diffusion.
 
 **[Cellular Current](docs/Cellular%20Current.md) · 0.9.11** · Reaction Diffusion erzeugt aus internen oder externen Startbildern sieben Wachstumsmuster. Flow Field erzeugt Vektoren und liest Gradienten, Konturen und Winkel aus Bildern. FLOW bewegt die Simulation oder richtet die Kacheln im Tile Sampler aus. Den Patch findest du in beiden Kapiteln des visuellen Handbuchs.
 

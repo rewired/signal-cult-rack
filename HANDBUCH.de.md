@@ -63,6 +63,12 @@ Die nummerierten Buchsen **STOP COLORS 1–16** nehmen je eine eigene **Color So
 
 Beide Module speichern Kurvenpunkte und Farbstopps im Patch und verarbeiten das Bild in der Eingangsauflösung mit 16 Bit pro RGBA-Kanal. Für einen räumlichen Farbverlauf patche **Coordinates → Color Ramp → Monitor**.
 
+## Relief
+
+Verbinde **Reaction Diffusion OUT** mit **HGT** und **Relief OUT** mit Monitor. Stelle HEIGHT auf 18 und drehe AZIMUTH von 0° auf 180°. Der Lichtpunkt im Kompass wandert von rechts nach links. Negative Höhe macht aus erhabenen Linien Vertiefungen. Mit ELEVATION hebst du das Licht an. In der Mitte des Kompasses steht es senkrecht über der Fläche.
+
+Über COLOR färbst du die Oberfläche. RGH verändert die Rauheit lokal und MASK begrenzt die Beleuchtung. **NORM** am Eingang ersetzt die aus HGT berechneten Normalen. Bei angeschlossenem NORM hat HEIGHT keine Wirkung. Über den Ausgang NORM kannst du eine zweite Instanz mit derselben Oberfläche beleuchten. DIFF liefert das diffuse Licht, SPEC die Glanzlichter und SHADE die Summe aus diffusem Licht und AMBIENT.
+
 ## Reaction Diffusion und Flow Field
 
 Verbinde **Reaction Diffusion OUT** mit Monitor und wähle unter **LOOKS** den Eintrag Labyrinth. Aus den Punkten wachsen verzweigte Linien. Die sieben Vorgaben setzen FEED, KILL und beide Diffusionsraten und starten die Simulation neu. SPEED bestimmt die Rechenschritte pro Sekunde, CELLS die Höhe des Simulationsrasters. Die Regler LEVEL und EDGE verändern nur die Darstellung.

@@ -174,7 +174,7 @@ assert sum(len(m.get('looks',[])) for m in db.values())==150
 # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
 streams={}
 for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),
-                  ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360)]:
+                  ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360)]:
  panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
  for panel in panels:
   assert struct.unpack('>II',panel.read_bytes()[16:24])==(width*2,760),panel
@@ -189,7 +189,8 @@ for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate'
                    variants=['Light','Dark'])
 for slug,examples in {
  'ReactionDiffusion':['Labyrinth','Turbulent ribbons','Coral','Branches','Spots','Thick walls','Islands'],
- 'FlowField':['Vortex','Contour']
+ 'FlowField':['Vortex','Contour'],
+ 'Relief':['Lit surface','Normal map','Diffuse','Specular','Shade']
 }.items():
  streams[slug]['examples']=[[title,uri(docs/'live'/f'{slug}-{title}.png')] for title in examples]
 assert set(db).isdisjoint(streams) and set(db)|set(streams)==set(mods)
@@ -198,7 +199,7 @@ chapters=list(db)
 for after,group,slugs in [
  ('Noise','Generators',['ReactionDiffusion','FlowField']),
  ('Scatter','Spatial',['TileSampler']),
- ('Pixelate','Processing',['VideoQuantizer']),
+ ('Pixelate','Processing',['VideoQuantizer','Relief']),
  ('GridRot','Live video',['VideoSend','VideoReceive','Splice']),
  ('Splice','Organization',['Plate'])
 ]:
@@ -290,6 +291,9 @@ lab['trace']=json.loads((docs/'labyrinth'/'trace.json').read_text(encoding='utf-
 assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
 html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 tape=docs/'Tape Loop.vcv'
+molten=root/'Molten Tide.vcv'
+check_public_patch(json.loads(molten.read_bytes()))
+html=html.replace('@@MOLTEN@@',base64.b64encode(molten.read_bytes()).decode('ascii'))
 current=root/'Cellular Current.vcv'
 check_public_patch(json.loads(current.read_bytes()))
 html=html.replace('@@CELLULAR@@',base64.b64encode(current.read_bytes()).decode('ascii'))
@@ -332,6 +336,8 @@ if not args.site and not args.preview:
     z.write(root/item,item)
    z.write(docs/'Signal Cult Migration.html','Signal Cult Migration.html')
    z.write(tape,tape.name)
+   z.write(molten,molten.name)
+   z.write(docs/'Molten Tide.md','Molten Tide.md')
    z.write(current,current.name)
    z.write(docs/'Cellular Current.md','Cellular Current.md')
    z.write(quarter,quarter.name)
