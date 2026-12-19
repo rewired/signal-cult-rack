@@ -494,6 +494,17 @@ struct PluginHost : PatchportModule {
 		startPlugin(rate, frames, false);
 	}
 
+	bool canRestart() {
+		std::lock_guard<std::mutex> guard(patchMutex);
+		return readyLoad() && !selectedPath.empty();
+	}
+
+	void restartWorker(double rate, int frames) {
+		std::lock_guard<std::mutex> guard(patchMutex);
+		if (readyLoad() && !selectedPath.empty())
+			startPlugin(rate, frames, true);
+	}
+
 	void unloadPlugin() {
 		std::lock_guard<std::mutex> guard(patchMutex);
 		selectedPath.clear();
@@ -511,10 +522,10 @@ struct PluginHost : PatchportModule {
 
 	std::string status(bool compact) {
 		std::lock_guard<std::mutex> guard(patchMutex);
+		if (auto* ready = readyLoad())
+			return ready->error.empty() ? ready->client.status(compact, patchStatus) : ready->error;
 		if (!patchStatus.empty())
 			return patchStatus;
-		if (auto* ready = readyLoad())
-			return ready->error.empty() ? ready->client.status(compact) : ready->error;
 		if (load)
 			return "Loading " + std::filesystem::u8path(selectedPath).stem().u8string() + "…";
 		return compact ? "No plugin / Audio thru" : "No plugin loaded";
@@ -595,10 +606,11 @@ struct PluginHost : PatchportModule {
 				}
 			}
 			else {
-				WARN("Patchport: could not refresh VST3 state for %s", pathCopy.c_str());
 				std::lock_guard<std::mutex> guard(patchMutex);
-				if (load == currentLoad)
-					patchStatus = "Save used last available VST3 state";
+				if (load == currentLoad && patchStatus.empty()) {
+					WARN("Patchport: could not refresh VST3 state for %s", pathCopy.c_str());
+					patchStatus = fallbackState ? "Save used last available VST3 state" : "VST3 state not saved";
+				}
 			}
 		}
 		json_t* plugin = json_object();
@@ -3140,6 +3152,10 @@ struct PluginHostWidget : ModuleWidget {
 			if (auto* target = findHost(hostId))
 				target->openEditor();
 		}, !host->canOpenEditor()));
+		menu->addChild(createMenuItem("Restart worker (last saved state)", "", [hostId] {
+			if (auto* target = findHost(hostId))
+				target->restartWorker(APP->engine->getSampleRate(), APP->engine->getBlockFrames());
+		}, !host->canRestart()));
 		menu->addChild(createMenuItem("Unload VST3", "", [hostId] {
 			if (auto* target = findHost(hostId))
 				target->unloadPlugin();

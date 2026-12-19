@@ -3,6 +3,7 @@
 #undef PRIVATE
 #include "../src/plugin.cpp"
 #include "../src/worker_processing.hpp"
+#include "../src/worker_messages.hpp"
 #include "../src/bridge_client.hpp"
 #include <atomic>
 #include <cmath>
@@ -139,6 +140,14 @@ struct ClientFixture {
 	static void respond(Client& client) {
 		publish(client.shared->state.capture, captureComplete);
 		CHECK(SetEvent(client.stateResponse));
+	}
+	static const char* stalledAt(Client& client, DWORD now) {
+		return client.stalled(now);
+	}
+	static Shared& memory(Client& client) { return *client.shared; }
+	static void stop(Client& client) {
+		CHECK(SetEvent(client.shutdown));
+		CHECK(WaitForSingleObject(client.process, 5000) == WAIT_OBJECT_0);
 	}
 	static inline HANDLE observed = nullptr;
 	static BOOL WINAPI reject(PHANDLE, HANDLE process, WAITORTIMERCALLBACK, PVOID, ULONG, ULONG) {
@@ -387,6 +396,101 @@ static void testClientLaunchFailureAndShutdown() {
 	std::printf("Patchport P6 (failed launch & clean shutdown) OK\n");
 }
 
+static void testEditorPump() {
+	MSG msg;
+	PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE);
+	HANDLE request = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+	CHECK(request);
+	for (int i = 0; i < 80; ++i)
+		CHECK(PostThreadMessageW(GetCurrentThreadId(), WM_APP, 0, 0));
+	CHECK(worker::pumpMessages());
+	CHECK(PeekMessageW(&msg, nullptr, WM_APP, WM_APP, PM_NOREMOVE));
+	CHECK(worker::waitForEvents(1, &request, 0) == WAIT_OBJECT_0 + 1);
+	CHECK(SetEvent(request));
+	CHECK(worker::waitForEvents(1, &request, 0) == WAIT_OBJECT_0);
+	while (PeekMessageW(&msg, nullptr, WM_APP, WM_APP, PM_REMOVE)) {}
+	CloseHandle(request);
+	puts("P7/P8 queued editor messages and state request fairness OK");
+}
+
+static void testWorkerHealth() {
+	using namespace bridge;
+	Stream stream;
+	auto stalled = [&](DWORD now) { return ClientFixture::stalledAt(stream.client, now); };
+	CHECK(!stalled(10) && !stalled(5000));
+	CHECK(!stream.transfer());
+	CHECK(!stalled(5100) && !stalled(7099));
+	CHECK(stalled(7100));
+	stream.transfer();
+	stream.render(0);
+	CHECK(!stalled(7200));
+	stream.render(1);
+	CHECK(!stalled(10000));
+	publish(stream.shared.mainPhase, openingEditor);
+	publish(stream.shared.mainTick, -1000);
+	CHECK(!stalled(900));
+	CHECK(std::string(stalled(1000)) == "Editor open stalled");
+	publish(stream.shared.mainPhase, saving);
+	CHECK(std::string(stalled(1000)) == "Worker save stalled");
+	publish(stream.shared.mainTick, 1000);
+	CHECK(!stalled(1001));
+	puts("P9 idle, blocked editor, capture, audio progress and tick wrap OK");
+}
+
+static void testLateResponseAndRestart() {
+	using namespace bridge;
+	Stream stream;
+	auto& client = stream.client;
+	auto& state = stream.shared.state;
+	PluginState saved{kClassId, {17}, {19}};
+	CHECK(!client.captureState(saved));
+	ClientFixture::awaitRequest(client);
+	CHECK(client.status(true, "old warning") == "Worker save timed out");
+	const auto start = GetTickCount64();
+	CHECK(!client.captureState(saved));
+	CHECK(GetTickCount64() - start < 500 && saved.component[0] == 17);
+	state.componentSize = 1;
+	state.bytes[0] = 33;
+	ClientFixture::respond(client);
+	std::thread responder([&] {
+		ClientFixture::awaitRequest(client);
+		state.bytes[0] = 55;
+		std::memcpy(state.classId, kClassId.c_str(), kClassId.size() + 1);
+		ClientFixture::respond(client);
+	});
+	CHECK(client.captureState(saved));
+	responder.join();
+	CHECK(saved.component.size() == 1 && saved.component[0] == 55);
+	stream.transfer();
+	ClientFixture::stop(client);
+	CHECK(client.status(true, "old warning") == "Worker stopped");
+	CHECK(client.open(executable, "test", 48000., 128, saved));
+	waitUntil([&]{return client.canOpenEditor();});
+	auto& restarted = ClientFixture::memory(client);
+	CHECK(restarted.state.componentSize == 1 && restarted.state.bytes[0] == 55);
+	bridge::Note stale{0, 0, 60, .75f, true};
+	const auto result = client.transfer(stream.input, stream.output, &stale, 1, stream.generation,
+		true, 48000., {}, 128, 128, [](bridge::Slot&, std::string_view){});
+	CHECK(result.submitted && !result.output && result.generation != stream.generation);
+	CHECK(restarted.slots[0].resetNotes && restarted.slots[0].noteCount == 0);
+	puts("P10-P12 pending save, late response, stopped status and new session OK");
+}
+
+static void testColdStart() {
+	Stream stream;
+	for (int i = 0; i < 5; ++i)
+		CHECK(!stream.transfer());
+	for (int i = 0; i < 5; ++i)
+		stream.render(i);
+	CHECK(stream.transfer() && stream.output.out[0][127] == 1.f);
+	CHECK(stream.transfer() && stream.output.out[0][127] == 2.f);
+	Stream blocked;
+	for (int i = 0; i < bridge::maximumLead + 1; ++i)
+		CHECK(!blocked.transfer());
+	CHECK(blocked.client.status().find(" / 0 late blocks") == std::string::npos);
+	puts("P13 cold start retains attacks and respects lead limit OK");
+}
+
 int main(int argc, char** argv) {
 	if (argc==5) return child(argv[1],argv[2],std::string(argv[3])=="echo");
 	executable=std::filesystem::absolute(argv[0]).u8string();
@@ -401,6 +505,10 @@ int main(int argc, char** argv) {
 	testCapture(false);
 	testCapture(true);
 	testClientLaunchFailureAndShutdown();
+	testEditorPump();
+	testWorkerHealth();
+	testLateResponseAndRestart();
+	testColdStart();
 	bridge::ClientFixture::registrationFailure();
 	puts("P6 registration failure after process launch, cleanup and retry OK");
 	rack::contextSet(nullptr);

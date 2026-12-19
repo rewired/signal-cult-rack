@@ -47,6 +47,8 @@ public:
 		}
 		// Only the client knows whether a playback deadline was missed.
 		bridge::publish(slot.state, bridge::done);
+		// Single writer. Only differences between observations matter.
+		bridge::publish(shared.completedBlocks, static_cast<LONG>(uint32_t(bridge::read(shared.completedBlocks)) + 1u));
 	}
 
 	template<class Save>

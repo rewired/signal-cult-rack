@@ -35,7 +35,7 @@ build/vst3/%.o: $(VST3_SDK_DIR)/%.cpp
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 -O2 -DNDEBUG -I$(VST3_SDK_DIR) -MMD -MP -c $< -o $@
 
-build/worker.o: src/vst_worker.cpp src/worker_processing.hpp src/bridge_protocol.hpp src/vst_editor.hpp
+build/worker.o: src/vst_worker.cpp src/worker_messages.hpp src/worker_processing.hpp src/bridge_protocol.hpp src/vst_editor.hpp
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 -O2 -DNDEBUG -I$(VST3_SDK_DIR) -c $< -o $@
 

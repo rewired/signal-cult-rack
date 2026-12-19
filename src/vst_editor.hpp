@@ -258,7 +258,7 @@ public:
 };
 
 class EditorWindow final : public IPlugFrame {
-	static constexpr DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+	static constexpr DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
 	static constexpr const wchar_t* className = L"PatchportVstEditor";
 
 	IPtr<IPlugView> view;

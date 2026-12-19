@@ -64,6 +64,36 @@ class Client {
 	unsigned missedInWindow = 0;
 	unsigned windowBlocks = 0;
 	bool hadOutput = false;
+	// Only lifecycleMutex users sample progress. No clocks on Rack's audio thread.
+	bool awaitingResponse = false;
+	bool trackingAudio = false;
+	DWORD audioSince = 0;
+	LONG lastCompleted = 0;
+
+	const char* stalled(DWORD now) {
+		const LONG completed = read(shared->completedBlocks);
+		bool pending = false;
+		for (auto& slot : shared->slots)
+			pending |= read(slot.state) == ready;
+		if (!trackingAudio || completed != lastCompleted)
+			audioSince = now;
+		trackingAudio = pending;
+		lastCompleted = completed;
+		const DWORD tick = static_cast<DWORD>(read(shared->mainTick));
+		// The worker can update the tick just after our sample.
+		const DWORD age = now - tick;
+		if (pending && now - audioSince >= 2000)
+			return "Worker audio stalled";
+		if (tick && age >= 2000 && age < 0x80000000u) {
+			switch (read(shared->mainPhase)) {
+				case saving: return "Worker save stalled";
+				case openingEditor: return "Editor open stalled";
+				case syncingEditor: return "Editor sync stalled";
+				default: return "Worker UI stalled";
+			}
+		}
+		return nullptr;
+	}
 	std::atomic<bool> processAlive{false};
 	std::atomic<unsigned> lateBlocks{0};
 	std::atomic<int> bufferLead{minimumLead};
@@ -116,6 +146,7 @@ class Client {
 		catalogCache.reset();
 		audioCatalogCache.reset();
 		generation = ++nextGeneration;
+		awaitingResponse = trackingAudio = false;
 		sequence = 0;
 		submitIndex = releaseIndex = 0;
 		nextPlayback = 0;
@@ -279,18 +310,27 @@ public:
 			return false;
 
 		auto& state = shared->state;
-		if (read(state.capture) != capturePending) {
-			ResetEvent(stateResponse);
-			publish(state.capture, capturePending);
-			if (!SetEvent(stateRequest)) {
-				publish(state.capture, captureIdle);
+		// Only one request may own the buffer. Drain a late signal before
+		// asking for a fresh snapshot, never reuse its potentially stale bytes.
+		if (awaitingResponse) {
+			if (WaitForSingleObject(stateResponse, 0) != WAIT_OBJECT_0)
 				return false;
-			}
+			awaitingResponse = false;
 		}
-
+		if (read(shared->status) == running && stalled(GetTickCount()))
+			return false;
+		ResetEvent(stateResponse);
+		publish(state.capture, capturePending);
+		if (!SetEvent(stateRequest)) {
+			publish(state.capture, captureIdle);
+			return false;
+		}
 		const HANDLE completion[] = {stateResponse, process};
-		if (WaitForMultipleObjects(2, completion, FALSE, 1500) != WAIT_OBJECT_0 ||
-				read(state.capture) != captureComplete)
+		if (WaitForMultipleObjects(2, completion, FALSE, 1500) != WAIT_OBJECT_0) {
+			awaitingResponse = true;
+			return false;
+		}
+		if (read(state.capture) != captureComplete)
 			return false;
 
 		const size_t componentBytes = state.componentSize;
@@ -393,7 +433,7 @@ public:
 			std::to_string(read(shared->maxAudioWaitUs)) + " us)";
 	}
 
-	std::string status(bool compact = false) {
+	std::string status(bool compact = false, const std::string& saveWarning = {}) {
 		std::lock_guard<std::mutex> guard(lifecycleMutex);
 		if (shared && read(shared->status) == failed)
 			return compact ? "Load failed (see menu)" : boundedString(shared->message, sizeof(shared->message));
@@ -404,6 +444,12 @@ public:
 		if (shared && read(shared->status) == warmingUp)
 			return compact ? "Preparing audio" : boundedString(shared->message, sizeof(shared->message)) + " / Preparing audio";
 		if (shared && read(shared->status) == running) {
+			if (const char* problem = stalled(GetTickCount()))
+				return problem;
+			if (awaitingResponse && read(shared->state.capture) == capturePending)
+				return "Worker save timed out";
+			if (!saveWarning.empty())
+				return saveWarning;
 			if (compact && read(shared->editorStatus) == editorUnavailable)
 				return "Editor unavailable";
 			if (compact)
@@ -440,6 +486,11 @@ public:
 
 		const uint64_t current = sequence++;
 		bool received = false;
+		// A cold first process() may need an extra callback. Keep block
+		// zero (including note attacks) until the normal lead budget runs out.
+		if (!nextPlayback && current == static_cast<uint64_t>(lead) && lead < leadLimit &&
+				read(shared->slots[releaseIndex].state) == ready)
+			++lead;
 		if (current >= static_cast<uint64_t>(lead)) {
 			const uint64_t expected = current - lead;
 			if (expected >= nextPlayback) {

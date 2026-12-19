@@ -3,6 +3,7 @@
 
 #include "bridge_protocol.hpp"
 #include "worker_processing.hpp"
+#include "worker_messages.hpp"
 #include "vst_editor.hpp"
 #include "public.sdk/source/common/memorystream.h"
 #include "public.sdk/source/vst/hosting/connectionproxy.h"
@@ -509,22 +510,29 @@ int wmain(int argc, wchar_t** argv) {
 		auto nextEditorSync = Clock::now();
 		bool quit = false;
 		while (!quit) {
-			DWORD timeout = INFINITE;
+			bridge::publish(shared->mainTick, static_cast<LONG>(GetTickCount()));
+			bridge::publish(shared->mainPhase, bridge::pumping);
+			DWORD timeout = 250;
 			if (editor.isOpen()) {
 				const auto now = Clock::now();
 				if (now >= nextEditorSync) {
+					bridge::publish(shared->mainPhase, bridge::syncingEditor);
 					processor.syncCvToEditor();
-					nextEditorSync = now + editorInterval;
+					nextEditorSync = Clock::now() + editorInterval;
 				}
-				timeout = static_cast<DWORD>(std::chrono::ceil<std::chrono::milliseconds>(nextEditorSync - now).count());
+				const auto remaining = std::max(Clock::duration::zero(), nextEditorSync - Clock::now());
+				timeout = static_cast<DWORD>(std::chrono::ceil<std::chrono::milliseconds>(remaining).count());
 			}
 			const HANDLE events[] = {editorWake, stateRequest, shutdown};
-			const DWORD event = MsgWaitForMultipleObjects(3, events, FALSE, timeout, QS_ALLINPUT);
+			const DWORD event = worker::waitForEvents(3, events, timeout);
 			if (event == WAIT_OBJECT_0) {
+				bridge::publish(shared->mainPhase, bridge::syncingEditor);
 				processor.syncCvToEditor();
+				bridge::publish(shared->mainPhase, bridge::openingEditor);
 				editor.open(processor.editController(), processor.title());
 			}
 			else if (event == WAIT_OBJECT_0 + 1) {
+				bridge::publish(shared->mainPhase, bridge::saving);
 				bool flushed = false;
 				if (!audioExited.load(std::memory_order_acquire)) {
 					ResetEvent(flushFinished);
@@ -538,7 +546,7 @@ int wmain(int argc, wchar_t** argv) {
 							break;
 						const DWORD waitMs = static_cast<DWORD>(std::chrono::ceil<std::chrono::milliseconds>(deadline - now).count());
 						const HANDLE waitHandles[] = {flushFinished, shutdown};
-						const DWORD waited = MsgWaitForMultipleObjects(2, waitHandles, FALSE, waitMs, QS_ALLINPUT);
+						const DWORD waited = worker::waitForEvents(2, waitHandles, waitMs);
 						if (waited == WAIT_OBJECT_0) {
 							flushed = flushSucceeded.load(std::memory_order_acquire);
 							break;
@@ -548,14 +556,9 @@ int wmain(int argc, wchar_t** argv) {
 							break;
 						}
 						if (waited == WAIT_OBJECT_0 + 2) {
-							MSG message;
-							while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
-								if (message.message == WM_QUIT) {
-									quit = true;
-									break;
-								}
-								TranslateMessage(&message);
-								DispatchMessageW(&message);
+							if (!worker::pumpMessages()) {
+								quit = true;
+								break;
 							}
 						}
 						else {
@@ -577,15 +580,8 @@ int wmain(int argc, wchar_t** argv) {
 				break;
 			}
 			else if (event == WAIT_OBJECT_0 + 3) {
-				MSG message;
-				while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
-					if (message.message == WM_QUIT) {
-						quit = true;
-						break;
-					}
-					TranslateMessage(&message);
-					DispatchMessageW(&message);
-				}
+				bridge::publish(shared->mainPhase, bridge::dispatching);
+				quit = !worker::pumpMessages();
 			}
 			else if (event != WAIT_TIMEOUT) {
 				break;

@@ -30,7 +30,7 @@ constexpr int maxSidecars = 16;
 constexpr int maxExtraAudio = 32;
 constexpr int maxControls = hostCvInputs + sidecarCvInputs * maxSidecars;
 constexpr uint32_t maxParameters = 4096;
-constexpr wchar_t protocolVersion[] = L"cv9";
+constexpr wchar_t protocolVersion[] = L"cv10";
 constexpr char groupSeparator = '\x1f';
 
 enum SlotState : LONG { freeSlot, ready, done };
@@ -108,10 +108,15 @@ struct StateBuffer {
 	uint8_t bytes[maxStateBytes];
 };
 
+enum MainPhase : LONG { pumping, openingEditor, syncingEditor, dispatching, saving };
+
 struct Shared {
 	alignas(64) volatile LONG status;
 	volatile LONG workerPid;
 	alignas(64) volatile LONG editorStatus;
+	volatile LONG mainPhase;
+	volatile LONG mainTick;
+	alignas(64) volatile LONG completedBlocks;
 	alignas(64) volatile LONG64 learn;
 	alignas(64) volatile LONG workerSleeping;
 	alignas(64) double sampleRate;
