@@ -7,7 +7,7 @@ $dir=Join-Path (Get-Location) ("build/tiles-"+[Guid]::NewGuid().ToString("N").Su
 $plugin="$dir/plugins/SignalCultVideo"
 New-Item -ItemType Directory -Path $plugin | Out-Null
 Copy-Item plugin.json,res -Destination $plugin -Recurse
-$flags=@('-std=c++17','-march=nehalem','-D_USE_MATH_DEFINES','-O1','-fPIC',"-I$Sdk/include","-I$Sdk/dep/include")
+$flags=@('-std=c++17','-Ishared/kit/cpp/include','-march=nehalem','-D_USE_MATH_DEFINES','-O1','-fPIC',"-I$Sdk/include","-I$Sdk/dep/include")
 g++ @flags -DSC_TILE_TEST tests/take_host.cpp "-L$Sdk" -lRack -lopengl32 -o "$dir/tile_host.exe"
 if($LASTEXITCODE){throw 'Host build failed'}
 $objects=@()

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'res/brand/**'
+      - 'shared'
       - 'licenses/**'
       - 'LICENSE'
       - 'NOTICES.md'
@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          submodules: true
           lfs: true
       - run: python3 docs/build.py --site _site
       - uses: actions/upload-pages-artifact@v4

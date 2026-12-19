@@ -1,5 +1,6 @@
 #pragma once
 
+#include <sc/ui.hpp>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -9,47 +10,28 @@ namespace video {
 
 inline Plugin* pluginInstance = nullptr;
 
-inline NVGcolor rgb(unsigned hex) { return nvgRGB(hex >> 16, hex >> 8, hex); }
+inline NVGcolor rgb(unsigned hex) { return sc::rgbHex(static_cast<int>(hex)); }
 inline NVGcolor themed(unsigned light, unsigned dark) { return rgb(settings::preferDarkPanels ? dark : light); }
-inline NVGcolor panelInk() { return themed(0x252525, 0xEFEFED); }
-inline NVGcolor outputInk() { return themed(0xEFEFED, 0x252525); }
-inline NVGcolor brandRed(bool onGlass = false) { return onGlass ? rgb(0xe5334b) : themed(0xc8102e, 0xe5334b); }
+inline NVGcolor panelInk() { return sc::surfacePalette().panelInk; }
+inline NVGcolor outputInk() { return sc::surfacePalette().outputInk; }
+inline NVGcolor brandRed(bool onGlass = false) {
+	return sc::accentColor(sc::kSignalCultRed, onGlass || settings::preferDarkPanels);
+}
 
-struct StyledModule : Module {
+struct StyledModule : sc::ModuleBase {
 	// The Recorder checks these tokens on the engine thread before using any
 	// captured port pointers. Rack removes modules between processing blocks.
 	std::shared_ptr<std::atomic<uint64_t>> takeRevision = std::make_shared<std::atomic<uint64_t>>(0);
-	void onRemove(const RemoveEvent& e) override { ++*takeRevision; Module::onRemove(e); }
+	void onRemove(const RemoveEvent& e) override { ++*takeRevision; sc::ModuleBase::onRemove(e); }
 	void onPortChange(const PortChangeEvent& e) override {
 		if(e.type==engine::Port::INPUT) ++*takeRevision;
-		Module::onPortChange(e);
+		sc::ModuleBase::onPortChange(e);
 	}
-	void onBypass(const BypassEvent& e) override { ++*takeRevision; Module::onBypass(e); }
-	void onUnBypass(const UnBypassEvent& e) override { ++*takeRevision; Module::onUnBypass(e); }
-	std::array<float, 4> screwAngles{};
+	void onBypass(const BypassEvent& e) override { ++*takeRevision; sc::ModuleBase::onBypass(e); }
+	void onUnBypass(const UnBypassEvent& e) override { ++*takeRevision; sc::ModuleBase::onUnBypass(e); }
 
-	StyledModule() {
-		for (auto& angle : screwAngles)
-			angle = random::uniform() * 1.57079633f;
-	}
-
-	json_t* dataToJson() override {
-		json_t* root = json_object();
-		json_t* angles = json_array();
-		for (float angle : screwAngles)
-			json_array_append_new(angles, json_real(angle));
-		json_object_set_new(root, "screwAngles", angles);
-		return root;
-	}
-
-	void dataFromJson(json_t* root) override {
-		json_t* angles = json_object_get(root, "screwAngles");
-		for (size_t i = 0; i < screwAngles.size(); ++i) {
-			json_t* angle = json_array_get(angles, i);
-			if (json_is_number(angle))
-				screwAngles[i] = json_number_value(angle);
-		}
-	}
+	json_t* dataToJson() override { return json_object(); }
+	void dataFromJson(json_t*) override {}
 };
 
 inline void drawText(NVGcontext* vg, Vec pos, const std::string& value, float size,
@@ -67,31 +49,6 @@ inline void drawText(NVGcontext* vg, Vec pos, const std::string& value, float si
 #include "cv_controls.hpp"
 
 namespace video {
-
-struct Screw : widget::TransparentWidget {
-	const float* slot = nullptr;
-
-	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		nvgSave(vg);
-		nvgTranslate(vg, 7.5f, 7.5f);
-		nvgBeginPath(vg);
-		nvgCircle(vg, 0, .45f, 6.2f);
-		nvgFillColor(vg, themed(0x888888, 0x121212));
-		nvgFill(vg);
-		nvgBeginPath(vg);
-		nvgCircle(vg, 0, 0, 5.85f);
-		nvgFillPaint(vg, nvgLinearGradient(vg, 0, -6.f, 0, 6.f, themed(0xF9F9F9, 0x686868), themed(0x979797, 0x262626)));
-		nvgFill(vg);
-		nvgRotate(vg, slot ? *slot : .3f);
-		nvgBeginPath(vg);
-		nvgRect(vg, -.65f, -3.55f, 1.3f, 7.1f);
-		nvgRect(vg, -3.55f, -.65f, 7.1f, 1.3f);
-		nvgFillColor(vg, themed(0x7A7A7A, 0x121212));
-		nvgFill(vg);
-		nvgRestore(vg);
-	}
-};
 
 struct Caption : widget::TransparentWidget {
 	std::string text;
@@ -170,7 +127,35 @@ struct CvKnob : CvParamWidget {
 	bool depthDrag = false;
 	bool cycleOnClick = false;
 	float startValue = 0.f;
+	float depthBefore = 1.f;
 	float dragDistance = 0.f;
+
+	struct DepthChange : history::ModuleAction {
+		int paramId = -1;
+		float before = 1.f;
+		float after = 1.f;
+
+		void apply(float value) {
+			auto* panel = APP->scene->rack->getModule(moduleId);
+			auto* knob = panel ? dynamic_cast<CvKnob*>(panel->getParam(paramId)) : nullptr;
+			if (knob && knob->modulation)
+				knob->modulation->depth.store(value, std::memory_order_relaxed);
+		}
+		void undo() override { apply(before); }
+		void redo() override { apply(after); }
+	};
+
+	void pushDepthUndo(float before, float after) {
+		if (!module || before == after || !APP || !APP->history)
+			return;
+		auto* action = new DepthChange;
+		action->name = "adjust CV Influence";
+		action->moduleId = module->id;
+		action->paramId = paramId;
+		action->before = before;
+		action->after = after;
+		APP->history->push(action);
+	}
 
 	CvKnob() { box.size = Vec(30, 30); }
 
@@ -180,8 +165,21 @@ struct CvKnob : CvParamWidget {
 		CvParamWidget::onButton(event);
 	}
 
+	void onDoubleClick(const DoubleClickEvent& event) override {
+		if (depthDrag && modulation) {
+			const float before = modulation->depth.exchange(0.f, std::memory_order_relaxed);
+			pushDepthUndo(before, 0.f);
+			event.consume(this);
+			return;
+		}
+		CvParamWidget::onDoubleClick(event);
+	}
+
 	void onDragStart(const DragStartEvent& event) override {
-		if (!depthDrag) {
+		if (depthDrag && modulation) {
+			depthBefore = modulation->depth.load(std::memory_order_relaxed);
+		}
+		else {
 			auto* quantity = getParamQuantity();
 			startValue = quantity ? quantity->getValue() : 0.f;
 			dragDistance = 0.f;
@@ -190,15 +188,21 @@ struct CvKnob : CvParamWidget {
 	}
 
 	void onDragEnd(const DragEndEvent& event) override {
-		if (!depthDrag)
+		if (depthDrag && modulation) {
+			pushDepthUndo(depthBefore, modulation->depth.load(std::memory_order_relaxed));
+		}
+		else {
 			app::Knob::onDragEnd(event);
+		}
 		depthDrag = false;
 	}
 
 	void onDragMove(const DragMoveEvent& event) override {
-		if (depthDrag) {
+		if (depthDrag && modulation) {
+			const float fine = (APP->window->getMods() & GLFW_MOD_SHIFT) ? 0.1f : 1.f;
 			const float depth = modulation->depth.load(std::memory_order_relaxed);
-			modulation->depth.store(clamp(depth - event.mouseDelta.y / 150.f, -1.f, 1.f), std::memory_order_relaxed);
+			modulation->depth.store(clamp(depth - (event.mouseDelta.y / 150.f) * fine, -1.f, 1.f),
+				std::memory_order_relaxed);
 		}
 		else {
 			dragDistance += event.mouseDelta.norm();
@@ -220,67 +224,28 @@ struct CvKnob : CvParamWidget {
 		APP->history->push(action);
 	}
 
-	static float angle(float p) { return (0.75f + 1.5f * p) * 3.14159265f; }
-
 	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		const auto accent = brandRed();
 		auto* quantity = getParamQuantity();
-		const float base = quantity ? quantity->getScaledValue() : .5f;
-		const bool patched = modulation && !modulation->locked.load(std::memory_order_relaxed)
-			&& modulation->connected.load(std::memory_order_relaxed);
+		sc::ui::CvKnobVisualState st;
+		st.baseNorm = quantity ? quantity->getScaledValue() : .5f;
+		st.active = true;
+		st.modulated = true;
+		st.hasAccent = true;
+		st.locked = modulation && modulation->locked.load(std::memory_order_relaxed);
+		st.cvConnected = modulation && !st.locked && modulation->connected.load(std::memory_order_relaxed);
 		const float depth = modulation ? modulation->depth.load(std::memory_order_relaxed) : 1.f;
-		const auto arc = [vg](float low, float high, float width, NVGcolor color) {
-			nvgBeginPath(vg);
-			nvgArc(vg, 15, 15, 13, angle(low), angle(high), NVG_CW);
-			nvgStrokeWidth(vg, width);
-			nvgStrokeColor(vg, color);
-			nvgStroke(vg);
-		};
-		const auto track = themed(0x777777, 0x303030);
-		arc(0, 1, 1.7f, patched ? nvgLerpRGBA(track, accent, .14f) : track);
-		if (patched && depth != 0.f) {
+		if (st.cvConnected && depth != 0.f) {
 			const bool additive = modulation->additive.load(std::memory_order_relaxed);
-			const float center = (additive ? base : .5f) + modulation->offset.load(std::memory_order_relaxed);
+			const float center = (additive ? st.baseNorm : .5f) + modulation->offset.load(std::memory_order_relaxed);
 			const float reach = (additive ? span : .5f) * std::abs(depth);
-			arc(clamp(center - reach, 0.f, 1.f), clamp(center + reach, 0.f, 1.f), 2.8f,
-				nvgLerpRGBA(accent, rgb(0), .18f));
+			st.spanLow = clamp(center - reach, 0.f, 1.f);
+			st.spanHigh = clamp(center + reach, 0.f, 1.f);
 		}
-		nvgBeginPath(vg);
-		nvgCircle(vg, 15, 15, 9);
-		nvgFillColor(vg, themed(0x454545, 0x2a2a2a));
-		nvgFill(vg);
-		nvgStrokeColor(vg, themed(0x222222, 0x656565));
-		nvgStrokeWidth(vg, 1);
-		nvgStroke(vg);
-		nvgBeginPath(vg);
-		nvgMoveTo(vg, 15 + 3 * std::cos(angle(base)), 15 + 3 * std::sin(angle(base)));
-		nvgLineTo(vg, 15 + 7 * std::cos(angle(base)), 15 + 7 * std::sin(angle(base)));
-		nvgStrokeColor(vg, rgb(0xf2f2f2));
-		nvgStrokeWidth(vg, 1.5f);
-		nvgStroke(vg);
-		if (patched && quantity) {
-			const float live = rescale(modulation->current.load(std::memory_order_relaxed), quantity->getMinValue(),
-				quantity->getMaxValue(), 0.f, 1.f);
-			const float phase = angle(clamp(live, 0.f, 1.f));
-			const float x = 15 + 13 * std::cos(phase);
-			const float y = 15 + 13 * std::sin(phase);
-			auto glow = brandRed(true);
-			auto edge = glow;
-			glow.a = settings::preferDarkPanels ? .42f : .24f;
-			edge.a = 0.f;
-			nvgBeginPath(vg);
-			nvgCircle(vg, x, y, 6.5f);
-			nvgFillPaint(vg, nvgRadialGradient(vg, x, y, 2, 6.5, glow, edge));
-			nvgFill(vg);
-			nvgBeginPath(vg);
-			nvgCircle(vg, x, y, 2.7f);
-			nvgFillColor(vg, nvgLerpRGBA(brandRed(true), rgb(0xffffff), .32f));
-			nvgFill(vg);
-			nvgStrokeColor(vg, rgb(0x262626));
-			nvgStrokeWidth(vg, 1.25f);
-			nvgStroke(vg);
+		if (st.cvConnected && quantity) {
+			st.liveNorm = clamp(rescale(modulation->current.load(std::memory_order_relaxed),
+				quantity->getMinValue(), quantity->getMaxValue(), 0.f, 1.f), 0.f, 1.f);
 		}
+		sc::ui::drawCvKnob(args.vg, sc::ui::CvKnobGeometry{}, st, settings::preferDarkPanels, sc::kSignalCultRed);
 	}
 };
 
@@ -510,24 +475,26 @@ struct PanelMark {
 		dark = window::Svg::load(asset::plugin(pluginInstance, "res/brand/" + name + "-dark.svg"));
 	}
 
-	bool draw(NVGcontext* vg, Vec anchor, float height, bool leftAligned = false) const {
+	float drawWidth(NVGcontext* vg, Vec anchor, float height, bool leftAligned = false) const {
 		const auto& svg = settings::preferDarkPanels ? dark : light;
-		if (!svg)
-			return false;
+		if (!svg || svg->getSize().y <= 0.f)
+			return 0.f;
 		const Vec size = svg->getSize();
 		const float scale = height / size.y;
-		nvgSave(vg);
-		nvgTranslate(vg, anchor.x - (leftAligned ? 0.f : size.x * scale / 2.f), anchor.y - height / 2.f);
-		nvgScale(vg, scale, scale);
-		svg->draw(vg);
-		nvgRestore(vg);
-		return true;
+		const float renderedW = size.x * scale;
+		sc::ui::drawSignet(vg, *svg, Vec(anchor.x - (leftAligned ? 0.f : renderedW / 2.f), anchor.y), height);
+		return renderedW;
+	}
+
+	bool draw(NVGcontext* vg, Vec anchor, float height, bool leftAligned = false) const {
+		return drawWidth(vg, anchor, height, leftAligned) > 0.f;
 	}
 };
 
 struct Panel : ModuleWidget {
 	std::string title;
 	PanelMark brandMark;
+	PanelMark faviconMark;
 	PanelMark headerMark;
 	static constexpr float inset = 12.f;
 	static constexpr float titleX = 16.f;
@@ -557,18 +524,13 @@ struct Panel : ModuleWidget {
 			}
 		}
 		brandMark.load("signal-cult");
+		faviconMark.load("signal-cult-favicon");
 		if (headerLogo)
 			headerMark.load(headerLogo);
 		const std::string assetName = "res/Panel" + std::to_string(hp * 15);
 		setPanel(createPanel(asset::plugin(pluginInstance, assetName + ".svg"),
 			asset::plugin(pluginInstance, assetName + "-dark.svg")));
-		const std::array<Vec, 4> positions{{Vec(0, 0), Vec(box.size.x - 15, 0), Vec(0, 365), Vec(box.size.x - 15, 365)}};
-		for (size_t index = 0; index < positions.size(); ++index) {
-			auto* screw = createWidget<Screw>(positions[index]);
-			screw->box.size = Vec(15, 15);
-			screw->slot = module ? &module->screwAngles[index] : nullptr;
-			addChild(screw);
-		}
+		sc::ui::addPanelScrews(*this, module);
 	}
 
 	void draw(const DrawArgs& args) override {
@@ -579,18 +541,17 @@ struct Panel : ModuleWidget {
 		constexpr float markHeight = 30.f;
 		if (!headerMark.draw(args.vg, Vec(titleX, titleY), markHeight, true)) {
 			auto* vg = args.vg;
-			constexpr float textOffset = 35.f;
 			// Match the wordmark's 9 px ascenders and 6.4 px x-height.
 			constexpr float titleSize = 12.2f;
-			const auto font = APP->window->loadFont(asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf"));
+			const auto font = APP->window->loadFont(sc::ui::brandTitleFontPath(pluginInstance));
 			nvgFontFaceId(vg, (font ? font : APP->window->uiFont)->handle);
 			nvgFontSize(vg, titleSize);
 			nvgTextLetterSpacing(vg, 0.f);
 			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
 			const float available = box.size.x - titleX - 16.f;
 			const float width = nvgTextBounds(vg, 0.f, 0.f, title.c_str(), nullptr, nullptr);
-			const bool signet = brandMark.draw(vg, Vec(titleX, titleY), markHeight, true);
-			const float offset = signet ? textOffset : 0.f;
+			const float signetW = brandMark.drawWidth(vg, Vec(titleX, titleY), markHeight, true);
+			const float offset = signetW > 0.f ? signetW + 7.f : 0.f;
 			// Keep the same type size and baseline on narrow panels.
 			const float tracking = (available - offset - width) / std::max(1.f, float(title.size()));
 			nvgTextLetterSpacing(vg, std::min(.8f, tracking));
@@ -599,7 +560,7 @@ struct Panel : ModuleWidget {
 		}
 		const bool narrow = box.size.x < 135.f;
         nvgTextLetterSpacing(args.vg, narrow ? .4f : 1.1f);
-        const bool mark = brandMark.draw(args.vg, Vec(center - (narrow ? 36.f : 46.f), 368), narrow ? 13.f : 16.f);
+        const bool mark = faviconMark.draw(args.vg, Vec(center - (narrow ? 36.f : 46.f), 368), narrow ? 13.f : 16.f);
 		drawText(args.vg, Vec(center + (mark ? 8.f : 0.f), 368), "SIGNAL CULT VIDEO", narrow ? 7 : 8, NVG_ALIGN_CENTER,
 			themed(0x141414, 0xf4f3ef), "Nunito-Bold.ttf");
 		nvgRestore(args.vg);

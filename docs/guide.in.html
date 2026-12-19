@@ -1,6 +1,7 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Signal Cult · Visual Manual</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Signal Cult · Visual Manual</title><link rel="icon" href="@@FAVICON@@">
 <style>
+@@TOKENS_CSS@@
 @font-face{font-family:Ox;src:url(@@FONT@@)}
 :root{color-scheme:dark;--accent:#ff6478;--solid:#c6233c;--ink:#f4f3ef;--dim:#b3b3bd;--line:#39393f;--paper:#121214;--surface:#202023}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.53 "Segoe UI",Arial,sans-serif}
@@ -107,7 +108,7 @@ dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);b
 .begin a:hover{text-decoration:underline}
 </style>
 <body><aside><button class="mobile" onclick="closeNav()">Close ×</button><a class="logo" href="#start"><img alt="" src="@@LOGO@@">signal cult</a><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a> · <a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube ↗</a><input type="search" id="search" aria-label="Search all guides" placeholder="Find a module or control"><a class="start" href="#start">Quick start &amp; CV</a><nav></nav></aside>
-<main><header><button onclick="document.body.classList.add('open')">☰ Modules</button><span class="label">Signal Cult &nbsp; / &nbsp; Visual manual</span><span class="label">Signal Cult @@INTERNAL@@</span><a href="https://rewired.github.io/signal-cult-audio-vcv/">Audio modules ↗</a></header><div class="stage"></div>
+<main><header><button onclick="document.body.classList.add('open')">☰ Modules</button><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a><span class="label">Signal Cult &nbsp; / &nbsp; Visual manual</span><span class="label">Signal Cult @@INTERNAL@@</span><a href="https://rewired.github.io/signal-cult-audio-vcv/">Audio modules ↗</a></header><div class="stage"></div>
 <footer class="credits">
 <p>Rack Component Library graphics © 2016–2023 <a href="https://vcvrack.com/">VCV</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. Signal Cult adds port rings and numbered annotations.</p>
 <details><summary>Credits and licenses</summary>

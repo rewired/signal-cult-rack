@@ -289,7 +289,9 @@ for patch in [*ex.values(),drumPatch,score['patch'],pressure['patch'],lab['patch
  check_public_patch(patch)
 lab['trace']=json.loads((docs/'labyrinth'/'trace.json').read_text(encoding='utf-8'))
 assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
-html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
+kit=root/'shared'/'kit'
+brand=kit/'assets'/'brand'
+html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@TOKENS_CSS@@',(kit/'docs'/'tokens.css').read_text(encoding='utf-8')).replace('@@FAVICON@@',uri(brand/'signal-cult-favicon-dark.svg','image/svg+xml')).replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(brand/'Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(brand/'signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((brand/'Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 tape=docs/'Tape Loop.vcv'
 molten=root/'Molten Tide.vcv'
 check_public_patch(json.loads(molten.read_bytes()))
@@ -303,7 +305,7 @@ html=html.replace('@@QUARTER@@',base64.b64encode(quarter.read_bytes()).decode('a
 check_public_patch(json.loads(tape.read_text(encoding='utf-8')))
 html=html.replace('@@CHAPTERS@@',json.dumps(chapters))
 html=html.replace('@@STREAMS@@',json.dumps(streams)).replace('@@TAPE@@',base64.b64encode(tape.read_bytes()).decode())
-html=html.replace('@@PALETTE@@','data:application/json;base64,'+base64.b64encode((docs/'signal cult.vcvm').read_bytes()).decode())
+html=html.replace('@@PALETTE@@','data:application/json;base64,'+base64.b64encode((kit/'docs'/'signal cult.vcvm').read_bytes()).decode())
 html=html.replace('@@NANOSVG@@',escape((root/'licenses/NanoSVG.txt').read_text(encoding='utf-8')))
 html=html.replace('@@LABSCRIPT@@',(docs/'labyrinth'/'tutorial.js').read_text(encoding='utf-8')).replace('@@LABDATA@@',json.dumps(lab).replace('</','<\\/'))
 html=html.replace('@@PREVIEW_FPS@@','24' if args.site else '15')
@@ -332,9 +334,10 @@ if not args.site and not args.preview:
   with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
    z.write(output,output.name)
    z.write(docs/'START HERE.txt','START HERE.txt')
-   for item in ['LICENSE','NOTICES.md','licenses/Oxanium-OFL.txt','licenses/NanoSVG.txt','licenses/Spout.txt']:
+   for item in ['LICENSE','NOTICES.md','licenses/NanoSVG.txt','licenses/Spout.txt']:
     z.write(root/item,item)
-   z.write(docs/'Signal Cult Migration.html','Signal Cult Migration.html')
+   z.write(brand/'Oxanium-OFL.txt','licenses/Oxanium-OFL.txt')
+   z.write(kit/'docs'/'migration.html','Signal Cult Migration.html')
    z.write(tape,tape.name)
    z.write(molten,molten.name)
    z.write(docs/'Molten Tide.md','Molten Tide.md')
@@ -343,7 +346,7 @@ if not args.site and not args.preview:
    z.write(quarter,quarter.name)
    z.write(docs/'Quarter Turn.md','Quarter Turn.md')
    z.write(drumFile,drumFile.name)
-   z.write(docs/'signal cult.vcvm','signal cult.vcvm')
+   z.write(kit/'docs'/'signal cult.vcvm','signal cult.vcvm')
    z.write(docs/'labyrinth'/'The Architecture of Silence.vcv','The Architecture of Silence.vcv')
    z.write(docs/'druckkammer'/'Druckkammer.vcv','Druckkammer.vcv')
    z.write(docs/'vespers'/'Blacker Vespers.vcv','Blacker Vespers.vcv')

@@ -12,7 +12,7 @@ $Sdk=(Resolve-Path -LiteralPath $Sdk).Path
 if($Reference){$Reference=(Resolve-Path -LiteralPath $Reference).Path}
 Set-Location "$PSScriptRoot/.."
 New-Item -ItemType Directory -Force build | Out-Null
-$flags=@('-std=c++17','-march=nehalem','-D_USE_MATH_DEFINES','-O2',"-I$sdk/include","-I$sdk/dep/include")
+$flags=@('-std=c++17','-Ishared/kit/cpp/include','-march=nehalem','-D_USE_MATH_DEFINES','-O2',"-I$sdk/include","-I$sdk/dep/include")
 g++ @flags tests/take_host.cpp "-L$sdk" -lRack -lopengl32 -o build/perf_host.exe
 if($LASTEXITCODE){throw 'Host build failed'}
 g++ @flags -shared -static-libstdc++ tests/performance.cpp src/media_decode.cpp src/media_ffmpeg.cpp src/shaders.cpp "-L$sdk" -lRack -lopengl32 -lole32 -lwindowscodecs -lmfplat -lmfreadwrite -lmfuuid -luuid -o build/qaVideo.dll

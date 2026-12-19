@@ -1,160 +1,160 @@
 #pragma once
+
+#include <sc/ui.hpp>
 #include <rack.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <mutex>
+#include <string>
+
 namespace {
 namespace plates {
 using namespace rack;
-struct Plate : Module {
-    std::mutex guard;
-    std::string name;
-    int accent = -1;
-    int size = 0;
+
+struct Plate : sc::PlateModule {
     bool enabled = true;
-    float angles[4];
+
     Plate() {
         config(0, 1, 0, 0);
         configInput(0, "Video");
-        for (auto& a : angles) a = random::uniform() * 1.5707963f;
     }
+
     json_t* dataToJson() override {
+        auto* data = sc::PlateModule::dataToJson();
         std::lock_guard<std::mutex> lock(guard);
-        auto* data = json_pack("{s:s,s:i,s:i,s:b}", "name", name.c_str(), "accent", accent,
-                               "size", size, "preview", enabled);
-        auto* screws = json_array();
-        for (float a : angles) json_array_append_new(screws, json_real(a));
-        json_object_set_new(data, "screws", screws);
+        json_object_set_new(data, "preview", json_boolean(enabled));
         return data;
     }
+
     void dataFromJson(json_t* data) override {
-        std::lock_guard<std::mutex> lock(guard);
-        auto* text = json_string_value(json_object_get(data, "name"));
-        name = text ? text : "";
-        auto* color = json_object_get(data, "accent");
-        accent = json_is_integer(color) ? math::clamp(int(json_integer_value(color)), -1, 0xffffff) : -1;
-        size = math::clamp(int(json_integer_value(json_object_get(data,"size"))), 0, 32);
-        enabled = !json_is_false(json_object_get(data,"preview"));
-        auto* screws = json_object_get(data, "screws");
-        if (json_array_size(screws)==4)
-            for (int i=0;i<4;i++) angles[i]=json_number_value(json_array_get(screws,i));
+        sc::PlateModule::dataFromJson(data);
+        if (!data)
+            return;
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            enabled = !json_is_false(json_object_get(data, "preview"));
+        }
+        bumpUiRevision();
     }
 };
-inline NVGcolor rgb(int c) { return nvgRGB(c >> 16, c >> 8, c); }
+
 struct Face : widget::TransparentWidget {
-    Plate* plate;
-    float height = 0;
+    Plate* plate = nullptr;
+    float height = 0.f;
     std::shared_ptr<window::Svg> logos[2];
+
     explicit Face(Plate* p) : plate(p) {
-        box.size = Vec(120,380);
-        for (int i=0;i<2;++i)
-            logos[i]=window::Svg::load(asset::plugin(video::pluginInstance, i ? "res/brand/signal-cult-dark.svg" : "res/brand/signal-cult-light.svg"));
+        box.size = Vec(120.f, sc::ui::kPanelHeight);
+        logos[0] = window::Svg::load(asset::plugin(video::pluginInstance, "res/brand/signal-cult-light.svg"));
+        logos[1] = window::Svg::load(asset::plugin(video::pluginInstance, "res/brand/signal-cult-dark.svg"));
     }
+
     void draw(const DrawArgs& args) override {
-        auto* vg=args.vg;
-        bool dark=settings::preferDarkPanels;
-        auto fill=[&](float x,float y,float w,float h,float r,int color) {
-            nvgBeginPath(vg); nvgRoundedRect(vg,x,y,w,h,r);
-            nvgFillColor(vg,rgb(color)); nvgFill(vg);
+        auto* vg = args.vg;
+        const bool dark = settings::preferDarkPanels;
+        auto fill = [&](float x, float y, float w, float h, float r, int color) {
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, x, y, w, h, r);
+            nvgFillColor(vg, sc::rgbHex(color));
+            nvgFill(vg);
         };
-        auto* mark=logos[dark].get();
-        if(mark) {
-            nvgSave(vg);
-            float side=30.f;
-            nvgTranslate(vg,(120-side)/2,6);
-            float scale=side/mark->getSize().y;
-            nvgScale(vg,scale,scale); mark->draw(vg); nvgRestore(vg);
+
+        auto* mark = logos[dark ? 1 : 0].get();
+        if (mark && mark->getSize().y > 0.f) {
+            const float side = 30.f;
+            const float renderedW = side * (mark->getSize().x / mark->getSize().y);
+            sc::ui::drawSignet(vg, *mark, Vec((120.f - renderedW) * 0.5f, 6.f), side);
         }
-        for(int i=0;i<4;i++) {
-            nvgSave(vg); nvgTranslate(vg,i%2?120-7.5:7.5,i>1?372.5:7.5);
-            for(int j=0;j<3;j++) {
-                nvgBeginPath(vg); nvgCircle(vg,0,j==0?0:j==1?-.4:.4,j==0?6:j==1?5.3:4.7);
-                nvgFillColor(vg,rgb(j==0?0x101010:j==1?0x969698:0x666669)); nvgFill(vg);
-            }
-            nvgRotate(vg,plate?plate->angles[i]:i*.3f);
-            nvgBeginPath(vg); nvgMoveTo(vg,-3.6,0); nvgLineTo(vg,3.6,0);
-            nvgMoveTo(vg,0,-3.6); nvgLineTo(vg,0,3.6);
-            nvgStrokeWidth(vg,1.3); nvgStrokeColor(vg,rgb(0x1a1a1b)); nvgStroke(vg);
-            nvgRestore(vg);
+
+        int plateAccent = -1;
+        int plateSize = 0;
+        std::string text = "LABYRINTH";
+        if (plate) {
+            std::lock_guard<std::mutex> lock(plate->guard);
+            plateAccent = plate->customAccentHex;
+            plateSize = plate->fontSize;
+            text = plate->name;
         }
-        int accent=plate && plate->accent>=0 ? plate->accent : (dark?0xc8102e:0xe5334b);
-        const float cx=60;
-        const float top=height>0 ? 56+height : 46;
-        const float bottom=301;
-        const bool horizontal=bottom-top<120;
-        const float inset=10;
-        if(height>0) fill(6,46,108,height+4,5,0x10100e);
-        fill(6,top,120-12,bottom-top,5,dark?0xf3f3f0:0x242425);
-        for(float y : {top+inset,bottom-inset}) fill(cx-12,y-1.5,24,3,0,accent);
-        auto font=APP->window->loadFont(asset::plugin(video::pluginInstance,"res/brand/Oxanium-SemiBold.ttf"));
-        if(!font) return;
+
+        const int accent = plateAccent >= 0 ? plateAccent : (dark ? 0xc8102e : 0xe5334b);
+        const float cx = 60.f;
+        const float top = height > 0.f ? 56.f + height : 46.f;
+        const float bottom = 301.f;
+        const bool horizontal = bottom - top < 120.f;
+        const float inset = 10.f;
+
+        if (height > 0.f)
+            fill(6.f, 46.f, 108.f, height + 4.f, sc::ui::kCardRadius, 0x10100e);
+        fill(6.f, top, 120.f - 12.f, bottom - top, sc::ui::kCardRadius, dark ? 0xf3f3f0 : 0x242425);
+        for (float y : {top + inset, bottom - inset})
+            fill(cx - 12.f, y - 1.5f, 24.f, 3.f, 0.f, accent);
+
+        const auto font = APP->window->loadFont(sc::ui::brandTitleFontPath(video::pluginInstance));
+        const auto& activeFont = font ? font : APP->window->uiFont;
+        if (!activeFont)
+            return;
+
         nvgSave(vg);
-        nvgFontFaceId(vg,font->handle);
-        nvgTextAlign(vg,NVG_ALIGN_CENTER|NVG_ALIGN_MIDDLE);
-        nvgFillColor(vg,rgb(dark?0xefefed:0x252525));
-        nvgFontSize(vg,10); nvgText(vg,cx,368,"plate",nullptr);
-        nvgText(vg,cx,313,"IN",nullptr);
-        std::string text=plate ? plate->name : "LABYRINTH";
-        for(char& c:text) if(c>='a' && c<='z') c-=32;
-        nvgTranslate(vg,cx,(top+bottom)/2);
-        if(!horizontal) nvgRotate(vg,-1.5707963f);
-        nvgFillColor(vg,rgb(dark?0x252525:0xefefed));
-        float size=plate && plate->size ? plate->size : horizontal?15:height>0?23:26;
-        nvgFontSize(vg,size);
-        nvgTextLetterSpacing(vg,size*.045f);
-        float available=horizontal?120-22:bottom-top-2*inset-16;
-        float width=nvgTextBounds(vg,0,0,text.c_str(),nullptr,nullptr);
-        if(width>available) nvgScale(vg,available/width,available/width);
-        nvgText(vg,0,0,text.c_str(),nullptr);
+        nvgFontFaceId(vg, activeFont->handle);
+        nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+        nvgFillColor(vg, sc::rgbHex(dark ? 0xefefed : 0x252525));
+        nvgFontSize(vg, 10.f);
+        nvgText(vg, cx, 368.f, "plate", nullptr);
+        nvgText(vg, cx, 313.f, "IN", nullptr);
+
+        for (char& c : text)
+            if (c >= 'a' && c <= 'z')
+                c = static_cast<char>(c - 32);
+
+        nvgTranslate(vg, cx, (top + bottom) * 0.5f);
+        if (!horizontal)
+            nvgRotate(vg, -1.5707963f);
+        nvgFillColor(vg, sc::rgbHex(dark ? 0x252525 : 0xefefed));
+        const float size = plateSize ? float(plateSize) : (horizontal ? 15.f : (height > 0.f ? 23.f : 26.f));
+        nvgFontSize(vg, size);
+        nvgTextLetterSpacing(vg, size * 0.045f);
+        const float available = horizontal ? 120.f - 22.f : bottom - top - 2.f * inset - 16.f;
+        const float width = nvgTextBounds(vg, 0.f, 0.f, text.c_str(), nullptr, nullptr);
+        if (width > available && width > 0.f)
+            nvgScale(vg, available / width, available / width);
+        nvgText(vg, 0.f, 0.f, text.c_str(), nullptr);
         nvgRestore(vg);
     }
 };
-struct Field : ui::TextField {
-    Plate* p;
-    bool color;
-    bool focus;
-    Field(Plate* p,bool color=false,bool focus=false):p(p),color(color),focus(focus) {
-        box.size.x=205;
-        placeholder=color?"Custom #RRGGBB":"Row name";
-        setText(color ? (p->accent<0?"":string::f("#%06X",p->accent)) : p->name);
-        selectAll();
-    }
-    void step() override {
-        TextField::step();
-        if(focus) { APP->event->setSelectedWidget(this); focus=false; }
-    }
-    void onChange(const ChangeEvent& e) override {
-        TextField::onChange(e);
-        std::lock_guard<std::mutex> lock(p->guard);
-        if(!color) p->name=text;
-        else {
-            auto hex=text.substr(text.size() && text[0]=='#'?1:0);
-            if(hex.size()==6 && hex.find_first_not_of("0123456789abcdefABCDEF")==std::string::npos)
-                p->accent=std::stoi(hex,nullptr,16);
-        }
-    }
-    void onAction(const ActionEvent& e) override {
-        if(auto* overlay=getAncestorOfType<ui::MenuOverlay>()) overlay->requestDelete();
-    }
-};
+
 struct Panel : ModuleWidget {
-    Face* face;
-    video::Preview* preview;
+    sc::ui::ThemeFramebuffer* fb = nullptr;
+    Face* face = nullptr;
+    video::Preview* preview = nullptr;
+
     explicit Panel(Plate* m) {
         setModule(m);
-        setPanel(createPanel(asset::plugin(video::pluginInstance,"res/Plate.svg"),asset::plugin(video::pluginInstance,"res/Plate-dark.svg")));
-        face=new Face(m);
-        addChild(face);
-        auto* input=createInputCentered<video::VideoPort>(Vec(60,334),m,0);
+        setPanel(createPanel(asset::plugin(video::pluginInstance, "res/Plate.svg"),
+                             asset::plugin(video::pluginInstance, "res/Plate-dark.svg")));
+        fb = new sc::ui::ThemeFramebuffer;
+        fb->box.size = box.size;
+        fb->revisionSource = m ? &m->uiRevision : nullptr;
+        face = new Face(m);
+        fb->addChild(face);
+        addChild(fb);
+        sc::ui::addPanelScrews(*this, m);
+
+        auto* input = createInputCentered<video::VideoPort>(Vec(60.f, 334.f), m, 0);
         addInput(input);
-        preview=new video::Preview;
-        preview->input=input;
+        preview = new video::Preview;
+        preview->input = input;
         addChild(preview);
     }
+
     void onDoubleClick(const DoubleClickEvent& e) override {
-        if(!face->plate) return;
-        float y=APP->scene->rack->getMousePos().y-box.pos.y;
-        if(face->height>0 && y>=46 && y<50+face->height) {
-            if(!APP->scene->getFirstDescendantOfType<video::FullscreenPreview>()){
-                auto* overlay=new video::FullscreenPreview(module->id);
+        if (!face || !face->plate)
+            return;
+        const float y = APP->scene->rack->getMousePos().y - box.pos.y;
+        if (face->height > 0.f && y >= 46.f && y < 50.f + face->height) {
+            if (!APP->scene->getFirstDescendantOfType<video::FullscreenPreview>()) {
+                auto* overlay = new video::FullscreenPreview(module->id);
                 APP->scene->addChild(overlay);
                 APP->event->setSelectedWidget(overlay);
                 APP->window->setFullScreen(true);
@@ -162,77 +162,176 @@ struct Panel : ModuleWidget {
             e.consume(this);
             return;
         }
-        auto* menu=createMenu();
-        menu->addChild(new Field(face->plate,false,true));
+        auto* menu = createMenu();
+        menu->addChild(new sc::ui::PlateTextField(face->plate, false, true));
         e.consume(this);
     }
+
     void step() override {
-        auto* p=face->plate;
-        bool active=p && p->enabled && !p->isBypassed() && p->inputs[0].isConnected();
-        auto size=preview->frame.texture.size;
-        float h=active && preview->frame.texture.id && size.width>0 && size.height>0 ?
-            math::clamp(104.f*size.height/size.width, 8.f, 185.f):58.5f;
-        face->height=active || !p ? h : 0;
-        preview->visible=active;
-        preview->box=math::Rect(Vec(8,48),Vec(104,h));
+        auto* p = face ? face->plate : nullptr;
+        bool previewEnabled = true;
+        if (p) {
+            std::lock_guard<std::mutex> lock(p->guard);
+            previewEnabled = p->enabled;
+        }
+        const bool active = p && previewEnabled && !p->isBypassed() && p->inputs[0].isConnected();
+        const auto size = preview->frame.texture.size;
+        const float h = active && preview->frame.texture.id && size.width > 0 && size.height > 0
+                            ? math::clamp(104.f * size.height / size.width, 8.f, 185.f)
+                            : 58.5f;
+        const float nextHeight = active || !p ? h : 0.f;
+        if (face && std::abs(nextHeight - face->height) > 0.05f) {
+            face->height = nextHeight;
+            if (fb)
+                fb->dirty = true;
+        }
+        preview->visible = active;
+        preview->box = math::Rect(Vec(8.f, 48.f), Vec(104.f, h));
         ModuleWidget::step();
     }
+
     void appendContextMenu(ui::Menu* menu) override {
-        auto* p=face->plate;
-        if(!p) return;
+        auto* p = face ? face->plate : nullptr;
+        if (!p)
+            return;
+        const int64_t id = p->id;
         menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuLabel("Row name"));
-        menu->addChild(new Field(p));
-        menu->addChild(createSubmenuItem("Font size","",[p](ui::Menu* sub){
-            for(int size:{0,12,16,20,24,28,32})
-                sub->addChild(createCheckMenuItem(size?std::to_string(size):"Auto","",
-                    [=]{return p->size==size;},[=]{std::lock_guard<std::mutex> lock(p->guard); p->size=size;}));
+        menu->addChild(new sc::ui::PlateTextField(p));
+        menu->addChild(createSubmenuItem("Font size", "", [id](ui::Menu* sub) {
+            for (int size : {0, 12, 16, 20, 24, 28, 32}) {
+                sub->addChild(createCheckMenuItem(
+                    size ? std::to_string(size) : "Auto", "",
+                    [id, size] {
+                        auto* m = sc::findModule<Plate>(id);
+                        if (!m)
+                            return false;
+                        std::lock_guard<std::mutex> lock(m->guard);
+                        return m->fontSize == size;
+                    },
+                    [id, size] {
+                        if (auto* m = sc::findModule<Plate>(id)) {
+                            int before = 0;
+                            {
+                                std::lock_guard<std::mutex> lock(m->guard);
+                                before = m->fontSize;
+                                m->fontSize = size;
+                            }
+                            m->bumpUiRevision();
+                            sc::pushPropertyAction<Plate, int>(
+                                m, "change plate size", before, size, [](Plate* target, const int& val) {
+                                    {
+                                        std::lock_guard<std::mutex> lock(target->guard);
+                                        target->fontSize = val;
+                                    }
+                                    target->bumpUiRevision();
+                                });
+                        }
+                    }));
+            }
         }));
-        menu->addChild(createMenuItem("Select row","",[this]{
-            auto* r=APP->scene->rack;
-            auto modules=r->getModules();
-            float end=std::numeric_limits<float>::max();
-            for(auto* w:modules)
-                if(w->box.pos.y==box.pos.y && w->box.pos.x>box.pos.x && w->model->slug=="Plate")
-                    end=std::min(end,w->box.pos.x);
+        menu->addChild(createMenuItem("Select row", "", [id] {
+            auto* r = APP->scene->rack;
+            auto* self = r->getModule(id);
+            if (!self)
+                return;
+            auto modules = r->getModules();
+            float end = std::numeric_limits<float>::max();
+            for (auto* w : modules) {
+                if (std::abs(w->box.pos.y - self->box.pos.y) < 1.f && w->box.pos.x > self->box.pos.x && w->model &&
+                    w->model->slug == "Plate" && w->model->plugin &&
+                    sc::ui::isSignalCultPlatePlugin(w->model->plugin->slug))
+                    end = std::min(end, w->box.pos.x);
+            }
             r->deselectAll();
-            for(auto* w:modules)
-                if(w->box.pos.y==box.pos.y && w->box.pos.x>=box.pos.x && w->box.pos.x<end) r->select(w);
+            for (auto* w : modules)
+                if (std::abs(w->box.pos.y - self->box.pos.y) < 1.f && w->box.pos.x >= self->box.pos.x &&
+                    w->box.pos.x < end)
+                    r->select(w);
         }));
-        menu->addChild(createSubmenuItem("Jump to","",[](ui::Menu* sub){
-            auto modules=APP->scene->rack->getModules();
-            std::sort(modules.begin(),modules.end(),[](ModuleWidget* a,ModuleWidget* b){
-                return a->box.pos.y==b->box.pos.y?a->box.pos.x<b->box.pos.x:a->box.pos.y<b->box.pos.y;
+        menu->addChild(createSubmenuItem("Jump to", "", [](ui::Menu* sub) {
+            auto modules = APP->scene->rack->getModules();
+            std::sort(modules.begin(), modules.end(), [](ModuleWidget* a, ModuleWidget* b) {
+                return std::abs(a->box.pos.y - b->box.pos.y) < 1.f ? a->box.pos.x < b->box.pos.x
+                                                                   : a->box.pos.y < b->box.pos.y;
             });
-            for(auto* w:modules) {
-                if(w->model->slug!="Plate") continue;
-                auto slug=w->model->plugin->slug;
-                if(slug!="SignalCultAudio" && slug!="SignalCultVideo") continue;
-                auto* data=w->module->dataToJson();
-                auto* label=json_string_value(json_object_get(data,"name"));
-                std::string name=label && *label?label:"Untitled";
-                json_decref(data);
-                auto id=w->module->id;
-                sub->addChild(createMenuItem(name,slug=="SignalCultVideo"?"Video":"Audio",[id]{
-                    if(auto* target=APP->scene->rack->getModule(id)){
-                        auto* scroll=APP->scene->rackScroll;
-                        auto view=scroll->box.size.div(scroll->getZoom());
-                        scroll->setGridOffset(target->box.pos.minus(app::RACK_OFFSET).minus(Vec(15,(view.y-380)/2)).div(app::RACK_GRID_SIZE));
+            for (auto* w : modules) {
+                if (!w->module || !w->model || w->model->slug != "Plate" || !w->model->plugin)
+                    continue;
+                const auto slug = w->model->plugin->slug;
+                if (!sc::ui::isSignalCultPlatePlugin(slug))
+                    continue;
+                auto* data = w->module->dataToJson();
+                const char* label = data ? json_string_value(json_object_get(data, "name")) : nullptr;
+                std::string name = (label && *label) ? label : "Untitled";
+                if (data)
+                    json_decref(data);
+                const int64_t targetId = w->module->id;
+                sub->addChild(createMenuItem(name, sc::ui::platePluginBadge(slug), [targetId] {
+                    if (auto* target = APP->scene->rack->getModule(targetId)) {
+                        auto* scroll = APP->scene->rackScroll;
+                        const auto view = scroll->box.size.div(scroll->getZoom());
+                        scroll->setGridOffset(target->box.pos.minus(app::RACK_OFFSET)
+                                                  .minus(Vec(15.f, (view.y - sc::ui::kPanelHeight) * 0.5f))
+                                                  .div(app::RACK_GRID_SIZE));
                     }
                 }));
             }
         }));
-        menu->addChild(createCheckMenuItem("Preview","",[p]{return p->enabled;},[p]{std::lock_guard<std::mutex> lock(p->guard); p->enabled=!p->enabled;}));
-        menu->addChild(createSubmenuItem("Accent","",[p](ui::Menu* sub){
-            const int colors[]={-1,0x20e6c1,0xe5334b,0x6491ff,0xffb18a,0xffd714,0x57d9ef,0xadadaf};
-            const char* names[]={"Default","Turquoise","Red","Blue","Peach","Yellow","Cyan","Grey"};
-            for(int i=0;i<8;i++){
-                int color=colors[i];
-                sub->addChild(createCheckMenuItem(names[i],"",[=]{return p->accent==color;},[=]{std::lock_guard<std::mutex> lock(p->guard); p->accent=color;}));
+        menu->addChild(createCheckMenuItem(
+            "Preview", "",
+            [id] {
+                auto* m = sc::findModule<Plate>(id);
+                if (!m)
+                    return true;
+                std::lock_guard<std::mutex> lock(m->guard);
+                return m->enabled;
+            },
+            [id] {
+                if (auto* m = sc::findModule<Plate>(id)) {
+                    bool before = true;
+                    bool after = false;
+                    {
+                        std::lock_guard<std::mutex> lock(m->guard);
+                        before = m->enabled;
+                        after = !before;
+                        m->enabled = after;
+                    }
+                    m->bumpUiRevision();
+                    sc::pushPropertyAction<Plate, bool>(
+                        m, "toggle plate preview", before, after, [](Plate* target, const bool& val) {
+                            {
+                                std::lock_guard<std::mutex> lock(target->guard);
+                                target->enabled = val;
+                            }
+                            target->bumpUiRevision();
+                        });
+                }
+            }));
+        menu->addChild(createSubmenuItem("Accent", "", [id](ui::Menu* sub) {
+            auto* m = sc::findModule<Plate>(id);
+            if (!m)
+                return;
+            auto* field = new sc::ui::PlateTextField(m, true);
+            const int colors[] = {-1, 0x20e6c1, 0xe5334b, 0x6491ff, 0xffb18a, 0xffd714, 0x57d9ef, 0xadadaf};
+            const char* names[] = {"Default", "Turquoise", "Red", "Blue", "Peach", "Yellow", "Cyan", "Grey"};
+            for (int i = 0; i < 8; ++i) {
+                const int color = colors[i];
+                sub->addChild(createCheckMenuItem(
+                    names[i], "",
+                    [id, color] {
+                        auto* mod = sc::findModule<Plate>(id);
+                        if (!mod)
+                            return false;
+                        std::lock_guard<std::mutex> lock(mod->guard);
+                        return mod->customAccentHex == color;
+                    },
+                    [field, color] { field->chooseAccent(color); }));
             }
-            sub->addChild(new Field(p,true));
+            sub->addChild(field);
         }));
     }
 };
-}
-}
+
+} // namespace plates
+} // namespace

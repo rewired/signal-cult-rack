@@ -1,4 +1,9 @@
 /_site/
+/res/brand/Oxanium-SemiBold.ttf
+/res/brand/signal-cult-dark.svg
+/res/brand/signal-cult-light.svg
+/res/brand/signal-cult-favicon-dark.svg
+/res/brand/signal-cult-favicon-light.svg
 /build/
 /plugin.dll
 /plugin.so
