@@ -12,6 +12,12 @@
 
 **[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) ist experimentell.** Mit Theia 2.0.0 und 2.1.0 getestet. Die Bridge prüft beide Richtungen getrennt. Änderungen an der Bilddarstellung können Rack zum Absturz bringen. Vor dem Test mit [Tape Loop](docs/Tape%20Loop.vcv) eine Kopie speichern. Nur für Live-Bilder.
 
+**Videoexport und Clips unter Windows** · Für den Export benötigt Recorder `ffmpeg.exe`. Für Videoclips und animierte GIFs in Media installiere auch `ffprobe.exe` zum Auslesen der Metadaten. Die [offizielle FFmpeg-Downloadseite](https://ffmpeg.org/download.html) verlinkt [Windows-Builds von Gyan](https://www.gyan.dev/ffmpeg/builds/). Entpacke das ZIP „release essentials“. Füge den vollständigen Pfad zum entpackten Ordner `bin` deinem Windows-Benutzerpfad `Path` hinzu. Öffne ein neues Terminal und prüfe mit `ffmpeg -version` und `ffprobe -version`, ob beide Programme gefunden werden. Starte Rack neu.
+
+**Pingpong** · Schalte LOOP ein und wähle per Rechtsklick auf Media **Ping-pong loop**. Bild und Clipton laufen von IN nach OUT und zurück. **Pulses per clip** gilt für eine Richtung. Bei 32 Pulsen und 80 BPM dauert der ganze Durchlauf 48 Sekunden. PLAYHEAD CV steuert die Position weiterhin direkt. FFmpeg lädt frühere Bilder im Hintergrund. Bei mehr als 2.073.600 Pixeln nutzt Pingpong eine kleinere Live-Vorschau (1280 × 720 bei UHD). Der Offline-Recorder liest die Originalbilder in voller Auflösung.
+
+**Ton aus Media** · Verbinde OUT mit Recorder VIDEO sowie L und R mit L/MONO und R. Recorder nimmt weiterhin Stereo auf. Media liest bei bekannter Clipdauer die erste Tonspur. Mono liegt an beiden Buchsen an, Surround wird für L/R auf Stereo gemischt. POLY liefert die einzelnen Kanäle bis 7.1. Mit [VCV Split](https://library.vcvrack.com/Fundamental/Split) kannst du sie einzeln bearbeiten.
+
 **Spout für Windows** · Video Send gibt das Bild über Spout aus. Wähle in Video Receive einen Sender und verbinde OUT mit Monitor. Die Spout-Bibliothek ist im Plugin enthalten.
 
 ## Drei Musikvideos aus VCV Rack

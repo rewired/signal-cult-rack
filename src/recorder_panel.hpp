@@ -206,6 +206,9 @@ struct RecorderPanel : Panel {
 
 	void step() override {
 		if(recorder) {
+#ifdef SC_MEDIA_QA
+			#include "../tests/media_qa.inc"
+#endif
 #ifdef SC_RECORDER_QA
 			#include "../tests/recorder_qa.inc"
 #endif

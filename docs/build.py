@@ -46,6 +46,7 @@ def cable_color(source,port,target,inlet):
  dest=target['model']
  if source['plugin']=='SignalCultVideo':
   if model=='VectorScope' and port>=2:return CV
+  if model=='Media' and port in (1,2,3):return AUDIO
   if model=='VideoToSignal':return (CV,AUDIO,TIMING)[port]
   if (dest,inlet) in (('Blend',2),('Feedback',6),('DistanceTransform',0)) or (dest=='BlendPlus' and inlet in range(1,16,2)):return MASK
   if (model in ('DistanceField','SdfBoolean') and port==3) or (model=='DistanceTransform' and port==0) or (dest=='SdfBoolean' and inlet<4):return SDF
@@ -81,7 +82,7 @@ for line in (docs/'chapters.txt').read_text(encoding='utf-8').splitlines():
  if line.startswith('#'):category=line[1:];continue
  if line.startswith('@'):
   key,lead=line[1:].split('|')
-  captures=volume if (volume/(key+'.txt')).is_file() else d
+  captures=next((base for base in (docs/'media',volume) if (base/(key+'.txt')).is_file()),d)
   rows=(captures/(key+'.txt')).read_text(encoding='utf-8').splitlines()
   width,x,y,z=map(float,rows[0].split())
   panel=captures/(key+'.png')
@@ -189,6 +190,8 @@ assert set(db).isdisjoint(streams) and set(db)|set(streams)==set(mods)
 for module in meta['modules']:
  if module.get('manualUrl') != meta['manualUrl']+'#'+module['slug']:
   raise ValueError('Incorrect manual link for '+module['slug'])
+db['Media']['alternatePanel']=uri(docs/'media'/'MediaDark.png',lossless=True)
+db['Media']['variants']=['Light','Dark']
 for slug,variant in [('FormatMaster','FormatMasterRed.png'),('Recorder','RecorderTake.png')]:
  panel=d/variant
  size=struct.unpack('>II',panel.read_bytes()[16:24])

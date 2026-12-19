@@ -814,11 +814,20 @@ ${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
 
 
 
+${['Media','FormatMaster','Recorder'].includes(k)?`<section class="note">
+<h2>FFmpeg and ffprobe on Windows</h2>
+<p>Recorder uses <code>ffmpeg.exe</code> for video export. For clips and animated GIFs in Media, install both <code>ffmpeg.exe</code> and <code>ffprobe.exe</code>. The latter reads clip metadata. Without both tools, Media can still play some clips through the Windows 8-bit decoder.</p>
+<p>Visit the <a class="accent" href="https://ffmpeg.org/download.html">official FFmpeg download page</a> or open the <a class="accent" href="https://www.gyan.dev/ffmpeg/builds/">Windows builds from Gyan</a> listed there. Extract the release essentials ZIP. Add the full path of its <code>bin</code> folder to your Windows user Path. Run <code>ffmpeg -version</code> and <code>ffprobe -version</code> in a new terminal, then restart Rack.</p>
+<h3>Clip audio</h3>
+<p>Patch L, R or POLY to enable audio. Wait for the channel count before starting a take. Audio requires both tools, a known clip duration and a first audio track with 1–8 channels. Images, silent clips and unsupported tracks output 0 V. Changing playback speed also changes pitch. A stationary playhead is silent. Large jumps can briefly mute audio while the decoder fills its buffer.</p>
+<h3>Recording Media</h3>
+<p>Wait for each source to load before arming Recorder. Each output frame records the source frame selection and any blend between frames. Slow decoding during playback can leave repeated frames in the take. Changing the source file during recording stops the take. Keep originals unchanged at their recorded paths for later renders. Patch Media L and R to Recorder’s L/MONO and R inputs for stereo sound. POLY is for separate channel processing. Mix those channels to stereo before recording.</p>
+</section>`:''}
 ${['FormatMaster','Recorder'].includes(k)?`<section class="note">
 <h2>From performance to MP4</h2>
 <p>Set <b>Preview</b> for comfortable playback, then select <b>Output</b> size, frame rate, codec and depth in Format Master. All Recorders share those settings. For older patches, review them before your first take. Install FFmpeg on the Windows PATH.</p>
 <p>Choose <b>Save and render</b> and <b>Manual</b>. Press <b>REC / STOP</b> before playing and again at the end. A successful save starts the video export automatically. To capture several performances first, use <b>Save take only</b>. To follow transport, select <b>Arm for RUN gate</b>, patch a sustained RUN signal to Recorder and arm it while RUN is low. The high interval determines the recorded samples.</p>
-<p>Start from reset. Audio and external random control values are captured at the sample rate. The offline graph starts with fresh feedback buffers. Randomness generated inside a module needs a reproducible seed or recorded state. Media sources are unsupported.</p>
+<p>Start from reset. Audio and external random control values are captured at the sample rate. The offline graph starts with fresh feedback buffers. Randomness generated inside a module needs a reproducible seed or recorded state.</p>
 <h3>Where your recordings go</h3>
 <p>Choose <b>Set project folder…</b> on <a href="#FormatMaster">Format Master</a>. Pick a base folder on a drive with enough free space. A green LED means the project folders are writable. A red LED means you need to choose a folder, reconnect the drive or restore write access. The first manual recording asks for a folder if needed. Cancelling leaves recording off. A trigger never opens a dialog.</p>
 <p>Choose <b>Project folder → Open project folder</b> to see the current patch in Explorer. For example, choosing <code>D:/Videos</code> with Blacker Vespers open creates <code>D:/Videos/Blacker Vespers/</code> with three folders.</p>

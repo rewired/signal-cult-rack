@@ -251,7 +251,8 @@ MediaDecoder::MediaDecoder(std::function<bool()> interrupted)
 	: impl(std::make_unique<Implementation>(std::move(interrupted))) {}
 MediaDecoder::~MediaDecoder() = default;
 
-bool MediaDecoder::open(const std::string& path, std::string& error) {
+bool MediaDecoder::open(const std::string& path, std::string& error, bool preview) {
+	cursor = {};
 	impl->reader.reset();
 	impl->ffmpeg.close();
 	impl->usingFfmpeg = false;
@@ -273,7 +274,7 @@ bool MediaDecoder::open(const std::string& path, std::string& error) {
 		return !!impl->stillImage;
 	}
 	if (extension == ".gif" && impl->ffmpeg.available()) {
-		impl->usingFfmpeg = impl->ffmpeg.open(filename, error);
+		impl->usingFfmpeg = impl->ffmpeg.open(filename, error, preview);
 		if (impl->usingFfmpeg)
 			return true;
 		error.clear();
@@ -286,7 +287,7 @@ bool MediaDecoder::open(const std::string& path, std::string& error) {
 			return false;
 	}
 	if (impl->ffmpeg.available()) {
-		impl->usingFfmpeg = impl->ffmpeg.open(filename, error);
+		impl->usingFfmpeg = impl->ffmpeg.open(filename, error, preview);
 		return impl->usingFfmpeg;
 	}
 	if (FAILED(impl->com) && impl->com != RPC_E_CHANGED_MODE) {
@@ -315,10 +316,19 @@ bool MediaDecoder::open(const std::string& path, std::string& error) {
 	return impl->readFormat(error);
 }
 
+bool MediaDecoder::usesFfmpeg() const { return impl->usingFfmpeg; }
 bool MediaDecoder::isVideo() const { return impl->usingFfmpeg || !!impl->reader; }
 std::shared_ptr<const MediaPixels> MediaDecoder::still() const { return impl->stillImage; }
 
 ClipFrame MediaDecoder::next(std::string& error) {
+	auto result = decode(error);
+	result.address = cursor;
+	if (result.pixels)
+		++cursor.index;
+	return result;
+}
+
+ClipFrame MediaDecoder::decode(std::string& error) {
 	if (impl->usingFfmpeg)
 		return impl->ffmpeg.next(error);
 	error.clear();
@@ -363,6 +373,7 @@ std::chrono::nanoseconds MediaDecoder::duration() const {
 }
 
 bool MediaDecoder::seek(std::chrono::nanoseconds time, std::string& error) {
+	cursor = {uint32_t(std::chrono::duration_cast<std::chrono::milliseconds>(time).count()), 0};
 	if (impl->usingFfmpeg)
 		return impl->ffmpeg.seek(time, error);
 	error.clear();

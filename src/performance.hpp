@@ -41,10 +41,15 @@ struct Guard {
 	bool changed() const { return version!=token->load(std::memory_order_relaxed); }
 };
 
+} // namespace video::performance
+#include "take_media.hpp"
+namespace video::performance {
+
 // Only the UI traverses Rack widgets. The engine gets stable, pre-indexed inputs.
 struct Snapshot {
 	Json root{json_object(),json_decref};
 	std::vector<Guard> guards;
+	std::vector<MediaTrack> media;
 	std::vector<engine::Param*> params;
 	std::vector<engine::Input*> inputs;
 	std::map<VideoNode*,int> ids;
@@ -57,11 +62,21 @@ struct Snapshot {
 		if(it!=ids.end()) return it->second;
 		auto* m=dynamic_cast<StyledModule*>(node->module);
 		check(m && !m->isBypassed(),"Unbypass video modules");
-		check(m->model->slug!="Media" && m->model->slug!="TakeLab","Unsupported take source");
+		check(m->model->slug!="TakeLab","Unsupported take source");
 		int id=int(ids.size());
 		ids[node]=id;
 		guards.emplace_back(m);
 		json_array_append_new(nodes,m->toJson());
+		if(auto* source=dynamic_cast<Media*>(m)) {
+			auto state=source->player.snapshot();
+			check(state.frame && state.error.empty() && state.timeline->valid,"Load Media before recording");
+			auto* data=json_object_get(json_array_get(nodes,id),"data");
+			json_object_set_new(data,"takeSource",json_string(mediaStamp(state.path).c_str()));
+			json_object_set_new(data,"takeVideo",json_boolean(state.video));
+			json_object_set_new(data,"takeFfmpeg",json_boolean(state.ffmpeg));
+			media.push_back({state.timeline,{}});
+			state.timeline->read(media.back().selected);
+		}
 		for(auto& p:m->params) params.push_back(&p);
 		for(auto* input:node->getInputs()) {
 			for(auto* cable:APP->scene->rack->getCablesOnPort(input)) {
@@ -114,6 +129,7 @@ struct Capture {
 	std::vector<Lane> lanes;
 	int rate=0;
 	int64_t expected=0;
+	uint64_t mediaFrame=0,nextMediaSample=0,scale=0,numerator=0;
 	fs::path path;
 	// Single engine producer, single disk consumer. All memory allocated before arming.
 	static constexpr size_t capacity=16*1024*1024;
@@ -149,7 +165,10 @@ struct Capture {
 		out.write(reinterpret_cast<const char*>(&length),8);
 		out.write(json.get(),length);
 		check(bool(out),"Cannot write graph");
-		scratch.resize(16+graph->inputs.size()*69+graph->params.size()*8);
+		mediaFrame=nextMediaSample=0;
+		scale=uint64_t(rate)*fps.denominator;
+		numerator=fps.numerator;
+		scratch.resize(16+graph->media.size()*sizeof(MediaSelection)+graph->inputs.size()*69+graph->params.size()*8);
 		check(scratch.size()<capacity,"Graph too large");
 		ring.resize(capacity);
 		last.resize(graph->params.size());
@@ -231,6 +250,16 @@ struct Capture {
 			last[j]=v;
 			std::memcpy(p,&j,4); std::memcpy(p+4,&v,4); p+=8; ++k;
 		}
+		// Match Export::next's integer frame clock, including fractional rates.
+		if(!graph->media.empty() && i==nextMediaSample) {
+			for(auto& track:graph->media) {
+				if(!track.timeline->valid.load()) return fail("Media changed");
+				track.timeline->read(track.selected);
+				std::memcpy(p,&track.selected,sizeof(track.selected));
+				p+=sizeof(track.selected);
+			}
+			nextMediaSample=++mediaFrame*scale/numerator;
+		}
 		std::memcpy(begin,&left,4); std::memcpy(begin+4,&right,4);
 		std::memcpy(begin+8,&n,4); std::memcpy(begin+12,&k,4);
 		auto w=head.load(std::memory_order_relaxed);
@@ -266,6 +295,7 @@ struct Export {
 	std::vector<engine::Param*> params;
 	std::vector<engine::Input*> inputs;
 	OfflineLinks links;
+	std::vector<std::unique_ptr<MediaReplay>> media;
 	ProjectFormat project;
 	int rate=0, output=0;
 	VideoProgram shader;
@@ -314,8 +344,15 @@ struct Export {
 		json_array_foreach(models,i,j) {
 			const char* name=json_string_value(json_object_get(j,"model"));
 			auto* model=name?pluginInstance->getModel(name):nullptr;
-			check(model && model->slug!="Media" && model->slug!="TakeLab" && model->slug!="Recorder","Unknown take module");
+			check(model && model->slug!="TakeLab" && model->slug!="Recorder","Unknown take module");
 			std::unique_ptr<Module> m(model->createModule());
+			// Keep the path out of Media::dataFromJson to suppress asynchronous playback.
+			auto* data=json_object_get(j,"data");
+			Json source(nullptr,json_decref);
+			if(model->slug=="Media") {
+				source.reset(json_copy(data));
+				json_object_del(data,"path");
+			}
 			m->fromJson(j);
 			m->id=-1;
 			for(auto& p:m->params) params.push_back(&p);
@@ -324,6 +361,8 @@ struct Export {
 			check(node,"Expected a video node");
 			nodes.emplace_back(node);
 			widget.release();
+			if(auto* panel=dynamic_cast<MediaPanel*>(node))
+				media.emplace_back(std::make_unique<MediaReplay>(*panel,source.get()));
 		}
 		output=int(json_integer_value(json_object_get(root,"output")));
 		check(output>=0 && output<int(nodes[0]->module->outputs.size()),"Invalid take output");
@@ -397,6 +436,7 @@ struct Export {
 		const uint64_t index=frame*uint64_t(rate)*format.rate.denominator/format.rate.numerator;
 		audio.clear();
 		while(processed<=index) sample();
+		for(auto& track:media) track->select(get<MediaSelection>());
 		double now=double(frame)/format.rate.fps();
 		RenderContext ctx{shader,now};
 		ctx.offline=&links; ctx.format=project; ctx.time=now;

@@ -18,7 +18,7 @@ public:
 
 	bool available() const;
 	void close();
-	bool open(const std::filesystem::path& filename, std::string& error);
+	bool open(const std::filesystem::path& filename, std::string& error, bool preview);
 	ClipFrame next(std::string& error);
 	std::chrono::nanoseconds duration() const;
 	bool seek(std::chrono::nanoseconds time, std::string& error);

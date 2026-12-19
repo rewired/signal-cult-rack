@@ -14,6 +14,20 @@
 
 **Spout for Windows** · Use Video Send to publish a video output over Spout. Select a sender in Video Receive and patch OUT to Monitor. The plugin includes the Spout runtime. To [send Theia Output over Spout](https://rewired.github.io/signal-cult-video-vcv/#theia), patch the bridge’s VIDEO OUT to Video Send.
 
+## Recording and video clips on Windows
+
+Recorder uses `ffmpeg.exe` to export video with Rack audio. For video clips and animated GIFs in Media, install both `ffmpeg.exe` and `ffprobe.exe`. Media uses ffprobe to read clip metadata. Without the pair, Windows can still decode some clips at 8 bits.
+
+1. Open the [official FFmpeg download page](https://ffmpeg.org/download.html) and choose a [Windows build from Gyan](https://www.gyan.dev/ffmpeg/builds/). The release essentials ZIP contains both tools.
+2. Extract the ZIP and add the absolute path of its `bin` folder to your Windows user `Path`.
+3. Open a new terminal, run `ffmpeg -version` and `ffprobe -version`, then restart Rack.
+
+Wait for Media to show the source before recording. Keep each original file unchanged at its recorded path. A take stores frame selections and blend amounts. It references the original files for every render. Patch Media OUT to Recorder VIDEO and Media L/R to Recorder L/MONO and R. Recorder captures stereo.
+
+**Ping-pong playback** · Turn on LOOP, then right-click Media and select **Ping-pong loop**. The picture and clip audio travel from IN to OUT and back. Pulses per clip sets the length of one direction. PLAYHEAD CV still maps 0–10 V directly to IN–OUT. FFmpeg reads earlier frames in the background. Above 2,073,600 pixels, ping-pong playback uses a smaller live preview (1280 × 720 for UHD). Offline renders use the original resolution.
+
+**Clip audio** starts decoding when you patch an audio output. Wait for the channel count. Media uses the first audio track in a clip of known duration. L/R duplicate mono or mix surround down to stereo. POLY carries 1–8 channels in decoder order, up to 7.1. Use [VCV Split](https://library.vcvrack.com/Fundamental/Split) to process them separately. Audio outputs use ±5 V. Speed changes affect pitch. Large seeks can briefly mute the output while data loads.
+
 ## Three music videos made in VCV Rack
 
 **Flashing images.** Select a still to watch the track on YouTube. Each tutorial pairs a short stereo excerpt with a scene-by-scene walkthrough.

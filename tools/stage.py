@@ -16,7 +16,7 @@ if dest.exists() or dest == root or root in dest.parents:
 
 patterns = [
     ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "HANDBUCH.de.md", "CHANGELOG.md", "LICENSE",
-    "NOTICES.md", "licenses/*.txt", "vendor/spout/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/*.txt", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "res/**/*.svg",
+    "NOTICES.md", "licenses/*.txt", "vendor/spout/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "res/**/*.svg",
     "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
     "docs/build.py", "docs/Signal Cult Migration.html", "docs/navigation.py", "docs/compact.py", "docs/START HERE.txt", "docs/signal cult.vcvm",
     "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",

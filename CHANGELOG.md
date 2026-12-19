@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.5 · Media audio and playback
+
+- Patch Media L and R for stereo or POLY for up to eight channels from the first audio track. Install FFmpeg and ffprobe on Windows. The audio decoder starts when you connect an audio output.
+- Enable LOOP and select Ping-pong loop in the context menu. One clock interval of the selected pulse count covers one direction. For reverse playback, set IN above OUT.
+- Recorder can capture Media frame choices and blends. Connect L and R separately for audio. Takes reference the originals. Keep them unchanged at their recorded paths for offline rendering.
+- Updated the Media chapter with new Light and Dark panels and interactive audio markers.
+
+Media still occupies 16 HP. The video output keeps ID 0, and the three audio outputs follow it. Existing patches retain their wiring and default to ordinary looping. No migration is required from v0.9.4.
+
 ## v0.9.4 · Theia Bridge
 
 The experimental bridge now works in both directions with Theia 2.1.0 and 2.0.0 on Windows. It checks Source and Output independently instead of requiring a specific version number. Other versions are untested. Save a copy first. A change to Theia or Rack can still freeze the image or crash Rack.

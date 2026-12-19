@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultVideo",
   "name": "Signal Cult Video",
-  "version": "2.0.9.4",
-  "internalVersion": "0.9.4",
+  "version": "2.0.9.5",
+  "internalVersion": "0.9.5",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
@@ -190,7 +190,7 @@
       "slug": "Media",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Media",
       "name": "Media",
-      "description": "Load video, GIF, raster and SVG files with CV playback and seeking",
+      "description": "Play video, GIF, raster and SVG files with CV transport, stereo audio and up to eight polyphonic audio channels",
       "tags": [
         "Visual"
       ]

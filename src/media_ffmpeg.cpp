@@ -1,4 +1,5 @@
 #include "media_ffmpeg.hpp"
+#include "clip_audio.hpp"
 #include "video_encoder.hpp"
 
 #include <windows.h>
@@ -373,6 +374,140 @@ Time timeValue(std::string_view line, std::string_view key, Time fallback) {
 
 } // namespace
 
+void ClipAudio::stop() {
+	cancel = true;
+	if (worker.joinable()) worker.join();
+	channels = 0;
+	for (auto& page : pages) {
+		while (page.busy.test_and_set(std::memory_order_acquire)) std::this_thread::yield();
+		page.number = -1;
+		std::vector<float>().swap(page.samples);
+		page.busy.clear(std::memory_order_release);
+	}
+	status = Status::Idle;
+}
+
+void ClipAudio::start(const std::string& path) {
+	stop();
+	cancel = false;
+	wanted = 0;
+	loopPage = -1;
+	status = Status::Loading;
+	try {
+		worker = std::thread([this, path] {
+			try { run(path); }
+			catch (...) { status = Status::Failed; }
+		});
+	} catch (...) { status = Status::Failed; }
+}
+
+void ClipAudio::run(std::string path) {
+	const auto probeExe = findExecutable(L"ffprobe.exe");
+	const auto ffmpeg = findExecutable(L"ffmpeg.exe");
+	const auto file = std::filesystem::u8path(path);
+	Process probe;
+	if (ffmpeg.empty() || probeExe.empty() || !probe.start(probeExe, {
+		L"-v", L"error", L"-protocol_whitelist", L"file,pipe", L"-select_streams", L"a:0",
+		L"-show_entries", L"stream=channels", L"-of", L"json", L"-i", file.native()})) {
+		status = Status::Failed;
+		return;
+	}
+	char buf[4096];
+	std::string report;
+	while (!cancel && report.size() < 65536) {
+		int bytes = probe.readStdout(buf, sizeof(buf));
+		if (bytes < 0) break;
+		report.append(buf, bytes);
+		probe.readStderr(buf, sizeof(buf));
+		if (!bytes) Sleep(2);
+	}
+	if (cancel) return;
+	std::unique_ptr<json_t, decltype(&json_decref)> root(json_loadb(report.data(), report.size(), 0, nullptr), json_decref);
+	if (!root || !probe.succeeded()) { status = Status::Failed; return; }
+	auto* stream = json_array_get(json_object_get(root.get(), "streams"), 0);
+	if (!stream) { status = Status::Silent; return; }
+	const int n = integer(json_object_get(stream, "channels"));
+	if (n < 1 || n > 8) { status = Status::Unsupported; return; }
+	const int stride = n > 2 ? n + 2 : n;
+	// Keep the source channels in decoder order. Downmix the other branch
+	// with its original speaker layout and normalize the stereo matrix.
+	std::wstring filter = L"[0:a:0]aresample=48000:async=1:first_pts=0";
+	if (n > 2) {
+		const auto layout = std::to_wstring(n) + L"c";
+		filter += L",asplit=2[pcm][copy];[pcm]pan=" + layout;
+		for (int c = 0; c < n; ++c) {
+			auto name = L"c" + std::to_wstring(c);
+			filter += L"|" + name + L"=" + name;
+		}
+		filter += L",aformat=sample_fmts=flt:channel_layouts=" + layout + L"[raw];"
+			L"[copy]aresample=ochl=stereo:rematrix_maxval=1,aformat=sample_fmts=flt:channel_layouts=stereo[mix];"
+			L"[raw][mix]amerge=inputs=2";
+	}
+	filter += L"[out]";
+	channels = n;
+	std::vector<float> scratch;
+	Process pcm;
+	int64_t next = -1;
+	std::array<float, 10> overlap{};
+	while (!cancel) {
+		const int64_t current = wanted.load();
+		// Pin the loop entry as well as both neighbors of the playhead.
+		const std::array<int64_t,4> needed{current, current + 1, current - 1, loopPage.load()};
+		int64_t number = -1;
+		for (auto candidate : needed) {
+			if (candidate >= 0 && std::none_of(pages.begin(), pages.end(), [candidate](const Page& p) {
+				return p.number == candidate;
+			})) {
+				number = candidate;
+				break;
+			}
+		}
+		if (number < 0) { Sleep(4); continue; }
+		auto slot = std::find_if(pages.begin(), pages.end(), [&](const Page& p) {
+			auto tag = p.number.load();
+			return tag < 0 || std::find(needed.begin(), needed.end(), tag) == needed.end();
+		});
+		if (slot == pages.end()) continue;
+		scratch.assign((pageFrames + 1) * stride, 0.f);
+		size_t filled = 0;
+		if (number != next) {
+			std::vector<std::wstring> args{L"-nostdin", L"-v", L"error", L"-protocol_whitelist", L"file,pipe"};
+			if (number) args.insert(args.end(), {L"-ss", std::to_wstring(number * pageFrames / rate)});
+			args.insert(args.end(), {L"-i", file.native(), L"-filter_complex", filter, L"-map", L"[out]",
+				L"-vn", L"-sn", L"-dn", L"-c:a", L"pcm_f32le", L"-f", L"f32le", L"pipe:1"});
+			if (!pcm.start(ffmpeg, args, false, true)) { status = Status::Failed; return; }
+		} else {
+			std::copy_n(overlap.data(), stride, scratch.data());
+			filled = stride * sizeof(float);
+		}
+		const size_t size = scratch.size() * sizeof(float);
+		next = -1;
+		while (!cancel && filled < size) {
+			auto pump = [&] {
+				pcm.readStderr(buf, sizeof(buf));
+				return !cancel.load();
+			};
+			int bytes = pcm.readVideo(reinterpret_cast<char*>(scratch.data()) + filled, DWORD(size - filled), pump);
+			if (cancel) return;
+			if (bytes < 0) {
+				if (bytes != -1 || !pcm.succeeded()) { status = Status::Failed; return; }
+				break;
+			}
+			filled += bytes;
+		}
+		if (filled == size) {
+			next = number + 1;
+			std::copy_n(scratch.data() + pageFrames * stride, stride, overlap.data());
+		}
+		auto& page = *slot;
+		while (page.busy.test_and_set(std::memory_order_acquire)) std::this_thread::yield();
+		page.samples.swap(scratch);
+		page.number = number;
+		page.busy.clear(std::memory_order_release);
+		status = Status::Ready;
+	}
+}
+
 struct FfmpegDecoder::Implementation {
 	struct Timing {
 		Time pts;
@@ -384,7 +519,7 @@ struct FfmpegDecoder::Implementation {
 	std::filesystem::path ffprobe;
 	std::filesystem::path filename;
 	Process clip;
-	Size size;
+	Size size, original;
 	int bits = 0;
 	bool vp9Alpha=false;
 	MediaPixels::Format pixelsFormat = MediaPixels::RGBA16;
@@ -534,16 +669,26 @@ FfmpegDecoder::~FfmpegDecoder() = default;
 bool FfmpegDecoder::available() const { return !impl->ffprobe.empty() && !impl->ffmpeg.empty(); }
 void FfmpegDecoder::close() { impl->clip.close(); }
 
-bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& error) {
+bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& error, bool preview) {
 	impl->clip.close();
 	impl->filename = filename;
-	return impl->readMetadata(error) && impl->startClip(error);
+	if (!impl->readMetadata(error)) return false;
+	impl->original = impl->size;
+	// Scale before the raw pipe. Keep showinfo upstream so take addresses
+	// still select the same frames when replay opens the full-size source.
+	if (preview && impl->size.megapixels() > 2.0736) {
+		const double ratio = std::sqrt(0.9216 / impl->size.megapixels());
+		impl->size = {std::max(1, int(std::round(impl->size.width * ratio))),
+			std::max(1, int(std::round(impl->size.height * ratio)))};
+	}
+	return impl->startClip(error);
 }
 
 ClipFrame FfmpegDecoder::next(std::string& error) {
 	error.clear();
 	auto pixels = std::make_shared<MediaPixels>();
 	pixels->size = impl->size;
+	pixels->original = impl->original;
 	pixels->format = impl->pixelsFormat;
 	pixels->sourceBits = impl->bits;
 	pixels->bytes.resize(static_cast<size_t>(pixels->size.width) * pixels->size.height * pixels->bytesPerPixel());

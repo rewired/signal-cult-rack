@@ -3,12 +3,14 @@
 #include "media_decode.hpp"
 #include "capture_clock.hpp"
 #include <deque>
+#include <atomic>
 
 #include <algorithm>
 #include <condition_variable>
 #include <cmath>
 #include <iterator>
 #include <list>
+#include <future>
 #include <limits>
 #include <map>
 #include <mutex>
@@ -16,20 +18,54 @@
 
 namespace video {
 
+struct MediaSelection {
+	FrameAddress first, second;
+	float blend = 0.f;
+};
+
+// Publish from the decoder without making the audio thread wait for a mutex.
+// Readers keep the previous complete selection if publication overlaps a sample.
+struct MediaTimeline {
+	std::atomic<bool> valid{true};
+	std::atomic<uint64_t> sequence{0};
+	std::atomic<FrameAddress> first{}, second{};
+	std::atomic<float> blend{0.f};
+	static_assert(std::atomic<FrameAddress>::is_always_lock_free);
+
+	void publish(MediaSelection selection) {
+		++sequence;
+		first = selection.first;
+		second = selection.second;
+		blend = selection.blend;
+		++sequence;
+	}
+
+	void read(MediaSelection& last) const {
+		auto before = sequence.load();
+		if (before & 1) return;
+		MediaSelection current{first.load(), second.load(), blend.load()};
+		if (before == sequence.load()) last = current;
+	}
+};
+
 class MediaPlayer {
 public:
 	struct State {
 		std::string path;
+		std::shared_ptr<MediaTimeline> timeline = std::make_shared<MediaTimeline>();
 		std::string error;
 		std::shared_ptr<const MediaPixels> frame;
 		std::shared_ptr<const MediaPixels> nextFrame;
 		float blend = 0.f;
 		bool video = false;
+		bool ffmpeg = false;
 		bool loading = false;
 		bool playing = true;
 		bool looping = true;
+		bool pingPong = false;
 		bool ended = false;
 		double frameRate = 0.;
+		double seconds = 0., timestamp = 0.;
 		float forcedFps = -1.f;
 		double playhead = -1.;
 		bool seekable = false;
@@ -58,21 +94,25 @@ private:
 	std::thread worker;
 
 	bool abandoned(uint64_t request) const { return stopping || revision != request; }
-	bool seeking() const { return state.seekable && (requestedPlayhead >= 0.f || trimIn != 0.f || trimOut != 1.f); }
+	bool seeking() const { return state.seekable && ((state.looping && state.pingPong) || requestedPlayhead >= 0.f || trimIn != 0.f || trimOut != 1.f); }
 
 	void fail(uint64_t request, const std::string& error) {
 		std::lock_guard<std::mutex> lock(mutex);
 		if (!abandoned(request)) {
+			state.timeline->valid = false;
 			state.error = error;
 			state.loading = false;
 		}
 	}
 
-	bool present(uint64_t request, std::shared_ptr<const MediaPixels> frame, bool video,
-		std::chrono::nanoseconds interval = {}, std::shared_ptr<const MediaPixels> next = {}, float blend = 0.f, Clock::time_point due = Clock::now()) {
+	bool present(uint64_t request, const ClipFrame& source, bool video,
+		std::chrono::nanoseconds interval = {}, const ClipFrame& following = {}, float blend = 0.f, Clock::time_point due = Clock::now()) {
 		std::lock_guard<std::mutex> lock(mutex);
 		if (abandoned(request))
 			return false;
+		auto frame = source.pixels;
+		auto next = following.pixels;
+		state.timeline->publish({source.address, following.address, blend});
 		if (video && keepFrames && CaptureClock::readers.load(std::memory_order_relaxed)) {
 			// Limit retained decoder buffers per active source, including large 16-bit clips.
 			const auto bytes = frame->bytes.size() + (next ? next->bytes.size() : 0);
@@ -84,6 +124,7 @@ private:
 			recentFrames.clear();
 			keepFrames = false;
 		}
+		state.timestamp = std::chrono::duration<double>(source.timestamp).count();
 		state.frame = std::move(frame);
 		state.nextFrame = std::move(next);
 		state.blend = blend;
@@ -142,7 +183,7 @@ private:
 			return;
 		}
 		auto due = Clock::now();
-		if (!present(request, previous.pixels, true, previous.duration, {}, 0.f, due))
+		if (!present(request, previous, true, previous.duration, {}, 0.f, due))
 			return;
 		for (;;) {
 			ClipFrame next;
@@ -158,7 +199,7 @@ private:
 			const auto frameDuration = previous.duration.count() > 0 ? previous.duration : fallback;
 			const auto interval = next.pixels && delta.count() > 0 ? delta : frameDuration;
 			if (next.pixels) {
-				if (!waitUntil(request, due, interval) || !present(request, std::move(next.pixels), true,
+				if (!waitUntil(request, due, interval) || !present(request, next, true,
 					delta.count() > 0 ? delta : next.duration, {}, 0.f, due))
 					return;
 				previous = std::move(next);
@@ -185,7 +226,7 @@ private:
 				fail(request, error.empty() ? "Could not restart the clip" : error);
 				return;
 			}
-			if (!present(request, previous.pixels, true, previous.duration, {}, 0.f, due))
+			if (!present(request, previous, true, previous.duration, {}, 0.f, due))
 				return;
 		}
 	}
@@ -291,6 +332,44 @@ private:
 		}
 	}
 
+	// Decode the preceding block in presentation order while this one plays
+	// backwards. Overlap the edge for interpolation, and leave the decoder
+	// positioned for forward playback when the direction changes again.
+	static std::future<SeekFrames> prefetchReverse(MediaDecoder& decoder, const ScrubCache& cache,
+			ScrubCache& earlier, const ClipFrame& current, ScrubCache::Time low) {
+		using Time = ScrubCache::Time;
+		auto first = cache.frames.find(current.timestamp);
+		if (first == cache.frames.end()) return {};
+		while (first != cache.frames.begin() && std::prev(first)->second.until == first->first)
+			--first;
+		const auto edge = first->first;
+		const auto cost = std::max<size_t>(1, current.pixels->bytes.size());
+		const int count = int(std::min<size_t>(120, ScrubCache::byteLimit / cost));
+		const auto step = current.duration.count() > 0 ? current.duration : Time{33333333};
+		if (count < 6 || edge <= low || current.timestamp - edge >= step * count) return {};
+		const auto start = std::max(Time{}, edge - step * (count - 3));
+		try {
+			return std::async(std::launch::async, [&decoder, &earlier, start, edge, step, count]() -> SeekFrames {
+				std::string error;
+				if (!decoder.seek(std::chrono::floor<std::chrono::milliseconds>(start), error)) return {};
+				auto a = decoder.next(error);
+				for (int i = 0; a.pixels && i < count; ++i) {
+					auto b = decoder.next(error);
+					if (!b.pixels || !error.empty()) return {};
+					earlier.remember(a, b.timestamp);
+					if (b.timestamp > edge + step || i + 1 == count) {
+						earlier.remember(b);
+						return {a, b};
+					}
+					a = std::move(b);
+				}
+				return {};
+			});
+		} catch (const std::system_error&) {
+			return {}; // Fall back to on-demand seeks if a worker cannot start.
+		}
+	}
+
 	SeekFrames scrubClip(MediaDecoder& decoder, uint64_t request, std::chrono::nanoseconds duration, ScrubCache& cache) {
 		using Time = std::chrono::nanoseconds;
 		uint64_t handled = std::numeric_limits<uint64_t>::max();
@@ -301,7 +380,17 @@ private:
 		const double seconds = std::chrono::duration<double>(duration).count();
 		double cursor = -1.;
 		double speed = 0.;
-		bool reverse = false;
+		bool reverse = false, returning = false;
+		Time previous{-1};
+		// Only the FFmpeg pipe may move between threads. The background task owns
+		// the decoder exclusively until get() or destruction joins it.
+		ScrubCache earlier;
+		std::future<SeekFrames> pending;
+		auto join = [&] {
+			if (!pending.valid()) return;
+			frames = pending.get();
+			reachedEnd = false;
+		};
 		auto anchor = Clock::now();
 		auto due = Clock::time_point::max();
 		for (;;) {
@@ -322,7 +411,8 @@ private:
 				if (!seeking()) {
 					state.playhead = -1.;
 					lock.unlock();
-					if (fromCache) {
+					if (fromCache || pending.valid()) {
+						join();
 						std::string error;
 						decodeScrub(decoder, frames, reachedEnd, cache, target, duration, error);
 					}
@@ -336,16 +426,24 @@ private:
 				const double span = upper - low;
 				const bool backwards = trimIn > trimOut;
 				const bool external = requestedPlayhead >= 0.f;
-				if (external)
+				if (external) {
 					cursor = trimIn + (double(trimOut) - trimIn) * requestedPlayhead;
+					returning = false;
+				}
 				else if (span == 0. || cursor < low || cursor > upper || reverse != backwards) {
 					cursor = trimIn;
+					returning = false;
 					priming = true;
 				}
 				else {
-					const double travelled = std::abs(cursor - trimIn) + elapsed * speed / seconds;
+					const bool bounce = state.looping && state.pingPong;
+					double travelled = std::abs(cursor - trimIn);
+					if (bounce && returning) travelled = 2. * span - travelled;
+					travelled += elapsed * speed / seconds;
 					ended = !state.looping && travelled >= span;
-					const double distance = ended ? span : std::fmod(travelled, span);
+					returning = bounce && std::fmod(travelled, 2. * span) >= span;
+					double distance = ended ? span : std::fmod(travelled, span);
+					if (returning) distance = span - distance;
 					cursor = trimIn + (backwards ? -distance : distance);
 				}
 				reverse = backwards;
@@ -371,6 +469,15 @@ private:
 			std::string error;
 			auto cached = cache.find(target, blendFrames);
 			fromCache = !!cached.current.pixels;
+			if (!fromCache && pending.valid()) {
+				join();
+				cached = earlier.find(target, blendFrames);
+				if (cached.current.pixels) {
+					std::swap(cache, earlier);
+					fromCache = true;
+				}
+				earlier = {};
+			}
 			if (!fromCache)
 				decodeScrub(decoder, frames, reachedEnd, cache, target, duration, error);
 			const auto& selected = fromCache ? cached : frames;
@@ -383,12 +490,16 @@ private:
 				if (!seeking())
 					continue;
 			}
+			if (current.pixels && !pending.valid() && target < previous
+					&& previous - target < std::chrono::milliseconds(250) && decoder.usesFfmpeg())
+				pending = prefetchReverse(decoder, cache, earlier, current, std::chrono::duration_cast<Time>(duration * low));
+			previous = target;
 			if (current.pixels && error.empty()) {
 				const auto interval = next.timestamp - current.timestamp;
 				const float mix = blendFrames && next.pixels && next.timestamp < duration * upper && interval.count() > 0
 					? static_cast<float>(std::clamp(double((target - current.timestamp).count()) / interval.count(), 0., 1.))
 					: 0.f;
-				if (!present(request, current.pixels, true, current.duration, mix > 0.f ? next.pixels : nullptr, mix))
+				if (!present(request, current, true, current.duration, mix > 0.f ? next : ClipFrame{}, mix))
 					return {};
 				std::lock_guard<std::mutex> lock(mutex);
 				if (!abandoned(request)) {
@@ -414,6 +525,8 @@ private:
 			std::lock_guard<std::mutex> lock(mutex);
 			if (abandoned(request))
 				return;
+			state.ffmpeg = decoder.usesFfmpeg();
+			state.seconds = std::chrono::duration<double>(duration).count();
 			state.seekable = duration.count() > 0;
 		}
 		SeekFrames start;
@@ -444,6 +557,7 @@ private:
 
 	void run() {
 		uint64_t finished = 0;
+		bool preview = false;
 		for (;;) {
 			std::string path;
 			uint64_t request;
@@ -454,6 +568,7 @@ private:
 					return;
 				request = revision;
 				path = state.path;
+				preview = state.pingPong;
 			}
 
 			if (!path.empty()) {
@@ -463,12 +578,12 @@ private:
 						return abandoned(request);
 					});
 					std::string error;
-					if (!decoder.open(path, error))
+					if (!decoder.open(path, error, preview))
 						fail(request, error);
 					else if (decoder.isVideo())
 						runClip(decoder, request);
 					else
-						present(request, decoder.still(), false);
+						present(request, {decoder.still()}, false);
 				}
 				catch (const std::exception&) {
 					fail(request, "Could not read the selected media");
@@ -476,6 +591,13 @@ private:
 			}
 			finished = request;
 		}
+	}
+
+	void replaceSource(std::string path) {
+		state.timeline->valid = false;
+		state.timeline = std::make_shared<MediaTimeline>();
+		state.path = std::move(path);
+		reload();
 	}
 
 	void reload() {
@@ -486,7 +608,9 @@ private:
 		state.nextFrame.reset();
 		state.blend = 0.f;
 		state.video = false;
+		state.ffmpeg = false;
 		state.ended = false;
+		state.seconds = state.timestamp = 0.;
 		state.frameRate = 0.;
 		state.playhead = -1.;
 		state.seekable = false;
@@ -507,6 +631,7 @@ public:
 	~MediaPlayer() {
 		{
 			std::lock_guard<std::mutex> lock(mutex);
+			state.timeline->valid = false;
 			stopping = true;
 		}
 		changed.notify_one();
@@ -547,16 +672,15 @@ public:
 
 	void load(std::string path) {
 		std::lock_guard<std::mutex> lock(mutex);
-		state.path = std::move(path);
-		reload();
+		replaceSource(std::move(path));
 	}
 
-	void restore(std::string path, bool playing, bool looping) {
+	void restore(std::string path, bool playing, bool looping, bool pingPong = false) {
 		std::lock_guard<std::mutex> lock(mutex);
 		state.playing = playing;
 		state.looping = looping;
-		state.path = std::move(path);
-		reload();
+		state.pingPong = pingPong;
+		replaceSource(std::move(path));
 	}
 
 	void togglePlaying() {
@@ -564,6 +688,16 @@ public:
 		++playheadRevision;
 		state.playing = !state.playing || state.ended;
 		if (state.ended)
+			reload();
+		else
+			changed.notify_one();
+	}
+
+	void togglePingPong() {
+		std::lock_guard<std::mutex> lock(mutex);
+		++playheadRevision;
+		state.pingPong = !state.pingPong;
+		if (state.loading || (state.ffmpeg && state.frame && state.frame->sourceSize().megapixels() > 2.0736))
 			reload();
 		else
 			changed.notify_one();

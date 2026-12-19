@@ -1,6 +1,6 @@
 # Signal Cult Video für VCV Rack
 
-[Zurück zur Übersicht](README.de.md) · [Interaktives Handbuch](https://rewired.github.io/signal-cult-video-vcv/)
+[Signal Cult · Alle Handbücher und Downloads](https://rewired.github.io/signal-cult-vcv/) · [Zurück zur Übersicht](README.de.md) · [Interaktives Handbuch](https://rewired.github.io/signal-cult-video-vcv/)
 
 ## Handbuch und Patches
 
@@ -191,7 +191,11 @@ Bei 48 kHz ergeben **64 × 36** ungefähr **20,8 Rasterbilder pro Sekunde**. Bei
 
 ## Media
 
+Für den Export benötigt Recorder `ffmpeg.exe`. Für Videoclips und animierte GIFs in Media installiere auch `ffprobe.exe` zum Auslesen der Metadaten. Die [offizielle FFmpeg-Downloadseite](https://ffmpeg.org/download.html) verlinkt [Windows-Builds von Gyan](https://www.gyan.dev/ffmpeg/builds/). Entpacke das ZIP „release essentials“. Füge den vollständigen Pfad zum entpackten Ordner `bin` deinem Windows-Benutzerpfad `Path` hinzu. Öffne ein neues Terminal und prüfe mit `ffmpeg -version` und `ffprobe -version`, ob beide Programme gefunden werden. Starte Rack neu.
+
 **Media** lädt Standbilder, SVG und Videoclips über denselben **Video Out**. Öffne eine Datei über **Load image, SVG or video…** und patche den Ausgang direkt an **Monitor** oder ein Effektmodul. Das Panel zeigt Dateiname, Pixelmaße und Megapixel. Der Patch speichert den Dateipfad sowie Play/Pause und Loop. Die Quelldatei bleibt auf der Festplatte.
+
+**Pingpong** · Schalte LOOP ein und wähle per Rechtsklick auf Media **Ping-pong loop**. Bild und Clipton laufen von IN nach OUT und zurück. **Pulses per clip** gilt für eine Richtung. Bei 32 Pulsen und 80 BPM dauert der ganze Durchlauf 48 Sekunden. PLAYHEAD CV steuert die Position weiterhin direkt. FFmpeg lädt frühere Bilder im Hintergrund. Bei mehr als 2.073.600 Pixeln nutzt Pingpong eine kleinere Live-Vorschau (1280 × 720 bei UHD). Der Offline-Recorder liest die Originalbilder in voller Auflösung.
 
 Bei Clips steuern **Play/Pause**, **Loop** und **RESET** die Wiedergabe. Daneben sitzt jeweils ein Trigger-Eingang. **TRIM IN** und **OUT** setzen die Grenzen des Ausschnitts in Prozent der Cliplänge. Beide Regler haben CV (0–10 V). IN 80 % und OUT 20 % spielt rückwärts. Bei gleichen Werten hält das Bild. **Playhead** durchfährt mit 0–10 V den Ausschnitt von IN nach OUT. Auch Clock und Loop beziehen sich auf diesen Bereich. Trimmen setzt eine bekannte Cliplänge voraus. **FPS CV** setzt 0–100 Wiedergabebilder pro Sekunde bei 0–10 V. 0 V hält das aktuelle Bild, und ohne Kabel gelten die Zeitstempel des Clips. **RESET** springt zu IN. Bei anliegendem Playhead-CV übernimmt die Position wieder, sobald sich die Spannung ändert.
 
@@ -199,7 +203,11 @@ Bei Clips steuern **Play/Pause**, **Loop** und **RESET** die Wiedergabe. Daneben
 
 Mit FFmpeg läuft ein animiertes GIF als Clip und lässt sich über Playhead positionieren. Ohne FFmpeg erscheint sein erstes Bild. SVG wird aus Vektorpfaden als Standbild rasterisiert. SVG-Animationen bleiben statisch und Text sollte als Pfad vorliegen. Rasterbilder und Videos unterstützen bis zu 4096 Pixel pro Seite. Größere SVGs werden proportional verkleinert.
 
-Bei installiertem **FFmpeg** lädt Media 10- und 12-Bit-Clips über einen 16-Bit-Decodierpfad. Dazu müssen `ffmpeg.exe` und `ffprobe.exe` auf dem Windows-`PATH` liegen, wenn Rack startet. Hohe Quellbittiefen behalten ihre Abstufungen beim Decodieren und beim Upload in die normierte 16-Bit-Quelltextur. Clips mit bekannter 8-Bit-Quelle gehen über einen kleineren Bilddatenstrom in die 16-Bit-Textur. Die Anzeige nennt die erkannte Quellbittiefe. Falls die Programme fehlen, nutzt Media für Clips den Windows-Decoder und zeigt dessen 8-Bit-Ausgabe am Panel an. Audio wird beim Videoimport ausgelassen.
+Bei installiertem **FFmpeg** lädt Media 10- und 12-Bit-Clips über einen 16-Bit-Decodierpfad. Dazu müssen `ffmpeg.exe` und `ffprobe.exe` auf dem Windows-`PATH` liegen, wenn Rack startet. Hohe Quellbittiefen behalten ihre Abstufungen beim Decodieren und beim Upload in die normierte 16-Bit-Quelltextur. Clips mit bekannter 8-Bit-Quelle gehen über einen kleineren Bilddatenstrom in die 16-Bit-Textur. Die Anzeige nennt die erkannte Quellbittiefe. Falls die Programme fehlen, nutzt Media für Clips den Windows-Decoder und zeigt dessen 8-Bit-Ausgabe am Panel an. Für Ton benötigt Media beide Programme und eine bekannte Clipdauer.
+
+**L, R und POLY** starten die Audiodecodierung, sobald du ein Kabel anschließt. Warte vor der Aufnahme auf die Kanalzahl im Display. Media verwendet die erste Tonspur mit einem bis acht Kanälen. Mono liegt auf L und R, Mehrkanalton wird für L und R auf Stereo gemischt. POLY liefert die einzelnen Kanäle in Decoder-Reihenfolge mit ±5 V bei Vollaussteuerung. Bei Standard-7.1 sind das vorne links, vorne rechts, Center, LFE, hinten links, hinten rechts, seitlich links und seitlich rechts. Mit [VCV Split](https://library.vcvrack.com/Fundamental/Split) trennst du die Kanäle.
+
+Beim Rückwärtslauf hörst du den Ton rückwärts. Die Geschwindigkeit beeinflusst die Tonhöhe. Bei Pause, stehendem Playhead oder fehlender Tonspur bleiben die Audioausgänge still. Bei großen Positionssprüngen kann der Ton kurz aussetzen, bis der Puffer gefüllt ist. Verbinde OUT mit Monitor und L/R mit dem Stereomixer. Vertausche IN und OUT, um den Richtungswechsel zu hören und zu sehen.
 
 Generatoren und die meisten Effekte arbeiten mit **RGBA16F**. Diese Texturen runden präzise Quellwerte auf die darstellbare Float16-Stufe. Grade, Transform, die Kanalmischer und Signal to Video nutzen normierte 16-Bit-Texturen. Media speichert auch über WIC als 16-Bit-RGBA eingelesene Rasterbilder in einer normierten 16-Bit-Quelltextur. SVG wird mit 8 Bit pro Kanal rasterisiert.
 
@@ -212,6 +220,8 @@ Generatoren und die meisten Effekte arbeiten mit **RGBA16F**. Diese Texturen run
 Für einen Test in Rack verbinde Pattern mit Video Send und Video Receive mit Monitor. Wähle den Namen von Video Send in Video Receive. Bei einem auf dem Kopf stehenden Bild aktiviere im Kontextmenü eines der beiden Module „Flip vertically“. Spout überträgt hier nur das Livebild einschließlich Alpha. Audio bleibt separat. Verwende für reproduzierbare Offline-Exporte eine aufgezeichnete Quelle.
 
 ## Recorder
+
+Warte vor der Aufnahme, bis alle Media-Quellen geladen sind. Der Take speichert für jedes Ausgabebild die Auswahl der Quellbilder und deren Überblendung. Bei langsamer Decodierung können sich Bilder wiederholen. Ein Dateiwechsel beendet die Aufnahme. Bewahre die Originaldateien unverändert am selben Ort auf. Der Renderer liest sie bei jedem Export erneut. Verbinde Media L und R mit L/MONO und R am Recorder. Der Recorder bleibt stereo. Mische einzeln bearbeitete POLY-Kanäle vor der Aufnahme auf Stereo.
 
 ### Projektordner im Format Master
 
@@ -261,7 +271,7 @@ Wähle **Project folder → Select take…** im Master für den gewünschten Rec
 
 Der Take enthält die tatsächlichen Werte externer Zufalls-CVs an den Eingängen der Videokette und das aufgezeichnete Audio. Ein externer Zufallsgenerator muss dafür keinen zweiten identischen Durchlauf liefern. Scatter berechnet seine Verteilung aus dem Seed. Ein intern erzeugter Zufallswert ohne gespeicherten Zustand lässt sich aus einem Patch allein nicht rekonstruieren.
 
-Der Renderer initialisiert Generatoren und Feedback-Bildspeicher neu. Nimm deshalb ab dem Reset auf und plane bei Bedarf Vorlauf ein. Bei anderer Auflösung oder Taktung kann Feedback von der Vorschau abweichen. Media-Quellen und die früheren Take-Lab- und Benchmarkformate werden nicht unterstützt. Bei geänderter Verkabelung, Bypass, einem Wechsel der Audio-Uhr oder einem vollen 16-MiB-Schreibpuffer kann die Aufnahme vorzeitig enden. Bei einem Fehler startet kein automatischer Export. Prüfe einen eventuell gespeicherten Teil-Take vor dem manuellen Rendern.
+Der Renderer initialisiert Generatoren und Feedback-Bildspeicher neu. Nimm deshalb ab dem Reset auf und plane bei Bedarf Vorlauf ein. Bei anderer Auflösung oder Taktung kann Feedback von der Vorschau abweichen. Die früheren Take-Lab- und Benchmarkformate werden nicht unterstützt. Bei geänderter Verkabelung, Bypass, einem Wechsel der Audio-Uhr oder einem vollen 16-MiB-Schreibpuffer kann die Aufnahme vorzeitig enden. Bei einem Fehler startet kein automatischer Export. Prüfe einen eventuell gespeicherten Teil-Take vor dem manuellen Rendern.
 
 ## CV und Panels
 

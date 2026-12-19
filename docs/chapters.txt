@@ -14,14 +14,21 @@ I0|Shared transport|Send pulses to CLOCK to synchronize Media clips. RESET resta
 130,266|Active master|The active master controls every Recorder. Right-click for digital cables and GPU profiling.
 !Make a portrait project|Open the patch at 480 × 270 and 24 fps. Change the canvas to 9:16 at 720 × 1280. Watch Pattern redraw at the new aspect ratio. Add Media and compare Fit with Fill.
 ?A second master seems inactive|The active, unbypassed master with the lowest Rack module ID wins. Check the status display and bypass the other master.
-@Media|Play a local clip, hold a still, or scan a trimmed section with a voltage. WebM files tagged with VP9 alpha use the libvpx decoder to preserve transparency.
-120,72|Load the source|Choose a file. Rack saves the path and transport state. Keep the source in place when reopening the patch. Animated GIF playback requires FFmpeg. SVG paths render as a still, including when the SVG contains animation.
-I0|Transport|Click PLAY / PAUSE or send a rising edge. LOOP toggles repetition. RESET jumps to IN. A connected playhead takes over again when its voltage changes.
-P3|Choose the interval|IN and OUT are percentages of the full clip. Set IN to 80% and OUT to 20% for reverse playback. Equal endpoints freeze the frame. Both trims accept CV.
+@Media|Play a local clip with stereo or multichannel audio, hold a still, or scan a trimmed section with a voltage. WebM files tagged with VP9 alpha use the libvpx decoder to preserve transparency.
+120,72|Load the source|Choose a file. Rack saves the path and transport state. Keep the source in place when reopening the patch. Animated GIF playback requires ffmpeg.exe and ffprobe.exe on the Windows PATH. SVG paths render as a still, including when the SVG contains animation.
+I0|Play or pause|Click PLAY or send a rising edge to toggle playback. Pausing holds the picture and silences audio.
+I1|Loop|Click LOOP or send a rising edge to toggle repetition. Right-click Media and enable Ping-pong loop to alternate IN → OUT → IN. With LOOP off, free playback stops at OUT. PLAYHEAD always selects a position directly. With FFmpeg, ping-pong clips above 2,073,600 pixels use a smaller live preview (1280 × 720 for 4K UHD). Offline renders read the original frames.
+I2|Reset|Click RESET or send a rising edge to jump to IN. A connected playhead takes over again when its voltage changes.
+P3|Choose the interval|IN and OUT are percentages of the full clip. Set IN to 80% and OUT to 20% for reverse playback. Equal endpoints freeze the frame. Both trims accept CV. Drag the center vertically to set the base trim. Drag the ring vertically to set Influence from −100% to +100%. Negative values reverse the CV effect.
+P4|Set the end|OUT sets the other end of the clip. Lower it below IN to play both sound and picture backwards. Connect trim CV to move the boundary.
 I3|Scrub inside the trim|0 V selects IN, 10 V selects OUT. A saw sweeps forward and jumps back. A triangle travels in both directions. Use a unipolar signal for a full sweep.
 I4|Force the playback rate|Each volt requests 10 source frames per second. Feed 4.8 V to play a 24 fps clip at double speed. Zero holds. Unplug to use source timestamps.
-I5|Lock to a beat|After two rising edges the player knows the pulse interval. Right-click for Pulses per clip and Frame hold or Frame blend. Hold skips or repeats frames. Blend interpolates between them.
-!Build a four-beat loop|Load a clip with known duration. Set IN to 25% and OUT to 75%. Select four pulses per clip and patch a steady beat into CLOCK. At 120 beats per minute the middle half lasts two seconds.
+I5|Lock to a beat|After two rising edges the player knows the pulse interval. Right-click for Pulses per clip and Frame hold or Frame blend. Hold skips or repeats frames. Blend interpolates between them. Pulses per clip sets one direction. With LOOP and Ping-pong loop enabled, 32 pulses take you to OUT and another 32 bring you back to IN.
+O1|L · Stereo left|Connect to Recorder L/MONO or a mixer. Mono appears on both jacks. Surround sources are mixed down to stereo. Full scale is ±5 V.
+O2|R · Stereo right|Connect to Recorder R to preserve the right channel. Recorder stays stereo. Without this cable it duplicates L/MONO.
+O3|POLY · Original channels|One Rack channel per decoded channel of the first audio track, up to eight, at ±5 V. Use VCV Split to process channels separately. Standard 7.1 uses front L, front R, center, LFE, back L, back R, side L and side R.
+O0|OUT · Video|Connect the red-ringed OUT to Monitor, an effect or Recorder VIDEO. This jack carries only the picture.
+!Check a stereo loop|Load a clip with audible stereo sound. Patch OUT to Monitor and L and R to a stereo mixer at low volume. Set IN to 25% and OUT to 75%. Enable LOOP and right-click to select Ping-pong loop. Feed CLK a 120 BPM beat and select four pulses per clip. Watch the playhead reverse every two seconds and listen for the clip audio to follow. The round trip takes four seconds.
 ?The speed input seems ignored|Priority runs from PLAYHEAD to local CLOCK, project CLOCK and finally FPS CV. Disconnect higher-priority sources first. Seeking, clock and trim need a known clip duration.
 @Monitor|Inspect a video signal in Rack, at project pixel size, or on a full screen.
 I0|Connect a picture|Patch a red-ring output to IN. The display reports the incoming dimensions and megapixels. Transparent areas appear black here.
@@ -34,7 +41,7 @@ I0|Connect a picture|Patch a red-ring output to IN. The display reports the inco
 90,191|Render take|Render the last or selected take. Cancel render keeps the source. Save and render starts automatically only after a clean stop.
 I1|Trigger or RUN gate|Use two pulses in Manual mode. For transport sync select Arm for RUN gate in Format Master and connect a sustained gate here.
 100,247|REC / STOP|Start and stop manually, or arm while RUN is low. Press again before RUN to disarm. Wait for Saved or Take saved before closing Rack.
-I0|Video|Connect a procedural video chain. External random CV and audio are recorded as values. Unstored internal random state and previous feedback history cannot be recovered. Start at reset. Media sources are unsupported.
+I0|Video|Connect a video chain. Wait for each Media source to load. Keep the originals in place for rendering. Recorder saves external CV and audio values. Feedback starts with empty buffers.
 I2|Stereo|Patch L / MONO for both channels or connect R for stereo. The input clips beyond ±5 V.
 !Record a ten-second test|Install FFmpeg on the Windows PATH. Choose a project folder in Format Master. Set Output to 1080p, 24 fps and MP4 · HEVC (CPU). Choose Save and render. Press REC / STOP twice about ten seconds apart. Look in Videos for the finished MP4.
 ?My new frame rate is ignored|Output FPS is fixed at capture. Change the frame rate before the next performance. You can change resolution, codec and bit depth for a new render of an existing take.

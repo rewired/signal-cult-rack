@@ -40,8 +40,13 @@ struct ClockTransport {
 	}
 };
 
-inline float clipPhase(double pulses, int beats) {
-	return static_cast<float>(std::fmod(pulses, beats) / beats);
+// One unit is one traversal. Retain the leg for audio interpolation.
+inline double clipPhase(double pulses, int beats, bool pingPong = false) {
+	return std::fmod(std::max(0., pulses) / beats, pingPong ? 2. : 1.);
+}
+
+inline double clipHead(double phase) {
+	return phase > 1. ? 2. - phase : phase;
 }
 
 } // namespace video
