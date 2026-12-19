@@ -30,7 +30,7 @@ constexpr int maxSidecars = 16;
 constexpr int maxExtraAudio = 32;
 constexpr int maxControls = hostCvInputs + sidecarCvInputs * maxSidecars;
 constexpr uint32_t maxParameters = 4096;
-constexpr wchar_t protocolVersion[] = L"cv7";
+constexpr wchar_t protocolVersion[] = L"cv8";
 constexpr char groupSeparator = '\x1f';
 
 enum SlotState : LONG { freeSlot, ready, done };
@@ -117,6 +117,9 @@ struct Shared {
 	alignas(64) double sampleRate;
 	int framesPerBlock;
 	uint32_t outputBuses;
+	volatile LONG lastStateCaptureUs;
+	volatile LONG maxStateCaptureUs;
+	volatile LONG captureWaitEvents;
 	char message[512];
 	ParameterCatalog parameters;
 	AudioCatalog audioOutputs;

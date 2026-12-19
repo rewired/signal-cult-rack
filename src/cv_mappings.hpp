@@ -21,6 +21,30 @@ enum class CvRange { unipolar10, bipolar5, unipolar5 };
 inline constexpr std::array<const char*, 3> cvRangeNames{{"0 to 10 V", "−5 to +5 V", "0 to 5 V"}};
 inline constexpr float disconnectedCv = std::numeric_limits<float>::quiet_NaN();
 
+inline float cvRangeLow(CvRange range) {
+	return range == CvRange::bipolar5 ? -5.f : 0.f;
+}
+
+inline float cvRangeHigh(CvRange range) {
+	return range == CvRange::unipolar10 ? 10.f : 5.f;
+}
+
+inline float normalizeCv(CvRange range, float volts) {
+	if (!std::isfinite(volts))
+		return .5f;
+	const float low = cvRangeLow(range);
+	const float high = cvRangeHigh(range);
+	return rack::math::clamp((volts - low) / (high - low), 0.f, 1.f);
+}
+
+inline float evaluateCv(CvRange range, bool modulated, float base, float depth, float volts) {
+	if (!modulated)
+		return normalizeCv(range, volts);
+	const float source = !std::isfinite(volts) ? 0.f :
+		range == CvRange::bipolar5 ? rack::math::clamp(volts / 5.f, -1.f, 1.f) : normalizeCv(range, volts);
+	return rack::math::clamp(base + depth * source, 0.f, 1.f);
+}
+
 struct CvMapping {
 	std::string classId;
 	uint32_t parameter = 0;
@@ -30,17 +54,10 @@ struct CvMapping {
 	float base = .5f;
 	float depth = 0.f;
 
-	float low() const { return range == CvRange::bipolar5 ? -5.f : 0.f; }
-	float high() const { return range == CvRange::unipolar10 ? 10.f : 5.f; }
-	float normalized(float volts) const { return rack::math::clamp((volts - low()) / (high() - low()), 0.f, 1.f); }
-
-	float value(float volts) const {
-		if (!modulated)
-			return normalized(volts);
-		const float source = !std::isfinite(volts) ? 0.f :
-			range == CvRange::bipolar5 ? rack::math::clamp(volts / 5.f, -1.f, 1.f) : normalized(volts);
-		return rack::math::clamp(base + depth * source, 0.f, 1.f);
-	}
+	float low() const { return cvRangeLow(range); }
+	float high() const { return cvRangeHigh(range); }
+	float normalized(float volts) const { return normalizeCv(range, volts); }
+	float value(float volts) const { return evaluateCv(range, modulated, base, depth, volts); }
 
 	void setModulated(bool enabled, float volts) {
 		if (enabled && !modulated && std::isfinite(volts) && depth == 0.f)
@@ -60,21 +77,8 @@ struct CvMappings {
 		float base = .5f;
 		float depth = 0.f;
 
-		float normalized(float volts) const {
-			if (!std::isfinite(volts))
-				return .5f;
-			const float low = range == CvRange::unipolar10 ? 0.f : -5.f;
-			const float high = range == CvRange::unipolar10 ? 10.f : 5.f;
-			return rack::math::clamp((volts - low) / (high - low), 0.f, 1.f);
-		}
-
-		float value(float volts) const {
-			if (!modulated)
-				return normalized(volts);
-			const float source = !std::isfinite(volts) ? 0.f :
-				range == CvRange::bipolar5 ? rack::math::clamp(volts / 5.f, -1.f, 1.f) : normalized(volts);
-			return rack::math::clamp(base + depth * source, 0.f, 1.f);
-		}
+		float normalized(float volts) const { return normalizeCv(range, volts); }
+		float value(float volts) const { return evaluateCv(range, modulated, base, depth, volts); }
 	};
 
 	struct AudioSnapshot {

@@ -710,6 +710,9 @@ struct PluginHost : PatchportModule {
 	std::array<bridge::Note, bridge::maxNotes> notes{};
 	std::array<dsp::SchmittTrigger, bridge::voices> gates{};
 	std::array<uint8_t, bridge::voices> pitches{};
+	std::array<float, bridge::voices> velocities{
+		0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f,
+		0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f};
 	uint64_t generation = 0;
 	uint32_t noteCount = 0;
 	int activeGateVoices = 0;
@@ -718,6 +721,9 @@ struct PluginHost : PatchportModule {
 	bool useWorker = false;
 	bool submittedNotes = false;
 	bool haveOutput = false;
+	bool noteOverflowPending = false;
+	bool resyncNotesNextBlock = false;
+	std::atomic<uint64_t> noteOverflowCount{0};
 	dsp::SchmittTrigger clockTrigger;
 	dsp::SchmittTrigger resetTrigger;
 	bridge::Transport transport;
@@ -818,6 +824,7 @@ struct PluginHost : PatchportModule {
 			const int activeCount = std::max(channels, activeGateVoices);
 			int highestActive = 0;
 			const bool hasVelocity = inputs[VELOCITY_INPUT].isConnected();
+			const bool resyncStart = resyncNotesNextBlock && sample == 0;
 			for (int voice = 0; voice < activeCount; ++voice) {
 				const bool wasOn = gates[voice].isHigh();
 				const float gate = voice < channels ? inputs[GATE_INPUT].getVoltage(voice) : 0.f;
@@ -825,7 +832,18 @@ struct PluginHost : PatchportModule {
 				const bool on = gates[voice].isHigh();
 				if (on)
 					highestActive = voice + 1;
-				if (wasOn == on)
+				if (wasOn == on) {
+					if (resyncStart && on) {
+						if (noteCount < bridge::maxNotes)
+							notes[noteCount++] = {0, static_cast<uint8_t>(voice), pitches[voice], velocities[voice], true};
+						else {
+							noteOverflowPending = true;
+							noteOverflowCount.fetch_add(1, std::memory_order_relaxed);
+						}
+					}
+					continue;
+				}
+				if (resyncStart && !on)
 					continue;
 				if (on) {
 					const float pitch = inputs[PITCH_INPUT].getPolyVoltage(voice);
@@ -833,8 +851,15 @@ struct PluginHost : PatchportModule {
 				}
 				const float velocity = hasVelocity
 					? clamp(inputs[VELOCITY_INPUT].getPolyVoltage(voice) / 10.f, 1.f / 127.f, 1.f) : 0.8f;
-				if (noteCount < bridge::maxNotes)
+				if (on)
+					velocities[voice] = velocity;
+				if (noteCount < bridge::maxNotes) {
 					notes[noteCount++] = {static_cast<uint16_t>(sample), static_cast<uint8_t>(voice), pitches[voice], velocity, on};
+				}
+				else {
+					noteOverflowPending = true;
+					noteOverflowCount.fetch_add(1, std::memory_order_relaxed);
+				}
 			}
 			activeGateVoices = highestActive;
 		}
@@ -853,7 +878,7 @@ struct PluginHost : PatchportModule {
 						[this, enabled, frame = args.frame](bridge::Slot& slot, std::string_view classId) {
 							if (enabled)
 								collectControls(slot, classId, frame);
-						});
+						}, resyncNotesNextBlock);
 					activeBlockFrames = audioLoad->client.framesPerBlock();
 				}
 			}
@@ -863,6 +888,12 @@ struct PluginHost : PatchportModule {
 					gate.process(0.f, 0.1f, 1.f);
 				}
 				activeGateVoices = 0;
+				noteOverflowPending = false;
+				resyncNotesNextBlock = false;
+			}
+			else {
+				resyncNotesNextBlock = noteOverflowPending;
+				noteOverflowPending = false;
 			}
 			generation = result.generation;
 			useWorker = result.running;

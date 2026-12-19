@@ -475,6 +475,7 @@ int wmain(int argc, wchar_t** argv) {
 		std::atomic<bool> audioExited{false};
 		std::atomic<bool> flushRequested{false};
 		std::atomic<bool> flushSucceeded{false};
+		std::atomic<bool> stateCapturing{false};
 		UniqueHandle flushFinished(CreateEventW(nullptr, FALSE, FALSE, nullptr));
 		if (!flushFinished)
 			throw std::runtime_error("Could not create VST3 state event");
@@ -525,9 +526,20 @@ int wmain(int argc, wchar_t** argv) {
 					auto& slot = shared->slots[next];
 					if (bridge::read(slot.state) != bridge::ready)
 						break;
+					const bool waitedOnCapture = stateCapturing.load(std::memory_order_acquire);
 					{
 						std::lock_guard<std::mutex> guard(processingMutex);
 						processor.process(slot);
+					}
+					if (waitedOnCapture) {
+						InterlockedIncrement(&shared->captureWaitEvents);
+						const int frames = shared->framesPerBlock;
+						const int fade = std::min(64, frames);
+						const float invFade = 1.f / float(fade);
+						const uint32_t channels = 2 + std::min<uint32_t>(shared->audioOutputs.count, bridge::maxExtraAudio);
+						for (uint32_t ch = 0; ch < channels; ++ch)
+							for (int s = 0; s < fade; ++s)
+								slot.out[ch][s] *= float(s + 1) * invFade;
 					}
 					bridge::publish(slot.state, bridge::done);
 					next = (next + 1) % bridge::slotCount;
@@ -612,6 +624,12 @@ int wmain(int argc, wchar_t** argv) {
 				}
 				bool captured = false;
 				if (flushed && !quit) {
+					struct CaptureScope {
+						std::atomic<bool>& flag;
+						explicit CaptureScope(std::atomic<bool>& f) : flag(f) { flag.store(true, std::memory_order_release); }
+						~CaptureScope() { flag.store(false, std::memory_order_release); }
+					} captureScope{stateCapturing};
+					const auto start = Clock::now();
 					std::lock_guard<std::mutex> guard(processingMutex);
 					try {
 						processor.syncCvToEditor();
@@ -620,6 +638,12 @@ int wmain(int argc, wchar_t** argv) {
 					catch (...) {
 						captured = false;
 					}
+					const auto elapsedUs = static_cast<LONG>(std::min<int64_t>(
+						std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count(),
+						INT32_MAX));
+					bridge::publish(shared->lastStateCaptureUs, elapsedUs);
+					if (elapsedUs > bridge::read(shared->maxStateCaptureUs))
+						bridge::publish(shared->maxStateCaptureUs, elapsedUs);
 				}
 				bridge::publish(shared->state.capture, captured ? bridge::captureComplete : bridge::captureFailed);
 				SetEvent(stateResponse);

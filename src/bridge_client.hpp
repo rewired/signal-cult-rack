@@ -62,7 +62,7 @@ class Client {
 	int lead = minimumLead;
 	unsigned missedInWindow = 0;
 	unsigned windowBlocks = 0;
-	unsigned cleanWindows = 0;
+	bool hadOutput = false;
 	std::atomic<bool> processAlive{false};
 	std::atomic<unsigned> lateBlocks{0};
 	std::atomic<int> bufferLead{minimumLead};
@@ -119,7 +119,8 @@ class Client {
 		submitIndex = releaseIndex = 0;
 		nextPlayback = 0;
 		lead = minimumLead;
-		missedInWindow = windowBlocks = cleanWindows = 0;
+		missedInWindow = windowBlocks = 0;
+		hadOutput = false;
 		lateBlocks.store(0, std::memory_order_relaxed);
 		bufferLead.store(minimumLead, std::memory_order_relaxed);
 		blockFrames.store(smallestBlockSize, std::memory_order_relaxed);
@@ -402,7 +403,8 @@ public:
 	template <class FillControls>
 	Transfer transfer(const float (&input)[2][blockSize], AudioPlayback& output,
 			const Note* notes, uint32_t noteCount, uint64_t audioGeneration, bool wasRunning, double rate,
-			const Transport& transport, int rackBlockFrames, int frames, FillControls fillControls) {
+			const Transport& transport, int rackBlockFrames, int frames, FillControls fillControls,
+			bool forceNoteReset = false) {
 		std::unique_lock<std::mutex> guard(mutex, std::try_to_lock);
 		if (!guard.owns_lock())
 			return {audioGeneration, false, false, false};
@@ -437,8 +439,16 @@ public:
 							for (uint32_t i = 0; i < output.catalog.count; ++i)
 								output.catalog.entries[i].title[sizeof(output.catalog.entries[i].title) - 1] = '\0';
 						}
-						for (uint32_t channel = 0; channel < 2 + std::min<uint32_t>(output.catalog.count, maxExtraAudio); ++channel)
+						const uint32_t channelCount = 2 + std::min<uint32_t>(output.catalog.count, maxExtraAudio);
+						for (uint32_t channel = 0; channel < channelCount; ++channel)
 							std::memcpy(output.out[channel], slot.out[channel], frames * sizeof(float));
+						if (!hadOutput) {
+							const int fade = std::min(32, frames);
+							const float invFade = 1.f / float(fade);
+							for (uint32_t channel = 0; channel < channelCount; ++channel)
+								for (int s = 0; s < fade; ++s)
+									output.out[channel][s] *= float(s + 1) * invFade;
+						}
 						received = true;
 					}
 					publish(slot.state, freeSlot);
@@ -449,23 +459,15 @@ public:
 				if (!received) {
 					lateBlocks.fetch_add(1, std::memory_order_relaxed);
 					++missedInWindow;
-					cleanWindows = 0;
 				}
 				if (++windowBlocks == 32 || missedInWindow == 3) {
-					if (missedInWindow == 3 && lead < leadLimit) {
+					if (missedInWindow == 3 && lead < leadLimit)
 						++lead;
-						cleanWindows = 0;
-					}
-					else if (missedInWindow == 0 && lead > callbackLead) {
-						if (++cleanWindows >= 128) {
-							--lead;
-							cleanWindows = 0;
-						}
-					}
 					missedInWindow = windowBlocks = 0;
 				}
 			}
 		}
+		hadOutput = received;
 		bufferLead.store(lead, std::memory_order_relaxed);
 
 		auto& slot = shared->slots[submitIndex];
@@ -477,7 +479,7 @@ public:
 		slot.controlCount = 0;
 		if (shared->parameters.count)
 			fillControls(slot, std::string_view(shared->parameters.classId, strnlen(shared->parameters.classId, classIdLength)));
-		slot.resetNotes = !wasRunning || generation != audioGeneration;
+		slot.resetNotes = forceNoteReset || !wasRunning || generation != audioGeneration;
 		slot.noteCount = generation == audioGeneration ? std::min(noteCount, uint32_t(maxNotes)) : 0;
 		std::memcpy(slot.notes, notes, slot.noteCount * sizeof(Note));
 		for (int channel = 0; channel < 2; ++channel)
