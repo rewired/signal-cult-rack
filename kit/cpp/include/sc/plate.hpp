@@ -85,10 +85,12 @@ struct PlateFace : rack::widget::TransparentWidget {
     PlateFace(PlateModule* m, PlateConfig config) : plate(m), cfg(std::move(config)) {
         box.size = rack::math::Vec(cfg.hp * kHp, kPanelHeight);
         if (cfg.plugin) {
-            logos[0] = rack::window::Svg::load(
-                rack::asset::plugin(cfg.plugin, "res/brand/signal-cult-light.svg"));
-            logos[1] = rack::window::Svg::load(
-                rack::asset::plugin(cfg.plugin, "res/brand/signal-cult-dark.svg"));
+            const char* lightPath =
+                cfg.hp <= 2 ? "res/brand/signal-cult-favicon-light.svg" : "res/brand/signal-cult-light.svg";
+            const char* darkPath =
+                cfg.hp <= 2 ? "res/brand/signal-cult-favicon-dark.svg" : "res/brand/signal-cult-dark.svg";
+            logos[0] = rack::window::Svg::load(rack::asset::plugin(cfg.plugin, lightPath));
+            logos[1] = rack::window::Svg::load(rack::asset::plugin(cfg.plugin, darkPath));
         }
     }
 
@@ -112,9 +114,10 @@ struct PlateFace : rack::widget::TransparentWidget {
         const NVGcolor accent = rgbHex(accentHex);
 
         auto* mark = logos[dark ? 1 : 0].get();
-        if (mark) {
+        if (mark && mark->getSize().y > 0.f) {
             const float side = cfg.hp <= 2 ? 18.f : 30.f;
-            drawSignet(vg, *mark, rack::math::Vec((w - side) * .5f, 21.f), side);
+            const float renderedW = side * (mark->getSize().x / mark->getSize().y);
+            drawSignet(vg, *mark, rack::math::Vec((w - renderedW) * .5f, 21.f), side);
         }
 
         const float top = 46.f;

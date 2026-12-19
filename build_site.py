@@ -47,7 +47,7 @@ def build(site_dir: Path | None, sync_root: bool) -> None:
     if sync_root:
         (ROOT / "index.html").write_text(index_html, encoding="utf-8")
         (ROOT / "site.css").write_text(combined_css, encoding="utf-8")
-        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg"):
+        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, ROOT / "assets" / brand_file)
         print("Synced root index.html, site.css, and brand assets.")
 
@@ -60,7 +60,7 @@ def build(site_dir: Path | None, sync_root: bool) -> None:
         (site_dir / "site.css").write_text(combined_css, encoding="utf-8")
         shutil.copy2(ROOT / "site.js", site_dir / "site.js")
         shutil.copytree(ROOT / "assets", site_dir / "assets")
-        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg"):
+        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, site_dir / "assets" / brand_file)
         if (ROOT / "link").exists():
             shutil.copytree(ROOT / "link", site_dir / "link")

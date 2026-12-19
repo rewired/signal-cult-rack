@@ -29,16 +29,17 @@ inline std::string dsegFontPath() {
     return rack::asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf");
 }
 
-inline void drawSignet(NVGcontext* vg, rack::window::Svg& svg, rack::math::Vec position, float height) {
-    const float svgHeight = svg.getSize().y;
-    if (svgHeight <= 0.f)
-        return;
-    const float scale = height / svgHeight;
+inline float drawSignet(NVGcontext* vg, rack::window::Svg& svg, rack::math::Vec position, float height) {
+    const auto svgSize = svg.getSize();
+    if (svgSize.y <= 0.f)
+        return 0.f;
+    const float scale = height / svgSize.y;
     nvgSave(vg);
     nvgTranslate(vg, position.x, position.y - height * .5f);
     nvgScale(vg, scale, scale);
     svg.draw(vg);
     nvgRestore(vg);
+    return svgSize.x * scale;
 }
 
 // FramebufferWidget that invalidates automatically on theme changes or external revision bumps.
@@ -61,8 +62,8 @@ struct ThemeFramebuffer : rack::widget::FramebufferWidget {
     }
 };
 
-// Unified Signal Cult panel header (30px signet + Oxanium-SemiBold 12.2px title)
-// and optional footer (13px signet + Nunito-Bold 7.5px product brand).
+// Unified Signal Cult panel header (full 70x108 Sigil + Oxanium-SemiBold 12.2px title)
+// and optional footer (simplified 13px Favicon + Nunito-Bold 7.5px product brand).
 struct PanelBrand : rack::widget::TransparentWidget {
     rack::plugin::Plugin* plugin = nullptr;
     std::string title;
@@ -72,6 +73,8 @@ struct PanelBrand : rack::widget::TransparentWidget {
     bool showFooter = true;
     std::shared_ptr<rack::window::Svg> light;
     std::shared_ptr<rack::window::Svg> dark;
+    std::shared_ptr<rack::window::Svg> faviconLight;
+    std::shared_ptr<rack::window::Svg> faviconDark;
 
     PanelBrand(rack::plugin::Plugin* pluginInstance, std::string panelTitle, float x, float rightX,
                bool footer = true, std::string footerLabel = "SIGNAL CULT")
@@ -84,19 +87,26 @@ struct PanelBrand : rack::widget::TransparentWidget {
         if (plugin) {
             light = rack::window::Svg::load(rack::asset::plugin(plugin, "res/brand/signal-cult-light.svg"));
             dark = rack::window::Svg::load(rack::asset::plugin(plugin, "res/brand/signal-cult-dark.svg"));
+            faviconLight =
+                rack::window::Svg::load(rack::asset::plugin(plugin, "res/brand/signal-cult-favicon-light.svg"));
+            faviconDark =
+                rack::window::Svg::load(rack::asset::plugin(plugin, "res/brand/signal-cult-favicon-dark.svg"));
         }
     }
 
     void draw(const DrawArgs& args) override {
         auto* vg = args.vg;
-        const auto& signet = rack::settings::preferDarkPanels ? dark : light;
+        const bool isDark = rack::settings::preferDarkPanels;
+        const auto& signet = isDark ? dark : light;
+        const auto& miniMark = isDark ? (faviconDark ? faviconDark : dark) : (faviconLight ? faviconLight : light);
         const auto titleFont = plugin ? APP->window->loadFont(brandTitleFontPath(plugin)) : nullptr;
 
         nvgSave(vg);
+        float signetWidth = 0.f;
         if (signet)
-            drawSignet(vg, *signet, rack::math::Vec(titleX, 21.f), 30.f);
+            signetWidth = drawSignet(vg, *signet, rack::math::Vec(titleX, 21.f), 30.f);
 
-        const float textX = titleX + (signet ? 35.f : 0.f);
+        const float textX = titleX + (signetWidth > 0.f ? signetWidth + 7.f : 0.f);
         const float maxRight = titleRight > 0.f ? titleRight : (box.size.x - 10.f);
         if (!title.empty()) {
             const auto& activeFont = titleFont ? titleFont : APP->window->uiFont;
@@ -121,10 +131,15 @@ struct PanelBrand : rack::widget::TransparentWidget {
                 nvgTextLetterSpacing(vg, 1.1f);
                 nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
                 const float brandWidth = nvgTextBounds(vg, 0.f, 0.f, footerText.c_str(), nullptr, nullptr);
-                const float markSpace = signet ? 17.f : 0.f;
+                const float markHeight = 13.f;
+                const float markWidth =
+                    (miniMark && miniMark->getSize().y > 0.f)
+                        ? markHeight * (miniMark->getSize().x / miniMark->getSize().y)
+                        : 0.f;
+                const float markSpace = markWidth > 0.f ? markWidth + 4.f : 0.f;
                 const float start = (box.size.x - brandWidth - markSpace) * .5f;
-                if (signet)
-                    drawSignet(vg, *signet, rack::math::Vec(start, 371.f), 13.f);
+                if (miniMark)
+                    drawSignet(vg, *miniMark, rack::math::Vec(start, 371.f), markHeight);
                 nvgFillColor(vg, panelGray(20, 244));
                 nvgText(vg, start + markSpace, 371.f, footerText.c_str(), nullptr);
             }

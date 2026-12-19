@@ -211,13 +211,16 @@ def render_manual(
 
     font_bytes = (BRAND_DIR / "Oxanium-SemiBold.ttf").read_bytes()
     logo_bytes = (BRAND_DIR / "signal-cult-dark.svg").read_bytes()
+    favicon_bytes = (BRAND_DIR / "signal-cult-favicon-dark.svg").read_bytes()
     if offline:
         font_src = to_data_uri(font_bytes, "font/ttf")
         logo_src = to_data_uri(logo_bytes, "image/svg+xml")
+        favicon_src = to_data_uri(favicon_bytes, "image/svg+xml")
     else:
         assert site_dir is not None
         font_src = write_site_asset(site_dir, font_bytes, "Oxanium-SemiBold", "ttf")
         logo_src = write_site_asset(site_dir, logo_bytes, "signal-cult-dark", "svg")
+        favicon_src = write_site_asset(site_dir, favicon_bytes, "signal-cult-favicon-dark", "svg")
 
     assets = collect_assets(cfg, config_dir, offline, site_dir, use_compact, cache_dir)
     pages = load_pages(cfg, config_dir, link_mode, version)
@@ -274,6 +277,7 @@ def render_manual(
         "DESCRIPTION": html.escape(cfg.get("description") or prod.get("summary", "")),
         "FONT": font_src,
         "LOGO": logo_src,
+        "FAVICON": favicon_src,
         "TOKENS_CSS": (KIT_DOCS / "tokens.css").read_text("utf-8"),
         "MANUAL_CSS": (KIT_DOCS / "manual.css").read_text("utf-8"),
         "CUSTOM_CSS": custom_css,

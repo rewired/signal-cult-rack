@@ -9,7 +9,7 @@ The shared C++17 foundation lives in [`rewired/signal-cult-vcv`](https://github.
 ## 1. Mandatory Kit Consumption (No Local Forks)
 
 - **MUST** include `shared/kit/mk/signal-cult.mk` from every plugin `Makefile` before `$(RACK_DIR)/plugin.mk`.
-- **MUST** consume brand assets (`Oxanium-SemiBold.ttf`, `signal-cult-light.svg`, `signal-cult-dark.svg`) exclusively via `kit/assets/brand/` (synced automatically into `res/brand/` by `signal-cult.mk`). Do **not** maintain hand-copied fonts or signet SVGs in individual plugin repos.
+- **MUST** consume brand assets (`Oxanium-SemiBold.ttf`, full Sigil `signal-cult-light.svg` / `signal-cult-dark.svg` [`70×108` with open bottom port from `signal-cult_sigil_standard` / `_negativ`], and simplified Favicon `signal-cult-favicon-light.svg` / `signal-cult-favicon-dark.svg` [`100×100` without ports]) exclusively via `kit/assets/brand/` (synced automatically into `res/brand/` by `signal-cult.mk`). Do **not** use the simplified favicon in place of the full Sigil on panel headers or 4–8 HP `Plate` headers; reserve the simplified favicon exclusively for tiny marks `< 20 px` (such as the `13 px` panel footer or `2 HP` spacer plate). Do **not** maintain hand-copied fonts or signet SVGs in individual plugin repos.
 - **MUST** use `#include <sc/ui.hpp>` (or granular `<sc/*.hpp>` headers) for:
   - Surface and accent palettes (`sc/palette.hpp`)
   - Screw angles, canonical `ModuleBase`, safe `findModule<T>`, `PropertyAction` undo, and `SchmittGate` (`sc/module.hpp`)
