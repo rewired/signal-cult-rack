@@ -85,7 +85,10 @@ struct GridRotPanel : VideoNode {
 	G* fx;
 	gr::Areas areas;
 	double time=0,last=-1;
-	GLuint shader=0, historyTex=0, readFbo=0, writeFbo=0;
+	std::shared_ptr<LinkedProgram> linked;
+	GLuint shader=0, historyTex=0, readFbo=0;
+	std::array<GLuint,32> layerFbos{};
+	int capacity=0,idleHistory=0;
 	int head=-1, count=0, layers=0;
 	Size historySize{}, sourceSize{};
 	bool failed=false;
@@ -217,15 +220,21 @@ struct GridRotPanel : VideoNode {
 		areas={};
 	}
 	void releaseHistory() {
-		if (historyTex) glDeleteTextures(1,&historyTex);
+		if(historyTex){
+			auto bytes=uint64_t(historySize.width)*historySize.height*capacity*8;
+			targetBytes-=bytes;stats.bytes-=bytes;
+			glDeleteTextures(1,&historyTex);
+		}
+		if(capacity)glDeleteFramebuffers(layerFbos.size(),layerFbos.data());
+		layerFbos.fill(0);
+		capacity=0;
 		historyTex=0; layers=0; head=-1; count=0;
 	}
 	void release() {
 		releaseHistory();
-		if (shader) glDeleteProgram(shader);
+		linked.reset();
 		if (readFbo) glDeleteFramebuffers(1,&readFbo);
-		if (writeFbo) glDeleteFramebuffers(1,&writeFbo);
-		shader=readFbo=writeFbo=0; failed=false;
+		shader=readFbo=0; failed=false;
 	}
 	~GridRotPanel() override { release(); }
 	void onContextDestroy(const ContextDestroyEvent& e) override {
@@ -234,21 +243,31 @@ struct GridRotPanel : VideoNode {
 	}
 	bool initShader() {
 		if (failed || shader) return shader!=0;
-		std::ifstream in(std::filesystem::u8path(asset::plugin(pluginInstance,"res/grid-rot/effect.frag")));
-		std::ostringstream frag;
-		frag<<in.rdbuf();
-		shader=VideoProgram::link("#version 130\nout vec2 uv; void main(){gl_Position=gl_Vertex; uv=gl_Vertex.xy*.5+.5;}",frag.str().c_str());
+		linked=LinkedProgram::acquire("grid",[&]() -> GLuint {
+			std::ifstream in(std::filesystem::u8path(asset::plugin(pluginInstance,"res/grid-rot/effect.frag")));
+			std::ostringstream frag;
+			frag<<in.rdbuf();
+			return VideoProgram::link("#version 130\nout vec2 uv; void main(){gl_Position=gl_Vertex; uv=gl_Vertex.xy*.5+.5;}",frag.str().c_str());
+		});
+		shader=linked->id;
 		failed=!shader;
 		if (failed) return false;
 		glGenFramebuffers(1,&readFbo);
-		glGenFramebuffers(1,&writeFbo);
 		return true;
 	}
 	// Bound the history allocation separately from the full-size live image.
 	bool remember(Texture src,int depth,bool push) {
+		// Reset logical history immediately. Keep storage briefly through zero crossings.
+		if(depth==1 && capacity>1 && idleHistory<30){
+			++idleHistory;layers=1;head=-1;count=0;
+			glBindTexture(GL_TEXTURE_2D_ARRAY,historyTex);
+			return true;
+		}
+		idleHistory=0;
+		if(layers!=depth){head=-1;count=0;}
 		double ratio=depth==1?0.:std::min(1.,std::sqrt(double(192u<<20)/(8.*depth*src.size.width*src.size.height)));
 		Size sz{std::max(1,int(src.size.width*ratio)),std::max(1,int(src.size.height*ratio))};
-		if (depth!=layers || sz!=historySize || src.size!=sourceSize) {
+		if (depth!=capacity || sz!=historySize || src.size!=sourceSize) {
 			releaseHistory();
 			historySize=sz; sourceSize=src.size;
 			glGenTextures(1,&historyTex);
@@ -258,16 +277,27 @@ struct GridRotPanel : VideoNode {
 			glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
 			glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
 			glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGBA16,sz.width,sz.height,depth,0,GL_RGBA,GL_UNSIGNED_SHORT,nullptr);
-			layers=depth;
+			capacity=depth;
+			auto bytes=uint64_t(sz.width)*sz.height*depth*8;
+			targetBytes+=bytes;stats.bytes+=bytes;
+			++stats.allocations;
 		} else glBindTexture(GL_TEXTURE_2D_ARRAY,historyTex);
+		layers=depth;
 		if (depth==1 || (!push && count)) return true;
 		int next=(head+1)%depth;
 		glBindFramebuffer(GL_READ_FRAMEBUFFER,readFbo);
 		glFramebufferTexture2D(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,src.id,0);
-		glBindFramebuffer(GL_DRAW_FRAMEBUFFER,writeFbo);
-		glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,historyTex,0,next);
-		if (glCheckFramebufferStatus(GL_READ_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE ||
-			glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE) return false;
+		auto& fbo=layerFbos[next];
+		if(!fbo){
+			glGenFramebuffers(1,&fbo);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER,fbo);
+			glFramebufferTextureLayer(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,historyTex,0,next);
+			if(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE){
+				releaseHistory();
+				return false;
+			}
+		}else glBindFramebuffer(GL_DRAW_FRAMEBUFFER,fbo);
+		if(glCheckFramebufferStatus(GL_READ_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)return false;
 		glBlitFramebuffer(0,0,src.size.width,src.size.height,0,0,sz.width,sz.height,GL_COLOR_BUFFER_BIT,GL_LINEAR);
 		glFramebufferTexture2D(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,0,0);
 		head=next; count=std::min(count+1,depth);

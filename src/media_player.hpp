@@ -570,7 +570,7 @@ private:
 
 	void run() {
 		uint64_t finished = 0;
-		bool preview = false;
+		bool preview = false, native=false;
 		for (;;) {
 			std::string path;
 			uint64_t request;
@@ -582,6 +582,7 @@ private:
 				request = revision;
 				path = state.path;
 				preview = state.pingPong;
+				native=native420;
 			}
 
 			if (!path.empty()) {
@@ -591,7 +592,7 @@ private:
 						return abandoned(request);
 					});
 					std::string error;
-					if (!decoder.open(path, error, preview))
+					if (!decoder.open(path, error, preview,native))
 						fail(request, error);
 					else if (decoder.isVideo())
 						runClip(decoder, request);
@@ -706,11 +707,19 @@ public:
 			changed.notify_one();
 	}
 
+	bool native420=false;
+	void toggleNative420(){
+		std::lock_guard<std::mutex> lock(mutex);
+		native420=!native420;
+		replaceSource(state.path);
+	}
+
 	void togglePingPong() {
 		std::lock_guard<std::mutex> lock(mutex);
 		++playheadRevision;
 		state.pingPong = !state.pingPong;
-		if (state.loading || (state.ffmpeg && state.frame && state.frame->sourceSize().megapixels() > 2.0736))
+		if(native420)replaceSource(state.path);
+		else if (state.loading || (state.ffmpeg && state.frame && state.frame->sourceSize().megapixels() > 2.0736))
 			reload();
 		else
 			changed.notify_one();

@@ -35,7 +35,7 @@ struct MediaReplay {
 		path=file;
 		if (mediaStamp(path)!=stamp) throw std::runtime_error("Media changed: "+path);
 		std::string error;
-		if (!decoder.open(path,error)) throw std::runtime_error(error+": "+path);
+		if (!decoder.open(path,error,false,json_is_true(json_object_get(data,"take420")))) throw std::runtime_error(error+": "+path);
 		check(decoder.isVideo()==json_is_true(json_object_get(data,"takeVideo")),"Media decoder changed");
 		check(decoder.usesFfmpeg()==json_is_true(json_object_get(data,"takeFfmpeg")),
 			"Media decoder changed since recording");

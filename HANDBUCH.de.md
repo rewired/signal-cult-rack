@@ -106,7 +106,7 @@ Patchidee für Glasverzerrung: Schicke KEY aus **Distance Field** in **Distance 
 
 **Filter** bietet Gaussian Blur, Sharpen, High Pass, Sobel, Emboss, Median und Directional Blur. **Composite** simuliert PAL und NTSC mit Farbträger, Übersprechen, zeitlicher Phasenverschiebung und Zeilenstörungen.
 
-Aktiviere im Kontextmenü von Format Master **GPU profiling**. Der Wert im Titel zeigt die geglättete GPU-Zeit eines Renderaufrufs inklusive der dabei neu berechneten Vorgänger. Zwischengespeicherte Ausgänge werden übersprungen. Die Zeiten dürfen deshalb nicht addiert werden.
+Aktiviere im Kontextmenü von Format Master **GPU profiling**. Der Wert im Titel zeigt die geglättete GPU-Zeit des Moduls selbst. Öffne das Menü während der Wiedergabe erneut. Die zweite Zeit schließt neu berechnete Vorgänger ein. Die Speicherangabe in MiB schätzt den Platzbedarf der Rendertexturen. **Half-size live canvas** halbiert die Abmessungen des Live-Bildes und lässt die Exportauflösung unverändert. **Async readback** in Video to Signal kann CV und Audio verzögern. Die optionale GPU-Farbwandlung in Media unterstützt passend gekennzeichnete BT.709-Clips mit begrenztem Wertebereich und 4:2:0-Abtastung. Farbverläufe können dabei anders aussehen.
 
 **WebM** nutzt VP9 in 10 oder 12 Bit und bei verbundenen Audiobuchsen Opus mit 48 kHz. Die Variante mit Alpha nutzt 8 Bit. FFmpeg benötigt libvpx-vp9 und für Ton libopus. Media erkennt die Alpha-Kennzeichnung und verwendet bei VP9 mit Transparenz den libvpx-Decoder.
 

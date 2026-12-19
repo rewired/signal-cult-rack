@@ -74,6 +74,7 @@ struct Snapshot {
 			json_object_set_new(data,"takeSource",json_string(mediaStamp(state.path).c_str()));
 			json_object_set_new(data,"takeVideo",json_boolean(state.video));
 			json_object_set_new(data,"takeFfmpeg",json_boolean(state.ffmpeg));
+			if(state.frame->planar())json_object_set_new(data,"take420",json_true());
 			media.push_back({state.timeline,{}});
 			state.timeline->read(media.back().selected);
 		}
@@ -274,8 +275,10 @@ struct Capture {
 };
 
 
-// Playback owns its modules, textures and links. These widgets never enter the
-// live Rack engine and never receive edits from a running patch.
+} // namespace video::performance
+#include "export_queue.hpp"
+namespace video::performance {
+// Playback owns its widgets outside the live Rack engine.
 struct Export {
 	std::ifstream stream;
 	std::array<unsigned char,65536> buffer{};
@@ -302,8 +305,8 @@ struct Export {
 	Frame preview;
 	RenderTarget packed;
 	RecordingFormat format;
-	VideoEncoder encoder;
-	std::vector<uint16_t> pixels;
+	ExportQueue queue;
+	std::shared_ptr<LinkedProgram> packer;
 	std::vector<float> audio;
 	fs::path destination;
 	std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
@@ -404,12 +407,17 @@ struct Export {
 		format.gpuPlanes=format.codec==RecordingCodec::HevcNvenc;
 		const uint64_t scale=uint64_t(rate)*format.rate.denominator;
 		frames=1+(total*format.rate.numerator-1)/scale;
-		pixels.resize(size_t(format.size.width)*format.size.height*(format.gpuPlanes?3:4));
+		const int channels=recordsAlpha(format.codec)?4:3;
+		const Size planeSize{format.size.width/4,format.size.height*channels};
 		if(format.gpuPlanes)
-			check(packed.resize({format.size.width/4,format.size.height*3},GL_RGBA16),"Cannot allocate planes");
+			check(packed.resize(planeSize,GL_RGBA16),"Cannot allocate planes");
+		else if(GLEW_VERSION_3_0 && format.size.width%4==0 && packed.resize(planeSize,GL_RGBA16)){
+			packer=LinkedProgram::acquire("GBRA",linkPacker);
+			if(!packer->id)packer.reset();
+		}
 		check(shader.initialize(),"Shader failed");
-		std::string err;
-		if(!encoder.open(dest.u8string(),format,err)) throw std::runtime_error(err);
+		bool planar=format.gpuPlanes || packer;
+		queue.open(dest.u8string(),format,size_t(format.size.width)*format.size.height*(planar?channels:4),planar);
 	}
 	void sample() {
 		audio.push_back(get<float>());
@@ -433,6 +441,8 @@ struct Export {
 		++processed;
 	}
 	bool next() {
+		if(queue.poll(frame==frames))return true;
+		if(queue.blocked)return false;
 		const uint64_t index=frame*uint64_t(rate)*format.rate.denominator/format.rate.numerator;
 		audio.clear();
 		while(processed<=index) sample();
@@ -444,26 +454,32 @@ struct Export {
 		if(image.error) throw std::runtime_error(image.error);
 		check(image.texture.id && image.texture.size==format.size,"Invalid rendered frame");
 		preview=image;
-		if(format.gpuPlanes) {
+		++frame;
+		if(frame==frames){
+			while(processed<total) sample();
+			digest(hash,&total,8);
+			check(!remaining && pos==limit && hash==storedHash,"Take checksum failed");
+		}
+		if(format.gpuPlanes || packer) {
+			auto size=packed.texture.size;
 			glBindFramebuffer(GL_FRAMEBUFFER,packed.fbo);
-			glViewport(0,0,packed.texture.size.width,packed.texture.size.height);
-			shader.draw(Pass::NvencPlanes,format.size,image.texture);
-			glReadPixels(0,0,packed.texture.size.width,packed.texture.size.height,GL_RGBA,GL_UNSIGNED_SHORT,pixels.data());
+			glViewport(0,0,size.width,size.height);
+			if(packer){
+				auto id=packer->id;
+				glUseProgram(id);
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D,image.texture.id);
+				glUniform1i(glGetUniformLocation(id,"height"),format.size.height);
+				glUniform1i(glGetUniformLocation(id,"maximum"),(1<<format.bits)-1);
+				glUniform1i(glGetUniformLocation(id,"alpha"),recordsAlpha(format.codec));
+				glRectf(-1,-1,1,1);
+			}else shader.draw(Pass::NvencPlanes,format.size,image.texture);
+			queue.push(audio,[&](void* ptr){glReadPixels(0,0,size.width,size.height,GL_RGBA,GL_UNSIGNED_SHORT,ptr);});
 		} else {
 			glBindTexture(GL_TEXTURE_2D,image.texture.id);
-			glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,pixels.data());
+			queue.push(audio,[&](void* ptr){glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,ptr);});
 		}
-		check(glGetError()==GL_NO_ERROR,"OpenGL export error");
-		std::string err;
-		if(!(format.gpuPlanes?encoder.writePlanes(pixels,err):encoder.write(pixels,err))) throw std::runtime_error(err);
-		++frame;
-		if(frame==frames) while(processed<total) sample();
-		if(!encoder.writeAudio(audio.data(),audio.size()/2,err)) throw std::runtime_error(err);
-		if(frame<frames) return false;
-		digest(hash,&total,8);
-		check(!remaining && pos==limit && hash==storedHash,"Take checksum failed");
-		if(!encoder.finish(err)) throw std::runtime_error(err);
-		return true;
+		return false;
 	}
 };
 } // namespace video::performance

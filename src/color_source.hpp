@@ -106,6 +106,7 @@ struct ColorSource : CvModule<11> {
 };
 
 struct ColorSourcePanel : VideoNode {
+	uint64_t version=0;
 	std::array<float, 4> lastColor{};
 
 	explicit ColorSourcePanel(ColorSource* source) : VideoNode(source, 24, "Color Source") {
@@ -176,8 +177,9 @@ struct ColorSourcePanel : VideoNode {
 			glClearColor(color[0], color[1], color[2], color[3]);
 			glClear(GL_COLOR_BUFFER_BIT);
 			lastColor = color;
+			version=contentVersion();
 		}
-		return {target.texture};
+		return {target.texture,nullptr,version};
 	}
 };
 

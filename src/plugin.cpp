@@ -146,9 +146,15 @@ static std::string sizeLabel(Size size) {
 	return string::f("%d × %d  ·  %s", size.width, size.height, megapixelLabel(size).c_str());
 }
 
+inline uint64_t contentVersion(){
+	static thread_local uint64_t counter=0;
+	return ++counter;
+}
 struct Frame {
 	Texture texture;
 	const char* error = nullptr;
+	// Zero is volatile. Only producers with complete change detection opt in.
+	uint64_t version=0;
 };
 
 struct VideoNode;
@@ -166,42 +172,109 @@ struct RenderContext {
 	}
 };
 
-inline bool profileGpu=false;
+
+struct FrameStats {
+	std::array<double,240> intervals{};
+	size_t count=0;
+	double last=-1, cpu=0, previousCpu=0;
+	uint64_t passes=0, previousPasses=0, nodes=0, previousNodes=0;
+	void sample(double now){
+		if(last==now)return;
+		if(last>=0 && now>last && now-last<1.)intervals[count++%intervals.size()]=(now-last)*1000.;
+		else count=0;
+		last=now;
+		previousCpu=cpu;cpu=0;
+		previousPasses=stats.passes-passes;passes=stats.passes;
+		previousNodes=nodes;nodes=0;
+	}
+};
+inline thread_local FrameStats frameStats;
+
 struct GpuMeter {
-	GLuint query[2]{};
-	bool pending=false;
-	double ms=-1;
-	double last=-1;
+	// Timestamp pairs delimit nested work, even if the child has an older
+	// outstanding measurement. Query availability only on the last timestamp.
+	std::vector<GLuint> queries;
+	size_t used=0;
+	bool pending=false, recording=false;
+	double ms=-1, self=-1, last=-1;
+	inline static thread_local GpuMeter* current=nullptr;
+	void stamp(){
+		if(used==queries.size()){
+			queries.resize(used+2);
+			glGenQueries(2,&queries[used]);
+		}
+		glQueryCounter(queries[used++],GL_TIMESTAMP);
+	}
 	bool begin(){
-		if(!profileGpu||!GLEW_ARB_timer_query)return false;
-		if(!query[0])glGenQueries(2,query);
+		if(!GLEW_ARB_timer_query)return false;
 		if(pending){
-			GLint ready=0;glGetQueryObjectiv(query[1],GL_QUERY_RESULT_AVAILABLE,&ready);
+			GLint ready=0;glGetQueryObjectiv(queries[used-1],GL_QUERY_RESULT_AVAILABLE,&ready);
 			if(!ready)return false;
-			GLuint64 a=0,b=0;
-			glGetQueryObjectui64v(query[0],GL_QUERY_RESULT,&a);
-			glGetQueryObjectui64v(query[1],GL_QUERY_RESULT,&b);
-			if(b>=a){
-				double elapsed=double(b-a)*1.e-6;
+			GLuint64 first=0,prior=0,value=0,own=0;
+			for(size_t i=0;i<used;i++){
+				glGetQueryObjectui64v(queries[i],GL_QUERY_RESULT,&value);
+				if(!i)first=value;
+				else if(i%2 && value>=prior)own+=value-prior;
+				prior=value;
+			}
+			if(value>=first){
+				double elapsed=double(value-first)*1.e-6;
 				ms=ms<0?elapsed:.85*ms+.15*elapsed;
+				self=self<0?own*1.e-6:.85*self+.15*own*1.e-6;
 				last=APP->window->getFrameTime();
 			}
 		}
-		glQueryCounter(query[0],GL_TIMESTAMP);
+		used=0;
+		stamp();
 		return true;
 	}
-	void end(){glQueryCounter(query[1],GL_TIMESTAMP);pending=true;}
-	void release(){if(query[0])glDeleteQueries(2,query);*this={};}
+	struct Scope {
+		GpuMeter *parent,*meter;
+		PerfClock::time_point start;
+		explicit Scope(GpuMeter* active):parent(current),meter(active){
+			if(!meter)return;
+			if(parent && parent->recording)parent->stamp();
+			if(!parent){
+				frameStats.sample(APP->window->getFrameTime());
+				start=PerfClock::now();
+			}
+			++frameStats.nodes;
+			current=meter;
+			meter->recording=meter->begin();
+		}
+		~Scope(){
+			if(!meter)return;
+			if(meter->recording){meter->stamp();meter->pending=true;meter->recording=false;}
+			current=parent;
+			if(parent && parent->recording)parent->stamp();
+			if(!parent)frameStats.cpu+=millisSince(start);
+		}
+	};
+	void release(){
+		if(!queries.empty())glDeleteQueries(queries.size(),queries.data());
+		queries.clear();pending=false;used=0;ms=self=last=-1;
+	}
+	~GpuMeter(){release();}
 };
 struct VideoNode;
 Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched = nullptr);
 
 struct VideoNode : Panel {
 	GpuMeter meter;
+	uint64_t targetBytes=0;
+	std::shared_ptr<int> lifetime=std::make_shared<int>();
+	std::vector<PortWidget*> inputsById;
+	PortWidget* getInput(int id){
+		if(id<0)return nullptr;
+		if(size_t(id)>=inputsById.size())inputsById.resize(id+1);
+		auto& port=inputsById[id];
+		if(!port)port=Panel::getInput(id);
+		return port;
+	}
 	void draw(const DrawArgs& args) override {
 		Panel::draw(args);
 		if(profileGpu&&meter.ms>=0&&APP->window->getFrameTime()-meter.last<1.){
-			drawText(args.vg,Vec(box.size.x-19,32),string::f("%.2f ms",meter.ms),9,NVG_ALIGN_RIGHT,brandRed(true),"ShareTechMono-Regular.ttf");
+			drawText(args.vg,Vec(box.size.x-19,32),string::f("%.2f ms",meter.self),9,NVG_ALIGN_RIGHT,brandRed(true),"ShareTechMono-Regular.ttf");
 		}
 	}
 	std::array<RenderTarget, 4> targets;
@@ -249,9 +322,10 @@ struct VideoNode : Panel {
 		if (outlet.lastTime == context.time)
 			return outlet.frame;
 		outlet.rendering = true;
-		bool timing=meter.begin();
+		TargetAccounting accounting(targetBytes);
+		// Feedback may revisit a different outlet of this same node.
+		GpuMeter::Scope timing(profileGpu && !context.offline && !meter.recording?&meter:nullptr);
 		outlet.frame = renderNode(context, output);
-		if(timing)meter.end();
 		outlet.rendering = false;
 		outlet.lastTime = context.time;
 		return outlet.frame;
@@ -287,6 +361,14 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 		if (patched) *patched = true;
 		return it->second.first->render(context,it->second.second);
 	}
+	auto* jack=dynamic_cast<VideoPort*>(input);
+	auto* dest=dynamic_cast<StyledModule*>(input->module);
+	const uint64_t revision=dest?dest->takeRevision->load():0;
+	if(jack && dest && jack->revision==revision && !jack->lifetime.expired()){
+		if(patched)*patched=true;
+		return jack->sourceNode->render(context,jack->sourceId);
+	}
+	if(jack)jack->lifetime.reset();
 	bool mismatched = false;
 	for (CableWidget* cable : APP->scene->rack->getCablesOnPort(input)) {
 		if (!cable->isComplete() || cable->inputPort != input)
@@ -296,8 +378,15 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 		auto* output = dynamic_cast<VideoPort*>(cable->outputPort);
 		if (output) {
 			auto* node = output->getAncestorOfType<VideoNode>();
-			if (node && node->module)
+			if (node && node->module){
+				if(jack && dest){
+					jack->lifetime=node->lifetime;
+					jack->revision=revision;
+					jack->sourceNode=node;
+					jack->sourceId=output->portId;
+				}
 				return node->render(context, output->portId);
+			}
 		}
 		else
 			mismatched = true;
@@ -404,6 +493,8 @@ static void openResolutions(Source* pattern) {
 }
 
 struct PatternPanel : VideoNode {
+	std::array<float,4> previous{};
+	uint64_t version=0;
 	PatternPanel(Pattern* pattern) : VideoNode(pattern, 10, "Pattern") {
 		controls(4);
 		auto* selector = cvRow(pattern, Pattern::SHAPE, Pattern::SHAPE_CV, pattern ? &pattern->cv[Pattern::SHAPE] : nullptr, 0, nullptr);
@@ -448,16 +539,23 @@ struct PatternPanel : VideoNode {
 			return {};
 		const Size size = context.format.canvas(pattern->resolution());
 		auto& target = targets[0];
+		std::array<float,4> values{
+			std::round(pattern->cv[Pattern::SHAPE].value(pattern->getParam(Pattern::SHAPE).getValue())),
+			pattern->cv[Pattern::FREQUENCY].value(pattern->getParam(Pattern::FREQUENCY).getValue()),
+			pattern->framePhase.load(std::memory_order_relaxed),
+			pattern->cv[Pattern::HUE].value(pattern->getParam(Pattern::HUE).getValue())};
+		if(version && values==previous && target.texture.size==size && target.texture.id){
+			++stats.reused;
+			return {target.texture,nullptr,version};
+		}
 		if (!target.resize(size))
 			return {{}, "Could not allocate the video frame"};
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
 		glViewport(0, 0, size.width, size.height);
-		context.program.draw(Pass::Pattern, size, {}, {},
-			static_cast<int>(std::round(pattern->cv[Pattern::SHAPE].value(pattern->getParam(Pattern::SHAPE).getValue()))),
-			pattern->cv[Pattern::FREQUENCY].value(pattern->getParam(Pattern::FREQUENCY).getValue()),
-			pattern->framePhase.load(std::memory_order_relaxed),
-			pattern->cv[Pattern::HUE].value(pattern->getParam(Pattern::HUE).getValue()));
-		return {target.texture, nullptr};
+		context.program.draw(Pass::Pattern,size,{},{},int(values[0]),values[1],values[2],values[3]);
+		previous=values;
+		version=contentVersion();
+		return {target.texture,nullptr,version};
 	}
 };
 

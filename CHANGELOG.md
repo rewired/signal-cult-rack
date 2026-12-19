@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.9.6 · Rendering and performance
+
+- Recorder overlaps GPU readback, frame packing and FFmpeg encoding. Export keeps video frames and stereo samples in order. Cancel discards the unfinished file.
+- Format Master reports GPU time per module, upstream work, frame intervals, render texture estimates and the export queue. Right-click to try a half-size live canvas, specialized shaders or paired FM scans.
+- Video to Signal keeps direct readback by default. Async readback can add one or more updates of latency. Media can optionally decode tagged limited-range BT.709 4:2:0 clips on the GPU. Chroma interpolation may differ from FFmpeg.
+- Video modules share shader programs, reuse temporary buffers and skip unchanged passes in supported chains. Vector Scope batches geometry. Transfer Function reads its histogram asynchronously.
+
+No patch migration is required from v0.9.5. The plugin slug, port IDs, control IDs and default project resolution are unchanged.
+
 ## v0.9.5 · Media audio and playback
 
 - Patch Media L and R for stereo or POLY for up to eight channels from the first audio track. Install FFmpeg and ffprobe on Windows. The audio decoder starts when you connect an audio output.

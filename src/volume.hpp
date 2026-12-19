@@ -256,7 +256,7 @@ struct FastBlurPanel : VideoSynthPanel<FastBlur> {
 		for(int i=0;i<=count;i++){
 			bool final=i==count;
 			auto size=final?full:small;
-			auto& dest=targets[final?2:i%2];
+			auto& dest=final?targets[2]:context.program.scratch[i%2];
 			if(!dest.resize(size))return {{},"Blur buffer allocation failed"};
 			glBindFramebuffer(GL_FRAMEBUFFER,dest.fbo);
 			glViewport(0,0,size.width,size.height);

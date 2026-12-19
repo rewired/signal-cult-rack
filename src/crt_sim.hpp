@@ -163,6 +163,7 @@ struct CrtSim : ResettableEffect<PresetCvModule<crtControlCount>> {
 };
 
 struct CrtSimPanel : VideoNode {
+	std::shared_ptr<LinkedProgram> linked;
 	GLuint shader = 0;
 	bool failed = false;
 	std::array<GLint, crtControlCount> locations{};
@@ -297,13 +298,14 @@ struct CrtSimPanel : VideoNode {
 	bool initializeShader() {
 		if (shader || failed)
 			return shader != 0;
-		const auto path = std::filesystem::u8path(asset::plugin(pluginInstance, "res/crt-sim/effect.frag"));
-		std::ifstream file(path);
-		std::ostringstream buffer;
-		if (file)
-			buffer << file.rdbuf();
-		const std::string fragment = buffer.str();
-		static constexpr const char* vertex = R"GLSL(
+		linked=LinkedProgram::acquire("crt",[&]() -> GLuint {
+			const auto path = std::filesystem::u8path(asset::plugin(pluginInstance, "res/crt-sim/effect.frag"));
+			std::ifstream file(path);
+			std::ostringstream buffer;
+			if (file)
+				buffer << file.rdbuf();
+			const std::string fragment = buffer.str();
+			static constexpr const char* vertex = R"GLSL(
 #version 130
 out vec2 uv;
 void main() {
@@ -311,7 +313,9 @@ void main() {
 	uv = gl_Vertex.xy * 0.5 + 0.5;
 }
 )GLSL";
-		shader = fragment.empty() ? 0 : VideoProgram::link(vertex, fragment.c_str());
+			return fragment.empty() ? 0 : VideoProgram::link(vertex, fragment.c_str());
+		});
+		shader=linked->id;
 		failed = !shader;
 		if (!shader)
 			return false;
@@ -326,8 +330,7 @@ void main() {
 	}
 
 	void releaseShader() {
-		if (shader)
-			glDeleteProgram(shader);
+		linked.reset();
 		shader = 0;
 		failed = false;
 	}

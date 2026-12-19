@@ -20,6 +20,10 @@
 
 **Spout für Windows** · Video Send gibt das Bild über Spout aus. Wähle in Video Receive einen Sender und verbinde OUT mit Monitor. Die Spout-Bibliothek ist im Plugin enthalten.
 
+## Renderleistung
+
+Aktiviere im Kontextmenü von [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) **GPU profiling**. Öffne das Menü während der Wiedergabe erneut, um die GPU-Zeit jedes Moduls mit der Zeit einschließlich seiner Eingänge zu vergleichen. **Half-size live canvas** halbiert Breite und Höhe der Live-Vorschau. Die Auflösung des Offline-Exports bleibt erhalten.
+
 ## Drei Musikvideos aus VCV Rack
 
 **Achtung, die Videos enthalten Lichtblitze.** Ein Klick auf das Bild öffnet das Stück auf YouTube. Im Tutorial kannst du einen kurzen Ausschnitt in Stereo hören und den Patch Szene für Szene nachvollziehen.

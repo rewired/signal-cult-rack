@@ -1,6 +1,7 @@
 #pragma once
 
 #include "resolution.hpp"
+#include "gpu_transfer.hpp"
 
 namespace video {
 
@@ -13,6 +14,9 @@ struct RenderTarget {
 	Texture texture;
 	GLuint fbo = 0;
 	GLint internalFormat = 0;
+	uint64_t bytes=0;
+	uint64_t* charged=nullptr;
+	bool shared=false;
 
 	~RenderTarget() { release(); }
 	RenderTarget() = default;
@@ -24,6 +28,9 @@ struct RenderTarget {
 			glDeleteFramebuffers(1, &fbo);
 		if (texture.id)
 			glDeleteTextures(1, &texture.id);
+		if(charged)*charged-=bytes;
+		charged=nullptr;
+		stats.bytes-=bytes; bytes=0;
 		fbo = 0;
 		internalFormat = 0;
 		texture = {};
@@ -55,6 +62,10 @@ struct RenderTarget {
 		}
 		texture.size = size;
 		internalFormat = format;
+		bytes=uint64_t(size.width)*size.height*(format==GL_R8?1:format==GL_R16?2:(format==GL_RGBA8 || format==GL_RG16F || format==GL_R32F)?4:format==GL_RGBA32F?16:8);
+		charged=shared?nullptr:TargetAccounting::current;
+		if(charged)*charged+=bytes;
+		stats.bytes+=bytes; ++stats.allocations;
 		return true;
 	}
 };
@@ -125,7 +136,15 @@ struct SignalDraw {
 extern const char* const vertexSource;
 extern const char* const fragmentSource;
 
+inline thread_local bool specialize=false, pairedScan=false;
 struct VideoProgram {
+	// Consumers finish each scratch sequence before following another link.
+	// Only final outputs and temporal history need node-local storage.
+	mutable std::array<RenderTarget,3> scratch;
+	VideoProgram(){for(auto& t:scratch)t.shared=true;}
+	mutable std::array<std::unique_ptr<VideoProgram>,3> variants;
+	bool central=false;
+	std::shared_ptr<LinkedProgram> owner;
 	GLint fieldUnits[4]{},fieldSource=-1,fieldEnabled=-1,fieldParams=-1,fieldWeights=-1,hasTable=-1,hasAudioTable=-1;
 	GLuint id = 0;
 	bool failed = false;
@@ -162,8 +181,9 @@ struct VideoProgram {
 	~VideoProgram() { release(); }
 
 	void release() {
-		if (id)
-			glDeleteProgram(id);
+		for(auto& v:variants)v.reset();
+		for(auto& t:scratch)t.release();
+		owner.reset();
 		id = 0;
 		failed = false;
 	}
@@ -209,11 +229,19 @@ struct VideoProgram {
 		return program;
 	}
 
-	bool initialize(const char* shaderSource=fragmentSource) {
+	bool initialize(const char* shaderSource=fragmentSource,int specialized=-1) {
 		if (id || failed)
 			return id != 0;
 
-		id = link(vertexSource, shaderSource);
+		central=shaderSource==fragmentSource && specialized<0;
+		auto key=std::to_string(reinterpret_cast<uintptr_t>(shaderSource))+"/"+std::to_string(specialized);
+		owner=LinkedProgram::acquire(key,[&]{
+			if(specialized<0)return link(vertexSource,shaderSource);
+			std::string code(shaderSource), uniform="uniform int mode;";
+			code.replace(code.find(uniform),uniform.size(),"const int mode="+std::to_string(specialized)+";");
+			return link(vertexSource,code.c_str());
+		});
+		id=owner->id;
 		failed = !id;
 		if (failed)
 			return false;
@@ -271,6 +299,13 @@ struct VideoProgram {
 	void draw(Pass pass, Size dimensions, Texture image = {}, Texture secondary = {},
 		int pattern = 0, float x = 0.f, float y = 0.f, float z = 0.f, float w = 0.f,
 		Texture mask = {}, Texture fourth = {}, const BrokenFmDraw* pm = nullptr, const SignalDraw* signal = nullptr) const {
+		if(central && specialize && (pass==Pass::Preview || pass==Pass::Blend || pass==Pass::Grade)){
+			auto& v=variants[pass==Pass::Preview?0:pass==Pass::Blend?1:2];
+			if(!v)v=std::make_unique<VideoProgram>();
+			if(v->initialize(fragmentSource,int(pass)))
+				return v->draw(pass,dimensions,image,secondary,pattern,x,y,z,w,mask,fourth,pm,signal);
+		}
+		++stats.passes;
 		glUseProgram(id);
 		if(pass==Pass::FieldOscillator && signal){
 			glActiveTexture(GL_TEXTURE8);glBindTexture(GL_TEXTURE_2D,signal->table.id);
@@ -378,7 +413,9 @@ inline Texture runScanPrefix(const VideoProgram& program, RenderTarget* front, R
 	const Size atlas = front->texture.size;
 	for (int offset = 1; offset < atlas.width; offset *= 2) {
 		glBindFramebuffer(GL_FRAMEBUFFER, back->fbo);
-		program.draw(Pass::ScanPrefix, atlas, front->texture, {}, sumBoth, 0.f, 0.f, 0.f, offset);
+		const bool pair=pairedScan && 2*offset<atlas.width;
+		program.draw(Pass::ScanPrefix, atlas, front->texture, {}, sumBoth, pair?1.f:0.f, 0.f, 0.f, offset);
+		if(pair)offset*=2;
 		std::swap(front, back);
 	}
 	return front->texture;

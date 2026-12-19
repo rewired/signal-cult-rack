@@ -135,6 +135,7 @@ struct RecorderPanel : Panel {
 					exporting.reset();
 					break;
 				}
+				if(exporting->queue.blocked) break;
 			} while(std::chrono::steady_clock::now()<deadline);
 		} catch(const std::exception& e) {
 			pendingTake.clear();

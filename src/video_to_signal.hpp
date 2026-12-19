@@ -127,6 +127,14 @@ struct VideoToSignalPanel : Panel {
 	VideoToSignal* converter;
 	VideoProgram program;
 	RenderTarget scanTarget;
+	LiveRead readback;
+	bool async=false, priorRaster=false;
+
+	void appendContextMenu(ui::Menu* menu) override {
+		Panel::appendContextMenu(menu);
+		menu->addChild(createCheckMenuItem("Async readback (adds latency)", "",
+			[this]{return async;},[this]{async=!async;readback.release();}));
+	}
 	double lastRead = 0.;
 	bool hadSignal = false;
 	const char* status = "Connect a video source";
@@ -180,11 +188,13 @@ struct VideoToSignalPanel : Panel {
 
 	void readSignal(double time, bool raster) {
 		ScopedGlState state;
+		if(priorRaster!=raster){priorRaster=raster;readback.release();}
 		const bool ready = program.initialize();
 		const Frame source = ready ? readVideo(getInput(VideoToSignal::IMAGE), {program, time}) : Frame{};
 		const Size size = raster ? rasterSizes[rasterIndex(*converter, VideoToSignal::RASTER_SIZE)].size : Size{ScanLine::length, 1};
 		if (!source.texture.id || converter->isBypassed()) {
 			status = !ready ? "Video shader unavailable" : "Connect a video source";
+			readback.release();
 			if (hadSignal)
 				sendBlank(raster, size);
 			hadSignal = false;
@@ -192,6 +202,7 @@ struct VideoToSignalPanel : Panel {
 		}
 		if (!scanTarget.resize(size, GL_RGBA16)) {
 			status = "Could not sample the image";
+			readback.release();
 			if (hadSignal)
 				sendBlank(raster, size);
 			hadSignal = false;
@@ -204,7 +215,7 @@ struct VideoToSignalPanel : Panel {
 			RasterFrame frame;
 			frame.size = size;
 			frame.valid = true;
-			glReadPixels(0, 0, size.width, size.height, GL_RED, GL_FLOAT, frame.pixels.data());
+			if(!readback.read(size, GL_RED, GL_FLOAT, frame.pixels.data(), size_t(size.width)*size.height*sizeof(float), async)) return;
 			converter->rasterFrames.push(frame);
 			status = "Raster CV / Audio + Sync";
 			hadSignal = true;
@@ -213,7 +224,7 @@ struct VideoToSignalPanel : Panel {
 		const float row = converter->cv[VideoToSignal::ROW].value(converter->getParam(VideoToSignal::ROW).getValue());
 		program.draw(Pass::ReadRow, size, source.texture, {}, 0, row);
 		ScanLine line;
-		glReadPixels(0, 0, ScanLine::length, 1, GL_RED, GL_FLOAT, line.pixels.data());
+		if(!readback.read(size, GL_RED, GL_FLOAT, line.pixels.data(), ScanLine::length*sizeof(float), async)) return;
 		for (float pixel : line.pixels)
 			line.mean += pixel / ScanLine::length;
 		line.valid = true;
@@ -228,6 +239,7 @@ struct VideoToSignalPanel : Panel {
 	}
 
 	void onContextDestroy(const ContextDestroyEvent& event) override {
+		readback.release();
 		scanTarget.release();
 		program.release();
 		if (converter && hadSignal && !converter->frames.full())

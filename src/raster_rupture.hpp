@@ -283,6 +283,7 @@ struct RasterRupture : PresetCvModule<ruptureCvCount> {
 
 struct RuptureProgram {
 	enum Sampler { SOURCE, PREVIOUS, FEEDBACK, MASK, MATERIAL, RENDERED, INK_IMAGE, SAMPLERS };
+	std::shared_ptr<LinkedProgram> linked;
 	GLuint id = 0;
 	std::array<GLint, SAMPLERS> samplers{};
 	std::array<GLint, ruptureEffectCount> effects{};
@@ -301,8 +302,7 @@ struct RuptureProgram {
 	~RuptureProgram() { release(); }
 
 	void release() {
-		if (id)
-			glDeleteProgram(id);
+		linked.reset();
 		id = 0;
 		failed = false;
 	}
@@ -310,12 +310,13 @@ struct RuptureProgram {
 	bool initialize(const char* stage) {
 		if (id || failed)
 			return id != 0;
-		const auto path = std::filesystem::u8path(asset::plugin(pluginInstance, std::string("res/raster-rupture/") + stage + ".frag"));
-		std::ifstream file(path);
-		std::ostringstream buffer;
-		buffer << file.rdbuf();
-		const std::string fragment = buffer.str();
-		static constexpr const char* vertex = R"GLSL(
+		linked=LinkedProgram::acquire(std::string("rupture/")+stage,[&]() -> GLuint {
+			const auto path = std::filesystem::u8path(asset::plugin(pluginInstance, std::string("res/raster-rupture/") + stage + ".frag"));
+			std::ifstream file(path);
+			std::ostringstream buffer;
+			buffer << file.rdbuf();
+			const std::string fragment = buffer.str();
+			static constexpr const char* vertex = R"GLSL(
 #version 130
 out vec2 uv;
 void main() {
@@ -323,7 +324,9 @@ void main() {
 	uv = gl_Vertex.xy * 0.5 + 0.5;
 }
 )GLSL";
-		id = fragment.empty() ? 0 : VideoProgram::link(vertex, fragment.c_str());
+			return fragment.empty() ? 0 : VideoProgram::link(vertex, fragment.c_str());
+		});
+		id=linked->id;
 		failed = !id;
 		if (!id) {
 			WARN("Could not start Raster Rupture %s shader", stage);

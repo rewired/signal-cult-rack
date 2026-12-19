@@ -1,7 +1,7 @@
 #Project & playback
 @FormatMaster|Manage project storage, preview, offline video output and recording behavior for all Recorders.
 135,61|Project folder|Choose the base folder here. Green means the current patch folders are writable. Red means the path is missing or unavailable. Open the menu to reveal the folder or select an earlier take.
-72,106|Preview canvas|Select a preset or enter a Free size such as 640 × 360. Lower preview resolution reduces the work during your performance.
+72,106|Preview canvas|Select a preset or enter a Free size such as 640 × 360. Right-click and choose Half-size live canvas to halve both dimensions temporarily. This affects live feedback and Video to Signal. Offline output keeps its selected size.
 210,106|Preview cadence|Choose how often Rack updates the picture. At 15 fps the preview can run more slowly than a 24 fps output.
 72,151|Output size|Select 1080p or 4K UHD. You can export the same take at both sizes.
 210,151|Take frame rate|Select the output cadence before recording. Takes keep their own rate when loaded again.
@@ -11,11 +11,11 @@
 210,209|Record control|Manual accepts a button or trigger. Arm for RUN gate waits for a rising gate after you press REC / STOP. The falling edge ends capture.
 135,238|Media sizing|Fit keeps the whole image. Fill crops, Stretch changes proportions and Pixel 1:1 centers native pixels. Media can override this choice.
 I0|Shared transport|Send pulses to CLOCK to synchronize Media clips. RESET restarts clock phase. Connect a RUN gate directly to Recorder for recording control.
-130,266|Active master|The active master controls every Recorder. Right-click for digital cables and GPU profiling.
+130,266|Active master|The active master controls every Recorder. Right-click for digital cables and GPU profiling. Enable profiling, let the patch play and reopen the menu. Panel times show each module’s own GPU work. The second menu value includes upstream inputs. Frame p95 and p99 show the slow end of recent live frame intervals. Targets estimates allocated render textures in MiB. Compare Specialize Preview, Blend and Grade or Paired FM scan one at a time. These switches apply across the session and can affect export. Leave them off for the standard shader path.
 !Make a portrait project|Open the patch at 480 × 270 and 24 fps. Change the canvas to 9:16 at 720 × 1280. Watch Pattern redraw at the new aspect ratio. Add Media and compare Fit with Fill.
 ?A second master seems inactive|The active, unbypassed master with the lowest Rack module ID wins. Check the status display and bypass the other master.
 @Media|Play a local clip with stereo or multichannel audio, hold a still, or scan a trimmed section with a voltage. WebM files tagged with VP9 alpha use the libvpx decoder to preserve transparency.
-120,72|Load the source|Choose a file. Rack saves the path and transport state. Keep the source in place when reopening the patch. Animated GIF playback requires ffmpeg.exe and ffprobe.exe on the Windows PATH. SVG paths render as a still, including when the SVG contains animation.
+120,72|Load the source|Choose a file. Rack saves the path and transport state. The Native BT.709 4:2:0 context option reloads the clip and lets the GPU convert supported 8 or 10-bit limited-range video. It can change color interpolation. Untagged, alpha, rotated and ping-pong clips keep their usual decoder. Choose this before recording. Keep the source in place when reopening the patch. Animated GIF playback requires ffmpeg.exe and ffprobe.exe on the Windows PATH. SVG paths render as a still, including when the SVG contains animation.
 I0|Play or pause|Click PLAY or send a rising edge to toggle playback. Pausing holds the picture and silences audio.
 I1|Loop|Click LOOP or send a rising edge to toggle repetition. Right-click Media and enable Ping-pong loop to alternate IN → OUT → IN. With LOOP off, free playback stops at OUT. PLAYHEAD always selects a position directly. With FFmpeg, ping-pong clips above 2,073,600 pixels use a smaller live preview (1280 × 720 for 4K UHD). Offline renders read the original frames.
 I2|Reset|Click RESET or send a rising edge to jump to IN. A connected playhead takes over again when its voltage changes.
@@ -341,7 +341,7 @@ I3|Supply alpha|A free alpha jack gives full opacity. Feed a key here to cut a l
 ?Reconstruction looks wrong|Check the two color-space menus and cable order. Lab chroma encoded as black is different from the neutral value of an empty socket.
 #Signal conversion
 @VideoToSignal|Read a picture as a control voltage, a repeating audio waveform or a sequence of pixels.
-105,170|Choose a scan|Scan row reads a horizontal line. Raster sends a reduced whole frame, one Rack sample per pixel. The example uses Scan row.
+105,170|Choose a scan|Scan row reads a horizontal line. Raster sends a reduced whole frame, one Rack sample per pixel. The example uses Scan row. For smoother graphics, right-click and enable Async readback. The last completed image drives CV and audio while the GPU works. This can add one or more updates of latency. Keep the default direct mode for timing-sensitive feedback.
 P0|Choose a row|In Scan row, move from the top to the bottom. CV Position picks a point along that row for a luminance voltage between 0 and 10 V.
 O1|Listen to the row|The audio output repeats the row as a waveform around zero. A uniform row is silent. Audio Frequency tunes playback. Select Add to knob for 1 V/oct pitch control.
 O2|Synchronize raster|Connect SYNC to the receiver’s SYNC input. Use the same raster dimensions on both sides. A scanner can also clock other scanners through their sync inputs.

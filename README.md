@@ -14,6 +14,10 @@
 
 **Spout for Windows** · Use Video Send to publish a video output over Spout. Select a sender in Video Receive and patch OUT to Monitor. The plugin includes the Spout runtime. To [send Theia Output over Spout](https://rewired.github.io/signal-cult-video-vcv/#theia), patch the bridge’s VIDEO OUT to Video Send.
 
+## Rendering performance
+
+Right-click [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster) and enable **GPU profiling**. Reopen the menu during playback to compare each module’s own GPU time with the time including its inputs. **Half-size live canvas** reduces both dimensions during playback and leaves offline output resolution unchanged. See [performance checks](tests/Performance.md) for controlled comparisons.
+
 ## Recording and video clips on Windows
 
 Recorder uses `ffmpeg.exe` to export video with Rack audio. For video clips and animated GIFs in Media, install both `ffmpeg.exe` and `ffprobe.exe`. Media uses ffprobe to read clip metadata. Without the pair, Windows can still decode some clips at 8 bits.

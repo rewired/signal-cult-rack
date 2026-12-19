@@ -79,7 +79,8 @@ struct TransferFunctionPanel : VideoSynthPanel<TransferFunction> {
 		inputSection(6);videoIn(0,0,"IN");fieldPorts(m,8,1);resetIn(m,T::RESET,5);
 		outputSection(1);videoOutput(0,0,1,"OUT");
 	}
-	void resetVideo() override {histogram->bins.fill(0);last=-1;}
+	LiveRead readback;
+	void resetVideo() override {readback.release();histogram->bins.fill(0);last=-1;}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<T*>(module);
 		auto src=readVideo(getInput(0),context);
@@ -102,20 +103,20 @@ struct TransferFunctionPanel : VideoSynthPanel<TransferFunction> {
 		if(!out.resize(currentSize,GL_RGBA16))return {{},"Transfer allocation failed"};
 		glBindFramebuffer(GL_FRAMEBUFFER,out.fbo);glViewport(0,0,currentSize.width,currentSize.height);
 		context.program.draw(Pass::TransferFunction,currentSize,src.texture,lut.texture,m.choice(T::MODE),0,0,0,0,{},{},nullptr,&s);
-		if((last<0||std::abs(context.time-last)>=.15)&&small.resize({80,45},GL_RGBA8)){
+		if(!context.offline && (last<0||std::abs(context.time-last)>=.15)&&small.resize({80,45},GL_RGBA8)){
 			last=context.time;
 			glBindFramebuffer(GL_READ_FRAMEBUFFER,out.fbo);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,small.fbo);
 			glBlitFramebuffer(0,0,currentSize.width,currentSize.height,0,0,80,45,GL_COLOR_BUFFER_BIT,GL_NEAREST);
 			glBindFramebuffer(GL_FRAMEBUFFER,small.fbo);
 			std::array<unsigned char,80*45*4> pixels;
-			glReadPixels(0,0,80,45,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+			if(!readback.read({80,45},GL_RGBA,GL_UNSIGNED_BYTE,pixels.data(),sizeof(pixels),true))return {out.texture,nullptr};
 			histogram->bins.fill(0);
 			for(size_t i=0;i<pixels.size();i+=4)++histogram->bins[(54*pixels[i]+183*pixels[i+1]+19*pixels[i+2])/1024];
 		}
 		return {out.texture,nullptr};
 	}
 	void onContextDestroy(const ContextDestroyEvent& e) override {
-		lut.release();small.release();VideoNode::onContextDestroy(e);
+		readback.release();lut.release();small.release();VideoNode::onContextDestroy(e);
 	}
 };
 } // namespace video

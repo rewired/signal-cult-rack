@@ -251,7 +251,7 @@ MediaDecoder::MediaDecoder(std::function<bool()> interrupted)
 	: impl(std::make_unique<Implementation>(std::move(interrupted))) {}
 MediaDecoder::~MediaDecoder() = default;
 
-bool MediaDecoder::open(const std::string& path, std::string& error, bool preview) {
+bool MediaDecoder::open(const std::string& path, std::string& error, bool preview, bool native420) {
 	cursor = {};
 	impl->reader.reset();
 	impl->ffmpeg.close();
@@ -274,7 +274,7 @@ bool MediaDecoder::open(const std::string& path, std::string& error, bool previe
 		return !!impl->stillImage;
 	}
 	if (extension == ".gif" && impl->ffmpeg.available()) {
-		impl->usingFfmpeg = impl->ffmpeg.open(filename, error, preview);
+		impl->usingFfmpeg = impl->ffmpeg.open(filename, error, preview,native420);
 		if (impl->usingFfmpeg)
 			return true;
 		error.clear();
@@ -287,7 +287,7 @@ bool MediaDecoder::open(const std::string& path, std::string& error, bool previe
 			return false;
 	}
 	if (impl->ffmpeg.available()) {
-		impl->usingFfmpeg = impl->ffmpeg.open(filename, error, preview);
+		impl->usingFfmpeg = impl->ffmpeg.open(filename, error, preview,native420);
 		return impl->usingFfmpeg;
 	}
 	if (FAILED(impl->com) && impl->com != RPC_E_CHANGED_MODE) {

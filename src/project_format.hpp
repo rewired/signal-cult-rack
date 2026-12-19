@@ -48,6 +48,7 @@ struct ExportSettings {
 
 struct FormatMaster : StyledModule {
 	std::atomic<bool> digitalCables{true};
+	bool halfPreview=false;
 
 	json_t* dataToJson() override {
 		json_t* root = StyledModule::dataToJson();
@@ -152,10 +153,12 @@ inline ProjectFrame projectFrameAt(double now) {
 		return clock.frame;
 
 	auto* master = activeFormatMaster();
-	const ProjectFormat format = master
+	ProjectFormat format = master
 		? ProjectFormat{master->id, master->resolution(), projectRates[master->rateIndex()], static_cast<MediaFit>(master->fitIndex()),
 			master->transport.position.load(std::memory_order_relaxed)}
 		: ProjectFormat{};
+	if(master && master->halfPreview)
+		format.size={std::max(1,format.size.width/2),std::max(1,format.size.height/2)};
 	const double slot = master ? std::floor(now * format.rate.fps() + 1e-8) : now;
 	// All consumers use the first Rack frame sampled in a project slot. A late
 	// repaint skips slots while clip playback and generator phase keep real time.

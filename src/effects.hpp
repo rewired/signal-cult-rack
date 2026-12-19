@@ -136,6 +136,10 @@ template <Pass pass>
 struct ImageEffectPanel : VideoNode {
 	using Effect = ImageEffect<pass>;
 	static constexpr const EffectSpec& spec = Effect::spec;
+	std::array<float,spec.controlCount> priorControls{};
+	std::array<uint64_t,3> priorInputs{};
+	uint64_t version=0;
+	int priorSwitches=0;
 
 	ImageEffectPanel(Effect* effect) : VideoNode(effect, pass == Pass::Blend ? 8 : 12, spec.name) {
 		if constexpr (pass == Pass::Blend) {
@@ -215,10 +219,7 @@ struct ImageEffectPanel : VideoNode {
 
 		const Size size = image.texture.size;
 		auto& target = targets[0];
-		if (!target.resize(size, pass == Pass::Grade || pass == Pass::Transform ? GL_RGBA16 : GL_RGBA16F))
-			return {{}, "Could not allocate the video frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
+		bool allocated=target.texture.id && target.texture.size==size;
 
 		std::array<float, spec.controlCount> controls{};
 		for (int index = 0; index < spec.controlCount; ++index)
@@ -237,9 +238,23 @@ struct ImageEffectPanel : VideoNode {
 			if (effect->getParam(Effect::swapParam).getValue() >= .5f)
 				std::swap(base, layer);
 		}
+		std::array<uint64_t,3> inputs{image.version,second.version,mask.version};
+		if constexpr(pass==Pass::Blend)
+			if(base.id!=image.texture.id)std::swap(inputs[0],inputs[1]);
+		bool stable=image.version && (!second.texture.id || second.version) && (!mask.texture.id || mask.version);
+		if(allocated && stable && version && inputs==priorInputs && priorControls==controls && switches==priorSwitches){
+			++stats.reused;
+			return {target.texture,nullptr,version};
+		}
+		if (!target.resize(size, pass == Pass::Grade || pass == Pass::Transform ? GL_RGBA16 : GL_RGBA16F))
+			return {{}, "Could not allocate the video frame"};
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		priorInputs=inputs;priorControls=controls;priorSwitches=switches;
+		version=stable?contentVersion():0;
 		context.program.draw(pass, size, base, layer, switches,
 			control(0), control(1), control(2), control(3), mask.texture);
-		return {target.texture, nullptr};
+		return {target.texture, nullptr,version};
 	}
 };
 

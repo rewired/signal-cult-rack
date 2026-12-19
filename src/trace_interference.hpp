@@ -110,6 +110,9 @@ struct VectorScope : VideoSynthControls<24,18,1,18,6,24,0,3> {
 
 struct VectorScopePanel : VideoSynthPanel<VectorScope> {
 	struct Point { Vec pixel; float tint; };
+	struct Vertex {float x,y,distance,tint;};
+	std::vector<Vertex> vertices;
+	GLuint stream=0;
 	std::vector<Point> points;
 	std::vector<Vec> base;
 	int fillUniform=-1;
@@ -168,6 +171,8 @@ struct VectorScopePanel : VideoSynthPanel<VectorScope> {
 	~VectorScopePanel() { release(); }
 
 	void release() {
+		if(stream)glDeleteBuffers(1,&stream);
+		stream=0;
 		if (program)
 			glDeleteProgram(program);
 		program = 0;
@@ -343,21 +348,17 @@ void main() {
 		size_t count=points.size()/strips;
 		float fill=trace.value(VectorScope::FILL);
 		if(trace.choice(VectorScope::MODE)==VectorScope::RIBBON)fill=.2f+.8f*fill;
+		vertices.clear();
+		vertices.reserve(points.size()*(fill>0?4:2));
 		if(fill>0){
-			glUniform1f(fillUniform,fill);
 			for(int v=0;v<strips;v++){
-				glBegin(GL_TRIANGLE_STRIP);
 				for(size_t i=v*count;i<(v+1)*count;i++){
-					glMultiTexCoord2f(GL_TEXTURE0,0,points[i].tint);
 					for(auto vertex:{base[i],points[i].pixel})
-						glVertex2f(2.f*vertex.x/currentSize.width-1.f,2.f*vertex.y/currentSize.height-1.f);
+						vertices.push_back({2.f*vertex.x/currentSize.width-1.f,2.f*vertex.y/currentSize.height-1.f,0,points[i].tint});
 				}
-				glEnd();
 			}
 		}
-		glUniform1f(fillUniform,-1.f);
 		for(int v=0;v<strips;v++){
-		glBegin(GL_TRIANGLE_STRIP);
 		for (size_t i=v*count;i<(v+1)*count;++i) {
 			const auto& point = points[i];
 			const Vec tangent = points[std::min(i + 1, (v+1)*count - 1)].pixel.minus(points[i>v*count?i-1:i].pixel);
@@ -365,12 +366,30 @@ void main() {
 			const Vec normal = norm > .0001f ? Vec(-tangent.y, tangent.x).div(norm) : Vec(0.f, 1.f);
 			for (int side : {-1, 1}) {
 				const Vec vertex = point.pixel.plus(normal.mult(side * reach));
-				glMultiTexCoord2f(GL_TEXTURE0, side * reach, point.tint);
-				glVertex2f(2.f * vertex.x / currentSize.width - 1.f, 2.f * vertex.y / currentSize.height - 1.f);
+				vertices.push_back({2.f*vertex.x/currentSize.width-1.f,2.f*vertex.y/currentSize.height-1.f,side*reach,point.tint});
 			}
 		}
-		glEnd();
 		}
+		glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+		if(!stream)glGenBuffers(1,&stream);
+		glBindBuffer(GL_ARRAY_BUFFER,stream);
+		glBufferData(GL_ARRAY_BUFFER,vertices.size()*sizeof(Vertex),vertices.data(),GL_STREAM_DRAW);
+		glClientActiveTexture(GL_TEXTURE0);
+		glEnableClientState(GL_VERTEX_ARRAY);
+		glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+		glVertexPointer(2,GL_FLOAT,sizeof(Vertex),nullptr);
+		glTexCoordPointer(2,GL_FLOAT,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,distance)));
+		int first=0;
+		auto drawStrips=[&](float level){
+			glUniform1f(fillUniform,level);
+			for(int v=0;v<strips;v++){
+				glDrawArrays(GL_TRIANGLE_STRIP,first,2*count);
+				first+=2*count;
+			}
+		};
+		if(fill>0)drawStrips(fill);
+		drawStrips(-1.f);
+		glPopClientAttrib();
 		glDisable(GL_BLEND);
 		auto& prior=targets[output*2+index[output]];
 		index[output]^=1;

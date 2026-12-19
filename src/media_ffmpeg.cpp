@@ -261,7 +261,7 @@ public:
 		}
 	}
 
-	bool write(const void* input, size_t bytes, DWORD stallMs = 30000) {
+	bool write(const void* input, size_t bytes, const std::atomic<bool>* cancelled=nullptr, DWORD stallMs = 30000) {
 		auto* data = static_cast<const unsigned char*>(input);
 		const HANDLE pipe = stdinPipe.write.get();
 		char diagnostics[4096];
@@ -283,7 +283,7 @@ public:
 							return false;
 						break;
 					}
-					if (wait != WAIT_TIMEOUT || GetTickCount64() - start >= stallMs) {
+					if (wait != WAIT_TIMEOUT || (cancelled && cancelled->load()) || GetTickCount64() - start >= stallMs) {
 						CancelIoEx(pipe, &op);
 						// Keep the buffer and OVERLAPPED alive until cancellation completes.
 						GetOverlappedResult(pipe, &op, &written, TRUE);
@@ -300,7 +300,7 @@ public:
 		return true;
 	}
 
-	bool finish(ULONGLONG timeout = 30000) {
+	bool finish(ULONGLONG timeout = 30000,const std::atomic<bool>* cancelled=nullptr) {
 		closeInput();
 		const ULONGLONG deadline = GetTickCount64() + timeout;
 		char buffer[4096];
@@ -308,7 +308,7 @@ public:
 			(void)readStderr(buffer, sizeof(buffer));
 			if (WaitForSingleObject(process.get(), 10) == WAIT_OBJECT_0)
 				return succeeded();
-		} while (GetTickCount64() < deadline);
+		} while ((!cancelled || !cancelled->load()) && GetTickCount64() < deadline);
 		return false;
 	}
 
@@ -509,6 +509,15 @@ void ClipAudio::run(std::string path) {
 }
 
 struct FfmpegDecoder::Implementation {
+	// Decoder-thread ownership only. Published frames can outlive the decoder.
+	std::array<std::shared_ptr<MediaPixels>,3> pool;
+	std::shared_ptr<MediaPixels> acquire(){
+		for(auto& slot:pool){
+			if(!slot) slot=std::make_shared<MediaPixels>();
+			if(slot.use_count()==1) return slot;
+		}
+		return std::make_shared<MediaPixels>();
+	}
 	struct Timing {
 		Time pts;
 		Time duration;
@@ -521,7 +530,7 @@ struct FfmpegDecoder::Implementation {
 	Process clip;
 	Size size, original;
 	int bits = 0;
-	bool vp9Alpha=false;
+	bool vp9Alpha=false, allow420=false;
 	MediaPixels::Format pixelsFormat = MediaPixels::RGBA16;
 	std::wstring rawFormat = L"rgba64le";
 	Time frameDuration = std::chrono::milliseconds(33);
@@ -540,7 +549,7 @@ struct FfmpegDecoder::Implementation {
 		Process probe;
 		// Uppercase V excludes attached album artwork and thumbnails.
 		if (!probe.start(ffprobe, {L"-v", L"error", L"-protocol_whitelist", L"file,pipe", L"-select_streams", L"V:0",
-			L"-show_entries", L"stream=codec_name,width,height,pix_fmt,bits_per_raw_sample,avg_frame_rate,duration:stream_tags=alpha_mode:stream_side_data=rotation:format=duration",
+			L"-show_entries", L"stream=codec_name,width,height,pix_fmt,color_space,color_range,chroma_location,bits_per_raw_sample,avg_frame_rate,duration:stream_tags=alpha_mode:stream_side_data=rotation:format=duration",
 			L"-of", L"json", L"-i", filename.native()})) {
 			error = "Could not start ffprobe";
 			return false;
@@ -601,6 +610,20 @@ struct FfmpegDecoder::Implementation {
 			pixelsFormat = eightBit ? MediaPixels::RGBA8 : MediaPixels::RGBA16;
 			rawFormat = eightBit ? L"rgba" : L"rgba64le";
 		}
+		// Do not guess coefficients or discard alpha. Limit the native path
+		// to tagged limited-range BT.709 with left-sited chroma.
+		auto matches=[&](const char* key,const char* value){
+			auto* tag=json_string_value(json_object_get(stream,key));
+			return tag && !std::strcmp(tag,value);
+		};
+		if(allow420 && !vp9Alpha && rotation==0 && size.width%2==0 && size.height%2==0
+				&& matches("color_space","bt709") && matches("color_range","tv")
+				&& matches("chroma_location","left")
+				&& (matches("pix_fmt","yuv420p") || matches("pix_fmt","yuv420p10le"))){
+			bool ten=matches("pix_fmt","yuv420p10le");
+			pixelsFormat=ten?MediaPixels::YUV420_10:MediaPixels::YUV420;
+			rawFormat=ten?L"yuv420p10le":L"yuv420p";
+		}
 		frameDuration = std::chrono::milliseconds(33);
 		if (const char* rate = json_string_value(json_object_get(stream, "avg_frame_rate"))) {
 			std::istringstream input(rate);
@@ -619,7 +642,8 @@ struct FfmpegDecoder::Implementation {
 		timing.clear();
 		seekOrigin = position;
 		nextTimestamp = position;
-		const std::wstring filter = L"showinfo=checksum=0,scale=" + std::to_wstring(size.width) + L":" +
+		const bool planar=pixelsFormat==MediaPixels::YUV420 || pixelsFormat==MediaPixels::YUV420_10;
+		const std::wstring filter = planar ? L"showinfo=checksum=0,format="+rawFormat : L"showinfo=checksum=0,scale=" + std::to_wstring(size.width) + L":" +
 			std::to_wstring(size.height) + L",vflip,format=" + rawFormat;
 		std::vector<std::wstring> args{L"-nostdin", L"-hide_banner", L"-loglevel", L"info", L"-nostats",
 			L"-protocol_whitelist", L"file,pipe"};
@@ -669,8 +693,9 @@ FfmpegDecoder::~FfmpegDecoder() = default;
 bool FfmpegDecoder::available() const { return !impl->ffprobe.empty() && !impl->ffmpeg.empty(); }
 void FfmpegDecoder::close() { impl->clip.close(); }
 
-bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& error, bool preview) {
+bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& error, bool preview, bool native420) {
 	impl->clip.close();
+	impl->allow420=native420 && !preview;
 	impl->filename = filename;
 	if (!impl->readMetadata(error)) return false;
 	impl->original = impl->size;
@@ -686,12 +711,12 @@ bool FfmpegDecoder::open(const std::filesystem::path& filename, std::string& err
 
 ClipFrame FfmpegDecoder::next(std::string& error) {
 	error.clear();
-	auto pixels = std::make_shared<MediaPixels>();
+	auto pixels = impl->acquire();
 	pixels->size = impl->size;
 	pixels->original = impl->original;
 	pixels->format = impl->pixelsFormat;
 	pixels->sourceBits = impl->bits;
-	pixels->bytes.resize(static_cast<size_t>(pixels->size.width) * pixels->size.height * pixels->bytesPerPixel());
+	pixels->bytes.resize(pixels->byteCount());
 	size_t offset = 0;
 	while (offset < pixels->bytes.size()) {
 		if (impl->cancelled())
@@ -733,6 +758,7 @@ bool FfmpegDecoder::seek(std::chrono::nanoseconds time, std::string& error) {
 }
 
 struct VideoEncoder::Implementation {
+	std::atomic<bool> cancelled{false};
 	Process encoder;
 	RecordingFormat format;
 	std::filesystem::path destination;
@@ -743,7 +769,7 @@ struct VideoEncoder::Implementation {
 	std::vector<uint64_t> runs;
 
 	bool sendFrame(std::string& error) {
-		if (encoder.write(planar.data(), planar.size() * sizeof(uint16_t)))
+		if (encoder.write(planar.data(), planar.size() * sizeof(uint16_t), &cancelled))
 			return true;
 		error = format.codec == RecordingCodec::HevcNvenc ? "NVENC failed - try CPU" : "FFmpeg stopped accepting frames";
 		return false;
@@ -920,7 +946,7 @@ bool VideoEncoder::write(const std::vector<uint16_t>& rgba, std::string& error) 
 }
 
 bool VideoEncoder::writePlanes(std::vector<uint16_t>& planes, std::string& error) {
-	if (!impl->format.gpuPlanes || planes.size() != impl->planar.size()) {
+	if (planes.size() != impl->planar.size()) {
 		error = "Incorrect capture planes";
 		return false;
 	}
@@ -967,6 +993,8 @@ bool VideoEncoder::writeAudio(const float* stereo, size_t frames, std::string& e
 	return true;
 }
 
+void VideoEncoder::cancel(){impl->cancelled.store(true);}
+
 bool VideoEncoder::finish(std::string& error) {
 	if (impl->buffer.is_open()) {
 		impl->buffer.close();
@@ -981,7 +1009,7 @@ bool VideoEncoder::finish(std::string& error) {
 					return false;
 		}
 	}
-	if (!impl->encoder.finish()) {
+	if (!impl->encoder.finish(30000,&impl->cancelled)) {
 		error = impl->format.codec == RecordingCodec::HevcNvenc ? "NVENC failed - try CPU" : "FFmpeg could not finish the recording";
 		return false;
 	}
@@ -1006,12 +1034,13 @@ bool VideoEncoder::finish(std::string& error) {
 			args.insert(args.end(), {L"-c:a", L"pcm_s24le"});
 		args.insert(args.end(), {L"-f", impl->container(), impl->muxPath.native()});
 		Process mux;
-		if (!mux.start(findExecutable(L"ffmpeg.exe"), args) || !mux.finish(600000)) {
+		if (!mux.start(findExecutable(L"ffmpeg.exe"), args) || !mux.finish(600000,&impl->cancelled)) {
 			error = "Could not combine audio + video";
 			return false;
 		}
 		result = &impl->muxPath;
 	}
+	if(impl->cancelled.load()){error="Render cancelled";return false;}
 	if (!MoveFileExW(result->c_str(), impl->destination.c_str(), MOVEFILE_WRITE_THROUGH)) {
 		error = "Could not save to the selected filename";
 		return false;

@@ -109,7 +109,7 @@ struct StudioPanel : VideoSynthPanel<T> {
 		auto f=this->fieldFor(m,sig,context);if(f.error)return f;
 		auto size=src.texture.size;
 		auto& out=this->targets[0];
-		auto& temp=this->targets[1];
+		auto& temp=std::is_same_v<T,Filter>?context.program.scratch[2]:this->targets[1];
 		if(!out.resize(size,GL_RGBA16F))return {{},"Frame allocation failed"};
 		if(start<0||context.time<start){resetVideo();start=context.time;}
 		int mode=m.choice(T::MODE);

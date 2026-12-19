@@ -2,6 +2,7 @@
 
 #include "media_player.hpp"
 #include "clip_audio.hpp"
+#include "media_planes.hpp"
 
 #include <osdialog.h>
 
@@ -200,6 +201,15 @@ struct Media : CvModule<2> {
 };
 
 struct MediaPanel : VideoNode {
+	MediaPlanes planes;
+	uint64_t originalVersion=0, scaledVersion=0;
+	GLuint uploadBuffer=0;
+	void releaseUpload(){
+		planes.release();
+		if(uploadBuffer)glDeleteBuffers(1,&uploadBuffer);
+		uploadBuffer=0;
+	}
+	~MediaPanel(){releaseUpload();}
 	MediaPlayer::State state;
 	std::shared_ptr<const MediaPixels> uploaded;
 	std::shared_ptr<const MediaPixels> uploadedNext;
@@ -438,6 +448,8 @@ struct MediaPanel : VideoNode {
 		menu->addChild(createIndexSubmenuItem("Media sizing", Media::sizingOptions,
 			[media] { return media->sizingChoice(); },
 			[media](size_t option) { media->getParamQuantity(Media::SIZING)->setValue(option); }));
+		menu->addChild(createCheckMenuItem("Native BT.709 4:2:0 (reload clip)", "",
+			[media]{return media->player.native420;},[media]{media->player.toggleNative420();}));
 		menu->addChild(createCheckMenuItem("Ping-pong loop", "",
 			[media] { return media->player.snapshot().pingPong; },
 			[media] { media->player.togglePingPong(); }));
@@ -450,7 +462,9 @@ struct MediaPanel : VideoNode {
 		menu->addChild(createMenuItem("Clear media", "", [media] { media->player.load(""); }, state.path.empty()));
 	}
 
-	static bool upload(RenderTarget& target, const MediaPixels& pixels) {
+	bool upload(RenderTarget& target, const MediaPixels& pixels) {
+		if(pixels.planar())return planes.upload(target,pixels);
+		planes.release();
 		const GLint storage = pixels.sixteenBit() ? GL_RGBA16 : GL_RGBA16F;
 		if (!target.resize(pixels.size, storage))
 			return false;
@@ -461,8 +475,21 @@ struct MediaPanel : VideoNode {
 		GLint alignment = 4;
 		glGetIntegerv(GL_UNPACK_ALIGNMENT, &alignment);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pixels.size.width, pixels.size.height,
-			format, type, pixels.bytes.data());
+		GLint previous=0;
+		glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING,&previous);
+		const void* data=pixels.bytes.data();
+		if(pixels.bytes.size()>=4u*1024*1024 && GLEW_VERSION_3_0){
+			if(!uploadBuffer)glGenBuffers(1,&uploadBuffer);
+			glBindBuffer(GL_PIXEL_UNPACK_BUFFER,uploadBuffer);
+			glBufferData(GL_PIXEL_UNPACK_BUFFER,pixels.bytes.size(),nullptr,GL_STREAM_DRAW);
+			if(auto* mapped=glMapBufferRange(GL_PIXEL_UNPACK_BUFFER,0,pixels.bytes.size(),GL_MAP_WRITE_BIT|GL_MAP_INVALIDATE_BUFFER_BIT)){
+				std::memcpy(mapped,data,pixels.bytes.size());
+				if(glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER))data=nullptr;
+			}
+		}
+		if(data)glBindBuffer(GL_PIXEL_UNPACK_BUFFER,0);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pixels.size.width, pixels.size.height,format,type,data);
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER,previous);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, alignment);
 		return true;
 	}
@@ -474,6 +501,7 @@ struct MediaPanel : VideoNode {
 		const auto current = context.offline ? state : CaptureClock::sample >= 0 ? media->player.captureAt(CaptureClock::instant) : media->player.snapshot();
 		const auto& pixels = current.frame;
 		if (!pixels) {
+			releaseUpload();
 			uploaded.reset();
 			uploadedNext.reset();
 			targets[0].release();
@@ -491,6 +519,7 @@ struct MediaPanel : VideoNode {
 				return {{}, uploadError};
 			}
 			uploaded = pixels;
+			originalVersion=contentVersion();
 		}
 		uploadError = nullptr;
 		Texture nextTexture;
@@ -514,7 +543,7 @@ struct MediaPanel : VideoNode {
 			if (scaled.texture.id)
 				scaled.release();
 			fitted = false;
-			return {target.texture, nullptr};
+			return {target.texture, nullptr,originalVersion};
 		}
 		const auto mode = media->sizing(context.format);
 		if (!fitted || scaled.texture.size != canvas || fittedMode != mode || fittedBlend != blend) {
@@ -528,11 +557,13 @@ struct MediaPanel : VideoNode {
 			fittedMode = mode;
 			fittedBlend = blend;
 			fitted = true;
+			scaledVersion=contentVersion();
 		}
-		return {scaled.texture, nullptr};
+		return {scaled.texture, nullptr,scaledVersion};
 	}
 
 	void onContextDestroy(const ContextDestroyEvent& event) override {
+		releaseUpload();
 		uploaded.reset();
 		uploadedNext.reset();
 		fitted = false;

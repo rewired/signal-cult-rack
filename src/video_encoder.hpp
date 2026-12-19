@@ -48,6 +48,7 @@ public:
 	bool write(const std::vector<uint16_t>& rgba, std::string& error);
 	bool writePlanes(std::vector<uint16_t>& planes, std::string& error);
 	bool commitFrame(std::string& error);
+	void cancel();
 	bool repeat(std::string& error);
 	bool writeAudio(const float* stereo, size_t frames, std::string& error);
 	bool finish(std::string& error);

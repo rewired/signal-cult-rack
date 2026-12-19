@@ -9,6 +9,10 @@ struct FormatMasterPanel : Panel {
 
 	void step() override {
 		Panel::step();
+#ifdef SC_PERF_TEST
+		extern void runPerformanceTests();
+		if(module && glfwGetCurrentContext())runPerformanceTests();
+#endif
 		if (module) projectStorage().refresh();
 		auto* master = static_cast<FormatMaster*>(module);
 		if (!master || !master->digitalCables.load() || master->isBypassed()
@@ -105,13 +109,40 @@ struct FormatMasterPanel : Panel {
 			menu->addChild(createCheckMenuItem("Digital video cables", "",
 				[master] { return master->digitalCables.load(); },
 				[master] { master->digitalCables.store(!master->digitalCables.load()); }));
-		menu->addChild(createCheckMenuItem("GPU profiling", "",[]{return profileGpu;},[]{profileGpu=!profileGpu;}));
+		if(master)menu->addChild(createCheckMenuItem("Half-size live canvas", "",
+			[master]{return master->halfPreview;},[master]{master->halfPreview=!master->halfPreview;}));
+		menu->addChild(createCheckMenuItem("Specialize Preview, Blend and Grade", "",
+			[]{return specialize;},[]{specialize=!specialize;}));
+		menu->addChild(createCheckMenuItem("Paired FM scan", "",
+			[]{return pairedScan;},[]{pairedScan=!pairedScan;}));
+		menu->addChild(createCheckMenuItem("GPU profiling", "",[]{return profileGpu;},[]{profileGpu=!profileGpu;frameStats={};}));
 		if(!profileGpu)return;
-		menu->addChild(createMenuLabel("GPU time including upstream work"));
+		auto snapshot=frameStats.intervals;
+		auto n=std::min(snapshot.size(),frameStats.count);
+		if(n){
+			std::sort(snapshot.begin(),snapshot.begin()+n);
+			double mean=0;
+			for(size_t i=0;i<n;++i)mean+=snapshot[i]/n;
+			menu->addChild(createMenuLabel(string::f("Live graph %.1f fps · %.2f ms mean",1000./mean,mean)));
+			menu->addChild(createMenuLabel(string::f("Frame p95 %.2f · p99 %.2f ms",snapshot[(95*n-1)/100],snapshot[(99*n-1)/100])));
+		}
+		menu->addChild(createMenuLabel(string::f("CPU %.2f ms · %d node renders · %d shader passes",frameStats.previousCpu,int(frameStats.previousNodes),int(frameStats.previousPasses))));
+		menu->addChild(createMenuLabel(string::f("Targets %.1f MiB · %d allocations",stats.bytes/1048576.,int(stats.allocations))));
+		menu->addChild(createMenuLabel(string::f("Shader links %d · %.1f ms",int(stats.links),stats.linkMs)));
+		menu->addChild(createMenuLabel(string::f("Readbacks %d · %.1f ms CPU copy",int(stats.reads),stats.readMs)));
+		menu->addChild(createMenuLabel(string::f("Reused static passes %d",int(stats.reused))));
+		for(auto* w:APP->scene->rack->getModules()){
+			auto* rec=dynamic_cast<RecorderPanel*>(w);
+			if(!rec || !rec->exporting)continue;
+			auto& job=*rec->exporting;
+			auto elapsed=millisSince(job.start);
+			menu->addChild(createMenuLabel(string::f("Export %.1f fps · %d / 3 queued",elapsed>0?1000.*job.frame/elapsed:0.,job.queue.depth())));
+		}
+		menu->addChild(createMenuLabel("GPU ms · self / including inputs · targets"));
 		for(auto* w:APP->scene->rack->getModules()){
 			auto* node=dynamic_cast<VideoNode*>(w);
 			if(!node||node->meter.ms<0||APP->window->getFrameTime()-node->meter.last>1.)continue;
-			menu->addChild(createMenuLabel(node->module->model->name+string::f("   %.2f ms",node->meter.ms)));
+			menu->addChild(createMenuLabel(node->module->model->name+string::f("   %.2f / %.2f · %.1f MiB",node->meter.self,node->meter.ms,node->targetBytes/1048576.)));
 		}
 	}
 

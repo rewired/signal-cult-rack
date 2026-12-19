@@ -275,6 +275,7 @@ struct BrokenFmPanel : VideoNode {
 	int historyHead = 0;
 	int historyCount = 0;
 	int phosphorHead = -1;
+	int idlePhosphor=0;
 	bool historyFinite = false;
 	double memoryTime = std::numeric_limits<double>::quiet_NaN();
 	double animationOrigin = 0.;
@@ -530,14 +531,16 @@ struct BrokenFmPanel : VideoNode {
 		const float persistence = effect->advanced(PERSISTENCE);
 		RenderTarget* emission = &target;
 		if (persistence > 0.f) {
+			idlePhosphor=0;
 			if (!wet.resize(size, GL_RGBA16))
 				return {{}, "Could not allocate FM phosphor signal"};
 			emission = &wet;
 			draw.carrier[3] = 1.f;
 		} else {
-			for (auto& buffer : phosphor)
-				buffer.release();
-			wet.release();
+			if(idlePhosphor<30 && ++idlePhosphor==30){
+				for (auto& buffer : phosphor) buffer.release();
+				wet.release();
+			}
 			phosphorHead = -1;
 		}
 		glBindFramebuffer(GL_FRAMEBUFFER, emission->fbo);

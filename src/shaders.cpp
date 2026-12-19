@@ -238,11 +238,21 @@ vec2 fmSeed() {
 	return vec2(modulation, modulation + feedback) * (gate * pmFm.z);
 }
 
-vec2 scanPrefix() {
-	vec2 value = texture2D(image, gl_FragCoord.xy / size).rg;
-	if (gl_FragCoord.x > extra) {
-		vec2 prior = texture2D(image, (gl_FragCoord.xy - vec2(extra, 0.0)) / size).rg;
+vec2 scanStep(vec2 pos) {
+	vec2 value = texture2D(image, pos / size).rg;
+	if (pos.x > extra) {
+		vec2 prior = texture2D(image, (pos - vec2(extra, 0.0)) / size).rg;
 		value = vec2(value.x + prior.x, shape == 1 ? value.y + prior.y : max(value.y, prior.y));
+	}
+	return value;
+}
+
+// Fuse two levels while retaining the original binary addition order.
+vec2 scanPrefix() {
+	vec2 value=scanStep(gl_FragCoord.xy);
+	if(controls.x>0. && gl_FragCoord.x>2.*extra){
+		vec2 prior=scanStep(gl_FragCoord.xy-vec2(2.*extra,0.));
+		value=vec2(value.x+prior.x,shape==1?value.y+prior.y:max(value.y,prior.y));
 	}
 	return value;
 }
