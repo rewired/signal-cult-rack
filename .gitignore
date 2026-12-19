@@ -1,0 +1,6 @@
+/build/
+/dep/
+/dist/
+/plugin.dll
+/.deps/
+/vst-worker.exe
