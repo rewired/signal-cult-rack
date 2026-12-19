@@ -35,7 +35,7 @@ build/vst3/%.o: $(VST3_SDK_DIR)/%.cpp
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 -O2 -DNDEBUG -I$(VST3_SDK_DIR) -MMD -MP -c $< -o $@
 
-build/worker.o: src/vst_worker.cpp src/bridge_protocol.hpp src/vst_editor.hpp
+build/worker.o: src/vst_worker.cpp src/worker_processing.hpp src/bridge_protocol.hpp src/vst_editor.hpp
 	@mkdir -p $(@D)
 	$(CXX) -std=c++17 -O2 -DNDEBUG -I$(VST3_SDK_DIR) -c $< -o $@
 
@@ -43,3 +43,12 @@ vst-worker.exe: build/worker.o $(VST_OBJECTS)
 	$(CXX) -municode -static -s $^ -lole32 -lshell32 -luuid -luser32 -lavrt -o $@
 
 -include $(VST_OBJECTS:.o=.d)
+
+# Run with the Rack application directory on PATH for libRack.dll.
+.PHONY: regression
+regression: build/patchport-regression.exe
+	./build/patchport-regression.exe
+
+build/patchport-regression.exe: tests/regression.cpp src/plugin.cpp $(wildcard src/*.hpp)
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 -O2 -march=nehalem -D_USE_MATH_DEFINES -DNDEBUG -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include -I$(VST3_SDK_DIR) $< -L$(RACK_DIR) -lRack -lole32 -lversion -o $@

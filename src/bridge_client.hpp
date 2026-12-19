@@ -40,6 +40,7 @@ struct AudioPlayback {
 };
 
 class Client {
+	friend struct ClientFixture;
 	std::mutex mutex;
 	std::mutex lifecycleMutex;
 	HANDLE job = nullptr;
@@ -175,6 +176,12 @@ public:
 	}
 
 	bool open(const std::string& executable, const std::string& plugin, double rate, int rackBlockFrames = 0, const PluginState& saved = {}) {
+		return openWithMonitor(executable, plugin, rate, rackBlockFrames, saved, RegisterWaitForSingleObject);
+	}
+
+private:
+	bool openWithMonitor(const std::string& executable, const std::string& plugin, double rate, int rackBlockFrames,
+			const PluginState& saved, decltype(&RegisterWaitForSingleObject) monitor) {
 		std::scoped_lock guard(lifecycleMutex, mutex);
 		closeSession();
 		GUID id{};
@@ -244,7 +251,7 @@ public:
 		if (!resumed)
 			return launchFailed("Could not start worker in its process group");
 		processAlive.store(true, std::memory_order_release);
-		if (!RegisterWaitForSingleObject(&processWait, process, onProcessExit, &processAlive, INFINITE, WT_EXECUTEONLYONCE)) {
+		if (!monitor(&processWait, process, onProcessExit, &processAlive, INFINITE, WT_EXECUTEONLYONCE)) {
 			processWait = nullptr;
 			return launchFailed("Could not monitor worker process");
 		}
@@ -254,6 +261,7 @@ public:
 		return true;
 	}
 
+public:
 	void close() {
 		std::scoped_lock guard(lifecycleMutex, mutex);
 		closeSession();
@@ -372,6 +380,17 @@ public:
 	LONG64 parameterLearnStatus() {
 		std::lock_guard<std::mutex> guard(lifecycleMutex);
 		return hasLivePlugin() ? learnStatus(*shared) : learnIdle;
+	}
+
+	std::string captureDiagnostics() {
+		std::lock_guard<std::mutex> guard(lifecycleMutex);
+		if (!shared || read(shared->status) != running)
+			return {};
+		return "State save (last/peak): " + std::to_string(read(shared->lastStateCaptureUs)) +
+			"/" + std::to_string(read(shared->maxStateCaptureUs)) + " us | Audio waits: " +
+			std::to_string(read(shared->captureWaitEvents)) + " (last/peak: " +
+			std::to_string(read(shared->lastAudioWaitUs)) + "/" +
+			std::to_string(read(shared->maxAudioWaitUs)) + " us)";
 	}
 
 	std::string status(bool compact = false) {

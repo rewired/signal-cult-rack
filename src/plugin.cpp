@@ -503,6 +503,12 @@ struct PluginHost : PatchportModule {
 		retireLoad();
 	}
 
+	std::string captureDiagnostics() {
+		std::lock_guard<std::mutex> guard(patchMutex);
+		auto* ready = readyLoad();
+		return ready ? ready->client.captureDiagnostics() : std::string{};
+	}
+
 	std::string status(bool compact) {
 		std::lock_guard<std::mutex> guard(patchMutex);
 		if (!patchStatus.empty())
@@ -3122,6 +3128,9 @@ struct PluginHostWidget : ModuleWidget {
 			return;
 		const int64_t hostId = host->id;
 		menu->addChild(createMenuLabel(host->status(false)));
+		const auto diagnostics = host->captureDiagnostics();
+		if (!diagnostics.empty())
+			menu->addChild(createMenuLabel(diagnostics));
 		menu->addChild(createMenuItem("Load VST3…", "", [hostId] {
 			if (auto* target = findHost(hostId))
 				openVst3Browser(target);

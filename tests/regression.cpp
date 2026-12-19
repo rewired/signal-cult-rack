@@ -1,4 +1,8 @@
-#include "../src/cv_mappings.hpp"
+#include <engine/Engine.hpp>
+#include <context.hpp>
+#undef PRIVATE
+#include "../src/plugin.cpp"
+#include "../src/worker_processing.hpp"
 #include "../src/bridge_client.hpp"
 #include <atomic>
 #include <cmath>
@@ -117,200 +121,251 @@ static void testCvTripleBufferConcurrency() {
 		static_cast<unsigned long long>(reads.load()));
 }
 
-// P3: Note-overflow detection and worker note-recovery simulation (exact 514-event scenario).
-static void testNoteOverflowRecovery() {
-	// Mirror worker playingNotes / playingNoteIds handling from vst_worker.cpp.
-	std::array<int, bridge::voices> playingNotes;
-	std::array<int32_t, bridge::voices> playingNoteIds;
-	playingNotes.fill(-1);
-	playingNoteIds.fill(-1);
-	int32_t nextNoteId = 1;
-
-	auto workerApplyBlock = [&](bool resetNotes, const bridge::Note* notes, uint32_t count) {
-		if (resetNotes) {
-			for (int v = 0; v < bridge::voices; ++v) {
-				playingNotes[v] = -1;
-				playingNoteIds[v] = -1;
-			}
-		}
-		for (uint32_t i = 0; i < count; ++i) {
-			const auto& n = notes[i];
-			if (n.on) {
-				playingNotes[n.voice] = n.pitch;
-				playingNoteIds[n.voice] = nextNoteId++;
-			}
-			else {
-				playingNotes[n.voice] = -1;
-				playingNoteIds[n.voice] = -1;
-			}
-		}
-	};
-
-	// Mirror PluginHost overflow tracking & next-block resync.
-	std::array<bridge::Note, bridge::maxNotes> notes{};
-	std::array<bool, bridge::voices> localGate{};
-	std::array<uint8_t, bridge::voices> pitches{};
-	std::array<float, bridge::voices> velocities{};
-	velocities.fill(0.8f);
-	uint32_t noteCount = 0;
-	bool overflowPending = false;
-	bool resyncNextBlock = false;
-	uint64_t overflowCounter = 0;
-
-	auto pushEdge = [&](uint16_t offset, uint8_t voice, uint8_t pitch, bool on) {
-		localGate[voice] = on;
-		if (on) pitches[voice] = pitch;
-		if (noteCount < bridge::maxNotes) {
-			notes[noteCount++] = {offset, voice, pitches[voice], velocities[voice], on};
-		}
-		else {
-			overflowPending = true;
-			++overflowCounter;
-		}
-	};
-
-	// Block 1: 510 toggle events on voices 3..15 + voice 2 held ON + voices 0 & 1 ON then OFF (events 513 & 514 dropped!).
-	pushEdge(0, 2, 64, true); // voice 2 stays held across block boundary
-	for (int i = 0; i < 254; ++i) {
-		const uint8_t v = static_cast<uint8_t>(3 + (i % 13));
-		pushEdge(static_cast<uint16_t>(i), v, 60, true);
-		pushEdge(static_cast<uint16_t>(i), v, 60, false);
+// The child supplies a live process handle and a real shared mapping. Tests
+// drive processing explicitly to control deadlines without scheduler jitter.
+static std::string executable;
+namespace bridge {
+struct ClientFixture {
+	static Shared& start(Client& client, int frames, bool echo = false) {
+		CHECK(client.open(executable, echo ? "echo" : "test", 48000., frames));
+		CHECK(WaitForSingleObject(client.stateResponse, 5000) == WAIT_OBJECT_0);
+		CHECK(read(client.shared->status) == running);
+		return *client.shared;
 	}
-	pushEdge(255, 0, 60, true);  // event 510 (fits)
-	pushEdge(255, 1, 62, true);  // event 511 (fits)
-	pushEdge(256, 3, 67, true);  // event 512 -> index 511 (fits)
-	// Next two Note-Offs overflow maxNotes (512):
-	pushEdge(257, 0, 60, false); // dropped!
-	pushEdge(257, 1, 62, false); // dropped!
-	pushEdge(257, 3, 67, false); // dropped!
-
-	CHECK(noteCount == bridge::maxNotes);
-	CHECK(overflowPending);
-	CHECK(overflowCounter == 3);
-
-	// Worker processes Block 1 -> voices 0, 1, 3 are temporarily stuck ON, voice 2 is ON.
-	workerApplyBlock(resyncNextBlock, notes.data(), noteCount);
-	CHECK(playingNotes[0] == 60);
-	CHECK(playingNotes[1] == 62);
-	CHECK(playingNotes[2] == 64);
-	CHECK(playingNotes[3] == 67);
-
-	// End of Block 1 -> arm resync for Block 2.
-	resyncNextBlock = overflowPending;
-	overflowPending = false;
-	noteCount = 0;
-
-	// Start of Block 2 (sample == 0): resync seeds only voices that are STILL locally active (voice 2).
-	for (int v = 0; v < bridge::voices; ++v) {
-		if (localGate[v] && noteCount < bridge::maxNotes)
-			notes[noteCount++] = {0, static_cast<uint8_t>(v), pitches[v], velocities[v], true};
+	static void awaitRequest(Client& client) {
+		CHECK(WaitForSingleObject(client.stateRequest, 5000) == WAIT_OBJECT_0);
+		CHECK(read(client.shared->state.capture) == capturePending);
 	}
-	CHECK(resyncNextBlock);
-	CHECK(noteCount == 1);
-	CHECK(notes[0].voice == 2 && notes[0].on);
-
-	// Worker processes Block 2 with resetNotes = true -> stuck voices 0, 1, 3 cleared; voice 2 stays active!
-	workerApplyBlock(resyncNextBlock, notes.data(), noteCount);
-	for (int v = 0; v < bridge::voices; ++v) {
-		if (v == 2)
-			CHECK(playingNotes[v] == 64);
-		else
-			CHECK(playingNotes[v] == -1);
+	static void respond(Client& client) {
+		publish(client.shared->state.capture, captureComplete);
+		CHECK(SetEvent(client.stateResponse));
 	}
-
-	std::printf("Patchport P3 (514-event note overflow recovery) OK\n");
+	static inline HANDLE observed = nullptr;
+	static BOOL WINAPI reject(PHANDLE, HANDLE process, WAITORTIMERCALLBACK, PVOID, ULONG, ULONG) {
+		CHECK(DuplicateHandle(GetCurrentProcess(), process, GetCurrentProcess(), &observed,
+			SYNCHRONIZE, FALSE, 0));
+		SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+		return FALSE;
+	}
+	static void registrationFailure() {
+		Client client;
+		CHECK(!client.openWithMonitor(executable, "test", 48000., 128, {}, reject));
+		CHECK(observed && WaitForSingleObject(observed, 2000) == WAIT_OBJECT_0);
+		CloseHandle(observed);
+		CHECK(client.status().find("Could not monitor worker process") == 0);
+		CHECK(!client.processAlive.load() && !client.shared && !client.process && !client.job && !client.processWait);
+		start(client, 128);
+		client.close();
+		CHECK(!client.processAlive.load() && !client.processWait);
+	}
+};
 }
 
-// P4: Ring stress test verifying zero skipped blocks during steady playback (>10,000 blocks)
-// and monotonic sequence playback under variable worker jitter.
-static void testRingSequenceContinuity() {
-	auto shared = std::make_unique<bridge::Shared>();
-	shared->framesPerBlock = 128;
-	bridge::publish(shared->status, bridge::running);
+struct Echo {
+	void process(bridge::Slot& slot) {
+		for (int ch=0; ch<2; ++ch)
+			std::fill_n(slot.out[ch],128,float(slot.sequence+1));
+	}
+};
 
-	std::atomic<bool> stop{false};
-	std::thread worker([&] {
-		size_t next = 0;
-		std::mt19937 rng(12345);
-		while (!stop.load(std::memory_order_acquire)) {
-			auto& slot = shared->slots[next];
-			if (bridge::read(slot.state) != bridge::ready) {
-				std::this_thread::yield();
-				continue;
-			}
-			// Echo sequence number in sample 0 so host can verify zero skipped blocks!
-			slot.out[0][0] = static_cast<float>(slot.sequence);
-			slot.out[1][0] = static_cast<float>(slot.sequence);
-			// Inject small jitter on early blocks to force lead > callbackLead, then steady fast service.
-			if (slot.sequence >= 10 && slot.sequence < 20 && (rng() & 1u))
-				std::this_thread::sleep_for(std::chrono::microseconds(50));
-			bridge::publish(slot.state, bridge::done);
+static int child(const char* name, const char* event, bool echo) {
+	const auto open = [&](const char* suffix, DWORD access) {
+		return OpenEventA(access, FALSE, (std::string(event) + suffix).c_str());
+	};
+	HANDLE mapping = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, name);
+	HANDLE ready = open("-state-response", EVENT_MODIFY_STATE);
+	HANDLE shutdown = open("-shutdown", SYNCHRONIZE);
+	if (!mapping || !ready || !shutdown) return 2;
+	auto* shared = static_cast<bridge::Shared*>(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, 0));
+	if (!shared) return 3;
+	if (echo) bridge::publish(shared->workerSleeping, 1);
+	bridge::publish(shared->status, bridge::running);
+	SetEvent(ready);
+	// In echo mode the parent submits one block at a time and waits for done.
+	HANDLE wake = open("", SYNCHRONIZE);
+	HANDLE handles[] = {shutdown, wake};
+	worker::ProcessingGate gate(*shared);
+	Echo processor;
+	DWORD result;
+	size_t next = 0;
+	while ((result = WaitForMultipleObjects(echo ? 2 : 1, handles, FALSE, 30000)) == WAIT_OBJECT_0 + 1) {
+		auto& slot = shared->slots[next];
+		if (bridge::read(slot.state) == bridge::ready) {
+			gate.render(slot, processor);
 			next = (next + 1) % bridge::slotCount;
 		}
-	});
-
-	// Run 6,000 blocks (well past the old 128*32 = 4,096 clean-window threshold) with lead = 3.
-	int lead = 3;
-	const int leadLimit = 8;
-	uint64_t sequence = 0;
-	uint64_t nextPlayback = 0;
-	size_t submitIndex = 0;
-	size_t releaseIndex = 0;
-	unsigned missedInWindow = 0;
-	unsigned windowBlocks = 0;
-	int64_t lastReceivedSeq = -1;
-	uint64_t receivedCount = 0;
-
-	for (int iter = 0; iter < 6000; ++iter) {
-		const uint64_t current = sequence++;
-		bool received = false;
-		if (current >= static_cast<uint64_t>(lead)) {
-			const uint64_t expected = current - lead;
-			if (expected >= nextPlayback) {
-				// Wait briefly in steady test to simulate audio-rate pacing.
-				for (int spin = 0; spin < 2000 && bridge::read(shared->slots[releaseIndex].state) != bridge::done; ++spin)
-					std::this_thread::yield();
-				for (;;) {
-					auto& slot = shared->slots[releaseIndex];
-					if (bridge::read(slot.state) != bridge::done || slot.sequence > expected)
-						break;
-					if (slot.sequence == expected) {
-						const int64_t got = static_cast<int64_t>(slot.out[0][0]);
-						CHECK(got == static_cast<int64_t>(expected));
-						if (lastReceivedSeq >= 0)
-							CHECK(got == lastReceivedSeq + 1); // ZERO skipped blocks!
-						lastReceivedSeq = got;
-						++receivedCount;
-						received = true;
-					}
-					bridge::publish(slot.state, bridge::freeSlot);
-					releaseIndex = (releaseIndex + 1) % bridge::slotCount;
-				}
-				nextPlayback = expected + 1;
-				if (!received)
-					++missedInWindow;
-				if (++windowBlocks == 32 || missedInWindow == 3) {
-					if (missedInWindow == 3 && lead < leadLimit)
-						++lead;
-					missedInWindow = windowBlocks = 0;
-				}
-			}
-		}
-		auto& slot = shared->slots[submitIndex];
-		for (int spin = 0; spin < 2000 && bridge::read(slot.state) != bridge::freeSlot; ++spin)
-			std::this_thread::yield();
-		CHECK(bridge::read(slot.state) == bridge::freeSlot);
-		slot.sequence = current;
-		bridge::publish(slot.state, bridge::ready);
-		submitIndex = (submitIndex + 1) % bridge::slotCount;
 	}
+	CloseHandle(wake);
+	UnmapViewOfFile(shared);
+	CloseHandle(mapping);
+	CloseHandle(ready);
+	CloseHandle(shutdown);
+	return result == WAIT_OBJECT_0 ? 0 : 4;
+}
 
-	stop.store(true, std::memory_order_release);
-	worker.join();
-	CHECK(receivedCount > 5900);
-	CHECK(lead >= 3); // Never decremented mid-stream!
-	std::printf("Patchport P4 (ring continuity: %llu contiguous blocks, 0 skips, lead=%d) OK\n",
-		static_cast<unsigned long long>(receivedCount), lead);
+struct Events {
+	std::vector<Steinberg::Vst::Event> list;
+	void addEvent(const Steinberg::Vst::Event& e) { list.push_back(e); }
+};
+
+static void testNoteOverflowRecovery() {
+	using Event = Steinberg::Vst::Event;
+	PluginLoad load;
+	auto& shared = bridge::ClientFixture::start(load.client, 512);
+	PluginHost host;
+	host.audioLoad = &load;
+	load.finished.store(true);
+	auto& gates = host.inputs[PluginHost::GATE_INPUT];
+	gates.channels = 16;
+	auto& velocity = host.inputs[PluginHost::VELOCITY_INPUT];
+	velocity.channels = 1;
+	velocity.setVoltage(7.f);
+	int64_t frame = 0;
+	auto tick = [&] { host.processAudio({48000.f, 1.f/48000.f, frame++}, true); };
+	// Establish the session generation and prime the gate detectors low.
+	for (int i=0; i<128; ++i) tick();
+	CHECK(!host.useWorker && host.activeBlockFrames == 512);
+	for (int i=0; i<512; ++i) tick();
+	CHECK(host.useWorker && bridge::read(shared.slots[0].state)==bridge::ready);
+	bridge::publish(shared.slots[0].state, bridge::done);
+	// 510 transitions + one held voice + two short notes = 515 events.
+	for (int i=0; i<512; ++i) {
+		for (int v=0; v<15; ++v)
+			gates.setVoltage((i>=1 && i<=34 && (i&1)) || (i==35 && v<2) ? 10.f : 0.f, v);
+		gates.setVoltage(i>=1 ? 10.f : 0.f, 15);
+		tick();
+	}
+	auto& full = shared.slots[1];
+	CHECK(bridge::read(full.state)==bridge::ready && full.noteCount==512);
+	CHECK(host.noteOverflowCount.load()==3 && host.resyncNotesNextBlock);
+	worker::NoteEvents notes;
+	Events events;
+	notes.append(full, 512, 0, events);
+	CHECK(events.list.size()==512);
+	const auto heldId = events.list[15].noteOn.noteId;
+	const auto stuckId = events.list.back().noteOn.noteId;
+	bridge::publish(full.state, bridge::done);
+	velocity.setVoltage(2.f);
+	for (int i=0; i<512; ++i) tick();
+	auto& recovery = shared.slots[2];
+	CHECK(bridge::read(recovery.state)==bridge::ready && recovery.resetNotes && recovery.noteCount==1);
+	CHECK(recovery.notes[0].voice==15 && !host.resyncNotesNextBlock);
+	events.list.clear();
+	notes.append(recovery, 512, 0, events);
+	CHECK(events.list.size()==3);
+	CHECK(events.list[0].type==Event::kNoteOffEvent && events.list[0].noteOff.noteId==stuckId);
+	CHECK(events.list[1].type==Event::kNoteOffEvent && events.list[1].noteOff.noteId==heldId);
+	const auto& resumed = events.list[2];
+	CHECK(resumed.type==Event::kNoteOnEvent && resumed.sampleOffset==0);
+	CHECK(std::abs(resumed.noteOn.velocity-.7f)<1e-6f && resumed.noteOn.noteId!=heldId);
+	bridge::publish(recovery.state, bridge::done);
+	gates.setVoltage(0.f,15);
+	for (int i=0; i<512; ++i) tick();
+	auto& release = shared.slots[3];
+	CHECK(!release.resetNotes && release.noteCount==1);
+	const auto resumedId = resumed.noteOn.noteId;
+	events.list.clear();
+	notes.append(release, 512, 0, events);
+	CHECK(events.list.size()==1 && events.list[0].type==Event::kNoteOffEvent);
+	CHECK(events.list[0].noteOff.noteId==resumedId);
+	host.audioLoad = nullptr;
+	puts("P3 PluginHost -> Client -> VST3 events: 515 edges, reset, held velocity and release OK");
+}
+
+struct Stream : Echo {
+	bridge::Client client;
+	bridge::Shared& shared;
+	explicit Stream(bool echo=false) : shared(bridge::ClientFixture::start(client, 128, echo)) {}
+	worker::ProcessingGate gate{shared};
+	bridge::AudioPlayback output{};
+	float input[2][bridge::blockSize]{};
+	uint64_t generation = 0;
+
+	bool transfer() {
+		auto result = client.transfer(input,output,nullptr,0,generation,true,48000.,{},128,128,
+			[](bridge::Slot&,std::string_view){});
+		CHECK(result.submitted && result.running);
+		generation = result.generation;
+		return result.output;
+	}
+	void render(uint64_t index) {
+		auto& slot = shared.slots[index % bridge::slotCount];
+		CHECK(bridge::read(slot.state)==bridge::ready && slot.sequence==index);
+		gate.render(slot,*this);
+	}
+};
+
+template<class Predicate>
+static void waitUntil(Predicate ready) {
+	const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+	while (!ready()) {
+		CHECK(std::chrono::steady_clock::now()<deadline);
+		std::this_thread::yield();
+	}
+}
+
+static void testRingSequenceContinuity() {
+	Stream stream(true);
+	for (int i=0; i<6000; ++i) {
+		CHECK(stream.transfer()==(i>=3));
+		if (i>=3) CHECK(stream.output.out[0][127]==float(i-2));
+		auto& slot = stream.shared.slots[i % bridge::slotCount];
+		waitUntil([&]{return bridge::read(slot.state)==bridge::done;});
+	}
+	CHECK(stream.client.status().find("0 late blocks")!=std::string::npos);
+	puts("P4 Client::transfer: 5997 contiguous output blocks OK");
+}
+
+static void testCapture(bool missDeadline) {
+	Stream stream;
+	for (int i=0; i<8; ++i) {
+		stream.transfer();
+		stream.render(i);
+	}
+	CHECK(stream.transfer());
+	std::atomic<bool> saving{false}, release{false};
+	bridge::PluginState saved;
+	std::thread request([&]{CHECK(stream.client.captureState(saved));});
+	std::thread capture([&] {
+		bridge::ClientFixture::awaitRequest(stream.client);
+		CHECK(stream.gate.capture([&] {
+			saving.store(true);
+			waitUntil([&]{return release.load();});
+			stream.shared.state.bytes[0] = 42;
+			stream.shared.state.componentSize = 1;
+			return true;
+		}));
+		bridge::ClientFixture::respond(stream.client);
+	});
+	waitUntil([&]{return saving.load();});
+	std::thread audio([&]{stream.render(8);});
+	waitUntil([&]{return bridge::read(stream.shared.captureWaitEvents)==1;});
+	std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	CHECK(stream.transfer()); // block 6
+	CHECK(stream.transfer()); // block 7
+	if (missDeadline) CHECK(!stream.transfer()); // 8 missed
+	release.store(true);
+	capture.join();
+	request.join();
+	CHECK(saved.component.size()==1 && saved.component[0]==42);
+	audio.join();
+	CHECK(bridge::read(stream.shared.lastStateCaptureUs)>0);
+	CHECK(bridge::read(stream.shared.lastAudioWaitUs)>0);
+	CHECK(stream.client.captureDiagnostics().find("Audio waits: 1")!=std::string::npos);
+	stream.render(9);
+	stream.render(10);
+	CHECK(stream.transfer());
+	for (int ch=0; ch<2; ++ch) {
+		for (int i=0; i<128; ++i) {
+			float expected = missDeadline ? 10.f*std::min(i+1,32)/32.f : 9.f;
+			CHECK(stream.output.out[ch][i]==expected);
+		}
+	}
+	CHECK(stream.transfer());
+	CHECK(stream.output.out[0][0]==(missDeadline ? 11.f : 10.f));
+	CHECK(!stream.gate.capture([]()->bool { throw 1; }));
+	CHECK(stream.gate.capture([]{return true;}));
+	puts(missDeadline ? "P5 missed deadline: client fade only OK" : "P5 buffered capture: unchanged audio OK");
 }
 
 // P6: Client failed launch & clean shutdown without leaking handles or leaving live state.
@@ -332,11 +387,22 @@ static void testClientLaunchFailureAndShutdown() {
 	std::printf("Patchport P6 (failed launch & clean shutdown) OK\n");
 }
 
-int main() {
+int main(int argc, char** argv) {
+	if (argc==5) return child(argv[1],argv[2],std::string(argv[3])=="echo");
+	executable=std::filesystem::absolute(argv[0]).u8string();
+	rack::random::init();
+	rack::Context context;
+	context.engine=new rack::engine::Engine;
+	rack::contextSet(&context);
 	testCvRangesAndInfluence();
 	testCvTripleBufferConcurrency();
 	testNoteOverflowRecovery();
 	testRingSequenceContinuity();
+	testCapture(false);
+	testCapture(true);
 	testClientLaunchFailureAndShutdown();
+	bridge::ClientFixture::registrationFailure();
+	puts("P6 registration failure after process launch, cleanup and retry OK");
+	rack::contextSet(nullptr);
 	return 0;
 }

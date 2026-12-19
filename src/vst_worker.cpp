@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "bridge_protocol.hpp"
+#include "worker_processing.hpp"
 #include "vst_editor.hpp"
 #include "public.sdk/source/common/memorystream.h"
 #include "public.sdk/source/vst/hosting/connectionproxy.h"
@@ -48,9 +49,7 @@ class Processor {
 	HostProcessData data;
 	ProcessContext context{};
 	EventList events{bridge::maxNotes + bridge::voices};
-	std::array<int, bridge::voices> playingNotes{};
-	std::array<int32, bridge::voices> playingNoteIds{};
-	int32 nextNoteId = 1;
+	worker::NoteEvents noteEvents;
 	EventList outputEvents{256};
 	std::string name;
 	std::string classId;
@@ -135,8 +134,7 @@ public:
 		library = VST3::Hosting::Module::create(path, error);
 		if (!library)
 			throw std::runtime_error(error.empty() ? "Could not load VST3 module" : error);
-		playingNotes.fill(-1);
-		playingNoteIds.fill(-1);
+		noteEvents = {};
 		const auto& factory = library->getFactory();
 		factory.setHostContext(host.get());
 		std::string initializationError = saved.classId[0] ? "Saved VST3 class is unavailable" : "No VST3 audio component found";
@@ -328,48 +326,7 @@ public:
 		events.clear();
 		outputEvents.clear();
 		if (noteInput >= 0) {
-			if (block.resetNotes) {
-				for (int voice = 0; voice < bridge::voices; ++voice) {
-					if (playingNotes[voice] < 0)
-						continue;
-					Event off{};
-					off.busIndex = noteInput;
-					off.type = Event::kNoteOffEvent;
-					off.noteOff.pitch = static_cast<int16>(playingNotes[voice]);
-					off.noteOff.noteId = playingNoteIds[voice];
-					events.addEvent(off);
-					playingNotes[voice] = -1;
-					playingNoteIds[voice] = -1;
-				}
-			}
-			for (unsigned i = 0; i < std::min(block.noteCount, uint32_t(bridge::maxNotes)); ++i) {
-				const auto& note = block.notes[i];
-				if (note.voice >= bridge::voices || note.offset >= frames)
-					continue;
-				Event event{};
-				event.busIndex = noteInput;
-				event.sampleOffset = note.offset;
-				event.flags = Event::kIsLive;
-				if (note.on) {
-					const int32 noteId = nextNoteId++;
-					if (nextNoteId <= 0)
-						nextNoteId = 1;
-					playingNotes[note.voice] = note.pitch;
-					playingNoteIds[note.voice] = noteId;
-					event.type = Event::kNoteOnEvent;
-					event.noteOn.pitch = note.pitch;
-					event.noteOn.velocity = note.velocity;
-					event.noteOn.noteId = noteId;
-				}
-				else {
-					event.type = Event::kNoteOffEvent;
-					event.noteOff.pitch = note.pitch;
-					event.noteOff.noteId = playingNoteIds[note.voice] >= 0 ? playingNoteIds[note.voice] : note.voice;
-					playingNotes[note.voice] = -1;
-					playingNoteIds[note.voice] = -1;
-				}
-				events.addEvent(event);
-			}
+			noteEvents.append(block, frames, noteInput, events);
 		}
 
 		for (int index : activeOutputs) {
@@ -470,12 +427,11 @@ int wmain(int argc, wchar_t** argv) {
 		shared->audioOutputs = processor.audioOutputs();
 		std::snprintf(shared->message, sizeof(shared->message), "%s", processor.title().c_str());
 		worker::EditorWindow editor(*shared);
-		std::mutex processingMutex;
+		worker::ProcessingGate processing(*shared);
 		std::atomic<bool> stop{false};
 		std::atomic<bool> audioExited{false};
 		std::atomic<bool> flushRequested{false};
 		std::atomic<bool> flushSucceeded{false};
-		std::atomic<bool> stateCapturing{false};
 		UniqueHandle flushFinished(CreateEventW(nullptr, FALSE, FALSE, nullptr));
 		if (!flushFinished)
 			throw std::runtime_error("Could not create VST3 state event");
@@ -518,7 +474,7 @@ int wmain(int argc, wchar_t** argv) {
 				bool didWork = false;
 				while (!stop.load(std::memory_order_acquire)) {
 					if (flushRequested.exchange(false, std::memory_order_acquire)) {
-						std::lock_guard<std::mutex> guard(processingMutex);
+						auto guard = processing.lockAudio();
 						flushSucceeded.store(processor.flushParameterEdits(), std::memory_order_release);
 						SetEvent(flushFinished);
 						didWork = true;
@@ -526,22 +482,7 @@ int wmain(int argc, wchar_t** argv) {
 					auto& slot = shared->slots[next];
 					if (bridge::read(slot.state) != bridge::ready)
 						break;
-					const bool waitedOnCapture = stateCapturing.load(std::memory_order_acquire);
-					{
-						std::lock_guard<std::mutex> guard(processingMutex);
-						processor.process(slot);
-					}
-					if (waitedOnCapture) {
-						InterlockedIncrement(&shared->captureWaitEvents);
-						const int frames = shared->framesPerBlock;
-						const int fade = std::min(64, frames);
-						const float invFade = 1.f / float(fade);
-						const uint32_t channels = 2 + std::min<uint32_t>(shared->audioOutputs.count, bridge::maxExtraAudio);
-						for (uint32_t ch = 0; ch < channels; ++ch)
-							for (int s = 0; s < fade; ++s)
-								slot.out[ch][s] *= float(s + 1) * invFade;
-					}
-					bridge::publish(slot.state, bridge::done);
+					processing.render(slot, processor);
 					next = (next + 1) % bridge::slotCount;
 					didWork = true;
 				}
@@ -624,26 +565,10 @@ int wmain(int argc, wchar_t** argv) {
 				}
 				bool captured = false;
 				if (flushed && !quit) {
-					struct CaptureScope {
-						std::atomic<bool>& flag;
-						explicit CaptureScope(std::atomic<bool>& f) : flag(f) { flag.store(true, std::memory_order_release); }
-						~CaptureScope() { flag.store(false, std::memory_order_release); }
-					} captureScope{stateCapturing};
-					const auto start = Clock::now();
-					std::lock_guard<std::mutex> guard(processingMutex);
-					try {
+					captured = processing.capture([&] {
 						processor.syncCvToEditor();
-						captured = processor.captureState(shared->state);
-					}
-					catch (...) {
-						captured = false;
-					}
-					const auto elapsedUs = static_cast<LONG>(std::min<int64_t>(
-						std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count(),
-						INT32_MAX));
-					bridge::publish(shared->lastStateCaptureUs, elapsedUs);
-					if (elapsedUs > bridge::read(shared->maxStateCaptureUs))
-						bridge::publish(shared->maxStateCaptureUs, elapsedUs);
+						return processor.captureState(shared->state);
+					});
 				}
 				bridge::publish(shared->state.capture, captured ? bridge::captureComplete : bridge::captureFailed);
 				SetEvent(stateResponse);
