@@ -1,0 +1,24 @@
+# Shared Signal Cult Kit Makefile fragment
+# Include from any plugin Makefile AFTER setting RACK_DIR and BEFORE $(RACK_DIR)/plugin.mk:
+#   SC_KIT_DIR ?= shared/kit
+#   include $(SC_KIT_DIR)/mk/signal-cult.mk
+
+SC_KIT_DIR ?= shared/kit
+
+FLAGS += -I$(SC_KIT_DIR)/cpp/include
+
+SC_BRAND_FILES := Oxanium-SemiBold.ttf signal-cult-dark.svg signal-cult-light.svg
+SC_BRAND_TARGETS := $(addprefix res/brand/,$(SC_BRAND_FILES))
+
+res/brand/%: $(SC_KIT_DIR)/assets/brand/%
+	@mkdir -p res/brand
+	cp -f $< $@
+
+.PHONY: sc-sync-brand sc-check-kit
+sc-sync-brand: $(SC_BRAND_TARGETS)
+
+sc-check-kit:
+	@test -f $(SC_KIT_DIR)/cpp/include/sc/ui.hpp || (echo "Missing signal-cult-kit submodule. Run: git submodule update --init --recursive" >&2; exit 1)
+
+all: sc-check-kit sc-sync-brand
+dist: sc-check-kit sc-sync-brand

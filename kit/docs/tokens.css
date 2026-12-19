@@ -1,0 +1,32 @@
+/* Signal Cult shared web design tokens (Landing Page + all Visual Manuals) */
+:root {
+  color-scheme: dark;
+  --sc-bg: #0d0e11;
+  --sc-bg-deep: #090a0d;
+  --sc-bg-side: #131419;
+  --sc-panel: #17191e;
+  --sc-plate: #1b1e23;
+  --sc-ink: #f4f3ef;
+  --sc-body: #d3d5db;
+  --sc-muted: #b6bbc3;
+  --sc-line: #32353b;
+  --sc-line-strong: #434850;
+  --sc-focus: #ffbc50;
+
+  /* Product accents (AGENTS.md & styleguide/SIGNAL-CULT.md) */
+  --sc-audio: #20e6c1;
+  --sc-video: #e5334b;
+  --sc-video-text: #ff6478;
+  --sc-link: #6491ff;
+  --sc-link-text: #91afff;
+
+  /* Active product override (set per manual in shell.in.html) */
+  --a: var(--sc-audio);
+  --a-text: var(--sc-audio);
+  --a-tint: #152725;
+  --a-ring: rgba(32, 230, 193, 0.28);
+
+  --sc-font-display: Ox, "Segoe UI", system-ui, sans-serif;
+  --sc-font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --sc-font-mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
+}

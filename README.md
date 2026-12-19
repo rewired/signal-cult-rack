@@ -14,9 +14,15 @@ Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. U
 
 ## About this repository
 
-Each project publishes its own manual. The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-link-vcv/) and preserves chapter links.
+This repository hosts both the shared Signal Cult landing page and the shared **`kit/`** foundation consumed as a Git submodule (`shared/`) by all Signal Cult VCV Rack plugins:
 
-Open `index.html` in a browser to preview the site locally. GitHub Pages serves the root of `main` directly. No build step is required.
+- **`kit/cpp/include/sc/`** — Shared C++17 (and GNU++20-clean) UI, CV knob, panel brand, screw, and `Plate` headers.
+- **`kit/docs/`** — Shared visual manual template engine (`build_manual.py`, `shell.in.html`, `tokens.css`, `manual.css`, `manual.js`, `check_manual.cjs`) and central product registry (`products.json`).
+- **`kit/guidelines/`** — Binding [Plugin Architecture](kit/guidelines/PLUGIN-ARCHITECTURE.md), [Documentation Template](kit/guidelines/DOCS-TEMPLATE-GUIDE.md), and [Governance](kit/guidelines/GOVERNANCE.md) rules.
+
+Each plugin publishes its own manual via `kit/docs/build_manual.py --site _site`. The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-link-vcv/) and preserves chapter links.
+
+Run `python3 build_site.py --site _site` (or `--sync-root`) to rebuild the landing page from `index.in.html`, `site.base.css`, `kit/docs/tokens.css`, and `kit/docs/products.json`. `.github/workflows/pages.yml` deploys `_site/` to GitHub Pages without exposing `kit/`.
 
 The site uses Oxanium SemiBold under the [SIL Open Font License](assets/Oxanium-OFL.txt).
 

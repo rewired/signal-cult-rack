@@ -1,0 +1,9 @@
+_site/
+_fixture_site/
+_fixture_offline.html
+build/
+node_modules/
+kit/cpp/tests/*.o
+kit/cpp/tests/*.exe
+__pycache__/
+*.pyc

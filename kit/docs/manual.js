@@ -1,0 +1,534 @@
+/* Signal Cult Unified Visual Manual Runtime Engine */
+(function () {
+  const $ = q => document.querySelector(q);
+  const pageHooks = new Map();
+  const actionHooks = new Map();
+
+  const state = {
+    config: null,
+    assets: null,
+    pages: [],
+    active: null,
+    point: 0,
+    theme: 'dark',
+    variant: null,
+    pins: true,
+    lang: 'en',
+    spot: null,
+  };
+
+  function esc(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function narrow() {
+    return window.matchMedia('(max-width:730px)').matches;
+  }
+
+  function pageLink(p, i = 0) {
+    return '#' + p.id + (i ? '/' + (i + 1) : '');
+  }
+
+  function toolBtn(label, action, pressed, extraAttr = '') {
+    const p = pressed === undefined ? '' : ' aria-pressed="' + String(pressed) + '"';
+    return '<button type="button" data-action="' + esc(action) + '"' + p + extraAttr + '>' + esc(label) + '</button>';
+  }
+
+  function resolveImageKey(p) {
+    if (!p || !p.image) return null;
+    const assets = state.assets || {};
+    const v = state.variant;
+    const candidates = [];
+    if (v && p.states && p.states.length) {
+      candidates.push(p.image + '-' + v + '-' + state.theme);
+      candidates.push(p.image + '-' + state.theme + '-' + v);
+      candidates.push(p.image + '-' + v);
+    }
+    candidates.push(p.image + '-' + state.theme);
+    candidates.push(p.image + '-dark');
+    candidates.push(p.image + '-light');
+    candidates.push(p.image);
+    for (const key of candidates) {
+      if (assets[key]) return key;
+    }
+    return null;
+  }
+
+  function hasThemePair(p) {
+    if (!p || !p.image) return false;
+    const assets = state.assets || {};
+    const v = state.variant;
+    if (v && p.states && p.states.length) {
+      if (assets[p.image + '-' + v + '-dark'] && assets[p.image + '-' + v + '-light']) return true;
+      if (assets[p.image + '-dark-' + v] && assets[p.image + '-light-' + v]) return true;
+    }
+    return Boolean(assets[p.image + '-dark'] && assets[p.image + '-light']);
+  }
+
+  function computeOverlayCoords(points, w, h) {
+    const coords = points.map(pt => ({ x: pt[0], y: pt[1] }));
+    const minDist = 18;
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < coords.length; i++) {
+        for (let j = i + 1; j < coords.length; j++) {
+          const dx = coords[j].x - coords[i].x;
+          const dy = coords[j].y - coords[i].y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0.01 && d < minDist) {
+            const push = (minDist - d) * 0.5;
+            const nx = (dx / d) * push;
+            const ny = (dy / d) * push;
+            coords[i].x = Math.max(12, Math.min(w - 12, coords[i].x - nx));
+            coords[i].y = Math.max(12, Math.min(h - 12, coords[i].y - ny));
+            coords[j].x = Math.max(12, Math.min(w - 12, coords[j].x + nx));
+            coords[j].y = Math.max(12, Math.min(h - 12, coords[j].y + ny));
+          }
+        }
+      }
+    }
+    return coords;
+  }
+
+  function renderMarks(p) {
+    const pts = p.points || [];
+    if (!pts.length) return '';
+    const w = p.w || 360;
+    const h = p.h || 380;
+    const mode = p.pinMode || 'overlay';
+
+    if (mode === 'rail') {
+      return pts
+        .map((pt, i) => {
+          const [x, y, name] = pt;
+          const side = x < w * 0.5 ? 'left' : 'right';
+          const topPct = (100 * y) / h;
+          const xPct = (100 * x) / w;
+          const leadStyle =
+            side === 'left'
+              ? 'left:-8px;width:calc(' + xPct + '% + 8px);top:' + topPct + '%'
+              : 'left:' + xPct + '%;width:calc(' + (100 - xPct) + '% + 8px);top:' + topPct + '%';
+          return (
+            '<span class="rail-lead" data-lead="' + i + '" style="' + leadStyle + '"></span>' +
+            '<button type="button" class="pin rail-' + side + '" data-index="' + i + '" style="top:' + topPct + '%" aria-label="' +
+            (i + 1) + ' · ' + esc(name) + '" title="' + esc(name) + '">' + (i + 1) + '</button>'
+          );
+        })
+        .join('');
+    }
+
+    if (mode === 'rect') {
+      return pts
+        .map((pt, i) => {
+          // Format: [x, y, rw, rh, name, desc] OR fallback [x, y, name, desc]
+          let x, y, rw, rh, name;
+          if (typeof pt[2] === 'number' && typeof pt[3] === 'number') {
+            [x, y, rw, rh, name] = pt;
+          } else {
+            [x, y, name] = pt;
+            rw = 28;
+            rh = 28;
+            x -= rw / 2;
+            y -= rh / 2;
+          }
+          const style =
+            'left:' + (100 * x) / w + '%;top:' + (100 * y) / h + '%;width:' + (100 * rw) / w + '%;height:' + (100 * rh) / h + '%';
+          return (
+            '<button type="button" class="hot" data-index="' + i + '" style="' + style + '" aria-label="' +
+            (i + 1) + ' · ' + esc(name) + '" title="' + esc(name) + '"><span class="pin">' + (i + 1) + '</span></button>'
+          );
+        })
+        .join('');
+    }
+
+    // Default: overlay circular pins with anti-overlap fit
+    const fitted = computeOverlayCoords(pts, w, h);
+    return pts
+      .map((pt, i) => {
+        const name = typeof pt[2] === 'number' ? pt[4] : pt[2];
+        const leftPct = (100 * fitted[i].x) / w;
+        const topPct = (100 * fitted[i].y) / h;
+        return (
+          '<button type="button" class="pin" data-index="' + i + '" style="left:' + leftPct + '%;top:' + topPct +
+          '%" aria-label="' + (i + 1) + ' · ' + esc(name) + '" title="' + esc(name) + '">' + (i + 1) + '</button>'
+        );
+      })
+      .join('');
+  }
+
+  function pointMeta(pt) {
+    if (typeof pt[2] === 'number' && typeof pt[3] === 'number') {
+      return { name: pt[4], desc: pt[5] };
+    }
+    return { name: pt[2], desc: pt[3] };
+  }
+
+  function renderFigure(big = false) {
+    const p = state.active;
+    const imgKey = resolveImageKey(p);
+    if (!imgKey) return '';
+    const mode = p.pinMode || 'overlay';
+    const w = p.w || 0;
+    const width = w ? Math.round(w * (big ? 2 : 1.45)) + (mode === 'rail' ? 76 : 0) : big ? 1550 : 1200;
+    const marks = renderMarks(p);
+    const alt = esc(p.name + ' · ' + state.theme + (state.variant ? ' · ' + state.variant : '') + ' Rack view');
+    const inner =
+      '<img alt="' + alt + '" src="' + state.assets[imgKey] + '">' +
+      '<div class="marks"' + (state.pins ? '' : ' hidden') + '>' + marks + '</div>' +
+      '<div class="spot-ring" hidden></div>';
+    if (mode === 'rail') {
+      return (
+        '<div class="figure rail-mode" style="width:' + width + 'px"><div class="rail-wrap">' + inner + '</div></div>' +
+        (p.points && p.points.length ? '<div class="detail" aria-live="polite"></div>' : '')
+      );
+    }
+    return (
+      '<div class="figure" style="width:' + width + 'px">' + inner + '</div>' +
+      (p.points && p.points.length ? '<div class="detail" aria-live="polite"></div>' : '')
+    );
+  }
+
+  function renderBody(p) {
+    if (!p.body) return '';
+    if (typeof p.body === 'string') return p.body;
+    const activeLang = p.body[state.lang] ? state.lang : 'en';
+    const langs = Object.keys(p.body);
+    const toggle =
+      langs.length > 1
+        ? '<div class="tools" role="group" aria-label="Language">' +
+          langs
+            .map(l => toolBtn(l.toUpperCase(), 'lang', l === activeLang, ' data-lang="' + esc(l) + '"'))
+            .join('') +
+          '</div>'
+        : '';
+    return toggle + (p.body[activeLang] || '');
+  }
+
+  function renderControlsTable(p) {
+    if (!p.controls || !p.controls.length) return '';
+    const rows = p.controls
+      .map((c, idx) => {
+        const loc =
+          typeof c.x === 'number' && typeof c.y === 'number'
+            ? '<button type="button" data-action="spot" data-spot="' + idx + '" title="Locate on panel">⌖</button>'
+            : '';
+        return (
+          '<tr><td>' + loc + '</td><td><strong>' + esc(c.name) + '</strong></td><td>' +
+          esc(c.kind || '') + '</td><td>' + esc(c.range || '') + '</td><td>' + esc(c.desc || '') + '</td></tr>'
+        );
+      })
+      .join('');
+    return (
+      '<h2>Controls &amp; sockets</h2><table class="ctrl-table"><thead><tr><th></th><th>Name</th><th>Type</th><th>Range</th><th>Description</th></tr></thead><tbody>' +
+      rows + '</tbody></table>'
+    );
+  }
+
+  function select(i) {
+    const p = state.active;
+    if (!p || !p.points || !p.points.length) return;
+    const clamped = Math.max(0, Math.min(p.points.length - 1, i));
+    state.point = clamped;
+    document.querySelectorAll('[data-index]').forEach(b => {
+      const on = Number(b.dataset.index) === clamped;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    document.querySelectorAll('[data-lead]').forEach(el => {
+      el.classList.toggle('active', Number(el.dataset.lead) === clamped);
+    });
+    const meta = pointMeta(p.points[clamped]);
+    document.querySelectorAll('.detail').forEach(el => {
+      el.innerHTML = '<h3><span style="color:var(--a-text)">' + (clamped + 1) + ' · </span>' + esc(meta.name) + '</h3><p>' + meta.desc + '</p>';
+    });
+  }
+
+  function showSpot(idx) {
+    const p = state.active;
+    if (!p || !p.controls || !p.controls[idx]) return;
+    const c = p.controls[idx];
+    const w = p.w || 360;
+    const h = p.h || 380;
+    document.querySelectorAll('.spot-ring').forEach(ring => {
+      ring.style.left = (100 * c.x) / w + '%';
+      ring.style.top = (100 * c.y) / h + '%';
+      ring.hidden = false;
+    });
+    const plate = $('.plate');
+    if (plate) plate.scrollIntoView({ block: 'nearest' });
+  }
+
+  function buildTools(p) {
+    if (!p.image) return '';
+    const parts = [];
+    if (hasThemePair(p)) {
+      parts.push(toolBtn('Dark', 'dark', state.theme === 'dark'));
+      parts.push(toolBtn('Light', 'light', state.theme === 'light'));
+    }
+    if (p.states && p.states.length) {
+      if (parts.length) parts.push('<span class="sep" aria-hidden="true"></span>');
+      for (const st of p.states) {
+        parts.push(toolBtn(st.label, 'variant', state.variant === st.id, ' data-variant="' + esc(st.id) + '"'));
+      }
+    }
+    if (p.points && p.points.length) {
+      if (parts.length) parts.push('<span class="sep" aria-hidden="true"></span>');
+      parts.push(toolBtn(state.pins ? 'Hide markers' : 'Show markers', 'pins'));
+    }
+    parts.push(toolBtn('Enlarge ↗', 'zoom'));
+    return '<div class="tools">' + parts.join('') + '</div>';
+  }
+
+  function refreshFigureImage() {
+    const p = state.active;
+    const imgKey = resolveImageKey(p);
+    if (!imgKey) return;
+    document.querySelectorAll('.figure img').forEach(img => {
+      img.src = state.assets[imgKey];
+      img.alt = p.name + ' · ' + state.theme + (state.variant ? ' · ' + state.variant : '') + ' Rack view';
+    });
+  }
+
+  function go() {
+    const dialog = $('dialog');
+    const raw = location.hash.slice(1);
+    const [slug, pinStr] = raw.split('/');
+    const p = (state.active = state.pages.find(x => x.id === slug) || state.pages[0]);
+    const k = state.pages.indexOf(p);
+    state.variant = p.states && p.states.length ? p.states[0].id : null;
+
+    if (dialog && dialog.open) dialog.close();
+    const large = $('#large');
+    if (large) large.replaceChildren();
+    $('#side').classList.remove('open');
+    $('#results').replaceChildren();
+    $('#search').value = '';
+    $('nav').hidden = false;
+
+    document.querySelectorAll('nav a').forEach(a => {
+      if (a.hash === '#' + p.id) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+
+    const tools = buildTools(p);
+    let stage = p.image ? renderFigure(false) : '';
+    if (p.points && p.points.length) {
+      stage =
+        '<div class="tour"><div class="plate">' + stage + '</div><div class="list">' +
+        p.points
+          .map((pt, i) => '<button type="button" class="item" data-index="' + i + '"><span class="num">' + (i + 1) + '</span>' + esc(pointMeta(pt).name) + '</button>')
+          .join('') +
+        '</div></div>';
+    }
+
+    const productLabel = state.config.productLabel || state.config.brandTitle || 'Signal Cult';
+    $('#content').innerHTML =
+      '<div class="eyebrow">' + esc(productLabel) + ' &nbsp; / &nbsp; ' + String(k + 1).padStart(2, '0') + ' &nbsp; · &nbsp; ' +
+      esc(p.points && p.points.length ? 'Panel tour' : p.name) + '</div>' +
+      '<h1>' + esc(p.title || p.name) + '</h1>' +
+      (p.lead ? '<p class="lead">' + p.lead + '</p>' : '') +
+      tools +
+      stage +
+      (p.tryIt ? '<div class="try"><small>Try it in Rack</small><p>' + p.tryIt + '</p></div>' : '') +
+      renderControlsTable(p) +
+      renderBody(p);
+
+    const navPages = state.pages.filter(x => !x.hiddenInNav);
+    const navIdx = navPages.indexOf(p);
+    const prev = navIdx > 0 ? navPages[navIdx - 1] : null;
+    const next = navIdx >= 0 ? navPages[navIdx + 1] || navPages[0] : navPages[0];
+    $('footer').innerHTML =
+      (prev ? '<a href="' + pageLink(prev) + '">← ' + esc(prev.name) + '</a>' : '<span></span>') +
+      (next ? '<a href="' + pageLink(next) + '">' + esc(next.name) + ' →</a>' : '<span></span>');
+
+    document.title = p.name + ' · ' + (state.config.titleSuffix || productLabel);
+
+    const pinNum = Number(pinStr);
+    if (p.points && p.points.length) {
+      select(pinNum >= 1 && pinNum <= p.points.length ? pinNum - 1 : 0);
+    }
+
+    const hook = pageHooks.get(p.id);
+    if (hook) hook({ page: p, state, $ });
+
+    window.scrollTo(0, 0);
+  }
+
+  function closeMenu() {
+    $('#side').classList.remove('open');
+  }
+
+  function runSearch(query) {
+    const q = query.trim().toLowerCase();
+    const items = [];
+    $('nav').hidden = Boolean(q);
+    if (q) {
+      for (const p of state.pages) {
+        if (p.hiddenInNav) continue;
+        const bodyText = typeof p.body === 'string' ? p.body : Object.values(p.body || {}).join(' ');
+        const hay = [p.name, p.title, p.lead, bodyText, p.tryIt].join(' ').toLowerCase();
+        if (hay.includes(q)) {
+          items.push('<a href="' + pageLink(p) + '">' + esc(p.name) + '</a>');
+        }
+        (p.points || []).forEach((pt, i) => {
+          const m = pointMeta(pt);
+          if ((m.name + ' ' + m.desc).toLowerCase().includes(q)) {
+            items.push('<a href="' + pageLink(p, i) + '">' + esc(p.name) + ' · ' + esc(m.name) + '</a>');
+          }
+        });
+        (p.controls || []).forEach(c => {
+          if ((c.name + ' ' + (c.desc || '') + ' ' + (c.range || '')).toLowerCase().includes(q)) {
+            items.push('<a href="' + pageLink(p) + '">' + esc(p.name) + ' · ' + esc(c.name) + '</a>');
+          }
+        });
+      }
+    }
+    const hint = state.config.searchEmptyHint || 'Try a module or control name.';
+    $('#results').innerHTML = items.join('') || (q ? '<p>No results. ' + esc(hint) + '</p>' : '');
+  }
+
+  function boot() {
+    state.config = window.SC_MANUAL_CONFIG || { pages: [] };
+    state.assets = window.SC_MANUAL_ASSETS || {};
+    const creditsTpl = $('#credits');
+    state.pages = (state.config.pages || []).slice();
+    if (creditsTpl && !state.pages.some(p => p.id === 'credits')) {
+      state.pages.push({
+        id: 'credits',
+        name: 'Credits & licenses',
+        hiddenInNav: true,
+        body: creditsTpl.innerHTML,
+      });
+    }
+
+    $('nav').innerHTML = state.pages
+      .filter(p => !p.hiddenInNav)
+      .map(p => (p.group ? '<b>' + esc(p.group) + '</b>' : '') + '<a href="#' + esc(p.id) + '">' + esc(p.name) + '</a>')
+      .join('');
+
+    const dialog = $('dialog');
+    $('#menu').onclick = () => {
+      $('#side').classList.add('open');
+      $('#search').focus();
+    };
+    $('#close').onclick = closeMenu;
+    $('#dismiss').onclick = () => dialog.close();
+    $('#scale').onclick = () => {
+      const el = $('#large .figure');
+      if (!el) return;
+      const more = !el.style.maxWidth;
+      const p = state.active;
+      const railExtra = (p.pinMode || 'overlay') === 'rail' ? 76 : 0;
+      el.style.maxWidth = more ? 'none' : '';
+      el.style.width = more ? (p.w ? p.w * 3 + railExtra : 1850) + 'px' : (p.w ? p.w * 2 + railExtra : 1550) + 'px';
+      $('#scale').textContent = more ? 'Fit to window' : 'Zoom in';
+      if (!more) dialog.scrollTo(0, 0);
+    };
+
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (a && a.hash && a.hash === location.hash && (a.getAttribute('href') || '').startsWith('#')) {
+        go();
+      }
+      const b = e.target.closest('button');
+      if (!b) return;
+
+      if (b.hasAttribute('data-index')) {
+        select(Number(b.dataset.index));
+        history.replaceState(null, '', pageLink(state.active, state.point));
+        if (!dialog.open) {
+          if (narrow() && b.classList.contains('item')) {
+            const plate = $('.plate');
+            if (plate) plate.scrollIntoView({ block: 'start' });
+          } else {
+            const det = $('.detail');
+            if (det) det.scrollIntoView({ block: 'nearest' });
+          }
+        } else {
+          const ldet = $('#large .detail');
+          if (ldet) ldet.scrollIntoView({ block: 'nearest' });
+        }
+        return;
+      }
+
+      const act = b.dataset.action;
+      if (!act) return;
+
+      if (act === 'dark' || act === 'light') {
+        state.theme = act;
+        refreshFigureImage();
+        for (const t of ['dark', 'light']) {
+          const btn = $('[data-action="' + t + '"]');
+          if (btn) btn.setAttribute('aria-pressed', String(t === state.theme));
+        }
+        return;
+      }
+      if (act === 'variant') {
+        state.variant = b.dataset.variant;
+        refreshFigureImage();
+        document.querySelectorAll('[data-action="variant"]').forEach(btn => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.variant === state.variant));
+        });
+        return;
+      }
+      if (act === 'pins') {
+        state.pins = !state.pins;
+        document.querySelectorAll('.marks').forEach(m => (m.hidden = !state.pins));
+        b.textContent = state.pins ? 'Hide markers' : 'Show markers';
+        return;
+      }
+      if (act === 'zoom') {
+        $('#large').innerHTML = renderFigure(true);
+        $('#scale').textContent = 'Zoom in';
+        select(state.point);
+        dialog.showModal();
+        dialog.scrollTo(0, 0);
+        return;
+      }
+      if (act === 'lang') {
+        state.lang = b.dataset.lang || 'en';
+        go();
+        return;
+      }
+      if (act === 'spot') {
+        showSpot(Number(b.dataset.spot));
+        return;
+      }
+      if (actionHooks.has(act)) {
+        actionHooks.get(act)(b, state);
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeMenu();
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        if (window.matchMedia('(max-width:1050px)').matches) $('#side').classList.add('open');
+        $('#search').focus();
+      }
+    });
+
+    $('#search').oninput = e => runSearch(e.target.value);
+    $('#search').onkeydown = e => {
+      if (e.key === 'Enter') {
+        const first = $('#results a');
+        if (first) first.click();
+      }
+    };
+
+    window.addEventListener('hashchange', go);
+    go();
+  }
+
+  window.SCManual = {
+    boot,
+    go,
+    select,
+    getState: () => state,
+    registerPageHook: (pageId, fn) => pageHooks.set(pageId, fn),
+    registerAction: (actionName, fn) => actionHooks.set(actionName, fn),
+  };
+})();

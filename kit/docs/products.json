@@ -1,0 +1,72 @@
+{
+  "brand": "Signal Cult",
+  "homeUrl": "https://rewired.github.io/signal-cult-vcv/",
+  "youtubeUrl": "https://www.youtube.com/@Signal-Cult",
+  "vcvRackUrl": "https://vcvrack.com/Rack",
+  "products": {
+    "audio": {
+      "id": "audio",
+      "name": "Audio",
+      "fullName": "Signal Cult Audio",
+      "slug": "SignalCultAudio",
+      "status": "Open beta",
+      "accent": "#20e6c1",
+      "accentLight": "#007062",
+      "accentText": "#20e6c1",
+      "accentTint": "#152725",
+      "siteUrl": "https://rewired.github.io/signal-cult-audio-vcv/",
+      "plateUrl": "https://rewired.github.io/signal-cult-audio-vcv/plate/",
+      "repoUrl": "https://github.com/rewired/signal-cult-audio-vcv",
+      "releasesUrl": "https://github.com/rewired/signal-cult-audio-vcv/releases/latest",
+      "summary": "Write drum patterns and melodies on eight tracks with Drift. Shape the sound with 71 filter models in Filter Cult."
+    },
+    "video": {
+      "id": "video",
+      "name": "Video",
+      "fullName": "Signal Cult Video",
+      "slug": "SignalCultVideo",
+      "status": "Open beta",
+      "accent": "#e5334b",
+      "accentLight": "#c8102e",
+      "accentText": "#ff6478",
+      "accentTint": "#2c151b",
+      "siteUrl": "https://rewired.github.io/signal-cult-video-vcv/",
+      "plateUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
+      "repoUrl": "https://github.com/rewired/signal-cult-video-vcv",
+      "releasesUrl": "https://github.com/rewired/signal-cult-video-vcv/releases/latest",
+      "summary": "Use notes and drum hits to move shapes, change colors and control a virtual camera. Record the performance with stereo audio."
+    },
+    "link": {
+      "id": "link",
+      "name": "Link",
+      "fullName": "Signal Cult Link",
+      "slug": "SignalCultLink",
+      "status": "Preview",
+      "accent": "#6491ff",
+      "accentLight": "#264dbc",
+      "accentText": "#91afff",
+      "accentTint": "#162139",
+      "siteUrl": "https://rewired.github.io/signal-cult-link-vcv/",
+      "plateUrl": "https://rewired.github.io/signal-cult-link-vcv/#plate",
+      "repoUrl": "https://github.com/rewired/signal-cult-link-vcv",
+      "releasesUrl": "https://github.com/rewired/signal-cult-link-vcv/releases/latest",
+      "summary": "Share 16 independent CV signals per cable across Rack instances on your LAN, plus polyphonic pitch, gates, triggers and Ableton Link transport."
+    },
+    "patchport": {
+      "id": "patchport",
+      "name": "Patchport",
+      "fullName": "Signal Cult Patchport",
+      "slug": "Patchport",
+      "status": "Optional plugin · Windows x64",
+      "optional": true,
+      "accent": "#20e6c1",
+      "accentLight": "#007062",
+      "accentText": "#20e6c1",
+      "accentTint": "#152725",
+      "siteUrl": "https://rewired.github.io/signal-cult-vst3-vcv/",
+      "repoUrl": "https://github.com/rewired/signal-cult-vst3-vcv",
+      "releasesUrl": "https://github.com/rewired/signal-cult-vst3-vcv/releases/latest",
+      "summary": "Play VST3 instruments and effects from Rack. Start with three drum lanes or explore CV modulation. Patchport is a separate download."
+    }
+  }
+}

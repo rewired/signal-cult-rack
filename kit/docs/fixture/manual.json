@@ -1,0 +1,63 @@
+{
+  "product": "audio",
+  "version": "0.0.1-fixture",
+  "title": "Signal Cult Kit · Fixture manual",
+  "description": "Self-test manual verifying overlay, rail, rect pins, states, bilingual sections, and page hooks.",
+  "brandTitle": "kit fixture",
+  "capturesDir": "captures",
+  "hooksJs": ["hooks.js"],
+  "pages": [
+    {
+      "id": "overlay",
+      "name": "Overlay tour",
+      "group": "Fixture",
+      "image": "module",
+      "w": 180,
+      "pinMode": "overlay",
+      "states": [
+        { "id": "connected", "label": "Connected" },
+        { "id": "offline", "label": "Disconnected" }
+      ],
+      "lead": "Verifies overlay markers, state toggles, controls table, and custom lab hooks.",
+      "points": [
+        [30, 66, "CV Input", "Accepts -5 to +5 V control signals."],
+        [62, 104, "Base & Influence", "Drag center for base, outer ring for signed Influence."],
+        [140, 294, "Main Output", "Outputs 5 V peak audio."]
+      ],
+      "controls": [
+        { "name": "CV Input", "kind": "Input", "range": "±5 V", "x": 30, "y": 66, "desc": "Modulation input." },
+        { "name": "Main Output", "kind": "Output", "range": "±5 V", "x": 140, "y": 294, "desc": "Audio output." }
+      ],
+      "tryIt": "Patch an LFO into CV Input and drag the outer ring.",
+      "body": "<div class=\"lab\"><button type=\"button\" id=\"fixture-ping\">Ping hook</button><span id=\"fixture-out\">idle</span></div>"
+    },
+    {
+      "id": "rail",
+      "name": "Rail tour",
+      "image": "module",
+      "w": 180,
+      "pinMode": "rail",
+      "lead": "Verifies outer-rail markers for narrow modules.",
+      "points": [
+        [30, 66, "Left rail control", "Sits on the left rail outside the panel."],
+        [150, 180, "Right rail control", "Sits on the right rail outside the panel."]
+      ]
+    },
+    {
+      "id": "rect",
+      "name": "Rect & i18n",
+      "image": "module",
+      "w": 180,
+      "pinMode": "rect",
+      "lead": "Verifies rectangular hotspots and bilingual body sections.",
+      "points": [
+        [16, 52, 68, 44, "Top group", "Highlighted as a rectangular region."],
+        [96, 260, 68, 70, "Output block", "Contrasting output surface."]
+      ],
+      "body": {
+        "en": "<h2>English guide</h2><p>This chapter supports inline language switching.</p>",
+        "de": "<h2>Deutsche Anleitung</h2><p>Dieses Kapitel unterstützt direkte Sprachumschaltung.</p>"
+      }
+    }
+  ]
+}
