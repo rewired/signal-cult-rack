@@ -243,8 +243,10 @@ public:
 		if (!resumed)
 			return launchFailed("Could not start worker in its process group");
 		processAlive.store(true, std::memory_order_release);
-		if (!RegisterWaitForSingleObject(&processWait, process, onProcessExit, &processAlive, INFINITE, WT_EXECUTEONLYONCE))
+		if (!RegisterWaitForSingleObject(&processWait, process, onProcessExit, &processAlive, INFINITE, WT_EXECUTEONLYONCE)) {
 			processWait = nullptr;
+			return launchFailed("Could not monitor worker process");
+		}
 
 		sampleRate = rate;
 		lastStatus = "Starting VST3 worker";
@@ -295,8 +297,12 @@ public:
 
 private:
 	bool hasLivePlugin() {
-		if (!shared || WaitForSingleObject(process, 0) != WAIT_TIMEOUT)
+		if (!shared)
 			return false;
+		if (!process || WaitForSingleObject(process, 0) != WAIT_TIMEOUT) {
+			processAlive.store(false, std::memory_order_release);
+			return false;
+		}
 		const auto state = read(shared->status);
 		return state == warmingUp || state == running;
 	}
@@ -371,8 +377,10 @@ public:
 		std::lock_guard<std::mutex> guard(lifecycleMutex);
 		if (shared && read(shared->status) == failed)
 			return compact ? "Load failed (see menu)" : boundedString(shared->message, sizeof(shared->message));
-		if (process && WaitForSingleObject(process, 0) == WAIT_OBJECT_0)
+		if (process && WaitForSingleObject(process, 0) == WAIT_OBJECT_0) {
+			processAlive.store(false, std::memory_order_release);
 			return compact ? "Worker stopped" : "VST3 worker stopped";
+		}
 		if (shared && read(shared->status) == warmingUp)
 			return compact ? "Preparing audio" : boundedString(shared->message, sizeof(shared->message)) + " / Preparing audio";
 		if (shared && read(shared->status) == running) {

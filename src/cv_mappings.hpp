@@ -77,19 +77,24 @@ struct CvMappings {
 		}
 	};
 
+	struct AudioSnapshot {
+		std::array<AudioEntry, Size> entries{};
+	};
+
 	std::mutex mutex;
 	std::array<CvMapping, Size> entries;
-	std::array<AudioEntry, Size> audioEntries{};
-	std::atomic<uint32_t> audioSeq{0};
+	// Wait-free triple buffer (UI writer serialized by mutex, audio thread single reader).
+	std::array<AudioSnapshot, 3> audioBuffers{};
+	std::atomic<uint8_t> audioPublished{0};
+	uint8_t audioWriteIndex = 1;
+	uint8_t audioReadIndex = 2;
 	std::array<std::atomic<float>, Size> voltages;
 
 	void publishAudioLocked() {
-		const uint32_t seq = audioSeq.load(std::memory_order_relaxed);
-		audioSeq.store(seq + 1, std::memory_order_relaxed);
-		std::atomic_thread_fence(std::memory_order_release);
+		auto& dstEntries = audioBuffers[audioWriteIndex].entries;
 		for (size_t i = 0; i < Size; ++i) {
 			const auto& src = entries[i];
-			auto& dst = audioEntries[i];
+			auto& dst = dstEntries[i];
 			const size_t len = std::min(src.classId.size(), bridge::classIdLength);
 			std::memcpy(dst.classId, src.classId.data(), len);
 			dst.classId[len] = '\0';
@@ -100,7 +105,8 @@ struct CvMappings {
 			dst.base = src.base;
 			dst.depth = src.depth;
 		}
-		audioSeq.store(seq + 2, std::memory_order_release);
+		const uint8_t prev = audioPublished.exchange(static_cast<uint8_t>(audioWriteIndex | 0x80u), std::memory_order_acq_rel);
+		audioWriteIndex = static_cast<uint8_t>(prev & 0x7Fu);
 	}
 
 	CvMappings() {
@@ -177,21 +183,11 @@ struct CvMappings {
 
 	template <class ReadInput>
 	void collect(bridge::Slot& slot, std::string_view classId, ReadInput readInput) {
-		std::array<AudioEntry, Size> local{};
-		bool consistent = false;
-		for (int attempt = 0; attempt < 3; ++attempt) {
-			const uint32_t s1 = audioSeq.load(std::memory_order_acquire);
-			if (s1 & 1u)
-				continue;
-			local = audioEntries;
-			std::atomic_thread_fence(std::memory_order_acquire);
-			if (audioSeq.load(std::memory_order_relaxed) == s1) {
-				consistent = true;
-				break;
-			}
+		if (audioPublished.load(std::memory_order_relaxed) & 0x80u) {
+			const uint8_t prev = audioPublished.exchange(audioReadIndex, std::memory_order_acq_rel);
+			audioReadIndex = static_cast<uint8_t>(prev & 0x7Fu);
 		}
-		if (!consistent)
-			return;
+		const auto& local = audioBuffers[audioReadIndex].entries;
 		for (size_t i = 0; i < Size; ++i) {
 			if (slot.controlCount >= bridge::maxControls)
 				break;
