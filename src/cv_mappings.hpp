@@ -64,6 +64,11 @@ struct CvMapping {
 			base = normalized(volts);
 		modulated = enabled;
 	}
+
+	bool operator==(const CvMapping& o) const {
+		return classId == o.classId && parameter == o.parameter && range == o.range &&
+			title == o.title && modulated == o.modulated && base == o.base && depth == o.depth;
+	}
 };
 
 template <size_t Size>

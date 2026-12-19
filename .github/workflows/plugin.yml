@@ -1,0 +1,36 @@
+name: Build Patchport (Windows x64)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-win-x64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc make unzip curl git
+      - name: Download Rack SDK 2.6.6 and VST3 SDK 3.8.1
+        run: |
+          mkdir -p .deps
+          curl -fSL https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip -o .deps/Rack-SDK.zip
+          unzip -q .deps/Rack-SDK.zip -d .deps
+          git clone --depth 1 --branch v3.8.1_build_30 --recurse-submodules https://github.com/steinbergmedia/vst3sdk.git .deps/vst3sdk
+      - name: Build plugin, worker, dist package, and regression binary
+        run: |
+          make -j4 RACK_DIR="$(pwd)/.deps/Rack-SDK" VST3_SDK_DIR="$(pwd)/.deps/vst3sdk" dist build/patchport-regression.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patchport-win-x64
+          path: dist/*.vcvplugin

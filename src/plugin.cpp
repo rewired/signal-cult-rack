@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <rack.hpp>
+#include <sc/ui.hpp>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -45,30 +46,14 @@ constexpr float waitingForClock = -1.f;
 constexpr float defaultInternalTempo = 120.f;
 constexpr double minimumTempo = 1.;
 constexpr double maximumTempo = 999.;
-constexpr float fullRotation = 6.28318530718f;
+constexpr float fullRotation = sc::kFullRotation;
 constexpr float midiMiddleC = 60.f;
 constexpr float semitonesPerOctave = 12.f;
 
-struct AccentColor {
-	const char* id;
-	const char* name;
-	NVGcolor bright;
-	NVGcolor onLight;
-};
+using AccentColor = sc::AccentSpec;
+const auto& accentColors = sc::kAccentColors;
 
-const std::array<AccentColor, 6> accentColors{{
-	{"red", "Red", nvgRGB(255, 91, 83), nvgRGB(172, 37, 36)},
-	{"yellow", "Yellow", nvgRGB(255, 215, 20), nvgRGB(124, 92, 0)},
-	{"green", "Green", nvgRGB(71, 213, 107), nvgRGB(17, 114, 55)},
-	{"blue", "Blue", nvgRGB(100, 145, 255), nvgRGB(38, 77, 188)},
-	{"turquoise", "Turquoise", nvgRGB(32, 230, 193), nvgRGB(0, 112, 98)},
-	{"purple", "Purple", nvgRGB(227, 108, 244), nvgRGB(144, 46, 159)}
-}};
-
-size_t randomAccent() {
-	static thread_local std::mt19937 generator(std::random_device{}());
-	return std::uniform_int_distribution<size_t>(0, accentColors.size() - 1)(generator);
-}
+size_t randomAccent() { return sc::randomAccentIndex(); }
 
 struct SavedPlacement {
 	int64_t id = -1;
@@ -104,53 +89,14 @@ struct SavedPlacement {
 	}
 };
 
-using ScrewAngles = std::array<float, 4>;
-
-ScrewAngles randomScrewAngles() {
-	static thread_local std::mt19937 generator(std::random_device{}());
-	std::uniform_real_distribution<float> distribution(0.f, fullRotation);
-	ScrewAngles angles;
-	for (auto& angle : angles)
-		angle = distribution(generator);
-	return angles;
-}
-
-struct PatchportModule : Module {
+struct PatchportModule : sc::ModuleBase {
 	std::optional<SavedPlacement> savedPlacement;
-	ScrewAngles screwAngles = randomScrewAngles();
-
-	json_t* toJson() override {
-		auto* root = Module::toJson();
-		auto* angles = json_array();
-		for (const float angle : screwAngles)
-			json_array_append_new(angles, json_real(angle));
-		json_object_set_new(root, "screwAngles", angles);
-		return root;
-	}
 
 	void fromJson(json_t* root) override {
 		const bool creating = id < 0;
-		Module::fromJson(root);
-		if (!creating)
-			return;
-
-		savedPlacement = SavedPlacement::read(root);
-		// Rack strips module IDs when it duplicates or pastes a module.
-		auto* savedId = json_object_get(root, "id");
-		auto* angles = json_object_get(root, "screwAngles");
-		if (!json_is_integer(savedId) || id < 0 || json_integer_value(savedId) != id ||
-				json_array_size(angles) != screwAngles.size())
-			return;
-
-		ScrewAngles restored;
-		for (size_t i = 0; i < restored.size(); ++i) {
-			const auto* entry = json_array_get(angles, i);
-			const double angle = json_number_value(entry);
-			if (!json_is_number(entry) || !(angle >= 0. && angle <= fullRotation))
-				return;
-			restored[i] = float(angle);
-		}
-		screwAngles = restored;
+		sc::ModuleBase::fromJson(root);
+		if (creating)
+			savedPlacement = SavedPlacement::read(root);
 	}
 };
 
@@ -578,7 +524,7 @@ struct PluginHost : PatchportModule {
 		json_t* root = json_object();
 		json_object_set_new(root, "clockPpq", json_integer(clockPpq.load(std::memory_order_relaxed)));
 		json_object_set_new(root, "internalTempo", json_real(internalBpm.load(std::memory_order_relaxed)));
-		json_object_set_new(root, "accentColor", json_string(accentColors[accent.load(std::memory_order_relaxed)].id));
+		json_object_set_new(root, "accent", json_string(accentColors[accent.load(std::memory_order_relaxed)].id));
 		mappings.save(root);
 		std::string pathCopy;
 		std::shared_ptr<PluginLoad> currentLoad;
@@ -627,13 +573,8 @@ struct PluginHost : PatchportModule {
 
 	void dataFromJson(json_t* root) override {
 		std::lock_guard<std::mutex> guard(patchMutex);
-		if (const auto* id = json_string_value(json_object_get(root, "accentColor"))) {
-			const auto color = std::find_if(accentColors.begin(), accentColors.end(), [id](const auto& entry) {
-				return std::strcmp(entry.id, id) == 0;
-			});
-			if (color != accentColors.end())
-				accent.store(size_t(color - accentColors.begin()), std::memory_order_relaxed);
-		}
+		if (const int idx = sc::findAccentIndexById(json_string_value(json_object_get(root, "accent"))); idx >= 0)
+			accent.store(size_t(idx), std::memory_order_relaxed);
 		setClockPpq(json_integer_value(json_object_get(root, "clockPpq")));
 		if (!setInternalTempo(json_number_value(json_object_get(root, "internalTempo"))))
 			setInternalTempo(defaultInternalTempo);
@@ -2047,23 +1988,16 @@ void openSidecarPicker(CvSidecar* sidecar, size_t input = 0) {
 		host ? "" : "Place directly to the left of Patchport or another active CV In");
 }
 
-NVGcolor panelGray(unsigned char light, unsigned char dark) {
-	return gray(settings::preferDarkPanels ? dark : light);
-}
+NVGcolor panelGray(unsigned char light, unsigned char dark) { return sc::panelGray(light, dark); }
 
-NVGcolor panelAccent(size_t accent) {
-	const auto& color = accentColors[accent];
-	return settings::preferDarkPanels ? color.bright : color.onLight;
-}
+NVGcolor panelAccent(size_t accent) { return sc::panelAccent(accent); }
 
 size_t hostAccent(const PluginHost* host) {
 	return host ? host->accent.load(std::memory_order_relaxed) : 1;
 }
 
 NVGcolor displayAccent(const PluginHost* host, float opacity = 1.f) {
-	auto ink = accentColors[hostAccent(host)].bright;
-	ink.a = opacity;
-	return ink;
+	return sc::displayAccent(hostAccent(host), opacity);
 }
 
 struct CvConnectionStrip : widget::Widget {
@@ -2225,47 +2159,11 @@ void addAccentMenu(ui::Menu* menu, PluginHost* host) {
 		}));
 }
 
-struct OutputPort : app::ThemedSvgPort {
-	OutputPort() {
-		setSvg(window::Svg::load(asset::system("res/ComponentLibrary/PJ301M-dark.svg")),
-			window::Svg::load(asset::system("res/ComponentLibrary/PJ301M.svg")));
-	}
-};
+using OutputPort = sc::ui::OutputPort;
+using ThemeFramebuffer = sc::ui::ThemeFramebuffer;
 
-struct ThemeFramebuffer : widget::FramebufferWidget {
-	bool lastDark = false;
-	bool initialized = false;
-
-	void step() override {
-		const bool dark = settings::preferDarkPanels;
-		if (!initialized || dark != lastDark) {
-			lastDark = dark;
-			initialized = true;
-			setDirty();
-		}
-		widget::FramebufferWidget::step();
-	}
-};
-
-const std::string& brandTitleFontPath() {
-	static const std::string path = asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf");
-	return path;
-}
-
-const std::string& brandFooterFontPath() {
-	static const std::string path = asset::system("res/fonts/Nunito-Bold.ttf");
-	return path;
-}
-
-const std::string& monoFontPath() {
-	static const std::string path = asset::system("res/fonts/ShareTechMono-Regular.ttf");
-	return path;
-}
-
-const std::string& dsegFontPath() {
-	static const std::string path = asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf");
-	return path;
-}
+std::string monoFontPath() { return sc::ui::monoFontPath(); }
+std::string dsegFontPath() { return sc::ui::dsegFontPath(); }
 
 struct PanelButton : ui::Button {
 	std::function<void()> activate;
@@ -2335,75 +2233,8 @@ struct PanelButton : ui::Button {
 	}
 };
 
-struct SignalCultPanelBrand : widget::TransparentWidget {
-	const std::string title;
-	const float titleX;
-	const float titleRight;
-	const bool showFooter;
-	std::shared_ptr<window::Svg> light = window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-light.svg"));
-	std::shared_ptr<window::Svg> dark = window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-dark.svg"));
-
-	SignalCultPanelBrand(const char* title, float titleX, float titleRight, bool showFooter)
-		: title(title), titleX(titleX), titleRight(titleRight), showFooter(showFooter) {}
-
-	void drawSignet(NVGcontext* vg, window::Svg& svg, Vec position, float height) {
-		const float svgHeight = svg.getSize().y;
-		if (svgHeight <= 0.f)
-			return;
-		const float scale = height / svgHeight;
-		nvgSave(vg);
-		nvgTranslate(vg, position.x, position.y - height * .5f);
-		nvgScale(vg, scale, scale);
-		svg.draw(vg);
-		nvgRestore(vg);
-	}
-
-	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		const auto& signet = settings::preferDarkPanels ? dark : light;
-		const auto titleFont = APP->window->loadFont(brandTitleFontPath());
-
-		nvgSave(vg);
-		if (signet)
-			drawSignet(vg, *signet, Vec(titleX, 21.f), 30.f);
-		const float textX = titleX + (signet ? 35.f : 0.f);
-		if (!title.empty()) {
-			nvgFontFaceId(vg, (titleFont ? titleFont : APP->window->uiFont)->handle);
-			nvgFontSize(vg, 12.2f);
-			nvgTextLetterSpacing(vg, 0.f);
-			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
-			const float width = nvgTextBounds(vg, 0.f, 0.f, title.c_str(), nullptr, nullptr);
-			nvgTextLetterSpacing(vg, std::min(.8f, (titleRight - textX - width) / float(title.size())));
-			nvgFillColor(vg, panelGray(20, 244));
-			nvgText(vg, textX, 25.3f, title.c_str(), nullptr);
-		}
-
-		if (showFooter) {
-			const auto footerFont = APP->window->loadFont(brandFooterFontPath());
-			constexpr const char* brand = "SIGNAL CULT";
-			nvgFontFaceId(vg, (footerFont ? footerFont : APP->window->uiFont)->handle);
-			nvgFontSize(vg, 7.5f);
-			nvgTextLetterSpacing(vg, 1.1f);
-			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-			const float brandWidth = nvgTextBounds(vg, 0.f, 0.f, brand, nullptr, nullptr);
-			const float markSpace = signet ? 17.f : 0.f;
-			const float start = (box.size.x - brandWidth - markSpace) * .5f;
-			if (signet)
-				drawSignet(vg, *signet, Vec(start, 371.f), 13.f);
-			nvgFillColor(vg, panelGray(20, 244));
-			nvgText(vg, start + markSpace, 371.f, brand, nullptr);
-		}
-		nvgRestore(vg);
-	}
-};
-
 void addPanelBrand(ModuleWidget& panel, const char* title, float titleX, float titleRight, bool showFooter = false) {
-	auto* fb = new ThemeFramebuffer;
-	fb->box.size = panel.box.size;
-	auto* brand = new SignalCultPanelBrand(title, titleX, titleRight, showFooter);
-	brand->box.size = panel.box.size;
-	fb->addChild(brand);
-	panel.addChild(fb);
+	sc::ui::addPanelBrand(panel, pluginInstance, title, titleX, titleRight, showFooter, "SIGNAL CULT");
 }
 
 struct PluginStatus : widget::Widget {
@@ -2674,159 +2505,74 @@ struct CvPortCaption : ui::Button {
 	}
 };
 
-struct CvModulationKnob : widget::OpaqueWidget {
+struct CvModulationKnob : sc::ui::DynamicCvKnob {
 	static constexpr float center = 15.f;
 	static constexpr float ringRadius = 13.f;
 	static constexpr float knobRadius = 9.f;
 	CvMapping mapping;
+	CvMapping dragBefore;
 	std::optional<size_t> accent;
 	const std::atomic<float>* voltage = nullptr;
 	std::function<void(CvMapping)> assign;
-	ui::Tooltip* tooltip = nullptr;
-	bool adjustDepth = false;
+	std::function<void(const CvMapping&, const CvMapping&)> recordUndo;
 
-	~CvModulationKnob() override { closeTooltip(); }
+	CvModulationKnob() {
+		isMappedFn = [this] { return assign && !mapping.classId.empty(); };
+		tooltipTextFn = [this]() -> std::string {
+			if (!assign)
+				return {};
+			if (mapping.classId.empty())
+				return "Assign a VST3 parameter to this input";
+			if (!mapping.modulated)
+				return "Direct CV\nDrag the center for the base value or the outer ring for CV depth";
+			return string::f("Base %.0f%%   CV depth %+.0f%%\nCenter: base   Ring: CV depth",
+				mapping.base * 100.f, mapping.depth * 100.f);
+		};
+		onDragBeginFn = [this](bool) { dragBefore = mapping; };
+		onDragDeltaFn = [this](bool isRing, float delta) {
+			mapping.setModulated(true, volts());
+			if (isRing)
+				mapping.depth = clamp(mapping.depth + delta, -1.f, 1.f);
+			else
+				mapping.base = clamp(mapping.base + delta, 0.f, 1.f);
+			assign(mapping);
+		};
+		onDragFinishFn = [this](bool) {
+			if (recordUndo)
+				recordUndo(dragBefore, mapping);
+		};
+		onDoubleClickResetFn = [this](bool isRing) {
+			const CvMapping before = mapping;
+			mapping.setModulated(true, volts());
+			if (isRing)
+				mapping.depth = 0.f;
+			else
+				mapping.base = 0.5f;
+			assign(mapping);
+			if (recordUndo)
+				recordUndo(before, mapping);
+		};
+		stateFn = [this] {
+			sc::ui::CvKnobVisualState st;
+			const float v = volts();
+			st.cvConnected = std::isfinite(v);
+			st.active = !mapping.classId.empty();
+			st.modulated = mapping.modulated;
+			st.hasAccent = accent.has_value();
+			st.baseNorm = mapping.modulated ? mapping.base : (st.cvConnected && st.active ? mapping.value(v) : .5f);
+			if (st.active && st.modulated) {
+				st.spanLow = mapping.value(mapping.low());
+				st.spanHigh = mapping.value(mapping.high());
+			}
+			st.liveNorm = st.active && st.cvConnected ? mapping.value(v) : st.baseNorm;
+			return st;
+		};
+		accentFn = [this]() -> const sc::AccentSpec& {
+			return accent ? sc::kAccentColors[*accent % sc::kAccentColors.size()] : sc::kAccentColors[4];
+		};
+	}
 
 	float volts() const { return voltage ? voltage->load(std::memory_order_relaxed) : disconnectedCv; }
-
-	void onButton(const ButtonEvent& e) override {
-		if (!assign || mapping.classId.empty() || e.button != GLFW_MOUSE_BUTTON_LEFT)
-			return;
-		if (e.action == GLFW_PRESS)
-			adjustDepth = e.pos.minus(Vec(center, center)).norm() > knobRadius + 1.f;
-		e.consume(this);
-	}
-
-	void onDoubleClick(const DoubleClickEvent& e) override {
-		if (!assign || mapping.classId.empty())
-			return;
-		mapping.setModulated(true, volts());
-		if (adjustDepth)
-			mapping.depth = 0.f;
-		else
-			mapping.base = 0.5f;
-		assign(mapping);
-		e.consume(this);
-	}
-
-	void onDragMove(const DragMoveEvent& e) override {
-		if (!assign || mapping.classId.empty() || e.button != GLFW_MOUSE_BUTTON_LEFT || e.mouseDelta.y == 0.f)
-			return;
-		mapping.setModulated(true, volts());
-		const float fine = (APP->window->getMods() & GLFW_MOD_SHIFT) ? 0.1f : 1.f;
-		const float delta = (-e.mouseDelta.y / 150.f) * fine;
-		if (adjustDepth)
-			mapping.depth = clamp(mapping.depth + delta, -1.f, 1.f);
-		else
-			mapping.base = clamp(mapping.base + delta, 0.f, 1.f);
-		assign(mapping);
-	}
-
-	void closeTooltip() {
-		if (tooltip) {
-			tooltip->requestDelete();
-			tooltip = nullptr;
-		}
-	}
-
-	void onEnter(const EnterEvent&) override {
-		if (!assign || tooltip)
-			return;
-		tooltip = new ui::Tooltip;
-		APP->scene->addChild(tooltip);
-		updateTooltip();
-	}
-	void onLeave(const LeaveEvent&) override { closeTooltip(); }
-
-	void updateTooltip() {
-		if (!tooltip)
-			return;
-		if (mapping.classId.empty())
-			tooltip->text = "Assign a VST3 parameter to this input";
-		else if (!mapping.modulated)
-			tooltip->text = "Direct CV\nDrag the center for the base value or the outer ring for CV depth";
-		else
-			tooltip->text = string::f("Base %.0f%%   CV depth %+.0f%%\nCenter: base   Ring: CV depth",
-				mapping.base * 100.f, mapping.depth * 100.f);
-	}
-
-	void step() override {
-		updateTooltip();
-		widget::OpaqueWidget::step();
-	}
-
-	static float angle(float value) { return fullRotation * (.375f + .75f * value); }
-
-	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		const auto arc = [vg](float low, float high, float width, NVGcolor ink) {
-			nvgBeginPath(vg);
-			nvgArc(vg, center, center, ringRadius, angle(low), angle(high), NVG_CW);
-			nvgStrokeWidth(vg, width);
-			nvgStrokeColor(vg, ink);
-			nvgStroke(vg);
-		};
-		const float voltage = volts();
-		const bool connected = std::isfinite(voltage);
-		const bool mapped = !mapping.classId.empty();
-		const float base = mapping.modulated ? mapping.base : connected && mapped ? mapping.value(voltage) : .5f;
-		nvgSave(vg);
-		const bool colored = mapped && accent.has_value();
-		const auto ringInk = colored ? panelAccent(*accent) : panelGray(85, 177);
-		auto track = panelGray(mapped ? 159 : 191, mapped ? 92 : 59);
-		if (mapped && mapping.modulated)
-			track = panelGray(119, 48);
-		if (colored)
-			track = nvgLerpRGBA(track, ringInk, mapping.modulated ? .14f : .85f);
-		arc(0.f, 1.f, 1.7f, track);
-		if (mapped && mapping.modulated) {
-			const float low = mapping.value(mapping.low());
-			const float high = mapping.value(mapping.high());
-			if (low != high) {
-				const auto rangeInk = colored ? nvgLerpRGBA(ringInk, gray(0), .18f) : ringInk;
-				arc(std::min(low, high), std::max(low, high), 2.8f, rangeInk);
-			}
-		}
-		nvgBeginPath(vg);
-		nvgCircle(vg, center, center, knobRadius);
-		nvgFillColor(vg, panelGray(mapped ? 60 : 115, mapped ? 42 : 34));
-		nvgFill(vg);
-		nvgStrokeColor(vg, panelGray(mapped ? 34 : 92, mapped ? 101 : 60));
-		nvgStrokeWidth(vg, 1.f);
-		nvgStroke(vg);
-
-		const float phase = angle(base);
-		nvgBeginPath(vg);
-		nvgMoveTo(vg, center + 3.f * std::cos(phase), center + 3.f * std::sin(phase));
-		nvgLineTo(vg, center + 7.f * std::cos(phase), center + 7.f * std::sin(phase));
-		nvgStrokeWidth(vg, 1.5f);
-		nvgStrokeColor(vg, panelGray(mapped && mapping.modulated ? 242 : 154, mapped && mapping.modulated ? 238 : 135));
-		nvgStroke(vg);
-		if (mapped && connected) {
-			const float live = angle(mapping.value(voltage));
-			const float x = center + ringRadius * std::cos(live);
-			const float y = center + ringRadius * std::sin(live);
-			constexpr float glowRadius = 6.5f;
-			auto glow = colored ? accentColors[*accent].bright : gray(242);
-			glow.a = settings::preferDarkPanels ? .42f : .24f;
-			auto edge = glow;
-			edge.a = 0.f;
-			nvgBeginPath(vg);
-			nvgCircle(vg, x, y, glowRadius);
-			nvgFillPaint(vg, nvgRadialGradient(vg, x, y, 2.f, glowRadius, glow, edge));
-			nvgFill(vg);
-
-			nvgBeginPath(vg);
-			nvgCircle(vg, x, y, 2.7f);
-			nvgStrokeWidth(vg, 1.25f);
-			nvgStrokeColor(vg, gray(38));
-			nvgStroke(vg);
-			const auto spot = colored ? nvgLerpRGBA(accentColors[*accent].bright, gray(255), .32f) : gray(252);
-			nvgFillColor(vg, spot);
-			nvgFill(vg);
-		}
-		nvgRestore(vg);
-	}
 };
 
 template <size_t Size>
@@ -2836,6 +2582,24 @@ CvModulationKnob* addCvKnob(ModuleWidget& widget, Vec center, CvMappings<Size>* 
 	if (mappings) {
 		knob->voltage = &mappings->voltages[input];
 		knob->assign = [mappings, input](CvMapping mapping) { mappings->assign(input, std::move(mapping)); };
+		if (auto* mod = widget.getModule()) {
+			const int64_t modId = mod->id;
+			knob->recordUndo = [modId, input](const CvMapping& before, const CvMapping& after) {
+				if (before.modulated == after.modulated && before.base == after.base && before.depth == after.depth)
+					return;
+				auto* target = sc::findModule<PatchportModule>(modId);
+				if (!target)
+					return;
+				sc::pushPropertyAction<PatchportModule, CvMapping>(
+					target, "adjust CV modulation", before, after,
+					[input](PatchportModule* m, const CvMapping& val) {
+						if (m->model == hostModel)
+							static_cast<PluginHost*>(m)->mappings.assign(input, val);
+						else if (m->model == sidecarModel)
+							static_cast<CvSidecar*>(m)->mappings.assign(input, val);
+					});
+			};
+		}
 	}
 	widget.addChild(knob);
 	return knob;
@@ -2954,64 +2718,8 @@ void restoreSidecarLayout(app::RackWidget& rackWidget) {
 		rackWidget.setModulePosForce(refresh, refresh->box.pos);
 }
 
-struct PanelScrew : widget::TransparentWidget {
-	float slotAngle = 0.f;
-
-	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		const auto center = box.size.div(2.f);
-		nvgSave(vg);
-		nvgTranslate(vg, center.x, center.y);
-
-		nvgBeginPath(vg);
-		nvgCircle(vg, 0.f, .45f, 6.2f);
-		nvgFillColor(vg, panelGray(136, 18));
-		nvgFill(vg);
-
-		nvgBeginPath(vg);
-		nvgCircle(vg, 0.f, 0.f, 5.85f);
-		nvgFillPaint(vg, nvgLinearGradient(vg, 0.f, -5.85f, 0.f, 5.85f, panelGray(249, 104), panelGray(151, 38)));
-		nvgFill(vg);
-
-		nvgBeginPath(vg);
-		nvgCircle(vg, 0.f, 0.f, 5.15f);
-		nvgFillPaint(vg, nvgLinearGradient(vg, 0.f, -5.15f, 0.f, 5.15f, panelGray(227, 70), panelGray(191, 55)));
-		nvgFill(vg);
-
-		nvgRotate(vg, slotAngle);
-		nvgBeginPath(vg);
-		nvgMoveTo(vg, -.62f, -3.55f);
-		nvgLineTo(vg, .62f, -3.55f);
-		nvgLineTo(vg, 1.03f, -1.03f);
-		nvgLineTo(vg, 3.55f, -.62f);
-		nvgLineTo(vg, 3.55f, .62f);
-		nvgLineTo(vg, 1.03f, 1.03f);
-		nvgLineTo(vg, .62f, 3.55f);
-		nvgLineTo(vg, -.62f, 3.55f);
-		nvgLineTo(vg, -1.03f, 1.03f);
-		nvgLineTo(vg, -3.55f, .62f);
-		nvgLineTo(vg, -3.55f, -.62f);
-		nvgLineTo(vg, -1.03f, -1.03f);
-		nvgClosePath(vg);
-		nvgFillColor(vg, panelGray(122, 18));
-		nvgFill(vg);
-		nvgRestore(vg);
-	}
-};
-
 void addPanelScrews(ModuleWidget& widget, const PatchportModule* module) {
-	const auto angles = module ? module->screwAngles : randomScrewAngles();
-	const float pitch = app::RACK_GRID_WIDTH;
-	const float right = widget.box.size.x - pitch;
-	const float bottom = app::RACK_GRID_HEIGHT - pitch;
-	const std::array<Vec, 4> positions{{Vec(0.f, 0.f), Vec(right, 0.f),
-		Vec(0.f, bottom), Vec(right, bottom)}};
-	for (size_t i = 0; i < angles.size(); ++i) {
-		auto* screw = createWidget<PanelScrew>(positions[i]);
-		screw->box.size = Vec(pitch, pitch);
-		screw->slotAngle = angles[i];
-		widget.addChild(screw);
-	}
+	sc::ui::addPanelScrews(widget, module);
 }
 
 struct PluginHostWidget : ModuleWidget {

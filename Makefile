@@ -1,10 +1,13 @@
 RACK_DIR ?= .deps/Rack-SDK
 VST3_SDK_DIR ?= .deps/vst3sdk
+SC_KIT_DIR ?= shared/kit
 
 SOURCES += src/plugin.cpp
 DISTRIBUTABLES += res licenses vst-worker.exe LICENSE LICENSE-vst3-sdk.txt NOTICE.md
 EXTRA_CXXFLAGS += -std=c++17 -I$(VST3_SDK_DIR)
 EXTRA_LDFLAGS += -lole32 -lversion
+
+include $(SC_KIT_DIR)/mk/signal-cult.mk
 
 VST_HOSTING := public.sdk/source/vst/hosting
 VST_SOURCES := \
@@ -51,4 +54,4 @@ regression: build/patchport-regression.exe
 
 build/patchport-regression.exe: tests/regression.cpp src/plugin.cpp $(wildcard src/*.hpp)
 	@mkdir -p $(@D)
-	$(CXX) -std=c++17 -O2 -march=nehalem -D_USE_MATH_DEFINES -DNDEBUG -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include -I$(VST3_SDK_DIR) $< -L$(RACK_DIR) -lRack -lole32 -lversion -o $@
+	$(CXX) -std=c++17 -O2 -march=nehalem -D_USE_MATH_DEFINES -DNDEBUG -I$(SC_KIT_DIR)/cpp/include -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include -I$(VST3_SDK_DIR) $< -L$(RACK_DIR) -lRack -lole32 -lversion -o $@
