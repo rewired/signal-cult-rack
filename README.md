@@ -6,9 +6,9 @@ Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. U
 
 | Project | Try it | Download |
 | --- | --- | --- |
-| [Audio](https://github.com/rewired/signal-cult-audio-vcv) | Write a sequence in [Drift’s Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) or compare 71 filters in [Filter Cult’s Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab). | [Audio releases](https://github.com/rewired/signal-cult-audio-vcv/releases/latest) |
-| [Video](https://github.com/rewired/signal-cult-video-vcv) | [Animate a scene with drums](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://rewired.github.io/signal-cult-video-vcv/#labyrinth). | [Video releases](https://github.com/rewired/signal-cult-video-vcv/releases/latest) |
-| [Link](https://github.com/rewired/signal-cult-link-vcv) | [Connect two Rack sessions](https://rewired.github.io/signal-cult-link-vcv/#start) to share tempo, transport and control signals. Use a trusted, isolated local network. | [Link preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.1) |
+| [Audio](https://github.com/rewired/signal-cult-audio-vcv) | Write a sequence in [Drift’s Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) or compare 71 filters in [Filter Cult’s Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab). Label an instrument row with [Plate](https://rewired.github.io/signal-cult-audio-vcv/plate/). | [Audio releases](https://github.com/rewired/signal-cult-audio-vcv/releases/latest) |
+| [Video](https://github.com/rewired/signal-cult-video-vcv) | [Animate a scene with drums](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://rewired.github.io/signal-cult-video-vcv/#labyrinth). Preview a video row with [Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate). | [Video releases](https://github.com/rewired/signal-cult-video-vcv/releases/latest) |
+| [Link](https://github.com/rewired/signal-cult-link-vcv) | [Connect two Rack sessions](https://rewired.github.io/signal-cult-link-vcv/#start) to share tempo, transport and control signals. Use a trusted, isolated local network. Separate module banks with [Plate](https://rewired.github.io/signal-cult-link-vcv/#plate). | [Link preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.2) |
 
 ## About this repository
 
