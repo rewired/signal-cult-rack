@@ -173,7 +173,7 @@ for line in (d/'factory.tsv').read_text(encoding='utf-8').splitlines():
 assert sum(len(m.get('looks',[])) for m in db.values())==150
 # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
 streams={}
-for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210)]:
+for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120)]:
  panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
  for panel in panels:
   assert struct.unpack('>II',panel.read_bytes()[16:24])==(width*2,760),panel

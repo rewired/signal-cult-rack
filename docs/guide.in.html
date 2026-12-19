@@ -153,6 +153,15 @@ function theiaGuide(){
  <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>`
 }
 function streamGuide(k){
+ if(k==='Plate'){
+  document.title='Plate · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">Organization · 8 HP</div><h1>Plate</h1>
+  <p class="lead">Label a row and inspect its picture while you work on the next stage.</p>
+  ${panelTour(k)}
+  <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
+  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. Jump to lists Audio and Video Plates in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
+  return
+ }
  if(k==='Splice'){
   document.title='Theia Bridge · Signal Cult'
   view.innerHTML=`<div class="eyebrow">Live video · Windows</div><h1>Theia Bridge</h1>
@@ -188,7 +197,8 @@ let text='',group='',q=$('#search').value.toLowerCase().trim()
 keys.forEach((k,i)=>{let m=db[k];if(!searchIndex[k].includes(q))return
 if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
 text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+m.name+'</a>'})
-let live=Object.keys(streams).filter(k=>k!=='Splice'&&(k+' '+streams[k].name+' spout windows '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
+if(('plate organization preview '+streams.Plate.pins.flat().join(' ')).toLowerCase().includes(q))text+=`<h4>Organization</h4><a href="#Plate" ${current==='Plate'?'aria-current="page"':''}>Plate</a>`
+let live=Object.keys(streams).filter(k=>k!=='Plate'&&k!=='Splice'&&(k+' '+streams[k].name+' spout windows '+streams[k].pins.flat().join(' ')).toLowerCase().includes(q))
 if(live.length)text+='<h4>Spout · Windows</h4>'+live.map(k=>`<a href="#${k}" ${current===k?'aria-current="page"':''}>${E(streams[k].name)}</a>`).join('')
 const showTip='theia and spout windows window capture video send video receive'.includes(q)
 const showBridge=('theia bridge splice tape loop experimental live video '+streams.Splice.pins.flat().join(' ')).toLowerCase().includes(q)

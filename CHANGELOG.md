@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.8 · Plate
+
+The new 8 HP Plate labels a row and previews a video signal. Connect IN at the bottom. Portrait and landscape frames share a fixed jack position. Double-click the picture for fullscreen. Existing patches need no migration.
+
 ## v0.9.7 · Playback and recording
 
 - Fast Blur and Filter reuse temporary textures by size and format. Mixing resolutions no longer reallocates them every frame. Empty video inputs skip repeated cable searches until the patch changes. Scatter and Vector Scope share shader programs.

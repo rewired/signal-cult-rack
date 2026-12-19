@@ -1,4 +1,6 @@
-# Signal Cult Video · 45 Module für Videosynthese direkt in VCV Rack
+# Signal Cult Video · 46 Module für Videosynthese direkt in VCV Rack
+
+[Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate) · Die neue 8-HP-Platte zeigt das Videosignal direkt an der beschrifteten Reihe im Hoch- oder Querformat.
 
 [← Signal Cult · Alle Handbücher und Downloads](https://rewired.github.io/signal-cult-vcv/)
 

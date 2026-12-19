@@ -1245,6 +1245,7 @@ struct MonitorPanel : Panel {
 #include "take_lab.hpp"
 #endif
 
+#include "plate.hpp"
 void init(Plugin* plugin) {
 	using namespace video;
 	pluginInstance = plugin;
@@ -1296,4 +1297,5 @@ void init(Plugin* plugin) {
 	plugin->addModel(createModel<GridRot, GridRotPanel>("GridRot"));
 	plugin->addModel(createModel<BucketRot, BucketRotPanel>("BucketRot"));
 	plugin->addModel(createModel<CrtSim, CrtSimPanel>("CrtSim"));
+    plugin->addModel(createModel<plates::Plate, plates::Panel>("Plate"));
 }

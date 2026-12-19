@@ -1,4 +1,6 @@
-# Signal Cult Video · 45 modules for video synthesis inside VCV Rack
+# Signal Cult Video · 46 modules for video synthesis inside VCV Rack
+
+[Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate) · The new 8 HP Plate labels a row and previews a video signal. Connect IN at the bottom. Portrait and landscape frames share a fixed jack position. Double-click the picture for fullscreen.
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 

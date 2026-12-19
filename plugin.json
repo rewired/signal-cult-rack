@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultVideo",
   "name": "Signal Cult Video",
-  "version": "2.0.9.7",
-  "internalVersion": "0.9.7",
+  "version": "2.0.9.8",
+  "internalVersion": "0.9.8",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
@@ -449,6 +449,16 @@
       "tags": [
         "Visual",
         "Effect"
+      ]
+    },
+    {
+      "slug": "Plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
+      "name": "Plate",
+      "description": "8 HP row label with adaptive video preview and fullscreen view",
+      "tags": [
+        "Blank",
+        "Visual"
       ]
     }
   ]
