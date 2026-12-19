@@ -222,7 +222,7 @@ private:
 		}
 		wchar_t guid[40]{};
 		StringFromGUID2(id, guid, 40);
-		const std::wstring name = std::wstring(L"Local\\RackHostDev-") + guid;
+		const std::wstring name = std::wstring(L"Local\\SignalCult-Patchport-") + guid;
 		const std::wstring eventName = name + L"-wake";
 		mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Shared), name.c_str());
 		if (!mapping)

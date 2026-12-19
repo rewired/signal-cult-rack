@@ -3,7 +3,9 @@
   "name": "Patchport",
   "version": "2.0.39",
   "license": "GPL-3.0-or-later",
-  "brand": "Signal Cult Audio",
+  "brand": "Signal Cult",
+  "pluginUrl": "https://github.com/rewired/signal-cult-vst3-vcv",
+  "sourceUrl": "https://github.com/rewired/signal-cult-vst3-vcv",
   "author": "Signal Cult",
   "modules": [
     {

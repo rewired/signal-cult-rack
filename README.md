@@ -1,4 +1,16 @@
-# Patchport
+# Signal Cult Patchport
+
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Deutsch](#deutsch)
+
+Patchport is a standalone VST3 host for VCV Rack 2 on Windows x64.
+Each instrument or effect runs in its own worker process. Map CV to VST3
+parameters, add CV inputs and audio outputs with sidecars, or convert
+polyphonic triggers to notes with Patchport Trigger Notes.
+
+Patchport has its own package and release cycle. Its Rack plugin ID remains
+`Patchport`, so existing patches and presets keep their module references.
+
+## Deutsch
 
 Patchport ist ein VST3-Host für VCV Rack 2 unter Windows x64. Er lädt Instrumente
 und Effekte in einem separaten Prozess und verbindet VST3-Parameter und

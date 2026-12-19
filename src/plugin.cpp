@@ -2380,7 +2380,7 @@ struct SignalCultPanelBrand : widget::TransparentWidget {
 
 		if (showFooter) {
 			const auto footerFont = APP->window->loadFont(brandFooterFontPath());
-			constexpr const char* brand = "SIGNAL CULT AUDIO";
+			constexpr const char* brand = "SIGNAL CULT";
 			nvgFontFaceId(vg, (footerFont ? footerFont : APP->window->uiFont)->handle);
 			nvgFontSize(vg, 7.5f);
 			nvgTextLetterSpacing(vg, 1.1f);
