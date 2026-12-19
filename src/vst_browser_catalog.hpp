@@ -129,7 +129,14 @@ inline std::string companyName(const fs::path& binary) {
 		if (!VerQueryValueW(data.data(), fieldPath, &value, &chars) || chars <= 1)
 			continue;
 		const auto* company = static_cast<const wchar_t*>(value);
-		auto text = fs::path(std::wstring(company, chars - 1)).u8string();
+		const size_t wideLen = wcsnlen(company, chars);
+		if (!wideLen)
+			continue;
+		const int utf8Bytes = WideCharToMultiByte(CP_UTF8, 0, company, static_cast<int>(wideLen), nullptr, 0, nullptr, nullptr);
+		if (utf8Bytes <= 0)
+			continue;
+		std::string text(static_cast<size_t>(utf8Bytes), '\0');
+		WideCharToMultiByte(CP_UTF8, 0, company, static_cast<int>(wideLen), text.data(), utf8Bytes, nullptr, nullptr);
 		if (!text.empty())
 			return text;
 	}
@@ -192,7 +199,7 @@ inline std::vector<Entry> scan(const std::vector<fs::path>& roots, const std::at
 			continue;
 		const fs::recursive_directory_iterator end;
 		for (fs::recursive_directory_iterator it(directory, fs::directory_options::skip_permission_denied, error);
-				it != end && !cancelled.load(std::memory_order_relaxed); it.increment(error)) {
+				!error && it != end && !cancelled.load(std::memory_order_relaxed); ) {
 			const auto path = it->path();
 			if (hasVst3Extension(path)) {
 				it.disable_recursion_pending();
@@ -207,6 +214,10 @@ inline std::vector<Entry> scan(const std::vector<fs::path>& roots, const std::at
 						it.disable_recursion_pending();
 				}
 			}
+			std::error_code stepError;
+			it.increment(stepError);
+			if (stepError && it == end)
+				break;
 		}
 	}
 	return entries;

@@ -80,7 +80,7 @@ class Processor {
 	}
 
 	void activateExtraOutputs() {
-		std::memcpy(extraOutputs.classId, classId.c_str(), classId.size() + 1);
+		std::snprintf(extraOutputs.classId, sizeof(extraOutputs.classId), "%s", classId.c_str());
 		activeOutputs.push_back(mainOutput);
 		for (int i = 0; i < component->getBusCount(kAudio, kOutput) && extraOutputs.count < bridge::maxExtraAudio; ++i) {
 			BusInfo bus{};
@@ -211,7 +211,7 @@ public:
 			MemoryStream state(const_cast<uint8_t*>(saved.bytes) + saved.componentSize, saved.controllerSize);
 			require(controller->setState(&state), "VST3 rejected saved editor state");
 		}
-		std::memcpy(catalog.classId, classId.c_str(), classId.size() + 1);
+		std::snprintf(catalog.classId, sizeof(catalog.classId), "%s", classId.c_str());
 		if (controller) {
 			edits->prepare(*controller, catalog);
 			controller->setComponentHandler(edits.get());
@@ -261,6 +261,7 @@ public:
 		ProcessData flush{};
 		flush.processMode = kRealtime;
 		flush.symbolicSampleSize = kSample32;
+		flush.processContext = &context;
 		flush.inputParameterChanges = changes;
 		if (audio->process(flush) == kResultOk)
 			return true;
@@ -295,7 +296,7 @@ public:
 			std::memcpy(saved.bytes, processorState.getData(), saved.componentSize);
 		if (editorBytes)
 			std::memcpy(saved.bytes + saved.componentSize, editorState.getData(), saved.controllerSize);
-		std::memcpy(saved.classId, classId.c_str(), classId.size() + 1);
+		std::snprintf(saved.classId, sizeof(saved.classId), "%s", classId.c_str());
 		return true;
 	}
 
@@ -391,20 +392,53 @@ public:
 
 } // namespace
 
+static std::string wideToUtf8(const wchar_t* wide) {
+	if (!wide || !*wide)
+		return {};
+	const int bytes = WideCharToMultiByte(CP_UTF8, 0, wide, -1, nullptr, 0, nullptr, nullptr);
+	if (bytes <= 1)
+		return {};
+	std::string out(static_cast<size_t>(bytes - 1), '\0');
+	WideCharToMultiByte(CP_UTF8, 0, wide, -1, out.data(), bytes, nullptr, nullptr);
+	return out;
+}
+
+struct UniqueHandle {
+	HANDLE handle = nullptr;
+	explicit UniqueHandle(HANDLE h = nullptr) : handle(h) {}
+	~UniqueHandle() { if (handle) CloseHandle(handle); }
+	UniqueHandle(const UniqueHandle&) = delete;
+	UniqueHandle& operator=(const UniqueHandle&) = delete;
+	operator HANDLE() const { return handle; }
+	explicit operator bool() const { return handle != nullptr; }
+};
+
+struct MappedView {
+	bridge::Shared* ptr = nullptr;
+	explicit MappedView(void* p = nullptr) : ptr(static_cast<bridge::Shared*>(p)) {}
+	~MappedView() { if (ptr) UnmapViewOfFile(ptr); }
+	MappedView(const MappedView&) = delete;
+	MappedView& operator=(const MappedView&) = delete;
+	bridge::Shared* get() const { return ptr; }
+	bridge::Shared* operator->() const { return ptr; }
+	bridge::Shared& operator*() const { return *ptr; }
+	explicit operator bool() const { return ptr != nullptr; }
+};
+
 int wmain(int argc, wchar_t** argv) {
-	if (argc != 6 || std::wcscmp(argv[5], bridge::protocolVersion) != 0)
+	if (argc != 5 || std::wcscmp(argv[4], bridge::protocolVersion) != 0)
 		return 1;
 
-	HANDLE mapping = OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, argv[1]);
-	HANDLE wake = OpenEventW(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, argv[2]);
-	const std::wstring editorEventName = std::wstring(argv[2]) + L"-editor";
-	HANDLE editorWake = OpenEventW(SYNCHRONIZE, FALSE, editorEventName.c_str());
+	UniqueHandle mapping(OpenFileMappingW(FILE_MAP_ALL_ACCESS, FALSE, argv[1]));
+	UniqueHandle wake(OpenEventW(SYNCHRONIZE | EVENT_MODIFY_STATE, FALSE, argv[2]));
 	const std::wstring eventName = argv[2];
-	HANDLE stateRequest = OpenEventW(SYNCHRONIZE, FALSE, (eventName + L"-state-request").c_str());
-	HANDLE stateResponse = OpenEventW(EVENT_MODIFY_STATE, FALSE, (eventName + L"-state-response").c_str());
-	if (!mapping || !wake || !editorWake || !stateRequest || !stateResponse)
+	UniqueHandle editorWake(OpenEventW(SYNCHRONIZE, FALSE, (eventName + L"-editor").c_str()));
+	UniqueHandle stateRequest(OpenEventW(SYNCHRONIZE, FALSE, (eventName + L"-state-request").c_str()));
+	UniqueHandle stateResponse(OpenEventW(EVENT_MODIFY_STATE, FALSE, (eventName + L"-state-response").c_str()));
+	UniqueHandle shutdown(OpenEventW(SYNCHRONIZE, FALSE, (eventName + L"-shutdown").c_str()));
+	if (!mapping || !wake || !editorWake || !stateRequest || !stateResponse || !shutdown)
 		return 2;
-	auto* shared = static_cast<bridge::Shared*>(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(bridge::Shared)));
+	MappedView shared(MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(bridge::Shared)));
 	if (!shared || static_cast<DWORD>(bridge::read(shared->workerPid)) != GetCurrentProcessId())
 		return 2;
 
@@ -415,8 +449,11 @@ int wmain(int argc, wchar_t** argv) {
 	} oleSession{ole};
 
 	try {
+		const double rate = shared->sampleRate;
+		if (!std::isfinite(rate) || rate <= 0.)
+			throw std::runtime_error("Invalid worker sample rate");
 		Processor processor;
-		processor.open(StringConvert::convert(reinterpret_cast<const char16_t*>(argv[3])), std::stod(argv[4]),
+		processor.open(wideToUtf8(argv[3]), rate,
 			shared->framesPerBlock, shared->state, shared->parameters);
 		processor.connectLearn(*shared);
 		shared->outputBuses = processor.busCount();
@@ -425,24 +462,52 @@ int wmain(int argc, wchar_t** argv) {
 		worker::EditorWindow editor(*shared);
 		std::mutex processingMutex;
 		std::atomic<bool> stop{false};
+		std::atomic<bool> audioExited{false};
 		std::atomic<bool> flushRequested{false};
 		std::atomic<bool> flushSucceeded{false};
-		HANDLE flushFinished = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+		UniqueHandle flushFinished(CreateEventW(nullptr, FALSE, FALSE, nullptr));
 		if (!flushFinished)
 			throw std::runtime_error("Could not create VST3 state event");
-		std::thread audioThread([&] {
+
+		struct AudioThreadGuard {
+			std::atomic<bool>& stop;
+			HANDLE wake;
+			std::thread thread;
+			~AudioThreadGuard() {
+				stop.store(true, std::memory_order_release);
+				SetEvent(wake);
+				if (thread.joinable())
+					thread.join();
+			}
+		} audioGuard{stop, wake, std::thread([&] {
+			struct AudioTaskGuard {
+				HANDLE task = nullptr;
+				~AudioTaskGuard() { if (task) AvRevertMmThreadCharacteristics(task); }
+			} mmcss;
+			struct ExitSignal {
+				std::atomic<bool>& exited;
+				HANDLE event;
+				~ExitSignal() {
+					exited.store(true, std::memory_order_release);
+					SetEvent(event);
+				}
+			} onExit{audioExited, flushFinished};
+
 			DWORD taskIndex = 0;
-			HANDLE audioTask = AvSetMmThreadCharacteristicsW(L"Pro Audio", &taskIndex);
+			mmcss.task = AvSetMmThreadCharacteristicsW(L"Pro Audio", &taskIndex);
 			if (InterlockedCompareExchange(&shared->status, bridge::warmingUp, bridge::starting) != bridge::starting)
 				return;
-			std::this_thread::sleep_for(std::chrono::milliseconds(750));
+			for (int elapsed = 0; elapsed < 750 && !stop.load(std::memory_order_acquire); elapsed += 25)
+				std::this_thread::sleep_for(std::chrono::milliseconds(25));
+			if (stop.load(std::memory_order_acquire))
+				return;
 			bridge::publish(shared->status, bridge::running);
 			size_t next = 0;
-			while (WaitForSingleObject(wake, INFINITE) == WAIT_OBJECT_0 && !stop.load()) {
-				while (!stop.load()) {
-					if (flushRequested.exchange(false)) {
+			while (!stop.load(std::memory_order_acquire) && WaitForSingleObject(wake, INFINITE) == WAIT_OBJECT_0) {
+				while (!stop.load(std::memory_order_acquire)) {
+					if (flushRequested.exchange(false, std::memory_order_acquire)) {
 						std::lock_guard<std::mutex> guard(processingMutex);
-						flushSucceeded.store(processor.flushParameterEdits());
+						flushSucceeded.store(processor.flushParameterEdits(), std::memory_order_release);
 						SetEvent(flushFinished);
 					}
 					auto& slot = shared->slots[next];
@@ -456,14 +521,13 @@ int wmain(int argc, wchar_t** argv) {
 					next = (next + 1) % bridge::slotCount;
 				}
 			}
-			if (audioTask)
-				AvRevertMmThreadCharacteristics(audioTask);
-		});
+		})};
 
 		using Clock = std::chrono::steady_clock;
 		constexpr auto editorInterval = std::chrono::milliseconds(25);
 		auto nextEditorSync = Clock::now();
-		for (;;) {
+		bool quit = false;
+		while (!quit) {
 			DWORD timeout = INFINITE;
 			if (editor.isOpen()) {
 				const auto now = Clock::now();
@@ -473,17 +537,53 @@ int wmain(int argc, wchar_t** argv) {
 				}
 				timeout = static_cast<DWORD>(std::chrono::ceil<std::chrono::milliseconds>(nextEditorSync - now).count());
 			}
-			const HANDLE events[] = {editorWake, stateRequest};
-			const DWORD event = MsgWaitForMultipleObjects(2, events, FALSE, timeout, QS_ALLINPUT);
+			const HANDLE events[] = {editorWake, stateRequest, shutdown};
+			const DWORD event = MsgWaitForMultipleObjects(3, events, FALSE, timeout, QS_ALLINPUT);
 			if (event == WAIT_OBJECT_0) {
 				processor.syncCvToEditor();
 				editor.open(processor.editController(), processor.title());
 			}
 			else if (event == WAIT_OBJECT_0 + 1) {
-				flushRequested.store(true);
-				SetEvent(wake);
+				bool flushed = false;
+				if (!audioExited.load(std::memory_order_acquire)) {
+					ResetEvent(flushFinished);
+					flushSucceeded.store(false, std::memory_order_release);
+					flushRequested.store(true, std::memory_order_release);
+					SetEvent(wake);
+					const auto deadline = Clock::now() + std::chrono::milliseconds(1200);
+					while (!audioExited.load(std::memory_order_acquire)) {
+						const auto now = Clock::now();
+						if (now >= deadline)
+							break;
+						const DWORD waitMs = static_cast<DWORD>(std::chrono::ceil<std::chrono::milliseconds>(deadline - now).count());
+						const HANDLE waitHandles[] = {flushFinished, shutdown};
+						const DWORD waited = MsgWaitForMultipleObjects(2, waitHandles, FALSE, waitMs, QS_ALLINPUT);
+						if (waited == WAIT_OBJECT_0) {
+							flushed = flushSucceeded.load(std::memory_order_acquire);
+							break;
+						}
+						if (waited == WAIT_OBJECT_0 + 1) {
+							quit = true;
+							break;
+						}
+						if (waited == WAIT_OBJECT_0 + 2) {
+							MSG message;
+							while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+								if (message.message == WM_QUIT) {
+									quit = true;
+									break;
+								}
+								TranslateMessage(&message);
+								DispatchMessageW(&message);
+							}
+						}
+						else {
+							break;
+						}
+					}
+				}
 				bool captured = false;
-				if (WaitForSingleObject(flushFinished, INFINITE) == WAIT_OBJECT_0 && flushSucceeded.load()) {
+				if (flushed && !quit) {
 					std::lock_guard<std::mutex> guard(processingMutex);
 					try {
 						processor.syncCvToEditor();
@@ -497,8 +597,15 @@ int wmain(int argc, wchar_t** argv) {
 				SetEvent(stateResponse);
 			}
 			else if (event == WAIT_OBJECT_0 + 2) {
+				break;
+			}
+			else if (event == WAIT_OBJECT_0 + 3) {
 				MSG message;
 				while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+					if (message.message == WM_QUIT) {
+						quit = true;
+						break;
+					}
 					TranslateMessage(&message);
 					DispatchMessageW(&message);
 				}
@@ -507,13 +614,14 @@ int wmain(int argc, wchar_t** argv) {
 				break;
 			}
 		}
-		stop.store(true);
-		SetEvent(wake);
-		audioThread.join();
-		CloseHandle(flushFinished);
 	}
 	catch (const std::exception& error) {
 		std::snprintf(shared->message, sizeof(shared->message), "%s", error.what());
+		bridge::publish(shared->status, bridge::failed);
+		return 3;
+	}
+	catch (...) {
+		std::snprintf(shared->message, sizeof(shared->message), "Unexpected VST3 worker error");
 		bridge::publish(shared->status, bridge::failed);
 		return 3;
 	}

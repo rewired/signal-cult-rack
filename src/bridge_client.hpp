@@ -49,6 +49,7 @@ class Client {
 	HANDLE editorWake = nullptr;
 	HANDLE stateRequest = nullptr;
 	HANDLE stateResponse = nullptr;
+	HANDLE shutdown = nullptr;
 	Shared* shared = nullptr;
 	std::shared_ptr<const ParameterList> catalogCache;
 	std::shared_ptr<const AudioCatalog> audioCatalogCache;
@@ -73,6 +74,36 @@ class Client {
 		handle = nullptr;
 	}
 
+	static std::wstring quoteArg(const std::wstring& arg) {
+		std::wstring out = L"\"";
+		size_t backslashes = 0;
+		for (wchar_t ch : arg) {
+			if (ch == L'\\') {
+				++backslashes;
+			}
+			else if (ch == L'"') {
+				out.append(backslashes * 2 + 1, L'\\');
+				out.push_back(L'"');
+				backslashes = 0;
+			}
+			else {
+				if (backslashes) {
+					out.append(backslashes, L'\\');
+					backslashes = 0;
+				}
+				out.push_back(ch);
+			}
+		}
+		if (backslashes)
+			out.append(backslashes * 2, L'\\');
+		out.push_back(L'"');
+		return out;
+	}
+
+	static std::string boundedString(const char* src, size_t maxLen) {
+		return std::string(src, strnlen(src, maxLen));
+	}
+
 	void closeSession() {
 		catalogCache.reset();
 		audioCatalogCache.reset();
@@ -85,12 +116,19 @@ class Client {
 		lateBlocks.store(0, std::memory_order_relaxed);
 		bufferLead.store(minimumLead, std::memory_order_relaxed);
 		blockFrames.store(smallestBlockSize, std::memory_order_relaxed);
+		if (shutdown && process) {
+			SetEvent(shutdown);
+			if (wake)
+				SetEvent(wake);
+			WaitForSingleObject(process, 500);
+		}
 		closeHandle(job);
 		closeHandle(process);
 		closeHandle(wake);
 		closeHandle(editorWake);
 		closeHandle(stateRequest);
 		closeHandle(stateResponse);
+		closeHandle(shutdown);
 		if (shared)
 			UnmapViewOfFile(shared);
 		shared = nullptr;
@@ -138,7 +176,8 @@ public:
 		editorWake = CreateEventW(nullptr, FALSE, FALSE, (eventName + L"-editor").c_str());
 		stateRequest = CreateEventW(nullptr, FALSE, FALSE, (eventName + L"-state-request").c_str());
 		stateResponse = CreateEventW(nullptr, FALSE, FALSE, (eventName + L"-state-response").c_str());
-		if (!shared || !wake || !editorWake || !stateRequest || !stateResponse)
+		shutdown = CreateEventW(nullptr, TRUE, FALSE, (eventName + L"-shutdown").c_str());
+		if (!shared || !wake || !editorWake || !stateRequest || !stateResponse || !shutdown)
 			return launchFailed("Could not create plugin communication channel");
 
 		auto& state = shared->state;
@@ -156,6 +195,7 @@ public:
 		int frames = smallestBlockSize;
 		while (frames < blockSize && frames * 2 <= rackBlockFrames)
 			frames *= 2;
+		shared->sampleRate = rate;
 		shared->framesPerBlock = frames;
 		blockFrames.store(frames, std::memory_order_relaxed);
 		lead = std::max(minimumLead, (512 + frames - 1) / frames - 1);
@@ -168,8 +208,8 @@ public:
 
 		const auto program = std::filesystem::u8path(executable).wstring();
 		const auto path = std::filesystem::u8path(plugin).wstring();
-		std::wstring command = L"\"" + program + L"\" \"" + name + L"\" \"" + eventName +
-			L"\" \"" + path + L"\" " + std::to_wstring(rate) + L" " + protocolVersion;
+		std::wstring command = quoteArg(program) + L" " + quoteArg(name) + L" " + quoteArg(eventName) +
+			L" " + quoteArg(path) + L" " + protocolVersion;
 		STARTUPINFOW startup{};
 		startup.cb = sizeof(startup);
 		PROCESS_INFORMATION info{};
@@ -227,7 +267,7 @@ public:
 		if (componentBytes > maxStateBytes || controllerBytes > maxStateBytes - componentBytes ||
 				state.classId[classIdLength])
 			return false;
-		saved.classId.assign(state.classId);
+		saved.classId = boundedString(state.classId, classIdLength);
 		saved.component.assign(state.bytes, state.bytes + componentBytes);
 		saved.controller.assign(state.bytes + componentBytes, state.bytes + componentBytes + controllerBytes);
 		return true;
@@ -250,7 +290,7 @@ public:
 			return catalogCache;
 		const auto& catalog = shared->parameters;
 		auto list = std::make_shared<ParameterList>();
-		list->classId.assign(catalog.classId, classIdLength);
+		list->classId = boundedString(catalog.classId, classIdLength);
 		list->entries.reserve(std::min(maxParameters, catalog.count));
 		for (uint32_t i = 0; i < std::min(maxParameters, catalog.count); ++i) {
 			const auto& item = catalog.entries[i];
@@ -273,8 +313,14 @@ public:
 		std::lock_guard<std::mutex> guard(lifecycleMutex);
 		if (!hasLivePlugin())
 			return {};
-		if (!audioCatalogCache)
-			audioCatalogCache = std::make_shared<AudioCatalog>(shared->audioOutputs);
+		if (!audioCatalogCache) {
+			auto copy = std::make_shared<AudioCatalog>(shared->audioOutputs);
+			copy->classId[classIdLength] = '\0';
+			copy->count = std::min<uint32_t>(copy->count, maxExtraAudio);
+			for (uint32_t i = 0; i < copy->count; ++i)
+				copy->entries[i].title[sizeof(copy->entries[i].title) - 1] = '\0';
+			audioCatalogCache = std::move(copy);
+		}
 		return audioCatalogCache;
 	}
 
@@ -304,17 +350,17 @@ public:
 	std::string status(bool compact = false) {
 		std::lock_guard<std::mutex> guard(lifecycleMutex);
 		if (shared && read(shared->status) == failed)
-			return compact ? "Load failed (see menu)" : shared->message;
+			return compact ? "Load failed (see menu)" : boundedString(shared->message, sizeof(shared->message));
 		if (process && WaitForSingleObject(process, 0) == WAIT_OBJECT_0)
 			return compact ? "Worker stopped" : "VST3 worker stopped";
 		if (shared && read(shared->status) == warmingUp)
-			return compact ? "Preparing audio" : std::string(shared->message) + " / Preparing audio";
+			return compact ? "Preparing audio" : boundedString(shared->message, sizeof(shared->message)) + " / Preparing audio";
 		if (shared && read(shared->status) == running) {
 			if (compact && read(shared->editorStatus) == editorUnavailable)
 				return "Editor unavailable";
 			if (compact)
-				return shared->message;
-			return std::string(shared->message) + " / " + std::to_string(shared->outputBuses) +
+				return boundedString(shared->message, sizeof(shared->message));
+			return boundedString(shared->message, sizeof(shared->message)) + " / " + std::to_string(shared->outputBuses) +
 				" audio bus(es) / " + std::to_string((bufferLead.load(std::memory_order_relaxed) + 1) * framesPerBlock()) +
 				" buffered samples / " + std::to_string(lateBlocks.load(std::memory_order_relaxed)) + " late blocks";
 		}
@@ -358,6 +404,10 @@ public:
 						if (output.generation != generation) {
 							output.generation = generation;
 							output.catalog = shared->audioOutputs;
+							output.catalog.classId[classIdLength] = '\0';
+							output.catalog.count = std::min<uint32_t>(output.catalog.count, maxExtraAudio);
+							for (uint32_t i = 0; i < output.catalog.count; ++i)
+								output.catalog.entries[i].title[sizeof(output.catalog.entries[i].title) - 1] = '\0';
 						}
 						for (uint32_t channel = 0; channel < 2 + std::min<uint32_t>(output.catalog.count, maxExtraAudio); ++channel)
 							std::memcpy(output.out[channel], slot.out[channel], frames * sizeof(float));
@@ -389,7 +439,7 @@ public:
 		slot.transport = transport;
 		slot.controlCount = 0;
 		if (shared->parameters.count)
-			fillControls(slot, std::string_view(shared->parameters.classId, classIdLength));
+			fillControls(slot, std::string_view(shared->parameters.classId, strnlen(shared->parameters.classId, classIdLength)));
 		slot.resetNotes = !wasRunning || generation != audioGeneration;
 		slot.noteCount = generation == audioGeneration ? noteCount : 0;
 		std::memcpy(slot.notes, notes, slot.noteCount * sizeof(Note));

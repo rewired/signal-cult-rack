@@ -30,7 +30,7 @@ constexpr int maxSidecars = 16;
 constexpr int maxExtraAudio = 32;
 constexpr int maxControls = hostCvInputs + sidecarCvInputs * maxSidecars;
 constexpr uint32_t maxParameters = 4096;
-constexpr wchar_t protocolVersion[] = L"cv5";
+constexpr wchar_t protocolVersion[] = L"cv6";
 constexpr char groupSeparator = '\x1f';
 
 enum SlotState : LONG { freeSlot, ready, done };
@@ -113,6 +113,7 @@ struct Shared {
 	volatile LONG workerPid;
 	volatile LONG editorStatus;
 	alignas(8) volatile LONG64 learn;
+	double sampleRate;
 	int framesPerBlock;
 	uint32_t outputBuses;
 	char message[512];

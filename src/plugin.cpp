@@ -455,7 +455,9 @@ static std::wstring preferencesPath() {
 	return std::filesystem::u8path(asset::user("Patchport.json")).wstring();
 }
 
-static json_t* readPreferences(const std::wstring& path) {
+static std::mutex preferencesMutex;
+
+static json_t* readPreferencesUnlocked(const std::wstring& path) {
 	FILE* file = _wfopen(path.c_str(), L"rb");
 	if (!file)
 		return nullptr;
@@ -464,9 +466,14 @@ static json_t* readPreferences(const std::wstring& path) {
 	return preferences;
 }
 
+static json_t* readPreferences(const std::wstring& path) {
+	std::lock_guard<std::mutex> guard(preferencesMutex);
+	return readPreferencesUnlocked(path);
+}
+
 static std::string fileVersion(const std::filesystem::path& path) {
 	const DWORD size = GetFileVersionInfoSizeW(path.c_str(), nullptr);
-	if (!size)
+	if (!size || size > 1024 * 1024)
 		return {};
 
 	std::vector<unsigned char> data(size);
@@ -513,8 +520,6 @@ static std::filesystem::path resolveVst3Path(const std::filesystem::path& select
 	return selected;
 }
 
-static std::mutex preferencesMutex;
-
 template <class Edit>
 bool updatePreferences(const std::wstring& target, Edit edit) {
 	std::lock_guard<std::mutex> guard(preferencesMutex);
@@ -523,7 +528,7 @@ bool updatePreferences(const std::wstring& target, Edit edit) {
 	if (!file)
 		return false;
 
-	json_t* preferences = readPreferences(target);
+	json_t* preferences = readPreferencesUnlocked(target);
 	if (!json_is_object(preferences)) {
 		json_decref(preferences);
 		preferences = json_object();
@@ -822,6 +827,9 @@ struct PluginLoad {
 		catch (const std::exception&) {
 			error = "Could not load VST3";
 		}
+		catch (...) {
+			error = "Could not load VST3";
+		}
 		if (cancelled.load())
 			client.close();
 		finished.store(true, std::memory_order_release);
@@ -838,6 +846,8 @@ struct PluginHost : PatchportModule {
 	enum LightId { CV_SLOT_LIGHTS, NUM_LIGHTS = CV_SLOT_LIGHTS + hostSlots };
 
 	std::mutex patchMutex;
+	std::mutex activeLoadMutex;
+	PluginLoad* audioLoad = nullptr;
 	std::shared_ptr<PluginLoad> load;
 	std::string selectedPath;
 	std::shared_ptr<const bridge::PluginState> savedPlugin;
@@ -854,6 +864,10 @@ struct PluginHost : PatchportModule {
 	}
 
 	void retireLoad() {
+		{
+			std::lock_guard<std::mutex> audioGuard(activeLoadMutex);
+			audioLoad = nullptr;
+		}
 		if (!load)
 			return;
 		load->cancelled.store(true);
@@ -874,12 +888,20 @@ struct PluginHost : PatchportModule {
 
 	void startPlugin(double rate, int frames, bool recall, bool preserveLiveState = false) {
 		keepRestoredState();
+		{
+			std::lock_guard<std::mutex> audioGuard(activeLoadMutex);
+			audioLoad = nullptr;
+		}
 		auto previous = std::move(load);
 		if (previous)
 			previous->cancelled.store(true);
 		auto next = std::make_shared<PluginLoad>();
 		next->saved = savedPlugin;
 		load = next;
+		{
+			std::lock_guard<std::mutex> audioGuard(activeLoadMutex);
+			audioLoad = next.get();
+		}
 		patchStatus.clear();
 		workerRate = rate;
 		const auto executable = asset::plugin(pluginInstance, "vst-worker.exe");
@@ -963,40 +985,56 @@ struct PluginHost : PatchportModule {
 		std::lock_guard<std::mutex> guard(patchMutex);
 		if (workerRate <= 0. || rate <= 0. || workerRate == rate || selectedPath.empty() || !readyLoad())
 			return;
-		startPlugin(rate, frames, true, true);
+		startPlugin(rate, frames, false, true);
 	}
 
 	json_t* dataToJson() override {
-		std::lock_guard<std::mutex> guard(patchMutex);
 		json_t* root = json_object();
 		json_object_set_new(root, "clockPpq", json_integer(clockPpq.load(std::memory_order_relaxed)));
 		json_object_set_new(root, "internalTempo", json_real(internalBpm.load(std::memory_order_relaxed)));
 		json_object_set_new(root, "accentColor", json_string(accentColors[accent.load(std::memory_order_relaxed)].id));
 		mappings.save(root);
-		if (selectedPath.empty())
-			return root;
+		std::string pathCopy;
+		std::shared_ptr<PluginLoad> currentLoad;
+		std::shared_ptr<const bridge::PluginState> fallbackState;
+		{
+			std::lock_guard<std::mutex> guard(patchMutex);
+			if (selectedPath.empty())
+				return root;
+			keepRestoredState();
+			pathCopy = selectedPath;
+			fallbackState = savedPlugin;
+			if (load && load->finished.load(std::memory_order_acquire))
+				currentLoad = load;
+		}
 
-		keepRestoredState();
-		if (auto* ready = readyLoad(); ready && ready->client.canOpenEditor()) {
+		std::shared_ptr<const bridge::PluginState> stateToSave = fallbackState;
+		if (currentLoad && currentLoad->client.canOpenEditor()) {
 			auto snapshot = std::make_shared<bridge::PluginState>();
-			if (ready->client.captureState(*snapshot)) {
-				savedPlugin = std::move(snapshot);
-				patchStatus.clear();
+			if (currentLoad->client.captureState(*snapshot)) {
+				stateToSave = snapshot;
+				std::lock_guard<std::mutex> guard(patchMutex);
+				if (load == currentLoad) {
+					savedPlugin = std::move(snapshot);
+					patchStatus.clear();
+				}
 			}
 			else {
-				WARN("Patchport: could not refresh VST3 state for %s", selectedPath.c_str());
-				patchStatus = "Save used last available VST3 state";
+				WARN("Patchport: could not refresh VST3 state for %s", pathCopy.c_str());
+				std::lock_guard<std::mutex> guard(patchMutex);
+				if (load == currentLoad)
+					patchStatus = "Save used last available VST3 state";
 			}
 		}
 		json_t* plugin = json_object();
 		json_object_set_new(root, "vst3", plugin);
-		json_object_set_new(plugin, "path", json_string(selectedPath.c_str()));
-		if (savedPlugin && !savedPlugin->classId.empty())
-			json_object_set_new(plugin, "classId", json_string(savedPlugin->classId.c_str()));
-		if (savedPlugin && !savedPlugin->component.empty())
-			json_object_set_new(plugin, "component", json_string(string::toBase64(savedPlugin->component).c_str()));
-		if (savedPlugin && !savedPlugin->controller.empty())
-			json_object_set_new(plugin, "controller", json_string(string::toBase64(savedPlugin->controller).c_str()));
+		json_object_set_new(plugin, "path", json_string(pathCopy.c_str()));
+		if (stateToSave && !stateToSave->classId.empty())
+			json_object_set_new(plugin, "classId", json_string(stateToSave->classId.c_str()));
+		if (stateToSave && !stateToSave->component.empty())
+			json_object_set_new(plugin, "component", json_string(string::toBase64(stateToSave->component).c_str()));
+		if (stateToSave && !stateToSave->controller.empty())
+			json_object_set_new(plugin, "controller", json_string(string::toBase64(stateToSave->controller).c_str()));
 		return root;
 	}
 
@@ -1212,17 +1250,15 @@ struct PluginHost : PatchportModule {
 			}
 			bridge::Client::Transfer result{generation, false, false, false};
 			{
-				std::unique_lock<std::mutex> guard(patchMutex, std::try_to_lock);
-				if (guard.owns_lock()) {
-					if (auto* ready = readyLoad()) {
-						result = ready->client.transfer(inputBlock, playback, notes.data(), noteCount, generation, submittedNotes, args.sampleRate, blockTransport,
-							APP->engine->getBlockFrames(), activeBlockFrames,
-							[this, enabled, frame = args.frame](bridge::Slot& slot, std::string_view classId) {
-								if (enabled)
-									collectControls(slot, classId, frame);
-							});
-						activeBlockFrames = ready->client.framesPerBlock();
-					}
+				std::unique_lock<std::mutex> guard(activeLoadMutex, std::try_to_lock);
+				if (guard.owns_lock() && audioLoad && audioLoad->finished.load(std::memory_order_acquire)) {
+					result = audioLoad->client.transfer(inputBlock, playback, notes.data(), noteCount, generation, submittedNotes, args.sampleRate, blockTransport,
+						APP->engine->getBlockFrames(), activeBlockFrames,
+						[this, enabled, frame = args.frame](bridge::Slot& slot, std::string_view classId) {
+							if (enabled)
+								collectControls(slot, classId, frame);
+						});
+					activeBlockFrames = audioLoad->client.framesPerBlock();
 				}
 			}
 			if (!result.submitted || result.generation != generation)
@@ -1429,6 +1465,7 @@ struct Vst3Browser : widget::OpaqueWidget {
 	}
 
 	~Vst3Browser() override {
+		*alive = false;
 		if (scanning)
 			scanning->cancelled.store(true, std::memory_order_relaxed);
 	}
@@ -1462,21 +1499,31 @@ struct Vst3Browser : widget::OpaqueWidget {
 		return locations;
 	}
 
+	std::shared_ptr<bool> alive = std::make_shared<bool>(true);
+
 	void chooseLocation() {
 		auto* menu = createMenu();
-		menu->addChild(createMenuItem("All VST3 folders", "", [this] { startScan(allLocations(), "All VST3 folders"); }));
+		const auto token = alive;
+		menu->addChild(createMenuItem("All VST3 folders", "", [this, token] {
+			if (*token)
+				startScan(allLocations(), "All VST3 folders");
+		}));
 		const auto locations = allLocations();
 		std::set<std::wstring> seen;
 		for (const auto& path : locations) {
 			std::error_code error;
 			if (!std::filesystem::is_directory(path, error) || !seen.insert(vstbrowser::pathKey(path)).second)
 				continue;
-			menu->addChild(createMenuItem(path.u8string(), "", [this, path] {
-				startScan({path}, path.filename().u8string());
+			menu->addChild(createMenuItem(path.u8string(), "", [this, token, path] {
+				if (*token)
+					startScan({path}, path.filename().u8string());
 			}));
 		}
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createMenuItem("Refresh current folder", "", [this] { startScan(roots, location->text); }));
+		menu->addChild(createMenuItem("Refresh current folder", "", [this, token] {
+			if (*token)
+				startScan(roots, location->text);
+		}));
 	}
 
 	void browseFolder() {
@@ -2087,8 +2134,37 @@ struct CvPicker : widget::OpaqueWidget {
 	}
 };
 
-template <size_t Size>
-void openCvPicker(CvMappings<Size>& mappings, PluginHost* host, size_t input = 0, const std::string& disconnected = {}) {
+inline PluginHost* findHost(int64_t id) {
+	auto* context = APP;
+	auto* module = context && context->engine && id >= 0 ? context->engine->getModule(id) : nullptr;
+	return module && module->model == hostModel ? static_cast<PluginHost*>(module) : nullptr;
+}
+
+inline CvSidecar* findCvSidecar(int64_t id) {
+	auto* context = APP;
+	auto* module = context && context->engine && id >= 0 ? context->engine->getModule(id) : nullptr;
+	return module && module->model == sidecarModel ? static_cast<CvSidecar*>(module) : nullptr;
+}
+
+inline AudioOutSidecar* findAudioOutSidecar(int64_t id) {
+	auto* context = APP;
+	auto* module = context && context->engine && id >= 0 ? context->engine->getModule(id) : nullptr;
+	return module && module->model == audioOutModel ? static_cast<AudioOutSidecar*>(module) : nullptr;
+}
+
+template <class Owner, size_t Size>
+void openCvPicker(Owner* owner, CvMappings<Size>& mappings, PluginHost* host, size_t input = 0, const std::string& disconnected = {}) {
+	if (!owner)
+		return;
+	const int64_t ownerId = owner->id;
+	const Model* ownerModel = owner->model;
+	auto locateMappings = [ownerId, ownerModel]() -> CvMappings<Size>* {
+		auto* context = APP;
+		auto* module = context && context->engine && ownerId >= 0 ? context->engine->getModule(ownerId) : nullptr;
+		if (!module || module->model != ownerModel)
+			return nullptr;
+		return &static_cast<Owner*>(module)->mappings;
+	};
 	const auto catalog = host ? host->parameters() : nullptr;
 	const bridge::ParameterList empty;
 	const auto settings = preferencesPath();
@@ -2097,24 +2173,26 @@ void openCvPicker(CvMappings<Size>& mappings, PluginHost* host, size_t input = 0
 	auto* overlay = new ui::MenuOverlay;
 	overlay->bgColor = nvgRGBA(0, 0, 0, 100);
 	auto* picker = new CvPicker(overlay, catalog ? *catalog : empty, {slots.begin(), slots.end()},
-		[&mappings](size_t input, CvMapping mapping) { mappings.assign(input, std::move(mapping)); },
-		[&mappings](size_t input) { return mappings.voltages[input].load(std::memory_order_relaxed); },
+		[locateMappings](size_t slot, CvMapping mapping) {
+			if (auto* target = locateMappings())
+				target->assign(slot, std::move(mapping));
+		},
+		[locateMappings](size_t slot) {
+			auto* target = locateMappings();
+			return target ? target->voltages[slot].load(std::memory_order_relaxed) : NAN;
+		},
 		!disconnected.empty() ? disconnected : catalog ? "No assignable VST3 parameters" : "Load a VST3 to assign CV",
 		input, APP->scene->box.size.y, catalog ? readHiddenGroups(settings, classId) : HiddenGroups{},
 		[settings, classId](const std::string& key, bool hide) { return writeHiddenGroup(settings, classId, key, hide); });
 	if (host && catalog) {
-		const auto locateHost = [id = host->id]() -> PluginHost* {
-			auto* context = APP;
-			auto* module = context && context->engine ? context->engine->getModule(id) : nullptr;
-			return module && module->model == hostModel ? static_cast<PluginHost*>(module) : nullptr;
-		};
+		const int64_t hostId = host->id;
 		picker->setLearnCallbacks(
-			[locateHost, catalog](bool armed) {
-				auto* target = locateHost();
+			[hostId, catalog](bool armed) {
+				auto* target = findHost(hostId);
 				return target && target->setParameterLearn(catalog, armed);
 			},
-			[locateHost, catalog] {
-				auto* target = locateHost();
+			[hostId, catalog] {
+				auto* target = findHost(hostId);
 				return target ? target->parameterLearnStatus(catalog) : bridge::learnIdle;
 			});
 	}
@@ -2169,8 +2247,10 @@ bool hasAudioOutOnRight(Module* module) {
 }
 
 void openSidecarPicker(CvSidecar* sidecar, size_t input = 0) {
+	if (!sidecar)
+		return;
 	auto* host = sidecarHost(sidecar);
-	openCvPicker(sidecar->mappings, host, input,
+	openCvPicker(sidecar, sidecar->mappings, host, input,
 		host ? "" : "Place directly to the left of Patchport or another active CV In");
 }
 
@@ -2323,18 +2403,27 @@ struct AccentChange : history::ModuleAction {
 };
 
 void addAccentMenu(ui::Menu* menu, PluginHost* host) {
+	if (!host)
+		return;
+	const int64_t hostId = host->id;
 	menu->addChild(createSubmenuItem("Accent color", accentColors[host->accent.load(std::memory_order_relaxed)].name,
-		[host](ui::Menu* choices) {
+		[hostId](ui::Menu* choices) {
 			for (size_t i = 0; i < accentColors.size(); ++i) {
 				choices->addChild(createCheckMenuItem(accentColors[i].name, "",
-					[host, i] { return host->accent.load(std::memory_order_relaxed) == i; },
-					[host, i] {
-						const auto previous = host->accent.exchange(i, std::memory_order_relaxed);
+					[hostId, i] {
+						auto* target = findHost(hostId);
+						return target && target->accent.load(std::memory_order_relaxed) == i;
+					},
+					[hostId, i] {
+						auto* target = findHost(hostId);
+						if (!target)
+							return;
+						const auto previous = target->accent.exchange(i, std::memory_order_relaxed);
 						if (previous == i)
 							return;
 						auto* change = new AccentChange;
 						change->name = "change Patchport accent color";
-						change->moduleId = host->id;
+						change->moduleId = target->id;
 						change->before = previous;
 						change->after = i;
 						APP->history->push(change);
@@ -2501,10 +2590,13 @@ struct PluginStatus : widget::Widget {
 };
 
 struct InternalTempoField : ui::TextField {
-	PluginHost* host = nullptr;
+	int64_t hostId = -1;
 	ui::MenuLabel* label = nullptr;
 
 	bool apply() {
+		auto* host = findHost(hostId);
+		if (!host)
+			return true;
 		auto entered = text;
 		std::replace(entered.begin(), entered.end(), ',', '.');
 		std::istringstream input(entered);
@@ -2529,11 +2621,13 @@ struct InternalTempoField : ui::TextField {
 };
 
 void openInternalTempo(PluginHost* host) {
+	if (!host)
+		return;
 	auto* menu = createMenu();
 	auto* label = createMenuLabel("Internal tempo (BPM) · Enter to apply");
 	menu->addChild(label);
 	auto* input = new InternalTempoField;
-	input->host = host;
+	input->hostId = host->id;
 	input->label = label;
 	input->box.size = Vec(120.f, 24.f);
 	input->setText(string::f("%.2f", host->internalBpm.load(std::memory_order_relaxed)));
@@ -3056,7 +3150,7 @@ struct PluginHostWidget : ModuleWidget {
 		map->box.size = Vec(65.f, 33.f);
 		map->text = "MAP CV";
 		if (module)
-			map->activate = [module] { openCvPicker(module->mappings, module); };
+			map->activate = [module] { openCvPicker(module, module->mappings, module); };
 		addChild(map);
 
 		auto* status = createWidget<PluginStatus>(Vec(242.f, 51.f));
@@ -3083,7 +3177,7 @@ struct PluginHostWidget : ModuleWidget {
 			caption->box.size = Vec(73.f, 26.f);
 			caption->hide();
 			if (module)
-				caption->activate = [module, i] { openCvPicker(module->mappings, module, i); };
+				caption->activate = [module, i] { openCvPicker(module, module->mappings, module, i); };
 			addChild(caption);
 			captions[i] = caption;
 		}
@@ -3109,29 +3203,56 @@ struct PluginHostWidget : ModuleWidget {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		auto* host = static_cast<PluginHost*>(module);
+		if (!host)
+			return;
+		const int64_t hostId = host->id;
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createMenuItem("Map CV…", "", [host] { openCvPicker(host->mappings, host); }));
+		menu->addChild(createMenuItem("Map CV…", "", [hostId] {
+			if (auto* target = findHost(hostId))
+				openCvPicker(target, target->mappings, target);
+		}));
 		addAccentMenu(menu, host);
 		menu->addChild(createSubmenuItem("Clock PPQ", std::to_string(host->clockPpq.load(std::memory_order_relaxed)),
-			[host](ui::Menu* clockMenu) {
+			[hostId](ui::Menu* clockMenu) {
 				for (const int pulses : clockPpqOptions) {
 					clockMenu->addChild(createCheckMenuItem(std::to_string(pulses) + (pulses == 1 ? " pulse per quarter" : " pulses per quarter"), "",
-						[host, pulses] { return host->clockPpq.load(std::memory_order_relaxed) == pulses; },
-						[host, pulses] { host->setClockPpq(pulses); }));
+						[hostId, pulses] {
+							auto* target = findHost(hostId);
+							return target && target->clockPpq.load(std::memory_order_relaxed) == pulses;
+						},
+						[hostId, pulses] {
+							if (auto* target = findHost(hostId))
+								target->setClockPpq(pulses);
+						}));
 				}
 			}));
 		menu->addChild(createMenuItem("Internal tempo…", string::f("%.1f BPM", host->internalBpm.load(std::memory_order_relaxed)),
-			[host] { openInternalTempo(host); }));
+			[hostId] {
+				if (auto* target = findHost(hostId))
+					openInternalTempo(target);
+			}));
 		menu->addChild(new ui::MenuSeparator);
 		addPluginMenu(menu, host);
 	}
 
 	static void addPluginMenu(ui::Menu* menu, PluginHost* host) {
+		if (!host)
+			return;
+		const int64_t hostId = host->id;
 		menu->addChild(createMenuLabel(host->status(false)));
-		menu->addChild(createMenuItem("Load VST3…", "", [host] { openVst3Browser(host); }));
+		menu->addChild(createMenuItem("Load VST3…", "", [hostId] {
+			if (auto* target = findHost(hostId))
+				openVst3Browser(target);
+		}));
 		addVst3FolderMenu(menu);
-		menu->addChild(createMenuItem("Open Editor", "", [host] { host->openEditor(); }, !host->canOpenEditor()));
-		menu->addChild(createMenuItem("Unload VST3", "", [host] { host->unloadPlugin(); }));
+		menu->addChild(createMenuItem("Open Editor", "", [hostId] {
+			if (auto* target = findHost(hostId))
+				target->openEditor();
+		}, !host->canOpenEditor()));
+		menu->addChild(createMenuItem("Unload VST3", "", [hostId] {
+			if (auto* target = findHost(hostId))
+				target->unloadPlugin();
+		}));
 	}
 
 };
@@ -3194,8 +3315,14 @@ struct CvSidecarWidget : ModuleWidget {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		auto* sidecar = static_cast<CvSidecar*>(module);
+		if (!sidecar)
+			return;
+		const int64_t sidecarId = sidecar->id;
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createMenuItem("Map CV…", "", [sidecar] { openSidecarPicker(sidecar); }));
+		menu->addChild(createMenuItem("Map CV…", "", [sidecarId] {
+			if (auto* target = findCvSidecar(sidecarId))
+				openSidecarPicker(target);
+		}));
 		if (auto* host = sidecarHost(sidecar))
 			addAccentMenu(menu, host);
 	}
@@ -3272,6 +3399,9 @@ void setAudioPair(AudioOutSidecar* sidecar, size_t pair, AudioRoutePair route) {
 }
 
 void addAudioRouteMenu(ui::Menu* menu, AudioOutSidecar* sidecar, size_t pair) {
+	if (!sidecar)
+		return;
+	const int64_t sidecarId = sidecar->id;
 	auto* host = audioOutHost(sidecar);
 	const auto catalog = host ? host->audioOutputs() : nullptr;
 	const auto snapshot = sidecar->snapshot();
@@ -3284,21 +3414,31 @@ void addAudioRouteMenu(ui::Menu* menu, AudioOutSidecar* sidecar, size_t pair) {
 		for (const auto& choice : audioPairChoices(*catalog)) {
 			menu->addChild(createCheckMenuItem(choice.name, "",
 				[selected = route == choice.routes] { return selected; },
-				[sidecar, pair, target = choice.routes] {
-					setAudioPair(sidecar, pair, target);
+				[sidecarId, pair, target = choice.routes] {
+					if (auto* mod = findAudioOutSidecar(sidecarId))
+						setAudioPair(mod, pair, target);
 				}));
 		}
 	}
 	if (!route[0].classId.empty() || !route[1].classId.empty()) {
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createMenuItem("Clear pair", "", [sidecar, pair] { setAudioPair(sidecar, pair, {}); }));
+		menu->addChild(createMenuItem("Clear pair", "", [sidecarId, pair] {
+			if (auto* mod = findAudioOutSidecar(sidecarId))
+				setAudioPair(mod, pair, {});
+		}));
 	}
 }
 
 void addAudioRoutesMenu(ui::Menu* menu, AudioOutSidecar* sidecar) {
+	if (!sidecar)
+		return;
+	const int64_t sidecarId = sidecar->id;
 	for (size_t pair = 0; pair < audioOutPairs; ++pair) {
 		menu->addChild(createSubmenuItem("Output pair " + std::to_string(pair + 1), "",
-			[sidecar, pair](ui::Menu* outputs) { addAudioRouteMenu(outputs, sidecar, pair); }));
+			[sidecarId, pair](ui::Menu* outputs) {
+				if (auto* mod = findAudioOutSidecar(sidecarId))
+					addAudioRouteMenu(outputs, mod, pair);
+			}));
 	}
 }
 
@@ -3403,8 +3543,14 @@ struct AudioOutWidget : ModuleWidget {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		auto* sidecar = static_cast<AudioOutSidecar*>(module);
+		if (!sidecar)
+			return;
+		const int64_t sidecarId = sidecar->id;
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createSubmenuItem("Map audio outputs", "", [sidecar](ui::Menu* routes) { addAudioRoutesMenu(routes, sidecar); }));
+		menu->addChild(createSubmenuItem("Map audio outputs", "", [sidecarId](ui::Menu* routes) {
+			if (auto* target = findAudioOutSidecar(sidecarId))
+				addAudioRoutesMenu(routes, target);
+		}));
 	}
 };
 

@@ -164,8 +164,10 @@ public:
 				continue;
 			int32 queueIndex = 0;
 			auto* queue = input.addParameterData(ids[i], queueIndex);
-			int32 pointIndex = 0;
-			queue->addPoint(0, pending[i].value.load(std::memory_order_relaxed), pointIndex);
+			if (queue) {
+				int32 pointIndex = 0;
+				queue->addPoint(0, pending[i].value.load(std::memory_order_relaxed), pointIndex);
+			}
 		}
 		return &input;
 	}
@@ -187,8 +189,10 @@ public:
 				: normalized;
 			int32 queueIndex = 0;
 			auto* queue = input.addParameterData(control.id, queueIndex);
-			int32 pointIndex = 0;
-			queue->addPoint(0, value, pointIndex);
+			if (queue) {
+				int32 pointIndex = 0;
+				queue->addPoint(0, value, pointIndex);
+			}
 			if (parameter.blockValue == noValue)
 				changed[changedCount++] = &parameter;
 			parameter.blockValue = value;
@@ -207,6 +211,8 @@ public:
 			if (parameter.editorValue.load(std::memory_order_relaxed) == noValue)
 				continue;
 			const auto value = parameter.editorValue.exchange(noValue, std::memory_order_relaxed);
+			if (value == noValue)
+				continue;
 			if (std::abs(controller.getParamNormalized(id) - value) > 1e-7)
 				controller.setParamNormalized(id, value);
 		}
@@ -232,6 +238,13 @@ class EditorWindow final : public IPlugFrame {
 		if (message == WM_CLOSE && editor) {
 			editor->close();
 			return 0;
+		}
+		if (message == WM_NCDESTROY && editor) {
+			if (editor->window == hwnd) {
+				editor->window = nullptr;
+				editor->close();
+			}
+			SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
 		}
 		return DefWindowProcW(hwnd, message, wParam, lParam);
 	}
@@ -303,11 +316,14 @@ public:
 		window = CreateWindowExW(0, className, reinterpret_cast<const wchar_t*>(caption.c_str()),
 			style, CW_USEDEFAULT, CW_USEDEFAULT, 600, 400, nullptr, nullptr, cls.hInstance, this);
 
-		ViewRect size;
-		if (window && view->getSize(&size) == kResultOk && resize(size)) {
+		ViewRect size{};
+		if (window) {
+			const bool hadSize = view->getSize(&size) == kResultOk && resize(size);
 			view->setFrame(this);
 			if (view->attached(window, kPlatformTypeHWND) == kResultOk) {
 				attached = true;
+				if (!hadSize && view->getSize(&size) == kResultOk)
+					resize(size);
 				ShowWindow(window, SW_SHOWNORMAL);
 				SetForegroundWindow(window);
 				bridge::publish(shared.editorStatus, bridge::editorOpen);
