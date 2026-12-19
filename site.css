@@ -100,3 +100,11 @@ video{display:block;width:100%;aspect-ratio:16/9;max-height:68vh;background:blac
 @media(max-width:385px){.actions{font-size:13px;gap:12px}.primary{gap:6px;padding:12px}.heading .label{letter-spacing:.04em}.player strong{font-size:13px}.cover h3{font-size:32px}.player{gap:6px}nav{gap:12px}}
 @media(max-width:385px){.patch{column-gap:10px}.watch{padding-left:46px}.brand{font-size:20px}header nav{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.cover svg{transition:transform .4s}.cover:hover svg{transform:scale(1.05)}}
+
+.optional{--accent:#20e6c1;flex-direction:row;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:42px;padding-top:32px}
+.optional .label,.optional p a{color:var(--accent)}
+.optional h3{margin:10px 0;font-size:32px}
+.optional p{max-width:62ch;margin:0}
+.optional p a:hover{text-decoration:underline}
+.optional .actions{margin:0;flex-wrap:wrap}
+footer.bar,footer nav{flex-wrap:wrap}

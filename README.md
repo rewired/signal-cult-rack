@@ -10,6 +10,8 @@ Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. U
 | [Video](https://github.com/rewired/signal-cult-video-vcv) | [Animate a scene with drums](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://rewired.github.io/signal-cult-video-vcv/#labyrinth). Preview a video row with [Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate). | [Video releases](https://github.com/rewired/signal-cult-video-vcv/releases/latest) |
 | [Link](https://github.com/rewired/signal-cult-link-vcv) | Send [16 CV values per cable](https://rewired.github.io/signal-cult-link-vcv/#poly) or polyphonic pitch, gates and triggers. [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) with the [LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip) and optional Ableton Link sync. Separate module banks with [Plate](https://rewired.github.io/signal-cult-link-vcv/#plate). | [Link preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.4) |
 
+**Optional plugin** · [Patchport](https://github.com/rewired/signal-cult-vst3-vcv) hosts VST3 instruments and effects in a separate package. Open the [visual manual](https://rewired.github.io/signal-cult-vst3-vcv/), [build a three-lane drum kit](https://rewired.github.io/signal-cult-vst3-vcv/#drums) or [download the GitHub release](https://github.com/rewired/signal-cult-vst3-vcv/releases/latest).
+
 ## About this repository
 
 Each project publishes its own manual. The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-link-vcv/) and preserves chapter links.
