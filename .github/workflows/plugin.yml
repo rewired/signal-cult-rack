@@ -20,7 +20,7 @@ jobs:
         with:
           msystem: MINGW64
           update: true
-          install: mingw-w64-x86_64-gcc make unzip curl git
+          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl git
       - name: Download Rack SDK 2.6.6 and VST3 SDK 3.8.1
         run: |
           mkdir -p .deps
