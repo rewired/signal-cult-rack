@@ -1,4 +1,6 @@
-# Signal Cult Video · 46 Module für Videosynthese direkt in VCV Rack
+# Signal Cult Video · 48 Module für Videosynthese direkt in VCV Rack
+
+**[Quarter Turn](docs/Quarter%20Turn.md) · 0.9.10** · [Video Quantizer](https://rewired.github.io/signal-cult-video-vcv/#VideoQuantizer) reduziert RGB, Helligkeit oder einen einzelnen Kanal auf 2–64 Stufen. [Tile Sampler](https://rewired.github.io/signal-cult-video-vcv/#TileSampler) liest sechs Maps pro Kachel aus. Für Vierteldrehungen verbindest du den Graustufenausgang von Noise mit dem Quantizer, wählst vier Stufen und patchst LOW auf ROT. HIGH auf SCL ergibt vier Größen oberhalb von null.
 
 [Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate) · Die neue 8-HP-Platte zeigt das Videosignal direkt an der beschrifteten Reihe im Hoch- oder Querformat.
 

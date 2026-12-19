@@ -1216,6 +1216,7 @@ struct MonitorPanel : Panel {
 #include "raster.hpp"
 #include "effects.hpp"
 #include "scatter.hpp"
+#include "tile_sampler.hpp"
 #include "media_panel.hpp"
 #include "recorder_panel.hpp"
 #include "channels.hpp"
@@ -1270,6 +1271,8 @@ void init(Plugin* plugin) {
 	plugin->addModel(createModel<ImageEffect<Pass::Key>, ImageEffectPanel<Pass::Key>>("Key"));
 	plugin->addModel(createModel<ImageEffect<Pass::Transform>, ImageEffectPanel<Pass::Transform>>("Transform"));
 	plugin->addModel(createModel<Scatter, ScatterPanel>("Scatter"));
+	plugin->addModel(createModel<TileSampler, TileSamplerPanel>("TileSampler"));
+	plugin->addModel(createModel<VideoQuantizer, VideoQuantizerPanel>("VideoQuantizer"));
 	plugin->addModel(createModel<Media, MediaPanel>("Media"));
 	plugin->addModel(createModel<Recorder, RecorderPanel>("Recorder"));
 	plugin->addModel(createModel<ChannelSplit, ChannelSplitPanel>("ChannelSplit"));

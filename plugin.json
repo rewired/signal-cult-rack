@@ -1,8 +1,8 @@
 {
   "slug": "SignalCultVideo",
   "name": "Signal Cult Video",
-  "version": "2.0.9.9",
-  "internalVersion": "0.9.9",
+  "version": "2.0.9.10",
+  "internalVersion": "0.9.10",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
@@ -185,6 +185,20 @@
         "Visual",
         "Effect"
       ]
+    },
+    {
+      "slug": "TileSampler",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#TileSampler",
+      "name": "Tile Sampler",
+      "description": "Repeat a source on a grid with per-tile scale, rotation, density, color, mask and flow maps",
+      "tags": ["Visual", "Effect"]
+    },
+    {
+      "slug": "VideoQuantizer",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoQuantizer",
+      "name": "Video Quantizer",
+      "description": "Quantize RGB, luminance or a single channel into 2 to 64 levels with three output ranges",
+      "tags": ["Visual", "Effect"]
     },
     {
       "slug": "Media",

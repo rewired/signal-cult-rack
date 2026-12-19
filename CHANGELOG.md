@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.10 · Tile Sampler and Video Quantizer
+
+- Tile Sampler repeats an RGBA source or a built-in wedge on a grid of up to 96 × 96 cells. Control scale, rotation, density, color, opacity and vector orientation with separate maps.
+- Video Quantizer turns RGB, brightness or one channel into 2–64 levels. LOW, HIGH and FULL give different output ranges. Modulate STEPS with CV.
+- Download Quarter Turn from either new manual chapter or open it in the Patches ZIP. Change STEPS from 4 to 8 to get diagonal wedges, eight sizes and eight shades in time with a kick.
+
+No patch migration is required from 0.9.9. Quarter Turn also requires Signal Cult Audio for Drift.
+
 ## v0.9.9 · Media playback and loop preparation
 
 - Media automatically uses GPU conversion for explicitly tagged, limited-range BT.709 4:2:0 video with left-sited chroma, even dimensions and 8 or 10 bits. This includes ping-pong previews. Unsupported clips keep RGB decoding. Chroma interpolation can look different. Turn off **Native BT.709 4:2:0** in Media before recording to force RGB. Existing takes keep their recorded path.

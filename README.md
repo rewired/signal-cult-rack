@@ -1,4 +1,6 @@
-# Signal Cult Video · 46 modules for video synthesis inside VCV Rack
+# Signal Cult Video · 48 modules for video synthesis inside VCV Rack
+
+**[Quarter Turn](docs/Quarter%20Turn.md) · 0.9.10** · [Video Quantizer](https://rewired.github.io/signal-cult-video-vcv/#VideoQuantizer) reduces RGB, luminance or a single channel to 2–64 levels. [Tile Sampler](https://rewired.github.io/signal-cult-video-vcv/#TileSampler) reads six maps per cell. For quarter turns, patch grayscale Noise through a four-step quantizer and connect LOW to ROT. Connect HIGH to SCL for four nonzero sizes.
 
 [Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate) · The new 8 HP Plate labels a row and previews a video signal. Connect IN at the bottom. Portrait and landscape frames share a fixed jack position. Double-click the picture for fullscreen.
 

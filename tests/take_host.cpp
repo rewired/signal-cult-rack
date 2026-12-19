@@ -24,11 +24,28 @@
 
 #include <engine/Module.hpp>
 #include <fstream>
+#ifdef SC_TILE_TEST
+#include <windows.h>
+#endif
 using namespace rack;
 
 struct TakeProbe : widget::Widget {
  int tick=0; bool passed=false; std::string path;
  void step() override {
+#ifdef SC_TILE_TEST
+  if (++tick < 4) return;
+  auto* plug = plugin::getPlugin("SignalCultVideo");
+  if (plug) {
+   auto run = (void(*)())GetProcAddress((HMODULE)plug->handle, "testTiles");
+   if (run) {
+    run();
+    std::ifstream result(asset::user("tiles.txt"));
+    std::string line;
+    while (std::getline(result, line)) passed = line == "PASS";
+   }
+  }
+  APP->window->close();
+#else
   if(++tick==1) {
    auto* lab=APP->engine->getModule(3);
    if (!lab || lab->params[0].getValue()!=0 || lab->params[1].getValue()!=0) {
@@ -41,6 +58,7 @@ struct TakeProbe : widget::Widget {
  APP->patch->saveAutosave();
  passed=APP->engine->getModuleIds().size()==std::stoul(path);
  APP->window->close();
+#endif
  }
 };
 int main(int argc, char** argv) {
@@ -80,7 +98,10 @@ int main(int argc, char** argv) {
     test->event->rootWidget = test->scene;
     test->patch = new patch::Manager;
     test->window = new window::Window;
-    test->engine->setSampleRate(48000.f);test->patch->launch(argv[3]);
+    test->engine->setSampleRate(48000.f);
+#ifndef SC_TILE_TEST
+    test->patch->launch(argv[3]);
+#endif
 
     TakeProbe* probe = nullptr;
     if (std::string(argv[4]) != "manual") {

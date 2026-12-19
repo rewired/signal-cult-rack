@@ -173,7 +173,8 @@ for line in (d/'factory.tsv').read_text(encoding='utf-8').splitlines():
 assert sum(len(m.get('looks',[])) for m in db.values())==150
 # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
 streams={}
-for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120)]:
+for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),
+                  ('TileSampler',360),('VideoQuantizer',210)]:
  panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
  for panel in panels:
   assert struct.unpack('>II',panel.read_bytes()[16:24])==(width*2,760),panel
@@ -270,6 +271,9 @@ lab['trace']=json.loads((docs/'labyrinth'/'trace.json').read_text(encoding='utf-
 assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
 html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((root/'licenses/Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 tape=docs/'Tape Loop.vcv'
+quarter=root/'Quarter Turn.vcv'
+check_public_patch(json.loads(quarter.read_bytes()))
+html=html.replace('@@QUARTER@@',base64.b64encode(quarter.read_bytes()).decode('ascii'))
 check_public_patch(json.loads(tape.read_text(encoding='utf-8')))
 html=html.replace('@@STREAMS@@',json.dumps(streams)).replace('@@TAPE@@',base64.b64encode(tape.read_bytes()).decode())
 html=html.replace('@@PALETTE@@','data:application/json;base64,'+base64.b64encode((docs/'signal cult.vcvm').read_bytes()).decode())
@@ -305,6 +309,8 @@ if not args.site and not args.preview:
     z.write(root/item,item)
    z.write(docs/'Signal Cult Migration.html','Signal Cult Migration.html')
    z.write(tape,tape.name)
+   z.write(quarter,quarter.name)
+   z.write(docs/'Quarter Turn.md','Quarter Turn.md')
    z.write(drumFile,drumFile.name)
    z.write(docs/'signal cult.vcvm','signal cult.vcvm')
    z.write(docs/'labyrinth'/'The Architecture of Silence.vcv','The Architecture of Silence.vcv')

@@ -63,6 +63,20 @@ Die nummerierten Buchsen **STOP COLORS 1–16** nehmen je eine eigene **Color So
 
 Beide Module speichern Kurvenpunkte und Farbstopps im Patch und verarbeiten das Bild in der Eingangsauflösung mit 16 Bit pro RGBA-Kanal. Für einen räumlichen Farbverlauf patche **Coordinates → Color Ramp → Monitor**.
 
+## Video Quantizer und Tile Sampler
+
+**Video Quantizer** verarbeitet beliebige Videobilder und Maps. CHANNEL wählt RGB, Helligkeit oder einen einzelnen Kanal. RGB quantisiert jede Farbkomponente separat. ALPHA zeigt die Deckkraft als Graustufenbild. STEPS legt 2 bis 64 Stufen fest, auch per CV. GAIN verändert den Kontrast um Mittelgrau, OFFSET verschiebt anschließend die Helligkeit. Das Display zeigt die Kennlinie von FULL. LOW liefert die Untergrenzen der Stufen, HIGH die Obergrenzen und FULL verteilt die Werte von Schwarz bis Weiß.
+
+**Tile Sampler** wiederholt SRC in einem Raster. Ohne Quelle zeigt jede Zelle einen weißen Keil. Die Bildwerte am Zellmittelpunkt steuern Größe (SCL), Winkel (ROT), Wahrscheinlichkeit (DEN), Farbe (RGB), Deckkraft (MASK) und Richtung (FLOW über Rot und Grün). JITTER versetzt die Kopien, SEED bestimmt die Zufallsverteilung.
+
+Verbinde den Graustufenausgang von Noise mit Video Quantizer IN. Stelle STEPS auf 4 und verbinde LOW mit ROT. Bei ANGLE 0° und TURN 360° zeigen die Keile nach rechts, oben, links oder unten. Verbinde HIGH mit SCL und stelle SCALE auf 100 % für 25, 50, 75 und 100 % der Grundgröße. Verbinde FULL über Color Ramp mit RGB und wähle einen mehrfarbigen Verlauf mit linearer Interpolation.
+
+### Quarter Turn · Probier STEPS = 8 aus
+
+Im [Demo-Patch Quarter Turn](Quarter%20Turn.vcv) sind alle drei Ausgänge schon verkabelt. Drücke **Shift+7** und drehe am Video Quantizer **STEPS von 4 auf 8**. Achte beim nächsten Kick auf die diagonalen Keile. Bei TURN = 360° drehen sich die Kacheln jetzt in **45°-Schritten**. HIGH liefert **acht Größen von 12,5 bis 100 %** und FULL wählt **acht Farbabstufungen** aus dem Verlauf. Die vier Farbstopps bleiben stehen. Color Ramp berechnet die Zwischentöne.
+
+Schalte zum Vergleich zurück auf 4. Drehst du SCALE auf 0 %, sind alle Keile gleich groß und die Richtungen lassen sich leichter vergleichen. Für stufenlose Drehungen verbindest du Noise direkt mit ROT.
+
 ## Format Master und Scatter
 
 ### Videokabel erkennen
