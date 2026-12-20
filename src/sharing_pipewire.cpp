@@ -143,7 +143,9 @@ struct Endpoint {
 		};
 		events.add_buffer = [](void* data,pw_buffer* b) { static_cast<Endpoint*>(data)->add(b); };
 		events.remove_buffer = [](void* data,pw_buffer* b) { static_cast<Endpoint*>(data)->slots.erase(b); };
-		events.process = [](void* data) { static_cast<Endpoint*>(data)->process(); };
+		// Do not dispatch GL from PipeWire callbacks. Poll the queues once
+		// per UI frame, even when notifications are coalesced.
+		events.process = [](void*) {};
 	}
 	~Endpoint() {
 		if (!output) receivers.erase(this);
@@ -167,6 +169,7 @@ struct Endpoint {
 		if (registry) pw.pw_proxy_destroy(reinterpret_cast<pw_proxy*>(registry));
 		if (core) pw.pw_core_disconnect(core);
 		if (context) pw.pw_context_destroy(context);
+		if (loop) pw_loop_leave(loop);
 		if (main) pw.pw_main_loop_destroy(main);
 		registry = nullptr; core = nullptr; context = nullptr; loop = nullptr; main = nullptr;
 		nodes.clear();
@@ -177,7 +180,10 @@ struct Endpoint {
 		if (core) return true;
 		main = pw.pw_main_loop_new(nullptr);
 		if (main) loop = pw.pw_main_loop_get_loop(main);
-		if (loop) context = pw.pw_context_new(loop,nullptr,0);
+		if (loop) {
+			pw_loop_enter(loop);
+			context = pw.pw_context_new(loop,nullptr,0);
+		}
 		if (context) core = pw.pw_context_connect(context,nullptr,0);
 		if (core) {
 			pw_core_add_listener(core,&coreHook,&coreEvents,this);
@@ -380,7 +386,7 @@ struct Endpoint {
 		auto b = pw.pw_stream_dequeue_buffer(stream);
 		if (!b) return;
 		auto buf = b->buffer;
-		if (buf->n_datas != 1 || !buf->datas[0].chunk || !slots.count(b)) {
+		if (buf->n_datas < 1 || !buf->datas[0].chunk || !slots.count(b)) {
 			pw.pw_stream_queue_buffer(stream,b);
 			fallback = true;
 			return;
@@ -435,13 +441,11 @@ struct Endpoint {
 		flipped = flip;
 		result = Result::Waiting;
 		recycle();
-		pw_loop_enter(loop);
 		for (int i=0;i<4 && !broken;++i) {
 			int n = pw_loop_iterate(loop,0);
 			if (n < 0 && n != -EINTR) broken = true;
 			if (n <= 0) break;
 		}
-		pw_loop_leave(loop);
 		if (broken) {
 			closeLoop();
 			retry = PerfClock::now()+std::chrono::seconds(1);
@@ -460,6 +464,7 @@ struct Endpoint {
 				start();
 			}
 			if (state == PW_STREAM_STATE_STREAMING) {
+				process();
 				int rc = pw.pw_stream_trigger_process(stream);
 				if (rc < 0 && rc != -EAGAIN) broken = true;
 			}
@@ -473,6 +478,7 @@ struct Endpoint {
 				start();
 				break;
 			}
+			if (state == PW_STREAM_STATE_STREAMING) process();
 			if (haveFrame && result == Result::Waiting) result = Result::Ready;
 		}
 	}
