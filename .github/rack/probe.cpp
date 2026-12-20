@@ -45,7 +45,9 @@ using Panel = app::ModuleWidget;
 Panel* add(std::string plugin, std::string slug, int& x, int row) {
     auto* model = plugin::getModel(plugin, slug);
     if (!model) throw Exception("Missing model %s", slug.c_str());
-    auto* panel = model->createModuleWidget(model->createModule());
+    auto* module = model->createModule();
+    APP->engine->addModule(module);
+    auto* panel = model->createModuleWidget(module);
     panel->box.pos = app::RACK_OFFSET.plus(Vec(x, row * 380));
     APP->scene->rack->addModule(panel);
     x += int(panel->box.size.x);
@@ -102,6 +104,9 @@ struct Driver : widget::Widget {
         int x = 0;
         pattern = add("SignalCultVideo", "Pattern", x, 0);
         monitor = add("SignalCultVideo", "Monitor", x, 0);
+        APP->engine->setParamValue(pattern->module, 5, 320);
+        APP->engine->setParamValue(pattern->module, 6, 180);
+        APP->engine->setParamValue(pattern->module, 4, 15);
         auto* session = add("SignalCultLink", "Session", x, 0);
         auto* sender = add("SignalCultLink", "Send", x, 0);
         receiver = add("SignalCultLink", "Receive", x, 0);
@@ -127,18 +132,22 @@ struct Driver : widget::Widget {
     }
 
     void capture(const char* label) {
-        int w, h;
-        glfwGetFramebufferSize(APP->window->win, &w, &h);
+        auto* preview = monitor->getFirstDescendantOfType<widget::OpenGlWidget>();
+        if (!preview || !preview->getFramebuffer()) {
+            WARN("SC probe: Monitor has no framebuffer");
+            return;
+        }
+        GLint previous = 0, w = 0, h = 0;
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+        glBindTexture(GL_TEXTURE_2D, preview->getFramebuffer()->texture);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w);
+        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
         std::vector<unsigned char> pixels(size_t(w) * h * 4);
-        glReadBuffer(GL_FRONT);
-        glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-        glReadBuffer(GL_BACK);
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        glBindTexture(GL_TEXTURE_2D, previous);
+        INFO("SC probe: Monitor %s %dx%d", label, w, h);
         std::ofstream out(report / (std::string(label) + ".rgba"), std::ios::binary);
-        auto a = monitor->getAbsoluteOffset(Vec(45, 95));
-        auto b = monitor->getAbsoluteOffset(Vec(312, 195));
-        auto size = APP->window->getSize();
-        out << w << " " << h << " " << a.x / size.x << " " << a.y / size.y
-            << " " << b.x / size.x << " " << b.y / size.y << "\n";
+        out << w << " " << h << "\n";
         out.write(reinterpret_cast<char*>(pixels.data()), pixels.size());
     }
 
@@ -154,7 +163,7 @@ struct Driver : widget::Widget {
         if (!peer && frame == 30) capture("stripes");
         if (frame < 32 || frame % 5) return;
         auto frames = APP->engine->getFrame() - start;
-        if (frame % 60 == 0)
+        if (frame % 30 == 0)
             INFO("SC probe: frames %lld clocks %d audio %d received %d", (long long)frames,
                  meter->clocks.load(), meter->samples.load(), meter->received.load());
         if (meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {

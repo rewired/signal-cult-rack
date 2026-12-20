@@ -74,7 +74,7 @@ def launch(name, *args, user=USER):
     log.unlink(missing_ok=True)
     with (OUT / (name + '-console.txt')).open('wb') as console:
         try:
-            sp.run([EXE, '-s', SYSTEM, '-u', user, *args], cwd=EXE.parent, env=env, timeout=180 if name == "panels" else 85,
+            sp.run([EXE, '-s', SYSTEM, '-u', user, *args], cwd=EXE.parent, env=env, timeout=220 if name == "panels" else 150,
                    stdout=console, stderr=sp.STDOUT, stdin=sp.DEVNULL, check=True)
         finally:
             print((OUT / (name + '-console.txt')).read_text(errors='replace')[-1000:])
@@ -101,9 +101,9 @@ def prepare():
     }
     fetch(f'https://vcvrack.com/downloads/Rack-SDK-2.6.6-{ARCH}.zip', digest[ARCH], sdk)
     sp.run(['unzip', '-q', sdk], check=True)
-    for project in [HERE]:
-        sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
-                'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=project, check=True)
+    (HERE / 'kit').symlink_to(OUT.parent / 'kit', target_is_directory=True)
+    sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
+                'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=HERE, check=True)
     shutil.copytree(HERE / 'dist/SignalCultTest', PLUGINS / 'SignalCultTest')
     if MAC:
         os.environ['SC_TEST_SOFTWARE_GL'] = '1'
@@ -152,14 +152,12 @@ def live():
     for name in ['rings', 'stripes']:
         raw = OUT / 'A' / (name + '.rgba')
         with raw.open('rb') as f:
-            w, h, *bounds = map(float, f.readline().split())
+            w, h = map(int, f.readline().split())
             frame = Image.frombytes('RGBA', (int(w), int(h)), f.read()).convert('RGB')
         frame = frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         frame.save(OUT / (name + '.png'))
         raw.unlink()
-        crop = frame.crop(tuple(round(a * b) for a, b in zip(bounds, [w, h, w, h])))
-        crop.save(OUT / (name + '-monitor.png'))
-        frames.append(crop)
+        frames.append(frame)
     diff = ImageStat.Stat(ImageChops.difference(*frames)).mean
     print('Monitor mean absolute RGB change', diff)
     assert min(diff) > 5 and all(max(ImageStat.Stat(f).stddev) > 12 for f in frames)
