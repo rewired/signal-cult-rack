@@ -1,0 +1,17 @@
+<div class="video-content">
+<p>Set <b>Preview</b> for comfortable playback, then select <b>Output</b> size, frame rate, codec and depth in <a href="#FormatMaster">Format Master</a>. All Recorders share those settings. For older patches, review them before your first take. <a href="#ffmpeg">Install FFmpeg on Windows</a> before exporting video.</p>
+<h2>Record a take</h2>
+<p>On <a href="#Recorder">Recorder</a>, choose <b>Save and render</b> and <b>Manual</b>. Press <b>REC / STOP</b> before playing and again at the end. A successful save starts the video export automatically. To capture several performances first, use <b>Save take only</b>. To follow transport, select <b>Arm for RUN gate</b>, patch a sustained RUN signal to Recorder and arm it while RUN is low. The high interval determines the recorded samples.</p>
+<p>Start from reset. Audio and external random control values are captured at the sample rate. The offline graph starts with fresh feedback buffers. Randomness generated inside a module needs a reproducible seed or recorded state.</p>
+<h2>Where your recordings go</h2>
+<p>Choose <b>Set project folder…</b> on <a href="#FormatMaster">Format Master</a>. Pick a base folder on a drive with enough free space. A green LED means the project folders are writable. A red LED means you need to choose a folder, reconnect the drive or restore write access. The first manual recording asks for a folder if needed. Cancelling leaves recording off. A trigger never opens a dialog.</p>
+<p>Choose <b>Project folder → Open project folder</b> to see the current patch in Explorer. For example, choosing <code>D:/Videos</code> with Blacker Vespers open creates <code>D:/Videos/Blacker Vespers/</code> with three folders.</p>
+<ul>
+<li><b>Takes</b> holds performances such as <code>Blacker Vespers-2026-12-18_20-15-00.sctake</code>. Keep these files for future renders. A take stores the video graph, control signals, parameter changes and stereo audio. Keep the original Rack patch for editing.</li>
+<li><b>Videos</b> holds finished offline renders. Choose MP4 · HEVC for an MP4. An offline render adds <code>-1080p</code> or <code>-4K</code> to the take name. Repeat exports get a number to protect existing files.</li>
+<li><b>Temp</b> holds unfinished takes (.part), temporary video and audio files. Wait for <b>Saved</b> or <b>Take saved</b> before disconnecting the drive. After a crash, check leftovers only when all recorders have stopped. A .part file cannot be rendered as a finished take.</li>
+</ul>
+<h2>Render a saved take</h2>
+<p>To render again, choose <b>Project folder → Select take…</b> in Format Master for the intended idle Recorder. Choose the codec and size in Format Master and click <b>Render take</b> in <a href="#Recorder">Recorder</a>. The take keeps its recorded frame rate. Cancelling a render preserves the take. Even an imported take exports to the current project.</p>
+<p>The base folder is shared by all Recorders in this Rack profile. Rack remembers it locally in SignalCult-recorder-paths.txt. An existing recording folder becomes the base. Direct live encoding and its SSD buffer have been removed. Unsaved patches use <b>Untitled</b>. Patches with the same name share a folder. Changing the base or saving under a new patch name leaves older files in place. Active jobs keep their original destination.</p><p class="quicklinks"><a href="#FormatMaster">Format Master ↗</a><a href="#Recorder">Recorder ↗</a></p>
+</div>

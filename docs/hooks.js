@@ -733,39 +733,9 @@ if(m.blueChannel)result='<div class="twos"><figure><img alt="Red channel" src="'
 view.innerHTML=`<div class="eyebrow">${chapterHeading(i)}</div><div class="row"><h1>${m.name}</h1><button class="cta" onclick="download(current)">Example patch ↓</button></div><p class="lead">${k==='Composite'?E(m.lead).replaceAll('CRT SIM','<a class="accent" href="#CrtSim">CRT SIM</a>'):E(m.lead)}</p>
 <p class="quicklinks">${['Fractal','FastBlur','Warp','Blend','Recorder'].includes(k)?'<a href="#labyrinth">Fly through a fractal ↗</a>':''}${Object.entries(tutorials).filter(([,t])=>t.key===k).map(([id,t])=>`<a href="#${id}">Tutorial · ${E(t.title)} ↗</a>`).join('')}${['DistanceField','DistanceTransform','SdfBoolean','Media','Warp','ColorRamp','Blend'].includes(k)?'<a href="#sdf">SDF Workshop · 4 patches ↗</a>':''}<button onclick="document.getElementById('example').scrollIntoView()">Watch the demo ↓</button>
 ${['CrtSim','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'<a href="#locks">Parameter locks ↗</a>':''}
+${['Media','FormatMaster','Recorder'].includes(k)?'<a href="#ffmpeg">FFmpeg and ffprobe on Windows ↗</a>':''}
+${['FormatMaster','Recorder'].includes(k)?'<a href="#mp4">From performance to MP4 ↗</a>':''}
 ${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
-
-
-
-
-
-
-
-${['Media','FormatMaster','Recorder'].includes(k)?`<section class="note">
-<h2>FFmpeg and ffprobe on Windows</h2>
-<p>Recorder uses <code>ffmpeg.exe</code> for video export. For clips and animated GIFs in Media, install both <code>ffmpeg.exe</code> and <code>ffprobe.exe</code>. The latter reads clip metadata. Without both tools, Media can still play some clips through the Windows 8-bit decoder.</p>
-<p>Visit the <a class="accent" href="https://ffmpeg.org/download.html">official FFmpeg download page</a> or open the <a class="accent" href="https://www.gyan.dev/ffmpeg/builds/">Windows builds from Gyan</a> listed there. Extract the release essentials ZIP. Add the full path of its <code>bin</code> folder to your Windows user Path. Run <code>ffmpeg -version</code> and <code>ffprobe -version</code> in a new terminal, then restart Rack.</p>
-<h3>Clip audio</h3>
-<p>Patch L, R or POLY to enable audio. Wait for the channel count before starting a take. Audio requires both tools, a known clip duration and a first audio track with 1–8 channels. Images, silent clips and unsupported tracks output 0 V. Changing playback speed also changes pitch. A stationary playhead is silent. Large jumps can briefly mute audio while the decoder fills its buffer.</p>
-<h3>Recording Media</h3>
-<p>Wait for each source to load before arming Recorder. Each output frame records the source frame selection and any blend between frames. Slow decoding during playback can leave repeated frames in the take. Changing the source file during recording stops the take. Keep originals unchanged at their recorded paths for later renders. Patch Media L and R to Recorder’s L/MONO and R inputs for stereo sound. POLY is for separate channel processing. Mix those channels to stereo before recording.</p>
-</section>`:''}
-${['FormatMaster','Recorder'].includes(k)?`<section class="note">
-<h2>From performance to MP4</h2>
-<p>Set <b>Preview</b> for comfortable playback, then select <b>Output</b> size, frame rate, codec and depth in Format Master. All Recorders share those settings. For older patches, review them before your first take. Install FFmpeg on the Windows PATH.</p>
-<p>Choose <b>Save and render</b> and <b>Manual</b>. Press <b>REC / STOP</b> before playing and again at the end. A successful save starts the video export automatically. To capture several performances first, use <b>Save take only</b>. To follow transport, select <b>Arm for RUN gate</b>, patch a sustained RUN signal to Recorder and arm it while RUN is low. The high interval determines the recorded samples.</p>
-<p>Start from reset. Audio and external random control values are captured at the sample rate. The offline graph starts with fresh feedback buffers. Randomness generated inside a module needs a reproducible seed or recorded state.</p>
-<h3>Where your recordings go</h3>
-<p>Choose <b>Set project folder…</b> on <a href="#FormatMaster">Format Master</a>. Pick a base folder on a drive with enough free space. A green LED means the project folders are writable. A red LED means you need to choose a folder, reconnect the drive or restore write access. The first manual recording asks for a folder if needed. Cancelling leaves recording off. A trigger never opens a dialog.</p>
-<p>Choose <b>Project folder → Open project folder</b> to see the current patch in Explorer. For example, choosing <code>D:/Videos</code> with Blacker Vespers open creates <code>D:/Videos/Blacker Vespers/</code> with three folders.</p>
-<ul>
-<li><b>Takes</b> holds performances such as <code>Blacker Vespers-2026-12-18_20-15-00.sctake</code>. Keep these files for future renders. A take stores the video graph, control signals, parameter changes and stereo audio. Keep the original Rack patch for editing.</li>
-<li><b>Videos</b> holds finished offline renders. Choose MP4 · HEVC for an MP4. An offline render adds <code>-1080p</code> or <code>-4K</code> to the take name. Repeat exports get a number to protect existing files.</li>
-<li><b>Temp</b> holds unfinished takes (.part), temporary video and audio files. Wait for <b>Saved</b> or <b>Take saved</b> before disconnecting the drive. After a crash, check leftovers only when all recorders have stopped. A .part file cannot be rendered as a finished take.</li>
-</ul>
-<p>To render again, choose <b>Project folder → Select take…</b> in Format Master for the intended idle Recorder. Choose the codec and size in Format Master and click <b>Render take</b> in <a href="#Recorder">Recorder</a>. The take keeps its recorded frame rate. Cancelling a render preserves the take. Even an imported take exports to the current project.</p>
-<p>The base folder is shared by all Recorders in this Rack profile. Rack remembers it locally in SignalCult-recorder-paths.txt. An existing recording folder becomes the base. Direct live encoding and its SSD buffer have been removed. Unsaved patches use <b>Untitled</b>. Patches with the same name share a folder. Changing the base or saving under a new patch name leaves older files in place. Active jobs keep their original destination.</p>
-</section>`:''}
 <template data-panel></template>
 ${k==='FormatMaster'?digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}
 ${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}${volumeStudies(m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
@@ -786,12 +756,14 @@ reference()
 // Keep the original chapter IDs and deep links. The kit owns the panel tour.
 view.className='video-content'
 const pages=SC_MANUAL_CONFIG.pages
+// Insert the panel tours after Quick start, before the standalone guides.
+const guides=pages.splice(1)
 for(const [i,id] of keys.entries()){
  const m=panels[id]
  pages.push({id,name:m.name,group:panels[keys[i-1]]?.group===m.group?'':m.group,
   image:id,w:m.size[0],h:380,points:m.pins,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
 }
-pages.push({id:'theia',keywords:'windows window capture video send video receive',group:'Guides',name:'Theia and Spout'})
+pages.push(...guides,{id:'theia',keywords:'windows window capture video send video receive',name:'Theia and Spout'})
 for(const id of lessonIds)pages.push({id,name:lessonTitle(id),keywords:lessonIndex[id],group:id==='sdf'?'Tutorials':''})
 SCManual.registerStateHook(({reason})=>{
  if(reason!=='select')return
@@ -804,7 +776,7 @@ SCManual.registerStateHook(({reason})=>{
 })
 const anchors=['locks','cv','fields','rings']
 for(const id of anchors)pages.push({id,name:'Quick start & CV',hiddenInNav:true})
-for(const p of pages)SCManual.registerPageHook(p.id,()=>{
+for(const p of pages.filter(p=>!p.body))SCManual.registerPageHook(p.id,()=>{
  current=anchors.includes(p.id)?'start':p.id
  const article=$('#content')
  article.append(view)

@@ -38,6 +38,17 @@
       "id": "start",
       "name": "Quick start & CV",
       "title": "Create music videos inside VCV Rack."
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg and ffprobe on Windows",
+      "bodyFile": "guides/ffmpeg.html",
+      "group": "Guides"
+    },
+    {
+      "id": "mp4",
+      "name": "From performance to MP4",
+      "bodyFile": "guides/mp4.html"
     }
   ],
   "prepareContent": "prepare.py"

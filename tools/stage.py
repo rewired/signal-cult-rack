@@ -22,7 +22,7 @@ patterns = [
     "tests/relief.inc", "tests/islands.inc", "tests/island_labels.cpp", "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
     "docs/build.py", "docs/navigation.py", "docs/video_compact.py", "docs/START HERE.txt", "docs/check-extra.cjs", "docs/Molten Tide.md", "docs/Cellular Current.md",
     "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",
-    "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/manual.json", "docs/prepare.py", "docs/hooks.js", "docs/hooks.css", "docs/captures.zip",
+    "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/manual.json", "docs/guides/*.html", "docs/prepare.py", "docs/hooks.js", "docs/hooks.css", "docs/captures.zip",
     "docs/tutorials/guides.json", "docs/tutorials/*.png", "docs/cables/*.png", "docs/Drum Visuals-Audio.vcv",
     "docs/volume/*.vcv", "docs/volume/*.png", "docs/volume/*.jpg", "docs/volume/*.txt", "docs/volume/*.webm",
     "docs/sdf/*", "docs/scope/*", "docs/druckkammer/*", "docs/vespers/*",

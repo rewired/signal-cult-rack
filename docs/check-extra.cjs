@@ -5,6 +5,22 @@ module.exports = async ({page, assert}) => {
     await page.evaluate(id => { location.hash = id }, id)
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
+  for (const [id, title, detail] of [
+    ['ffmpeg', 'FFmpeg and ffprobe on Windows', 'ffprobe -version'],
+    ['mp4', 'From performance to MP4', 'Where your recordings go']
+  ]) {
+    assert.equal(await page.locator('nav a[href="#'+id+'"]').innerText(), title)
+    for (const module of ['Recorder', ...(id==='ffmpeg'?['Media']:[]), 'FormatMaster']) {
+      await visit(module)
+      assert.ok(!(await page.innerText('article')).includes(detail), module + ' embeds ' + id)
+      await page.click('article .quicklinks a[href="#'+id+'"]')
+      await page.waitForFunction(id=>SCManual.getState().active.id===id,id)
+      assert.equal(await page.innerText('article h1'), title)
+      assert.ok((await page.innerText('article')).includes(detail))
+      await page.click('article a[href="#'+module+'"]')
+      await page.waitForFunction(id=>SCManual.getState().active.id===id,module)
+    }
+  }
   async function save(button) {
     // Activate the focused control even if a lazy preview changes the layout.
     await button.focus()
