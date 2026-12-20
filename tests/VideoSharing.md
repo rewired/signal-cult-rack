@@ -50,7 +50,7 @@ The [sharing guard](https://github.com/jayhill90/Theia/blob/be01cb93e9fb1ee4d9af
 
 ### Build and load
 
-Install pkg-config and the development headers for libpipewire-0.3, SPA, EGL and GBM. On Ubuntu install libpipewire-0.3-dev, libegl-dev and libgbm-dev alongside the Rack build tools. Use the normal make dep, make and make dist targets. The shared Ubuntu CI driver extracts missing headers under dep/pipewire. For builds without the backend run make clean and pass PIPEWIRE=0 on each make invocation.
+Install pkg-config and the development headers for libpipewire-0.3, SPA, EGL and GBM. On Ubuntu install libpipewire-0.3-dev, libegl-dev and libgbm-dev alongside the Rack build tools. Use the normal make dep, make and make dist targets. If the development packages are missing, make dep extracts checksum-pinned Ubuntu headers under dep/pipewire. No Ubuntu binaries are linked or shipped. The Library Linux sysroot supports the GBM and shared-memory paths. The optional software DMA-BUF allocator needs newer kernel headers. For builds without the backend run make clean and pass PIPEWIRE=0 on each make invocation.
 
 The plugin opens libpipewire-0.3.so.0 at runtime. EGL and GBM are optional. Start Rack with SC_PIPEWIRE_SHM=1 to force shared memory. The UI shows No PipeWire for a missing runtime, Offline for a missing daemon and Waiting before negotiation. Use unique source names. The receiver resolves the saved node.name to a live registry entry on reconnect. An empty selection uses the first available source.
 

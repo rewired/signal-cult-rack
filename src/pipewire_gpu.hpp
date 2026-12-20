@@ -9,11 +9,31 @@
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/syscall.h>
+#include <linux/memfd.h>
+#if __has_include(<linux/udmabuf.h>)
 #include <linux/udmabuf.h>
+#endif
 #include <cstring>
 #include <cstdlib>
 
 namespace video::sharing::linuxvideo {
+
+// The Library sysroot uses glibc 2.23. Its Linux kernel ABI already
+// provides memfd_create, but glibc only added the wrapper in 2.27.
+inline int sharedFd(const char* name) {
+	return int(syscall(SYS_memfd_create,name,MFD_CLOEXEC | MFD_ALLOW_SEALING));
+}
+
+inline bool sizeAndSeal(int fd, size_t bytes) {
+#ifdef F_ADD_SEALS
+	constexpr int addSeals = F_ADD_SEALS, seals = F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_SEAL;
+#else
+	// Linux UAPI values for older glibc fcntl.h headers.
+	constexpr int addSeals = 1033, seals = 0x02 | 0x04 | 0x01;
+#endif
+	return ftruncate(fd,bytes) == 0 && fcntl(fd,addSeals,seals) == 0;
+}
 
 // Only negotiate DRM_FORMAT_ARGB8888, one plane, explicit linear modifier.
 // EGL/GBM must remain optional for GLX, headless and software Rack hosts.
@@ -63,7 +83,12 @@ struct Dma {
 		bool linear = false;
 		for (int i=0; i<count && i<128; ++i) if (!mods[i] && !external[i]) linear = true;
 		if (!linear || !output) return linear;
-		return initDevice(proc) || (udma = open("/dev/udmabuf",O_RDWR | O_CLOEXEC)) >= 0;
+		if (initDevice(proc)) return true;
+#ifdef UDMABUF_CREATE
+		return (udma = open("/dev/udmabuf",O_RDWR | O_CLOEXEC)) >= 0;
+#else
+		return false;
+#endif
 	}
 
 	bool initDevice(decltype(&eglGetProcAddress) proc) {
@@ -88,6 +113,7 @@ struct Dma {
 	}
 
 	int make(int w, int h, int& pitch) {
+#ifdef UDMABUF_CREATE
 		// Mesa's software renderer can import linear kernel DMA-BUFs even
 		// when there is no DRM render node. Never advertise plain memfd as DMA.
 		if (udma >= 0) {
@@ -95,15 +121,16 @@ struct Dma {
 			auto page = sysconf(_SC_PAGESIZE);
 			if (page <= 0) return -1;
 			size_t bytes = (size_t(pitch)*h+page-1)/page*page;
-			int mem = memfd_create("SignalCultLinear",MFD_CLOEXEC | MFD_ALLOW_SEALING);
+			int mem = sharedFd("SignalCultLinear");
 			if (mem < 0) return -1;
 			udmabuf_create args{unsigned(mem),UDMABUF_FLAGS_CLOEXEC,0,bytes};
 			int fd = -1;
-			if (!ftruncate(mem,bytes) && !fcntl(mem,F_ADD_SEALS,F_SEAL_SHRINK|F_SEAL_GROW))
+			if (sizeAndSeal(mem,bytes))
 				fd = ioctl(udma,UDMABUF_CREATE,&args);
 			close(mem);
 			return fd;
 		}
+#endif
 		uint64_t linear = 0;
 		auto bo = allocate(device, w, h, GBM_FORMAT_ARGB8888, &linear, 1);
 		if (!bo) return -1;

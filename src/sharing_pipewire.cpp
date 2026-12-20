@@ -283,7 +283,7 @@ struct Endpoint {
 		if (!(d.type & (1u<<type))) { fallback = true; return; }
 		slot.pitch = width*4;
 		if (usingDma) slot.fd = dma.make(width,height,slot.pitch);
-		else slot.fd = memfd_create("SignalCultVideo",MFD_CLOEXEC | MFD_ALLOW_SEALING);
+		else slot.fd = sharedFd("SignalCultVideo");
 		if (slot.fd < 0 || slot.pitch < width*4 || slot.pitch > INT_MAX/height) { fallback = true; return; }
 		d.fd = slot.fd;
 		d.type = type;
@@ -292,7 +292,7 @@ struct Endpoint {
 		d.maxsize = slot.pitch*height;
 		d.data = nullptr;
 		if (!usingDma) {
-			if (ftruncate(slot.fd,d.maxsize) || fcntl(slot.fd,F_ADD_SEALS,F_SEAL_SHRINK|F_SEAL_GROW|F_SEAL_SEAL)) {
+			if (!sizeAndSeal(slot.fd,d.maxsize)) {
 				fallback = true;
 				return;
 			}

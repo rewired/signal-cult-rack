@@ -142,7 +142,7 @@ struct Snapshot {
 			if(!cable->isComplete() || cable->inputPort!=input) continue;
 			auto* output=dynamic_cast<VideoPort*>(cable->outputPort);
 			auto* node=output?output->getAncestorOfType<VideoNode>():nullptr;
-			check(node && node->module,"Connect a video source");
+			check(node && node->module && output->kind != VideoKind::Vector,"Connect a video source");
 			visit(node);
 			json_object_set_new(root.get(),"output",json_integer(output->portId));
 			break;

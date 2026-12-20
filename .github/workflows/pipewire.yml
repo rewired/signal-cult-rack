@@ -1,7 +1,7 @@
 name: PipeWire transport
 on:
   push:
-    branches: [research/syphon-linux]
+    branches: [research/syphon-linux, 'library/**']
   pull_request:
     paths: ['src/*pipewire*', 'tests/*pipewire*', '.github/workflows/pipewire.yml']
 permissions:

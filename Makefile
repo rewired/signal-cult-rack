@@ -64,6 +64,12 @@ endif
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 
+# Test-only Rack binary, never included in dist.
+build/vector-probe.dll: build/tests/vector_rack.cpp.o $(filter-out build/src/plugin.cpp.o,$(OBJECTS))
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(LDFLAGS)
+
+-include build/tests/vector_rack.cpp.d
+
 .PHONY: test-native
 test-native:
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution

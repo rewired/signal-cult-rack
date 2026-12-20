@@ -20,6 +20,7 @@ struct DigitalCableLayer : widget::TransparentWidget {
 
 	static NVGcolor ink(VideoKind kind) {
 		switch (kind) {
+			case VideoKind::Vector: return sc::accentColor(sc::ui::kAttributeInk, settings::preferDarkPanels);
 			case VideoKind::Channel: return rgb(0xd1d1d5);
 			case VideoKind::Mask: return rgb(0x343438);
 			case VideoKind::Distance: return rgb(0xbf702e);
