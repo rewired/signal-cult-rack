@@ -7,10 +7,10 @@
   ],
   "modules": [
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FormatMaster",
       "id": 1,
-      "version": "2.0.7.0",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -35,10 +35,10 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "DistanceField3D",
       "id": 103,
-      "version": "2.0.7.0",
+      "version": "2.1.0",
       "pos": [
         19,
         0
@@ -79,10 +79,10 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
       "id": 104,
-      "version": "2.0.7.0",
+      "version": "2.1.0",
       "pos": [
         104,
         0

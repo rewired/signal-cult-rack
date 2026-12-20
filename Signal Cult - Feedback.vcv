@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 6843638657015206,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "DistanceField",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "value": 0.33599987626075745,
@@ -1087,9 +1087,9 @@
     },
     {
       "id": 855653446267111,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [],
       "data": {
         "screwAngles": [
@@ -1106,9 +1106,9 @@
     },
     {
       "id": 3083252059781219,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Noise",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "value": 7.473752021789551,
@@ -1499,9 +1499,9 @@
     },
     {
       "id": 1320047229971121,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Blend",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "value": 1.0,
@@ -1545,9 +1545,9 @@
     },
     {
       "id": 6736029841867681,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Noise",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "value": 3.6237587928771973,
@@ -1938,9 +1938,9 @@
     },
     {
       "id": 769704483448582,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [],
       "data": {
         "screwAngles": [
@@ -1957,9 +1957,9 @@
     },
     {
       "id": 3311082313362815,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "CrtSim",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "value": 1.0,
@@ -2558,9 +2558,9 @@
     },
     {
       "id": 8777421105495908,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FormatMaster",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -2595,9 +2595,9 @@
     },
     {
       "id": 8512754429681762,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Feedback",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "value": 0.7080506086349487,
@@ -2651,9 +2651,9 @@
     },
     {
       "id": 3653560809017088,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pixelate",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "params": [
         {
           "value": 121.0,

@@ -88,7 +88,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   await page.click('#dismiss')
 
   for (const [id, title, detail] of [
-    ['ffmpeg', 'FFmpeg and ffprobe on Windows', 'ffprobe -version'],
+    ['ffmpeg', 'FFmpeg and ffprobe', 'ffprobe -version'],
     ['mp4', 'From performance to MP4', 'Where your recordings go']
   ]) {
     assert.equal(await page.locator('nav a[href="#'+id+'"]').innerText(), title)
@@ -133,7 +133,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   }
   await visit('Pattern')
   const example = await save(page.locator('button[onclick="download(current)"]'))
-  assert.ok(JSON.parse(example).modules.some(m=>m.plugin==='SignalCultVideo' && m.model==='Pattern'))
+  assert.ok(JSON.parse(example).modules.some(m=>m.plugin==='SignalCultRack' && m.model==='Pattern'))
   assert.match(example.toString(), /"zoom"\s*:\s*-?\d+\.\d+/)
   await visit('Blend')
   await page.locator('.samples button').first().click()

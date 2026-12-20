@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
-      "version": "2.4.8",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -36,9 +36,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "BrokenFM",
-      "version": "2.4.8",
+      "version": "2.1.0",
       "params": [
         {
           "id": 7,
@@ -59,9 +59,9 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.4.8",
+      "version": "2.1.0",
       "pos": [
         64,
         0

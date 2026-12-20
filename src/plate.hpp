@@ -10,8 +10,19 @@
 #include <string>
 
 namespace {
-namespace plates {
+namespace videoPlates {
 using namespace rack;
+
+static const char* collectionBadge(const rack::plugin::Model* model) {
+#ifdef SC_COMBINED
+    return sc::ui::plateBadge(model);
+#else
+    if (!model || !model->plugin || model->slug != "Plate" ||
+        !sc::ui::isSignalCultPlatePlugin(model->plugin->slug))
+        return nullptr;
+    return sc::ui::platePluginBadge(model->plugin->slug);
+#endif
+}
 
 struct Plate : sc::PlateModule {
     bool enabled = true;
@@ -238,9 +249,7 @@ struct Panel : ModuleWidget {
             auto modules = r->getModules();
             float end = std::numeric_limits<float>::max();
             for (auto* w : modules) {
-                if (std::abs(w->box.pos.y - self->box.pos.y) < 1.f && w->box.pos.x > self->box.pos.x && w->model &&
-                    w->model->slug == "Plate" && w->model->plugin &&
-                    sc::ui::isSignalCultPlatePlugin(w->model->plugin->slug))
+                if (std::abs(w->box.pos.y - self->box.pos.y) < 1.f && w->box.pos.x > self->box.pos.x && collectionBadge(w->model))
                     end = std::min(end, w->box.pos.x);
             }
             r->deselectAll();
@@ -256,10 +265,8 @@ struct Panel : ModuleWidget {
                                                                    : a->box.pos.y < b->box.pos.y;
             });
             for (auto* w : modules) {
-                if (!w->module || !w->model || w->model->slug != "Plate" || !w->model->plugin)
-                    continue;
-                const auto slug = w->model->plugin->slug;
-                if (!sc::ui::isSignalCultPlatePlugin(slug))
+                const char* badge = collectionBadge(w->model);
+                if (!w->module || !badge)
                     continue;
                 auto* data = w->module->dataToJson();
                 const char* label = data ? json_string_value(json_object_get(data, "name")) : nullptr;
@@ -267,7 +274,7 @@ struct Panel : ModuleWidget {
                 if (data)
                     json_decref(data);
                 const int64_t targetId = w->module->id;
-                sub->addChild(createMenuItem(name, sc::ui::platePluginBadge(slug), [targetId] {
+                sub->addChild(createMenuItem(name, badge, [targetId] {
                     if (auto* target = APP->scene->rack->getModule(targetId)) {
                         auto* scroll = APP->scene->rackScroll;
                         const auto view = scroll->box.size.div(scroll->getZoom());
@@ -333,5 +340,5 @@ struct Panel : ModuleWidget {
     }
 };
 
-} // namespace plates
+} // namespace videoPlates
 } // namespace

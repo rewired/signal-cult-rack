@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Noise",
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -32,9 +32,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "DistanceField",
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         36,
         0
@@ -60,9 +60,9 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         120,
         0

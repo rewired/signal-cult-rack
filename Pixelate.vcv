@@ -7,10 +7,10 @@
   ],
   "modules": [
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FormatMaster",
       "id": 1,
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -35,10 +35,10 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
       "id": 70,
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         19,
         0
@@ -59,10 +59,10 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pixelate",
       "id": 71,
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         30,
         0
@@ -75,10 +75,10 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
       "id": 72,
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         67,
         0

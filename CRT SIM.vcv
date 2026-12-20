@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "VectorScope",
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -32,9 +32,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "CrtSim",
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         36,
         0
@@ -42,9 +42,9 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.5.0",
+      "version": "2.1.0",
       "pos": [
         108,
         0

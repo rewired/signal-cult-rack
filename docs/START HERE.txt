@@ -6,11 +6,11 @@ Open Cellular Current.vcv for Reaction Diffusion and Flow Field. See Cellular Cu
 
 Open Quarter Turn.vcv for the Tile Sampler and Video Quantizer demo. See Quarter Turn.md for dependencies. Select a stereo device in Audio 2, press Shift+1 and click RUN. Press Shift+7 and change STEPS from 4 to 8.
 
-Video export uses ffmpeg.exe. For video clips and animated GIFs in Media, install ffmpeg.exe and ffprobe.exe together. Extract a Windows build, add its bin folder to your user Path, then restart Rack. Keep source files unchanged at their original paths for offline rendering.
+Video export uses ffmpeg. For clips and animated GIFs, install both ffmpeg and ffprobe. On Windows, add the bin folder to your user Path. On macOS and Linux, use your package manager. Restart Rack after installation. Keep source files unchanged at their original paths for offline rendering.
 Official FFmpeg downloads: https://ffmpeg.org/download.html
 Windows builds linked by FFmpeg: https://www.gyan.dev/ffmpeg/builds/
 
-Older beta patches and presets use DriftLab or SignalCult. Open Signal Cult Migration.html offline to convert copies before loading them with the renamed plugins. Keep your originals.
+Use the combined Signal Cult plugin (SignalCultRack). Keep the previous beta plugins and originals for older projects. This package contains examples for the new plugin only.
 
 To apply the Signal Cult palette, enable loading colors and key mappings in Inklen Cable Colour Key and load "signal cult.vcvm" from its preset menu. This changes the global Rack palette.
 

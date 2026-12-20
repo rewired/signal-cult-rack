@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.4.2",
+      "version": "2.1.0",
       "params": [],
       "pos": [
         0,
@@ -19,9 +19,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
-      "version": "2.4.2",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -59,9 +59,9 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "ChannelSplit",
-      "version": "2.4.32",
+      "version": "2.1.0",
       "params": [],
       "pos": [
         40,
@@ -70,9 +70,9 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "VideoToSignal",
-      "version": "2.4.2",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -118,9 +118,9 @@
     },
     {
       "id": 6,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "SignalToVideo",
-      "version": "2.4.2",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -158,9 +158,9 @@
     },
     {
       "id": 7,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "ChannelJoin",
-      "version": "2.4.33",
+      "version": "2.1.0",
       "params": [],
       "pos": [
         28,
@@ -169,9 +169,9 @@
     },
     {
       "id": 8,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Grade",
-      "version": "2.4.2",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,

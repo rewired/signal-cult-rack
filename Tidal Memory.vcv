@@ -44,9 +44,9 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "ReactionDiffusion",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         4,
         0
@@ -116,9 +116,9 @@
     },
     {
       "id": 12,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Islands",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         29,
         0
@@ -176,9 +176,9 @@
     },
     {
       "id": 6,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Grade",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         54,
         0
@@ -238,9 +238,9 @@
     },
     {
       "id": 5,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "TimeField",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         67,
         0
@@ -306,9 +306,9 @@
     },
     {
       "id": 16,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FastBlur",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         92,
         0
@@ -342,9 +342,9 @@
     },
     {
       "id": 7,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Relief",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         117,
         0
@@ -752,9 +752,9 @@
     },
     {
       "id": 8,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         146,
         0
@@ -763,9 +763,9 @@
     },
     {
       "id": 1,
-      "plugin": "SignalCultAudio",
+      "plugin": "SignalCultRack",
       "model": "Drift",
-      "version": "2.0.0.12",
+      "version": "2.1.0",
       "pos": [
         63,
         1
@@ -787,9 +787,9 @@
     },
     {
       "id": 13,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.9.13",
+      "version": "2.1.0",
       "pos": [
         38,
         1

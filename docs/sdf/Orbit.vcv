@@ -7,10 +7,10 @@
   ],
   "modules": [
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FormatMaster",
       "id": 1,
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -35,9 +35,9 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "DistanceField",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "pos": [
         19,
         0
@@ -95,9 +95,9 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "ColorRamp",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "pos": [
         92,
         0
@@ -145,9 +145,9 @@
       }
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.6.0",
+      "version": "2.1.0",
       "pos": [
         117,
         0
