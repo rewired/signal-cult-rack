@@ -6,48 +6,45 @@
 <title>Signal Cult · Audio, Video, Link and Patchport for VCV Rack</title>
 <meta name="description" content="Signal Cult adds audio and video plugins to VCV Rack 2, a virtual modular synthesizer. Watch three music videos, download the patches and see how they work.">
 <link rel="icon" href="assets/signal-cult-favicon-dark.svg">
-<link rel="preload" href="assets/Oxanium-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="site.css?v=6">
-<script defer src="site.js?v=2"></script>
+<link rel="stylesheet" href="site.css?v=7">
+<script defer src="site.js?v=3"></script>
+<script defer src="assets/illustrations.js"></script>
+<script defer src="assets/motion.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
-  <a class="brand" href="./"><img src="assets/signal-cult-dark.svg" width="26" height="40" alt="">signal cult</a>
-  <nav aria-label="Main"><a href="#plugins">Plugins</a><a href="#patches">Examples</a><a href="https://github.com/rewired/signal-cult-vcv">GitHub ↗</a></nav>
+  <a class="brand" href="./"><img src="assets/signal-cult-dark.svg" width="26" height="40" alt="">signal <b>cult</b></a>
+  <nav aria-label="Main"><a href="#plugins">Plugins</a><a href="#patches">Performances</a><a href="https://rewired.github.io/signal-cult-video-vcv/">Video manual</a><a href="https://github.com/rewired/signal-cult-vcv">GitHub ↗</a></nav>
 </div></header>
 <main>
-<section class="hero wrap" aria-labelledby="headline">
-  <div class="intro">
-    <div class="label"><i></i> VCV Rack 2 plugins <span>/</span> Windows x64</div>
-    <h1 id="headline">Make music<br>and visuals<span>.</span></h1>
-    <p>Signal Cult is a set of plugins for <a href="https://vcvrack.com/Rack">VCV Rack 2</a>, a virtual modular synthesizer. Connect modules with virtual cables to make a beat and use that same beat to animate a scene.</p>
-    <div class="actions"><a class="primary" href="#plugins">Explore plugins <span>↓</span></a><a href="#patches">See examples ↓</a></div>
-  </div>
-  <div class="show">
-    <img id="still" src="assets/silence.webp" alt="A glowing fractal cube rendered inside VCV Rack" fetchpriority="high">
-    <div class="player">
-      <button class="play" aria-describedby="counter" aria-label="Preview The Architecture of Silence"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M6 3L21 12L6 21Z"/></svg></button>
-      <div aria-live="polite"><div class="label" id="counter">01 / 03 · 18s preview · Flashing images</div><strong id="track">The Architecture of Silence</strong></div>
-      <button class="prev" aria-label="Previous patch">←</button><button class="next" aria-label="Next patch">→</button>
+<section class="invocation" aria-labelledby="headline">
+  <div class="sc-scene" aria-hidden="true"><img src="assets/grey-plate.webp" alt="" fetchpriority="high"><canvas></canvas></div>
+  <div class="wrap">
+    <div class="copy">
+      <div class="label"><i></i> Modular audio + video <span>/</span> <a href="https://vcvrack.com/Rack">VCV Rack 2</a></div>
+      <h1 id="headline">OBEY THE<br><span class="erode">SIGNAL</span></h1>
+      <p>Patch a kick into a camera. Turn a chord into color. Make the music and the picture in one Rack patch.</p>
+      <div class="actions"><a class="primary" href="#plugins">Explore plugins <span>↓</span></a><a class="outline" href="https://rewired.github.io/signal-cult-video-vcv/">Video manual <span>→</span></a></div>
     </div>
-    <div class="watch"><a id="full" target="_blank" rel="noopener noreferrer">Watch full video on YouTube ↗</a></div>
+    <div class="readout"><span class="label">Fig. 01 <em>/</em> The invocation</span><button class="sc-motion" aria-label="Pause animation"></button></div>
   </div>
 </section>
+
 <section class="wrap block" id="plugins">
-  <div class="heading"><h2>Plugins</h2><span class="label">Manuals &amp; downloads</span></div>
+  <div class="heading"><h2>Plugins <sup>01 — 04</sup></h2><span class="label">Manuals &amp; downloads</span></div>
   <div class="grid">
     <article class="audio">
-      <a class="cover" href="https://rewired.github.io/signal-cult-audio-vcv/"><h3>Audio</h3><span class="label">Open beta</span><svg viewBox="0 0 400 180" aria-hidden="true"></svg></a>
+      <a class="cover" href="https://rewired.github.io/signal-cult-audio-vcv/"><h3>Audio</h3><span class="label">Open beta</span></a>
       <p>Write drum patterns and melodies on eight tracks with Drift. Shape the sound with 71 filter models in Filter Cult.</p>
       <div class="actions"><a href="https://rewired.github.io/signal-cult-audio-vcv/">Manuals →</a><a href="https://rewired.github.io/signal-cult-audio-vcv/plate/">Plate →</a><a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Download ↓</a></div>
     </article>
     <article class="video">
-      <a class="cover" href="https://rewired.github.io/signal-cult-video-vcv/"><h3>Video</h3><span class="label">Open beta</span><svg viewBox="0 0 400 180" aria-hidden="true"></svg></a>
+      <a class="cover" href="https://rewired.github.io/signal-cult-video-vcv/"><h3>Video</h3><span class="label">Open beta</span></a>
       <p>Use notes and drum hits to move shapes, change colors and control a virtual camera. Record the performance with stereo audio. <a href="https://rewired.github.io/signal-cult-video-vcv/#Islands">Try Tidal Memory with Islands</a>.</p>
       <div class="actions"><a href="https://rewired.github.io/signal-cult-video-vcv/">Manual →</a><a href="https://rewired.github.io/signal-cult-video-vcv/#Plate">Plate →</a><a href="https://github.com/rewired/signal-cult-video-vcv/releases/latest">Download ↓</a></div>
     </article>
     <article class="link">
-      <a class="cover" href="https://rewired.github.io/signal-cult-link-vcv/"><h3>Link</h3><span class="label">Preview</span><svg viewBox="0 0 400 180" aria-hidden="true"></svg></a>
+      <a class="cover" href="https://rewired.github.io/signal-cult-link-vcv/"><h3>Link</h3><span class="label">Preview</span></a>
       <p>Share <a href="https://rewired.github.io/signal-cult-link-vcv/#poly">16 independent CV signals per cable</a>, or send polyphonic pitch, gates and triggers. Follow the <a href="https://rewired.github.io/signal-cult-link-vcv/#lan">LAN test</a> with the <a href="https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.5/SignalCultLink-0.0.5-LAN16.zip">LAN16 test patches (ZIP)</a>.</p>
       <div class="actions"><a href="https://rewired.github.io/signal-cult-link-vcv/">Manual →</a><a href="https://rewired.github.io/signal-cult-link-vcv/#plate">Plate →</a><a href="https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.5">Download ↓</a></div>
     </article>
@@ -62,9 +59,18 @@
   </article>
 </section>
 <section class="wrap block" id="patches">
-  <div class="heading"><h2>How the videos were made</h2></div>
+  <div class="heading"><h2>Performances</h2></div>
   <p>Each video was made in a single Rack patch. A patch saves the modules, settings and cable connections that create both the music and the images. Open a tutorial to download the patch and follow it scene by scene.</p>
-  <div class="patch">
+<div class="stage"><div class="show">
+    <img id="still" src="assets/silence.webp" alt="A glowing fractal cube rendered inside VCV Rack" fetchpriority="high">
+    <div class="player">
+      <button class="play" aria-describedby="counter" aria-label="Preview The Architecture of Silence"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M6 3L21 12L6 21Z"/></svg></button>
+      <div aria-live="polite"><div class="label" id="counter">01 / 03 · 18s preview · Flashing images</div><strong id="track">The Architecture of Silence</strong></div>
+      <button class="prev" aria-label="Previous patch">←</button><button class="next" aria-label="Next patch">→</button>
+    </div>
+    <div class="watch"><a id="full" target="_blank" rel="noopener noreferrer">Watch full video on YouTube ↗</a></div>
+  </div>
+<div class="cuts"><div class="patch">
     <img src="assets/video.jpg" alt="" loading="lazy">
     <div><h3>The Architecture of Silence</h3><p>The kick moves the camera through a fractal.</p></div>
     <a class="tutorial" href="https://rewired.github.io/signal-cult-video-vcv/#labyrinth" aria-label="Tutorial for The Architecture of Silence">Tutorial →</a>
@@ -82,7 +88,14 @@
     <a class="tutorial" href="https://rewired.github.io/signal-cult-video-vcv/#druckkammer" aria-label="Tutorial for Druckkammer">Tutorial →</a>
     <a class="youtube" href="https://www.youtube.com/watch?v=Yor1v_KSNAs" target="_blank" rel="noopener noreferrer" aria-label="Watch Druckkammer on YouTube">YouTube ↗</a>
   </div>
+</div></div></section>
+<section class="sc-outro">
+ <span class="label">+ &nbsp; Signal Cult &nbsp; +</span>
+ <h2 class="erode">JOIN THE CULT</h2>
+ <div class="actions"><a href="https://www.youtube.com/@Signal-Cult">YouTube ↗</a><a href="https://rewired.github.io/signal-cult-vcv/">Signal Cult for VCV Rack ↗</a></div>
 </section>
+
+
 </main>
 <footer class="wrap bar"><span>© 2026 Signal Cult</span>
 <nav aria-label="Project repositories"><a href="https://github.com/rewired/signal-cult-audio-vcv">Audio ↗</a><a href="https://github.com/rewired/signal-cult-video-vcv">Video ↗</a><a href="https://github.com/rewired/signal-cult-link-vcv">Link ↗</a><a href="https://github.com/rewired/signal-cult-vst3-vcv">Patchport ↗</a></nav>

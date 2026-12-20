@@ -6,6 +6,7 @@
   "products": {
     "audio": {
       "id": "audio",
+      "coverText": "Sequence notes with Drift and shape the sound with Filter Cult.",
       "name": "Audio",
       "fullName": "Signal Cult Audio",
       "slug": "SignalCultAudio",
@@ -22,6 +23,7 @@
     },
     "video": {
       "id": "video",
+      "coverText": "Build your first moving image in VCV Rack. Then patch the music into it.",
       "name": "Video",
       "fullName": "Signal Cult Video",
       "slug": "SignalCultVideo",
@@ -38,6 +40,7 @@
     },
     "link": {
       "id": "link",
+      "coverText": "Send pitch, gates and modulation between Rack sessions. Keep the tempo in sync.",
       "name": "Link",
       "fullName": "Signal Cult Link",
       "slug": "SignalCultLink",

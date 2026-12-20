@@ -289,7 +289,31 @@ def render_manual(
         href = rewrite_cross_links(link["href"], cfg, link_mode, version)
         header_extra += f'<a href="{html.escape(href)}">{html.escape(link["label"])}</a>'
 
+    identity = None
+    if cfg.get("visualIdentity", True) and product_id in ("audio", "video", "link"):
+        def artwork(stem: str) -> str:
+            data = (BRAND_DIR / (stem + ".webp")).read_bytes()
+            if offline:
+                return to_data_uri(data, "image/webp")
+            return write_site_asset(site_dir, data, stem, "webp")
+
+        custom_css += "\n" + (KIT_DOCS / "identity.css").read_text("utf-8").replace(
+            "@@PLATE_IMAGE@@", artwork("grey-plate")).replace("@@SCENE_IMAGE@@", artwork(product_id + "-grey"))
+        identity = {
+            "home": home_page,
+            "intro": prod["coverText"],
+            "channel": products["youtubeUrl"],
+            "overview": products["homeUrl"] + "#plugins",
+            "products": [
+                {"id": key, "name": item["name"], "url": "#" + home_page if key == product_id else item["siteUrl"]}
+                for key, item in products["products"].items() if key in ("audio", "video", "link")
+            ],
+        }
+        for script in ("illustrations.js", "identity.js", "motion.js"):
+            custom_js += "\n;\n" + (KIT_DOCS / script).read_text("utf-8")
+
     runtime_config = {
+        "identity": identity,
         "productId": product_id,
         "productLabel": cfg.get("productLabel") or prod["name"],
         "brandTitle": cfg.get("brandTitle") or prod["name"].lower(),

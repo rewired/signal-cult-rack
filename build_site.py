@@ -16,6 +16,7 @@ KIT = ROOT / "kit"
 def render_index(products: dict) -> str:
     p = products["products"]
     tokens = {
+        "HOME_URL": html.escape(products["homeUrl"]),
         "VCV_RACK_URL": html.escape(products["vcvRackUrl"]),
         "YOUTUBE_URL": html.escape(products["youtubeUrl"]),
     }
@@ -39,12 +40,19 @@ def render_css() -> str:
     return f"{tokens_css}\n\n{site_css}\n"
 
 
+def copy_identity(target: Path) -> None:
+    for name in ("illustrations.js", "motion.js"):
+        shutil.copy2(KIT / "docs" / name, target / name)
+    shutil.copy2(KIT / "assets/brand/grey-plate.webp", target / "grey-plate.webp")
+
+
 def build(site_dir: Path | None, sync_root: bool) -> None:
     products = json.loads((KIT / "docs" / "products.json").read_text("utf-8"))
     index_html = render_index(products)
     combined_css = render_css()
 
     if sync_root:
+        copy_identity(ROOT / "assets")
         (ROOT / "index.html").write_text(index_html, encoding="utf-8")
         (ROOT / "site.css").write_text(combined_css, encoding="utf-8")
         for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
@@ -62,6 +70,7 @@ def build(site_dir: Path | None, sync_root: bool) -> None:
         shutil.copytree(ROOT / "assets", site_dir / "assets")
         for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, site_dir / "assets" / brand_file)
+        copy_identity(site_dir / "assets")
         if (ROOT / "link").exists():
             shutil.copytree(ROOT / "link", site_dir / "link")
         print(f"Built landing page site -> {site_dir}")

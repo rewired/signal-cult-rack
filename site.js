@@ -40,33 +40,3 @@ dialog.onclose = () => {
   video.removeAttribute('src')
   video.load()
 }
-
-// Draw the three product illustrations in the same coordinate system.
-function plot(selector, count, point) {
-  const svg = get(selector + ' svg')
-  for (let i = 0; i < count; i++) {
-    const curve = document.createElementNS(svg.namespaceURI, 'polyline')
-    const points = []
-    for (let j = 0; j <= 160; j++) {
-      const [x,y] = point(j / 160, i / (count - 1))
-      points.push(x.toFixed(1) + ',' + y.toFixed(1))
-    }
-    curve.setAttribute('points', points.join(' '))
-    curve.setAttribute('opacity', .35 + .65 * i / count)
-    svg.appendChild(curve)
-  }
-}
-const {sin, cos, PI} = Math
-plot('.audio', 32, (t,k) => [
-  150 + 275*t, 92 + (k-.5)*53 + sin(t*10 - k*3)*sin(t*3)*70
-])
-plot('.video', 30, (t,k) => {
-  const angle = k * 1.65 - .8
-  const size = 14 + 91*k
-  const x = size * cos(2*PI*t) / Math.max(Math.abs(cos(2*PI*t)),Math.abs(sin(2*PI*t)))
-  const y = size * sin(2*PI*t) / Math.max(Math.abs(cos(2*PI*t)),Math.abs(sin(2*PI*t)))
-  return [299 + x*cos(angle) - y*sin(angle), 87 + x*sin(angle) + y*cos(angle)]
-})
-plot('.link', 25, (t,k) => [
-  297 + 107*sin(t*2*PI + k*.7), 90 + 63*sin(t*4*PI + k*.45) - 25*sin(t*2*PI)
-])
