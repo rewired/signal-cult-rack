@@ -40,13 +40,13 @@
         [266, 133, "Load VST3", "Find an installed instrument or effect by name. Browse folders, add a search location or refresh the current folder. Loading runs in the background. Wait for the plugin name before playing."],
         [323, 133, "Editor", "Open the plugin’s own window to choose a preset or edit the sound. Closing the window leaves processing active. Some plugins have no native editor."],
         [232, 47, 120, 23, "Plugin status", "Shows the loaded name or a status such as Preparing audio or Worker stopped. Right-click the panel for the complete status, audio buses, buffered samples and late blocks."],
-        [232, 70, 120, 40, "Tempo and INT", "The lower display reads beats per minute. Click INT or use Internal tempo in the module menu. Enter 1–999 BPM. The default is 120. An external clock replaces the internal tempo."],
-        [178, 66, "V/OCT", "At the rising gate, 0 V selects MIDI 60. Each volt adds 12 semitones. Pitch is rounded to a note from 0 to 127. Use matching polyphonic channels for chords."],
+        [232, 70, 120, 40, "Tempo and INT", "The lower display reads beats per minute. Click INT or use Internal tempo in the module menu. Enter 1–999 BPM. The default is 120. With CLOCK patched, Patchport keeps the last tempo until it measures a valid interval. Unplug CLOCK to restore internal tempo."],
+        [178, 66, "V/OCT", "At the rising gate, 0 V selects MIDI 60. Each volt adds 12 semitones. Pitch is rounded to a note from 0 to 127. GATE sets the voice count. A mono pitch feeds all voices. For chords, match pitch and gate channels."],
         [178, 104, "Gate", "A rising edge at 1 V starts a note. Falling to 0.1 V releases it. Use up to 16 gate channels. The pitch stays fixed until the next attack."],
-        [178, 142, "Vel", "Note velocity is sampled on attack. Use 0–10 V for a minimum of 1/127 up to full velocity. Leave it empty for 80%."],
-        [178, 218, "Clock", "Send a regular pulse train. Match Clock PPQ to the source in the context menu. Choose 1, 4 or 24 pulses per quarter note. Two rising edges establish the first measured tempo."],
+        [178, 142, "Vel", "Note velocity is sampled on attack. Use 0–10 V for a minimum of 1/127 up to full velocity. An empty jack gives 80% velocity. A mono input feeds all voices. With a shorter polyphonic cable, missing voices receive the minimum velocity."],
+        [178, 218, "Clock", "Send a regular pulse train. Match Clock PPQ to the source in the context menu. Choose 1, 4 or 24 pulses per quarter note. Rise to 1 V and return to 0.1 V or less between pulses. Two edges establish the first measured tempo if it lies within 1–999 BPM."],
         [178, 256, "Reset", "A rising pulse at 1 V returns the musical position and sample counter to zero. Drop to 0.1 V before the next trigger. This resets transport, not the preset."],
-        [30, 294, "In L / R", "Patch the left and right channels of a stereo effect here. IN L feeds both channels when IN R is empty. A 5 V peak corresponds to a plugin sample of 1.0."],
+        [30, 294, "In L / R", "Patch the left and right channels of a stereo effect here. Each jack reads channel 1. In normal operation IN L feeds both channels when IN R is empty. Rack module bypass routes each input only to its matching output. A 5 V peak corresponds to a plugin sample of 1.0."],
         [333, 294, "Out L / R", "The main stereo output returns at 5 V per unit sample. Connect to a mixer. With no plugin loaded the input passes through. The Audio Out expander handles additional buses."],
         [115, 28, "Map CV", "Select an input and a parameter. Learn listens for a gesture in the editor. Click a row caption for a shortcut to that input. Clear mapping frees it."],
         [30, 66, "CV inputs 1–6", "Each row controls one parameter from the first cable channel. The light shows signal magnitude. Choose 0–10 V, 0–5 V or −5 to +5 V for each row. Excess voltage is clipped to the selected range."],
@@ -83,7 +83,7 @@
         [51, 66, "Routing rows 1–8", "Click a row caption to change just that pair. Each row has an independent assignment. Clear pair removes it. Configure the instrument’s internal mixer to actually send sound to that bus."],
         [105, 104, "L outputs", "The left jack carries the first channel of the chosen pair. A route labeled mono L uses only this jack. Use a mono mixer channel for it."],
         [139, 104, "R outputs", "The right jack carries the second channel when available. Run L and R to the same stereo mixer strip. The main output remains on the host."],
-        [84, 361, "Right-hand chain", "The accent line identifies the host. Another Audio Out may sit flush to the right. Every expander selects from the same catalog of up to 32 additional channels. Adding modules cannot create buses inside a plugin."]
+        [84, 361, "Right-hand chain", "The accent line identifies the host. Chain up to 16 Audio Out modules directly to the right. Every expander selects from the same catalog of up to 32 additional channels. Adding modules cannot create buses inside a plugin."]
       ],
       "tryIt": "Route a snare to a separate stereo bus in a multi-output kit. Assign it to pair 1 and patch both outputs to a meter. Strike the snare and kick separately. Only the snare should move that meter if the internal routing is correct."
     },
@@ -99,7 +99,7 @@
         [29, 53, 59, 235, "Channels 1–8", "Click a field and enter a note name such as F#1 or a MIDI number from 0 to 127. You can also drag vertically. The first three defaults are C1 (36), D1 (38) and F♯1 (42). The number identifies the note even if your kit uses different octave names."],
         [115, 53, 59, 235, "Channels 9–16 and Off", "The right column continues the same cable. Channels 4–16 start at Off. Off suppresses the gate without renumbering later channels. Each assignment is stored in the patch."],
         [97, 335, "Gate Out", "Connect to GATE. Each enabled channel is 10 V while its input gate is high, then 0 V. Short triggers stay short. Use a longer source gate for a sustained sound."],
-        [146, 335, "V/Oct Out", "Connect to V/OCT. Each channel sends (MIDI note − 60) / 12 volts. An edit during a held note applies on the next hit. This polyphonic pitch cable keeps the same channel order as Gate Out."]
+        [146, 335, "V/Oct Out", "Connect to V/OCT. Each channel sends (MIDI note − 60) / 12 volts. Pitch stays fixed while the gate is high. On release the output follows the current assignment, even before the next hit. Off sends 0 V and suppresses the gate. This polyphonic pitch cable keeps the same channel order as Gate Out."]
       ],
       "tryIt": "Set row 1 to 36 and pulse TRIG IN. A scope should show −2 V on pitch and a 10 V gate. Change row 1 to 48 and trigger again. The pitch rises by one volt. Follow the three-lane lesson next to build a kit."
     },
