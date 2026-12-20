@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.13
+
+Track connected regions with Islands and try Tidal Memory in Islands, Reaction Diffusion, Time Field and Relief. Video Send and Receive now use SpoutGL built into the Windows plugin. All 52 panels have new light and dark Rack captures. Existing patches need no migration.
+
 ## v0.9.10 · Tile Sampler and Video Quantizer
 
 - Tile Sampler repeats an RGBA source or a built-in wedge on a grid of up to 96 × 96 cells. Control scale, rotation, density, color, opacity and vector orientation with separate maps.

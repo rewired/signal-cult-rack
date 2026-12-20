@@ -139,9 +139,9 @@ for(const [id,t] of Object.entries(tutorials)){
 const streams=@@STREAMS@@
 const panels={...db,...streams}
 const keywords={
- Islands:'connected components segmentation flood fill region tracking centroid time map',
+ TimeField:'tidal memory',Islands:'tidal memory connected components segmentation flood fill region tracking centroid time map',
  Plate:'preview',Splice:'experimental windows tape loop',VideoSend:'spout windows',VideoReceive:'spout windows',
- Relief:'molten tide',ReactionDiffusion:'molten tide cellular current image processing',FlowField:'cellular current image processing',
+ Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
 }
 const searchIndex=Object.fromEntries(keys.map(k=>{
@@ -168,6 +168,14 @@ function theiaGuide(){
  <p>Theia Source loads images and video files. It cannot subscribe to <a href="#VideoSend">Video Send</a>. For live video in either direction inside Rack, see <a href="#Splice">Theia Bridge and the Tape Loop patch</a>.</p>
  <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>`
 }
+function tidalMemory(){
+ return `<h2>Tidal Memory · One kick, many delays</h2>
+  <a class="cta" download="Tidal Memory.vcv" href="data:application/json;base64,@@TIDAL@@">Download Tidal Memory.vcv ↓</a>
+  <p>Select your stereo device in Audio 2, lower the volume and focus the rack. Press <b>Shift+1</b> and click <b>RUN</b>. At 120 BPM each kick feeds <a href="#ReactionDiffusion">Reaction Diffusion</a> and lifts the surface in <a href="#Relief">Relief</a>. Watch the highlights rise together while colors change at different times.</p>
+  <p><a href="#Islands">Islands</a> sends RAND to the MAP input of <a href="#TimeField">Time Field</a>. Each island samples a different point in the last 20 frames. On <b>Shift+7</b>, turn DEPTH from +100% to zero to bring the colors back onto the beat. Restore +100% and compare the original colors on Shift+0 with the lit result on Shift+1.</p>
+  <details><summary>Rack shortcuts and reset</summary><p>Use Shift with 1 Result and RUN/RST, 2 Pulse 120, 3 Kick, 4 Bus, 5 Lagoon, 6 Archipelago, 7 Echo, 8 Facets, 9 Prism or 0 Atlas. Stop with RUN, tap RST to clear tracking and delay, then start again.</p></details>
+  <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.13 or later. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
+}
 function moltenTide(){
  return `<h2>Molten Tide · Light the beat</h2>
   <a class="cta" download="Molten Tide.vcv" href="data:application/json;base64,@@MOLTEN@@">Download Molten Tide.vcv ↓</a>
@@ -187,6 +195,7 @@ function streamGuide(k){
   <p>Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to MASK and COLOR to <a href="#Monitor">Monitor</a>. Start with THRESHOLD at 50%, MIN AREA at 4 and TRACK on. Raise THRESHOLD until neighboring shapes separate. Watch the region counter and compare COLOR with EDGE. Each knob has a CV input on its left. Drag the center for the base value and the ring for signed Influence.</p>
   <h2>Give each region its own delay</h2>
   <p>Connect an animated <a href="#Pattern">Pattern</a> to <a href="#TimeField">Time Field</a> IN and Islands RAND to its MAP. Set HISTORY to 32 frames, TIME to zero and DEPTH to +100%. Send Time Field OUT to Monitor and allow the history to fill. The moving picture should now jump between different moments at the island boundaries. Change SEED to redistribute those delays.</p>
+  ${tidalMemory()}
   <h2>Eight maps from one frame</h2>
   <p>Each output uses opaque black outside the selected regions. All maps use 16-bit normalized channels at canvas resolution. Analysis runs on a smaller grid when ROWS or the width limit requires it. For these examples, SPREAD is 180° and SIZE GAIN is 75×.</p>
   <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="Islands ${E(name)} map of the same growth pattern"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>
@@ -201,6 +210,7 @@ function streamGuide(k){
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Relief</h1>
   <p class="lead">Light a moving height map or an RGB normal map. Follow the red point on the compass as you move the light. The surface stays in place while the highlights travel.</p>
   ${panelTour(k)}
+  ${tidalMemory()}
   ${moltenTide()}
   <h2>Light a growing surface</h2>
   <p>Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to HGT and Relief OUT to <a href="#Monitor">Monitor</a>. Leave NORM open. Set HEIGHT to 18 and sweep AZIMUTH from 0° to 180°. Look for highlights moving to the opposite side of the ridges. Turn HEIGHT below zero to make the ridges look engraved.</p>
@@ -225,7 +235,7 @@ function streamGuide(k){
   <p>Connect FLOW to FLOW on <a href="#TileSampler">Tile Sampler</a> and its OUT to <a href="#Monitor">Monitor</a>. Leave SRC open to use the wedges. Choose Vortex and set RATE to 0.1 Hz. The entire field turns once every ten seconds. Set RATE back to zero and pulse RST.</p>
   <p>For quarter turns, disconnect FLOW. Patch ANGLE through <a href="#VideoQuantizer">Video Quantizer</a> with four steps and route LOW to ROT. Set TURN to 360° and ANGLE to 0° on Tile Sampler. Use MAG to control SCL if you want to hide stationary cells.</p>
   <h2>Trace a growing image</h2><p>Restore the direct FLOW cable and unplug ROT. Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to IN and choose Contour. Wedges now follow the edges of the growing pattern. This mode reads brightness differences within one frame. It does not estimate motion between frames. Use a second Flow Field for advection to avoid a cable loop.</p>`}
-  ${reaction?moltenTide():''}
+  ${reaction?tidalMemory()+moltenTide():''}
   <h2>Cellular Current · Follow the kick</h2>
   <a class="cta" download="Cellular Current.vcv" href="data:application/json;base64,@@CELLULAR@@">Download Cellular Current.vcv ↓</a>
   <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick injects fresh material into Bloom and makes the tiles swell. Watch the raw growth on Shift+0, then return to Shift+1 to see the triangles follow its contours.</p>
@@ -949,6 +959,7 @@ ${k==='FormatMaster'?digitalCables()+'<div class="issue"><b>Missing markings?</b
 ${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}${volumeStudies(m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
 
 
+${k==='TimeField'?tidalMemory():''}
 <h2>Patch by cable</h2>${k==='TimeField'?'<figure><img style="width:100%" src="'+m.wiring+'" alt="Two rows of Pattern and Time Field connected to Blend and Monitor, modulated by a single VCV LFO"><figcaption>Requires VCV LFO from the Fundamental plugin. If playback slows down, set Format Master to Free at 480 × 270. Keep 24 fps.</figcaption></figure>':''}<p>${k==='TimeField'?'The example uses Format Master at 1920 × 1080 and 24 fps.':k==='SdfBoolean'?'The example follows the input format.':'The example uses Format Master at 480 × 270 and 24 fps.'} ${k=='Media'?'Load a local file after opening the patch.':k=='Recorder'?'Choose your folder before starting. Recording is off when the patch opens.':'Select a module name to open its guide.'}</p>
 ${k==='ChannelJoin'?'<figure><img style="width:100%" src="'+m.channelPatch+'" alt="Pattern connected to Split, four channel cables crossing into Join and the result on Monitor"><figcaption>Follow the light gray cables from Split to Join. Each has one white band. Red and blue cross in this example. The purple output from Join carries the complete image and has four bands.</figcaption></figure>':''}
 ${route(m)}<div class="issue"><b>${E(m.help[0])}</b>${E(m.help[1])}</div>

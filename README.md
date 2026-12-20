@@ -1,6 +1,6 @@
 # Signal Cult Video · 52 modules for video synthesis inside VCV Rack
 
-**Local development build · Islands** tracks connected mask regions. Patch Reaction Diffusion OUT to MASK and Islands COLOR to Monitor. Try RAND as a Time Field map. The published 0.9.12 package contains 51 modules.
+**[Tidal Memory](docs/Tidal%20Memory.md) · 0.9.13** · Islands tracks connected regions in a growing Reaction Diffusion mask. Time Field delays each island’s color while Relief lifts the surface on every kick. Download the patch in all four chapters.
 
 **[Molten Tide](docs/Molten%20Tide.md) · 0.9.12** · Relief lights video height maps and RGB normals. Send Reaction Diffusion OUT to HGT, then sweep AZIMUTH. OUT, NORM, DIFF, SPEC and SHADE are separate video outputs. Download the demo in the Relief and Reaction Diffusion chapters.
 

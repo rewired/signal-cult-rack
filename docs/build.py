@@ -85,15 +85,18 @@ for line in (docs/'chapters.txt').read_text(encoding='utf-8').splitlines():
   captures=next((base for base in (docs/'media',volume) if (base/(key+'.txt')).is_file()),d)
   rows=(captures/(key+'.txt')).read_text(encoding='utf-8').splitlines()
   width,x,y,z=map(float,rows[0].split())
-  panel=captures/(key+'.png')
-  pw,ph=struct.unpack('>II',panel.read_bytes()[16:24])
-  assert x+width*z<=pw and y+380*z<=ph
+  panel,alternate=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
+  x=y=0
+  z=2
+  pw,ph=int(width*z),380*z
+  for image in (panel,alternate):
+   assert struct.unpack('>II',image.read_bytes()[16:24])==(pw,ph),image
   c={}
   for r in rows[1:]:
    kind,n,px,py,name,*values=r.split('\t')
    c[kind+n]=[float(px),float(py),name,*values]
   result=captures/(key+'-out.png')
-  m=db[key]=dict(name=mods[key],group=category,lead=lead,pins=[],ref=c,panel=uri(panel,lossless=True),size=[width,x,y,z,pw,ph],patch=ex[key],output=uri(result) if result.exists() else '')
+  m=db[key]=dict(name=mods[key],group=category,lead=lead,pins=[],ref=c,panel=uri(panel,lossless=True),alternatePanel=uri(alternate,lossless=True),variants=['Light','Dark'],size=[width,x,y,z,pw,ph],patch=ex[key],output=uri(result) if result.exists() else '')
  elif line.startswith('!'):m['lab']=line[1:].split('|')
  elif line.startswith('?'):m['help']=line[1:].split('|')
  else:
@@ -213,13 +216,6 @@ assert len(chapters)==len(mods) and set(chapters)==set(mods)
 for module in meta['modules']:
  if module.get('manualUrl') != meta['manualUrl']+'#'+module['slug']:
   raise ValueError('Incorrect manual link for '+module['slug'])
-db['Media']['alternatePanel']=uri(docs/'media'/'MediaDark.png',lossless=True)
-db['Media']['variants']=['Light','Dark']
-for slug,variant in [('FormatMaster','FormatMasterRed.png'),('Recorder','RecorderTake.png')]:
- panel=d/variant
- size=struct.unpack('>II',panel.read_bytes()[16:24])
- assert list(size)==db[slug]['size'][-2:],variant
- db[slug]['alternatePanel']=uri(panel,lossless=True)
 if args.captures:
  with zipfile.ZipFile(docs/'captures.zip','w',zipfile.ZIP_DEFLATED) as z:
   for pattern in ('demo-*.png','demo-*.webm','fb*.png','operation*.png','tfstage*.png','tfpatch.png'):
@@ -295,6 +291,9 @@ kit=root/'shared'/'kit'
 brand=kit/'assets'/'brand'
 html=(docs/'guide.in.html').read_text(encoding='utf-8').replace('@@TOKENS_CSS@@',(kit/'docs'/'tokens.css').read_text(encoding='utf-8')).replace('@@FAVICON@@',uri(brand/'signal-cult-favicon-dark.svg','image/svg+xml')).replace('@@PRESSURE@@',json.dumps(pressure)).replace('@@SCORE@@',json.dumps(score)).replace('@@SCOPE@@',json.dumps(scope)).replace('@@TUTORIALS@@',json.dumps(tutorials,ensure_ascii=False)).replace('@@TUTORIALIMAGES@@',json.dumps(tutorialImages)).replace('@@WORKSHOP@@',json.dumps(lessons)).replace('@@SOURCE@@',source).replace('@@DATA@@',json.dumps(db,ensure_ascii=False).replace('</','<\\/')).replace('@@FONT@@',uri(brand/'Oxanium-SemiBold.ttf','font/ttf')).replace('@@INTRO@@',uri(docs/'cables/intro.png',lossless=True)).replace('@@LOGO@@',uri(brand/'signal-cult-dark.svg','image/svg+xml')).replace('@@VERSION@@',meta['version']).replace('@@INTERNAL@@',meta['internalVersion']).replace('@@CV@@',uri(d/'cv.png',lossless=True)).replace('@@OFL@@',escape((brand/'Oxanium-OFL.txt').read_text(encoding='utf-8'))).replace('@@LICENSE@@',escape((root/'LICENSE').read_text(encoding='utf-8')))
 tape=docs/'Tape Loop.vcv'
+tidal=root/'Tidal Memory.vcv'
+check_public_patch(json.loads(tidal.read_bytes()))
+html=html.replace('@@TIDAL@@',base64.b64encode(tidal.read_bytes()).decode('ascii'))
 molten=root/'Molten Tide.vcv'
 check_public_patch(json.loads(molten.read_bytes()))
 html=html.replace('@@MOLTEN@@',base64.b64encode(molten.read_bytes()).decode('ascii'))
@@ -336,11 +335,13 @@ if not args.site and not args.preview:
   with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
    z.write(output,output.name)
    z.write(docs/'START HERE.txt','START HERE.txt')
-   for item in ['LICENSE','NOTICES.md','licenses/NanoSVG.txt','licenses/Spout.txt']:
+   for item in ['LICENSE','NOTICES.md','licenses/NanoSVG.txt','licenses/Spout.txt','licenses/SpoutGL.txt']:
     z.write(root/item,item)
    z.write(brand/'Oxanium-OFL.txt','licenses/Oxanium-OFL.txt')
    z.write(kit/'docs'/'migration.html','Signal Cult Migration.html')
    z.write(tape,tape.name)
+   z.write(tidal,tidal.name)
+   z.write(docs/'Tidal Memory.md','Tidal Memory.md')
    z.write(molten,molten.name)
    z.write(docs/'Molten Tide.md','Molten Tide.md')
    z.write(current,current.name)

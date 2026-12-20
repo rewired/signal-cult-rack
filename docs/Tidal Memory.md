@@ -2,7 +2,7 @@
 
 [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Video](https://rewired.github.io/signal-cult-video-vcv/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-audio-vcv/) · [Device-neutral patch](../Tidal%20Memory.vcv)
 
-Use a Signal Cult Video build with **Islands** and Signal Cult Audio with **Drift**. The public Video 0.9.12 package predates Islands. In the device-neutral file select your stereo output in Audio 2 and start with the volume low.
+Use Signal Cult Video 0.9.13 or later with **Islands** and Signal Cult Audio with **Drift**. In the device-neutral file select your stereo output in Audio 2 and start with the volume low.
 
 ## Play
 

@@ -1,6 +1,6 @@
 # Signal Cult Video · 52 Module für Videosynthese direkt in VCV Rack
 
-**Lokaler Entwicklungsstand · Islands** erkennt und verfolgt zusammenhängende Maskenflächen. Verbinde Reaction Diffusion OUT mit MASK und Islands COLOR mit Monitor. Probiere RAND als Zeitkarte in Time Field aus. Die veröffentlichte Version 0.9.12 enthält 51 Module.
+**[Tidal Memory](docs/Tidal%20Memory.md) · 0.9.13** · Islands verfolgt zusammenhängende Flächen in einer wachsenden Reaction-Diffusion-Maske. Time Field verzögert die Farben jeder Insel, während Relief die Oberfläche bei jeder Kick anhebt. Den Patch gibt es in allen vier Kapiteln.
 
 **[Molten Tide](docs/Molten%20Tide.md) · 0.9.12** · Relief beleuchtet Höhenkarten und RGB-Normalen. Verbinde Reaction Diffusion OUT mit HGT und bewege AZIMUTH. OUT, NORM, DIFF, SPEC und SHADE sind separate Videoausgänge. Den Demo-Patch findest du in den Kapiteln Relief und Reaction Diffusion.
 
