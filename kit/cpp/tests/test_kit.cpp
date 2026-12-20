@@ -109,12 +109,12 @@ void testLayoutGrid() {
     assert(sc::ui::isSignalCultPlatePlugin("SignalCultVideo"));
     assert(sc::ui::isSignalCultPlatePlugin("SignalCultLink"));
     assert(!sc::ui::isSignalCultPlatePlugin("Fundamental"));
-    assert(std::string(sc::ui::plateBadge("SignalCultRack", "AudioPlate")) == "Audio");
-    assert(std::string(sc::ui::plateBadge("SignalCultRack", "VideoPlate")) == "Video");
-    assert(std::string(sc::ui::plateBadge("SignalCultRack", "LinkPlate")) == "Link");
+    assert(std::string(sc::ui::plateBadge("SignalCultRack", "Plate4P")) == "4P");
+    assert(std::string(sc::ui::plateBadge("SignalCultRack", "Plate8P")) == "8P");
+    assert(std::string(sc::ui::plateBadge("SignalCultRack", "Plate2P")) == "2P");
     assert(!sc::ui::plateBadge("SignalCultRack", "Plate"));
     assert(!sc::ui::plateBadge("SignalCultRack", "Monitor"));
-    assert(!sc::ui::plateBadge("Fundamental", "AudioPlate"));
+    assert(!sc::ui::plateBadge("Fundamental", "Plate4P"));
 }
 
 #ifndef SC_KIT_PURE_RUN

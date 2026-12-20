@@ -69,9 +69,9 @@ inline const char* platePluginBadge(const std::string& slug) {
 // builds still identify it by plugin. A null result means this is not a Plate.
 inline const char* plateBadge(const std::string& plugin, const std::string& model) {
     if (plugin == "SignalCultRack") {
-        if (model == "AudioPlate") return "Audio";
-        if (model == "VideoPlate") return "Video";
-        if (model == "LinkPlate") return "Link";
+        if (model == "Plate4P") return "4P";
+        if (model == "Plate8P") return "8P";
+        if (model == "Plate2P") return "2P";
         return nullptr;
     }
     return model == "Plate" && isSignalCultPlatePlugin(plugin) ? platePluginBadge(plugin) : nullptr;
