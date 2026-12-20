@@ -1,5 +1,9 @@
 # Quellvergleich mit Carla und Cardinal
 
+[Signal Cult für VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Aktualisierter Vergleich aller zehn Quelldateien](PROVENANCE.en.md)
+
+Der folgende Bericht dokumentiert die frühere Prüfung von sechs Dateien.
+
 Im geprüften Patchport-Quellstand fanden sich keine Hinweise auf übernommene
 Implementierungen aus Carla oder Cardinal. Beide Projekte dienten als technische
 Referenzen. Der Build benötigt weder Carla noch Cardinal als Bibliothek oder

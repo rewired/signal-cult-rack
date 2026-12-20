@@ -20,7 +20,7 @@ jobs:
         with:
           msystem: MINGW64
           update: true
-          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl git
+          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl git python
       - name: Download Rack SDK 2.6.6 and VST3 SDK 3.8.1
         run: |
           mkdir -p .deps
@@ -30,6 +30,7 @@ jobs:
       - name: Build plugin, worker, dist package, and regression binary
         run: |
           make -j4 RACK_DIR="$(pwd)/.deps/Rack-SDK" VST3_SDK_DIR="$(pwd)/.deps/vst3sdk" dist build/patchport-regression.exe
+          python shared/kit/check_licenses.py dist/*.vcvplugin
       - uses: actions/upload-artifact@v4
         with:
           name: patchport-win-x64

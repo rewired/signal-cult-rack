@@ -12,9 +12,7 @@ materials carry their own notices.
   Steinberg Media Technologies GmbH.
 - **Oxanium SemiBold.** The bundled font is licensed under the
   [SIL Open Font License 1.1](licenses/Oxanium-OFL.txt).
-- **Signal Cult signets.** The Light and Dark SVGs in `res/brand/` come from
-  Signal Cult by rewired-vfx and contributors. See the accompanying
-  [BSD 3-Clause license with Commons Clause](licenses/Signal-Cult.txt).
+- **Signal Cult signets.** The Signal Cult logo and both favicon variants are original work by rewired-vfx. The four light and dark brand SVGs are also available under [GPL-3.0-or-later](LICENSE). Earlier permissions remain valid.
 - **VCV Rack Component Library.** Patchport loads port and button graphics
   from the user's Rack installation. The graphics are copyright © VCV and
   are available under the terms listed in the [VCV Rack license notices](https://github.com/VCVRack/Rack/blob/v2/LICENSE.md).

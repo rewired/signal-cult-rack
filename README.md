@@ -53,4 +53,4 @@ Run `python docs/build.py` to regenerate the GitHub Pages manual in `docs/index.
 
 ## License
 
-Patchport and its worker are [GPL-3.0-or-later](LICENSE). When redistributing binaries, provide corresponding source including the build scripts as required by section 6. See [third-party notices](NOTICE.md) for the VST3 SDK, Oxanium, Signal Cult artwork and Rack components. Carla and Cardinal were technical references. The [source review](docs/PROVENANCE.md) is available in German.
+Patchport and its worker are [GPL-3.0-or-later](LICENSE). When redistributing binaries, provide corresponding source including the build scripts as required by section 6. See [third-party notices](NOTICE.md) for the VST3 SDK, Oxanium, Signal Cult artwork and Rack components. Carla and Cardinal were technical references. See the [current source comparison](docs/PROVENANCE.en.md) and [earlier German review](docs/PROVENANCE.md).
