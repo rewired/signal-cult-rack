@@ -157,7 +157,8 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
     if (isOfflineFile) await page.context().setOffline(true);
     page.setDefaultTimeout(5000);
 
-    await page.goto(targetUrl);
+    // Embedded media can make a standalone manual hundreds of MB.
+    await page.goto(targetUrl, {timeout: isOfflineFile ? 60000 : 30000});
     await page.waitForSelector('article h1');
     await page.evaluate(() => document.fonts.ready);
 
@@ -193,6 +194,19 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
 
       const figCount = await page.locator('article .figure').count();
       if (figCount) {
+        const tour = page.locator('article .tour');
+        if (await tour.count()) {
+          assert.ok(await tour.evaluate(el => {
+            const panel = el.querySelector(':scope > .plate')?.getBoundingClientRect();
+            const list = el.querySelector(':scope > .list')?.getBoundingClientRect();
+            const help = el.querySelector(':scope > .detail')?.getBoundingClientRect();
+            if (!panel || !list || !help?.height) return false;
+            if (innerWidth <= 850) return panel.bottom <= help.top && help.bottom <= list.top;
+            return panel.right <= list.left && list.bottom <= help.top &&
+              Math.abs(list.left-help.left) < 1 && Math.abs(list.right-help.right) < 1 &&
+              (!el.querySelector('.item:nth-child(2)') || el.querySelector('.item:nth-child(2)').offsetTop === el.querySelector('.item').offsetTop);
+          }), label+' #'+id+' misplaced panel help at '+width+'px');
+        }
         async function checkMargins(root) {
           const outside = page.locator(root+' .panel-area, '+root+' .rail-wrap');
           if (await outside.count()) {
@@ -232,7 +246,17 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
             for (let i = 0; i < n; i++) {
               const m = marks.nth(i);
               await m.click();
-              assert.equal(await page.locator('article .item.active').getAttribute('data-index'), String(i));
+              const selection = await page.evaluate(() => {
+                const item = document.querySelector('article .tour .item.active');
+                const help = document.querySelector('article .tour > .detail');
+                if (!item || !help) return null;
+                const name = item.textContent.slice(item.querySelector('.num').textContent.length).trim();
+                const title = help.querySelector('h3')?.textContent.trim();
+                const text = help.querySelector('p')?.textContent.trim();
+                return {index: Number(item.dataset.index), valid: !!name && !!title?.endsWith(name)
+                  && !!text && text !== name && !/^(undefined|null|TODO|TBD)$/i.test(text)};
+              });
+              assert.deepEqual(selection, {index: i, valid: true}, label+' #'+id+' explanation '+(i+1));
               const inBounds = await m.evaluate(el => {
                 const r = el.getBoundingClientRect();
                 const fig = el.closest('.figure').getBoundingClientRect();

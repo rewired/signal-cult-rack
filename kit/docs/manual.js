@@ -317,22 +317,23 @@
       (clip ? '</div>' : '') +
       '<div class="marks"' + (state.pins ? '' : ' hidden') + '>' + marks + '</div>' +
       '<div class="spot-ring" hidden></div>';
+    const zoomDetail = big && p.points?.length ? '<div class="detail" aria-live="polite"></div>' : '';
     if (outsideMarks(p)) {
       const min = p.minPanelWidth && w > 360 ? ';min-width:' + (p.minPanelWidth + 68) + 'px' : '';
       const ratio = p.crop ? ' style="aspect-ratio:' + w + '/' + h + '"' : '';
       return '<div class="figure outside" style="width:' + (width+68) + 'px' + min + '">' +
         '<div class="panel-area"' + ratio + '>' + inner + '</div></div>' +
-        '<div class="detail" aria-live="polite"></div>';
+        zoomDetail;
     }
     if (mode === 'rail') {
       return (
         '<div class="figure rail-mode" style="width:' + width + 'px"><div class="rail-wrap">' + inner + '</div></div>' +
-        (p.points && p.points.length ? '<div class="detail" aria-live="polite"></div>' : '')
+        zoomDetail
       );
     }
     return (
       '<div class="figure" style="width:' + width + 'px' + sizing + '">' + inner + '</div>' +
-      (p.points && p.points.length ? '<div class="detail" aria-live="polite"></div>' : '')
+      zoomDetail
     );
   }
 
@@ -390,6 +391,16 @@
       el.innerHTML = '<h3><span style="color:var(--a-text)">' + (clamped + 1) + ' · </span>' + esc(meta.name) + '</h3><p>' + meta.desc + '</p>';
     });
     notifyState('select');
+    // Keep the selected row visible inside long lists without moving the page.
+    const active = $('#content .tour > .list > .item.active');
+    if (active) {
+      const list = active.parentElement;
+      if (list.scrollHeight > list.clientHeight) {
+        const row = active.getBoundingClientRect(), box = list.getBoundingClientRect();
+        if (row.top < box.top) list.scrollTop += row.top-box.top;
+        else if (row.bottom > box.bottom) list.scrollTop += row.bottom-box.bottom;
+      }
+    }
   }
 
   function showSpot(idx) {
@@ -466,7 +477,9 @@
     let stage = p.image ? renderFigure(false) : '';
     if (p.points && p.points.length) {
       stage =
-        '<div class="tour"><div class="plate">' + stage + '</div><div class="list">' +
+        '<div class="tour" style="--panel-width:' + Math.max(330,Math.round((p.w || 750)*1.45)+114) + 'px">' +
+        '<div class="plate">' + stage + '</div>' +
+        '<div class="detail" aria-live="polite"></div><div class="list">' +
         p.points
           .map((pt, i) => '<button type="button" class="item" data-index="' + i + '"><span class="num">' + (i + 1) + '</span>' + esc(pointMeta(pt).name) + '</button>')
           .join('') +
