@@ -20,6 +20,7 @@ jobs:
           - runner: macos-15
             arch: mac-arm64
             sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+    name: ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -55,9 +56,11 @@ jobs:
           echo "$SHA256  sdk.zip" | shasum -a 256 -c -
           unzip -q sdk.zip
           export RACK_DIR="$PWD/Rack-SDK"
-          make -j2 all
-          make dist
-          make test-native
+          if [[ -d dep/link ]]; then git submodule update --init --recursive dep/link; fi
+          # Override the Rack SDK 10.9 default for aligned allocation and filesystem.
+          make -j2 all MAC_SDK_FLAGS=-mmacosx-version-min=11.0
+          make dist MAC_SDK_FLAGS=-mmacosx-version-min=11.0
+          make test-native MAC_SDK_FLAGS=-mmacosx-version-min=11.0
           slug=$(jq -r .slug plugin.json)
           package="dist/$slug-$(jq -r .version plugin.json)-$ARCHIVE.vcvplugin"
           mkdir unpacked
