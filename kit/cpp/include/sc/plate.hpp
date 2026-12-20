@@ -65,6 +65,22 @@ inline const char* platePluginBadge(const std::string& slug) {
     return "Audio";
 }
 
+// A combined plugin identifies the collection by model. Standalone development
+// builds still identify it by plugin. A null result means this is not a Plate.
+inline const char* plateBadge(const std::string& plugin, const std::string& model) {
+    if (plugin == "SignalCultRack") {
+        if (model == "AudioPlate") return "Audio";
+        if (model == "VideoPlate") return "Video";
+        if (model == "LinkPlate") return "Link";
+        return nullptr;
+    }
+    return model == "Plate" && isSignalCultPlatePlugin(plugin) ? platePluginBadge(plugin) : nullptr;
+}
+
+inline const char* plateBadge(const rack::plugin::Model* model) {
+    return model && model->plugin ? plateBadge(model->plugin->slug, model->slug) : nullptr;
+}
+
 struct PlateConfig {
     rack::plugin::Plugin* plugin = nullptr;
     ProductId product = ProductId::Audio;
@@ -391,8 +407,7 @@ struct PlateWidget : rack::app::ModuleWidget {
                 float end = std::numeric_limits<float>::max();
                 for (auto* w : modules) {
                     if (std::abs(w->box.pos.y - self->box.pos.y) < 1.f && w->box.pos.x > self->box.pos.x &&
-                        w->model && w->model->slug == "Plate" && w->model->plugin &&
-                        isSignalCultPlatePlugin(w->model->plugin->slug))
+                        plateBadge(w->model))
                         end = std::min(end, w->box.pos.x);
                 }
                 r->deselectAll();
@@ -408,10 +423,8 @@ struct PlateWidget : rack::app::ModuleWidget {
                                                                        : a->box.pos.y < b->box.pos.y;
                 });
                 for (auto* w : modules) {
-                    if (!w->module || !w->model || w->model->slug != "Plate" || !w->model->plugin)
-                        continue;
-                    const auto slug = w->model->plugin->slug;
-                    if (!isSignalCultPlatePlugin(slug))
+                    const char* badge = plateBadge(w->model);
+                    if (!w->module || !badge)
                         continue;
                     auto* data = w->module->dataToJson();
                     const char* label = data ? json_string_value(json_object_get(data, "name")) : nullptr;
@@ -419,7 +432,7 @@ struct PlateWidget : rack::app::ModuleWidget {
                     if (data)
                         json_decref(data);
                     const int64_t targetId = w->module->id;
-                    sub->addChild(rack::createMenuItem(displayName, platePluginBadge(slug), [targetId] {
+                    sub->addChild(rack::createMenuItem(displayName, badge, [targetId] {
                         if (auto* target = APP->scene->rack->getModule(targetId)) {
                             auto* scroll = APP->scene->rackScroll;
                             const auto view = scroll->box.size.div(scroll->getZoom());

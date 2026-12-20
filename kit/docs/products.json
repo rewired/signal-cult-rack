@@ -9,7 +9,7 @@
       "coverText": "Sequence notes with Drift and shape the sound with Filter Cult.",
       "name": "Audio",
       "fullName": "Signal Cult Audio",
-      "slug": "SignalCultAudio",
+      "slug": "SignalCultRack",
       "status": "Open beta",
       "accent": "#20e6c1",
       "accentLight": "#007062",
@@ -18,7 +18,7 @@
       "siteUrl": "https://rewired.github.io/signal-cult-audio-vcv/",
       "plateUrl": "https://rewired.github.io/signal-cult-audio-vcv/plate/",
       "repoUrl": "https://github.com/rewired/signal-cult-audio-vcv",
-      "releasesUrl": "https://github.com/rewired/signal-cult-audio-vcv/releases/latest",
+      "releasesUrl": "https://rewired.github.io/signal-cult-vcv/#combined",
       "summary": "Write drum patterns and melodies on eight tracks with Drift. Shape the sound with 71 filter models in Filter Cult."
     },
     "video": {
@@ -26,7 +26,7 @@
       "coverText": "Build your first moving image in VCV Rack. Then patch the music into it.",
       "name": "Video",
       "fullName": "Signal Cult Video",
-      "slug": "SignalCultVideo",
+      "slug": "SignalCultRack",
       "status": "Open beta",
       "accent": "#e5334b",
       "accentLight": "#c8102e",
@@ -35,7 +35,7 @@
       "siteUrl": "https://rewired.github.io/signal-cult-video-vcv/",
       "plateUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
       "repoUrl": "https://github.com/rewired/signal-cult-video-vcv",
-      "releasesUrl": "https://github.com/rewired/signal-cult-video-vcv/releases/latest",
+      "releasesUrl": "https://rewired.github.io/signal-cult-vcv/#combined",
       "summary": "Use notes and drum hits to move shapes, change colors and control a virtual camera. Record the performance with stereo audio."
     },
     "link": {
@@ -43,7 +43,7 @@
       "coverText": "Send pitch, gates and modulation between Rack sessions. Keep the tempo in sync.",
       "name": "Link",
       "fullName": "Signal Cult Link",
-      "slug": "SignalCultLink",
+      "slug": "SignalCultRack",
       "status": "Preview",
       "accent": "#6491ff",
       "accentLight": "#264dbc",
@@ -52,7 +52,7 @@
       "siteUrl": "https://rewired.github.io/signal-cult-link-vcv/",
       "plateUrl": "https://rewired.github.io/signal-cult-link-vcv/#plate",
       "repoUrl": "https://github.com/rewired/signal-cult-link-vcv",
-      "releasesUrl": "https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.6",
+      "releasesUrl": "https://rewired.github.io/signal-cult-vcv/#combined",
       "summary": "Share 16 independent CV signals per cable across Rack instances on your LAN, plus polyphonic pitch, gates, triggers and Ableton Link transport."
     },
     "patchport": {
