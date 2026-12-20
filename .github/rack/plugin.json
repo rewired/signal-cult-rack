@@ -4,5 +4,5 @@
   "version": "2.0.0",
   "author": "Signal Cult",
   "license": "GPL-3.0-or-later",
-  "modules": []
+  "modules": [{"slug":"Meter","name":"CI meter","hidden":true}]
 }

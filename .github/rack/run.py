@@ -7,8 +7,10 @@ import platform
 import shutil
 import subprocess as sp
 import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 HERE = Path(__file__).resolve().parent
 OUT = Path.cwd() / 'evidence'
@@ -63,12 +65,16 @@ def packages():
     return result
 
 
-def launch(name, *args):
-    log = USER / 'log.txt'
+def launch(name, *args, user=USER):
+    env = os.environ.copy()
+    if name in ('A', 'B'):
+        (OUT / name).mkdir()
+        env['SC_TEST_LIVE'] = str(OUT / name)
+    log = user / 'log.txt'
     log.unlink(missing_ok=True)
     with (OUT / (name + '-console.txt')).open('wb') as console:
         try:
-            sp.run([EXE, '-s', SYSTEM, '-u', USER, *args], cwd=EXE.parent, timeout=60,
+            sp.run([EXE, '-s', SYSTEM, '-u', user, *args], cwd=EXE.parent, env=env, timeout=180 if name == "panels" else 85,
                    stdout=console, stderr=sp.STDOUT, stdin=sp.DEVNULL, check=True)
         finally:
             print((OUT / (name + '-console.txt')).read_text(errors='replace')[-1000:])
@@ -79,7 +85,7 @@ def launch(name, *args):
                     if any(w in line for w in ['Loaded plugin', 'OpenGL:', 'warn ', 'fatal ', 'SC probe', 'VCV Rack Free']):
                         print(line)
                 print('\n'.join(lines[-8:]))
-            print('Screenshots:', list(USER.rglob('*.png'))[-4:])
+            print('Screenshots:', list(user.rglob('*.png'))[-4:])
     text = log.read_text(errors='replace')
     assert 'VCV Rack Free 2.6.6' in text and 'OpenGL:' in text
     for slug, version in VERSIONS.items():
@@ -95,7 +101,7 @@ def prepare():
     }
     fetch(f'https://vcvrack.com/downloads/Rack-SDK-2.6.6-{ARCH}.zip', digest[ARCH], sdk)
     sp.run(['unzip', '-q', sdk], check=True)
-    for project in [HERE, OUT.parent / 'candidate']:
+    for project in [HERE]:
         sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
                 'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=project, check=True)
     shutil.copytree(HERE / 'dist/SignalCultTest', PLUGINS / 'SignalCultTest')
@@ -122,16 +128,53 @@ def panels():
         print(slug, len(manifest['modules']), 'panels rendered')
 
 
+def live():
+    # Separate profiles and separate Rack processes. Only the ephemeral
+    # OS-keyring reference is shared. Never archive either user directory.
+    other = ROOT / 'other'
+    shutil.copytree(USER, other)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        a = pool.submit(launch, 'A')
+        key = USER / 'SignalCultLink-security.json'
+        for _ in range(300):
+            if key.exists() or a.done():
+                break
+            time.sleep(.1)
+        if a.done():
+            a.result()
+        shutil.copyfile(key, other / key.name)
+        b = pool.submit(launch, 'B', user=other)
+        a.result()
+        b.result()
+    for role in ['A', 'B']:
+        print(role, (OUT / role / 'passed.txt').read_text())
+    frames = []
+    for name in ['rings', 'stripes']:
+        raw = OUT / 'A' / (name + '.rgba')
+        with raw.open('rb') as f:
+            w, h, *bounds = map(float, f.readline().split())
+            frame = Image.frombytes('RGBA', (int(w), int(h)), f.read()).convert('RGB')
+        frame = frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        frame.save(OUT / (name + '.png'))
+        raw.unlink()
+        crop = frame.crop(tuple(round(a * b) for a, b in zip(bounds, [w, h, w, h])))
+        crop.save(OUT / (name + '-monitor.png'))
+        frames.append(crop)
+    diff = ImageStat.Stat(ImageChops.difference(*frames)).mean
+    print('Monitor mean absolute RGB change', diff)
+    assert min(diff) > 5 and all(max(ImageStat.Stat(f).stddev) > 12 for f in frames)
+
+
 assert platform.machine() == ('arm64' if ARCH == 'mac-arm64' else 'x86_64')
 EXE, SYSTEM = install()
 VERSIONS = packages()
 prepare()
-os.environ['SC_TEST_LIVE'] = '1'
 try:
-    launch('published')
+    live()
 finally:
-    del os.environ['SC_TEST_LIVE']
     print('Testing Video candidate with preview fix')
+    sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
+            'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=OUT.parent / 'candidate', check=True)
     candidate, = (OUT.parent / 'candidate/dist').glob('*.vcvplugin')
     shutil.copyfile(candidate, PLUGINS / candidate.name)
     panels()
