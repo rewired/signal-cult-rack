@@ -34,9 +34,20 @@ Each plugin keeps only its **content and captures** under `docs/`:
 
 | Mode | When to use | Coordinate format |
 | --- | --- | --- |
-| `"overlay"` (default) | Standard panels ≥ 14 HP with room around controls (anti-overlap `fit()` applied automatically) | `[x, y, "Name", "Description"]` |
-| `"rail"` | Narrow panels 2–12 HP (e.g., `Plate`, `Session`, `Send`, `Receive`) so markers sit cleanly outside the left/right panel edges | `[x, y, "Name", "Description"]` |
+| `"overlay"` (default) | Panels with clear space around controls. Check the final positions after automatic fitting. | `[x, y, "Name", "Description"]` |
+| `"rail"` | Narrow panels and text-heavy panels of any width. Place numbers outside the image and connect them to field edges. | `[x, y, "Name", "Description"]` |
 | `"rect"` | Wide rack overviews or dense multi-control zones (e.g., Drift, Filter Cult) | `[x, y, width, height, "Name", "Description"]` |
+
+**Readability with markers visible** determines the mode. Leave labels, values, units, arrows, status lights and previews clear. Automatic marker spacing cannot tell whether a value is readable.
+
+Use [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster/12) as the reference for text-heavy panels.
+
+1. Measure the field bounds in panel coordinates. For `rail`, use the midpoint of the left or right field edge closest to the rail as the line endpoint. The engine chooses the side from the x coordinate. Keep separate numbers for adjacent fields on the same row.
+2. Outline the selected field in the product accent. In a `select` state hook, position the outline relative to each `.rail-wrap` using percentages of the panel dimensions. Put it inside `.marks` with `pointer-events: none` so it follows Hide markers and leaves clicks available. Apply it in the zoom dialog too.
+3. Keep the selected explanation beside the panel on desktop and directly below it on phones. Use two columns for short control names when they fit. Keep the action and expected result visible. Move extensive diagnostics into a separate expandable section.
+4. In `docs/check-extra.cjs`, compare marker rectangles against the image and each other in both normal and enlarged views. Verify that selecting a known field outlines the correct bounds and that hiding markers clears the outline. Check both themes, list-to-panel and panel-to-list selection, and narrow and wide screens in the site and offline builds. Inspect actual text legibility visually.
+
+For dynamic displays, show a working signal by default. [Video Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate) uses separate aspect ratios and a disconnected state. Align markers to each view, provide a populated still for reduced motion and test actual playback separately from image decoding.
 
 Every module chapter **MUST** include:
 1. A readable full-panel capture in Dark and Light (without obscuring cables).
