@@ -5,6 +5,32 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     await page.evaluate(id => { location.hash = id }, id)
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
+  // Text fills the Format Master controls. Keep the numbers outside the
+  // image, including in the enlarged view, and the focus outline inside it.
+  await visit('FormatMaster')
+  for (const root of ['article','dialog']) {
+    if(root==='dialog') await page.click('article [data-action="zoom"]')
+    const panel=page.locator(root+' .rail-wrap')
+    await panel.locator('img').evaluate(img=>img.decode())
+    assert.equal(await panel.locator('.pin').count(),12)
+    assert.ok(await panel.evaluate(el=>{
+      const img=el.querySelector('img').getBoundingClientRect()
+      const pins=Array.from(el.querySelectorAll('.pin'),p=>p.getBoundingClientRect())
+      return pins.every((a,i)=>(a.right<=img.left || a.left>=img.right) &&
+        pins.slice(i+1).every(b=>a.bottom<=b.top || b.bottom<=a.top || a.left>=b.right || b.left>=a.right))
+    }),root+' Format Master markers cover text or overlap')
+    await panel.locator('[data-index="11"]').click()
+    assert.ok(await panel.evaluate(el=>{
+      const img=el.querySelector('img').getBoundingClientRect()
+      const frame=el.querySelector('.format-field').getBoundingClientRect()
+      return frame.left>=img.left && frame.right<=img.right &&
+        Math.abs((frame.top-img.top)/img.height-254/380)<0.005 && frame.width>img.width*0.9
+    }),root+' Active master highlight misses the status row')
+    if(root==='dialog') await page.click('#dismiss')
+  }
+  await page.click('article [data-action="pins"]')
+  assert.equal(await page.locator('article .format-field').isVisible(),false)
+  await page.click('article [data-action="pins"]')
   // The unpatched panel decodes too. Check the actual moving picture and
   // both Rack stills for every format, including the fallback if autoplay fails.
   await visit('Plate')

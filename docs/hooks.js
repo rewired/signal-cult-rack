@@ -17,6 +17,7 @@ const streams=@@STREAMS@@
 const panels={...db,...streams}
 const keywords={
  TimeField:'tidal memory',Islands:'tidal memory connected components segmentation flood fill region tracking centroid time map',
+ FormatMaster:'performance statistics GPU profiling frame p95 p99 targets decode uploaded fps skipped pipe ms/frame prefetch specialize preview paired FM scan',
  Plate:'preview aspect ratio landscape square portrait RINGS 16:9 4:3 1:1 3:4 9:16',Splice:'experimental windows tape loop',VideoSend:'spout windows',VideoReceive:'spout windows',
  Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
@@ -738,7 +739,11 @@ ${['Media','FormatMaster','Recorder'].includes(k)?'<a href="#ffmpeg">FFmpeg and 
 ${['FormatMaster','Recorder'].includes(k)?'<a href="#mp4">From performance to MP4 ↗</a>':''}
 ${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
 <template data-panel></template>
-${k==='FormatMaster'?digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}
+${k==='FormatMaster'?`<details class="setup"><summary>GPU profiling and playback statistics</summary>
+<p>Right-click Format Master, enable profiling, let the patch play and reopen the menu. The readings update about once a second.</p>
+<p><b>GPU work.</b> Panel times measure each module’s own GPU work. The second value includes upstream inputs. Frame p95 and p99 show the slow end of recent live frame intervals. Targets estimates allocated render textures in MiB.</p>
+<p><b>Media decoding.</b> Decode counts direct uploads, pooled requests and extra allocations across the session. Each Media row identifies the current RGB, 420 or P010 path. Decoded fps counts completed reads, including prefetch. Uploaded fps counts new primary pictures sent to the GPU. Skipped/s counts pictures published between uploads. Pipe ms/frame measures average read time including waits.</p>
+<p><b>Comparing performance.</b> Graph fps can stay high while the same picture repeats. Compare Specialize Preview, Blend and Grade or Paired FM scan one at a time. These switches apply across the session and can affect export. Leave them off for the standard shader path.</p></details>`+digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}
 ${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}${volumeStudies(m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
 
 
@@ -759,10 +764,33 @@ view.className='video-content'
 const pages=SC_MANUAL_CONFIG.pages
 // Insert the panel tours after Quick start, before the standalone guides.
 const guides=pages.splice(1)
+// Bounds in the 270 × 380 Rack panel. Keep both rails clear of the readouts.
+const formatFields=[
+ [10,48,249,26],[11,93,149,26],[164,93,95,26],
+ [11,138,149,26],[164,138,95,26],[11,167,176,26],[191,167,68,26],
+ [11,196,149,26],[164,196,95,26],[11,225,248,26],
+ [10,286,73,55],[11,254,248,25]
+]
+SCManual.registerStateHook(({page,state,reason})=>{
+ if(page?.id!=='FormatMaster'||reason!=='select')return
+ const [x,y,w,h]=formatFields[state.point]
+ for(const marks of document.querySelectorAll('.rail-wrap .marks')){
+  let frame=marks.querySelector('.format-field')
+  if(!frame){
+   frame=document.createElement('span')
+   frame.className='format-field'
+   marks.append(frame)
+  }
+  frame.style.cssText='left:'+100*x/page.w+'%;top:'+100*y/page.h+'%;width:'+100*w/page.w+'%;height:'+100*h/page.h+'%'
+ }
+})
 for(const [i,id] of keys.entries()){
  const m=panels[id]
  pages.push({id,name:m.name,group:panels[keys[i-1]]?.group===m.group?'':m.group,
-  image:id,w:m.size[0],h:380,points:m.pins,states:m.states,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
+  image:id,w:m.size[0],h:380,...(id==='FormatMaster'?{pinMode:'rail',points:m.pins.map((pt,i)=>{
+   const [x,y,w,h]=formatFields[i]
+   return [x+w/2<m.size[0]/2?x:x+w,y+h/2,pt[2],pt[3]]
+  })}:{points:m.pins}),states:m.states,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
 }
 pages.push(...guides,{id:'theia',keywords:'windows window capture video send video receive',name:'Theia and Spout'})
 for(const id of lessonIds)pages.push({id,name:lessonTitle(id),keywords:lessonIndex[id],group:id==='sdf'?'Tutorials':''})
@@ -831,6 +859,11 @@ for(const id of anchors)pages.push({id,name:'Quick start & CV',hiddenInNav:true}
 for(const p of pages.filter(p=>!p.body))SCManual.registerPageHook(p.id,()=>{
  current=anchors.includes(p.id)?'start':p.id
  const article=$('#content')
+ if(p.id==='FormatMaster'){
+  const tour=article.querySelector('.tour')
+  tour.classList.add('format-tour')
+  tour.querySelector('.list').before(tour.querySelector('.detail'))
+ }
  article.append(view)
  renderChapter()
  const heading=view.querySelector('h1')
