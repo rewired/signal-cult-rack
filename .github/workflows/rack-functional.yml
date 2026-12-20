@@ -13,11 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-22.04
-            arch: lin-x64
+        os: [ubuntu-22.04]
+        arch: [lin-x64]
+        attempt: [1, 2]
     runs-on: ${{ matrix.os }}
-    name: Rack Free 2.6.6 / ${{ matrix.arch }}
+    name: Rack Free 2.6.6 / ${{ matrix.arch }} / ${{ matrix.attempt }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -30,30 +30,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 50636713837
+          run-id: 50639910639
           name: SignalCultRack-${{ matrix.arch }}
           path: dist
-      - name: Trace Linux Rack shutdown
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gdb
-          python - <<'PY'
-          from pathlib import Path
-          path = Path('shared/.github/rack/run.py')
-          code = path.read_text().replace('else 180)', 'else 300)')
-          target = 'with sp.Popen([EXE,'
-          assert code.count(target) == 1
-          code = code.replace(target, """prefix = []
-                      if name == 'A':
-                          prefix = ['gdb', '--batch', '-nx', '--return-child-result',
-                                    '-ex', 'set pagination off', '-ex', 'set print frame-arguments none',
-                                    '-ex', 'set env LD_DEBUG=files', '-ex', 'run',
-                                    '-ex', 'bt 32', '-ex', 'info proc mappings',
-                                    '-ex', 'info registers', '-ex', 'x/12i $pc-12', '--args']
-                      with sp.Popen([*prefix, EXE,""")
-          compile(code, str(path), 'exec')
-          path.write_text(code)
-          PY
+      - name: Verify the exact package tested on main
+        run: echo '2c5a331663acbb5aad7939457fca1c38f4bc1be61b711b874603ba3b4cd1e6cf  dist/SignalCultRack-2.1.0-lin-x64.vcvplugin' | sha256sum --check
       - uses: ./shared/.github/rack
         with:
           slug: SignalCultRack
@@ -61,7 +42,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rack-test-${{ matrix.arch }}
+          name: rack-test-${{ matrix.arch }}-${{ matrix.attempt }}
           path: evidence/
           retention-days: 14
           if-no-files-found: warn
