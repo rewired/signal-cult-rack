@@ -1,0 +1,8 @@
+62,81|Layout|Grid fills rows from the upper left. Line uses one centered row. Radial starts at the top and advances clockwise.
+62,115|Columns|Choose 1 to 100 copies across a grid or set the total count for Line and Radial.
+62,149|Rows|Set 1 to 100 grid rows. Line and Radial ignore this control.
+62,183|Spacing X|Set the horizontal distance between centers from 0 to 2 half-heights in Grid and Line.
+62,217|Spacing Y|Set the vertical distance between grid rows from 0 to 2 half-heights.
+62,251|Radius|In Radial, set the ring radius from 0 to 2 half-heights. At zero all copies coincide.
+31,306|VEC input|Connect Shape or a transformed scene. Every copy retains the input transforms.
+149,306|VEC output|Send the instances to Vector Transform or Vector Render. Nested arrays stop at 100,000 objects.

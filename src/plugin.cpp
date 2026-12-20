@@ -1,4 +1,5 @@
 #include <rack.hpp>
+#include "../vector/include/scv/vector.hpp"
 
 #include "gpu.hpp"
 
@@ -155,6 +156,7 @@ struct Frame {
 	const char* error = nullptr;
 	// Zero is volatile. Only producers with complete change detection opt in.
 	uint64_t version=0;
+	std::shared_ptr<const scv::Scene> scene = nullptr;
 };
 
 struct VideoNode;
@@ -353,7 +355,7 @@ struct VideoNode : Panel {
 #ifdef SC_PERF_TEST
 static size_t videoCableScans=0;
 #endif
-Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) {
+static Frame readSignal(PortWidget* input, const RenderContext& context, bool* patched) {
 	if (patched)
 		*patched = false;
 	if (!input || !input->module)
@@ -411,6 +413,13 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 		jack->cachedEmpty=true;
 	}
 	return mismatched ? Frame{{}, "Connect a video output to this port"} : Frame{};
+}
+
+Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) {
+	auto frame = readSignal(input, context, patched);
+	if (frame.scene)
+		return {{}, "Use Vector Render between VEC and video"};
+	return frame;
 }
 
 struct Choice : ui::Button {
@@ -791,6 +800,8 @@ void VideoPort::closeHoverPreview() {
 
 void VideoPort::onEnter(const EnterEvent& event) {
 	SignalPort::onEnter(event);
+	if (kind == VideoKind::Vector)
+		return;
 	if (type != engine::Port::OUTPUT || !module || !settings::tooltips || APP->event->getDraggedWidget() || hoverPreview)
 		return;
 	new VideoHoverPreview(hoverPreview);
@@ -1118,6 +1129,9 @@ struct PixelPreviewWindow {
 };
 
 struct MonitorPanel : Panel {
+#ifdef SC_VECTOR_PROBE
+	void checkVectors();
+#endif
 	Preview* preview = nullptr;
 	PixelPreviewWindow detached;
 	bool requestWindow = false;
@@ -1159,6 +1173,9 @@ struct MonitorPanel : Panel {
 
 	void step() override {
 		Panel::step();
+#ifdef SC_VECTOR_PROBE
+		checkVectors();
+#endif
 		if (detached.handle && glfwWindowShouldClose(detached.handle))
 			detached.close();
 		if (!requestWindow && !detached.handle)
@@ -1251,6 +1268,7 @@ struct MonitorPanel : Panel {
 #endif
 
 #include "plate.hpp"
+#include "vector_modules.hpp"
 void registerVideo(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
     constexpr const char* plateSlug = "Plate8P";
@@ -1265,6 +1283,10 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<FormatMaster, FormatMasterPanel>("FormatMaster"));
 	plugin->addModel(createModel<Pattern, PatternPanel>("Pattern"));
 	plugin->addModel(createModel<ColorSource, ColorSourcePanel>("ColorSource"));
+	plugin->addModel(createModel<VectorShape, VectorShapePanel>("VectorShape"));
+	plugin->addModel(createModel<VectorArray, VectorArrayPanel>("VectorArray"));
+	plugin->addModel(createModel<VectorTransform, VectorTransformPanel>("VectorTransform"));
+	plugin->addModel(createModel<VectorRender, VectorRenderPanel>("VectorRender"));
 	plugin->addModel(createModel<TimeField, StudioPanel<TimeField>>("TimeField"));
 	plugin->addModel(createModel<Filter, StudioPanel<Filter>>("Filter"));
 	plugin->addModel(createModel<Composite, StudioPanel<Composite>>("Composite"));

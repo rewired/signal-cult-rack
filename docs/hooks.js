@@ -60,6 +60,22 @@ function moltenTide(){
   <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
 }
 function streamGuide(k){
+ if(streams[k].group==='Vector'){
+  const [lead,exercise]={
+   VectorShape:['Create a single outline in the center of the canvas.','Start with Circle and raise Radius to 0.3. Lower Aspect to 0.5 to see a narrow ellipse. Select Triangle before trying rotation.'],
+   VectorArray:['Repeat the incoming scene while sharing the original geometry.','With the default 8 columns and 8 rows, count eight circles across and eight down. Switch to Radial for a ring of eight. Raise Columns to 16.'],
+   VectorTransform:['Move a whole scene or vary each object independently.','Use Triangle and an 8 × 8 grid. Select ATTR, click the source under Rotate and choose Index. Raise its outer ring to +75%. The triangles turn progressively across the grid. Switch to CV. The image stays the same.'],
+   VectorRender:['Convert a scene into an RGBA image and a grayscale mask.','With a grid of circles, lower Green to zero. The circles turn magenta. Move Monitor to MASK and reduce Alpha to 0.5. The circles become gray.']
+  }[k]
+  document.title=streams[k].name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
+   <p class="lead">${lead}</p><template data-panel></template>
+   <h2>Try it in Rack</h2><p>Connect the pink VEC ports in order through <a href="#VectorShape">Shape</a> → <a href="#VectorArray">Array</a> → <a href="#VectorTransform">Vector Transform</a> → <a href="#VectorRender">Vector Render</a>. Connect VIDEO to <a href="#Monitor">Monitor</a>.</p>
+   <p>${exercise}</p>
+   <p>Each jack on the left of a knob accepts CV from −10 to +10 V. Drag the center vertically for Base and the outer ring for Influence (−100% to +100%). Negative Influence reverses the response. One scene unit equals half the picture height.</p>
+   ${k==='VectorTransform'?'<h2>Attribute mapping</h2><p>Index follows object order. Random gives each object a stable value. Selection starts at full weight. Choose Add for an offset or Modulate CV to vary the voltage response. Bipolar centers the input at 0.5. Unipolar starts at zero. Choose None to remove a mapping.</p>':''}`
+  return
+ }
  if(k==='Islands'){
   const m=streams[k]
   document.title='Islands · Signal Cult Video'

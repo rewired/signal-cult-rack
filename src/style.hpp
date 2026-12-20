@@ -407,7 +407,7 @@ struct CvPort : SignalPort {
 
 struct VideoHoverPreview;
 
-enum class VideoKind { Channel = 1, Mask, Distance, Image };
+enum class VideoKind { Channel = 1, Mask, Distance, Image, Vector };
 
 struct VideoNode;
 struct VideoPort : SignalPort {
@@ -434,7 +434,8 @@ struct VideoPort : SignalPort {
 		nvgBeginPath(args.vg);
 		nvgCircle(args.vg, center.x, center.y, std::min(center.x, center.y) - stroke / 2.f);
 		nvgStrokeWidth(args.vg, stroke);
-		nvgStrokeColor(args.vg, brandRed());
+		nvgStrokeColor(args.vg, kind == VideoKind::Vector
+			? sc::accentColor(sc::ui::kAttributeInk, settings::preferDarkPanels) : brandRed());
 		nvgStroke(args.vg);
 	}
 };

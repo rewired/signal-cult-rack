@@ -1,0 +1,7 @@
+62,81|Red|Set the red component of the shared fill from 0 to 1.
+62,115|Green|Set the green component from 0 to 1. Lower it to turn white toward magenta.
+62,149|Blue|Set the blue component from 0 to 1. With red and green at 1, lowering blue produces yellow.
+62,183|Alpha|Set opacity from transparent to opaque. Overlapping copies form a single silhouette. The mask follows this value.
+31,306|VEC input|Receive the closed shapes. Rendering uses the Format Master canvas or 1280 × 720 when no master is active.
+117,306|Video|Connect this RGBA image to Monitor or a video processor. Empty space is transparent.
+149,306|Mask|Use grayscale coverage to control a Blend mask. Black is empty, white is fully opaque and gray includes partial coverage.
