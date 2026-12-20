@@ -6,6 +6,7 @@ import os
 import platform
 import shutil
 import subprocess as sp
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +14,9 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageChops, ImageStat
 
 HERE = Path(__file__).resolve().parent
-OUT = Path.cwd() / 'evidence'
+WORK = Path.cwd()
+TARGET = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
+OUT = WORK / 'evidence'
 OUT.mkdir()
 ARCH = os.environ['ARCH']
 MAC = ARCH.startswith('mac-')
@@ -52,16 +55,46 @@ def install():
 
 def packages():
     result = {}
+    if TARGET:
+        manifest = json.loads((WORK / 'plugin.json').read_text())
+        slug, version = manifest['slug'], manifest['version']
+        if slug not in ('SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'):
+            raise ValueError(slug)
+        if TARGET.name != f'{slug}-{version}-{ARCH}.vcvplugin':
+            raise ValueError(TARGET)
+        shutil.copyfile(TARGET, PLUGINS / TARGET.name)
+        result[slug] = version
+
     for line in (HERE / 'packages.sha256').read_text().splitlines():
         digest, name = line.split()
         if not name.endswith('-' + ARCH + '.vcvplugin'):
             continue
         slug, version, *_ = name.split('-')
+        if slug in result:
+            continue
         repo = 'rewired/signal-cult-' + slug.removeprefix('SignalCult').lower() + '-vcv'
         tag = 'v' + version.removeprefix('2.')
         fetch(f'https://github.com/{repo}/releases/download/{tag}/{name}', digest, PLUGINS / name)
         result[slug] = version
-    assert len(result) == 3
+
+    if 'SignalCultVideo' not in result:
+        source = WORK / 'candidate'
+        sp.run(['make', '-j2', 'dist', f'RACK_DIR={SDK}',
+                'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=source, check=True)
+        version = json.loads((source / 'plugin.json').read_text())['version']
+        name = f'SignalCultVideo-{version}-{ARCH}.vcvplugin'
+        shutil.copyfile(source / 'dist' / name, PLUGINS / name)
+        result['SignalCultVideo'] = version
+
+    assert set(result) == {'SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'}
+    with (OUT / 'packages.sha256').open('w') as hashes:
+        for slug, version in result.items():
+            name = f'{slug}-{version}-{ARCH}.vcvplugin'
+            digest = hashlib.sha256((PLUGINS / name).read_bytes()).hexdigest()
+            print(digest, name)
+            hashes.write(f'{digest}  {name}\n')
+            if TARGET and name == TARGET.name:
+                (OUT / 'tested.sha256').write_text(f'{digest}  {name}\n')
     return result
 
 
@@ -103,7 +136,9 @@ def launch(name, *args, user=USER):
         assert f'Loaded plugin {slug} {version}' in text
 
 
-def prepare():
+def sdk_path():
+    if TARGET:
+        return WORK / 'Rack-SDK'
     sdk = ROOT / 'sdk.zip'
     digest = {
         'lin-x64': '420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532',
@@ -112,8 +147,12 @@ def prepare():
     }
     fetch(f'https://vcvrack.com/downloads/Rack-SDK-2.6.6-{ARCH}.zip', digest[ARCH], sdk)
     sp.run(['unzip', '-q', sdk], check=True)
-    (HERE / 'kit').symlink_to(OUT.parent / 'kit', target_is_directory=True)
-    sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
+    return ROOT / 'Rack-SDK'
+
+
+def prepare():
+    (HERE / 'kit').symlink_to(HERE.parents[1] / 'kit', target_is_directory=True)
+    sp.run(['make', '-j2', 'dist', f'RACK_DIR={SDK}',
                 'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=HERE, check=True)
     shutil.copytree(HERE / 'dist/SignalCultTest', PLUGINS / 'SignalCultTest')
     if MAC:
@@ -174,29 +213,16 @@ def live():
     assert min(diff) > 5 and all(max(ImageStat.Stat(f).stddev) > 12 for f in frames)
 
 
-def build_video():
-    if MAC:
-        print('Mac Video candidate with pass specialization for software OpenGL')
-        sp.run(['git', 'apply', '--unidiff-zero', HERE / 'software-gl.patch'],
-               cwd=OUT.parent / 'candidate', check=True)
-    print('Testing Video candidate with preview fix')
-    sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
-            'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=OUT.parent / 'candidate', check=True)
-    candidate, = (OUT.parent / 'candidate/dist').glob('*.vcvplugin')
-    if MAC:
-        assert (PLUGINS / candidate.name).exists()
-    shutil.copyfile(candidate, PLUGINS / candidate.name)
-
-
 assert platform.machine() == ('arm64' if ARCH == 'mac-arm64' else 'x86_64')
+SDK = sdk_path()
 EXE, SYSTEM = install()
 VERSIONS = packages()
 prepare()
-if MAC:
-    build_video()
 try:
     live()
 finally:
-    if not MAC:
-        build_video()
     panels()
+if TARGET:
+    tested = (OUT / 'tested.sha256').read_text().split()[0]
+    if hashlib.sha256(TARGET.read_bytes()).hexdigest() != tested:
+        raise ValueError('Package changed during Rack tests')

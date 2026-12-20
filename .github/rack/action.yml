@@ -1,0 +1,46 @@
+name: Run Signal Cult in Rack Free
+description: Exercise the packaged plugin with the other two Signal Cult plugins
+inputs:
+  arch:
+    description: Rack platform
+    required: true
+  slug:
+    description: Local plugin to test from dist, or empty for the reference run
+    default: ''
+runs:
+  using: composite
+  steps:
+    - if: inputs.slug != 'SignalCultVideo'
+      uses: actions/checkout@v6
+      with:
+        repository: rewired/signal-cult-video-vcv
+        ref: e7b6a676c2473fc521d5495ea8ce9e5bee69583c
+        path: candidate
+        submodules: true
+        persist-credentials: false
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y xvfb xauth libgl1-mesa-dri libjack-jackd2-0 libpulse0 libasound2 libsecret-1-0 gnome-keyring dbus-x11 libglu1-mesa libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev jq zstd
+    - name: Run Rack in a temporary profile
+      shell: bash
+      env:
+        ARCH: ${{ inputs.arch }}
+        DRIVER: ${{ github.action_path }}/run.py
+        PACKAGE: ${{ inputs.slug }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$PACKAGE" ]]; then
+          PACKAGE="dist/$(jq -r .slug plugin.json)-$(jq -r .version plugin.json)-$ARCH.vcvplugin"
+          test -s "$PACKAGE"
+          export PACKAGE
+        fi
+        python -m pip install pillow
+        for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
+        if [[ $RUNNER_OS == Linux ]]; then
+          export LIBGL_ALWAYS_SOFTWARE=1
+          xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash -ec 'echo ci | gnome-keyring-daemon --unlock --components=secrets; python -u "$DRIVER" ${PACKAGE:+"$PACKAGE"}'
+        else
+          python -u "$DRIVER" ${PACKAGE:+"$PACKAGE"}
+        fi

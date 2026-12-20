@@ -61,6 +61,8 @@ Whenever a change breaks existing patches in a plugin repo:
 
 ## 4. Release & Audit Checklist
 
+For Audio, Video and Link, require a successful [Rack test and package verification](../../.github/RACK-TESTS.md) for the release commit. Use its verified-plugins artifact for publication.
+
 Before tagging a release in any Signal Cult repository:
 - [ ] `shared/` submodule points to a pushed commit on `rewired/signal-cult-vcv` `main` (never an unpushed local commit).
 - [ ] Zero local forks of `sc::*` UI primitives, `Oxanium-SemiBold.ttf`, `signal-cult-*.svg`, `manual.css`, `manual.js`, `migration.html`, or `signal cult.vcvm`.

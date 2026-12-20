@@ -22,7 +22,7 @@ jobs:
             sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
     name: ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -61,6 +61,7 @@ jobs:
             echo "TEST_JANSSON=$(brew --prefix jansson)/lib/libjansson.a" >> "$GITHUB_ENV"
           fi
       - name: Verify Rack SDK, build and test
+        id: build
         shell: bash
         env:
           ARCHIVE: ${{ matrix.arch }}
@@ -81,6 +82,7 @@ jobs:
             make test-native MAC_SDK_FLAGS=-mmacosx-version-min=11.0
           fi
           slug=$(jq -r .slug plugin.json)
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
           package="dist/$slug-$(jq -r .version plugin.json)-$ARCHIVE.vcvplugin"
           if test -f shared/kit/check_licenses.py; then python3 shared/kit/check_licenses.py "$package"; fi
           mkdir unpacked
@@ -105,6 +107,18 @@ jobs:
           plugin = ctypes.CDLL(os.path.abspath(sys.argv[1]), mode=os.RTLD_NOW)
           print("Rack init entry point:", plugin.init)
           PY
+      - name: Run packaged plugin in Rack Free
+        uses: ./shared/.github/rack
+        with:
+          arch: ${{ matrix.arch }}
+          slug: ${{ steps.build.outputs.slug }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rack-test-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: rack-${{ matrix.arch }}
