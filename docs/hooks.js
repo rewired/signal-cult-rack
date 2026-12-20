@@ -31,17 +31,25 @@ function chapterHeading(i){
 }
 function theiaGuide(){
  document.title='Theia and Spout · Signal Cult'
- view.innerHTML=`<div class="eyebrow">Theia · Windows</div><h1>Can Spout connect the two?</h1>
+ view.innerHTML=`<div class="eyebrow">Theia · Windows</div><h1>Record a Theia patch in OBS Studio</h1>
+ <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>
  <p class="lead">On Windows, use Theia Bridge to send the picture from Theia Output to a Spout application. Theia 2.0.0 and 2.1.0 work without a custom build.</p>
- <h2>Theia → Signal Cult</h2>
+ <h2>Send the live picture from Rack</h2>
  <ol><li>Place <a href="#Splice">Theia Bridge</a> immediately to the right of Theia Output. Leave VIDEO IN empty for a one-way feed.</li>
- <li>Connect VIDEO OUT to IN on <a href="#VideoSend">Video Send</a>. Check that the preview matches Output and the status reads Sending.</li>
+ <li>Patch VIDEO OUT to IN on <a href="#VideoSend">Video Send</a>. To include Signal Cult effects, patch the last effect’s output to IN instead. Check the preview and look for <b>Sending</b>.</li>
  <li>Select the name shown under Sending in your Spout application. To check inside Rack, select that name in <a href="#VideoReceive">Video Receive</a> and patch OUT to <a href="#Monitor">Monitor</a>.</li></ol>
  <p>Change the gain on a Theia Proc feeding Output. The same change should appear in the receiver. The bridge carries live RGB. Route audio separately.</p>
+ <h2>Record in OBS Studio</h2>
+ <p>OBS records the live performance. You can skip <a href="#Recorder">Recorder</a> and Render take because a take cannot reproduce the live Theia picture.</p>
+ <ol>
+ <li>Install the <a href="https://github.com/Off-World-Live/obs-spout2-plugin/releases">Spout2 plugin for OBS Studio</a> for your OBS version, then restart OBS.</li>
+ <li>In your OBS scene, choose <b>Sources → + → Spout2 Capture</b>. In the source properties, select the sender name shown under <b>Sending</b> in Video Send. Check that the OBS preview follows changes in Rack.</li>
+ <li>Spout carries video only. Play a few notes in Rack and check the meters in the OBS <b>Audio Mixer</b>. If they stay still, add an audio source for Rack’s stereo mix, such as your audio interface’s loopback input if available.</li>
+ <li>Click <b>Start Recording</b> in OBS, run the patch for ten seconds, then click <b>Stop Recording</b>. Open <b>File → Show Recordings</b> and play the clip to check the picture and sound before recording a full performance.</li>
+ </ol>
  <details><summary>Alternative without the bridge</summary><p>An external app could capture the separate Theia Output window and publish it over Spout. This workaround is untested and can add latency.</p></details>
  <h2>Signal Cult → Theia</h2>
- <p>Theia Source loads images and video files. It cannot subscribe to <a href="#VideoSend">Video Send</a>. For live video in either direction inside Rack, see <a href="#Splice">Theia Bridge and the Tape Loop patch</a>.</p>
- <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>`
+ <p>Theia Source loads images and video files. It cannot subscribe to <a href="#VideoSend">Video Send</a>. For live video in either direction inside Rack, see <a href="#Splice">Theia Bridge and the Tape Loop patch</a>.</p>`
 }
 function tidalMemory(){
  return `<h2>Tidal Memory · One kick, many delays</h2>
@@ -156,7 +164,7 @@ function streamGuide(k){
   <h2>Live preview only</h2>
   <p><a href="#Recorder">Recorder</a> cannot capture or render video from Theia Bridge, even through an effect or mixer. A saved take cannot recreate the live Theia picture. To <a href="#mp4">export a video</a>, connect a Signal Cult video source directly to Recorder, leave the bridge out of that signal path and record a new take.</p>
   <template data-panel></template>
-  <p class="quicklinks"><a href="#theia">Can Spout connect the two? ↗</a></p>
+  <p class="quicklinks"><a href="#theia">Record a Theia patch live in OBS Studio via Spout ↗</a></p>
   <h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
   <p><b>VIDEO IN → Source</b> sends live RGB at 1280 × 720. LIVE means the bridge is updating Source. A file you selected takes priority. Choose Clear in the Source menu to resume.</p>
   <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. Patch VIDEO OUT to <a href="#VideoSend">Video Send</a> to share the picture over Spout.</p>
@@ -824,7 +832,7 @@ for(const [i,id] of keys.entries()){
    ? m.pins.map(([x,y])=>y>=300?'bottom':x<m.size[0]/2?'left':'right') : undefined,
   ...tourPoints(id,m),states:m.states,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
 }
-pages.push(...guides,{id:'theia',keywords:'windows window capture video send video receive',name:'Theia and Spout'})
+pages.push(...guides,{id:'theia',keywords:'windows window capture video send video receive obs studio spout2 recording',name:'Theia and Spout'})
 for(const id of lessonIds)pages.push({id,name:lessonTitle(id),keywords:lessonIndex[id],group:id==='sdf'?'Tutorials':''})
 SCManual.registerStateHook(({reason})=>{
  if(reason!=='select')return
