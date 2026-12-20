@@ -35,12 +35,16 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev libssl-dev libjansson-dev zstd jq
+          sudo apt-get install -y libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq
+          if [[ -d dep/link ]]; then
+            sudo apt-get install -y libssl-dev libjansson-dev libsecret-1-dev gnome-keyring dbus-x11
+          fi
       - name: Configure macOS tools
         if: runner.os == 'macOS'
         run: |
           for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
           if [[ -d dep/link ]]; then
+            brew list openssl@3 >/dev/null 2>&1 || brew install openssl@3
             brew list jansson >/dev/null 2>&1 || brew install jansson
             echo "OPENSSL_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
             echo "TEST_JANSSON=$(brew --prefix jansson)/lib/libjansson.a" >> "$GITHUB_ENV"
@@ -60,7 +64,11 @@ jobs:
           # Override the Rack SDK 10.9 default for aligned allocation and filesystem.
           make -j2 all MAC_SDK_FLAGS=-mmacosx-version-min=11.0
           make dist MAC_SDK_FLAGS=-mmacosx-version-min=11.0
-          make test-native MAC_SDK_FLAGS=-mmacosx-version-min=11.0
+          if [[ -d dep/link && $RUNNER_OS == Linux ]]; then
+            dbus-run-session -- bash -ec 'echo ci | gnome-keyring-daemon --unlock --components=secrets; make test-native'
+          else
+            make test-native MAC_SDK_FLAGS=-mmacosx-version-min=11.0
+          fi
           slug=$(jq -r .slug plugin.json)
           package="dist/$slug-$(jq -r .version plugin.json)-$ARCHIVE.vcvplugin"
           mkdir unpacked
