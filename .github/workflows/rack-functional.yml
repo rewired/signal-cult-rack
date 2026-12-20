@@ -1,0 +1,50 @@
+name: Test Signal Cult in Rack Free
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/rack-functional]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  rack:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            arch: lin-x64
+          - os: macos-15
+            arch: mac-arm64
+          - os: macos-15-intel
+            arch: mac-x64
+    runs-on: ${{ matrix.os }}
+    name: Rack Free 2.6.6 / ${{ matrix.arch }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50636713837
+          name: SignalCultRack-${{ matrix.arch }}
+          path: dist
+      - uses: ./shared/.github/rack
+        with:
+          slug: SignalCultRack
+          arch: ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rack-test-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn

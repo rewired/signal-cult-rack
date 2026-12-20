@@ -1,6 +1,7 @@
 name: Signal Cult Rack
 on:
   push:
+    branches-ignore: [ci/rack-functional]
   pull_request:
   workflow_dispatch:
 
