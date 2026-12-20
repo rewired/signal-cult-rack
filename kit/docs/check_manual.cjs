@@ -251,7 +251,7 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
                 const help = document.querySelector('article .tour > .detail');
                 if (!item || !help) return null;
                 const name = item.textContent.slice(item.querySelector('.num').textContent.length).trim();
-                const title = help.querySelector('h3')?.textContent.trim();
+                const title = help.querySelector('h2,h3')?.textContent.trim();
                 const text = help.querySelector('p')?.textContent.trim();
                 return {index: Number(item.dataset.index), valid: !!name && !!title?.endsWith(name)
                   && !!text && text !== name && !/^(undefined|null|TODO|TBD)$/i.test(text)};
