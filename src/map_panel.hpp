@@ -78,7 +78,8 @@ void main() {
 		controlBank(inset + left, width - inset, rows, heading);
 		for (int row = 0; row < rows; ++row) {
 			int i = offset + row;
-			cvRow(effect, i, (effect ? effect->firstCV : 0) + i, effect ? &effect->cv[i] : nullptr,
+			// Rack also builds browser previews without a module. Reserve the map ports there too.
+			cvRow(effect, i, T::MAPS + i, effect ? &effect->cv[i] : nullptr,
 				row, T::controls[i].caption, 1.f, left);
 		}
 	}

@@ -6,6 +6,7 @@ namespace video {
 struct VideoQuantizer : MapControls<4> {
 	enum { STEPS, GAIN, OFFSET, CHANNEL };
 	enum { LOW, HIGH, FULL };
+	static constexpr int MAPS = 1;
 	inline static constexpr const char* channels[] = {"RGB", "LUMA", "RED", "GREEN", "BLUE", "ALPHA"};
 	inline static constexpr std::array controls{
 		EffectControl{"STEPS", "Steps", 2, 64, 4},
@@ -13,7 +14,7 @@ struct VideoQuantizer : MapControls<4> {
 		EffectControl{"OFFSET", "Input offset", -1, 1, 0, "%", 100},
 		EffectControl{"CHANNEL", "Channel", 0, 5, 0}
 	};
-	VideoQuantizer() : MapControls(controls, 1, 3, (1u << STEPS) | (1u << CHANNEL)) {
+	VideoQuantizer() : MapControls(controls, MAPS, 3, (1u << STEPS) | (1u << CHANNEL)) {
 		configInput(0, "Video or map");
 		configOutput(LOW, "Lower edges (zero to below one)");
 		configOutput(HIGH, "Upper edges (above zero to one)");
