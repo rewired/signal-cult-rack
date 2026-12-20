@@ -6,6 +6,7 @@
  * at 390px (mobile) and 1440px (desktop):
  *  - Zero console/page errors and zero external network requests in offline mode
  *  - Zero horizontal overflow across every chapter
+ *  - Text and control geometry at 320, 390, 761, 1051 and 1440 px, including disclosures
  *  - Chapter images decode and intersect their clipping containers, including lazy previews
  *  - Local downloads, internal chapter targets and unique element IDs
  *  - Every Dark/Light/State panel image decodes cleanly
@@ -15,6 +16,7 @@
  */
 const assert = require('node:assert/strict');
 const checkContent = require('./check_content.cjs');
+const checkLayout = require('./check_layout.cjs');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -100,6 +102,40 @@ function startStaticServer(rootDir) {
   });
 }
 
+async function verifyLayout(page, context, width) {
+  const check = async (size, state) => {
+    const issues = await page.evaluate(checkLayout);
+    assert.deepEqual(issues, [], context + ' ' + state + ' @' + size + 'px\n' + issues.join('\n'));
+  };
+  await check(width, 'default');
+  const closed = await page.evaluate(() => {
+    const disclosures = document.querySelectorAll('article details:not([open])');
+    for (const el of disclosures) {
+      el.dataset.qaOpened = '';
+      el.open = true;
+    }
+    return disclosures.length;
+  });
+  try {
+    if (closed) await check(width, 'expanded');
+    // Keep the full interaction suite at its original two widths.
+    if (width === 390) {
+      for (const size of [320, 761, 1051]) {
+        await page.setViewportSize({width:size, height:900});
+        await check(size, 'layout');
+      }
+    }
+  } finally {
+    if (closed) await page.evaluate(() => {
+      for (const el of document.querySelectorAll('details[data-qa-opened]')) {
+        el.open = false;
+        delete el.dataset.qaOpened;
+      }
+    });
+    if (page.viewportSize().width !== width) await page.setViewportSize({width, height:900});
+  }
+}
+
 async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extraFn) {
   for (const width of args.viewports) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -145,6 +181,7 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
         const context = label + ' #' + id + (lang ? '/' + lang : '') + ' @' + width;
         const {files, problems} = await page.evaluate(checkContent);
         assert.deepEqual(problems, [], context);
+        await verifyLayout(page, label + ' #' + id + (lang ? '/' + lang : ''), width);
         for (const url of files) {
           assert.ok(!isOfflineFile, context + ' must embed ' + url);
           const filename = path.resolve(args.site, '.' + decodeURIComponent(new URL(url).pathname));

@@ -171,6 +171,10 @@ Before publishing any manual update or plugin release, run:
 node shared/kit/docs/check_manual.cjs --site _site --offline <Manual>.html [--extra docs/check-extra.cjs]
 ```
 
+The shared browser test runs `check_layout.cjs` for every chapter and language in both builds. It measures text after fonts and responsive layouts settle. It checks the original and expanded disclosure states at 390 and 1440 px, with additional layout passes at 320, 761 and 1051 px. The test rejects split short Latin words, text or controls cut off by hidden overflow, and overlapping control labels and fields. It permits ordinary line breaks between words and content reachable by scrolling. Inspect custom graphics, native menu contents and interactive states separately.
+
+Keep exercise styles scoped to their component. Reserve `.tour .item > .num` for marker badges. Give links and readouts descriptive classes of their own. In a grid or flex row, give the label enough space for its text and let the field shrink or move below it. Verify the longest label and a narrow screen before merging.
+
 A build **FAILS** verification if any of the following fail at **390 px** or **1440 px**:
 - Any `pageerror`, console exception, or HTTP `>= 400` response.
 - Any external network request (`http:`/`https:` or external `file:`) in `--offline` mode.

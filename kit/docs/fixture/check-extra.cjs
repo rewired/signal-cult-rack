@@ -44,6 +44,33 @@ module.exports = async function extraChecks({ page, targetUrl, assert, isOffline
   assert.ok(result.problems.includes('Empty or clipped media: Clipped example'));
   await page.evaluate(() => document.querySelector('#bad-crop').remove());
 
+  // Reproduce the Melody Lab regression without loading any plugin-specific CSS.
+  const checkLayout = require('../check_layout.cjs');
+  await page.evaluate(() => {
+    document.querySelector('article').insertAdjacentHTML('beforeend', `
+      <section id="layout-probe" style="font:16px monospace">
+        <div class="num" id="track-info">2 tracks · 16 steps · ×2</div>
+        <a id="form-link" style="display:block;overflow-wrap:anywhere">FORM ↗</a>
+        <div id="cut" style="white-space:nowrap;overflow:hidden">Scene</div>
+        <label id="voice" style="display:block">Reply<select><option>Echo</option></select></label>
+        <div style="width:60px">Two short words</div>
+      </section>`);
+  });
+  assert.deepEqual(await page.evaluate(checkLayout), []);
+  await page.evaluate(() => {
+    for (const id of ['form-link','track-info','cut']) {
+      document.getElementById(id).style.width='24px';
+    }
+    document.getElementById('track-info').style.overflowWrap='anywhere';
+    document.querySelector('#voice select').style.marginLeft='-30px';
+  });
+  const defects = await page.evaluate(checkLayout);
+  assert.ok(defects.some(s => s.startsWith('Split word FORM ')), defects.join('\n'));
+  assert.ok(defects.some(s => s.includes('#track-info')), defects.join('\n'));
+  assert.ok(defects.some(s => s.startsWith('Clipped content #cut')), defects.join('\n'));
+  assert.ok(defects.some(s => s.startsWith('Control overlap')), defects.join('\n'));
+  await page.evaluate(() => document.getElementById('layout-probe').remove());
+
   // Verify bilingual toggle on #rect
   await page.goto(targetUrl + '#rect');
   await page.waitForSelector('[data-action="lang"][data-lang="de"]');
