@@ -1,7 +1,6 @@
 (() => {
   const {productId, identity} = window.SC_MANUAL_CONFIG;
   const product = identity.products.find(item => item.id === productId);
-  let scene = true;
 
   function cover(content) {
     const section = document.createElement('section');
@@ -14,7 +13,6 @@
         <p></p>
         <div class="entry-actions"><button type="button">Quick start @@ICON:arrow_downward@@</button></div>
       </div>
-      <button class="cover-toggle" type="button"></button>
       <button class="sc-motion" type="button" aria-label="Pause animation">@@ICON:pause@@@@ICON:play_arrow@@</button>`;
     content.prepend(section);
     section.querySelector('.erode').textContent = product.name.toUpperCase();
@@ -29,15 +27,7 @@
       section.querySelector('.entry-actions').append(pattern);
     }
     const hero = section.querySelector('.product-hero');
-    window.drawProductSignal(hero, productId);
     window.lightInstrument(hero, productId);
-    const toggle = section.querySelector('.cover-toggle');
-    function update() {
-      section.classList.toggle('use-scene', scene);
-      toggle.textContent = scene ? 'Show symbol' : 'Show scene';
-    }
-    toggle.onclick = () => { scene = !scene; update(); };
-    update();
     section.querySelector('.entry-actions button').onclick = () =>
       content.querySelector(':scope > .eyebrow').scrollIntoView({block:'start'});
   }

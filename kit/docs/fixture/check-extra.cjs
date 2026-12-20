@@ -9,6 +9,10 @@ module.exports = async function extraChecks({ page, targetUrl, assert, isOffline
     (!svg.getClientRects().length || svg.getBBox().width > 0))));
   assert.equal(await page.locator('#sc-lan').count(), 0, 'Unused symbols should stay out of the build');
   assert.match(await page.locator('#credits').evaluate(t => t.content.textContent), /Google Material Symbols Sharp/);
+  assert.equal(await page.locator('.manual-cover .product-hero canvas').count(), 1);
+  assert.ok(await page.locator('.manual-cover .instrument').isVisible());
+  assert.equal(await page.locator('.manual-cover > button').count(), 1);
+  assert.ok(await page.locator('.manual-cover > .sc-motion').isVisible());
   // Neither the manual nor the point and rectangle pages opt in.
   assert.equal(await page.evaluate(() => SCManual.getState().config.outsideMarkers), true);
   assert.equal(await page.locator('article .figure.outside').count(), 1);
