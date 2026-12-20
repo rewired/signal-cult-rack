@@ -9,7 +9,7 @@ inline std::string mediaStamp(const std::string& path) {
 	if (!fs::is_regular_file(file,ec)) throw std::runtime_error("Missing media: "+path);
 	auto bytes=fs::file_size(file);
 	auto modified=fs::last_write_time(file).time_since_epoch().count();
-	return std::to_string(bytes)+"/"+std::to_string(modified);
+	return std::to_string(bytes)+"/"+std::to_string(static_cast<int64_t>(modified));
 }
 
 struct MediaTrack {

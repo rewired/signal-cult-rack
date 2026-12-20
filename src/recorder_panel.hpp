@@ -147,7 +147,11 @@ struct RecorderPanel : Panel {
 	Path takePath() const {
 		auto now=std::time(nullptr);
 		std::tm local{};
+#ifdef _WIN32
 		performance::check(!localtime_s(&local,&now),"Cannot name take");
+#else
+		performance::check(localtime_r(&now, &local) != nullptr, "Cannot name take");
+#endif
 		char stamp[32]{};
 		std::strftime(stamp,sizeof(stamp),"-%Y-%m-%d_%H-%M-%S",&local);
 		auto base=ProjectStorage::patchName()+stamp;

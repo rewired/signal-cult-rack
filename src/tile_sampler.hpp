@@ -223,7 +223,7 @@ void main() {
 		if (!result.resize(canvas, GL_RGBA16) || !start("tileSampler", vertex, fragment, layer, canvas))
 			return {{}, "Tile Sampler shader or target unavailable"};
 		const char* samplers[] = {"source", "scaleMap", "rotationMap", "densityMap", "colorMap", "maskMap", "flowMap"};
-		GLfloat dims[t.MAPS * 2] = {float(canvas.width), float(canvas.height)};
+		GLfloat dims[TileSampler::MAPS * 2] = {float(canvas.width), float(canvas.height)};
 		for (int i = 0; i < t.MAPS; ++i) {
 			bindMap(samplers[i], i, maps[i]);
 			if (i && maps[i].id) {
