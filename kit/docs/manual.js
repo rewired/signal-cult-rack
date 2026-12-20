@@ -148,7 +148,7 @@
 
   // Keep the original hit areas. Only the numbered buttons move into the margin.
   function outsideMarks(p) {
-    return (p.outsideMarkers ?? state.config.outsideMarkers) && p.pinMode !== 'rail' && p.points?.length;
+    return (p.outsideMarkers ?? state.config.outsideMarkers ?? true) && p.pinMode !== 'rail' && p.points?.length;
   }
 
   function renderOutside(p) {

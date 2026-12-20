@@ -1,6 +1,9 @@
 module.exports = async function extraChecks({ page, targetUrl, assert, isOfflineFile }) {
   await page.goto(targetUrl + '#overlay');
   await page.waitForSelector('#fixture-ping');
+  // Neither the manual nor the point and rectangle pages opt in.
+  assert.equal(await page.evaluate(() => SCManual.getState().config.outsideMarkers), true);
+  assert.equal(await page.locator('article .figure.outside').count(), 1);
   await page.click('#fixture-ping');
   assert.equal(await page.locator('#fixture-out').innerText(), 'pong:{"x":15.0,"zoom":1.0}');
 
@@ -44,7 +47,15 @@ module.exports = async function extraChecks({ page, targetUrl, assert, isOffline
   // Verify bilingual toggle on #rect
   await page.goto(targetUrl + '#rect');
   await page.waitForSelector('[data-action="lang"][data-lang="de"]');
+  assert.equal(await page.locator('article .figure.outside').count(), 1);
   assert.equal(await page.getAttribute('body', 'data-path'), null);
   await page.click('[data-action="lang"][data-lang="de"]');
   assert.match(await page.locator('article h2').innerText(), /Deutsche Anleitung/);
+  // A deliberate exception stays local to the page.
+  await page.evaluate(() => {
+    SCManual.getState().active.outsideMarkers = false;
+    SCManual.go();
+  });
+  assert.ok(await page.locator('article .hot .pin').count());
+  assert.equal(await page.locator('article .figure.outside').count(), 0);
 };

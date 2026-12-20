@@ -34,13 +34,13 @@ Each plugin keeps only its **content and captures** under `docs/`:
 
 | Mode | When to use | Coordinate format |
 | --- | --- | --- |
-| `"overlay"` (default) | Panels with clear space around controls. Check the final positions after automatic fitting. | `[x, y, "Name", "Description"]` |
+| `"overlay"` (default) | Point targets such as knobs and jacks. Numbers appear outside the capture by default. | `[x, y, "Name", "Description"]` |
 | `"rail"` | Narrow panels and text-heavy panels of any width. Place numbers outside the image and connect them to field edges. | `[x, y, "Name", "Description"]` |
 | `"rect"` | Wide rack overviews or dense multi-control zones (e.g., Drift, Filter Cult) | `[x, y, width, height, "Name", "Description"]` |
 
 **Readability with markers visible** determines the mode. Leave labels, values, units, arrows, status lights and previews clear. Automatic marker spacing cannot tell whether a value is readable.
 
-Set `"outsideMarkers": true` in the manual configuration or on a single page to move the numbers for point and rectangle targets into the four margins. Keep the original coordinates and clickable regions. The template places each number on the nearest edge, spaces adjacent numbers and draws a line to the highlighted control. It recalculates positions on resize, zoom and variant changes. To keep a row of ports or a column of knobs together, set the page’s `markerEdges` array in point order. Each entry can be `left`, `right`, `top`, `bottom` or `null` for automatic placement. Existing `rail` pages retain their two side columns. For cropped captures, measure coordinates relative to the visible crop. Attach custom overlays to `.panel-area` so they follow the image. Verify that the numbers still fit at the narrowest supported width. Split dense tours into smaller groups if needed.
+**Outside markers are the default for every new manual and module.** Omit `outsideMarkers` to inherit `true`. A page setting takes precedence over the manual setting. Reserve `"outsideMarkers": false` for a deliberate exception on a page where the numbers leave all panel text and controls readable in both themes, at all tested widths and zoom levels. Keep the original coordinates and clickable regions. The template places each number on the nearest edge, spaces adjacent numbers and draws a line to the highlighted control. It recalculates positions on resize, zoom and variant changes. To keep a row of ports or a column of knobs together, set the page’s `markerEdges` array in point order. Each entry can be `left`, `right`, `top`, `bottom` or `null` for automatic placement. Existing `rail` pages retain their two side columns. For cropped captures, measure coordinates relative to the visible crop. Attach custom overlays to `.panel-area` so they follow the image. Verify that the numbers still fit at the narrowest supported width. Split dense tours into smaller groups if needed.
 
 Use [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster/12) as the reference for text-heavy panels.
 

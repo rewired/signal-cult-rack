@@ -15,7 +15,6 @@
       "group": "Fixture",
       "image": "module",
       "w": 180,
-      "pinMode": "overlay",
       "states": [
         {
           "id": "connected",
@@ -26,7 +25,7 @@
           "label": "Disconnected"
         }
       ],
-      "lead": "Verifies overlay markers, state toggles, controls table, and custom lab hooks.",
+      "lead": "Verifies default point markers, state toggles, controls table, and custom lab hooks.",
       "points": [
         [
           30,
@@ -114,7 +113,6 @@
       "image": "module",
       "w": 180,
       "pinMode": "rect",
-      "outsideMarkers": true,
       "lead": "Verifies rectangular hotspots and bilingual body sections.",
       "points": [
         [
