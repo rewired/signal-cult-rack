@@ -74,8 +74,19 @@ def launch(name, *args, user=USER):
     log.unlink(missing_ok=True)
     with (OUT / (name + '-console.txt')).open('wb') as console:
         try:
-            sp.run([EXE, '-s', SYSTEM, '-u', user, *args], cwd=EXE.parent, env=env, timeout=220 if name == "panels" else 150,
-                   stdout=console, stderr=sp.STDOUT, stdin=sp.DEVNULL, check=True)
+            with sp.Popen([EXE, '-s', SYSTEM, '-u', user, *args], cwd=EXE.parent, env=env,
+                          stdout=console, stderr=sp.STDOUT, stdin=sp.DEVNULL) as proc:
+                try:
+                    code = proc.wait(timeout=220 if name == "panels" else 90)
+                    if code:
+                        raise sp.CalledProcessError(code, proc.args)
+                except sp.TimeoutExpired:
+                    try:
+                        if MAC:
+                            sp.run(['sample', str(proc.pid), '1', '-file', OUT / (name + '-stack.txt')], timeout=15)
+                    finally:
+                        proc.kill()
+                    raise
         finally:
             print((OUT / (name + '-console.txt')).read_text(errors='replace')[-1000:])
             if log.exists():
@@ -109,7 +120,7 @@ def prepare():
         os.environ['SC_TEST_SOFTWARE_GL'] = '1'
     (USER / 'settings.json').write_text(json.dumps(dict(
         autoCheckUpdates=False, showTipsOnLaunch=False, autosaveInterval=1,
-        skipLoadOnLaunch=True, devMode=False, frameRateLimit=30)))
+        skipLoadOnLaunch=True, devMode=False, windowSize=[900, 600], windowMaximized=False, frameRateLimit=30)))
 
 
 def panels():

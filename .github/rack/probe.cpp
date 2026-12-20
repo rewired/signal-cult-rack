@@ -155,18 +155,20 @@ struct Driver : widget::Widget {
         if (done) return;
         ++frame;
         if (frame == 1) setup();
-        if (frame % 5 == 0 && !routed) routed = subscribe(receiver);
-        if (!peer && frame == 15) {
+        if (frame <= 10 || frame % 30 == 0)
+            INFO("SC probe: step %d routed %d", frame, int(routed));
+        if (frame >= 2 && !routed) routed = subscribe(receiver);
+        if (!peer && frame == 4) {
             capture("rings");
             APP->engine->setParamValue(pattern->module, 0, 1.f);
         }
-        if (!peer && frame == 30) capture("stripes");
-        if (frame < 32 || frame % 5) return;
+        if (!peer && frame == 8) capture("stripes");
+
         auto frames = APP->engine->getFrame() - start;
-        if (frame % 30 == 0)
+        if (frame <= 10 || frame % 30 == 0)
             INFO("SC probe: frames %lld clocks %d audio %d received %d", (long long)frames,
                  meter->clocks.load(), meter->samples.load(), meter->received.load());
-        if (meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {
+        if (frame >= 8 && meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {
             std::ofstream out(report / "passed.txt");
             out << "Engine frames " << frames << ", Drift clocks " << meter->clocks
                 << ", Filter Cult non-silent samples " << meter->samples
