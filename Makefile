@@ -21,3 +21,5 @@ include $(RACK_DIR)/plugin.mk
 test-native:
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
+	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test
+	./build/process-test
