@@ -472,11 +472,13 @@ struct MediaPanel : VideoNode {
 			[media](size_t option) { media->getParamQuantity(Media::SIZING)->setValue(option); }));
 		menu->addChild(createCheckMenuItem("Native BT.709 4:2:0 (reload clip)", "",
 			[media]{return media->player.native420;},[media]{media->player.toggleNative420();}));
+#ifdef _WIN32
 		menu->addChild(createCheckMenuItem("D3D11VA for 10-bit HEVC (experimental)", "",
 			[media]{return media->player.upload->hardware.load();},[media]{
 				auto& p=media->player;
 				p.configureDecoder(p.native420,!p.upload->hardware,p.upload->threads);
 			}));
+#endif
 		menu->addChild(createIndexSubmenuItem("Software decoder threads (reload clip)", {"Auto","4","6"},
 			[media]()->size_t{int t=media->player.upload->threads;return t==4?1:t==6?2:0;},
 			[media](size_t option){

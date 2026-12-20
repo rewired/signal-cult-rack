@@ -12,13 +12,15 @@
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
+**Test builds** · Open a successful [Rack plugin workflow](https://github.com/rewired/signal-cult-video-vcv/actions/workflows/plugin.yml) while signed in to GitHub. Under Artifacts, choose Windows x64, Linux x64, macOS Intel (`mac-x64`) or Apple Silicon (`mac-arm64`). Extract the ZIP and use the enclosed `.vcvplugin` with the matching Rack architecture. Artifacts expire after 14 days. The macOS binaries are ad hoc signed and have no Apple notarization. Install both `ffmpeg` and `ffprobe` for clips and recording. Rack searches absolute PATH entries, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. Use software decoding on macOS and Linux. Video Send and Video Receive retain patch settings but require Windows for Spout.
+
 **Upgrading older patches?** Audio 0.0.9 and Video 0.9.1 change the plugin IDs. Back up your files, install both new plugins for mixed patches and use [the offline migration tool](docs/Signal%20Cult%20Migration.html) from the extracted Patches ZIP. [Migration steps](CHANGELOG.md).
 
 **Generate music and visuals in real time in the same VCV Rack patch.** Use a kick drum to open a mask, send a waveform to a vector scope or feed the last frame back into the next one.
 
 **[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visual manual](https://rewired.github.io/signal-cult-video-vcv/) · [Deutsch](README.de.md)
 
-> **Open beta · Windows x64 only for now** · **Transparency** — This plugin was coded with AI assistance.
+> **Open beta · Windows x64 release** · **Transparency** — This plugin was coded with AI assistance.
 
 **[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) is experimental.** Tested with Theia 2.0.0 and 2.1.0. The bridge checks each direction separately. Other versions are untested and changes to display internals can crash Rack. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
 

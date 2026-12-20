@@ -677,7 +677,9 @@ struct FfmpegDecoder::Implementation {
 			bool ten=matches("pix_fmt","yuv420p10le");
 			pixelsFormat=ten?MediaPixels::YUV420_10:MediaPixels::YUV420;
 			rawFormat=ten?L"yuv420p10le":L"yuv420p";
+#ifdef _WIN32
 			hardware=ten && !preview && upload && upload->hardware && matches("codec_name","hevc");
+#endif
 		}
 		frameDuration = std::chrono::milliseconds(33);
 		if (const char* rate = json_string_value(json_object_get(stream, "avg_frame_rate"))) {
