@@ -25,7 +25,7 @@ run_pair() {
      wait "$rx" || { pw-dump | grep -E 'SC.Test|SignalCult|error' || true; exit 1; }
      wait "$tx")
 }
-trap 'tail -n 40 pw.log wp.log' ERR
+trap 'tail -n 12 "$dir/pw.log" "$dir/wp.log"' ERR
 set -E
 SC_EXPECT=SHM SC_PIPEWIRE_SHM=1 run_pair forced
 SC_TEST_EGL=1 run_pair automatic

@@ -5,7 +5,9 @@
 #include "gpu_transfer.hpp"
 #include <pipewire/pipewire.h>
 #include <spa/param/video/format-utils.h>
+#if __has_include(<spa/param/buffers.h>)
 #include <spa/param/buffers.h>
+#endif
 #include <sys/mman.h>
 #include <algorithm>
 #include <set>
@@ -117,6 +119,9 @@ struct Endpoint {
 
 	Endpoint(bool send,const std::string& name) : output(send), requested(name) {
 		capable = pw.ready && dma.init(output);
+#ifdef SC_PIPEWIRE_TEST
+		fprintf(stderr,"endpoint %d DMA capable=%d\n",output,capable);
+#endif
 		if (!output) receivers.insert(this);
 		registryEvents.version = PW_VERSION_REGISTRY_EVENTS;
 		registryEvents.global = [](void* data,uint32_t id,uint32_t,const char* type,uint32_t,const spa_dict* props) {
@@ -459,7 +464,12 @@ struct Endpoint {
 		}
 		if (output) {
 			if (!stream) {
-				if (capable) capable = probe();
+				if (capable) {
+					capable = probe();
+#ifdef SC_PIPEWIRE_TEST
+					fprintf(stderr,"DMA renderable=%d\n",capable);
+#endif
+				}
 				actual = requested;
 				start();
 			}

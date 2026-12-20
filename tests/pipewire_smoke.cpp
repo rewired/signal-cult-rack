@@ -91,6 +91,12 @@ int main(int argc,char** argv) {
 		}
 		fprintf(stderr,"PASS %s stage %d (%s)\n",argv[1],stage,mode.c_str());
 	}
+	if (send) {
+		FILE* done = fopen("sender-done","w");
+		if (!done) return 10;
+		fclose(done);
+	}
+	else for (int i=0; i<200 && access("sender-done",F_OK); ++i) usleep(10000);
 	sender.reset();
 	receiver.reset();
 	glDeleteTextures(1,&id);
