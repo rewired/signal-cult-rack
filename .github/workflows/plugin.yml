@@ -93,6 +93,20 @@ jobs:
           make dep
           make -j3 dist
           python3 verify.py dist/*.vcvplugin
+      - name: Test the packaged plugin in Rack Free, including shutdown
+        if: runner.os != 'Windows'
+        uses: ./shared/.github/rack
+        with:
+          arch: ${{ matrix.arch }}
+          slug: SignalCultRack
+      - name: Save Rack test evidence
+        if: always() && runner.os != 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rack-test-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: SignalCultRack-${{ matrix.arch }}
