@@ -76,14 +76,23 @@ jobs:
           cmp plugin.json "unpacked/$slug/plugin.json"
           if [[ $ARCHIVE == lin-* ]]; then
             file "unpacked/$slug/plugin.so" | grep 'x86-64'
-            ldd "unpacked/$slug/plugin.so"
+            binary="unpacked/$slug/plugin.so"
+            export LD_LIBRARY_PATH="$RACK_DIR"
+            ldd "$binary"
           else
             binary="unpacked/$slug/plugin.dylib"
+            export DYLD_LIBRARY_PATH="$RACK_DIR"
             lipo "$binary" -verify_arch "$(uname -m)"
             codesign --verify "$binary"
             otool -L "$binary"
             if otool -L "$binary" | grep -E '/(opt/homebrew|usr/local|Users)/'; then exit 1; fi
           fi
+          # Force relocation of all symbols before publishing the archive.
+          python - "$binary" <<'PY'
+          import ctypes, os, sys
+          plugin = ctypes.CDLL(os.path.abspath(sys.argv[1]), mode=os.RTLD_NOW)
+          print("Rack init entry point:", plugin.init)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: rack-${{ matrix.arch }}
