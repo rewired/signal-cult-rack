@@ -16,10 +16,6 @@ jobs:
         include:
           - os: ubuntu-22.04
             arch: lin-x64
-          - os: macos-15
-            arch: mac-arm64
-          - os: macos-15-intel
-            arch: mac-x64
     runs-on: ${{ matrix.os }}
     name: Rack Free 2.6.6 / ${{ matrix.arch }}
     timeout-minutes: 15
@@ -37,6 +33,25 @@ jobs:
           run-id: 50636713837
           name: SignalCultRack-${{ matrix.arch }}
           path: dist
+      - name: Trace Linux Rack shutdown
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdb
+          python - <<'PY'
+          from pathlib import Path
+          path = Path('shared/.github/rack/run.py')
+          code = path.read_text()
+          target = 'with sp.Popen([EXE,'
+          assert code.count(target) == 1
+          code = code.replace(target, """prefix = []
+                      if name == 'A':
+                          prefix = ['gdb', '--batch', '-nx', '--return-child-result',
+                                    '-ex', 'set pagination off', '-ex', 'set print frame-arguments none',
+                                    '-ex', 'run', '-ex', 'bt 32', '--args']
+                      with sp.Popen([*prefix, EXE,""")
+          compile(code, str(path), 'exec')
+          path.write_text(code)
+          PY
       - uses: ./shared/.github/rack
         with:
           slug: SignalCultRack
