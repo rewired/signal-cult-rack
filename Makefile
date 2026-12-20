@@ -36,12 +36,12 @@ build/src/sharing_syphon.mm.o: CXXFLAGS += -fobjc-arc -fblocks -F$(SYPHON_DIR)
 build/syphon-smoke: $(SYPHON_DIR)/.ready src/sharing_syphon.mm tests/syphon_smoke.mm src/video_sharing.hpp
 	mkdir -p build
 	xcrun clang++ -arch $(SYPHON_ARCH) -std=c++17 -fobjc-arc -fblocks -F$(SYPHON_DIR) \
-		-framework Cocoa -framework OpenGL -framework Syphon -Wl,-rpath,@loader_path/../$(SYPHON_DIR) \
+		-framework Cocoa -framework OpenGL -framework IOSurface -framework Syphon -Wl,-rpath,@loader_path/../$(SYPHON_DIR) \
 		src/sharing_syphon.mm tests/syphon_smoke.mm -o build/syphon-smoke
 test-native: check-syphon
 .PHONY: check-syphon
 check-syphon: build/syphon-smoke
-	@./build/syphon-smoke || { result=$$?; if [ "$$result" = 2 ]; then echo "Syphon pixel test skipped (no accelerated OpenGL pixel format)"; else exit $$result; fi; }
+	@./build/syphon-smoke || { result=$$?; if [ "$$result" = 2 ]; then echo "Syphon pixel test skipped (OpenGL IOSurface import unavailable)"; else exit $$result; fi; }
 test-syphon: build/syphon-smoke
 	./build/syphon-smoke
 endif

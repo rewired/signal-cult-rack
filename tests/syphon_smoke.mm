@@ -1,21 +1,50 @@
 #import <Cocoa/Cocoa.h>
+#import <IOSurface/IOSurface.h>
+#import <OpenGL/CGLIOSurface.h>
 #import <OpenGL/gl.h>
+#include <unistd.h>
 #import <OpenGL/glext.h>
 #include "../src/video_sharing.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <vector>
 
+// Virtual Macs may expose a software renderer with IOSurface support.
+// Check the same texture binding Syphon uses before testing discovery.
+static bool canImportSurface() {
+	NSDictionary* props = @{
+		(__bridge NSString*)kIOSurfaceWidth: @128,
+		(__bridge NSString*)kIOSurfaceHeight: @96,
+		(__bridge NSString*)kIOSurfaceBytesPerElement: @4,
+		(__bridge NSString*)kIOSurfacePixelFormat: @(0x42475241)
+	};
+	IOSurfaceRef surface = IOSurfaceCreate((__bridge CFDictionaryRef)props);
+	if (!surface) return false;
+	GLuint tex = 0;
+	glGenTextures(1, &tex);
+	glBindTexture(GL_TEXTURE_RECTANGLE_ARB, tex);
+	auto error = CGLTexImageIOSurface2D(CGLGetCurrentContext(), GL_TEXTURE_RECTANGLE_ARB,
+		GL_RGBA8, 128, 96, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, surface, 0);
+	glDeleteTextures(1, &tex);
+	CFRelease(surface);
+	if (error != kCGLNoError) fprintf(stderr, "IOSurface import failed: %s\n", CGLErrorString(error));
+	return error == kCGLNoError;
+}
+
 // Run in a logged-in macOS graphics session.
 int main() {
 	@autoreleasepool {
+		alarm(90);
 		[NSApplication sharedApplication];
 		NSOpenGLPixelFormatAttribute attrs[] = {NSOpenGLPFAAccelerated, NSOpenGLPFAColorSize, 24, 0};
 		NSOpenGLPixelFormat* pf = [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs];
+		if (!pf) pf = [[NSOpenGLPixelFormat alloc] initWithAttributes:attrs + 1];
 		if (!pf) return 2;
 		NSOpenGLContext* ctx = [[NSOpenGLContext alloc] initWithFormat:pf shareContext:nil];
 		if (!ctx) return 3;
 		[ctx makeCurrentContext];
+		fprintf(stderr, "Syphon test renderer: %s\n", glGetString(GL_RENDERER));
+		if (!canImportSurface()) return 2;
 		using namespace video::sharing;
 		std::string name = "Signal Cult QA " + std::to_string([NSProcessInfo processInfo].processIdentifier);
 		auto sender = makeSender(name);
