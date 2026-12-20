@@ -1253,7 +1253,7 @@ struct MonitorPanel : Panel {
 #include "plate.hpp"
 void registerVideo(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
-    constexpr const char* plateSlug = "VideoPlate";
+    constexpr const char* plateSlug = "Plate8P";
 #else
     constexpr const char* plateSlug = "Plate";
 #endif

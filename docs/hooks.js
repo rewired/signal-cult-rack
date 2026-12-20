@@ -140,13 +140,13 @@ function streamGuide(k){
   return
  }
  if(k==='Plate'){
-  document.title='Plate · Signal Cult Video'
-  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate</h1>
+  document.title='Plate 8P · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate 8P</h1>
   <p class="lead">Label a row and monitor its video. Switch formats to see how Plate fits the picture and turns the row name.</p>
   <div class="quicklinks plate-formats"><span id="plate-format" aria-live="polite"></span><button type="button" id="plate-play"></button></div>
   <template data-panel></template>
   <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
-  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Audio, Video and Link Plates in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
+  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Plate 2P, Plate 4P and Plate 8P in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
   return
  }
  if(k==='Splice'){
