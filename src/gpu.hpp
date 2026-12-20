@@ -3,6 +3,7 @@
 #include "resolution.hpp"
 #include "gpu_transfer.hpp"
 #include <tuple>
+#include <cstring>
 
 namespace video {
 
@@ -172,7 +173,8 @@ extern const char* const fragmentSource;
 
 inline thread_local bool specialize=false, pairedScan=false;
 struct VideoProgram {
-	mutable std::array<std::unique_ptr<VideoProgram>,3> variants;
+	mutable std::array<std::unique_ptr<VideoProgram>,4> variants;
+	bool appleSoftware = false;
 	bool central=false;
 	std::shared_ptr<LinkedProgram> owner;
 	GLint fieldUnits[4]{},fieldSource=-1,fieldEnabled=-1,fieldParams=-1,fieldWeights=-1,hasTable=-1,hasAudioTable=-1;
@@ -263,6 +265,12 @@ struct VideoProgram {
 			return id != 0;
 
 		central=shaderSource==fragmentSource && specialized<0;
+#ifdef __APPLE__
+		// The software renderer can spend minutes compiling the entire pass tree.
+		// Detect it per GL context, leaving hardware rendering and the user toggle alone.
+		const auto* renderer = central ? reinterpret_cast<const char*>(glGetString(GL_RENDERER)) : nullptr;
+		appleSoftware = renderer && std::strstr(renderer, "Apple Software Renderer");
+#endif
 		auto key=std::to_string(reinterpret_cast<uintptr_t>(shaderSource))+"/"+std::to_string(specialized);
 		owner=LinkedProgram::acquire(key,[&]{
 			if(specialized<0)return link(vertexSource,shaderSource);
@@ -328,8 +336,9 @@ struct VideoProgram {
 	void draw(Pass pass, Size dimensions, Texture image = {}, Texture secondary = {},
 		int pattern = 0, float x = 0.f, float y = 0.f, float z = 0.f, float w = 0.f,
 		Texture mask = {}, Texture fourth = {}, const BrokenFmDraw* pm = nullptr, const SignalDraw* signal = nullptr) const {
-		if(central && specialize && (pass==Pass::Preview || pass==Pass::Blend || pass==Pass::Grade)){
-			auto& v=variants[pass==Pass::Preview?0:pass==Pass::Blend?1:2];
+		const bool common = pass == Pass::Preview || pass == Pass::Blend || pass == Pass::Grade;
+		if (central && (((specialize || appleSoftware) && common) || (appleSoftware && pass == Pass::Pattern))) {
+			auto& v = variants[pass == Pass::Preview ? 0 : pass == Pass::Blend ? 1 : pass == Pass::Grade ? 2 : 3];
 			if(!v)v=std::make_unique<VideoProgram>();
 			if(v->initialize(fragmentSource,int(pass)))
 				return v->draw(pass,dimensions,image,secondary,pattern,x,y,z,w,mask,fourth,pm,signal);
