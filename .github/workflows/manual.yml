@@ -30,6 +30,14 @@ jobs:
           submodules: true
           lfs: true
       - run: python3 docs/build.py --site _site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check panels, galleries, tutorial controls and patch downloads
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node shared/kit/docs/check_manual.cjs --site _site --extra docs/check-extra.cjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

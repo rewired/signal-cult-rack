@@ -1,127 +1,4 @@
-<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Signal Cult · Visual Manual</title><link rel="icon" href="@@FAVICON@@">
-<style>
-@@TOKENS_CSS@@
-@font-face{font-family:Ox;src:url(@@FONT@@)}
-:root{color-scheme:dark;--accent:#ff6478;--solid:#c6233c;--ink:#f4f3ef;--dim:#b3b3bd;--line:#39393f;--paper:#121214;--surface:#202023}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.53 "Segoe UI",Arial,sans-serif}
-a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ee4763;outline-offset:2px}
-.compare{position:relative;background:black;border-radius:7px;overflow:hidden}.compare .orig{position:absolute;inset:0;clip-path:inset(0 60% 0 0);height:100%}.compare i{position:absolute;inset:0 auto 0 40%;border-left:2px solid white;box-shadow:0 0 4px #000}.cvpic{position:relative;overflow:hidden;aspect-ratio:455/390;background:#111;border-radius:8px}.cvpic img{position:absolute;width:422%;left:-116%;top:-39%}.compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}.compare:focus-within{outline:3px solid var(--accent)}aside{background:#1b1b1e;color:#dbdbdc;position:fixed;inset:0 auto 0 0;width:254px;overflow:auto;padding:21px 17px 45px;scrollbar-width:thin;scrollbar-color:#555 transparent}
-.logo{display:flex;align-items:center;gap:12px;font:22px Ox;letter-spacing:1.6px;color:white}.logo img{height:42px;width:32px;object-fit:contain}
-aside input,#filter{width:100%;border:1px solid #515156;border-radius:5px;padding:8px 11px;background:#28282c;color:white;font-size:14px;margin:20px 0 9px}
-nav a,.start{display:flex;align-items:center;gap:12px;padding:6px 9px;border-radius:4px;font-size:14px}nav a:hover,.start:hover{background:#333338;color:white}
-nav a[aria-current],.start[aria-current]{background:var(--solid);color:white}nav a[aria-current] small{color:white}
-nav small{font:11px Consolas,monospace;color:#aaa}.label,nav h4,.eyebrow,summary{font:600 11px/1.5 "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:1.6px}
-nav h4{font-size:10px;color:#abaab0;margin:20px 0 7px 8px}main{margin-left:254px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:16px 4%;gap:8px}
-header{flex-wrap:wrap}header a{color:var(--accent);font-size:14px;white-space:nowrap}header a:hover{text-decoration:underline}
-@media(max-width:820px){header .label:first-of-type{display:none}}
-@media(max-width:540px){header .label{display:none}}
-header .label{color:var(--dim)}.eyebrow{color:var(--accent)}header button{display:none}.stage{max-width:1450px;margin:auto;padding:34px 4% 72px}
-h1,h2,h3{font-family:Ox,sans-serif;line-height:1.12;letter-spacing:-.03em}h1{font-size:clamp(38px,4.7vw,72px);margin:10px 0 8px}h2{font-size:28px;margin:35px 0 14px}h3{font-size:21px;margin:7px 0 12px}
-p{margin:6px 0 14px}.lead{font-size:19px;color:#d0d0d6;max-width:760px;margin:0 0 25px}.hero{background:#1a1a1c;color:white;padding:25px;border-radius:9px}
-.hero img{width:100%;display:block}.steps,.tiles,.twos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:18px}
-.steps>div,.note,.card,.lab,.issue{padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:8px}.steps p,.note,.card p,.issue,.lab{font-size:15px}
-.steps + .row,.tour + .note,.tour + .scopeGrid,.scopeGrid + .row,.row + .scopeGrid,.stage > .note + .note{margin-top:18px}
-.twos > .note > h3:first-child{margin-top:0}
-.twos > .note > p:last-child{margin-bottom:0}
-.twos + .issue{margin-top:15px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.cta{border-radius:5px;color:white;background:var(--solid);font-weight:600;display:inline-block;font-size:14px;padding:10px 17px}
-.card{padding:0;overflow:hidden}.card img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;background:#090909}.card div{padding:15px}.card:hover{border-color:var(--accent)}
-.twos{grid-template-columns:repeat(2,minmax(0,1fr))}
-.tour{display:grid;grid-template-columns:minmax(290px,1fr) minmax(306px,1.08fr);align-items:start;gap:23px}
-.viewer{background:#242427;color:#fff;border-radius:8px;overflow:hidden;position:sticky;top:10px;min-width:0}
-.tools{padding:10px 15px;display:flex;gap:15px;align-items:center;justify-content:space-between;color:#ddd;font-size:13px}.tools button:hover,.tools button[aria-pressed=true]{color:#ff6779}
-.viewport{overflow:auto;max-height:76vh;padding:14px;background:#101012;background-image:radial-gradient(#303034 1px,transparent 1px);background-size:12px 12px}
-.frame{margin:auto;position:relative;isolation:isolate}.crop{overflow:hidden;position:absolute;inset:0}.crop img{display:block;position:absolute;max-width:none}
-.marker,.number{border-radius:50%;background:var(--solid);color:white;display:grid;place-items:center;width:24px;height:24px;flex:none;font:bold 13px Arial}
-.marker{position:absolute;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 1px 5px #000b;z-index:2}
-.marker.on{background:#fff;color:var(--solid);border-color:#e5334b;box-shadow:0 0 0 4px #ff39488a}
-.hide .marker{display:none}.spot{pointer-events:none;position:absolute;transform:translate(-50%,-50%);border:2px solid #ff3a52;box-shadow:0 0 0 2px #fff;border-radius:50%}
-.caption{padding:10px 16px;font-size:13px;min-height:40px}.detail{display:block;width:100%;text-align:left;padding:13px 15px;border:1px solid var(--line);background:var(--surface);border-radius:7px;margin-bottom:8px}.detail.on{border-color:var(--accent)}
-.detail b{display:flex;gap:10px;align-items:center;font-size:16px}.detail span.body{display:block;margin:6px 0 0 34px;font-size:15px;color:#cdccd2}
-.wide{display:block}.wide .viewer{position:relative;top:0}.wide .descriptions{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr));gap:10px}.wide .detail{height:100%;margin:0;display:flex;flex-direction:column;justify-content:flex-start}
-.scopeGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:18px;margin:18px 0 28px}
-.scopeGrid figure{margin:0;min-width:0}.scopeGrid video,.scopeGrid img{width:100%;display:block;aspect-ratio:16/9;border-radius:8px;background:#000}.scopeGrid figcaption{margin-top:10px}.scopeGrid strong{display:block;margin-bottom:4px}
-.preview{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center;border-top:1px solid var(--line);padding-top:22px}
-.motion{max-width:760px;margin:12px auto 22px}.motion.pair{max-width:100%}
-.motion video,.motion iframe{border:0;display:block;width:100%;aspect-ratio:16/9;background:#08080a;border-radius:8px}
-.motion.pair video{aspect-ratio:32/9}
-.motion figcaption{line-height:1.55;font-size:15px}.motion figcaption a{text-decoration:underline}
-.motion .label{display:block;margin-bottom:4px}
-figure{margin:0}figure img{display:block;width:100%;border-radius:7px;background:black}figcaption{font-size:13px;color:var(--dim);margin-top:6px}
-.lab{border-left:4px solid var(--accent)}.issue{background:#1b1b1f;margin-top:16px}.issue b{display:block}
-.quicklinks{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px}.quicklinks a,.quicklinks button{color:var(--accent);text-decoration:underline;text-underline-offset:3px;padding:0}#locks,#cv,#fields,#example{scroll-margin-top:85px}
-.cable{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;padding:11px 15px;border-bottom:1px solid var(--line);font-size:14px}.cable a:hover{text-decoration:underline}.cable span{color:var(--accent);font-size:22px}.cable small{font-size:13px;display:block;color:var(--dim)}
-details{margin-top:21px;border-top:1px solid var(--line);padding:15px 0}summary{cursor:pointer;font-size:13px}
-#filter{background:var(--surface);color:var(--ink);border-color:var(--line)}
-.ref{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.ref button{font-size:14px;display:block;text-align:left;width:100%;padding:10px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.ref button:hover,.detail:hover{background:#2a2a2f}.ref small{display:block;color:var(--dim);font-size:13px}.ref b{color:var(--accent);font-size:11px;letter-spacing:1px;margin-right:8px}
-footer{padding-top:25px;border-top:1px solid var(--line);margin-top:32px}.accent{color:var(--accent);font-weight:600}.mobile{display:none}
-@media(max-width:1060px){.tour{display:block}.viewer{position:relative;top:0;margin-bottom:14px}.steps,.tiles{grid-template-columns:1fr 1fr}.preview{grid-template-columns:1fr}}
-@media(max-width:820px){aside{display:none;z-index:9;width:min(315px,92vw);box-shadow:0 0 0 100vw #0007}body.open aside{display:block}main{margin:0}header button,.mobile{display:block}.mobile{float:right}header{position:sticky;top:0;background:var(--paper);z-index:4}.stage{padding-top:22px}}
-@media(max-width:610px){.steps,.tiles,.twos,.ref{grid-template-columns:1fr}.hero{padding:6px}.detail span.body{margin-left:0}.label{letter-spacing:1px;font-size:10px}.cable{padding:9px 0;gap:8px}.cta{font-size:13px}}
-@media print{aside,header,.tools,.cta,footer,#filter{display:none}main{margin:0}.viewer{position:relative;top:0}.stage{padding:0}body{background:var(--surface)}.frame{max-width:100%}.viewport{max-height:none;overflow:visible}.detail,.viewer,figure,.lab,.issue,.cable{break-inside:avoid}*{print-color-adjust:exact}}
-
-.volumeClips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:20px;margin-top:18px}
-.volumeClips figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.volumeClips video{display:block;width:100%;aspect-ratio:16/9;background:#000}
-.volumeClips figcaption{padding:12px 16px 16px;font-size:14px;color:var(--dim)}
-.volumeClips b{color:var(--ink);font-size:16px}
-.gallery{margin-top:32px;border-top:1px solid var(--line)}
-.gallery h2{margin:24px 0 12px}.gallery p{font-size:14px;color:var(--dim);margin-top:10px}
-.outputs{display:flex;gap:6px;flex-wrap:wrap}.outputs button,.zoomclose{padding:7px 14px;border:1px solid #494950;background:var(--surface);border-radius:5px;font-weight:600;font-size:13px}
-.outputs button[aria-pressed=true]{background:var(--solid);border-color:#e5334b}
-.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
-.samples button{text-align:left;overflow:hidden;border-radius:7px;background:var(--surface);border:1px solid var(--line)}
-.samples button:hover{border-color:var(--accent)}.samples img,dialog img{width:100%;display:block;aspect-ratio:16/9}
-.samples b{display:block;padding:9px 13px;font-size:15px}.samples b:after{content:"↗";float:right;color:var(--accent)}
-dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;width:min(92vw,820px);padding:0}dialog::backdrop{background:#000c}dialog .row{padding:12px 16px}
-
-.ref .entry{display:flex;align-items:center;border-bottom:1px solid var(--line);gap:8px;min-width:0}
-.entry button{border:0;min-width:0}.entry button:disabled{cursor:default;color:var(--ink)}
-.entry .badge,.entry .absent{width:auto;flex:none;font:600 11px "Segoe UI",sans-serif;letter-spacing:.5px;padding:5px 8px;border-radius:4px}
-.entry .badge{color:#ff8796;border:1px solid #883744;background:#341b21}.entry .absent{color:var(--dim);background:var(--surface)}
-.ref h3{grid-column:1/-1;font-size:18px;margin:18px 0 0}.sources{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0 22px}.sources img{aspect-ratio:16/9}
-.samples small{display:block;color:var(--dim);padding:0 13px 12px;font-size:13px}.samples button{align-self:stretch;display:flex;flex-direction:column}.samples b{width:100%}
-
-.factory{margin-top:32px}.factory input[type=search]{border:1px solid #494950;padding:8px 12px;border-radius:5px;background:var(--surface);max-width:100%}
-.factory button[hidden]{display:none}.factory .samples{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(204px,100%),1fr))}
-.factory dialog{width:min(90vw,840px)}.factory dialog p{margin:0;padding:0 16px 10px}.factory .row{margin-bottom:10px}
-@media print{footer.credits{display:block}}
-.credits{max-width:1450px;margin:0 auto;padding:0 4% 32px;color:var(--dim);font-size:14px}
-.credits a{color:var(--accent)}
-.credits pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
-.stage > .note + .tour,.stage > .steps + figure,.gallery > figure + .samples{margin-top:18px}
-.stage > .row + .quicklinks{margin-top:8px}
-.stage > .quicklinks + .lead{margin-top:14px}
-.stage > .quicklinks + .hero,.stage > .twos + .note,.stage > figure + .cable{margin-top:18px}
-:root{--entry:#ff6478}
-.setup{margin:14px 0 24px;border-block:1px solid var(--line);padding:0;overflow-wrap:anywhere}
-.setup summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:revert;display:list-item}
-.setup summary,.setup a,.begin a{color:var(--entry)}
-.setup a,.begin a{text-decoration:underline;text-underline-offset:3px}
-.setup ol{max-width:76ch;padding-left:22px;margin:0 0 16px}
-.setup li{margin:6px 0}
-.begin{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;font-size:15px;font-weight:600;margin:16px 0}
-.begin a:first-child{padding:9px 14px;background:var(--entry);color:#101115;border-radius:6px;text-decoration:none}
-.begin a:hover{text-decoration:underline}
-</style>
-<body><aside><button class="mobile" onclick="closeNav()">Close ×</button><a class="logo" href="#start"><img alt="" src="@@LOGO@@">signal cult</a><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a> · <a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube ↗</a><input type="search" id="search" aria-label="Search all guides" placeholder="Find a module or control"><a class="start" href="#start">Quick start &amp; CV</a><nav></nav></aside>
-<main><header><button onclick="document.body.classList.add('open')">☰ Modules</button><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a><span class="label">Signal Cult &nbsp; / &nbsp; Visual manual</span><span class="label">Signal Cult @@INTERNAL@@</span><a href="https://rewired.github.io/signal-cult-audio-vcv/">Audio modules ↗</a></header><div class="stage"></div>
-<footer class="credits">
-<p>Rack Component Library graphics © 2016–2023 <a href="https://vcvrack.com/">VCV</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. Signal Cult adds port rings and numbered annotations.</p>
-<details><summary>Credits and licenses</summary>
-<p>Signal Cult Video © 2026 rewired-vfx and contributors. Original code, graphics, guide text and technical patch setups use the <a href="https://github.com/rewired/signal-cult">Signal Cult</a> license below. Third-party material retains its own terms. No separate reuse rights to the films are granted.</p>
-<p>“Blacker Vespers”, “Druckkammer” and “The Architecture of Silence” · Music and sound recordings © 2026 Signal Cult. All rights reserved. The software license excludes these compositions and recordings, including the musical sequences in the patches and the soundtracks in the videos. You may play the tutorials and run the example patches.</p>
-<p><a href="https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE.md">Rack and component credits</a> · Core designs © 2016–2023 VCV, <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/">CC BY-NC-ND 4.0</a>. This independent plugin is distributed free of charge.</p>
-<h3>Signal Cult</h3><pre>@@LICENSE@@</pre>
-<h3>Oxanium SemiBold</h3><pre>@@OFL@@</pre>
-<h3>NanoSVG</h3><pre>@@NANOSVG@@</pre>
-</details></footer></main>
-<script>
-const db=@@DATA@@, keys=@@CHAPTERS@@, $=s=>document.querySelector(s), view=$('.stage'), no=i=>String(i+1).padStart(2,'0'), E=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-function closeNav(){document.body.classList.remove('open')}
+const db=@@DATA@@, keys=@@CHAPTERS@@, $=s=>document.querySelector(s), view=document.createElement('div'), no=i=>String(i+1).padStart(2,'0'), E=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const scope=@@SCOPE@@
 const tutorials=@@TUTORIALS@@,tutorialImages=@@TUTORIALIMAGES@@
 const lessonPatch=id=>id==='drum-visuals'?scope.patch:db[tutorials[id].key].patch
@@ -150,9 +27,6 @@ const searchIndex=Object.fromEntries(keys.map(k=>{
 }))
 function chapterHeading(i){
  return `${no(i)} / ${keys.length} &nbsp; · &nbsp; ${E(panels[keys[i]].group)}`
-}
-function chapterFooter(i){
- return `<footer class="row"><a href="#${i?keys[i-1]:'start'}">← ${i?panels[keys[i-1]].name:'Quick start'}</a><a href="#start">All modules</a><a class="accent" href="#${keys[i+1]||'start'}">${panels[keys[i+1]]?.name||'Quick start'} →</a></footer>`
 }
 function theiaGuide(){
  document.title='Theia and Spout · Signal Cult'
@@ -190,7 +64,7 @@ function streamGuide(k){
   document.title='Islands · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Islands</h1>
   <p class="lead">Turn a mask into separate regions. Give each one a color, a delay or its own coordinate system. All eight outputs share one analysis of the current frame.</p>
-  ${panelTour(k)}
+  <template data-panel></template>
   <h2>Find the islands</h2>
   <p>Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to MASK and COLOR to <a href="#Monitor">Monitor</a>. Start with THRESHOLD at 50%, MIN AREA at 4 and TRACK on. Raise THRESHOLD until neighboring shapes separate. Watch the region counter and compare COLOR with EDGE. Each knob has a CV input on its left. Drag the center for the base value and the ring for signed Influence.</p>
   <h2>Give each region its own delay</h2>
@@ -209,7 +83,7 @@ function streamGuide(k){
   document.title='Relief · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Relief</h1>
   <p class="lead">Light a moving height map or an RGB normal map. Follow the red point on the compass as you move the light. The surface stays in place while the highlights travel.</p>
-  ${panelTour(k)}
+  <template data-panel></template>
   ${tidalMemory()}
   ${moltenTide()}
   <h2>Light a growing surface</h2>
@@ -226,7 +100,7 @@ function streamGuide(k){
   document.title=m.name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${m.name}</h1>
   <p class="lead">${reaction?'Grow a living pattern from a few spots or a video mask. Two simulated chemicals spread and react on a grid.':'Create a direction and strength at every pixel. Generate a field from scratch or follow the contours of a picture.'}</p>
-  ${panelTour(k)}
+  <template data-panel></template>
   ${reaction?`<h2>Grow a labyrinth</h2>
   <p>Patch OUT to <a href="#Monitor">Monitor</a>. Choose Labyrinth from LOOKS and watch the spots stretch into branching paths over several seconds. Click HOLD, press INJECT and release HOLD. The new spots grow into the old pattern. Compare EDGE with OUT.</p>
   <p>Connect <a href="#FlowField">Flow Field</a> FLOW to FLOW. Choose Vortex, then move DRIFT slowly through zero to reverse the current. For rhythmic growth, patch a kick trigger into the jack beside INJECT. Connect <a href="#Key">Key</a> to INK to stamp a shape on each hit.</p>
@@ -250,7 +124,7 @@ function streamGuide(k){
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
   <p class="lead">${tile?'Build a grid of video copies. Six maps control the appearance and position-independent orientation of each copy.':'Turn smooth changes into distinct levels. Process an RGB picture, brightness or one channel and choose the output range you need.'}</p>
-  ${panelTour(k)}
+  <template data-panel></template>
   ${tile?`<h2>Try quarter turns</h2><p>Leave SRC and FLOW open. Connect grayscale <a href="#Noise">Noise</a> to <a href="#VideoQuantizer">Video Quantizer</a> IN. Set STEPS to 4, patch LOW to ROT and connect OUT to <a href="#Monitor">Monitor</a>. At ANGLE 0° and TURN 360°, the wedges point right, up, left or down. Increase GAIN on the quantizer if only two directions appear.</p>
   <p>Patch HIGH to SCL and set SCALE to 100%. The wedges now have four sizes.</p>`:
   `<h2>Try a moving threshold</h2><p>Patch <a href="#Media">Media</a> or <a href="#Noise">Noise</a> into IN. Select LUMA, set STEPS to 2 and connect FULL to <a href="#Monitor">Monitor</a>. Move OFFSET to grow and shrink the white areas. Raise STEPS to 4 and compare LOW, HIGH and FULL. Only FULL contains both black and white when the source spans the entire range.</p>
@@ -268,7 +142,7 @@ function streamGuide(k){
   document.title='Plate · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate</h1>
   <p class="lead">Label a row and inspect its picture while you work on the next stage.</p>
-  ${panelTour(k)}
+  <template data-panel></template>
   <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
   <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. Jump to lists Audio and Video Plates in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
   return
@@ -277,7 +151,7 @@ function streamGuide(k){
   document.title='Theia Bridge · Signal Cult'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Windows</div><h1>Theia Bridge</h1>
   <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library builds of Theia 2.0.0 and 2.1.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
-  ${panelTour(k)}
+  <template data-panel></template>
   <p class="quicklinks"><a href="#theia">Can Spout connect the two? ↗</a></p>
   <h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
   <p><b>VIDEO IN → Source</b> sends live RGB at 1280 × 720. LIVE means the bridge is updating Source. A file you selected takes priority. Choose Clear in the Source menu to resume.</p>
@@ -296,37 +170,20 @@ function streamGuide(k){
  document.title=streams[k].name+' · Signal Cult'
  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Spout · Windows</div><h1>${streams[k].name}</h1>
  <p class="lead">${send?'Share a live picture with other Spout applications on this computer.':'Use a live Spout sender as a video source in Rack.'}</p>
- ${panelTour(k)}
+ <template data-panel></template>
  ${send?`<h2>Publish a picture</h2><ol><li>Patch the purple output of <a href="#Pattern">Pattern</a> or your final effect into IN.</li><li>Click the sender name, type a unique name and press Enter.</li><li>Select the name shown under Sending in your receiving application. The stream uses the input resolution and continues when the module scrolls out of view. Bypass or unplug IN to stop sharing.</li></ol>`:
  `<h2>Choose a source</h2><ol><li>Start a Spout sender on this computer.</li><li>Click Active sender and select a name to keep the connection tied to that source. Rack saves your choice. If the sender exits, the module waits for it to return.</li><li>Patch OUT to <a href="#Monitor">Monitor</a> or a video effect. The received resolution follows the sender.</li></ol>`}
  <h2>Check the connection</h2><p>Try <a href="#Pattern">Pattern</a> → <a href="#VideoSend">Video Send</a> and <a href="#VideoReceive">Video Receive</a> → <a href="#Monitor">Monitor</a>. Select the same name on both sides. Check the preview and dimensions. If the picture is upside down, right-click one module and select Flip vertically.</p>
  <p>The Windows plugin includes Spout. The stream carries live video with alpha. Route audio separately. For repeatable offline renders, record the source first.</p>
  <p class="quicklinks"><a href="#theia">Using Spout with Theia ↗</a></p>`
 }
-function nav(){
-let text='',group='',q=$('#search').value.toLowerCase().trim()
-keys.forEach((k,i)=>{let m=panels[k];if(!searchIndex[k].includes(q))return
-if(group!==m.group){group=m.group;text+='<h4>'+E(group)+'</h4>'}
-text+='<a href="#'+k+'" '+(current==k?'aria-current="page"':'')+'><small>'+no(i)+'</small>'+E(m.name)+(k==='Splice'?' · Experimental':'')+'</a>'})
-if('theia and spout windows window capture video send video receive'.includes(q))
- text+=`<h4>Guides</h4><a href="#theia" ${current==='theia'?'aria-current="page"':''}>Theia and Spout</a>`
-const matches=lessonIds.filter(id=>lessonIndex[id].includes(q))
-if(matches.length)text+='<h4>Tutorials</h4>'+matches.map(id=>`<a href="#${id}" ${current===id?'aria-current="page"':''}>${E(lessonTitle(id))}</a>`).join('')
-$('nav').innerHTML=text||'<p>No matching results.</p>';$('.start').toggleAttribute('aria-current',current==='start')
+function download(k){
+ if(k==='DrumKit')SCManual.download('Drum Visuals-Audio.vcv',Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)))
+ else SCManual.download('Signal Cult - '+db[k].name+'.vcv',db[k].patch)
 }
-// PackOne reads real-valued fields with json_real_value. JSON.stringify
-// otherwise turns 15.0 into an integer token and GLUE restores a zero size.
-function rackJSON(patch){
- return JSON.stringify(patch,null,2).replace(/("(?:x|y|width|size|angle|skew|opacity|zoom)"\s*:\s*-?\d+)(?=\s*[,}])/g,'$1.0')
-}
-function download(k){let kit=k==='DrumKit',bytes=kit?Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)):rackJSON(db[k].patch),a=document.createElement('a'),u=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.href=u;a.download=kit?'Drum Visuals-Audio.vcv':'Signal Cult - '+db[k].name+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-let current,zoom=1,selected=0
+let current
 db.BlendPlus.gallery=db.Blend.gallery
 const lessons=@@WORKSHOP@@
-function lessonFooter(){
- const i=lessonIds.indexOf(current),prev=lessonIds[i-1],next=lessonIds[i+1]
- view.insertAdjacentHTML('beforeend',`<footer class="row"><a href="#${prev||'start'}">← ${prev?E(lessonTitle(prev)):'Quick start'}</a><a class="accent" href="#${next||'start'}">${next?E(lessonTitle(next)):'Quick start'} →</a></footer>`)
-}
 function tutorial(id){
  const t=tutorials[id],k=t.key,m=db[k],drums=id==='drum-visuals',patch=lessonPatch(id)
  const images={...tutorialImages,upper:m.gallery?.[1]?.images[0],lower:m.gallery?.[3]?.images[0]}
@@ -525,10 +382,7 @@ function workshop(){
  ${card('Orbit','04 · Counter-rotate a gear and a star','<p>Cut a five-point star out of a nine-tooth gear. Set the two SPIN controls to opposite signs. GRAD feeds Color Ramp, so the bevel catches a different color from the flat face.</p><p>Stop B SPIN to hold the hole still while the teeth turn. Try a wider BEVEL.</p>')}
  <footer class="row"><a href="#DistanceField">Distance Field</a><a href="#DistanceTransform">Distance Transform</a><a href="#SdfBoolean">SDF Boolean</a></footer>`
 }
-function downloadLesson(key){
- const a=document.createElement('a'),url=URL.createObjectURL(new Blob([rackJSON(lessons[key].patch)],{type:'application/octet-stream'}))
- a.href=url;a.download=key+'.vcv';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
-}
+function downloadLesson(key){SCManual.download(key+'.vcv',lessons[key].patch)}
 function digitalCables(){
 const kinds=[
  ['#d1d1d5','Channel','One component from Split or the alpha output of Color Synth.'],
@@ -616,49 +470,16 @@ ${digitalCables()}
 <div class="note" id="fields"><b>FIELD · spatial modulation</b><p>Patch up to four images into FLD A–D. Ctrl-right-click a supported knob and open Video field. Select a source A–D for this knob, then luminance, red, green, blue or alpha. Raise depth from zero. Add offsets the knob value. Multiply scales it. For these modes Bipolar makes middle gray neutral. Unipolar starts at black. Replace blends from the knob to the full black-to-white parameter range and ignores polarity. Invert flips the input. Offset shifts the result and MIN / MAX limit it. Rack CV sets the base value first. One source per knob. Other knobs can use different images. Disconnecting the selected source restores the base value. <a href="#Coordinates">Compare four routes</a>.</p></div>
 <h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='labyrinth'?labyrinth.parts[0]:id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>Choose a visual result</h2><p>These are stills from the included patches. Open a card for the panel tour and exact cable list.</p><div class="tiles">`+keys.filter(k=>db[k]?.output).map(k=>'<a class="card" href="#'+k+'"><img loading="lazy" alt="'+db[k].name+' rendered example" src="'+db[k].output+'"><div><span class="eyebrow">'+E(db[k].group)+'</span><h3>'+db[k].name+' ↗</h3></div></a>').join('')+'</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>'
 }
-function panelTour(k){
-const m=panels[k], [w,x,y,z,pw,ph]=m.size
-const [primary,alternate]=m.variants||(k==='Recorder'?['Ready','Rendering']:['Project ready','No project folder'])
-let pins=m.pins.map(([a,b,t],j)=>`<button class="marker" title="${E(t)}" aria-label="${E(t)}" data-n="${j}" style="left:${a/w*100}%;top:${b/380*100}%" onclick="selectPin(${j});$('.detail.on').scrollIntoView({block:'nearest'})">${j+1}</button>`).join('')
-let detail=m.pins.map(([a,b,t,body],j)=>`<button class="detail" data-n="${j}" onclick="selectPin(${j},true)"><b><span class="number">${j+1}</span>${E(t)}</b><span class="body">${E(body)}</span></button>`).join('')
-return `<div class="tour ${w>420?'wide':''}"><div class="viewer">
-<div class="tools"><span class="label">Panel · ${w/15} HP</span><button class="toggle" onclick="this.textContent=$('.frame').classList.toggle('hide')?'Show pins':'Hide pins';$('.spot').hidden=true">Hide pins</button><button class="zoom" onclick="magnify(zoom===1?2:1)">Enlarge +</button></div>
-${m.alternatePanel?`<div class="tools" role="group" aria-label="Panel view"><button data-variant="main" aria-pressed="true" onclick="switchPanel(this)">${primary}</button><button data-variant="alternate" aria-pressed="false" onclick="switchPanel(this)">${alternate}</button></div>`:''}
-<div class="viewport"><div class="frame" style="aspect-ratio:${w}/380"><div class="crop"><img alt="${m.name} panel in VCV Rack" src="${m.panel}" style="width:${pw/(w*z)*100}%;height:${ph/(380*z)*100}%;left:${-x/(w*z)*100}%;top:${-y/(380*z)*100}%"></div>${pins}<div class="spot" hidden></div></div></div>
-<div class="caption"></div></div><div class="descriptions">${detail}</div></div>`
-}
-function fit(){
-let frame=$('.frame');if(!frame)return
-let [w,x,y,z]=panels[current].size, available=$('.viewport').clientWidth-28
-let min=0,pins=panels[current].pins
-pins.forEach(([a,b],i)=>pins.slice(0,i).forEach(([c,d])=>min=Math.max(min,27*w/Math.hypot(a-c,b-d))))
-frame.style.width=(Math.max(min,Math.min(available,w*1.52))*zoom)+'px'
-}
-function selectPin(i,move=false){
-let pin=panels[current].pins[i];selected=i
-document.querySelectorAll('.marker,.detail').forEach(b=>{b.classList.toggle('on',+b.dataset.n===i);b.setAttribute('aria-pressed',String(+b.dataset.n===i))})
-$('.caption').textContent=no(i)+'   /   '+pin[2]
-let spot=$('.spot');spot.hidden=true
-if(move){$('.frame').classList.remove('hide');$('.toggle').textContent='Hide pins';$('.marker.on').scrollIntoView({block:'nearest',inline:'center'})}
-}
-function switchPanel(button){
- const m=panels[current], alt=button.dataset.variant==='alternate'
- const img=$('.crop img')
- img.src=alt?m.alternatePanel:m.panel
- img.alt=m.name+' · '+button.textContent
- for(const option of button.parentElement.querySelectorAll('button'))
-  option.setAttribute('aria-pressed',String(option===button))
-}
-function magnify(n){
-zoom=n;fit();$('.tools .zoom').textContent=zoom===1?'Enlarge +':'Fit panel';selectPin(selected,true)
-}
 function locate(id){
-let [a,b,name]=db[current].ref[id];if(a<0)return
-let w=db[current].size[0]
-if(w>600)magnify(2)
-$('.frame').classList.add('hide');$('.toggle').textContent='Show pins'
-let el=$('.spot');el.hidden=false;el.style.left=a/w*100+'%';el.style.top=b/380*100+'%';el.style.width=el.style.height=Math.max(22,Math.min(62,$('.frame').offsetWidth*29/w))+'px'
-$('.caption').textContent=name;el.scrollIntoView({block:'center',inline:'center'})
+ const [x,y,name]=db[current].ref[id]
+ const ring=$('#content .spot-ring')
+ if(x<0 || !ring)return
+ if(SCManual.getState().pins)$('[data-action="pins"]').click()
+ ring.style.left=x/panels[current].size[0]*100+'%'
+ ring.style.top=y/380*100+'%'
+ ring.hidden=false
+ ring.title=name
+ ring.scrollIntoView({block:'center',inline:'center'})
 }
 function reference(q=''){
 let m=db[current],html='',paired=new Set(Object.values(m.cv)),filter=$('#refmode').value
@@ -734,14 +555,10 @@ return '<a href="#'+k+'"><strong>'+row+db[k].name+'</strong><small>'+E(db[k].ref
 }
 return m.patch.cables.map(c=>'<div class="cable">'+jack(c,'output')+'<span>→</span>'+jack(c,'input')+'</div>').join('')
 }
-function slide(input){let wrap=input.parentNode;wrap.querySelector('.orig').style.clipPath='inset(0 '+(100-input.value)+'% 0 0)';wrap.querySelector('i').style.left=input.value+'%'}
 const presetSource='@@SOURCE@@'
 function previewPreset(n){
- let popup=$('.factory dialog'),[name,url]=db[current].looks[n]
- popup.querySelector('.processed').src=url
- popup.querySelector('b').textContent=name
- let slider=popup.querySelector('input');slider.value=40;slide(slider)
- popup.showModal()
+ const [caption,src]=db[current].looks[n]
+ SCManual.openGallery({src,caption,original:presetSource,label:'Compare input and preset',note:'Left · Original / Right · Preset'})
 }
 function findPreset(q){
  let count=0
@@ -758,7 +575,7 @@ function factory(m){
  <div><h3>Compare ${m.looks.length} looks</h3><p>Every preset receives this same still image with no external modulation. History starts empty. Frames are sampled at 24 fps after ${current==='BucketRot'?'4.5 seconds to fill the delay':'0.625 seconds'}. ${current==='BrokenFM'?'Some presets look identical in a still. Their differences can depend on movement, audio or modulation.':''}</p><p>Select any thumbnail and drag the divider to compare it with the original.</p></div></div>
  <div class="row"><input type="search" aria-label="Filter presets" placeholder="Find a preset" oninput="findPreset(this.value)"><span class="matches label">${m.looks.length} / ${m.looks.length}</span></div>
  <div class="samples">${m.looks.map(([name,url],j)=>'<button onclick="previewPreset('+j+')"><img loading="lazy" alt="" src="'+url+'"><b>'+E(name)+'</b></button>').join('')}</div>
- <dialog aria-label="Preset comparison"><div class="compare"><img class="processed" alt="Preset result"><img class="orig" src="${presetSource}" alt="Original"><i></i><input aria-label="Compare input and preset" type="range" min="0" max="100" value="40" oninput="slide(this)"></div><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div><p>Left · Original &nbsp; / &nbsp; Right · Preset</p></dialog></section>`
+ </section>`
 }
 function scopeCard(file,title,body,still=false){
  const pic=file==='ScanRow'?db.VideoToSignal.demoPoster:file==='RasterOut'?db.SignalToVideo.demoPoster:scope[file+'.png']
@@ -868,54 +685,49 @@ function gallery(m){
  Coordinates:['Four independent fields','Connect X, Y, radial distance and angle to Pixelate FLD A, B, C and D. Keep the same rings at IN. On BLOCK X choose Add, unipolar and 10% depth. Change only Source to compare the four maps.','']
  }[current]
  return `<section class="gallery"><h2>${title}</h2><p>${description}</p>${m.clip&&current!=='TimeField'?'<figure><video controls loop muted playsinline preload="none" style="width:100%;max-width:640px" poster="'+(current==='Feedback'?m.gallery[0].images[0]:m.output)+'" src="'+m.clip+'"></video><figcaption>'+caption+' · WebM VP9 · @@PREVIEW_FPS@@ fps · '+(current==='Feedback'?'3':'2')+' seconds</figcaption></figure>':''}${current==='TimeField'?'<h3>Follow each row</h3><p>Compare the four pictures at the same instant. The upper path offsets red by +1 and green by −1. The lower path offsets red by −1 and blue by +1.</p>':''}<div class="samples">${m.gallery.map((g,i)=>(current==='TimeField'&&i===4?'<div style="grid-column:1/-1"><h3>Compare scan shapes</h3><p>These separate tests use one frozen buffer of 16 frames. The last example shifts red and blue in opposite directions.</p></div>':'')+'<button onclick="enlarge('+i+')"><img alt="'+E(g.name)+'" src="'+g.images[0]+'"><b>'+E(g.name)+'</b></button>').join('')}</div>
- <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ </section>`
  }
  if(current==='Warp'||current==='DistanceTransform'){
  const warp=current==='Warp'
  const notes=warp?['Brightness shifts the image along ANGLE.','Two maps drive X and Y.','Red and green split the axes.','Push away from the center.','Rotate around the center.','Oscillate with distance.','Magnify or compress.','Move across contours.','Move along contours.','Resample the field at each step.']:['Mid-gray marks the boundary.','Distance toward the interior.','Distance into the background.','Highlight the threshold crossing.','Horizontal outward direction.','Vertical outward direction.']
  return `<section class="gallery"><h2>${warp?'Warp modes':'Distance outputs'}</h2><p>${warp?'The same Pattern rings, Voronoi COLOR and grayscale maps drive this gallery. Both amounts are 18%, with Clamp borders and full wet mix.':'All six outputs use the same six-point star at a range of 64 pixels.'} Select an image to enlarge it.</p><div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="'+E(g.name)+'" src="'+g.images[0]+'"><b>'+E(g.name)+'</b><small>'+notes[i]+'</small></button>').join('')}</div>
- <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ </section>`
  }
  if(current==='Pixelate'||current==='TransferFunction'){
  return `<section class="gallery"><h2>${current==='Pixelate'?'Block geometry':'Transfer functions'}</h2><p>${current==='Pixelate'?'The last example drives block width with a horizontal ramp at 25% bipolar depth.':'The same input and amount are used throughout. Curve starts with a straight line.'}</p><div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b></button>').join('')}</div>
- <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ </section>`
  }
  if(current==='Blend'||current==='BlendPlus'){
  const hints=['Fades from A toward B.','Adds channel values and clips highlights.','Darkens the base. White in B leaves A unchanged.','Brightens the base. Black in B leaves A unchanged.','Uses A to decide which channels lighten or darken.','Gently changes contrast according to B.','Keeps the lower value in each channel.','Keeps the higher value in each channel.','Shows absolute differences between channels.','Softens differences around the midtones.','Uses B to decide which channels lighten or darken.']
  return `<section class="gallery"><h2>Blend modes</h2><p>${current==='Blend'?'Patch A and B as shown. Set MIX to 75%.':'For this separate comparison, use source A on Layer 1 at 100% in Normal mode. Use B on Layer 2 at 75% and change its mode. Route both to MSTR at 100%.'} Both sources are opaque. Leave MASK disconnected. Select a result to enlarge it.</p>
  <div class="sources"><figure><img src="${db.Pattern.output}" alt="Blue rings"><figcaption>A · Pattern / Rings</figcaption></figure><figure><img src="${db.Blend.second}" alt="Multicolored Voronoi cells"><figcaption>B · Procedural Noise / Voronoi / COLOR</figcaption></figure></div>
  <div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b><small>'+hints[i]+'</small></button>').join('')}</div>
- <dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest('dialog').close()">Close ×</button></div></dialog></section>`
+ </section>`
  }
  const hints=["SIZE controls the diameter.", "ASPECT stretches the diagonals.", "ROUND softens corners.", "SIDES sets edge count.", "POINTS sets tip count.", "PETALS sets petal count.", "Try SHELL for an outline.", "Raise EXPONENT for a boxier profile.", "Try ASPECT and ROTATE.", "Use EXPAND to thicken it.", "TURNS sets winding count.", "TEETH sets tooth count.", "STROKE sets thickness and ANGLE sets sweep.", "Set ANGLE to 180° for a semicircle.", "STROKE sets band thickness.", "CORNER rounds the edges. HEIGHT sets the proportions.", "Points 1–3 are vertices.", "TOP and BOTTOM set the two widths.", "START and END position the line. STROKE sets thickness.", "START W and END W set the taper.", "FREQ, AMP and STROKE control the wave.", "OVERLAP opens the lens.", "CUT X moves the hole. CUT RAD sizes it.", "TAPER changes the profile.", "STROKE controls thickness and RADIUS sets the arc.", "RADIUS sets width.", "START and END set direction. SHAFT and HEAD set proportions.", "STROKE sets thickness.", "DOT RAD sets the dot size.", "CTRL bends the line between START and END.", "Move the three centers. RADIUS sizes them and BLEND joins them.", "SYMMETRY sets repetition. POWER and EXPONENT shape the lobes.", "PETALS sets count. PETAL sets reach and CORE fills the center.", "LOBES sets count, ORBIT sets reach and STROKE sets thickness.", "TIP X and TIP Y move the tip.", "LOBES, AMOUNT and PHASE vary the ripples.", "ROUND softens the tips. INNER opens the valleys."]
  const noise=current==='Noise',ports=noise?['OUT','COLOR']:['KEY','GRAD','RINGS','DIST']
- return '<section class="gallery"><div class="row"><h2>'+(noise?'Noise types':'Shape library')+'</h2><div class="outputs" role="group" aria-label="Preview output">'+ports.map((p,j)=>'<button aria-pressed="'+(j===0)+'" onclick="outputView(this,'+j+')">'+p+'</button>').join('')+'</div></div><p>'+(noise?'Compare the grayscale field with its color output. FREQ 8, OCTAVES 4, SEED 0, RATE 0 Hz, DISTORT 0.':'Compare the filled mask, gradient and repeating contours. SIZE 78%, SOFT 6%, shape count 5 where applicable, RINGS 6.')+' Select an image to enlarge it.</p><div class="samples">'+m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b>'+(noise?'':'<small>'+hints[i]+'</small>')+'</button>').join('')+'</div><dialog><img alt=""><div class="row"><b></b><button class="zoomclose" onclick="this.closest(\'dialog\').close()">Close ×</button></div></dialog></section>'
+ return '<section class="gallery"><div class="row"><h2>'+(noise?'Noise types':'Shape library')+'</h2><div class="outputs" role="group" aria-label="Preview output">'+ports.map((p,j)=>'<button aria-pressed="'+(j===0)+'" onclick="outputView(this,'+j+')">'+p+'</button>').join('')+'</div></div><p>'+(noise?'Compare the grayscale field with its color output. FREQ 8, OCTAVES 4, SEED 0, RATE 0 Hz, DISTORT 0.':'Compare the filled mask, gradient and repeating contours. SIZE 78%, SOFT 6%, shape count 5 where applicable, RINGS 6.')+' Select an image to enlarge it.</p><div class="samples">'+m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b>'+(noise?'':'<small>'+hints[i]+'</small>')+'</button>').join('')+'</div></section>'
 }
 function outputView(b,j){
  for(const el of b.parentNode.children)el.setAttribute('aria-pressed',el===b)
  document.querySelectorAll('.samples img').forEach((el,i)=>el.src=db[current].gallery[i].images[j])
 }
 function enlarge(i){
- const modal=$('dialog'),item=db[current].gallery[i]
- modal.querySelector('img').src=document.querySelectorAll('.samples img')[i].src
- modal.querySelector('b').textContent=item.name+' · '+($('.outputs [aria-pressed=true]')?.textContent||(['Blend','BlendPlus'].includes(current)?'75%':'Preview'))
- modal.showModal()
+ const item=db[current].gallery[i]
+ const variant=$('.outputs [aria-pressed=true]')?.textContent||(['Blend','BlendPlus'].includes(current)?'75%':'Preview')
+ SCManual.openGallery({src:document.querySelectorAll('.samples img')[i].src,caption:item.name+' · '+variant})
 }
-function show(){
-current=location.hash==="#theia"||Object.keys(streams).includes(location.hash.slice(1))||lessonIds.includes(location.hash.slice(1))||keys.includes(location.hash.slice(1))?location.hash.slice(1):'start';zoom=1;selected=0
-closeNav();nav();window.scrollTo(0,0)
-document.title=(db[current]?.name||'Quick start')+' · Signal Cult'
-let active=$('nav [aria-current]');if(active)active.scrollIntoView({block:'nearest'})
+function renderChapter(){
 if(current==="theia"){theiaGuide();return}
-if(Object.hasOwn(streams,current)){streamGuide(current);view.insertAdjacentHTML('beforeend',chapterFooter(keys.indexOf(current)));fit();selectPin(0);return}
-if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);lessonFooter();return}
-if(current==='start'){home();const section=location.hash.slice(1);if(['locks','cv','fields','rings'].includes(section))document.getElementById(section).scrollIntoView({block:'start'});return}
+if(Object.hasOwn(streams,current)){streamGuide(current);return}
+if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);return}
+if(current==='start'){home();return}
 let k=current,i=keys.indexOf(k),m=db[k]
 let before=m.demoRef?(k==='DistanceTransform'?'DistanceField':'Pattern'):['Feedback','Warp','Blend','BlendPlus','ChannelSplit','ChannelJoin','Transform','Grade','Key','Curves','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'Pattern':['Scatter','CrtSim'].includes(k)?'VectorScope':null
 const referenceImage=m.demoRef||db[before]?.output
 const left=k==='Feedback'?'Internal feedback':db[before]?.name
 const right=k==='Feedback'?'Pixelate in the return path':m.name
-let result=before&&referenceImage&&m.output?`<figure><div class="compare"><img src="${m.output}" alt="${E(right)}"><img class="orig" alt="Reference ${E(left)}" src="${referenceImage}"><i></i><input aria-label="Compare reference with processed image" type="range" min="0" max="100" value="40" oninput="slide(this)"></div><figcaption>Drag across the picture · ${E(left)} on the left, ${E(right)} on the right.</figcaption></figure>`:m.output?'<figure><img alt="Output from the '+m.name+' example patch" src="'+m.output+'"><figcaption>Example preview · 480 × 270 · Live settings can differ from the default panel above.</figcaption></figure>':''
+let result=before&&referenceImage&&m.output?`<figure>${SCManual.comparison({src:m.output,alt:right,original:referenceImage,originalAlt:'Reference '+left,label:'Compare reference with processed image'})}<figcaption>Drag across the picture · ${E(left)} on the left, ${E(right)} on the right.</figcaption></figure>`:m.output?'<figure><img alt="Output from the '+m.name+' example patch" src="'+m.output+'"><figcaption>Example preview · 480 × 270 · Live settings can differ from the default panel above.</figcaption></figure>':''
 if(m.groupA)result='<div class="steps"><figure><img alt="Recolored rings" src="'+m.groupA+'"><figcaption>A · Grade</figcaption></figure><figure><img alt="Pixelated star" src="'+m.groupB+'"><figcaption>B · Pixelate</figcaption></figure><figure><img alt="Star over rings" src="'+m.output+'"><figcaption>MSTR · A + B</figcaption></figure></div>'
 if(m.blueChannel)result='<div class="twos"><figure><img alt="Red channel" src="'+m.output+'"><figcaption>Red · right monitor</figcaption></figure><figure><img alt="Blue channel" src="'+m.blueChannel+'"><figcaption>Blue · left monitor</figcaption></figure></div>'
 view.innerHTML=`<div class="eyebrow">${chapterHeading(i)}</div><div class="row"><h1>${m.name}</h1><button class="cta" onclick="download(current)">Example patch ↓</button></div><p class="lead">${k==='Composite'?E(m.lead).replaceAll('CRT SIM','<a class="accent" href="#CrtSim">CRT SIM</a>'):E(m.lead)}</p>
@@ -954,7 +766,7 @@ ${['FormatMaster','Recorder'].includes(k)?`<section class="note">
 <p>To render again, choose <b>Project folder → Select take…</b> in Format Master for the intended idle Recorder. Choose the codec and size in Format Master and click <b>Render take</b> in <a href="#Recorder">Recorder</a>. The take keeps its recorded frame rate. Cancelling a render preserves the take. Even an imported take exports to the current project.</p>
 <p>The base folder is shared by all Recorders in this Rack profile. Rack remembers it locally in SignalCult-recorder-paths.txt. An existing recording folder becomes the base. Direct live encoding and its SSD buffer have been removed. Unsaved patches use <b>Untitled</b>. Patches with the same name share a folder. Changing the base or saving under a new patch name leaves older files in place. Active jobs keep their original destination.</p>
 </section>`:''}
-${panelTour(k)}
+<template data-panel></template>
 ${k==='FormatMaster'?digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}
 ${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}${volumeStudies(m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
 
@@ -967,11 +779,46 @@ ${gallery(m)}${factory(m)}
 <details><summary>Controls &amp; sockets · ${Object.keys(m.ref).length-Object.keys(m.cv).length} entries</summary><p>Select a name marked ⌖ to locate the control, or its CV IN badge to locate the matching jack. NO CV means there is no dedicated CV input. Some controls appear only in another mode or menu. Rack ranges are internal parameter values. The displayed value can use different units.</p>
 <label>Show <select id="refmode" onchange="reference($('#filter').value)"><option value="all">All entries</option><option value="cv">Controls with CV</option><option value="manual">Controls without CV</option><option value="ports">Other inputs and outputs</option></select></label>
 <input type="search" placeholder="Find a name, socket or mode" id="filter" aria-label="Filter this module" oninput="reference(this.value)"><div class="ref"></div></details>
-${chapterFooter(i)}`
-fit();selectPin(0);reference()
+`
+reference()
 }
-$('#search').oninput=nav
-$('aside').addEventListener('click',e=>{if(e.target.closest('a'))closeNav()})
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav()})
-window.addEventListener('hashchange',show);window.addEventListener('resize',fit);show()
-</script></body></html>
+
+// Keep the original chapter IDs and deep links. The kit owns the panel tour.
+view.className='video-content'
+const pages=SC_MANUAL_CONFIG.pages
+for(const [i,id] of keys.entries()){
+ const m=panels[id]
+ pages.push({id,name:m.name,group:panels[keys[i-1]]?.group===m.group?'':m.group,
+  image:id,w:m.size[0],h:380,points:m.pins,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
+}
+pages.push({id:'theia',keywords:'windows window capture video send video receive',group:'Guides',name:'Theia and Spout'})
+for(const id of lessonIds)pages.push({id,name:lessonTitle(id),keywords:lessonIndex[id],group:id==='sdf'?'Tutorials':''})
+SCManual.registerStateHook(({reason})=>{
+ if(reason!=='select')return
+ const plate=$('#content .plate')
+ if(!plate || plate.scrollWidth<=plate.clientWidth)return
+ const pin=plate.querySelector('.marks .pin.active')
+ if(!pin)return
+ const box=pin.getBoundingClientRect(),area=plate.getBoundingClientRect()
+ if(box.left<area.left||box.right>area.right)plate.scrollLeft+=box.left-area.left+(box.width-area.width)/2
+})
+const anchors=['locks','cv','fields','rings']
+for(const id of anchors)pages.push({id,name:'Quick start & CV',hiddenInNav:true})
+for(const p of pages)SCManual.registerPageHook(p.id,()=>{
+ current=anchors.includes(p.id)?'start':p.id
+ const article=$('#content')
+ article.append(view)
+ renderChapter()
+ const heading=view.querySelector('h1')
+ if(heading){article.querySelector('h1').innerHTML=heading.innerHTML;heading.remove()}
+ view.querySelector(':scope > .eyebrow')?.remove()
+ const slot=view.querySelector('[data-panel]')
+ if(slot){
+  const intro=document.createElement('div')
+  intro.className='video-content'
+  while(view.firstChild!==slot)intro.append(view.firstChild)
+  slot.remove()
+  article.querySelector('.tools').before(intro)
+ }
+ if(anchors.includes(p.id))requestAnimationFrame(()=>document.getElementById(p.id)?.scrollIntoView())
+})
