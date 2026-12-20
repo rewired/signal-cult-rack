@@ -20,6 +20,20 @@ All documentation **MUST** be authored in **English first**. Update the English 
 
 ---
 
+### Manual interface icons
+
+For new and revised manual controls, use [Google Material Symbols Sharp](https://developers.google.com/fonts/docs/material_symbols) with **FILL 0, wght 400, GRAD 0, opsz 40**. Optical size describes the drawing. Render at 20–24 CSS pixels beside labels and preserve the full button hit area.
+
+Use the [shared selection preview](../assets/manual-icons/preview.html) locally to review the full set of 41 symbols. Use `chevron_left` and `chevron_right` for adjacent chapters and `expand_less` and `expand_more` for collapsible sections. Use the four straight arrows (`arrow_back`, `arrow_forward`, `arrow_upward`, `arrow_downward`) to show direction or signal flow. Reserve `open_in_full` for opening the enlarged panel, `zoom_in` for magnification, `fit_screen` for restoring the fit and `open_in_new` for external links. Keep numbered markers and Signal Cult branding intact.
+
+Use the octagonal `report` with a clear instruction to stop before proceeding. Reserve the square `stop` for player transport. Place `repeat` (Loop) beside Play and expose its toggle state with `aria-pressed`. Keep `warning` for cautions.
+
+For Signal Cult Link, use `lan` for the local network, `sensors` for peer discovery, `key` for the session key and `sync` for playback synchronization. Label connection states (`link`, `link_off`) independently of playback sync. Use `send` and `move_to_inbox` for outgoing and incoming signals from the local Rack instance.
+
+Use `@@ICON:repeat@@ Loop` in HTML fragments (`body`, `lead`, `tryIt`), the shell or single-quoted and template-literal HTML in JS hooks. Substitute any SVG filename stem from the shared set. The builder expands these tokens before serialization and stores one symbol per referenced name. Keep the Oxanium face inline in both outputs so first paint has no font download dependency.
+
+Embed only the SVGs in use through the shared template for both online and offline builds. Inherit text color via `currentColor`, hide decorative SVGs from assistive technology and give each icon-only button an accessible action name. Include the [Apache 2.0 license](../assets/manual-icons/LICENSE) with distributed icons. The shared SVGs are static outlines extracted from [Google's variable font](https://github.com/google/material-design-icons/tree/master/variablefont) at the settings above, with coordinates rounded to font units.
+
 ## 2. Authoring a Plugin Manual (`docs/manual.json`)
 
 Each plugin keeps only its **content and captures** under `docs/`:

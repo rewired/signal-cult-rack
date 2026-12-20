@@ -1,6 +1,14 @@
 module.exports = async function extraChecks({ page, targetUrl, assert, isOfflineFile }) {
   await page.goto(targetUrl + '#overlay');
   await page.waitForSelector('#fixture-ping');
+  assert.ok(await page.evaluate(() => [...document.fonts].some(f => f.family === 'Ox' && f.status === 'loaded')));
+  assert.equal(await page.locator('#fixture-ping use').getAttribute('href'), '#sc-repeat');
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('.sc-icon')].every(svg =>
+    svg.getAttribute('aria-hidden') === 'true' &&
+    document.querySelector(svg.querySelector('use').getAttribute('href')) &&
+    (!svg.getClientRects().length || svg.getBBox().width > 0))));
+  assert.equal(await page.locator('#sc-lan').count(), 0, 'Unused symbols should stay out of the build');
+  assert.match(await page.locator('#credits').evaluate(t => t.content.textContent), /Google Material Symbols Sharp/);
   // Neither the manual nor the point and rectangle pages opt in.
   assert.equal(await page.evaluate(() => SCManual.getState().config.outsideMarkers), true);
   assert.equal(await page.locator('article .figure.outside').count(), 1);

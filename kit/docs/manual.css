@@ -410,3 +410,17 @@ dialog .pin { width: 29px; height: 29px; }
 .panel-area .pin:is(:hover,:focus-visible) .leader,
 .panel-area .target:hover + .pin .leader { display:block; opacity:1; }
 .panel-area .target:hover + .pin { background:var(--a); color:#081214; }
+
+/* Material Symbols Sharp. Keep the parent control as the event target. */
+.sc-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  vertical-align: middle;
+  fill: currentColor;
+  pointer-events: none;
+}
+button[data-action=spot] .sc-icon, .sc-motion .sc-icon { width: 24px; height: 24px; }
+.sc-search { position: relative; }
+.sc-search .sc-icon { position: absolute; left: 10px; top: 11px; color: var(--sc-muted); }
+.sc-search input { padding-left: 36px; }

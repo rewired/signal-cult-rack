@@ -65,7 +65,7 @@
         }
       ],
       "tryIt": "Patch an LFO into CV Input and drag the outer ring.",
-      "body": "<div class=\"lab\"><button type=\"button\" id=\"fixture-ping\">Ping hook</button><span id=\"fixture-out\">idle</span></div><span id=\"prepared\">@@VALUE@@</span>",
+      "body": "<div class=\"lab\"><button type=\"button\" id=\"fixture-ping\">@@ICON:repeat@@ Ping hook</button><span id=\"fixture-out\">idle</span></div><span id=\"prepared\">@@VALUE@@</span>",
       "searchItems": [
         {
           "label": "Fixture model",

@@ -12,10 +12,10 @@
         <div class="eyebrow">Signal Cult &nbsp; / &nbsp; Visual manual</div>
         <div class="erode"></div>
         <p></p>
-        <div class="entry-actions"><button type="button">Quick start ↓</button></div>
+        <div class="entry-actions"><button type="button">Quick start @@ICON:arrow_downward@@</button></div>
       </div>
       <button class="cover-toggle" type="button"></button>
-      <button class="sc-motion" type="button" aria-label="Pause animation"></button>`;
+      <button class="sc-motion" type="button" aria-label="Pause animation">@@ICON:pause@@@@ICON:play_arrow@@</button>`;
     content.prepend(section);
     section.querySelector('.erode').textContent = product.name.toUpperCase();
     section.querySelector('p').textContent = identity.intro;
@@ -25,7 +25,7 @@
     if (productId === 'video' && window.SC_MANUAL_CONFIG.pages.some(p => p.id === 'Pattern')) {
       const pattern = document.createElement('a');
       pattern.href = '#Pattern';
-      pattern.textContent = 'Explore Pattern →';
+      pattern.innerHTML = 'Explore Pattern @@ICON:arrow_forward@@';
       section.querySelector('.entry-actions').append(pattern);
     }
     const hero = section.querySelector('.product-hero');
@@ -47,7 +47,7 @@
     links.className = 'sc-products';
     const end = document.createElement('section');
     end.className = 'sc-outro';
-    end.innerHTML = '<h2 class="erode">JOIN THE CULT</h2><div><a>YouTube ↗</a><a>All plugins →</a></div>';
+    end.innerHTML = '<h2 class="erode">JOIN THE CULT</h2><div><a>YouTube @@ICON:open_in_new@@</a><a>All plugins @@ICON:arrow_forward@@</a></div>';
     end.querySelector('a').href = identity.channel;
     end.querySelector('a:last-child').href = identity.overview;
     content.append(links, end);

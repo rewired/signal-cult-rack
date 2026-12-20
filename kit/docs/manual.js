@@ -35,7 +35,7 @@
     modal.setAttribute('aria-label', caption || alt || 'Preview');
     modal.innerHTML = (original ? comparison({...options, alt}) :
       '<img src="' + esc(src) + '" alt="' + esc(alt) + '">') +
-      '<div class="row"><b>' + esc(caption) + '</b><button type="button">Close ×</button></div>' +
+      '<div class="row"><b>' + esc(caption) + '</b><button type="button">@@ICON:close@@ Close</button></div>' +
       (note ? '<p>' + esc(note) + '</p>' : '');
     modal.querySelector('button').onclick = () => modal.close();
     modal.addEventListener('close', () => modal.remove(), {once: true});
@@ -87,8 +87,13 @@
   }
 
   function toolBtn(label, action, pressed, extraAttr = '') {
+    const prefix = {
+      dark: '@@ICON:dark_mode@@ ', light: '@@ICON:light_mode@@ ',
+      zoom: '@@ICON:open_in_full@@ ',
+      pins: state.pins ? '@@ICON:visibility_off@@ ' : '@@ICON:visibility@@ ',
+    }[action] || '';
     const p = pressed === undefined ? '' : ' aria-pressed="' + String(pressed) + '"';
-    return '<button type="button" data-action="' + esc(action) + '"' + p + extraAttr + '>' + esc(label) + '</button>';
+    return '<button type="button" data-action="' + esc(action) + '"' + p + extraAttr + '>' + prefix + esc(label) + '</button>';
   }
 
   function resolveImageKey(p) {
@@ -344,7 +349,7 @@
     const langs = Object.keys(p.body);
     const toggle =
       langs.length > 1
-        ? '<div class="tools" role="group" aria-label="Language">' +
+        ? '<div class="tools" role="group" aria-label="Language">@@ICON:language@@' +
           langs
             .map(l => toolBtn(l.toUpperCase(), 'lang', l === activeLang, ' data-lang="' + esc(l) + '"'))
             .join('') +
@@ -359,7 +364,7 @@
       .map((c, idx) => {
         const loc =
           typeof c.x === 'number' && typeof c.y === 'number'
-            ? '<button type="button" data-action="spot" data-spot="' + idx + '" title="Locate on panel">⌖</button>'
+            ? '<button type="button" data-action="spot" data-spot="' + idx + '" title="Locate on panel" aria-label="Locate on panel">@@ICON:my_location@@</button>'
             : '';
         return (
           '<tr><td>' + loc + '</td><td><strong>' + esc(c.name) + '</strong></td><td>' +
@@ -435,7 +440,7 @@
       if (parts.length) parts.push('<span class="sep" aria-hidden="true"></span>');
       parts.push(toolBtn(state.pins ? 'Hide markers' : 'Show markers', 'pins'));
     }
-    parts.push(toolBtn('Enlarge ↗', 'zoom'));
+    parts.push(toolBtn('Enlarge', 'zoom'));
     return '<div class="tools">' + parts.join('') + '</div>';
   }
 
@@ -504,8 +509,8 @@
     const prev = navIdx > 0 ? navPages[navIdx - 1] : null;
     const next = navIdx >= 0 ? navPages[navIdx + 1] || navPages[0] : navPages[0];
     $('footer').innerHTML =
-      (prev ? '<a href="' + pageLink(prev) + '">← ' + esc(prev.name) + '</a>' : '<span></span>') +
-      (next ? '<a href="' + pageLink(next) + '">' + esc(next.name) + ' →</a>' : '<span></span>');
+      (prev ? '<a href="' + pageLink(prev) + '">@@ICON:chevron_left@@ ' + esc(prev.name) + '</a>' : '<span></span>') +
+      (next ? '<a href="' + pageLink(next) + '">' + esc(next.name) + ' @@ICON:chevron_right@@</a>' : '<span></span>');
 
     document.title = p.name + ' · ' + (state.config.titleSuffix || productLabel);
 
@@ -596,7 +601,7 @@
       const railExtra = (p.pinMode || 'overlay') === 'rail' ? 76 : outsideMarks(p) ? 68 : 0;
       el.style.maxWidth = more ? 'none' : '';
       el.style.width = more ? (p.w ? p.w * 3 + railExtra : 1850) + 'px' : (p.w ? p.w * 2 + railExtra : 1550) + 'px';
-      $('#scale').textContent = more ? 'Fit to window' : 'Zoom in';
+      $('#scale').innerHTML = more ? '@@ICON:fit_screen@@ Fit to window' : '@@ICON:zoom_in@@ Zoom in';
       if (!more) dialog.scrollTo(0, 0);
     };
 
@@ -658,13 +663,13 @@
       if (act === 'pins') {
         state.pins = !state.pins;
         document.querySelectorAll('.marks').forEach(m => (m.hidden = !state.pins));
-        b.textContent = state.pins ? 'Hide markers' : 'Show markers';
+        b.innerHTML = state.pins ? '@@ICON:visibility_off@@ Hide markers' : '@@ICON:visibility@@ Show markers';
         notifyState('pins');
         return;
       }
       if (act === 'zoom') {
         $('#large').innerHTML = renderFigure(true);
-        $('#scale').textContent = 'Zoom in';
+        $('#scale').innerHTML = '@@ICON:zoom_in@@ Zoom in';
         select(state.point);
         dialog.showModal();
         dialog.scrollTo(0, 0);
