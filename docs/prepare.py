@@ -310,5 +310,5 @@ def prepare(config, *, site, project_root):
   data[key]=base64.b64encode(raw).decode('ascii')
  if 'exportExamples' in config:
   for key,m in db.items():
-   (config['exportExamples']/(m['name']+'.vcv')).write_text(json.dumps(ex[key],indent=2),encoding='utf8')
+   (config['exportExamples']/(m['name']+'.vcv')).write_bytes(json.dumps(ex[key],indent=2).encode('utf8'))
  return data
