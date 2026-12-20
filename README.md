@@ -7,8 +7,8 @@ Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. U
 | Project | Try it | Download |
 | --- | --- | --- |
 | [Audio](https://github.com/rewired/signal-cult-audio-vcv) | Write a sequence in [Drift’s Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) or compare 71 filters in [Filter Cult’s Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab). Label an instrument row with [Plate](https://rewired.github.io/signal-cult-audio-vcv/plate/). | [Audio releases](https://github.com/rewired/signal-cult-audio-vcv/releases/latest) |
-| [Video](https://github.com/rewired/signal-cult-video-vcv) | [Animate a scene with drums](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://rewired.github.io/signal-cult-video-vcv/#labyrinth). Preview a video row with [Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate). | [Video releases](https://github.com/rewired/signal-cult-video-vcv/releases/latest) |
-| [Link](https://github.com/rewired/signal-cult-link-vcv) | Send [16 CV values per cable](https://rewired.github.io/signal-cult-link-vcv/#poly) or polyphonic pitch, gates and triggers. [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) with the [LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip) and optional Ableton Link sync. Separate module banks with [Plate](https://rewired.github.io/signal-cult-link-vcv/#plate). | [Link preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.4) |
+| [Video](https://github.com/rewired/signal-cult-video-vcv) | [Play Tidal Memory with Islands](https://rewired.github.io/signal-cult-video-vcv/#Islands). [Animate a scene with drums](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://rewired.github.io/signal-cult-video-vcv/#labyrinth). Preview a video row with [Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate). | [Video releases](https://github.com/rewired/signal-cult-video-vcv/releases/latest) |
+| [Link](https://github.com/rewired/signal-cult-link-vcv) | Send [16 CV values per cable](https://rewired.github.io/signal-cult-link-vcv/#poly) or polyphonic pitch, gates and triggers. [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) with the [LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.5/SignalCultLink-0.0.5-LAN16.zip) and optional Ableton Link sync. Separate module banks with [Plate](https://rewired.github.io/signal-cult-link-vcv/#plate). | [Link preview](https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.5) |
 
 **Optional plugin** · [Patchport](https://github.com/rewired/signal-cult-vst3-vcv) hosts VST3 instruments and effects in a separate package. Open the [visual manual](https://rewired.github.io/signal-cult-vst3-vcv/), [build a three-lane drum kit](https://rewired.github.io/signal-cult-vst3-vcv/#drums) or [download the GitHub release](https://github.com/rewired/signal-cult-vst3-vcv/releases/latest).
 
@@ -20,7 +20,15 @@ This repository hosts both the shared Signal Cult landing page and the shared **
 - **`kit/docs/`** — Shared visual manual template engine (`build_manual.py`, `shell.in.html`, `tokens.css`, `manual.css`, `manual.js`, `check_manual.cjs`) and central product registry (`products.json`).
 - **`kit/guidelines/`** — Binding [Plugin Architecture](kit/guidelines/PLUGIN-ARCHITECTURE.md), [Documentation Template](kit/guidelines/DOCS-TEMPLATE-GUIDE.md), and [Governance](kit/guidelines/GOVERNANCE.md) rules.
 
-Each plugin publishes its own manual via `kit/docs/build_manual.py --site _site`. The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-link-vcv/) and preserves chapter links.
+## Developing a module
+
+Start with the three guidelines above and the pinned kit in the plugin repository. Use the full 70 × 108 Sigil in the header and the small favicon in the footer. Check both CV drag regions with and without a cable in both themes. Save and reload a patch to check the controls, panel state and routing.
+
+Write the English chapter first. Capture the full module in Rack at 2× in Light and Dark with no cables covering the controls. Keep the connected rack overview separate. A logo refresh only needs new module captures. Map every marker to its explanation and include a short exercise with a visible or audible result. Check zoom, search, downloads and navigation at 390 and 1440 pixels in the site and offline manual.
+
+New manuals use `docs/manual.json` and `shared/kit/docs/build_manual.py`. Link, Patchport and Audio Plate already use this engine. Audio still builds Drift and Filter Cult through `docs/build.py`. Video also uses its own `docs/build.py`. Keep the interactive labs, existing chapter links, downloadable patches and offline navigation intact when migrating those chapters to the shared template.
+
+The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-link-vcv/) and preserves chapter links.
 
 Run `python3 build_site.py --site _site` (or `--sync-root`) to rebuild the landing page from `index.in.html`, `site.base.css`, `kit/docs/tokens.css`, and `kit/docs/products.json`. `.github/workflows/pages.yml` deploys `_site/` to GitHub Pages without exposing `kit/`.
 

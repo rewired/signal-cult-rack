@@ -49,7 +49,7 @@
       "siteUrl": "https://rewired.github.io/signal-cult-link-vcv/",
       "plateUrl": "https://rewired.github.io/signal-cult-link-vcv/#plate",
       "repoUrl": "https://github.com/rewired/signal-cult-link-vcv",
-      "releasesUrl": "https://github.com/rewired/signal-cult-link-vcv/releases/latest",
+      "releasesUrl": "https://github.com/rewired/signal-cult-link-vcv/releases/tag/v0.0.5",
       "summary": "Share 16 independent CV signals per cable across Rack instances on your LAN, plus polyphonic pitch, gates, triggers and Ableton Link transport."
     },
     "patchport": {
