@@ -30,7 +30,7 @@ $(SYPHON_DIR)/.ready: tools/build_syphon.sh
 	bash $< $(SYPHON_ARCH)
 	touch $@
 build/src/sharing_syphon.mm.o: $(SYPHON_DIR)/.ready
-build/src/sharing_syphon.mm.o: private CXXFLAGS += -fobjc-arc -fblocks -F$(SYPHON_DIR)
+build/src/sharing_syphon.mm.o: CXXFLAGS += -fobjc-arc -fblocks -F$(SYPHON_DIR)
 
 .PHONY: test-syphon
 build/syphon-smoke: $(SYPHON_DIR)/.ready src/sharing_syphon.mm tests/syphon_smoke.mm src/video_sharing.hpp
@@ -38,7 +38,10 @@ build/syphon-smoke: $(SYPHON_DIR)/.ready src/sharing_syphon.mm tests/syphon_smok
 	xcrun clang++ -arch $(SYPHON_ARCH) -std=c++17 -fobjc-arc -fblocks -F$(SYPHON_DIR) \
 		-framework Cocoa -framework OpenGL -framework Syphon -Wl,-rpath,@loader_path/../$(SYPHON_DIR) \
 		src/sharing_syphon.mm tests/syphon_smoke.mm -o build/syphon-smoke
-test-native: build/syphon-smoke
+test-native: check-syphon
+.PHONY: check-syphon
+check-syphon: build/syphon-smoke
+	@./build/syphon-smoke || { result=$$?; if [ "$$result" = 2 ]; then echo "Syphon pixel test skipped (no accelerated OpenGL pixel format)"; else exit $$result; fi; }
 test-syphon: build/syphon-smoke
 	./build/syphon-smoke
 endif

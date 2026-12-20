@@ -64,6 +64,7 @@ int main() {
 			for (int frame = 0; frame < 250 && !match; ++frame) {
 				@autoreleasepool {
 					if (!sender->publish({ids[0], w, h}, stage == 3)) return 5;
+					glFlush();
 					[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
 					if (receiver->receive(allocate, stage == 2) != Result::Ready) continue;
 					if (lastW != w || lastH != h || receiver->name() != name) continue;
