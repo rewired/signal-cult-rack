@@ -1,0 +1,30 @@
+name: PipeWire transport
+on:
+  push:
+    branches: [research/syphon-linux]
+  pull_request:
+    paths: ['src/*pipewire*', 'tests/*pipewire*', '.github/workflows/pipewire.yml']
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Install PipeWire and OpenGL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends pipewire pipewire-bin wireplumber libpipewire-0.3-dev libgbm-dev libegl-dev libglfw3-dev libglew-dev libgl1-mesa-dri xvfb xauth
+      - name: Build transport and test host
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -O2 -Wall -Wextra $(pkg-config --cflags libpipewire-0.3) src/sharing_pipewire.cpp tests/pipewire_smoke.cpp -lglfw -lGLEW -lGL -ldl -o build/pipewire-test
+          ldd build/pipewire-test
+      - name: Exchange video between processes
+        run: |
+          ls -l /dev/dri /dev/dma_heap /dev/udmabuf || true
+          xvfb-run -a dbus-run-session -- bash tests/run_pipewire.sh

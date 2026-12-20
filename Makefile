@@ -14,6 +14,20 @@ EXTRA_LDFLAGS += -ld3d11 -ldxgi -lgdi32 -lcomctl32 -lversion -lwinmm -luser32 -l
 EXTRA_LDFLAGS += -lopengl32 -lole32 -lwindowscodecs -lmfplat -lmfreadwrite -lmfuuid -luuid
 endif
 
+ifdef ARCH_LIN
+PIPEWIRE ?= 1
+ifeq ($(PIPEWIRE),1)
+SOURCES += src/sharing_pipewire.cpp
+EXTRA_CXXFLAGS += -DSC_PIPEWIRE
+EXTRA_LDFLAGS += -ldl
+DEPS += dep/pipewire/.ready
+dep/pipewire/.ready: tools/pipewire_headers.sh
+	bash $<
+build/src/sharing_pipewire.cpp.o: dep/pipewire/.ready
+build/src/sharing_pipewire.cpp.o: CXXFLAGS += -isystem dep/pipewire/usr/include -isystem dep/pipewire/usr/include/pipewire-0.3 -isystem dep/pipewire/usr/include/spa-0.2 $(shell pkg-config --cflags libpipewire-0.3 2>/dev/null)
+endif
+endif
+
 ifdef ARCH_MAC
 # Native builds use Xcode. Keep Linux-hosted Rack cross builds dependency-free.
 SYPHON ?= $(if $(filter Darwin,$(shell uname -s)),1,0)

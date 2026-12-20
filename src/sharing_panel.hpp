@@ -1,7 +1,7 @@
 #pragma once
 #include "video_sharing.hpp"
 
-#if !defined(_WIN32) && !defined(SC_SYPHON)
+#if !defined(_WIN32) && !defined(SC_SYPHON) && !defined(SC_PIPEWIRE)
 // Preserve patch model IDs and settings on builds without a transport.
 namespace video::sharing {
 const char* protocol() { return "Video"; }
@@ -122,7 +122,7 @@ struct SharingPanel : VideoNode {
 
 	void updateStream() {
 		if (link->isBypassed() || selection != link->name) disconnect();
-#if !defined(_WIN32) && !defined(SC_SYPHON)
+#if !defined(_WIN32) && !defined(SC_SYPHON) && !defined(SC_PIPEWIRE)
 		status = "Sharing unavailable";
 		return;
 #endif
@@ -150,7 +150,7 @@ struct SharingPanel : VideoNode {
 			}
 			picture = source;
 			connected = sender->name();
-			status = "Sending";
+			status = *sender->mode() ? sender->mode() : "Sending";
 		}
 		else {
 			picture = {};
@@ -167,10 +167,10 @@ struct SharingPanel : VideoNode {
 				case sharing::Result::Ready:
 					picture = {target.texture};
 					connected = receiver->name();
-					status = "Receiving";
+					status = *receiver->mode() ? receiver->mode() : "Receiving";
 					break;
 				case sharing::Result::Waiting:
-					status = "Waiting for sender";
+					status = *receiver->mode() ? receiver->mode() : "Waiting for sender";
 					break;
 				case sharing::Result::UnsupportedSize:
 					status = "Unsupported size";

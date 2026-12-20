@@ -21,11 +21,13 @@ struct Sender {
 	virtual ~Sender() = default;
 	virtual bool publish(Texture texture, bool flip) = 0;
 	virtual std::string name() const = 0;
+	virtual const char* mode() const { return ""; }
 };
 struct Receiver {
 	virtual ~Receiver() = default;
 	virtual Result receive(const Allocate& allocate, bool flip) = 0;
 	virtual std::string name() const = 0;
+	virtual const char* mode() const { return ""; }
 };
 
 const char* protocol();
