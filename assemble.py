@@ -18,7 +18,8 @@ def manifest():
         src = json.loads((ROOT / part / 'plugin.json').read_text('utf8'))
         for mod in src['modules']:
             if mod['slug'] == 'Plate':
-                mod.update(slug=part.title() + 'Plate', name=part.title() + ' Plate')
+                size = {'link': '2P', 'audio': '4P', 'video': '8P'}[part]
+                mod.update(slug='Plate' + size, name='Plate ' + size)
             key = mod['slug'].lower()
             if key in seen or not mod.get('manualUrl'):
                 raise ValueError(f"Duplicate ID or missing manual in {part}: {mod}")

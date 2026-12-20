@@ -17,7 +17,7 @@ def require(condition, message):
 
 expected = json.loads(manifest())
 models = {m['slug'] for m in expected['modules']}
-require({'AudioPlate', 'VideoPlate', 'LinkPlate'} <= models, 'Plate IDs')
+require({'Plate4P', 'Plate8P', 'Plate2P'} <= models, 'Plate IDs')
 require(json.loads((ROOT / 'plugin.json').read_text('utf8')) == expected, 'Stale manifest')
 
 

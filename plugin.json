@@ -6,6 +6,7 @@
   "version": "2.1.0",
   "license": "GPL-3.0-or-later",
   "manualUrl": "https://rewired.github.io/signal-cult-vcv/",
+  "sourceUrl": "https://github.com/rewired/signal-cult-rack",
   "modules": [
     {
       "slug": "Drift",
@@ -31,9 +32,9 @@
       "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"
     },
     {
-      "slug": "AudioPlate",
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/plate/",
-      "name": "Audio Plate",
+      "slug": "Plate4P",
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/#plate",
+      "name": "Plate 4P",
       "description": "4 HP editable row label with row selection and navigation",
       "tags": [
         "Blank"
@@ -537,9 +538,9 @@
       ]
     },
     {
-      "slug": "VideoPlate",
+      "slug": "Plate8P",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
-      "name": "Video Plate",
+      "name": "Plate 8P",
       "description": "8 HP row label with adaptive video preview and fullscreen view",
       "tags": [
         "Blank",
@@ -574,9 +575,9 @@
       "description": "Route eight polyphonic inputs from remote SEND banks with independent mutes"
     },
     {
-      "slug": "LinkPlate",
+      "slug": "Plate2P",
       "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#plate",
-      "name": "Link Plate",
+      "name": "Plate 2P",
       "description": "2 HP spacer with a customizable accent line",
       "tags": [
         "Blank"

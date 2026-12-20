@@ -6,7 +6,7 @@ Signal Cult 2.1.0 combines 59 models in one Rack package. Audio, Video and Link 
 
 ## Breaking beta change
 
-Install one `SignalCultRack` package for your Rack platform. Use the examples produced from the matching component commits. Older personal patches, presets and takes may require rebuilding. Keep backups and an earlier setup for those projects. Avoid saving patches with missing modules over the originals. The three plates use `AudioPlate`, `VideoPlate` and `LinkPlate`.
+Install one `SignalCultRack` package for your Rack platform. Use the examples produced from the matching component commits. Older personal patches, presets and takes may require rebuilding. Keep backups and an earlier setup for those projects. Avoid saving patches with missing modules over the originals. The three plates use `Plate4P`, `Plate8P` and `Plate2P`.
 
 ## Build
 
