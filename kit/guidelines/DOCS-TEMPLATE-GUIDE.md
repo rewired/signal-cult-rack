@@ -40,6 +40,8 @@ Each plugin keeps only its **content and captures** under `docs/`:
 
 **Readability with markers visible** determines the mode. Leave labels, values, units, arrows, status lights and previews clear. Automatic marker spacing cannot tell whether a value is readable.
 
+Set `"outsideMarkers": true` in the manual configuration or on a single page to move the numbers for point and rectangle targets into the four margins. Keep the original coordinates and clickable regions. The template places each number on the nearest edge, spaces adjacent numbers and draws a line to the highlighted control. It recalculates positions on resize, zoom and variant changes. To keep a row of ports or a column of knobs together, set the page’s `markerEdges` array in point order. Each entry can be `left`, `right`, `top`, `bottom` or `null` for automatic placement. Existing `rail` pages retain their two side columns. For cropped captures, measure coordinates relative to the visible crop. Attach custom overlays to `.panel-area` so they follow the image. Verify that the numbers still fit at the narrowest supported width. Split dense tours into smaller groups if needed.
+
 Use [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster/12) as the reference for text-heavy panels.
 
 1. Measure the field bounds in panel coordinates. For `rail`, use the midpoint of the left or right field edge closest to the rail as the line endpoint. The engine chooses the side from the x coordinate. Keep separate numbers for adjacent fields on the same row.

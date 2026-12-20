@@ -295,6 +295,7 @@ def render_manual(
         "brandTitle": cfg.get("brandTitle") or prod["name"].lower(),
         "titleSuffix": cfg.get("titleSuffix") or prod["fullName"],
         "searchEmptyHint": cfg.get("searchEmptyHint") or "Try a module or control name.",
+        "outsideMarkers": cfg.get("outsideMarkers", False),
         "pages": pages,
     }
 

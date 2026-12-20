@@ -114,6 +114,7 @@
       "image": "module",
       "w": 180,
       "pinMode": "rect",
+      "outsideMarkers": true,
       "lead": "Verifies rectangular hotspots and bilingual body sections.",
       "points": [
         [

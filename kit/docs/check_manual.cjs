@@ -156,6 +156,19 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
 
       const figCount = await page.locator('article .figure').count();
       if (figCount) {
+        async function checkMargins(root) {
+          const outside = page.locator(root+' .panel-area, '+root+' .rail-wrap');
+          if (await outside.count()) {
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+            assert.ok(await outside.evaluate(area => {
+              const b = area.getBoundingClientRect();
+              const pins = [...area.querySelectorAll('.pin')].map(pin=>pin.getBoundingClientRect());
+              return pins.length && pins.every((a,i)=>a.width >= 16 &&
+                (a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom) &&
+                pins.slice(i+1).every(r=>a.right<=r.left || a.left>=r.right || a.bottom<=r.top || a.top>=r.bottom));
+            }), label+' #'+id+' marker overlaps the panel or another marker at '+width+'px');
+          }
+        }
         const themes = [];
         for (const t of ['light', 'dark']) {
           if (await page.locator(`article [data-action="${t}"]`).count()) themes.push(t);
@@ -176,7 +189,8 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
             const minH = args.minImgHeight || 100;
             assert.ok(natH >= minH, `${label} #${id} decoded image height ${natH} < ${minH}`);
 
-            const marks = page.locator('article .marks [data-index]');
+            const marks = page.locator('article .marks [data-index]:not(.target)');
+            await checkMargins('article');
             const n = await marks.count();
             for (let i = 0; i < n; i++) {
               const m = marks.nth(i);
@@ -203,7 +217,9 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
 
         await page.locator('article [data-action="zoom"]').click();
         assert.equal(await page.locator('body > dialog').evaluate(d => d.open), true);
+        await checkMargins('dialog');
         await page.locator('#scale').click();
+        await checkMargins('dialog');
         await page.locator('#scale').click();
         await page.locator('#dismiss').click();
       }

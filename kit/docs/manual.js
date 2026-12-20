@@ -47,6 +47,13 @@
   function notifyState(reason) {
     const payload = { reason, page: state.active, state, $ };
     for (const fn of stateHooks) fn(payload);
+    if (['page','zoom','variant','pins'].includes(reason)) {
+      markerLayout.disconnect();
+      document.querySelectorAll('.panel-area').forEach(area => {
+        markerLayout.observe(area);
+        placeNumbers(area);
+      });
+    }
   }
 
   const state = {
@@ -139,7 +146,75 @@
     return coords;
   }
 
+  // Keep the original hit areas. Only the numbered buttons move into the margin.
+  function outsideMarks(p) {
+    return (p.outsideMarkers ?? state.config.outsideMarkers) && p.pinMode !== 'rail' && p.points?.length;
+  }
+
+  function renderOutside(p) {
+    const w = p.w || 360, h = p.h || 380;
+    return p.points.map((pt, i) => {
+      const rect = p.pinMode === 'rect' && typeof pt[2] === 'number';
+      const [x, y, width, height] = rect ? pt : [pt[0], pt[1], 0, 0];
+      const name = esc(pointMeta(pt).name);
+      const edge = p.markerEdges?.[i];
+      const style = 'left:' + 100*x/w + '%;top:' + 100*y/h + '%' +
+        (rect ? ';width:' + 100*width/w + '%;height:' + 100*height/h + '%' : '');
+      const attrs = ' type="button" data-index="' + i + '" title="' + name + '" aria-label="' + (i+1) + ' · ' + name + '"';
+      return '<button class="hot target' + (rect ? '' : ' round') + '" data-edge="' + esc(edge || '') + '" tabindex="-1" style="' + style + '"' + attrs + '></button>' +
+        '<button class="pin"' + attrs + '>' + (i+1) + '<span class="leader"></span></button>';
+    }).join('');
+  }
+
+  // Sort each edge independently and push crowded groups back from the far corner.
+  // Read actual positions so that zoom, responsive layouts and variant hooks agree.
+  function placeNumbers(area) {
+    const box = area.getBoundingClientRect();
+    if (!box.width || !box.height || area.querySelector('.marks').hidden) return;
+    const groups = [[], [], [], []];
+    for (const target of area.querySelectorAll('.target')) {
+      const r = target.getBoundingClientRect();
+      const x = r.left + r.width/2 - box.left, y = r.top + r.height/2 - box.top;
+      const distances = [x, box.width-x, y, box.height-y];
+      const preferred = ['left','right','top','bottom'].indexOf(target.dataset.edge);
+      const side = preferred >= 0 ? preferred : distances.indexOf(Math.min(...distances));
+      groups[side].push({x, y, r, pin:target.nextElementSibling, pos:side < 2 ? y : x});
+    }
+    groups.forEach((items, side) => {
+      if (!items.length) return;
+      const length = side < 2 ? box.height : box.width;
+      const step = Math.min(32, length / items.length);
+      items.sort((a,b) => a.pos-b.pos);
+      let next = step/2;
+      for (const item of items) {
+        item.pos = Math.max(next, item.pos);
+        next = item.pos + step;
+      }
+      next = length - step/2;
+      for (const item of items.reverse()) {
+        const {pin, r, x, y} = item;
+        const pos = Math.min(next, item.pos);
+        next = pos-step;
+        const left = side === 0 ? -17 : side === 1 ? box.width+17 : pos;
+        const top = side === 2 ? -17 : side === 3 ? box.height+17 : pos;
+        const size = Math.min(24, Math.floor(step)-2);
+        pin.style.cssText = 'left:'+left+'px;top:'+top+'px;width:'+size+'px;height:'+size+'px;font-size:'+Math.min(12,size/2)+'px';
+        const dx = x-left, dy = y-top;
+        const stop = Math.min(r.width/2/Math.abs(dx), r.height/2/Math.abs(dy));
+        const line = pin.firstElementChild;
+        line.style.width = Math.max(0, Math.hypot(dx,dy)*(1-stop)-size/2)+'px';
+        line.style.transform = 'rotate('+Math.atan2(dy,dx)+'rad) translateX('+size/2+'px)';
+      }
+    });
+  }
+
+  const markerLayout = new ResizeObserver(entries => {
+    for (const {target} of entries) placeNumbers(target);
+  });
+
+
   function renderMarks(p) {
+    if (outsideMarks(p)) return renderOutside(p);
     const pts = p.points || [];
     if (!pts.length) return '';
     const w = p.w || 360;
@@ -235,10 +310,20 @@
     const sizing = (p.crop ? ';aspect-ratio:' + w + '/' + h + ';overflow:hidden' : '') +
       (p.minPanelWidth ? ';min-width:' + p.minPanelWidth + 'px' : '');
     const alt = esc(p.name + ' · ' + state.theme + (state.variant ? ' · ' + state.variant : '') + ' Rack view');
+    const clip = outsideMarks(p) && p.crop;
     const inner =
-      '<img' + crop + ' alt="' + alt + '" src="' + state.assets[imgKey] + '">' +
+      (clip ? '<div class="crop-window">' : '') +
+      '<img' + (clip ? ' data-fill-crop' : '') + crop + ' alt="' + alt + '" src="' + state.assets[imgKey] + '">' +
+      (clip ? '</div>' : '') +
       '<div class="marks"' + (state.pins ? '' : ' hidden') + '>' + marks + '</div>' +
       '<div class="spot-ring" hidden></div>';
+    if (outsideMarks(p)) {
+      const min = p.minPanelWidth && w > 360 ? ';min-width:' + (p.minPanelWidth + 68) + 'px' : '';
+      const ratio = p.crop ? ' style="aspect-ratio:' + w + '/' + h + '"' : '';
+      return '<div class="figure outside" style="width:' + (width+68) + 'px' + min + '">' +
+        '<div class="panel-area"' + ratio + '>' + inner + '</div></div>' +
+        '<div class="detail" aria-live="polite"></div>';
+    }
     if (mode === 'rail') {
       return (
         '<div class="figure rail-mode" style="width:' + width + 'px"><div class="rail-wrap">' + inner + '</div></div>' +
@@ -495,7 +580,7 @@
       if (!el) return;
       const more = !el.style.maxWidth;
       const p = state.active;
-      const railExtra = (p.pinMode || 'overlay') === 'rail' ? 76 : 0;
+      const railExtra = (p.pinMode || 'overlay') === 'rail' ? 76 : outsideMarks(p) ? 68 : 0;
       el.style.maxWidth = more ? 'none' : '';
       el.style.width = more ? (p.w ? p.w * 3 + railExtra : 1850) + 'px' : (p.w ? p.w * 2 + railExtra : 1550) + 'px';
       $('#scale').textContent = more ? 'Fit to window' : 'Zoom in';

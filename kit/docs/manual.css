@@ -354,3 +354,21 @@ dialog .pin { width: 29px; height: 29px; }
 .sc-compare i{position:absolute;inset:0 auto 0 40%;border-left:2px solid white;box-shadow:0 0 4px #000}
 .sc-compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 .sc-compare:focus-within{outline:3px solid var(--a-text)}
+
+/* Perimeter numbers stay outside the capture, even when the image is cropped. */
+.figure.outside { padding:34px; }
+.panel-area { position:relative; }
+.panel-area .crop-window { position:absolute; inset:0; overflow:hidden; }
+.panel-area .target { border-color:transparent; background:transparent; }
+.panel-area .round { width:22px; height:22px; transform:translate(-50%,-50%); border-radius:50%; }
+.panel-area .target:is(:hover,.active), .panel-area .target:has(+ .pin:is(:hover,:focus-visible)) {
+  border-color:var(--a); box-shadow:0 0 0 2px var(--a-ring);
+}
+.panel-area .leader {
+  position:absolute; left:50%; top:50%; height:1px; background:var(--a);
+  transform-origin:left center; pointer-events:none; display:none;
+}
+.panel-area .pin.active .leader { display:block; opacity:.55; }
+.panel-area .pin:is(:hover,:focus-visible) .leader,
+.panel-area .target:hover + .pin .leader { display:block; opacity:1; }
+.panel-area .target:hover + .pin { background:var(--a); color:#081214; }
