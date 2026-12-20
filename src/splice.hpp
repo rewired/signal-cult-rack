@@ -191,7 +191,7 @@ struct SplicePanel : VideoNode {
     Frame renderNode(const RenderContext& context,int) override {
         if (!module || module->isBypassed()) return {};
         if (context.offline || CaptureClock::sample>=0)
-            return {{}, "Theia Bridge supports live preview only"};
+            return {{}, "Theia preview only"};
         auto* src=leftOutput();
         if (!src || src->module->isBypassed())
             return {{}, "Place Theia Output directly left of Bridge"};

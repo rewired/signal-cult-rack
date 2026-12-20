@@ -37,7 +37,7 @@ I0|Connect a picture|Patch a red-ring output to IN. The display reports the inco
 !Check a transparent edge|Patch a rotated Transform into the monitor. Then route it through Blend+ over a bright CHAIN background. The newly visible background identifies transparent corners.
 ?A preview looks softer than the file|Inspect fine details at 1:1. The small panel scales the picture down. A preview window does not change the recorded resolution.
 @Recorder|Capture a performance with stereo audio, then render it offline. Format Master holds all recording and export settings.
-90,68|Status|Check the output format and stop behavior here. During capture the display shows elapsed time and data size. Rendering shows frames, speed, elapsed time and estimated time left.
+90,68|Status|Check the output format and stop behavior here. During capture the display shows elapsed time and data size. Rendering shows frames, speed, elapsed time and estimated time left. “Theia preview only” means Recorder cannot capture or render video from Theia Bridge. Disconnect the bridge from the video path feeding Recorder and record a new take.
 90,191|Render take|Render the last or selected take. Cancel render keeps the source. Save and render starts automatically only after a clean stop.
 I1|Trigger or RUN gate|In Manual mode, one rising edge starts a take and the next stops it. Rise to 1 V and return to 0.1 V or less between pulses. In Arm for RUN gate mode, arm while low, then hold the gate high to record. A fall to 0.1 V or less stops recording.
 100,247|REC / STOP|Start and stop manually, or arm while RUN is low. Press again before RUN to disarm. Wait for Saved or Take saved before closing Rack.

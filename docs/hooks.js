@@ -152,7 +152,9 @@ function streamGuide(k){
  if(k==='Splice'){
   document.title='Theia Bridge · Signal Cult'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Windows</div><h1>Theia Bridge</h1>
-  <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library builds of Theia 2.0.0 and 2.1.0 and Rack 2.6.6 on Windows x64. Live preview only. Recorder capture and offline rendering through the bridge are unsupported.</p></div>
+  <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library builds of Theia 2.0.0 and 2.1.0 and Rack 2.6.6 on Windows x64.</p></div>
+  <h2>Live preview only</h2>
+  <p><a href="#Recorder">Recorder</a> cannot capture or render video from Theia Bridge, even through an effect or mixer. A saved take cannot recreate the live Theia picture. To <a href="#mp4">export a video</a>, connect a Signal Cult video source directly to Recorder, leave the bridge out of that signal path and record a new take.</p>
   <template data-panel></template>
   <p class="quicklinks"><a href="#theia">Can Spout connect the two? ↗</a></p>
   <h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
