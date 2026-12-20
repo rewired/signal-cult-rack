@@ -48,7 +48,7 @@ if not args.site and not args.preview:
  quarter=root/'Quarter Turn.vcv'
  drumFile=docs/'Drum Visuals-Audio.vcv'
  workshop=docs/'sdf'
- version=meta['internalVersion']
+ version=meta['version']
  release=root/'release'/f'v{version}'
  release.mkdir(parents=True,exist_ok=True)
  prefix=f'SignalCultVideo-{version}'

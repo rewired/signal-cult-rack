@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 · VCV Library candidate
+
+The Rack manifest, package and manual now share one version. Routine updates increment the final number, starting with 2.1.1 and 2.1.2. A larger version change requires an explicit milestone. Existing module IDs and patch connections stay unchanged.
+
+The five intense Grid Rot presets retain their values and order with shorter names. The heart field uses a square and circular caps. Updated third-party notices and official example sharing terms accompany the package.
+
 ## v0.9.14
 
 The visual manual keeps the selected port or parameter description directly below the control list on desktop and below the panel on phones. Plate includes live preview examples. FFmpeg setup and MP4 export each have a separate chapter. Existing patches need no migration.

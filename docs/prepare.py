@@ -70,7 +70,6 @@ def prepare(config, *, site, project_root):
  for patch in volume.glob('*.vcv'):
   ex[patch.stem]=json.loads(patch.read_text(encoding='utf-8'))
  meta=json.loads((root/'plugin.json').read_text(encoding='utf-8'))
- assert meta['version']=='2.'+meta['internalVersion']
  for patch in ex.values():
   for module in patch['modules']:
    if module['plugin']==meta['slug']: module['version']=meta['version']
@@ -310,7 +309,7 @@ def prepare(config, *, site, project_root):
   'TUTORIALS':js(tutorials), 'TUTORIALIMAGES':js(tutorialImages),
   'WORKSHOP':js(lessons), 'SOURCE':source, 'DATA':js(db),
   'INTRO':uri(docs/'cables/intro.png',lossless=True),
-  'INTERNAL':meta['internalVersion'], 'CV':uri(d/'cv.png',lossless=True),
+  'INTERNAL':meta['version'], 'CV':uri(d/'cv.png',lossless=True),
   'CHAPTERS':js(chapters), 'STREAMS':js(streams),
   'PALETTE':'data:application/json;base64,'+base64.b64encode((kit/'docs'/'signal cult.vcvm').read_bytes()).decode(),
   'LABSCRIPT':(docs/'labyrinth'/'tutorial.js').read_text(encoding='utf-8'),

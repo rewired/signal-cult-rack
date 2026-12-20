@@ -1,11 +1,12 @@
 {
   "slug": "SignalCultVideo",
   "name": "Signal Cult Video",
-  "version": "2.0.9.14",
-  "internalVersion": "0.9.14",
+  "version": "2.1.0",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
+  "pluginUrl": "https://github.com/rewired/signal-cult-video-vcv",
+  "changelogUrl": "https://github.com/rewired/signal-cult-video-vcv/blob/main/CHANGELOG.md",
   "sourceUrl": "https://github.com/rewired/signal-cult-video-vcv",
   "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
   "modules": [
