@@ -6,7 +6,9 @@ module.exports = async ({page, assert}) => {
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
   async function save(button) {
-    const [download] = await Promise.all([page.waitForEvent('download', {timeout:15000}), button.click()])
+    // Activate the focused control even if a lazy preview changes the layout.
+    await button.focus()
+    const [download] = await Promise.all([page.waitForEvent('download', {timeout:15000}), button.press('Enter')])
     return fs.readFileSync(await download.path())
   }
   for (const [name, ids] of Object.entries({
@@ -20,8 +22,15 @@ module.exports = async ({page, assert}) => {
     const original = fs.readFileSync(name === 'Tape Loop' ? 'docs/' + file : file)
     for (const id of ids) {
       await visit(id)
-      const bytes = await save(page.locator('a[download="' + file + '"]'))
-      assert.ok(bytes.equals(original), id + ' / ' + file)
+      const link = page.locator('a[download="' + file + '"]')
+      const url = await link.getAttribute('href')
+      const prefix = 'data:application/json;base64,'
+      assert.ok(url.startsWith(prefix), id + ' / ' + file)
+      assert.ok(Buffer.from(url.slice(prefix.length), 'base64').equals(original), id + ' / ' + file)
+      if (id === ids[0]) {
+        console.log('Downloading', file, 'from', id)
+        assert.ok((await save(link)).equals(original), id + ' / ' + file)
+      }
     }
   }
   await visit('Pattern')
