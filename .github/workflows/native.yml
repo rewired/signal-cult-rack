@@ -65,10 +65,14 @@ jobs:
           driver="$RUNNER_TEMP/rack-plugin.mk"
           curl -fsSL --retry 3 https://raw.githubusercontent.com/VCVRack/rack-plugin-toolchain/11597815877b01427962c62792d9cf522f6c208e/Makefile -o "$driver"
           echo "a4ade58679b4dbd2710ae0f81b24c2a4f90182b3cb12b8fc80a692e6ca707a1a  $driver" | shasum -a 256 -c -
+          signing=()
+          if [[ $RUNNER_OS == macOS ]]; then
+            signing=(OTOOL=otool INSTALL_NAME_TOOL=install_name_tool 'CODESIGN=codesign -f -s -')
+          fi
           make -j3 -f "$driver" "plugin-build-$ARCHIVE" PLUGIN_DIR="$PWD" \
             PLUGIN_BUILD_DIR="$RUNNER_TEMP/built" RACK_DIR="$RACK_DIR" \
             CC=cc CXX=c++ STRIP=strip NM=nm OBJCOPY=objcopy \
-            OTOOL=otool INSTALL_NAME_TOOL=install_name_tool CODESIGN='codesign -f -s -'
+            "${signing[@]}"
           mkdir -p dist build
           cp "$RUNNER_TEMP"/built/*.vcvplugin dist/
           if [[ -d dep/link && $RUNNER_OS == Linux ]]; then
