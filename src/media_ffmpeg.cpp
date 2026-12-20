@@ -2,7 +2,11 @@
 #include "clip_audio.hpp"
 #include "video_encoder.hpp"
 
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "process_posix.hpp"
+#endif
 #include <jansson.h>
 
 #include <algorithm>
@@ -19,6 +23,7 @@
 
 namespace video {
 
+#ifdef _WIN32
 bool writableDirectory(const std::filesystem::path& path) {
 	HANDLE dir = CreateFileW(path.c_str(), FILE_ADD_FILE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
 		nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
@@ -322,6 +327,12 @@ public:
 	}
 };
 
+std::wstring pathArgument(const std::filesystem::path& path) { return path.native(); }
+#else
+namespace {
+using namespace posixMedia;
+#endif
+
 int integer(json_t* value) {
 	if (json_is_integer(value)) {
 		const json_int_t number = json_integer_value(value);
@@ -410,7 +421,7 @@ void ClipAudio::run(std::string path) {
 	Process probe;
 	if (ffmpeg.empty() || probeExe.empty() || !probe.start(probeExe, {
 		L"-v", L"error", L"-protocol_whitelist", L"file,pipe", L"-select_streams", L"a:0",
-		L"-show_entries", L"stream=channels", L"-of", L"json", L"-i", file.native()})) {
+		L"-show_entries", L"stream=channels", L"-of", L"json", L"-i", pathArgument(file)})) {
 		status = Status::Failed;
 		return;
 	}
@@ -475,7 +486,7 @@ void ClipAudio::run(std::string path) {
 		if (number != next) {
 			std::vector<std::wstring> args{L"-nostdin", L"-v", L"error", L"-protocol_whitelist", L"file,pipe"};
 			if (number) args.insert(args.end(), {L"-ss", std::to_wstring(number * pageFrames / rate)});
-			args.insert(args.end(), {L"-i", file.native(), L"-filter_complex", filter, L"-map", L"[out]",
+			args.insert(args.end(), {L"-i", pathArgument(file), L"-filter_complex", filter, L"-map", L"[out]",
 				L"-vn", L"-sn", L"-dn", L"-c:a", L"pcm_f32le", L"-f", L"f32le", L"pipe:1"});
 			if (!pcm.start(ffmpeg, args, false, true)) { status = Status::Failed; return; }
 		} else {
@@ -590,7 +601,7 @@ struct FfmpegDecoder::Implementation {
 		// Uppercase V excludes attached album artwork and thumbnails.
 		if (!probe.start(ffprobe, {L"-v", L"error", L"-protocol_whitelist", L"file,pipe", L"-select_streams", L"V:0",
 			L"-show_entries", L"stream=codec_name,width,height,pix_fmt,color_space,color_range,color_transfer,color_primaries,chroma_location,bits_per_raw_sample,avg_frame_rate,duration:stream_tags=alpha_mode:stream_side_data=rotation:format=duration",
-			L"-of", L"json", L"-i", filename.native()})) {
+			L"-of", L"json", L"-i", pathArgument(filename)})) {
 			error = "Could not start ffprobe";
 			return false;
 		}
@@ -706,7 +717,7 @@ struct FfmpegDecoder::Implementation {
 			args.push_back(std::to_wstring(std::chrono::duration_cast<std::chrono::microseconds>(position).count()) + L"us");
 		}
 		if(vp9Alpha)args.insert(args.end(),{L"-c:v",L"libvpx-vp9"});
-		args.insert(args.end(), {L"-i", filename.native(), L"-map", L"0:V:0", L"-an", L"-sn", L"-dn",
+		args.insert(args.end(), {L"-i", pathArgument(filename), L"-map", L"0:V:0", L"-an", L"-sn", L"-dn",
 			L"-vf", filter, L"-fps_mode", L"passthrough", L"-c:v", L"rawvideo", L"-threads", L"1", L"-f", L"rawvideo", L"pipe:1"});
 		if (!clip.start(ffmpeg, args, false, true)) {
 			error = "Could not start FFmpeg video decoding";
@@ -918,11 +929,23 @@ struct VideoEncoder::Implementation {
 	}
 
 	bool temporary(std::filesystem::path& path) {
-		wchar_t name[MAX_PATH]{};
 		auto folder = format.workDirectory.empty() ? destination.parent_path() : std::filesystem::u8path(format.workDirectory);
+		return tempFile(folder, path);
+	}
+
+	static bool tempFile(const std::filesystem::path& folder, std::filesystem::path& path) {
+#ifdef _WIN32
+		wchar_t name[MAX_PATH]{};
 		if (!GetTempFileNameW(folder.c_str(), L"scc", 0, name))
 			return false;
 		path = name;
+#else
+		auto name = (folder / "sc-XXXXXX").string();
+		int fd = mkstemp(name.data());
+		if (fd < 0) return false;
+		::close(fd);
+		path = name;
+#endif
 		return true;
 	}
 
@@ -964,13 +987,11 @@ bool VideoEncoder::open(const std::string& path, RecordingFormat format, std::st
 		return false;
 	}
 	if (!format.bufferDirectory.empty()) {
-		wchar_t name[MAX_PATH]{};
 		const auto directory = std::filesystem::u8path(format.bufferDirectory);
-		if (!GetTempFileNameW(directory.c_str(), L"scb", 0, name)) {
+		if (!impl->tempFile(directory, impl->bufferPath)) {
 			error = "Check SSD buffer folder";
 			return false;
 		}
-		impl->bufferPath = name;
 		impl->buffer.open(impl->bufferPath, std::ios::binary);
 		if (!impl->buffer) {
 			error = "Cannot open SSD buffer";
@@ -1033,7 +1054,7 @@ bool VideoEncoder::open(const std::string& path, RecordingFormat format, std::st
 			args.insert(args.end(), {L"-c:v", L"prores_ks", L"-profile:v", L"3", L"-pix_fmt", L"yuv422p10le"});
 		}
 	}
-	args.insert(args.end(), {L"-f", impl->container(), impl->staging.native()});
+	args.insert(args.end(), {L"-f", impl->container(), pathArgument(impl->staging)});
 	if (!impl->encoder.start(executable, args, true)) {
 		error = "Could not start video encoder";
 		return false;
@@ -1155,8 +1176,8 @@ bool VideoEncoder::finish(std::string& error) {
 		}
 		const auto duration = std::to_wstring(impl->frames / format.rate.fps());
 		std::vector<std::wstring> args{L"-nostdin", L"-loglevel", L"error", L"-y",
-			L"-i", impl->staging.native(), L"-f", L"f32le", L"-ar", std::to_wstring(format.sampleRate), L"-ac", L"2",
-			L"-i", impl->audioPath.native(), L"-map", L"0:v:0", L"-map", L"1:a:0", L"-c:v", L"copy",
+			L"-i", pathArgument(impl->staging), L"-f", L"f32le", L"-ar", std::to_wstring(format.sampleRate), L"-ac", L"2",
+			L"-i", pathArgument(impl->audioPath), L"-map", L"0:v:0", L"-map", L"1:a:0", L"-c:v", L"copy",
 			L"-af", L"apad", L"-t", duration};
 		if (isWebm(format.codec))
 			args.insert(args.end(),{L"-c:a",L"libopus",L"-ar",L"48000",L"-b:a",L"192k"});
@@ -1164,7 +1185,7 @@ bool VideoEncoder::finish(std::string& error) {
 			args.insert(args.end(), {L"-c:a", L"aac", L"-ar", L"48000", L"-b:a", L"256k"});
 		else
 			args.insert(args.end(), {L"-c:a", L"pcm_s24le"});
-		args.insert(args.end(), {L"-f", impl->container(), impl->muxPath.native()});
+		args.insert(args.end(), {L"-f", impl->container(), pathArgument(impl->muxPath)});
 		Process mux;
 		if (!mux.start(findExecutable(L"ffmpeg.exe"), args) || !mux.finish(600000,&impl->cancelled)) {
 			error = "Could not combine audio + video";
@@ -1173,10 +1194,18 @@ bool VideoEncoder::finish(std::string& error) {
 		result = &impl->muxPath;
 	}
 	if(impl->cancelled.load()){error="Render cancelled";return false;}
+#ifdef _WIN32
 	if (!MoveFileExW(result->c_str(), impl->destination.c_str(), MOVEFILE_WRITE_THROUGH)) {
+#else
+	// Publish only to a new name. Never overwrite an existing recording.
+	if (::link(result->c_str(), impl->destination.c_str()) != 0) {
+#endif
 		error = "Could not save to the selected filename";
 		return false;
 	}
+#ifndef _WIN32
+	::unlink(result->c_str());
+#endif
 	result->clear();
 	return true;
 }

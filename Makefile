@@ -16,3 +16,8 @@ endif
 
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
+
+.PHONY: test-native
+test-native:
+	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
+	./build/resolution

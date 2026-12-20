@@ -1,6 +1,16 @@
 #pragma once
 #include "video_sharing.hpp"
 
+#ifndef _WIN32
+// Preserve patch model IDs and settings on systems without Spout.
+namespace video::sharing {
+const char* protocol() { return "Spout"; }
+std::vector<std::string> sources() { return {}; }
+std::unique_ptr<Sender> makeSender(const std::string&) { return {}; }
+std::unique_ptr<Receiver> makeReceiver(const std::string&) { return {}; }
+}
+#endif
+
 namespace video {
 
 template<bool sending>
@@ -111,7 +121,15 @@ struct SharingPanel : VideoNode {
 	}
 
 	void updateStream() {
+#ifndef _WIN32
+		status = "Spout requires Windows";
+		return;
+#endif
 		if (link->isBypassed() || selection != link->name) disconnect();
+#ifndef _WIN32
+		status = "Spout requires Windows";
+		return;
+#endif
 		if (link->isBypassed()) { status = "Bypassed"; return; }
 		Frame source;
 		if (sending) {

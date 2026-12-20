@@ -1,11 +1,18 @@
 #include "media_decode.hpp"
 #include "media_ffmpeg.hpp"
 
+#ifdef _WIN32
 #include <windows.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <wincodec.h>
+#else
+#define STB_IMAGE_STATIC
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_MAX_DIMENSIONS 4096
+#include <stb_image.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -21,6 +28,7 @@
 namespace video {
 namespace {
 
+#ifdef _WIN32
 template <typename T>
 struct ComRelease {
 	void operator()(T* object) const { object->Release(); }
@@ -44,6 +52,7 @@ public:
 bool validSize(UINT width, UINT height) {
 	return width > 0 && height > 0 && width <= dimensionLimit && height <= dimensionLimit;
 }
+#endif
 
 std::shared_ptr<MediaPixels> allocate(Size size, MediaPixels::Format format) {
 	auto pixels = std::make_shared<MediaPixels>();
@@ -90,6 +99,7 @@ std::shared_ptr<MediaPixels> loadSvg(const std::filesystem::path& path, std::str
 	return pixels;
 }
 
+#ifdef _WIN32
 std::shared_ptr<MediaPixels> loadImage(const std::filesystem::path& path, std::string& error) {
 	ComPtr<IWICImagingFactory> factory;
 	ComPtr<IWICBitmapDecoder> decoder;
@@ -193,21 +203,45 @@ std::chrono::nanoseconds sampleTime(LONGLONG ticks) {
 	constexpr LONGLONG maxTicks = 10'000'000LL * 60 * 60 * 24 * 365;
 	return std::chrono::nanoseconds(std::clamp(ticks, -maxTicks, maxTicks) * 100);
 }
+#else
+
+// Keep stills independent of the optional FFmpeg installation.
+std::shared_ptr<MediaPixels> loadImage(const std::filesystem::path& path, std::string& error) {
+	int w, h, channels;
+	if (!stbi_info(path.c_str(), &w, &h, &channels)) return {};
+	if (w <= 0 || h <= 0 || w > dimensionLimit || h > dimensionLimit) {
+		error = "Image dimensions must be 1–4096 px";
+		return {};
+	}
+	std::unique_ptr<unsigned char, decltype(&stbi_image_free)> data(
+		stbi_load(path.c_str(), &w, &h, &channels, 4), stbi_image_free);
+	if (!data) return {};
+	auto pixels = allocate({w, h}, MediaPixels::RGBA8);
+	std::memcpy(pixels->bytes.data(), data.get(), pixels->bytes.size());
+	flipRows(*pixels);
+	return pixels;
+}
+#endif
 
 } // namespace
 
 struct MediaDecoder::Implementation {
+#ifdef _WIN32
 	const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 	bool mfStarted = false;
 	ComPtr<IMFSourceReader> reader;
+#endif
 	FfmpegDecoder ffmpeg;
 	bool usingFfmpeg = false;
 	std::shared_ptr<const MediaPixels> stillImage;
+#ifdef _WIN32
 	VideoArea videoArea;
 	LONG stride = 0;
+#endif
 
 	explicit Implementation(std::function<bool()> interrupted, std::shared_ptr<DecoderUpload> upload) : ffmpeg(std::move(interrupted),std::move(upload)) {}
 
+#ifdef _WIN32
 	~Implementation() {
 		reader.reset();
 		if (mfStarted)
@@ -245,6 +279,7 @@ struct MediaDecoder::Implementation {
 			stride = -static_cast<LONG>(width * 4);
 		return true;
 	}
+#endif
 };
 
 MediaDecoder::MediaDecoder(std::function<bool()> interrupted, std::shared_ptr<DecoderUpload> upload)
@@ -254,7 +289,9 @@ MediaDecoder::~MediaDecoder() = default;
 bool MediaDecoder::open(const std::string& path, std::string& error, bool preview, bool native420) {
 	ahead.clear();
 	cursor = {};
+#ifdef _WIN32
 	impl->reader.reset();
+#endif
 	impl->ffmpeg.close();
 	impl->usingFfmpeg = false;
 	impl->stillImage.reset();
@@ -280,7 +317,10 @@ bool MediaDecoder::open(const std::string& path, std::string& error, bool previe
 			return true;
 		error.clear();
 	}
-	if (SUCCEEDED(impl->com) || impl->com == RPC_E_CHANGED_MODE) {
+#ifdef _WIN32
+	if (SUCCEEDED(impl->com) || impl->com == RPC_E_CHANGED_MODE)
+#endif
+	{
 		impl->stillImage = loadImage(filename, error);
 		if (impl->stillImage)
 			return true;
@@ -291,6 +331,7 @@ bool MediaDecoder::open(const std::string& path, std::string& error, bool previe
 		impl->usingFfmpeg = impl->ffmpeg.open(filename, error, preview,native420);
 		return impl->usingFfmpeg;
 	}
+#ifdef _WIN32
 	if (FAILED(impl->com) && impl->com != RPC_E_CHANGED_MODE) {
 		error = "Windows media decoding could not start";
 		return false;
@@ -315,6 +356,10 @@ bool MediaDecoder::open(const std::string& path, std::string& error, bool previe
 		return false;
 	}
 	return impl->readFormat(error);
+#else
+	error = "Install ffmpeg and ffprobe to open this media";
+	return false;
+#endif
 }
 
 std::unique_ptr<MediaDecoder> MediaDecoder::duplicate() const {
@@ -333,7 +378,11 @@ void MediaDecoder::adopt(MediaDecoder& prepared) {
 }
 
 bool MediaDecoder::usesFfmpeg() const { return impl->usingFfmpeg; }
+#ifdef _WIN32
 bool MediaDecoder::isVideo() const { return impl->usingFfmpeg || !!impl->reader; }
+#else
+bool MediaDecoder::isVideo() const { return impl->usingFfmpeg; }
+#endif
 std::shared_ptr<const MediaPixels> MediaDecoder::still() const { return impl->stillImage; }
 
 void MediaDecoder::bufferAhead(size_t bytes){
@@ -368,6 +417,7 @@ ClipFrame MediaDecoder::decode(std::string& error) {
 	if (impl->usingFfmpeg)
 		return impl->ffmpeg.next(error);
 	error.clear();
+#ifdef _WIN32
 	for (;;) {
 		DWORD flags = 0;
 		LONGLONG timestamp = 0;
@@ -394,11 +444,15 @@ ClipFrame MediaDecoder::decode(std::string& error) {
 		sample->GetSampleDuration(&duration);
 		return {std::move(pixels), sampleTime(timestamp), sampleTime(duration)};
 	}
+#else
+	return {};
+#endif
 }
 
 std::chrono::nanoseconds MediaDecoder::duration() const {
 	if (impl->usingFfmpeg)
 		return impl->ffmpeg.duration();
+#ifdef _WIN32
 	PROPVARIANT value{};
 	if (!impl->reader || FAILED(impl->reader->GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE, MF_PD_DURATION, &value)))
 		return {};
@@ -406,6 +460,9 @@ std::chrono::nanoseconds MediaDecoder::duration() const {
 		: (value.vt == VT_I8 ? sampleTime(value.hVal.QuadPart) : std::chrono::nanoseconds{});
 	PropVariantClear(&value);
 	return std::max(std::chrono::nanoseconds{}, duration);
+#else
+	return {};
+#endif
 }
 
 bool MediaDecoder::seek(std::chrono::nanoseconds time, std::string& error) {
@@ -414,11 +471,13 @@ bool MediaDecoder::seek(std::chrono::nanoseconds time, std::string& error) {
 	if (impl->usingFfmpeg)
 		return impl->ffmpeg.seek(time, error);
 	error.clear();
+#ifdef _WIN32
 	PROPVARIANT position{};
 	position.vt = VT_I8;
 	position.hVal.QuadPart = time.count() / 100;
 	if (SUCCEEDED(impl->reader->SetCurrentPosition(GUID_NULL, position)))
 		return true;
+#endif
 	error = "Could not seek in the clip";
 	return false;
 }
