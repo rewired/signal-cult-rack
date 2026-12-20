@@ -160,7 +160,7 @@ vec3 fromHsl(vec3 hsl) {
 }
 
 // PM carrier, modulation sources and line rendering adapted from SIGNAL CULT Broken FM.
-// Copyright (c) 2026, rewired-vfx and contributors. See licenses/Signal-Cult.txt.
+// Copyright (c) 2026, rewired-vfx and contributors. See LICENSE.
 float pmLuma(vec2 p) {
 	vec4 sampleColor = hasSecondary ? texture2D(secondary, p) : texture2D(image, p);
 	return luminance(sampleColor.rgb) * sampleColor.a;

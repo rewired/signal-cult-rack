@@ -286,76 +286,13 @@ void spoutCopy::ClearAlpha(unsigned char* src, unsigned int width, unsigned int 
 	}
 }
 
-//
-// Fast memcpy.
-//
-// Approx 1.7 times speed of memcpy (0.84 msec per frame 1920x1080).
-//
-// Original source - William Chan
-// (dead link) http://williamchan.ca/portfolio/assembly/ssememcpy/
-// See also :
-//	http://stackoverflow.com/questions/1715224/very-fast-memcpy-for-image-processing
-//	http://www.gamedev.net/topic/502313-special-case---faster-than-memcpy/
-// And a more recent comprehensive study :
-// Video : https://level1techs.com/video/level1-diagnostic-fixing-our-memcpy-troubles-looking-glass//
-// Source : https://github.com/level1wendell/memcpy_sse and others.
-// 04.01.26 - code further optimized
-//
-
-//---------------------------------------------------------
-// Function: memcpy_sse2
-// SSE2 version of memcpy
+// Signal Cult local change, 2026-12-20. Use the platform copy routine.
 void spoutCopy::memcpy_sse2(void* dst, const void* src, size_t size) const
 {
-	if (!dst || !src || size == 0) {
-		return;
-	}
-
-	char* pDst = reinterpret_cast<char*>(dst);
-    const char* pSrc = reinterpret_cast<const char*>(src);
-
-    // Align destination to 16 bytes for _mm_stream_si128
-    uintptr_t dstAddr = reinterpret_cast<uintptr_t>(pDst);
-    size_t preAlign = dstAddr & 0xF; // bytes to next 16-byte boundary
-
-    if (preAlign) {
-        size_t head = 16 - preAlign;
-        if (head > size) head = size;
-        for (size_t i = 0; i < head; i++)
-            pDst[i] = pSrc[i];
-        pDst += head;
-        pSrc += head;
-        size -= head;
-    }
-
-    // Copy main blocks 16 bytes at a time
-    size_t blocks = size/16;
-    size_t tail = size % 16;
-
-    for (size_t i = 0; i < blocks; i++) {
-
-		// Prefetch every 16 blocks = 256 bytes
-        if (i % 16 == 0)
-            _mm_prefetch(pSrc + 256, _MM_HINT_NTA);
-
-        __m128i data = _mm_loadu_si128(reinterpret_cast<const __m128i*>(pSrc));
-        _mm_stream_si128(reinterpret_cast<__m128i*>(pDst), data);
-
-        pSrc += 16;
-        pDst += 16;
-    }
-
-    // Commit streaming stores
-    _mm_sfence();
-
-	// Handle trailing bytes
-	// (lines not divisible by 16)
-	if (tail > 0)
-		memcpy(pDst, pSrc, tail);
-
+    if (dst && src && dst != src && size)
+        memcpy(dst, src, size);
 }
 
-//
 // Group: RGBA <> RGBA
 //
 
@@ -443,47 +380,25 @@ void spoutCopy::rgba2rgba(const void* rgba_source, void* rgba_dest,
 // Function: rgba2rgbaResample
 // Copy rgba buffers of differing size
 //
-// Adapted from :
-//     http://tech-algorithm.com/articles/nearest-neighbor-image-scaling/
-//     http://www.cplusplus.com/forum/general/2615/#msg10482
-//
+// Signal Cult local implementation, 2026-12-20. Sample the top-left pixel of each cell.
 void spoutCopy::rgba2rgbaResample(const void* source, void* dest,
-	unsigned int sourceWidth, unsigned int sourceHeight, unsigned int sourcePitch,
-	unsigned int destWidth, unsigned int destHeight, bool bInvert) const
+    unsigned int sourceWidth, unsigned int sourceHeight, unsigned int sourcePitch,
+    unsigned int destWidth, unsigned int destHeight, bool bInvert) const
 {
-	const unsigned char* srcBuffer = (unsigned char*)source; // bgra source
-	unsigned char* dstBuffer = (unsigned char*)dest; // bgr dest
-	if (!srcBuffer || !dstBuffer)
-		return;
-
-	// horizontal and vertical ratios between
-	// the original image and the to be scaled image
-	const float x_ratio = (float)sourceWidth/(float)destWidth;
-	const float y_ratio = (float)sourceHeight/(float)destHeight;
-	float px = 0.0f;
-	float py = 0.0f;
-	unsigned int i =- 0;
-	unsigned int j = 0;
-	unsigned int pixel = 0;
-	int nearestMatch = 0;
-	for (i = 0; i < destHeight; i++) {
-		for (j = 0; j < destWidth; j++) {
-			px = floor((float)j*x_ratio);
-			py = floor((float)i*y_ratio);
-			if (bInvert)
-				pixel = (destHeight - i - 1)*destWidth * 4 + j * 4; // flip vertically
-			else
-				pixel = i * destWidth * 4 + j * 4;
-			nearestMatch = (int)(py*sourcePitch + px * 4);
-			dstBuffer[pixel + 0] = srcBuffer[nearestMatch + 0];
-			dstBuffer[pixel + 1] = srcBuffer[nearestMatch + 1];
-			dstBuffer[pixel + 2] = srcBuffer[nearestMatch + 2];
-			dstBuffer[pixel + 3] = srcBuffer[nearestMatch + 3];
-		}
-	}
+    if (!source || !dest || !sourceWidth || !sourceHeight || !destWidth || !destHeight)
+        return;
+    const auto* pixels = static_cast<const unsigned char*>(source);
+    auto* out = static_cast<unsigned char*>(dest);
+    const float stepX = float(sourceWidth) / destWidth;
+    const float stepY = float(sourceHeight) / destHeight;
+    for (size_t y = 0; y < destHeight; ++y) {
+        const size_t row = bInvert ? destHeight - 1 - y : y;
+        const auto* in = pixels + size_t(row * stepY) * sourcePitch;
+        for (size_t x = 0; x < destWidth; ++x, out += 4)
+            memcpy(out, in + size_t(x * stepX) * 4, 4);
+    }
 }
 
-//
 // Group: RGBA <> BGRA
 //
 
@@ -1649,62 +1564,12 @@ void spoutCopy::rgba_bgra_sse2(const void* rgba_source, void* bgra_dest, unsigne
 } // end rgba_bgra_sse2
 
 //
-//	Adapted from a Gist snippet by Aurélien Vallée (NewbiZ) http://newbiz.github.io/
-//
-//	https://gist.github.com/NewbiZ/5541524
-//
-//	Approximately 15% faster than SSE2 function
-//
-void spoutCopy::rgba_bgra_sse3(const void* rgba_source, void* bgra_dest, unsigned int width, unsigned int height, bool bInvert) const
+// Signal Cult local change, 2026-12-20. Reuse the attributed ANGLE path.
+void spoutCopy::rgba_bgra_sse3(const void* src, void* dst, unsigned int width, unsigned int height, bool invert) const
 {
-	// Shuffling mask (RGBA -> BGRA) x 4, in reverse byte order
-	static const __m128i m = _mm_set_epi8(15, 12, 13, 14, 11, 8, 9, 10, 7, 4, 5, 6, 3, 0, 1, 2);
+    rgba_bgra_sse2(src, dst, width, height, invert);
+}
 
-	for (unsigned int y = 0; y < height; y++) {
-
-		// Start of buffer
-		auto source = static_cast<const unsigned __int32*>(rgba_source); // unsigned int = 4 bytes
-		auto dest = static_cast<unsigned __int32*>(bgra_dest);
-
-		// Cast first to avoid warning C26451: Arithmetic overflow
-		const unsigned long H1YxW = (unsigned long)((height-1- y)*width);
-		unsigned long YxW = (unsigned long)(y*width);
-
-		// Increment to current line
-		if (bInvert)
-			source += H1YxW;
-		else
-			source += YxW;
-		dest += YxW; // dest is not inverted
-
-		// Assert pixels will NOT be aliased here : TODO
-		// __m128i* __restrict__ pix = (__m128i*)pixels;
-		auto src = reinterpret_cast<const __m128i*>(source);
-		auto dst = reinterpret_cast<__m128i*>(dest);
-
-		// Tile the LHS to match 64B cache line size
-		const auto srcEnd = reinterpret_cast<const __m128i*>(source + width);
-		for (; src < srcEnd; src += 4, dst += 4) {
-
-			__m128i p1 = _mm_load_si128(src); // SSE2
-			__m128i p2 = _mm_load_si128(src + 1);
-			__m128i p3 = _mm_load_si128(src + 2);
-			__m128i p4 = _mm_load_si128(src + 3);
-
-			p1 = _mm_shuffle_epi8(p1, m); // SSSE3
-			p2 = _mm_shuffle_epi8(p2, m);
-			p3 = _mm_shuffle_epi8(p3, m);
-			p4 = _mm_shuffle_epi8(p4, m);
-
-			_mm_store_si128(dst, p1); // SSE2
-			_mm_store_si128(dst + 1, p2);
-			_mm_store_si128(dst + 2, p3);
-			_mm_store_si128(dst + 3, p4);
-
-		}
-	}
-
-} // end rgba_bgra_sse3
 
 
 // Swap red and blue components in place

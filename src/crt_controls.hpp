@@ -3,7 +3,7 @@
 namespace video {
 
 // Parameter ranges, labels and choices from the SIGNAL CULT CRT SIM contract.
-// Copyright (c) 2026, rewired-vfx and contributors. See licenses/Signal-Cult.txt.
+// Copyright (c) 2026, rewired-vfx and contributors. See LICENSE.
 enum class CrtControlKind { Continuous, Integer, Toggle, Mask, Noise, Pattern, Palette };
 
 enum class CrtParam {

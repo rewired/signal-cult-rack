@@ -6,6 +6,7 @@
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult Video",
   "author": "Signal Cult",
+  "sourceUrl": "https://github.com/rewired/signal-cult-video-vcv",
   "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
   "modules": [
     {

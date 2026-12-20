@@ -33,7 +33,10 @@ jobs:
           unzip -q sdk.zip
           export RACK_DIR="$PWD/Rack-SDK"
           make -j2
+          g++ -std=c++17 -march=nehalem tests/spout_copy.cpp vendor/spout/gl/SpoutCopy.cpp -o build/spout-copy.exe
+          ./build/spout-copy.exe
           make dist
+          python shared/kit/check_licenses.py dist/*.vcvplugin
           test -s "dist/$(jq -r .slug plugin.json)-$(jq -r .version plugin.json)-win-x64.vcvplugin"
           g++ -std=c++17 tests/resolution.cpp -o build/resolution.exe
           ./build/resolution.exe
@@ -46,4 +49,4 @@ jobs:
           retention-days: 14
 
   native:
-    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@986d7182d1fe0b98c36222b8752a1c9234d89020
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@33816e2b6ad69634e5c8aa106f3712c9911e90ec

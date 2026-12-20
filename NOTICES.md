@@ -2,13 +2,17 @@
 
 ## Scope
 
-Copyright © 2026 rewired-vfx and contributors. The original Signal Cult Video code, shaders, presets, graphics, documentation and technical setup of the example patches are licensed under the GNU General Public License, version 3 or any later version ([GPL-3.0-or-later](LICENSE)). The plugin includes the same license text in [licenses/Signal-Cult.txt](licenses/Signal-Cult.txt). [Music, musical sequences and recordings](#music) are excluded.
+Copyright © 2026 rewired-vfx and contributors. The original Signal Cult Video code, shaders, presets, graphics, documentation and technical setup of the example patches are licensed under the GNU General Public License, version 3 or any later version ([GPL-3.0-or-later](LICENSE)). The Signal Cult logo and both favicon variants are original work by rewired-vfx. The four light and dark brand SVGs are also available under [GPL-3.0-or-later](LICENSE). Earlier permissions remain valid. [Music, musical sequences and recordings](#music) are excluded.
 
 Third-party material retains its own terms. The preview films are provided for demonstration. No separate reuse rights to the films are granted.
 
 ## Spout for Windows
 
 Video Send and Video Receive compile [SpoutGL 2.007.018](https://github.com/leadedge/Spout2/releases/tag/2.007.018) by Lynn Jarvis into the Windows plugin. See [the SpoutGL license](licenses/SpoutGL.txt) and [Spout notices](licenses/Spout.txt). The standalone SpoutLibrary DLL and its MinGW-compatible header are test fixtures only. Neither ships in the Rack package.
+
+The Windows build includes modifications to SpoutCopy.cpp. The standard library handles memory copies. Signal Cult supplies the nearest-neighbour scaling loop. Both optimized red/blue swap paths use the SSE2 implementation adapted from The ANGLE Project Authors, [BSD terms](licenses/ANGLE.txt). The former NewbiZ Gist implementation has been removed.
+
+SpoutGL credits [Song Ho Ahn’s OpenGL pixel buffer article](https://www.songho.ca/opengl/gl_pbo.html) for asynchronous readback, the Coin3D extension discussion for extension lookup and openFrameworks ofLog for the logging design. See [Coin3D](licenses/Coin3D.txt) and [openFrameworks](licenses/openFrameworks.txt) for their respective project terms. These are upstream references. No separate Coin3D or openFrameworks runtime is installed.
 
 ## Music
 
@@ -18,6 +22,8 @@ The software license excludes these compositions and their recordings, including
 
 ## Source inventory
 
+The signature effects originated in the author’s own Signal Cult projects for DaVinci Resolve. On 20 December 2026 the rights holder confirmed the GPL-3.0-or-later grant for the implementations, shaders, effect artwork and factory presets distributed here, including the five high-intensity Grid Rot presets. This additional grant covers the material included in this Rack project. The upstream Resolve distribution retains its own terms.
+
 The reference for shared effects is [SIGNAL CULT](https://github.com/rewired/signal-cult), local source revision `f3822869a633b9fd549767f668c13506121d0197`. Paths in the middle column refer to that tree. Rack implementations adapt controls, processing or presentation to the Rack video graph. The revision identifies the comparison tree, not necessarily the first port.
 
 | Effect | Reference | Rack sources |
@@ -25,7 +31,7 @@ The reference for shared effects is [SIGNAL CULT](https://github.com/rewired/sig
 | Broken FM | plugins/broken-fm | src/broken_fm*.hpp, src/gpu.hpp and res/broken-fm |
 | CRT SIM | plugins/crt-sim | src/crt_controls.hpp, src/crt_sim.hpp and res/crt-sim |
 | Raster Rupture | plugins/raster-rupture | src/raster_rupture.hpp and res/raster-rupture |
-| Grid Rot | plugins/grid-rot/native/generated/parameters.hpp | src/grid_parameters.hpp matches this file including the five ZASH presets. See also src/grid_areas.hpp, src/grid_rot.hpp and res/grid-rot. |
+| Grid Rot | plugins/grid-rot/native/generated/parameters.hpp | src/grid_parameters.hpp uses the same parameter and preset values. The last five display names are IMPACT, CHROMA KNIFE, TIME SLAP, VOID PUNCH and CASCADE. See also src/grid_areas.hpp, src/grid_rot.hpp and res/grid-rot. |
 | Bucket Rot | plugins/bucket-rot | src/bucket_rot.hpp |
 
 The shape and noise implementations are in src/distance.glsl.hpp, src/shape_noise.hpp and src/gpu.hpp. Design references include modular video workflows, Blender texture controls and Houdini distance-field operations. A design reference does not establish code authorship. The source inventory does not certify the independent origin of every formula.
@@ -36,5 +42,6 @@ The shape and noise implementations are in src/distance.glsl.hpp, src/shape_nois
 - [Rack Component Library](https://github.com/VCVRack/Rack/tree/v2.6.6/res/ComponentLibrary) graphics © 2016–2023 [VCV](https://vcvrack.com/), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The host supplies the jack artwork. Signal Cult adds colored rings. Manual illustrations include screenshots, cropping and numbered overlays. Core module designs, where visible, are © 2016–2023 VCV under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/).
 - Oxanium SemiBold © 2019 [The Oxanium Project Authors](https://github.com/sevmeyer/oxanium), SIL Open Font License 1.1. See licenses/Oxanium-OFL.txt. Other Rack fonts are loaded from the host.
 - [NanoSVG](https://github.com/memononen/nanosvg), © 2013–2014 Mikko Mononen. src/media_decode.cpp compiles the rasterizer from the Rack SDK. See licenses/NanoSVG.txt for the header notice.
+- Linux and macOS compile Sean Barrett’s public-domain [stb_image](https://github.com/nothings/stb) from the Rack 2.6.6 SDK for image decoding. The Windows build uses WIC.
 - Windows Media Foundation, WIC, OpenGL and the Windows runtime are system dependencies. [FFmpeg and FFprobe](https://ffmpeg.org/legal.html) are external executables. The installed build determines the available codecs and applicable terms. NVENC requires a compatible NVIDIA driver. No FFmpeg executables, GPU drivers or Rack SDK are bundled.
-- Example patches reference Rack Core, VCV Fundamental, Signal Cult Audio Drift, Valley and Vult Modules Free. They contain wiring and parameters. Install the referenced plugins separately. The manual provides module links. The music tutorials use the Druckkammer and Blacker Vespers arrangements with stereo from their respective patches.
+- Example patches reference Rack Core, VCV Fundamental, Signal Cult Audio Drift, Valley, Vult Modules Free, Inklen Cable Colour Key, Stoermelder PackOne, MindMeld, Theia, Surge XT, Atomic, PUNO Vintage, Count Modula and dbRackFormulaOne. They contain wiring and parameters. Install the referenced plugins separately. The manual provides module links. The music tutorials use the Druckkammer and Blacker Vespers arrangements with stereo from their respective patches.

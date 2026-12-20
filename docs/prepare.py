@@ -247,8 +247,8 @@ def prepare(config, *, site, project_root):
     channels={c['inputId'] for c in patch['cables'] if c['inputModuleId']==m['id']}
     if not {0,1} <= channels:
      raise ValueError('Connect both channels of Audio 2')
- if (root/'LICENSE').read_bytes() != (root/'licenses/Signal-Cult.txt').read_bytes():
-  raise ValueError('Plugin and distribution license texts differ')
+ if 'GNU GENERAL PUBLIC LICENSE' not in (root/'LICENSE').read_text('utf8'):
+  raise ValueError('Missing GPL text')
  for k,m in db.items():
   assert len(m['pins'])>=3 and m['help'] and m['lab']
   for cable in ex[k]['cables']:

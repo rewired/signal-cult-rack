@@ -1,5 +1,5 @@
 from pathlib import Path
-import argparse,hashlib,json,shutil,zipfile
+import argparse,subprocess,hashlib,json,shutil,zipfile
 root=Path(__file__).resolve().parents[1]
 docs=root/'docs'
 import tempfile
@@ -60,9 +60,9 @@ if not args.site and not args.preview:
   with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
    z.write(output,output.name)
    z.write(docs/'START HERE.txt','START HERE.txt')
-   for item in ['LICENSE','NOTICES.md','licenses/NanoSVG.txt','licenses/Spout.txt','licenses/SpoutGL.txt']:
-    z.write(root/item,item)
-   z.write(brand/'Oxanium-OFL.txt','licenses/Oxanium-OFL.txt')
+   for item in [root/'LICENSE',root/'NOTICES.md',*sorted((root/'licenses').glob('*.txt'))]:
+    z.write(item,item.relative_to(root))
+   z.write(brand/'Signal-Cult.txt','licenses/Signal-Cult.txt')
    z.write(kit/'docs'/'migration.html','Signal Cult Migration.html')
    z.write(tape,tape.name)
    z.write(tidal,tidal.name)
@@ -83,6 +83,7 @@ if not args.site and not args.preview:
    for path in sorted(Path(examples.name).glob('*.vcv')):
     z.write(path,path.name)
    patch_count=sum(n.endswith('.vcv') for n in z.namelist())
+  subprocess.run([sys.executable,str(kit/"check_licenses.py"),str(archive)],cwd=root,check=True)
   files=[archive,manual,*release.glob('*.vcvplugin')]
   sums=stage/'SHA256SUMS.txt'
   sums.write_text(''.join(f'{sha256(f)}  {f.name}\n'

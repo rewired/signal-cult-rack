@@ -1,6 +1,6 @@
 #version 130
 // Adapted from SIGNAL CULT Raster Rupture. Copyright (c) 2026, rewired-vfx and contributors.
-// See licenses/Signal-Cult.txt for the license notice.
+// See LICENSE for the license notice.
 in vec2 uv;out vec4 color;
 uniform sampler2D rendered;uniform sampler2D sourceImage;uniform sampler2D maskImage;
 uniform float amount;uniform int viewMode;uniform int maskChannel;uniform bool invertMask;uniform bool maskEnabled;
