@@ -10,7 +10,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - if: inputs.slug != 'SignalCultVideo'
+    - if: inputs.slug != 'SignalCultVideo' && inputs.slug != 'SignalCultRack'
       uses: actions/checkout@v6
       with:
         repository: rewired/signal-cult-video-vcv

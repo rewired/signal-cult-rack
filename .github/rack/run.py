@@ -58,35 +58,38 @@ def packages():
     if TARGET:
         manifest = json.loads((WORK / 'plugin.json').read_text())
         slug, version = manifest['slug'], manifest['version']
-        if slug not in ('SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'):
+        if slug not in ('SignalCultAudio', 'SignalCultVideo', 'SignalCultLink', 'SignalCultRack'):
             raise ValueError(slug)
         if TARGET.name != f'{slug}-{version}-{ARCH}.vcvplugin':
             raise ValueError(TARGET)
         shutil.copyfile(TARGET, PLUGINS / TARGET.name)
         result[slug] = version
 
-    for line in (HERE / 'packages.sha256').read_text().splitlines():
-        digest, name = line.split()
-        if not name.endswith('-' + ARCH + '.vcvplugin'):
-            continue
-        slug, version, *_ = name.split('-')
-        if slug in result:
-            continue
-        repo = 'rewired/signal-cult-' + slug.removeprefix('SignalCult').lower() + '-vcv'
-        tag = 'v' + version.removeprefix('2.')
-        fetch(f'https://github.com/{repo}/releases/download/{tag}/{name}', digest, PLUGINS / name)
-        result[slug] = version
+    if 'SignalCultRack' in result:
+        os.environ['SC_TEST_COMBINED'] = '1'
+    else:
+        for line in (HERE / 'packages.sha256').read_text().splitlines():
+            digest, name = line.split()
+            if not name.endswith('-' + ARCH + '.vcvplugin'):
+                continue
+            slug, version, *_ = name.split('-')
+            if slug in result:
+                continue
+            repo = 'rewired/signal-cult-' + slug.removeprefix('SignalCult').lower() + '-vcv'
+            tag = 'v' + version.removeprefix('2.')
+            fetch(f'https://github.com/{repo}/releases/download/{tag}/{name}', digest, PLUGINS / name)
+            result[slug] = version
 
-    if 'SignalCultVideo' not in result:
-        source = WORK / 'candidate'
-        sp.run(['make', '-j2', 'dist', f'RACK_DIR={SDK}',
-                'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=source, check=True)
-        version = json.loads((source / 'plugin.json').read_text())['version']
-        name = f'SignalCultVideo-{version}-{ARCH}.vcvplugin'
-        shutil.copyfile(source / 'dist' / name, PLUGINS / name)
-        result['SignalCultVideo'] = version
+        if 'SignalCultVideo' not in result:
+            source = WORK / 'candidate'
+            sp.run(['make', '-j2', 'dist', f'RACK_DIR={SDK}',
+                    'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=source, check=True)
+            version = json.loads((source / 'plugin.json').read_text())['version']
+            name = f'SignalCultVideo-{version}-{ARCH}.vcvplugin'
+            shutil.copyfile(source / 'dist' / name, PLUGINS / name)
+            result['SignalCultVideo'] = version
 
-    assert set(result) == {'SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'}
+        assert set(result) == {'SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'}
     with (OUT / 'packages.sha256').open('w') as hashes:
         for slug, version in result.items():
             name = f'{slug}-{version}-{ARCH}.vcvplugin'
@@ -137,7 +140,7 @@ def launch(name, *args, user=USER):
 
 
 def sdk_path():
-    if TARGET:
+    if TARGET and (WORK / 'Rack-SDK').is_dir():
         return WORK / 'Rack-SDK'
     sdk = ROOT / 'sdk.zip'
     digest = {
