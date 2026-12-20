@@ -162,6 +162,9 @@ A build **FAILS** verification if any of the following fail at **390 px** or **1
 - Any `pageerror`, console exception, or HTTP `>= 400` response.
 - Any external network request (`http:`/`https:` or external `file:`) in `--offline` mode.
 - Horizontal overflow (`scrollWidth > innerWidth`).
+- Any panel or chapter image fails to decode, including lazy gallery previews. The check runs after images and fonts load, in every chapter language.
+- A rendered image is empty or entirely outside its clipped area. For a screenshot that must fill a cropped frame, add `data-fill-crop` to the image and use a dedicated parent with the intended aspect ratio. Set `max-width: none` on deliberately oversized images. The checker allows one pixel of rounding at each edge. Review the actual crop visually to confirm the intended control is visible.
+- Duplicate element IDs, unknown chapter links, empty download targets or missing local download files. Check legacy language aliases and generated downloads in the project’s extra tests. Use an actual download URL on links and a button for generated files.
 - Any Dark, Light, or State panel image fails to decode.
 - Any marker fails to click, fails to sync with `.item.active`, or renders outside its figure bounds.
 - Hide/Show markers toggle, `<dialog>` zoom (`Zoom in` / `Fit to window`), sidebar search, or header back-link to `https://rewired.github.io/signal-cult-vcv/` fails.

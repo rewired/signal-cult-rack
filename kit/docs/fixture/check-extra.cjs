@@ -25,6 +25,22 @@ module.exports = async function extraChecks({ page, targetUrl, assert, isOffline
   await page.click('.sc-gallery button');
   await page.waitForSelector('.sc-gallery', {state:'detached'});
 
+  // A successfully decoded image can still be completely outside its frame.
+  const checkContent = require('../check_content.cjs');
+  await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.id = 'bad-crop';
+    box.style.cssText = 'position:relative;overflow:hidden;width:80px;height:60px';
+    const img = document.querySelector('article .figure img').cloneNode();
+    img.style.cssText = 'position:absolute;left:-116%;width:422%;max-width:100%';
+    img.alt = 'Clipped example';
+    box.append(img);
+    document.querySelector('article').append(box);
+  });
+  const result = await page.evaluate(checkContent);
+  assert.ok(result.problems.includes('Empty or clipped media: Clipped example'));
+  await page.evaluate(() => document.querySelector('#bad-crop').remove());
+
   // Verify bilingual toggle on #rect
   await page.goto(targetUrl + '#rect');
   await page.waitForSelector('[data-action="lang"][data-lang="de"]');

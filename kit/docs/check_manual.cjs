@@ -6,12 +6,15 @@
  * at 390px (mobile) and 1440px (desktop):
  *  - Zero console/page errors and zero external network requests in offline mode
  *  - Zero horizontal overflow across every chapter
+ *  - Chapter images decode and intersect their clipping containers, including lazy previews
+ *  - Local downloads, internal chapter targets and unique element IDs
  *  - Every Dark/Light/State panel image decodes cleanly
  *  - Every numbered marker clicks, syncs with the control list, and stays within panel bounds
  *  - Hide/Show markers toggle, <dialog> zoom lightbox, search, deep-link, and Signal Cult home back-link
  *  - Optional plugin-specific checks via --extra <path/to/check-extra.cjs>
  */
 const assert = require('node:assert/strict');
+const checkContent = require('./check_content.cjs');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -135,8 +138,21 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
       await page.goto(targetUrl + '#' + id);
       await page.waitForFunction(expected => window.SCManual.getState().active?.id === expected, id);
 
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      assert.ok(overflow <= 1, `${label} #${id} overflows horizontally by ${overflow}px at ${width}px`);
+      const languages = await page.locator('article [data-action="lang"]').evaluateAll(buttons =>
+        buttons.map(b => b.dataset.lang));
+      for (const lang of languages.length ? languages : [null]) {
+        if (lang) await page.locator('article [data-action="lang"][data-lang="' + lang + '"]').click();
+        const context = label + ' #' + id + (lang ? '/' + lang : '') + ' @' + width;
+        const {files, problems} = await page.evaluate(checkContent);
+        assert.deepEqual(problems, [], context);
+        for (const url of files) {
+          assert.ok(!isOfflineFile, context + ' must embed ' + url);
+          const filename = path.resolve(args.site, '.' + decodeURIComponent(new URL(url).pathname));
+          assert.ok(filename.startsWith(path.resolve(args.site) + path.sep), context + ' invalid file ' + url);
+          const stat = fs.statSync(filename, {throwIfNoEntry:false});
+          assert.ok(stat && stat.isFile() && stat.size > 0, context + ' missing or empty ' + url);
+        }
+      }
 
       const figCount = await page.locator('article .figure').count();
       if (figCount) {
