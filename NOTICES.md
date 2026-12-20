@@ -6,6 +6,10 @@ Copyright © 2026 rewired-vfx and contributors. The original Signal Cult Video c
 
 Third-party material retains its own terms. The preview films are provided for demonstration. No separate reuse rights to the films are granted.
 
+## Syphon for macOS
+
+Native macOS packages include [Syphon Framework](https://github.com/Syphon/Syphon-Framework/tree/f4761677a45b8034a3c2069ec0f3d2553da81fba) by bangnoise (Tom Butterworth) and vade (Anton Marini). The framework directory under dep/syphon-arm64 or dep/syphon-x86_64 has an accompanying Syphon-License.txt.
+
 ## Spout for Windows
 
 Video Send and Video Receive compile [SpoutGL 2.007.018](https://github.com/leadedge/Spout2/releases/tag/2.007.018) by Lynn Jarvis into the Windows plugin. See [the SpoutGL license](licenses/SpoutGL.txt) and [Spout notices](licenses/Spout.txt). The standalone SpoutLibrary DLL and its MinGW-compatible header are test fixtures only. Neither ships in the Rack package.

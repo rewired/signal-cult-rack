@@ -18,7 +18,7 @@
 
 **[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visuelles Handbuch](https://rewired.github.io/signal-cult-video-vcv/) · [Deutsche Anleitung](HANDBUCH.de.md) · [English](README.md)
 
-> **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
+> **Offene Beta · Testpakete für Windows, macOS und Linux** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
 **[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) ist experimentell.** Mit Theia 2.0.0 und 2.1.0 getestet. Die Bridge prüft beide Richtungen getrennt. Änderungen an der Bilddarstellung können Rack zum Absturz bringen. Vor dem Test mit [Tape Loop](docs/Tape%20Loop.vcv) eine Kopie speichern. Nur für Live-Bilder.
 
@@ -27,6 +27,8 @@
 **Pingpong** · Schalte LOOP ein und wähle per Rechtsklick auf Media **Ping-pong loop**. Bild und Clipton laufen von IN nach OUT und zurück. **Pulses per clip** gilt für eine Richtung. Bei 32 Pulsen und 80 BPM dauert der ganze Durchlauf 48 Sekunden. PLAYHEAD CV steuert die Position weiterhin direkt. FFmpeg lädt frühere Bilder im Hintergrund. Bei mehr als 2.073.600 Pixeln nutzt Pingpong eine kleinere Live-Vorschau (1280 × 720 bei UHD). Der Offline-Recorder liest die Originalbilder in voller Auflösung.
 
 **Ton aus Media** · Verbinde OUT mit Recorder VIDEO sowie L und R mit L/MONO und R. Recorder nimmt weiterhin Stereo auf. Media liest bei bekannter Clipdauer die erste Tonspur. Mono liegt an beiden Buchsen an, Surround wird für L/R auf Stereo gemischt. POLY liefert die einzelnen Kanäle bis 7.1. Mit [VCV Split](https://library.vcvrack.com/Fundamental/Split) kannst du sie einzeln bearbeiten.
+
+**Syphon für macOS** · Native Builds für Intel und Apple Silicon enthalten Syphon. Verbinde einen Videoausgang mit Video Send und wähle den Namen im Syphon-Client. Für den Empfang wählst du in Video Receive einen Server und verbindest OUT mit Monitor. Active sender bleibt bis zur Trennung beim ersten verfügbaren Server. Verwende eindeutige Namen. Unter Linux bleiben die Einstellungen gespeichert, die Übertragung ist deaktiviert.
 
 **Spout für Windows** · Video Send gibt das Bild über Spout aus. Wähle in Video Receive einen Sender und verbinde OUT mit Monitor. Spout ist direkt einkompiliert. Eine separate Spout-DLL ist nicht erforderlich.
 

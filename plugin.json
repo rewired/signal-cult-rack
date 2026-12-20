@@ -34,7 +34,7 @@
       "slug": "VideoSend",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoSend",
       "name": "Video Send",
-      "description": "Share a live video texture with Spout applications on Windows",
+      "description": "Share live video via Spout on Windows or Syphon on macOS",
       "tags": [
         "Visual",
         "Utility"
@@ -44,7 +44,7 @@
       "slug": "VideoReceive",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoReceive",
       "name": "Video Receive",
-      "description": "Bring a live Windows Spout sender into the video graph",
+      "description": "Receive live video via Spout on Windows or Syphon on macOS",
       "tags": [
         "Visual",
         "Utility"
