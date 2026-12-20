@@ -1,11 +1,15 @@
 #pragma once
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
+#define GLEW_NO_GLU
 #include <GL/glew.h>
 #include <gbm.h>
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <linux/udmabuf.h>
 #include <cstring>
 #include <cstdlib>
 
@@ -18,6 +22,7 @@ struct Dma {
 	void* gbm = nullptr;
 	EGLDisplay display = EGL_NO_DISPLAY;
 	int deviceFd = -1;
+	int udma = -1;
 	gbm_device* device = nullptr;
 	PFNEGLCREATEIMAGEKHRPROC create = nullptr;
 	PFNEGLDESTROYIMAGEKHRPROC destroy = nullptr;
@@ -32,6 +37,7 @@ struct Dma {
 
 	~Dma() {
 		if (device) freeDevice(device);
+		if (udma >= 0) close(udma);
 		if (deviceFd >= 0) close(deviceFd);
 		if (gbm) dlclose(gbm);
 		if (egl) dlclose(egl);
@@ -57,6 +63,10 @@ struct Dma {
 		bool linear = false;
 		for (int i=0; i<count && i<128; ++i) if (!mods[i] && !external[i]) linear = true;
 		if (!linear || !output) return linear;
+		return initDevice(proc) || (udma = open("/dev/udmabuf",O_RDWR | O_CLOEXEC)) >= 0;
+	}
+
+	bool initDevice(decltype(&eglGetProcAddress) proc) {
 
 		auto attr = reinterpret_cast<PFNEGLQUERYDISPLAYATTRIBEXTPROC>(proc("eglQueryDisplayAttribEXT"));
 		auto queryDevice = reinterpret_cast<PFNEGLQUERYDEVICESTRINGEXTPROC>(proc("eglQueryDeviceStringEXT"));
@@ -78,6 +88,22 @@ struct Dma {
 	}
 
 	int make(int w, int h, int& pitch) {
+		// Mesa's software renderer can import linear kernel DMA-BUFs even
+		// when there is no DRM render node. Never advertise plain memfd as DMA.
+		if (udma >= 0) {
+			pitch = (4*w+63)&~63;
+			auto page = sysconf(_SC_PAGESIZE);
+			if (page <= 0) return -1;
+			size_t bytes = (size_t(pitch)*h+page-1)/page*page;
+			int mem = memfd_create("SignalCultLinear",MFD_CLOEXEC | MFD_ALLOW_SEALING);
+			if (mem < 0) return -1;
+			udmabuf_create args{unsigned(mem),UDMABUF_FLAGS_CLOEXEC,0,bytes};
+			int fd = -1;
+			if (!ftruncate(mem,bytes) && !fcntl(mem,F_ADD_SEALS,F_SEAL_SHRINK|F_SEAL_GROW))
+				fd = ioctl(udma,UDMABUF_CREATE,&args);
+			close(mem);
+			return fd;
+		}
 		uint64_t linear = 0;
 		auto bo = allocate(device, w, h, GBM_FORMAT_ARGB8888, &linear, 1);
 		if (!bo) return -1;

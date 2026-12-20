@@ -22,12 +22,12 @@ jobs:
       - name: Build transport and test host
         run: |
           mkdir -p build
-          g++ -std=c++17 -O2 -Wall -Wextra $(pkg-config --cflags libpipewire-0.3) src/sharing_pipewire.cpp tests/pipewire_smoke.cpp -lglfw -lGLEW -lGL -ldl -o build/pipewire-test
+          g++ -DSC_PIPEWIRE_TEST -std=c++17 -O2 -Wall -Wextra $(pkg-config --cflags libpipewire-0.3) src/sharing_pipewire.cpp tests/pipewire_smoke.cpp -lglfw -lGLEW -lGL -ldl -o build/pipewire-test
           ldd build/pipewire-test
       - name: Exchange video between processes
         run: |
           # Enable Mesa software DMA-BUF on disposable Linux runners when supported.
-          if sudo modprobe udmabuf && test -c /dev/udmabuf; then
+          if test -c /dev/udmabuf; then
             sudo setfacl -m "u:$(id -un):rw" /dev/udmabuf
           fi
           ls -l /dev/dri /dev/dma_heap /dev/udmabuf || true

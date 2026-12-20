@@ -67,6 +67,8 @@ int main(int argc,char** argv) {
 				if (status==Result::Ready && width==w && height==h && receiver->name()==name) {
 					glBindTexture(GL_TEXTURE_2D,id);
 					glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,result.data());
+					if (tick%100==50) fprintf(stderr,"first pixel %u,%u,%u,%u expected %u,%u,%u,%u\n",
+						result[0],result[1],result[2],result[3],data[0],data[1],data[2],data[3]);
 					matched = true;
 					for (int y=0;y<h;++y) {
 						auto row = data.begin()+4*w*y;
@@ -78,7 +80,7 @@ int main(int argc,char** argv) {
 			if (mode!=now) { mode=now; fprintf(stderr,"%s mode %s\n",argv[1],mode.c_str()); }
 			if (glGetError()!=GL_NO_ERROR) return 5;
 		}
-		if (!matched) { fprintf(stderr,"Timeout at stage %d\n",stage); return 6; }
+		if (!matched) { fprintf(stderr,"Timeout at stage %d, dimensions %dx%d\n",stage,width,height); return 6; }
 		if (getenv("SC_EXPECT") && mode!=getenv("SC_EXPECT")) return 7;
 		if (!send) {
 			auto names = sources();

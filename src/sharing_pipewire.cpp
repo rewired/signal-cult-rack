@@ -372,6 +372,10 @@ struct Endpoint {
 		return true;
 	}
 	void process() {
+#ifdef SC_PIPEWIRE_TEST
+		static int calls = 0;
+		if (++calls <= 4) fprintf(stderr,"process %d: stream=%d configured=%d slots=%zu\n",output,state,configured,slots.size());
+#endif
 		if (!configured || fallback || !stream || (!output && !allocate)) return;
 		auto b = pw.pw_stream_dequeue_buffer(stream);
 		if (!b) return;
@@ -408,6 +412,9 @@ struct Endpoint {
 			}
 		}
 		else if (ready) haveFrame = true;
+		#ifdef SC_PIPEWIRE_TEST
+		if (calls <= 4) fprintf(stderr,"frame %d: ready=%d type=%u size=%u max=%u pitch=%d mapped=%d\n",output,ready,d.type,c.size,d.maxsize,c.stride,!!d.data);
+#endif
 		if (!slot.fence) pw.pw_stream_queue_buffer(stream,b);
 	}
 	void recycle() {
@@ -452,7 +459,10 @@ struct Endpoint {
 				actual = requested;
 				start();
 			}
-			if (state == PW_STREAM_STATE_STREAMING) pw.pw_stream_trigger_process(stream);
+			if (state == PW_STREAM_STATE_STREAMING) {
+				int rc = pw.pw_stream_trigger_process(stream);
+				if (rc < 0 && rc != -EAGAIN) broken = true;
+			}
 		}
 		else {
 			if (stream && (!nodes.count(selected) || state == PW_STREAM_STATE_UNCONNECTED)) stop();

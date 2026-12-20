@@ -26,6 +26,7 @@ run_pair() {
      wait "$tx")
 }
 trap 'tail -n 40 pw.log wp.log' ERR
+set -E
 SC_EXPECT=SHM SC_PIPEWIRE_SHM=1 run_pair forced
 SC_TEST_EGL=1 run_pair automatic
 if [[ -n ${SC_REQUIRE_DMABUF:-} ]]; then
