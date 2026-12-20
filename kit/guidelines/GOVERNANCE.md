@@ -4,6 +4,14 @@ This document defines how `rewired/signal-cult-vcv/kit/` evolves alongside the S
 
 ---
 
+## Library version policy
+
+Audio, Video and Link use the three-component Rack manifest version from 2.1.0 onward.
+Increment the last number for routine updates to each plugin independently (2.1.1,
+2.1.2 and so on). Change the middle number only for an agreed milestone. The first
+number tracks the Rack ABI. Derive artifact names, manuals and release tags from
+plugin.json. Historical download links and Patchport's independent schedule stay intact.
+
 ## 1. Boundary: What Belongs in `kit/` vs. Plugin-Local
 
 | Put in `signal-cult-vcv/kit/` | Keep Plugin-Local |

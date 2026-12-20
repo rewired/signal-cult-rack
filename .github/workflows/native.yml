@@ -37,7 +37,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq
           if [[ -d dep/link ]]; then
-            sudo apt-get install -y libssl-dev libjansson-dev libsecret-1-dev gnome-keyring dbus-x11
+            sudo apt-get install -y libjansson-dev libsecret-1-0 gnome-keyring dbus-x11
           fi
       - name: Configure macOS tools
         if: runner.os == 'macOS'
@@ -45,19 +45,6 @@ jobs:
           for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
           if [[ -d dep/link ]]; then
             brew list jansson >/dev/null 2>&1 || brew install jansson
-            # Homebrew's libcrypto targets the runner OS. Build the archive for our deployment target.
-            curl -fsSL --retry 3 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz -o openssl.tar.gz
-            echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl.tar.gz" | shasum -a 256 -c -
-            tar -xzf openssl.tar.gz
-            (
-              cd openssl-3.5.10
-              export MACOSX_DEPLOYMENT_TARGET=11.0
-              ./Configure no-shared no-tests no-module no-autoload-config -mmacosx-version-min=11.0
-              make -j"$(sysctl -n hw.logicalcpu)" build_libs > build.log || { tail -50 build.log; exit 1; }
-              mkdir -p lib
-              cp libcrypto.a lib/
-            )
-            echo "OPENSSL_DIR=$PWD/openssl-3.5.10" >> "$GITHUB_ENV"
             echo "TEST_JANSSON=$(brew --prefix jansson)/lib/libjansson.a" >> "$GITHUB_ENV"
           fi
       - name: Verify Rack SDK, build and test
@@ -73,13 +60,21 @@ jobs:
           unzip -q sdk.zip
           export RACK_DIR="$PWD/Rack-SDK"
           if [[ -d dep/link ]]; then git submodule update --init --recursive dep/link; fi
-          # Override the Rack SDK 10.9 default for aligned allocation and filesystem.
-          make -j2 all MAC_SDK_FLAGS=-mmacosx-version-min=11.0
-          make dist MAC_SDK_FLAGS=-mmacosx-version-min=11.0
+          # Run VCV's exact plugin target with native tools on the matching OS.
+          # The driver cleans the build tree after copying the archive.
+          driver="$RUNNER_TEMP/rack-plugin.mk"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/VCVRack/rack-plugin-toolchain/11597815877b01427962c62792d9cf522f6c208e/Makefile -o "$driver"
+          echo "a4ade58679b4dbd2710ae0f81b24c2a4f90182b3cb12b8fc80a692e6ca707a1a  $driver" | shasum -a 256 -c -
+          make -j3 -f "$driver" "plugin-build-$ARCHIVE" PLUGIN_DIR="$PWD" \
+            PLUGIN_BUILD_DIR="$RUNNER_TEMP/built" RACK_DIR="$RACK_DIR" \
+            CC=cc CXX=c++ STRIP=strip NM=nm OBJCOPY=objcopy \
+            OTOOL=otool INSTALL_NAME_TOOL=install_name_tool CODESIGN='codesign -f -s -'
+          mkdir -p dist build
+          cp "$RUNNER_TEMP"/built/*.vcvplugin dist/
           if [[ -d dep/link && $RUNNER_OS == Linux ]]; then
             dbus-run-session -- bash -ec 'echo ci | gnome-keyring-daemon --unlock --components=secrets; make test-native'
           else
-            make test-native MAC_SDK_FLAGS=-mmacosx-version-min=11.0
+            make test-native
           fi
           slug=$(jq -r .slug plugin.json)
           echo "slug=$slug" >> "$GITHUB_OUTPUT"

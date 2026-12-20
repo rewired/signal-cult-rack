@@ -5,6 +5,11 @@
 
 SC_KIT_DIR ?= shared/kit
 
+# Rack SDK defaults to macOS 10.9. The shared UI uses modern C++ facilities.
+# Preserve an explicit deployment target supplied by the builder.
+ifeq ($(origin MAC_SDK_FLAGS), undefined)
+override MAC_SDK_FLAGS := -mmacosx-version-min=11.0
+endif
 FLAGS += -I$(SC_KIT_DIR)/cpp/include
 DISTRIBUTABLES += $(SC_KIT_DIR)/assets/brand/Signal-Cult.txt
 
