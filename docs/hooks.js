@@ -784,13 +784,41 @@ SCManual.registerStateHook(({page,state,reason})=>{
   frame.style.cssText='left:'+100*x/page.w+'%;top:'+100*y/page.h+'%;width:'+100*w/page.w+'%;height:'+100*h/page.h+'%'
  }
 })
+// A display is a field, not a knob. Keep its text inside the selection border.
+// Keys are one-based panel tour numbers. Coordinates use Rack panel pixels.
+const displayBounds={
+ Media:{1:[12,60,216,25]},
+ Monitor:{2:[116,294,111,25],3:[237,294,111,25]},
+ Recorder:{1:[12,56,156,111],2:[12,178,156,25],4:[49,234,86,26]},
+ VideoSend:{2:[12,60,156,25],3:[12,96,156,157]},
+ VideoReceive:{1:[12,60,156,25],2:[12,96,156,157]},
+ SignalToVideo:{1:[12,60,102,25],2:[126,60,102,25]},
+ ChannelJoin:{1:[12,253,96,25]},
+ ReactionDiffusion:{23:[151,303,58,24]},
+ TileSampler:{13:[99,241,162,25]},
+ FlowField:{13:[104,241,152,25]},
+ Warp:{4:[12,224,165,25],10:[183,224,165,25]},
+ TimeField:{5:[12,229,165,25]},
+ Composite:{1:[12,229,336,25]},
+ Curves:{1:[12,51,160,25]},
+}
+function tourPoints(id,m){
+ if(id==='FormatMaster')return {pinMode:'rail',points:m.pins.map((pt,i)=>{
+  const [x,y,w,h]=formatFields[i]
+  return [x+w/2<m.size[0]/2?x:x+w,y+h/2,pt[2],pt[3]]
+ })}
+ const bounds=displayBounds[id]
+ if(!bounds)return {points:m.pins}
+ return {pinMode:'rect',points:m.pins.map((pt,i)=>bounds[i+1]?[...bounds[i+1],...pt.slice(2)]:pt)}
+}
 for(const [i,id] of keys.entries()){
  const m=panels[id]
  pages.push({id,name:m.name,group:panels[keys[i-1]]?.group===m.group?'':m.group,
-  image:id,w:m.size[0],h:380,...(id==='FormatMaster'?{pinMode:'rail',points:m.pins.map((pt,i)=>{
-   const [x,y,w,h]=formatFields[i]
-   return [x+w/2<m.size[0]/2?x:x+w,y+h/2,pt[2],pt[3]]
-  })}:{points:m.pins}),states:m.states,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
+  image:id,w:m.size[0],h:380,
+  // Keep the two columns of knobs together and align the jack row below them.
+  markerEdges:['ReactionDiffusion','FlowField','TileSampler','Islands','Relief'].includes(id)
+   ? m.pins.map(([x,y])=>y>=300?'bottom':x<m.size[0]/2?'left':'right') : undefined,
+  ...tourPoints(id,m),states:m.states,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
 }
 pages.push(...guides,{id:'theia',keywords:'windows window capture video send video receive',name:'Theia and Spout'})
 for(const id of lessonIds)pages.push({id,name:lessonTitle(id),keywords:lessonIndex[id],group:id==='sdf'?'Tutorials':''})
@@ -798,7 +826,7 @@ SCManual.registerStateHook(({reason})=>{
  if(reason!=='select')return
  const plate=$('#content .plate')
  if(!plate || plate.scrollWidth<=plate.clientWidth)return
- const pin=plate.querySelector('.marks .pin.active')
+ const pin=plate.querySelector('.target.active, .pin.active')
  if(!pin)return
  const box=pin.getBoundingClientRect(),area=plate.getBoundingClientRect()
  if(box.left<area.left||box.right>area.right)plate.scrollLeft+=box.left-area.left+(box.width-area.width)/2
@@ -821,7 +849,7 @@ function updatePlate(state) {
   document.querySelectorAll('.plate-loop').forEach(v=>playPlate?v.play().catch(()=>{}):v.pause())
  }
  for(const fig of document.querySelectorAll('.figure')){
-  const pins=fig.querySelectorAll('.marks .pin')
+  const pins=fig.querySelectorAll('.marks .target')
   const positions=[[24,h?48+h/2:68],[horizontal?26:24,(top+301)/2],[82,291],[87,334]]
   pins.forEach((pin,i)=>{
    pin.style.left=100*positions[i][0]/120+'%'
