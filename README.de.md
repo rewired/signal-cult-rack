@@ -90,6 +90,6 @@ Für Signal Cult Video gilt die GNU General Public License in Version 3 oder ein
 
 Rack Component Library © 2016–2023 [VCV](https://vcvrack.com/), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Die Abbildungen zeigen unter anderem Buchsen mit zusätzlichen Signalringen und nummerierte Bedienhinweise.
 
-**Musik und Aufnahmen © 2026 Signal Cult. Alle Rechte vorbehalten.** Die Softwarelizenz schließt alle Kompositionen und Tonaufnahmen aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du kannst die Tutorials abspielen und die Patches in Rack ausprobieren.
+**Musik und Aufnahmen © 2026 Signal Cult.** Die Softwarelizenz schließt alle Kompositionen und Tonaufnahmen aus. Das gilt auch für die musikalischen Sequenzen in den Patches und die Tonspuren der Videos. Du darfst die Beispiele kostenlos herunterladen, abspielen, studieren und mit den Patches experimentieren. Vollständige, unveränderte offizielle Beispielpakete dürfen mit allen Urheber- und Lizenzhinweisen kostenlos weitergegeben werden, auch über die VCV Library. Für eine separate Veröffentlichung, Sampling oder kommerzielle Verwertung der mitgelieferten Musik und Aufnahmen ist eine eigene Erlaubnis erforderlich. Die GPL-Rechte am Code und an der technischen Verkabelung bleiben unberührt. Siehe [Nutzungsrechte](NOTICES.md#music).
 
 [Changelog](CHANGELOG.md) · [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv)

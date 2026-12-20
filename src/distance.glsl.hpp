@@ -155,9 +155,18 @@ float signedShape(vec2 p,int kind,float n,int base){
 	if(kind==7)d=pow(dot(pow(min(q,vec2(100.)),vec2(n)),vec2(1)),1./n)-1.;
 	if(kind==8)d=length(vec2(max(q.x-.55,0.),p.y))-.45;
 	if(kind==9){
-		vec2 h=vec2(q.x,-p.y)*.55+vec2(0,.5);
-		if(h.x+h.y>1.)d=(length(h-vec2(.25,.75))-.35355339)/.55;
-		else d=min(length(h-vec2(0,1)),length(h-.5*max(h.x+h.y,0.)))*sign(h.x-h.y)/.55;
+		// Fold about the vertical axis and rotate into the square's local frame.
+		// The right lobe caps its far edge. The exposed side ends at the tip.
+		const float diagonal=0.7071067811865476;
+		const float halfSide=diagonal/1.1;
+		vec2 local=vec2(q.x-p.y,q.x+p.y)*diagonal;
+		vec2 cap=local-vec2(halfSide,0.);
+		if(cap.x>=0.)d=length(cap)-halfSide;
+		else {
+			float side=segmentDistance(local,vec2(-halfSide,halfSide),vec2(halfSide));
+			float notch=length(local-vec2(halfSide,-halfSide));
+			d=min(side,notch)*(local.y>halfSide?1.:-1.);
+		}
 	}
 	if(kind==10)d=max(r-1.,(abs(fract(r*n-a/6.2831853)-.5)-.16)/n);
 	if(kind==11)d=max(.25-r,r-.8-.18*smoothstep(-.25,.25,cos(n*a)));

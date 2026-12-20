@@ -28,3 +28,14 @@ nearest-neighbour sampler. Run tests/spout_copy.cpp with SpoutCopy.cpp on Window
 The notices identify the remaining PBO, logging and extension references.
 The rights status of any code beyond the cited upstream licenses has not been
 independently certified.
+
+## Heart distance field
+
+The heart uses a square rotated by 45 degrees with a semicircle on each upper
+edge. Its tip and notch are 1/1.1 canvas units from the centre. Reflection
+reduces evaluation to the right half. In the square frame, the half side is
+1/(1.1 √2). Beyond the diameter, the closest point lies on the circular cap.
+On the other side the boundary candidates are the exposed segment and the
+central notch. The exposed side determines the sign there. This construction
+uses the existing segment primitive and leaves shape indices and patch data
+unchanged.

@@ -114,6 +114,6 @@ Signal Cult Video is licensed under the GNU General Public License, version 3 or
 
 The test hosts and renderers are source-only developer tools and are outside the plugin package.
 
-**Music and sound recordings © 2026 Signal Cult. All rights reserved.** The software license excludes all compositions, musical sequences in the patches and sound recordings, including tutorial soundtracks. You may play the tutorials and run the example patches.
+**Music and sound recordings © 2026 Signal Cult.** The software license excludes all compositions, musical sequences in the patches and sound recordings, including tutorial soundtracks. You may play, study and experiment with the examples. Anyone, including the VCV Library, may distribute complete, unmodified official example packages free of charge with all notices intact. Separate publication, sampling and commercial use of the supplied music and recordings require permission. See [music permissions](NOTICES.md#music).
 
 [Changelog](CHANGELOG.md) · [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv)

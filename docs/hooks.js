@@ -214,7 +214,7 @@ function performancePlayer(film,poster,title,duration){
  <video id="scorePlayer" controls playsinline preload="metadata" poster="${film.parts[poster]}" aria-label="${E(title)} music video">
  <source src="${film.clip}" type="video/webm">
  </video>
- <figcaption>${E(title)} · ${film.trailer?`${film.trailer} s trailer · full video ${duration}`:duration} · 24 fps · stereo. Recorded directly from the Rack patch.<br>Music and recording © 2026 Signal Cult. All rights reserved. Excluded from the software license.</figcaption>
+ <figcaption>${E(title)} · ${film.trailer?`${film.trailer} s trailer · full video ${duration}`:duration} · 24 fps · stereo. Recorded directly from the Rack patch.<br>Music and recording © 2026 Signal Cult. See Credits &amp; licenses for music permissions.</figcaption>
  <div class="quicklinks">
  <a id="watchScore" data-film="${film.youtube}" href="https://youtu.be/${film.youtube}" target="_blank" rel="noopener" onclick="document.querySelector('#scorePlayer')?.pause()">Watch on YouTube ↗</a>
  ${hosted?'<button id="switchScore" onclick="switchScore()">Use YouTube player</button>':''}

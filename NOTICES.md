@@ -16,9 +16,11 @@ SpoutGL credits [Song Ho Ahn’s OpenGL pixel buffer article](https://www.songho
 
 ## Music
 
-“Blacker Vespers”, “Druckkammer” and “The Architecture of Silence” were composed and recorded by Signal Cult. Music and sound recordings © 2026 Signal Cult. All rights reserved.
+“Blacker Vespers”, “Druckkammer” and “The Architecture of Silence” were composed and recorded by Signal Cult. Music and sound recordings © 2026 Signal Cult.
 
-The software license excludes these compositions and their recordings, including the music encoded in the Rack sequences and the audio embedded in the tutorial videos. You may play the tutorials and run the example patches. The license for the technical patch setup grants no rights to reuse or distribute the music separately.
+The software license excludes these compositions and their recordings, including the music encoded in the Rack sequences and the audio embedded in the tutorial videos. You may download and play the examples free of charge, study them and experiment with the patches. You may share complete, unmodified official example packages free of charge with all copyright and license notices intact. The VCV Library may distribute these packages as part of the official distribution under the same conditions.
+
+This permission does not cover separate publication or redistribution of the supplied music, sampling or commercial exploitation of the music or recordings. All other rights in these works are reserved. These terms apply only to the supplied musical content. They do not limit the GPL rights in the software and technical patch wiring or claim any rights in your own music.
 
 ## Source inventory
 
