@@ -245,8 +245,7 @@
       "name": "Fractal",
       "description": "Explore ten raymarched fractals with CV camera motion and seven render passes",
       "tags": [
-        "Visual",
-        "Synth"
+        "Visual"
       ]
     },
     {
@@ -255,8 +254,7 @@
       "name": "Distance Field 3D",
       "description": "Combine two 3D primitives with Boolean operations, smooth blends and extrusion",
       "tags": [
-        "Visual",
-        "Synth"
+        "Visual"
       ]
     },
     {
