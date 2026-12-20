@@ -890,7 +890,6 @@ for(const p of pages.filter(p=>!p.body))SCManual.registerPageHook(p.id,()=>{
  if(p.id==='FormatMaster'){
   const tour=article.querySelector('.tour')
   tour.classList.add('format-tour')
-  tour.querySelector('.list').before(tour.querySelector('.detail'))
  }
  article.append(view)
  renderChapter()

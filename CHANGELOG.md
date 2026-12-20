@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.14
+
+The visual manual keeps the selected port or parameter description directly below the control list on desktop and below the panel on phones. Plate includes live preview examples. FFmpeg setup and MP4 export each have a separate chapter. Existing patches need no migration.
+
 ## v0.9.13
 
 Track connected regions with Islands and try Tidal Memory in Islands, Reaction Diffusion, Time Field and Relief. Video Send and Receive now use SpoutGL built into the Windows plugin. All 52 panels have new light and dark Rack captures. Existing patches need no migration.
