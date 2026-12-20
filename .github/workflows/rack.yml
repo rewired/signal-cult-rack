@@ -1,0 +1,56 @@
+name: Test published plugins in Rack Free
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/rack/**', '.github/workflows/rack.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  rack:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            arch: lin-x64
+          - os: macos-15
+            arch: mac-arm64
+          - os: macos-15-intel
+            arch: mac-x64
+    runs-on: ${{ matrix.os }}
+    name: Rack Free 2.6.6 / ${{ matrix.arch }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libjack-jackd2-0 libpulse0 libasound2 libsecret-1-0 gnome-keyring dbus-x11 libglu1-mesa
+      - name: Run Rack in a temporary profile
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          python -m pip install pillow
+          if [[ $RUNNER_OS == Linux ]]; then
+            export LIBGL_ALWAYS_SOFTWARE=1
+            xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash -ec 'echo ci | gnome-keyring-daemon --unlock --components=secrets; python -u .github/rack/run.py'
+          else
+            python -u .github/rack/run.py
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rack-test-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn
