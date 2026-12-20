@@ -16,7 +16,7 @@ if dest.exists() or dest == root or root in dest.parents:
 
 patterns = [
     ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "HANDBUCH.de.md", "CHANGELOG.md", "LICENSE",
-    "NOTICES.md", "licenses/*.txt", "vendor/spout/*.h", "vendor/spout/*.dll", "vendor/spout/gl/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "tests/VideoSharing.md", "res/**/*.svg",
+    "NOTICES.md", "licenses/*.txt", "vendor/spout/*.h", "vendor/spout/*.dll", "vendor/spout/gl/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/Plate-*.webm", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "tests/VideoSharing.md", "res/**/*.svg",
     "shared/kit/LICENSE", "shared/kit/mk/*.mk", "shared/kit/cpp/include/**/*.hpp", "shared/kit/assets/brand/*",
     "shared/kit/docs/*.css", "shared/kit/docs/*.js", "shared/kit/docs/*.py", "shared/kit/docs/products.json", "shared/kit/docs/shell.in.html", "shared/kit/docs/check_manual.cjs", "shared/kit/docs/check_content.cjs", "shared/kit/docs/migration.html", "shared/kit/docs/signal cult.vcvm",
     "tests/relief.inc", "tests/islands.inc", "tests/island_labels.cpp", "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",

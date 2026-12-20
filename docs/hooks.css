@@ -81,3 +81,14 @@ details{margin-top:21px;border-top:1px solid var(--line);padding:15px 0}summary{
 #content .tour { margin-block: 20px; }
 #content .figure {container-type:inline-size}
 #content .marks .pin {width:clamp(16px,5.6cqw,25px);height:clamp(16px,5.6cqw,25px);font-size:clamp(9px,2.7cqw,12px)}
+
+/* Plate preview bounds in the 120 x 380 Rack panel. */
+.figure .plate-loop {
+ position:absolute;
+ left:calc(100% * 8 / 120);
+ top:calc(100% * 48 / 380);
+ width:calc(100% * 104 / 120);
+ pointer-events:none;
+}
+.plate-formats {margin-bottom:12px}
+#plate-play[hidden] {display:none}

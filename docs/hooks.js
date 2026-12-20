@@ -17,7 +17,7 @@ const streams=@@STREAMS@@
 const panels={...db,...streams}
 const keywords={
  TimeField:'tidal memory',Islands:'tidal memory connected components segmentation flood fill region tracking centroid time map',
- Plate:'preview',Splice:'experimental windows tape loop',VideoSend:'spout windows',VideoReceive:'spout windows',
+ Plate:'preview aspect ratio landscape square portrait RINGS 16:9 4:3 1:1 3:4 9:16',Splice:'experimental windows tape loop',VideoSend:'spout windows',VideoReceive:'spout windows',
  Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
 }
@@ -141,10 +141,11 @@ function streamGuide(k){
  if(k==='Plate'){
   document.title='Plate · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate</h1>
-  <p class="lead">Label a row and inspect its picture while you work on the next stage.</p>
+  <p class="lead">Label a row and monitor its video. Switch formats to see how Plate fits the picture and turns the row name.</p>
+  <div class="quicklinks plate-formats"><span id="plate-format" aria-live="polite"></span><button type="button" id="plate-play"></button></div>
   <template data-panel></template>
   <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
-  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. Jump to lists Audio and Video Plates in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
+  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Audio, Video and Link Plates in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
   return
  }
  if(k==='Splice'){
@@ -761,7 +762,7 @@ const guides=pages.splice(1)
 for(const [i,id] of keys.entries()){
  const m=panels[id]
  pages.push({id,name:m.name,group:panels[keys[i-1]]?.group===m.group?'':m.group,
-  image:id,w:m.size[0],h:380,points:m.pins,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
+  image:id,w:m.size[0],h:380,points:m.pins,states:m.states,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
 }
 pages.push(...guides,{id:'theia',keywords:'windows window capture video send video receive',name:'Theia and Spout'})
 for(const id of lessonIds)pages.push({id,name:lessonTitle(id),keywords:lessonIndex[id],group:id==='sdf'?'Tutorials':''})
@@ -773,6 +774,57 @@ SCManual.registerStateHook(({reason})=>{
  if(!pin)return
  const box=pin.getBoundingClientRect(),area=plate.getBoundingClientRect()
  if(box.left<area.left||box.right>area.right)plate.scrollLeft+=box.left-area.left+(box.width-area.width)/2
+})
+// Keep the real Rack still as the fallback. Only the preview rectangle moves.
+let playPlate = !matchMedia('(prefers-reduced-motion: reduce)').matches
+function updatePlate(state) {
+ const format=state.active.states.find(item=>item.id===state.variant)
+ const {id,width,height}=format
+ const h=width ? Math.min(185,104*height/width) : 0
+ const top=h ? 56+h : 46
+ const horizontal=301-top<120
+ const label=$('#plate-format'),button=$('#plate-play')
+ label.textContent=width ? width+' × '+height+' · '+(horizontal?'Horizontal':'Vertical')+' label' : 'No input · Full-height label'
+ button.hidden=!width
+ button.textContent=playPlate?'Pause preview':'Play preview'
+ button.onclick=()=>{
+  playPlate=!playPlate
+  button.textContent=playPlate?'Pause preview':'Play preview'
+  document.querySelectorAll('.plate-loop').forEach(v=>playPlate?v.play().catch(()=>{}):v.pause())
+ }
+ for(const fig of document.querySelectorAll('.figure')){
+  const pins=fig.querySelectorAll('.marks .pin')
+  const positions=[[24,h?48+h/2:68],[horizontal?26:24,(top+301)/2],[82,291],[87,334]]
+  pins.forEach((pin,i)=>{
+   pin.style.left=100*positions[i][0]/120+'%'
+   pin.style.top=100*positions[i][1]/380+'%'
+  })
+  let clip=fig.querySelector('.plate-loop')
+  if(clip?.dataset.format===id)continue
+  if(clip){clip.pause();clip.remove()}
+  if(!width)continue
+  clip=document.createElement('video')
+  clip.className='plate-loop'
+  clip.dataset.format=id
+  clip.setAttribute('aria-label','Pattern rings in the '+format.label+' Plate preview')
+  clip.muted=true
+  clip.loop=true
+  clip.playsInline=true
+  clip.style.height=100*h/380+'%'
+  clip.src=state.assets['Plate-clip-'+id]
+  clip.onplaying=()=>{clip.hidden=false}
+  clip.hidden=true
+  fig.querySelector('.marks').before(clip)
+  if(playPlate)clip.play().catch(()=>{})
+ }
+}
+SCManual.registerStateHook(({page,state,reason})=>{
+ if(page?.id!=='Plate'||!['page','variant','zoom'].includes(reason))return
+ updatePlate(state)
+ if(reason==='zoom')$('body > dialog').addEventListener('close',()=>{
+  const clip=$('#large .plate-loop')
+  if(clip){clip.pause();clip.remove()}
+ },{once:true})
 })
 const anchors=['locks','cv','fields','rings']
 for(const id of anchors)pages.push({id,name:'Quick start & CV',hiddenInNav:true})

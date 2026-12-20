@@ -1,10 +1,52 @@
 // Run via check_manual.cjs --extra docs/check-extra.cjs from the project root.
 const fs = require('node:fs')
-module.exports = async ({page, assert}) => {
+module.exports = async ({page, assert, isOfflineFile}) => {
   async function visit(id) {
     await page.evaluate(id => { location.hash = id }, id)
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
+  // The unpatched panel decodes too. Check the actual moving picture and
+  // both Rack stills for every format, including the fallback if autoplay fails.
+  await visit('Plate')
+  const sources = new Set()
+  const loop = page.locator('article .plate-loop')
+  for (const [mode,ratio] of [['wide',16/9],['classic',4/3],['square',1],['tall',3/4],['portrait',9/16],['label',0]]) {
+    await page.click('[data-variant="'+mode+'"]')
+    for (const theme of ['light','dark']) {
+      await page.click('[data-action="'+theme+'"]')
+      const img = page.locator('article .figure img')
+      await img.evaluate(el=>el.decode())
+      sources.add(await img.getAttribute('src'))
+      if (!ratio || page.url().startsWith('file:') && !isOfflineFile) continue
+      const contrast = await img.evaluate(el=>{
+        const ctx=document.createElement('canvas').getContext('2d')
+        ctx.drawImage(el,20,110,200,80,0,0,200,80)
+        const green=ctx.getImageData(0,0,200,80).data.filter((_,i)=>i%4===1)
+        return Math.max(...green)-Math.min(...green)
+      })
+      assert.ok(contrast>100, 'Missing Pattern preview in '+mode+' '+theme)
+    }
+    if (!ratio) {
+      assert.equal(await loop.count(),0)
+      assert.ok(await page.locator('#plate-play').isHidden())
+      continue
+    }
+    if (await page.innerText('#plate-play')==='Play preview') await page.click('#plate-play')
+    await page.waitForFunction(()=>document.querySelector('article .plate-loop')?.currentTime>0.05)
+    assert.ok(await loop.isVisible())
+    const size = await loop.boundingBox()
+    assert.ok(Math.abs(size.width/size.height-ratio)<0.02, mode)
+    assert.equal(await loop.evaluate(el=>el.videoWidth),208)
+  }
+  assert.equal(sources.size,12,'Expected six distinct Plate panels per theme')
+  await page.click('[data-variant=portrait]')
+  await page.click('#plate-play')
+  assert.ok(await loop.evaluate(el=>el.paused))
+  await page.click('#plate-play')
+  await page.click('[data-action=zoom]')
+  await page.waitForSelector('dialog .plate-loop')
+  await page.click('#dismiss')
+
   for (const [id, title, detail] of [
     ['ffmpeg', 'FFmpeg and ffprobe on Windows', 'ffprobe -version'],
     ['mp4', 'From performance to MP4', 'Where your recordings go']

@@ -289,6 +289,20 @@ def prepare(config, *, site, project_root):
 
  config['assets']={f'{key}-{theme}':f'live/{key}-{theme}.png'
                    for key in chapters for theme in ('light','dark')}
+ # The standard Plate capture is 16:9. The playback area is 104 Rack units wide.
+ states = []
+ for mode, label, width, height in [
+     ('wide','16:9',1280,720), ('classic','4:3',960,720), ('square','1:1',720,720),
+     ('tall','3:4',720,960), ('portrait','9:16',720,1280), ('label','No input',0,0)]:
+  states.append(dict(id=mode,label=label,width=width,height=height))
+  if mode!='wide':
+   for theme in ('light','dark'):
+    key=f'Plate-{mode}-{theme}'
+    assert struct.unpack('>II',(docs/'live'/(key+'.png')).read_bytes()[16:24])==(240,760)
+    config['assets'][key]='live/'+key+'.png'
+  if width:
+   config['assets']['Plate-clip-'+mode]='live/Plate-'+mode+'.webm'
+ streams['Plate']['states']=states
  def js(value):
   return json.dumps(value,ensure_ascii=False).replace('</','<\\/')
  data={
