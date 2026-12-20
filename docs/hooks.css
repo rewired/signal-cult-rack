@@ -9,7 +9,9 @@
  & #filter {width:100%;margin:12px 0}
  & img,& video {max-width:100%}
  & .hero {padding:20px;background:var(--sc-panel);border-radius:8px}
-.cvpic{position:relative;overflow:hidden;aspect-ratio:455/390;background:#111;border-radius:8px}.cvpic img{position:absolute;width:422%;left:-116%;top:-39%}
+.cvpic{position:relative;overflow:hidden;aspect-ratio:455/390;background:#111;border-radius:8px}
+/* The CV menu is a 455 x 390 crop of the 1920 x 850 Rack capture. */
+.cvpic img{position:absolute;max-width:none;width:422%;left:-116%;top:-39%}
 .hero img{width:100%;display:block}.steps,.tiles,.twos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:18px}
 .steps>div,.note,.card,.lab,.issue{padding:20px 22px;background:var(--surface);border:1px solid var(--line);border-radius:8px}.steps p,.note,.card p,.issue,.lab{font-size:15px}
 .steps + .row,.tour + .note,.tour + .scopeGrid,.scopeGrid + .row,.row + .scopeGrid,& > .note + .note{margin-top:18px}
