@@ -92,6 +92,25 @@ SCManual.registerPageHook('lab', ({ $, path, page, state }) => {
 
 Register hooks before boot in a file listed in `hooksJs`. Read `path` as the segments after the chapter ID. Validate indices against the available models. Use `registerStateHook(({ reason, page, state }) => ...)` to react to selection or zoom without installing new listeners on each visit. Keep custom dialogs separate from the shell dialog.
 
+### Image galleries and before/after comparisons
+
+Use the same helper for a single preview or a comparison. Pass image URLs from the assets map for both output formats. Keep preview names and alternative text as plain strings. The engine escapes them, adds the keyboard-accessible comparison slider when an original is present and removes the dialog on close.
+
+```js
+SCManual.registerPageHook('gallery', ({ $, state }) => {
+  const options = {
+    src: state.assets.processed, original: state.assets.source,
+    alt: 'Embossed rings', originalAlt: 'Flat rings',
+    caption: 'Relief', label: 'Compare the rings before and after Relief',
+    note: 'Drag to the right to reveal more of the source.'
+  }
+  $('#preview').onclick = () => SCManual.openGallery(options)
+  $('#inline').innerHTML = SCManual.comparison(options)
+})
+```
+
+Supply a button with ID 'preview' and a container with ID 'inline' in the chapter body. For a single image call SCManual.openGallery with just src, caption and alt. Use the same dimensions for both images in a comparison. Keep the preset names, filtering and image selection in the plugin hook.
+
 ### Data preparation for web and offline builds
 
 Set `"prepareContent": "prepare.py"` in the config. For nested manuals set `"projectRoot": "../.."` relative to the config. The builder executes trusted project code once per output with a fresh configuration. The preparer may populate pages and assets and returns a dictionary of string substitutions for `@@NAME@@` placeholders in chapter bodies, leads, exercises and hook scripts. Substitutions are single-pass. Escape HTML in prose and use JSON encoding for JavaScript values. The preparer must not modify the source JSON.

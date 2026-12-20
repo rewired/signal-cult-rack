@@ -26,7 +26,7 @@ Start with the three guidelines above and the pinned kit in the plugin repositor
 
 Write the English chapter first. Capture the full module in Rack at 2× in Light and Dark with no cables covering the controls. Keep the connected rack overview separate. A logo refresh only needs new module captures. Map every marker to its explanation and include a short exercise with a visible or audible result. Check zoom, search, downloads and navigation at 390 and 1440 pixels in the site and offline manual.
 
-New manuals use `docs/manual.json` and `shared/kit/docs/build_manual.py`. Link, Patchport and Audio Plate already use this engine. Audio still builds Drift and Filter Cult through `docs/build.py`. Video also uses its own `docs/build.py`. Keep the interactive labs, existing chapter links, downloadable patches and offline navigation intact when migrating those chapters to the shared template.
+The [shared template](kit/guidelines/DOCS-TEMPLATE-GUIDE.md) builds the Video, Drift, Filter Cult, Plate, Link and Patchport manuals from a manual.json file per manual. The Audio and Video build commands also assemble the project site and release files. Use the shared helpers for galleries, comparison sliders, searchable choices, extra panel controls and Rack downloads. Keep DSP rendering, lesson content and product-specific interactions in project hooks. The [fixture](kit/docs/fixture/) exercises the extension points online and offline.
 
 The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-link-vcv/) and preserves chapter links.
 

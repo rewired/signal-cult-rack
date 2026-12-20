@@ -21,6 +21,29 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 4000);
   }
 
+  // The range covers the full picture and also works with the keyboard.
+  function comparison({src, original, alt, originalAlt = 'Original', label = 'Compare images'}) {
+    return '<div class="sc-compare"><img src="' + esc(src) + '" alt="' + esc(alt) +
+      '"><img class="orig" src="' + esc(original) + '" alt="' + esc(originalAlt) +
+      '"><i></i><input aria-label="' + esc(label) + '" type="range" min="0" max="100" value="40"></div>';
+  }
+
+  function openGallery(options) {
+    const {src, caption, alt = caption, original, note} = options;
+    const modal = document.createElement('dialog');
+    modal.className = 'sc-gallery';
+    modal.setAttribute('aria-label', caption || alt || 'Preview');
+    modal.innerHTML = (original ? comparison({...options, alt}) :
+      '<img src="' + esc(src) + '" alt="' + esc(alt) + '">') +
+      '<div class="row"><b>' + esc(caption) + '</b><button type="button">Close ×</button></div>' +
+      (note ? '<p>' + esc(note) + '</p>' : '');
+    modal.querySelector('button').onclick = () => modal.close();
+    modal.addEventListener('close', () => modal.remove(), {once: true});
+    $('#content').append(modal);
+    modal.showModal();
+    return modal;
+  }
+
   function notifyState(reason) {
     const payload = { reason, page: state.active, state, $ };
     for (const fn of stateHooks) fn(payload);
@@ -479,6 +502,13 @@
       if (!more) dialog.scrollTo(0, 0);
     };
 
+    document.addEventListener('input', e => {
+      if (!e.target.matches('.sc-compare > input')) return;
+      const wrap = e.target.parentNode;
+      wrap.querySelector('.orig').style.clipPath = 'inset(0 ' + (100 - e.target.value) + '% 0 0)';
+      wrap.querySelector('i').style.left = e.target.value + '%';
+    });
+
     document.addEventListener('click', e => {
       const a = e.target.closest('a');
       if (a && a.hash && a.hash === location.hash && (a.getAttribute('href') || '').startsWith('#')) {
@@ -580,6 +610,8 @@
 
   window.SCManual = {
     boot,
+    comparison,
+    openGallery,
     download,
     go,
     select,
