@@ -40,14 +40,16 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           path = Path('shared/.github/rack/run.py')
-          code = path.read_text()
+          code = path.read_text().replace('else 180)', 'else 300)')
           target = 'with sp.Popen([EXE,'
           assert code.count(target) == 1
           code = code.replace(target, """prefix = []
                       if name == 'A':
                           prefix = ['gdb', '--batch', '-nx', '--return-child-result',
                                     '-ex', 'set pagination off', '-ex', 'set print frame-arguments none',
-                                    '-ex', 'run', '-ex', 'bt 32', '--args']
+                                    '-ex', 'set env LD_DEBUG=files', '-ex', 'run',
+                                    '-ex', 'bt 32', '-ex', 'info proc mappings',
+                                    '-ex', 'info registers', '-ex', 'x/12i $pc-12', '--args']
                       with sp.Popen([*prefix, EXE,""")
           compile(code, str(path), 'exec')
           path.write_text(code)
