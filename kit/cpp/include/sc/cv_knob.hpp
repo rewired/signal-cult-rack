@@ -58,6 +58,7 @@ struct CvKnobVisualState {
     bool locked = false;            // optional lock indicator (Video)
     int polyVoices = 0;             // >0 uses polyLiveNorms instead of liveNorm
     const float* polyLiveNorms = nullptr;
+    bool hideLiveDot = false;
 };
 
 struct CvKnobGeometry {
@@ -150,7 +151,7 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
         nvgFill(vg);
     };
 
-    if (state.active && state.cvConnected && !state.locked) {
+    if (state.active && state.cvConnected && !state.locked && !state.hideLiveDot) {
         if (state.polyVoices > 0 && state.polyLiveNorms) {
             for (int v = 0; v < state.polyVoices; ++v)
                 drawDot(state.polyLiveNorms[v], 0.f);
@@ -184,6 +185,14 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
 // -----------------------------------------------------------------------------
 
 struct InfluenceRingKnob : rack::app::Knob {
+    std::function<bool()> visibleFn;
+
+    void step() override {
+        if (visibleFn)
+            setVisible(visibleFn());
+        rack::app::Knob::step();
+    }
+
     CvKnobGeometry geom;
     std::function<CvKnobVisualState()> stateFn;
     std::function<const AccentSpec&()> accentFn;

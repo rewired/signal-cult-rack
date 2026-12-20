@@ -1,6 +1,7 @@
 #pragma once
 
 #include "brand.hpp"
+#include "attribute_ui.hpp"
 #include "controls.hpp"
 #include "cv_knob.hpp"
 #include "layout.hpp"
