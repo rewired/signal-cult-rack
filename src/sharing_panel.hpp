@@ -120,6 +120,12 @@ struct SharingPanel : VideoNode {
 		picture = {};
 	}
 
+	static std::string streamStatus(const char* action, const char* mode) {
+		if (!*mode) return action;
+		if (std::strcmp(mode, "SHM") && std::strcmp(mode, "DMA-BUF")) return mode;
+		return std::string(action) + " " + mode;
+	}
+
 	void updateStream() {
 		if (link->isBypassed() || selection != link->name) disconnect();
 #if !defined(_WIN32) && !defined(SC_SYPHON) && !defined(SC_PIPEWIRE)
@@ -150,7 +156,7 @@ struct SharingPanel : VideoNode {
 			}
 			picture = source;
 			connected = sender->name();
-			status = *sender->mode() ? sender->mode() : "Sending";
+			status = streamStatus("Sending", sender->mode());
 		}
 		else {
 			picture = {};
@@ -167,7 +173,7 @@ struct SharingPanel : VideoNode {
 				case sharing::Result::Ready:
 					picture = {target.texture};
 					connected = receiver->name();
-					status = *receiver->mode() ? receiver->mode() : "Receiving";
+					status = streamStatus("Receiving", receiver->mode());
 					break;
 				case sharing::Result::Waiting:
 					status = *receiver->mode() ? receiver->mode() : "Waiting for sender";

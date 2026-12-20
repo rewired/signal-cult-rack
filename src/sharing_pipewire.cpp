@@ -405,6 +405,10 @@ struct Endpoint {
 			c.flags = 0;
 		}
 		bool ready = false;
+		if (!output && (c.flags & SPA_CHUNK_FLAG_CORRUPTED)) {
+			pw.pw_stream_queue_buffer(stream,b);
+			return;
+		}
 		if (usingDma) {
 			ready = d.type == SPA_DATA_DmaBuf && blit(slot,d);
 			if (!ready) fallback = true;

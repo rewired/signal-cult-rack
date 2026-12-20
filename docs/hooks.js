@@ -18,7 +18,7 @@ const panels={...db,...streams}
 const keywords={
  TimeField:'tidal memory',Islands:'tidal memory connected components segmentation flood fill region tracking centroid time map',
  FormatMaster:'performance statistics GPU profiling frame p95 p99 targets decode uploaded fps skipped pipe ms/frame prefetch specialize preview paired FM scan',
- Plate:'preview aspect ratio landscape square portrait RINGS 16:9 4:3 1:1 3:4 9:16',Splice:'experimental windows tape loop',VideoSend:'spout windows syphon macos intel apple silicon',VideoReceive:'spout windows syphon macos intel apple silicon',
+ Plate:'preview aspect ratio landscape square portrait RINGS 16:9 4:3 1:1 3:4 9:16',Splice:'experimental windows tape loop',VideoSend:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',VideoReceive:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',
  Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
 }
@@ -170,13 +170,14 @@ function streamGuide(k){
  }
  const send=k==='VideoSend'
  document.title=streams[k].name+' · Signal Cult'
- view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Spout / Syphon</div><h1>${streams[k].name}</h1>
- <p class="lead">${send?'Share a live picture with other applications via Spout or Syphon on this computer.':'Use a live Spout or Syphon sender as a video source in Rack.'}</p>
+ view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Live video</div><h1>${streams[k].name}</h1>
+ <p class="lead">${send?'Share a live picture with other applications via Spout, Syphon or PipeWire on this computer.':'Use a live Spout, Syphon or PipeWire sender as a video source in Rack.'}</p>
  <template data-panel></template>
  ${send?`<h2>Publish a picture</h2><ol><li>Patch the purple output of <a href="#Pattern">Pattern</a> or your final effect into IN.</li><li>Click the sender name, type a unique name and press Enter.</li><li>Select the name shown under Sending in your receiving application. The stream uses the input resolution and continues when the module scrolls out of view. Bypass or unplug IN to stop sharing.</li></ol>`:
- `<h2>Choose a source</h2><ol><li>Start a Spout or Syphon sender on this computer.</li><li>Click Active sender and select a name to keep the connection tied to that source. Rack saves your choice. If the sender exits, the module waits for it to return.</li><li>Patch OUT to <a href="#Monitor">Monitor</a> or a video effect. The received resolution follows the sender.</li></ol>`}
+ `<h2>Choose a source</h2><ol><li>Start a Spout, Syphon or PipeWire sender on this computer.</li><li>Click Active sender and select a name to keep the connection tied to that source. Rack saves your choice. If the sender exits, the module waits for it to return.</li><li>Patch OUT to <a href="#Monitor">Monitor</a> or a video effect. The received resolution follows the sender.</li></ol>`}
  <h2>Check the connection</h2><p>Try <a href="#Pattern">Pattern</a> → <a href="#VideoSend">Video Send</a> and <a href="#VideoReceive">Video Receive</a> → <a href="#Monitor">Monitor</a>. Select the same name on both sides. Check the preview and dimensions. If the picture is upside down, right-click one module and select Flip vertically.</p>
- <p>Windows uses Spout. Native macOS builds include Syphon for Intel and Apple Silicon. On macOS, Active sender chooses the first available server and keeps it until disconnection. Use distinct names. Linux and builds without a sharing backend keep your settings and show Sharing unavailable. The stream carries live video with alpha. Route audio separately. For repeatable offline renders, record the source first.</p>
+ <p>Windows uses Spout. Native macOS builds include Syphon for Intel and Apple Silicon. On macOS and Linux, Active sender chooses the first available server and keeps it until disconnection. Use distinct names. Builds without a sharing backend keep your settings and show Sharing unavailable. The stream carries live video with alpha. Route audio separately. For repeatable offline renders, record the source first.</p>
+ <h2>PipeWire on Linux</h2><p>Start PipeWire and a session manager such as WirePlumber. Choose a video source that offers packed BGRA. <b>DMA-BUF</b> shares a linear buffer on compatible EGL contexts. <b>SHM</b> transfers the same pixels through shared memory, including on GLX. <b>Waiting</b> means there is no negotiated stream yet. <b>Offline</b> means the daemon is unavailable. <b>No PipeWire</b> means the runtime library is missing. Both modules retry a disconnected session.</p>
  <p class="quicklinks"><a href="#theia">Using Spout with Theia ↗</a></p>`
 }
 function download(k){

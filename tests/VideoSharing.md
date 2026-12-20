@@ -42,24 +42,36 @@ Run test-syphon in a logged-in graphics session. It checks discovery, asymmetric
 
 Install the extracted package in a clean Rack profile. Connect Pattern to Video Send, select its unique name in Video Receive and connect OUT to Monitor. Check a second Syphon application in each direction, including transparency and vertical orientation. Change resolution, bypass, restore, remove the sender and recreate it. Check that the selected name survives patch reload. Try a build without Syphon and verify that the name and flip setting survive. With Theia use a Syphon-enabled sender build.
 
-## Linux feasibility and implementation plan
+## Linux PipeWire
+
+Use a running PipeWire session with a session manager such as WirePlumber. This implementation connects local video nodes, including other instances of Signal Cult Video. It does not request desktop capture. Theia 2.2.0 cannot act as a Linux peer.
 
 The [sharing guard](https://github.com/jayhill90/Theia/blob/be01cb93e9fb1ee4d9af91d496237fccdd40a3da/src/Output.cpp#L8-L15) enables only Spout and Syphon. On Linux SHARE resets to off and reports "Sharing is not in this build". The [GLFW window](https://github.com/jayhill90/Theia/blob/be01cb93e9fb1ee4d9af91d496237fccdd40a3da/src/Output.cpp#L694) shares a context with Rack inside the process. It does not expose a stream to other applications.
 
-For equivalent behavior, retain the saved settings and report unavailable sharing. Window capture is a separate manual option to test. Native Linux send and receive would require a separate backend and a compatible peer. No Linux transport can be inferred from Theia's SHARE control.
+### Build and load
 
-### Recommended order
+Install pkg-config and the development headers for libpipewire-0.3, SPA, EGL and GBM. On Ubuntu install libpipewire-0.3-dev, libegl-dev and libgbm-dev alongside the Rack build tools. Use the normal make dep, make and make dist targets. The shared Ubuntu CI driver extracts missing headers under dep/pipewire. For builds without the backend run make clean and pass PIPEWIRE=0 on each make invocation.
 
-1. **Start with a working PipeWire link.** Implement the existing Sender and Receiver interfaces in a Linux-only translation unit. Keep the PipeWire runtime optional so loading an unrelated module never requires a daemon. Use one thread loop, registry and core per plugin instance group. Publish a Video/Source output stream with a unique node.name and readable node.description. Discover permitted video sources, resolve the saved name to the current object.serial and set PW_KEY_TARGET_OBJECT on an input stream with autoconnect. Never persist the numeric node ID. On ambiguity require a selection. On removal or daemon restart clear stale IDs and reconnect. Desktop capture on Wayland is a separate portal use case.
-2. **Prove the CPU path first.** Negotiate packed BGRA with alpha and BGRx with opaque alpha. On little-endian Linux these correspond to DRM ARGB8888 and XRGB8888. Validate stride, crop, offset and size before reading shared memory. Convert the panel's RGBA16F to 8-bit at the boundary. Reuse PixelRead in src/gpu_transfer.hpp for fenced readback and upload the newest complete frame to the receiver target. Avoid the synchronous fallback in LiveRead on the UI thread. At 1920 × 1080 and 60 fps one 4-byte stream moves about 498 MB/s per full copy.
-3. **Probe the actual Rack context.** In SharingPanel::step check the current GLFW context creation API, EGL display and GL extensions. A working system EGL library alone proves nothing about Rack's current context. Start with EGL contexts supporting EGL_EXT_image_dma_buf_import and GL_OES_EGL_image with the required entry points. Query formats and modifiers where supported. Reject external-only textures for the 2D FBO path. On GLX, missing entry points, incompatible GPUs or failed FBO tests use shared memory. Do not switch Rack's context backend.
-4. **Receive via DMA-BUF.** Offer a modifier-bearing EnumFormat first and a separate shared-memory format without modifiers. Parse the negotiated modifier property, including linear value zero. Inspect actual spa_data types. Import only image planes with their fd, offset, pitch and modifier as an EGLImage. Keep sync metadata separate. Cache imports per buffer generation. Blit or draw into the existing normalized 2D target, applying flip once. This still involves GPU work but removes CPU pixel copies.
-5. **Send via DMA-BUF.** Test GBM allocations on the same render device for the peer's modifier intersection. Fixate a working format and modifier, advertise matching plane counts and allocate the pool through the producer buffer callbacks. Import each renderable buffer into a private FBO. Draw the borrowed source before publish returns. Never expose a Rack texture ID as an fd. Renegotiate shared memory if allocation, import or synchronization fails.
+The plugin opens libpipewire-0.3.so.0 at runtime. EGL and GBM are optional. Start Rack with SC_PIPEWIRE_SHM=1 to force shared memory. The UI shows No PipeWire for a missing runtime, Offline for a missing daemon and Waiting before negotiation. Use unique source names. The receiver resolves the saved node.name to a live registry entry on reconnect. An empty selection uses the first available source.
 
-### Ownership and acceptance
+### Transport
 
-Keep all Rack GL calls on the UI thread and all stream lifecycle operations on the PipeWire loop. Pass bounded frame slots between them. Drop late frames instead of accumulating latency. A received buffer remains leased until the final GPU read completes. A sent buffer becomes available only after GPU writes complete. Start with nonblocking GL fence polling on the UI thread and verified implicit synchronization. Negotiate explicit sync only with working acquire and release timeline support. On resize invalidate the generation, retire outstanding fences and release imports before recycling buffers. Never close borrowed descriptors or use stale callbacks after teardown.
+Both sides offer packed BGRA with alpha, up to 4096 pixels per side. The preferred format uses one plane with an explicit linear modifier. The sender tests a renderable DMA-BUF on the current EGL device before advertising it. It uses GBM on a render node or the kernel udmabuf allocator when available. The receiver imports compatible buffers as EGL images. The adapter blits between these textures and the panel's 2D textures. GL fences hold the PipeWire buffer until completion. This path has no application pixel readback.
 
-Test with two independent processes. Use pw-dump to inspect nodes and pw-link to confirm routes. Log the actual memory type, DRM format, modifier, plane count, dropped frames and GL readbacks. Compare asymmetric pixels including alpha, odd widths, flips, resize, source replacement, daemon restart and context destruction. Exercise GLX and EGL, forced shared memory and rejected modifiers. Require zero CPU pixel readbacks on the DMA-BUF path. Keep Linux sharing disabled until the fallback works on a real Rack desktop.
+GLX, missing extensions, incompatible peers and failed DMA imports select shared memory. Video Send uses a two-slot PixelRead queue and Video Receive uploads the mapped shared memory after checking stride, offset and size. At 1920 × 1080 and 60 fps one 4-byte stream moves about 498 MB/s per full copy. The GL work stays on Rack's UI thread. Each endpoint pumps its own nonblocking PipeWire loop. No PipeWire or GL work runs in Module::process.
+
+### Reproduce the transport tests
+
+Use the packages in .github/workflows/pipewire.yml on a Linux host with Mesa, Xvfb, GLFW, GLEW, PipeWire and WirePlumber. From the repository root run
+
+```sh
+mkdir -p build
+g++ -DSC_PIPEWIRE_TEST -std=c++17 -O2 $(pkg-config --cflags libpipewire-0.3) src/sharing_pipewire.cpp tests/pipewire_smoke.cpp -lglfw -lGLEW -lGL -ldl -o build/pipewire-test
+xvfb-run -a dbus-run-session -- bash tests/run_pipewire.sh
+```
+
+The test launches a private daemon and two processes. Check forced SHM, a receiver restricted to SHM with an EGL sender, then automatic negotiation. CI sets SC_REQUIRE_DMABUF=1 to require the last transfer to use DMA-BUF. Check the per-frame byte comparisons for alpha and asymmetric colors, the change from 128 × 96 to 257 × 96 and separate vertical flips. Finally stop the sender, wait for the registry entry to disappear and start a replacement with the same name. Mesa llvmpipe tests software rendering. Repeat on physical GPUs with a matching render node to cover hardware GBM allocation.
+
+For a Rack check, patch Pattern to Video Send and select its name in Video Receive. Patch OUT to Monitor. Check dimensions and orientation, bypass the sender, resume and reload the patch. Use pw-link -l to inspect the route. Test an external peer offering BGRA and compare the active transport. Other pixel formats, multi-plane layouts and explicit sync timelines are outside the current negotiation.
 
 References include [PipeWire streams](https://docs.pipewire.org/page_streams.html), [DMA-BUF negotiation and synchronization](https://docs.pipewire.org/devel/page_dma_buf.html), [EGL import](https://registry.khronos.org/EGL/extensions/EXT/EGL_EXT_image_dma_buf_import.txt) and [modifier queries](https://registry.khronos.org/EGL/extensions/EXT/EGL_EXT_image_dma_buf_import_modifiers.txt).

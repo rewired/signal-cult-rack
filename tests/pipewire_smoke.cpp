@@ -39,7 +39,13 @@ int main(int argc,char** argv) {
 		return id;
 	};
 	std::string mode;
-	for (int stage=0; stage<4; ++stage) {
+	for (int stage=0; stage<5; ++stage) {
+		if (stage==4 && send) {
+			sender.reset();
+			for (int i=0; i<500 && access("disconnected",F_OK); ++i) usleep(10000);
+			if (access("disconnected",F_OK)) return 11;
+			sender = makeSender(name);
+		}
 		const int w = stage ? 257 : 128, h = 96;
 		std::vector<unsigned char> data(w*h*4), result(data.size());
 		for (int i=0;i<w*h;++i) {
@@ -64,6 +70,14 @@ int main(int argc,char** argv) {
 			}
 			else {
 				auto status = receiver->receive(allocate,stage==3);
+				if (stage==4 && status==Result::Waiting && access("disconnected",F_OK)) {
+					auto names = sources();
+					if (std::find(names.begin(),names.end(),name)==names.end()) {
+						FILE* f = fopen("disconnected","w");
+						if (!f) return 12;
+						fclose(f);
+					}
+				}
 				if (status==Result::Ready && width==w && height==h && receiver->name()==name) {
 					glBindTexture(GL_TEXTURE_2D,id);
 					glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,result.data());
@@ -72,7 +86,7 @@ int main(int argc,char** argv) {
 					matched = true;
 					for (int y=0;y<h;++y) {
 						auto row = data.begin()+4*w*y;
-						matched &= std::equal(row,row+4*w,result.begin()+4*w*(stage>=2 ? h-1-y : y));
+						matched &= std::equal(row,row+4*w,result.begin()+4*w*((stage==2 || stage==3) ? h-1-y : y));
 					}
 				}
 			}

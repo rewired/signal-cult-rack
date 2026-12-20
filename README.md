@@ -12,7 +12,7 @@
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**Test builds** · Open a successful [Rack plugin workflow](https://github.com/rewired/signal-cult-video-vcv/actions/workflows/plugin.yml) while signed in to GitHub. Under Artifacts, choose Windows x64, Linux x64, macOS Intel (`mac-x64`) or Apple Silicon (`mac-arm64`). Extract the ZIP and use the enclosed `.vcvplugin` with the matching Rack architecture. Artifacts expire after 14 days. The macOS binaries are ad hoc signed and have no Apple notarization. Install both `ffmpeg` and `ffprobe` for clips and recording. Rack searches absolute PATH entries, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. Use software decoding on macOS and Linux. Video Send and Video Receive use Spout on Windows and Syphon in native macOS builds. Linux retains the patch settings with sharing disabled.
+**Test builds** · Open a successful [Rack plugin workflow](https://github.com/rewired/signal-cult-video-vcv/actions/workflows/plugin.yml) while signed in to GitHub. Under Artifacts, choose Windows x64, Linux x64, macOS Intel (`mac-x64`) or Apple Silicon (`mac-arm64`). Extract the ZIP and use the enclosed `.vcvplugin` with the matching Rack architecture. Artifacts expire after 14 days. The macOS binaries are ad hoc signed and have no Apple notarization. Install both `ffmpeg` and `ffprobe` for clips and recording. Rack searches absolute PATH entries, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. Use software decoding on macOS and Linux. Video Send and Video Receive use Spout on Windows, Syphon in native macOS builds and PipeWire on Linux.
 
 **Upgrading older patches?** Audio 0.0.9 and Video 0.9.1 change the plugin IDs. Back up your files, install both new plugins for mixed patches and use [the offline migration tool](docs/Signal%20Cult%20Migration.html) from the extracted Patches ZIP. [Migration steps](CHANGELOG.md).
 
@@ -23,6 +23,8 @@
 > **Open beta · Windows x64 release** · **Transparency** — This plugin was coded with AI assistance.
 
 **[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) is experimental.** Tested with Theia 2.0.0 and 2.1.0. The bridge checks each direction separately. Other versions are untested and changes to display internals can crash Rack. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
+
+**PipeWire for Linux** · Connect a purple output to Video Send and give the source a unique name. In Video Receive, select that source and patch OUT to Monitor. Use a running PipeWire session with a session manager such as WirePlumber. The status shows DMA-BUF on compatible EGL contexts and SHM for the shared-memory fallback, including GLX. Both modes use packed BGRA with alpha. See [Linux setup and tests](tests/VideoSharing.md#linux-pipewire).
 
 **Syphon for macOS** · In native Intel and Apple Silicon packages, connect a video output to Video Send and select its name in a Syphon client. In Video Receive, select a running Syphon server and patch OUT to Monitor. Active sender picks the first available server and stays with it until it disconnects. Use distinct names. See [build and test instructions](tests/VideoSharing.md#macos-build-and-test).
 
