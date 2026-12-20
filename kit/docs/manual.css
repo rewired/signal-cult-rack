@@ -334,3 +334,11 @@ dialog .pin { width: 29px; height: 29px; }
   p, li { color: #222; }
   .plate { position: static; border-color: #bbb; background: #fff; }
 }
+
+/* Extra action regions use the same coordinates and visibility as tour pins. */
+.hotspot { position:absolute; border:0; padding:0; background:transparent; }
+.hotspot:hover, .hotspot:focus-visible, .hotspot.hit {
+  box-shadow:inset 0 0 0 2px var(--a); background:var(--a-ring);
+}
+.hot .pin { pointer-events:none; }
+.scroll-panel .plate { overflow-x:auto; }

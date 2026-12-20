@@ -4,6 +4,22 @@
   const pageHooks = new Map();
   const actionHooks = new Map();
   const stateHooks = [];
+  let cleanup;
+  const panelDialog = () => $('body > dialog');
+
+  function download(name, data, mime = 'application/json') {
+    const blob = data instanceof Blob ? data : new Blob([
+      typeof data === 'string' || ArrayBuffer.isView(data) || data instanceof ArrayBuffer
+        ? data : window.rackJSON(data)
+    ], { type: mime });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  }
 
   function notifyState(reason) {
     const payload = { reason, page: state.active, state, $ };
@@ -36,6 +52,7 @@
   }
 
   function pageLink(p, i = 0) {
+    if (p.pointIds?.[i] != null) return '#' + p.id + '/' + p.pointIds[i];
     return '#' + p.id + (i ? '/' + (i + 1) : '');
   }
 
@@ -177,12 +194,26 @@
     const imgKey = resolveImageKey(p);
     if (!imgKey) return '';
     const mode = p.pinMode || 'overlay';
-    const w = p.w || 0;
-    const width = w ? Math.round(w * (big ? 2 : 1.45)) + (mode === 'rail' ? 76 : 0) : big ? 1550 : 1200;
-    const marks = renderMarks(p);
+    const w = p.w || 360;
+    const h = p.h || 380;
+    const width = p.w ? Math.round(w * (big ? 2 : 1.45)) + (mode === 'rail' ? 76 : 0) : big ? 1550 : 1200;
+    const hotspots = (p.hotspots || []).map(([x,y,rw,rh,label,action,value]) =>
+      '<button type="button" class="hotspot" aria-label="' + esc(label) + '" title="' + esc(label) +
+      '" data-action="' + esc(action) + '" data-value="' + esc(value) + '" style="left:' +
+      100*x/w + '%;top:' + 100*y/h + '%;width:' + 100*rw/w + '%;height:' + 100*rh/h + '%"></button>'
+    ).join('');
+    const marks = hotspots + renderMarks(p);
+    let crop = '';
+    if (p.crop) {
+      const [x,y,cw,ch,iw,ih] = p.crop;
+      crop = ' style="position:absolute;max-width:none;left:' + (-100*x/cw) + '%;top:' +
+        (-100*y/ch) + '%;width:' + (100*iw/cw) + '%;height:' + (100*ih/ch) + '%"';
+    }
+    const sizing = (p.crop ? ';aspect-ratio:' + w + '/' + h + ';overflow:hidden' : '') +
+      (p.minPanelWidth ? ';min-width:' + p.minPanelWidth + 'px' : '');
     const alt = esc(p.name + ' · ' + state.theme + (state.variant ? ' · ' + state.variant : '') + ' Rack view');
     const inner =
-      '<img alt="' + alt + '" src="' + state.assets[imgKey] + '">' +
+      '<img' + crop + ' alt="' + alt + '" src="' + state.assets[imgKey] + '">' +
       '<div class="marks"' + (state.pins ? '' : ' hidden') + '>' + marks + '</div>' +
       '<div class="spot-ring" hidden></div>';
     if (mode === 'rail') {
@@ -192,7 +223,7 @@
       );
     }
     return (
-      '<div class="figure" style="width:' + width + 'px">' + inner + '</div>' +
+      '<div class="figure" style="width:' + width + 'px' + sizing + '">' + inner + '</div>' +
       (p.points && p.points.length ? '<div class="detail" aria-live="polite"></div>' : '')
     );
   }
@@ -300,7 +331,10 @@
   }
 
   function go() {
-    const dialog = $('dialog');
+    const dialog = panelDialog();
+    if (typeof cleanup === 'function') cleanup();
+    cleanup = null;
+    document.querySelectorAll('#content audio, #content video').forEach(el => el.pause());
     const raw = location.hash.slice(1);
     const [slug, pinStr] = raw.split('/');
     const p = (state.active = state.pages.find(x => x.id === slug) || state.pages[0]);
@@ -343,6 +377,7 @@
       renderControlsTable(p) +
       renderBody(p);
 
+    $('#content').classList.toggle('scroll-panel', Boolean(p.minPanelWidth));
     const navPages = state.pages.filter(x => !x.hiddenInNav);
     const navIdx = navPages.indexOf(p);
     const prev = navIdx > 0 ? navPages[navIdx - 1] : null;
@@ -353,13 +388,13 @@
 
     document.title = p.name + ' · ' + (state.config.titleSuffix || productLabel);
 
-    const pinNum = Number(pinStr);
+    const pinNum = p.pointIds ? p.pointIds.findIndex(id => String(id) === pinStr) + 1 : Number(pinStr);
     if (p.points && p.points.length) {
       select(pinNum >= 1 && pinNum <= p.points.length ? pinNum - 1 : 0);
     }
 
     const hook = pageHooks.get(p.id);
-    if (hook) hook({ page: p, state, $ });
+    if (hook) cleanup = hook({ page: p, state, $, path: raw.split('/').slice(1) });
     notifyState('page');
 
     window.scrollTo(0, 0);
@@ -370,20 +405,28 @@
   }
 
   function runSearch(query) {
-    const q = query.trim().toLowerCase();
+    const normalize = text => String(text).toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/\s*\+\s*/g, '+').replace(/right[ -]?click/g, 'rightclick');
+    const q = normalize(query.trim());
     const items = [];
     $('nav').hidden = Boolean(q);
     if (q) {
       for (const p of state.pages) {
         if (p.hiddenInNav) continue;
+        for (const hit of p.searchItems || []) {
+          if (normalize(hit.label + ' ' + (hit.keywords || '')).includes(q)) {
+            const suffix = hit.path == null ? '' : '/' + hit.path;
+            items.push('<a href="#' + esc(p.id + suffix) + '">' + esc(hit.label) + '</a>');
+          }
+        }
         const bodyText = typeof p.body === 'string' ? p.body : Object.values(p.body || {}).join(' ');
-        const hay = [p.name, p.title, p.lead, bodyText, p.tryIt].join(' ').toLowerCase();
-        if (hay.includes(q)) {
+        const hay = [p.name, p.title, p.lead, bodyText, p.tryIt, p.keywords].join(' ').toLowerCase();
+        if (normalize(hay).includes(q)) {
           items.push('<a href="' + pageLink(p) + '">' + esc(p.name) + '</a>');
         }
         (p.points || []).forEach((pt, i) => {
           const m = pointMeta(pt);
-          if ((m.name + ' ' + m.desc).toLowerCase().includes(q)) {
+          if (normalize(m.name + ' ' + m.desc).includes(q)) {
             items.push('<a href="' + pageLink(p, i) + '">' + esc(p.name) + ' · ' + esc(m.name) + '</a>');
           }
         });
@@ -417,7 +460,7 @@
       .map(p => (p.group ? '<b>' + esc(p.group) + '</b>' : '') + '<a href="#' + esc(p.id) + '">' + esc(p.name) + '</a>')
       .join('');
 
-    const dialog = $('dialog');
+    const dialog = panelDialog();
     $('#menu').onclick = () => {
       $('#side').classList.add('open');
       $('#search').focus();
@@ -537,6 +580,7 @@
 
   window.SCManual = {
     boot,
+    download,
     go,
     select,
     getState: () => state,

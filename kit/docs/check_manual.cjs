@@ -186,7 +186,7 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
         }
 
         await page.locator('article [data-action="zoom"]').click();
-        assert.equal(await page.locator('dialog').evaluate(d => d.open), true);
+        assert.equal(await page.locator('body > dialog').evaluate(d => d.open), true);
         await page.locator('#scale').click();
         await page.locator('#scale').click();
         await page.locator('#dismiss').click();

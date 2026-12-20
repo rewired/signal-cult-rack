@@ -46,6 +46,66 @@ Every module chapter **MUST** include:
 
 ---
 
+### Reusable interactive chapters
+
+Use the smallest extension that fits. Put text and examples in `pages`, variable data in a preparer and behavior in a page hook. The template owns the sidebar, mobile drawer, panel, zoom dialog, chapter links, search and theme. A lab must work when opened by a deep link and when revisited after another chapter.
+
+| Need | Shared option |
+| --- | --- |
+| A panel inside a larger Rack capture | `crop: [left, top, width, height, imageWidth, imageHeight]` in source pixels. Use the same crop in both themes. Set `w` and `h` in Rack coordinates. |
+| Dense panel, narrow phone | `minPanelWidth` in CSS pixels. The panel scrolls inside its column. The article fits the viewport. |
+| Permanent control IDs | Set `pointIds` in the same order as `points`. A point with ID 0 uses `#edit/0`. Omit this array for the usual one-based links. |
+| Extra clickable jack, dial or tab | Add `hotspots` as arrays of `[x,y,width,height,label,action,value]`. They use the panel coordinates and follow theme, zoom and marker visibility. Later rectangles sit above earlier ones. Put a dial after its surrounding ring. |
+| Searchable lab choices | Set page `keywords` for synonyms or add `searchItems` with a `label`, optional `keywords` and a relative `path`. Search matches accents and common right-click spellings. |
+| Multiple labs on one page | Compose them in one page hook. Return a cleanup function for Web Audio, timers, observers and listeners. The engine pauses chapter audio and video before replacing content. |
+| Patch, preset or binary download | Call `SCManual.download(filename, data, mime)`. Objects use the shared Rack serializer so GLUE positions and GOTO zoom keep real tokens. Strings, byte arrays and Blobs retain their contents. For an existing file use an ordinary download link and the prepared asset URL. |
+
+For example, the following chapter gives the search result a permanent URL and makes the extra panel region open the same choice.
+
+```json
+{
+  "id": "lab",
+  "name": "Listening Lab",
+  "image": "filter",
+  "w": 450,
+  "h": 380,
+  "pinMode": "rect",
+  "points": [[168,50,114,24,"Type","Compare the models in the lab."]],
+  "hotspots": [[20,100,410,135,"Hear model 7","hear","7"]],
+  "searchItems": [{"label":"Low pass","keywords":"cutoff","path":"model/7"}],
+  "body": "<output id=\"model\"></output><audio controls></audio>"
+}
+```
+
+```js
+SCManual.registerAction('hear', button => {
+  location.hash = 'lab/model/' + button.dataset.value
+})
+SCManual.registerPageHook('lab', ({ $, path, page, state }) => {
+  const model = path[0] === 'model' ? Number(path[1]) : 0
+  $('#model').textContent = String(model)
+  const audio = $('#content audio')
+  audio.src = state.assets['clip-' + model]
+  return () => audio.removeAttribute('src')
+})
+```
+
+Register hooks before boot in a file listed in `hooksJs`. Read `path` as the segments after the chapter ID. Validate indices against the available models. Use `registerStateHook(({ reason, page, state }) => ...)` to react to selection or zoom without installing new listeners on each visit. Keep custom dialogs separate from the shell dialog.
+
+### Data preparation for web and offline builds
+
+Set `"prepareContent": "prepare.py"` in the config. For nested manuals set `"projectRoot": "../.."` relative to the config. The builder executes trusted project code once per output with a fresh configuration. The preparer may populate pages and assets and returns a dictionary of string substitutions for `@@NAME@@` placeholders in chapter bodies, leads, exercises and hook scripts. Substitutions are single-pass. Escape HTML in prose and use JSON encoding for JavaScript values. The preparer must not modify the source JSON.
+
+```python
+import json
+
+def prepare(config, *, site, project_root):
+    config["assets"] = {"clip-0": "media/lowpass.wav"}
+    return {"MODELS": json.dumps(["Low pass"]).replace("</", "<\\/")}
+```
+
+The example hook can now use `const models = @@MODELS@@`. The assets map takes paths relative to the config. The engine creates local web assets or embedded data URLs. For custom encoders, `site` is the output directory or `None` offline. Keep media lazy on the web. Test every download and exercise with the network disabled. The executable examples in [the fixture](../docs/fixture/) cover search paths, cleanup, preparation and Rack downloads.
+
 ## 3. Dual Output: Online (`--site`) vs. Offline (`--offline`)
 
 Every plugin manual builds **both** outputs from the exact same `docs/manual.json`:

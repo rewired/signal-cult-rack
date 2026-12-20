@@ -12,6 +12,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import copy
+import runpy
 import base64
 import hashlib
 import html
@@ -205,6 +207,22 @@ def render_manual(
     use_compact: bool,
     cache_dir: Path,
 ) -> bytes:
+    # A trusted local preparer can derive chapter data without rewriting the
+    # tracked configuration or leaking offline URIs into the web build.
+    cfg = copy.deepcopy(cfg)
+    content = {}
+    if cfg.get("prepareContent"):
+        prepare = runpy.run_path(str(config_dir / cfg["prepareContent"]))["prepare"]
+        content = prepare(cfg, site=site_dir if not offline else None, project_root=project_root)
+
+    def expand(text):
+        def replace(m):
+            key = m.group(1)
+            if key not in content:
+                raise ValueError(f"Unknown content token {key} in {config_dir}")
+            return content[key]
+        return re.sub(r"@@([a-zA-Z0-9_]+)@@", replace, text) if content else text
+
     product_id = cfg.get("product", "audio")
     prod = products["products"].get(product_id, products["products"]["audio"])
     version = load_version(project_root, cfg)
@@ -224,6 +242,13 @@ def render_manual(
 
     assets = collect_assets(cfg, config_dir, offline, site_dir, use_compact, cache_dir)
     pages = load_pages(cfg, config_dir, link_mode, version)
+    for page in pages:
+        for field in ("body", "lead", "tryIt"):
+            val = page.get(field)
+            if isinstance(val, str):
+                page[field] = expand(val)
+            elif isinstance(val, dict):
+                page[field] = {lang: expand(value) for lang, value in val.items()}
     home_page = cfg.get("homePage") or (pages[0]["id"] if pages else "start")
 
     accent = cfg.get("accent") or prod["accent"]
@@ -239,6 +264,7 @@ def render_manual(
     for rel in cfg.get("hooksJs", []):
         custom_js += "\n" + (config_dir / rel).resolve().read_text("utf-8")
 
+    custom_js = expand(custom_js)
     notices_text = build_notices(cfg, project_root, config_dir)
     credits_intro = cfg.get(
         "creditsIntro",
@@ -297,7 +323,7 @@ def render_manual(
         "REPO_URL": html.escape(cfg.get("repoUrl") or prod["repoUrl"]),
         "RELEASES_URL": html.escape(cfg.get("releasesUrl") or prod["releasesUrl"]),
         "CREDITS_HTML": credits_html,
-        "CONFIG_JSON": json.dumps(runtime_config, ensure_ascii=False),
+        "CONFIG_JSON": json.dumps(runtime_config, ensure_ascii=False).replace("</", "<\\/"),
         "ASSETS_JSON": json.dumps(assets, ensure_ascii=False),
         "RACK_JSON_JS": (KIT_DOCS / "rack_json.js").read_text("utf-8"),
         "MANUAL_JS": (KIT_DOCS / "manual.js").read_text("utf-8"),
@@ -331,6 +357,8 @@ def main() -> int:
     config_dir = config_path.parent
     project_root = Path(args.project_root).resolve() if args.project_root else config_dir.parent
     cfg = json.loads(config_path.read_text("utf-8"))
+    if not args.project_root and cfg.get("projectRoot"):
+        project_root = (config_dir / cfg["projectRoot"]).resolve()
     products = json.loads((KIT_DOCS / "products.json").read_text("utf-8"))
 
     if "prepare" in cfg and cfg["prepare"]:
