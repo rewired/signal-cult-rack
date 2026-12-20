@@ -16,7 +16,7 @@ if dest.exists() or dest == root or root in dest.parents:
 
 patterns = [
     ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "HANDBUCH.de.md", "CHANGELOG.md", "LICENSE",
-    "NOTICES.md", "licenses/*.txt", "vendor/spout/*.h", "vendor/spout/*.dll", "vendor/spout/gl/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/Plate-*.webm", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "tests/VideoSharing.md", "res/**/*.svg",
+    "NOTICES.md", "licenses/*.txt", "vendor/spout/*.h", "vendor/spout/*.dll", "vendor/spout/gl/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/Plate-*.webm", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "src/*.mm", "tools/build_syphon.sh", "tests/syphon_smoke.mm", "tests/VideoSharing.md", "res/**/*.svg",
     "shared/kit/LICENSE", "shared/kit/mk/*.mk", "shared/kit/cpp/include/**/*.hpp", "shared/kit/assets/brand/*",
     "shared/kit/docs/*.css", "shared/kit/docs/*.js", "shared/kit/docs/*.py", "shared/kit/docs/products.json", "shared/kit/docs/shell.in.html", "shared/kit/docs/check_manual.cjs", "shared/kit/docs/check_content.cjs", "shared/kit/docs/migration.html", "shared/kit/docs/signal cult.vcvm",
     "tests/relief.inc", "tests/islands.inc", "tests/island_labels.cpp", "res/**/*.ttf", "res/**/*.json", "res/**/*.frag", "*.vcv",
@@ -52,7 +52,7 @@ def check_patch(patch):
 for file in files:
     if file.suffix == ".vcv":
         check_patch(json.loads(file.read_text(encoding="utf-8")))
-    if file.suffix in {".vcv", ".vcvm", ".js", ".hpp", ".cpp", ".py", ".md", ".txt", ".json", ".html", ".svg"}:
+    if file.suffix in {".vcv", ".vcvm", ".js", ".hpp", ".cpp", ".mm", ".sh", ".py", ".md", ".txt", ".json", ".html", ".svg"}:
         text = file.read_text(encoding="utf-8")
         if re.search(r'(?i)(?:[A-Z]:[\\/](?:Users|WorkData|__DEV|msys64)[\\/]|file:/{3}|/(?:home|Users)/|-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_\w{36,}|gh[pousr]_\w{32,})',text):
             raise ValueError("Review local path or credential in " + str(file.relative_to(root)))

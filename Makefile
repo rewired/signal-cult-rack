@@ -14,6 +14,36 @@ EXTRA_LDFLAGS += -ld3d11 -ldxgi -lgdi32 -lcomctl32 -lversion -lwinmm -luser32 -l
 EXTRA_LDFLAGS += -lopengl32 -lole32 -lwindowscodecs -lmfplat -lmfreadwrite -lmfuuid -luuid
 endif
 
+ifdef ARCH_MAC
+# Native builds use Xcode. Keep Linux-hosted Rack cross builds dependency-free.
+SYPHON ?= $(if $(filter Darwin,$(shell uname -s)),1,0)
+ifeq ($(SYPHON),1)
+SYPHON_ARCH := $(if $(ARCH_ARM64),arm64,x86_64)
+SYPHON_DIR := dep/syphon-$(SYPHON_ARCH)
+SYPHON_LIB := $(SYPHON_DIR)/Syphon.framework/Versions/A
+DEPS += $(SYPHON_DIR)/.ready
+SOURCES += src/sharing_syphon.mm
+EXTRA_CXXFLAGS += -DSC_SYPHON
+EXTRA_LDFLAGS += -F$(SYPHON_DIR) -framework Cocoa -framework OpenGL -framework Syphon -Wl,-rpath,@loader_path/$(SYPHON_DIR)
+DISTRIBUTABLES += $(SYPHON_LIB)/Syphon $(SYPHON_LIB)/Resources $(SYPHON_LIB)/_CodeSignature $(SYPHON_DIR)/Syphon-License.txt
+$(SYPHON_DIR)/.ready: tools/build_syphon.sh
+	bash $< $(SYPHON_ARCH)
+	touch $@
+build/src/sharing_syphon.mm.o: $(SYPHON_DIR)/.ready
+build/src/sharing_syphon.mm.o: private CXXFLAGS += -fobjc-arc -fblocks -F$(SYPHON_DIR)
+
+.PHONY: test-syphon
+build/syphon-smoke: $(SYPHON_DIR)/.ready src/sharing_syphon.mm tests/syphon_smoke.mm src/video_sharing.hpp
+	mkdir -p build
+	xcrun clang++ -arch $(SYPHON_ARCH) -std=c++17 -fobjc-arc -fblocks -F$(SYPHON_DIR) \
+		-framework Cocoa -framework OpenGL -framework Syphon -Wl,-rpath,@loader_path/../$(SYPHON_DIR) \
+		src/sharing_syphon.mm tests/syphon_smoke.mm -o build/syphon-smoke
+test-native: build/syphon-smoke
+test-syphon: build/syphon-smoke
+	./build/syphon-smoke
+endif
+endif
+
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 
