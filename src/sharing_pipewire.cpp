@@ -346,8 +346,8 @@ struct Endpoint {
 		}
 		if (count < 2) {
 			bool valid = attach(GL_READ_FRAMEBUFFER,incoming.id);
-			if (valid && reads[(head+count)%2].submit(bytes,[&](void* ptr) {
-				glReadPixels(0,0,width,height,GL_BGRA,GL_UNSIGNED_BYTE,ptr);
+			if (valid && reads[(head+count)%2].submit(bytes,[&]() {
+				glReadPixels(0,0,width,height,GL_BGRA,GL_UNSIGNED_BYTE,nullptr);
 			})) ++count;
 			detach(GL_READ_FRAMEBUFFER);
 		}
