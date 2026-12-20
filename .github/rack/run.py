@@ -68,7 +68,7 @@ def launch(name, *args):
     log.unlink(missing_ok=True)
     with (OUT / (name + '-console.txt')).open('wb') as console:
         try:
-            sp.run([EXE, '-s', SYSTEM, '-u', USER, *args], cwd=EXE.parent, timeout=150,
+            sp.run([EXE, '-s', SYSTEM, '-u', USER, *args], cwd=EXE.parent, timeout=60,
                    stdout=console, stderr=sp.STDOUT, stdin=sp.DEVNULL, check=True)
         finally:
             print((OUT / (name + '-console.txt')).read_text(errors='replace')[-1000:])
@@ -76,14 +76,34 @@ def launch(name, *args):
                 shutil.copyfile(log, OUT / (name + '.log'))
                 lines = log.read_text(errors='replace').splitlines()
                 for line in lines:
-                    if any(w in line for w in ['Loaded plugin', 'OpenGL:', 'warn ', 'fatal ', 'VCV Rack Free']):
+                    if any(w in line for w in ['Loaded plugin', 'OpenGL:', 'warn ', 'fatal ', 'SC probe', 'VCV Rack Free']):
                         print(line)
                 print('\n'.join(lines[-8:]))
-            print('Profile:', list(USER.iterdir()))
+            print('Screenshots:', list(USER.rglob('*.png'))[-4:])
     text = log.read_text(errors='replace')
     assert 'VCV Rack Free 2.6.6' in text and 'OpenGL:' in text
     for slug, version in VERSIONS.items():
         assert f'Loaded plugin {slug} {version}' in text
+
+
+def prepare():
+    sdk = ROOT / 'sdk.zip'
+    digest = {
+        'lin-x64': '420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532',
+        'mac-x64': '9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec',
+        'mac-arm64': '29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f',
+    }
+    fetch(f'https://vcvrack.com/downloads/Rack-SDK-2.6.6-{ARCH}.zip', digest[ARCH], sdk)
+    sp.run(['unzip', '-q', sdk], check=True)
+    for project in [HERE, OUT.parent / 'candidate']:
+        sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
+                'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=project, check=True)
+    shutil.copytree(HERE / 'dist/SignalCultTest', PLUGINS / 'SignalCultTest')
+    if MAC:
+        os.environ['SC_TEST_SOFTWARE_GL'] = '1'
+    (USER / 'settings.json').write_text(json.dumps(dict(
+        autoCheckUpdates=False, showTipsOnLaunch=False, autosaveInterval=1,
+        skipLoadOnLaunch=True, devMode=False, frameRateLimit=30)))
 
 
 def panels():
@@ -105,4 +125,13 @@ def panels():
 assert platform.machine() == ('arm64' if ARCH == 'mac-arm64' else 'x86_64')
 EXE, SYSTEM = install()
 VERSIONS = packages()
-panels()
+prepare()
+os.environ['SC_TEST_LIVE'] = '1'
+try:
+    launch('published')
+finally:
+    del os.environ['SC_TEST_LIVE']
+    print('Testing Video candidate with preview fix')
+    candidate, = (OUT.parent / 'candidate/dist').glob('*.vcvplugin')
+    shutil.copyfile(candidate, PLUGINS / candidate.name)
+    panels()

@@ -28,19 +28,27 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: rewired/signal-cult-video-vcv
+          ref: 5c300d06e04ddc5d73b7d65fbb47b7dd13aa4f48
+          path: candidate
+          submodules: true
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libjack-jackd2-0 libpulse0 libasound2 libsecret-1-0 gnome-keyring dbus-x11 libglu1-mesa
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libjack-jackd2-0 libpulse0 libasound2 libsecret-1-0 gnome-keyring dbus-x11 libglu1-mesa libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev jq zstd
       - name: Run Rack in a temporary profile
         shell: bash
         env:
           ARCH: ${{ matrix.arch }}
         run: |
           python -m pip install pillow
+          for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
           if [[ $RUNNER_OS == Linux ]]; then
             export LIBGL_ALWAYS_SOFTWARE=1
             xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash -ec 'echo ci | gnome-keyring-daemon --unlock --components=secrets; python -u .github/rack/run.py'

@@ -1,0 +1,8 @@
+{
+  "slug": "SignalCultTest",
+  "name": "Rack CI test driver",
+  "version": "2.0.0",
+  "author": "Signal Cult",
+  "license": "GPL-3.0-or-later",
+  "modules": []
+}
