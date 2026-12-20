@@ -63,7 +63,6 @@ if not args.site and not args.preview:
    for item in [root/'LICENSE',root/'NOTICES.md',*sorted((root/'licenses').glob('*.txt'))]:
     z.write(item,item.relative_to(root))
    z.write(brand/'Signal-Cult.txt','licenses/Signal-Cult.txt')
-   z.write(kit/'docs'/'migration.html','Signal Cult Migration.html')
    z.write(tape,tape.name)
    z.write(tidal,tidal.name)
    z.write(docs/'Tidal Memory.md','Tidal Memory.md')

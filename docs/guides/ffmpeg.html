@@ -1,6 +1,8 @@
 <div class="video-content">
-<p><a href="#Recorder">Recorder</a> uses <code>ffmpeg.exe</code> for video export. For clips and animated GIFs in <a href="#Media">Media</a>, install both <code>ffmpeg.exe</code> and <code>ffprobe.exe</code>. The latter reads clip metadata. Without both tools, Media can still play some clips through the Windows 8-bit decoder.</p>
-<p>Visit the <a class="accent" href="https://ffmpeg.org/download.html">official FFmpeg download page</a> or open the <a class="accent" href="https://www.gyan.dev/ffmpeg/builds/">Windows builds from Gyan</a> listed there. Extract the release essentials ZIP. Add the full path of its <code>bin</code> folder to your Windows user Path. Run <code>ffmpeg -version</code> and <code>ffprobe -version</code> in a new terminal, then restart Rack.</p>
+<p><a href="#Recorder">Recorder</a> uses <code>ffmpeg</code> for video export. Install both <code>ffmpeg</code> and <code>ffprobe</code> for clips and animated GIFs in <a href="#Media">Media</a>. The latter reads clip metadata.</p>
+<p><b>Windows</b> · Extract a <a href="https://www.gyan.dev/ffmpeg/builds/">Windows build</a> and add the folder containing <code>ffmpeg.exe</code> and <code>ffprobe.exe</code> to your user Path.</p>
+<p><b>macOS and Linux</b> · Install FFmpeg with your package manager or use the <a href="https://ffmpeg.org/download.html">FFmpeg download page</a>. Signal Cult searches absolute PATH entries, <code>/opt/homebrew/bin</code>, <code>/usr/local/bin</code> and <code>/usr/bin</code>. Use software decoding.</p>
+<p>Run <code>ffmpeg -version</code> and <code>ffprobe -version</code> in a new terminal. If both report their versions, restart Rack.</p>
 <h2>Clip audio</h2>
 <p>Patch L, R or POLY to enable audio. Wait for the channel count before starting a take. Audio requires both tools, a known clip duration and a first audio track with 1–8 channels. Images, silent clips and unsupported tracks output 0 V. Changing playback speed also changes pitch. A stationary playhead is silent. Large jumps can briefly mute audio while the decoder fills its buffer.</p>
 <h2>Recording Media</h2>

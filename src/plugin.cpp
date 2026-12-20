@@ -1251,10 +1251,12 @@ struct MonitorPanel : Panel {
 #endif
 
 #include "plate.hpp"
-#ifdef _WIN32
-__declspec(dllexport)
+void registerVideo(rack::Plugin* plugin) {
+#ifdef SC_COMBINED
+    constexpr const char* plateSlug = "Plate8P";
+#else
+    constexpr const char* plateSlug = "Plate";
 #endif
-void init(Plugin* plugin) {
 	using namespace video;
 	pluginInstance = plugin;
 #ifdef SC_TAKE_LAB
@@ -1311,5 +1313,14 @@ void init(Plugin* plugin) {
 	plugin->addModel(createModel<GridRot, GridRotPanel>("GridRot"));
 	plugin->addModel(createModel<BucketRot, BucketRotPanel>("BucketRot"));
 	plugin->addModel(createModel<CrtSim, CrtSimPanel>("CrtSim"));
-    plugin->addModel(createModel<plates::Plate, plates::Panel>("Plate"));
+    plugin->addModel(createModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
 }
+
+#ifndef SC_COMBINED
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+void init(rack::Plugin* plugin) {
+    registerVideo(plugin);
+}
+#endif

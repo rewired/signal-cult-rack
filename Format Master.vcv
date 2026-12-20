@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FormatMaster",
-      "version": "2.4.19",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -36,9 +36,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
-      "version": "2.4.19",
+      "version": "2.1.0",
       "pos": [
         18,
         0
@@ -56,9 +56,9 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Scatter",
-      "version": "2.4.19",
+      "version": "2.1.0",
       "pos": [
         34,
         0
@@ -88,9 +88,9 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.4.19",
+      "version": "2.1.0",
       "pos": [
         58,
         0

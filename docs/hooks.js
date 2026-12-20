@@ -49,7 +49,7 @@ function tidalMemory(){
   <p>Select your stereo device in Audio 2, lower the volume and focus the rack. Press <b>Shift+1</b> and click <b>RUN</b>. At 120 BPM each kick feeds <a href="#ReactionDiffusion">Reaction Diffusion</a> and lifts the surface in <a href="#Relief">Relief</a>. Watch the highlights rise together while colors change at different times.</p>
   <p><a href="#Islands">Islands</a> sends RAND to the MAP input of <a href="#TimeField">Time Field</a>. Each island samples a different point in the last 20 frames. On <b>Shift+7</b>, turn DEPTH from +100% to zero to bring the colors back onto the beat. Restore +100% and compare the original colors on Shift+0 with the lit result on Shift+1.</p>
   <details><summary>Rack shortcuts and reset</summary><p>Use Shift with 1 Result and RUN/RST, 2 Pulse 120, 3 Kick, 4 Bus, 5 Lagoon, 6 Archipelago, 7 Echo, 8 Facets, 9 Prism or 0 Atlas. Stop with RUN, tap RST to clear tracking and delay, then start again.</p></details>
-  <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.13 or later. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
 }
 function moltenTide(){
  return `<h2>Molten Tide · Light the beat</h2>
@@ -57,7 +57,7 @@ function moltenTide(){
   <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick feeds Reaction Diffusion and raises the copper ridges in Relief. Compare the raw growth on Shift+0 with the lit surface on Shift+1.</p>
   <p>Press Shift+6 and drag the HEIGHT ring below zero. Watch each hit push the surface inward. The light sweeps out and back in eight seconds, or four bars at 120 BPM. If you change tempo, set the LFO frequency in Hz to BPM divided by 960.</p>
   <details><summary>GOTO shortcuts</summary><p>Hold Shift and press 1 for Result and RUN/RST, 2 for Pulse 120, 3 for Kick, 4 for Bus, 5 for Culture, 6 for Emboss, 7 for Orbit, 8 for Oxide, 9 for Patina or 0 for Height. Stop with RUN and tap RST to reseed the pattern.</p></details>
-  <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.12 or later. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
 }
 function streamGuide(k){
  if(k==='Islands'){
@@ -116,7 +116,7 @@ function streamGuide(k){
   <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick injects fresh material into Bloom and makes the tiles swell. Watch the raw growth on Shift+0, then return to Shift+1 to see the triangles follow its contours.</p>
   <p>Undertow sends a vortex into Bloom. Trace reads the contours and sends MAG to SCL. ANGLE passes through Compass to ROT. Press Shift+7 and switch STEPS from 8 to 4 to hear the same beat while the triangles turn in 90° steps. Size and color remain continuous.</p>
   <details><summary>GOTO shortcuts</summary><p>Hold Shift and press 1 for Result and RUN/RST, 2 for Pulse 120, 3 for Kick, 4 for Bus, 5 for Bloom, 6 for Shoal, 7 for Compass, 8 for Undertow, 9 for Trace or 0 for Culture. Stop with RUN, then tap RST to start fresh.</p></details>
-  <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.11 or later. Also use <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>
   <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="${E(name)} in Rack"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>`
   return
  }
@@ -133,20 +133,20 @@ function streamGuide(k){
   <h2>Quarter Turn · Try STEPS = 8</h2>
   <a class="cta" download="Quarter Turn.vcv" href="data:application/json;base64,@@QUARTER@@">Download Quarter Turn.vcv ↓</a>
   <p>Choose your stereo output in Audio 2. Press Shift+1, then RUN beside the monitor. Every kick advances the pattern at 120 BPM. Press Shift+7 to find STEPS. Use Shift+2 for tempo, Shift+3 for the kick, Shift+4 for level, Shift+5 for the phase sequence, Shift+6 for Tile Sampler and Shift+8 for Noise.</p>
-  <details><summary>Required modules</summary><p>Install <a href="https://rewired.github.io/signal-cult-audio-vcv/">Signal Cult Audio</a> for Drift and Signal Cult Video 0.9.10 or later. Also use <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/SEQ3">SEQ 3</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/SEQ3">SEQ 3</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>
   <p>For color, patch FULL through <a href="#ColorRamp">Color Ramp</a> to RGB on Tile Sampler. Choose a multicolor gradient with linear interpolation. The Quarter Turn demo already has all three connections in place.</p>
   <p><strong>Change STEPS from 4 to 8 on Video Quantizer.</strong> Watch for diagonal wedges. With TURN at 360°, the angle now advances in 45° steps instead of 90°. HIGH gives eight sizes from 12.5% to 100%, and FULL picks eight shades along the gradient, including new colors between the original stops.</p>
   <p>Switch back to 4 and compare the same pattern. To see the angles more clearly, turn SCALE down to 0%. All wedges return to the same size while rotation and color still follow Noise.</p>`
   return
  }
  if(k==='Plate'){
-  document.title='Plate · Signal Cult Video'
-  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate</h1>
+  document.title='Plate 8P · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate 8P</h1>
   <p class="lead">Label a row and monitor its video. Switch formats to see how Plate fits the picture and turns the row name.</p>
   <div class="quicklinks plate-formats"><span id="plate-format" aria-live="polite"></span><button type="button" id="plate-play"></button></div>
   <template data-panel></template>
   <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
-  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Audio, Video and Link Plates in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
+  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Plate 2P, Plate 4P and Plate 8P in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
   return
  }
  if(k==='Splice'){
@@ -164,7 +164,7 @@ function streamGuide(k){
   <p>There is no alpha channel or guaranteed frame lock. Disconnecting can leave the last frame visible. Source can save an absolute path to the SC-Live.png placeholder. After moving a patch, clear Source if it reports SOURCE BUSY.</p>
   <h2>Tape Loop</h2><p>Flashing images. Turn down the volume first. Choose your device in Audio 2. RUN starts the score at 92 BPM. To restart, switch RUN off and tap RST. Change Pulse rings to Grid and turn ZOOM on Live input. Contrast processes blue, B R G reorders the channels and Trails adds feedback. Turn MIX down to see the direct return.</p>
   <p>Shift+1 · Result and RUN/RST<br>Shift+5 · Pulse rings<br>Shift+6 · Two-way (Bridge)<br>Shift+7 · Pulse score</p>
-  <p>Install <a href="https://library.vcvrack.com/Theia/Image">Source</a>, <a href="https://library.vcvrack.com/Theia/Proc">Proc</a>, <a href="https://library.vcvrack.com/Theia/Color">Color</a> and <a href="https://library.vcvrack.com/Theia/Output">Output</a> from Theia. Also required are <a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Signal Cult Audio (Drift)</a>, <a href="https://library.vcvrack.com/Fundamental/VCO">VCO</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Fundamental/Pulses">Pulses</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a> and <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>.</p>
+  <p>Install <a href="https://library.vcvrack.com/Theia/Image">Source</a>, <a href="https://library.vcvrack.com/Theia/Proc">Proc</a>, <a href="https://library.vcvrack.com/Theia/Color">Color</a> and <a href="https://library.vcvrack.com/Theia/Output">Output</a> from Theia. Also required are <a href="https://rewired.github.io/signal-cult-vcv/">Signal Cult Audio (Drift)</a>, <a href="https://library.vcvrack.com/Fundamental/VCO">VCO</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Fundamental/Pulses">Pulses</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a> and <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>.</p>
   <a class="cta" download="Tape Loop.vcv" href="data:application/json;base64,@@TAPE@@">Download Tape Loop ↓</a>`
   return
  }
@@ -295,7 +295,7 @@ function druckkammer(){
  <h2>Follow the eight scenes</h2><p>${pressure.trailer?'Scene cards and cue links open the full video on YouTube at that point. The trailer and stills work offline':'Select a frame to play its section'}. At 130 BPM each group of 16 bars lasts just under 30 seconds. Use the clock from the music to keep the picture in time.</p>
  <div class="tiles">${scenes.map(([name,copy],i)=>chapter(pressure,bar*i*16,`<img src="${pressure.parts[i]}" alt=""><div><span class="eyebrow">${clock(i*16*bar)} · Bars ${16*i+1}–${16*i+16}</span><h3>${name}</h3><p>${copy}</p></div>`,true)).join('')}</div>
  ${performanceNavigation(pressure)}
- ${libraryLinks({modules:pressure.patch.modules.filter(a=>a.plugin!=='SignalCultAudio')})}
+ ${libraryLinks(pressure.patch)}
  ${recordPerformance()}
  <h2>Build the mushroom</h2>
  <div class="twos">${[
@@ -341,7 +341,7 @@ function vespers(){
  <h2>Follow the eight scenes</h2><p>${score.trailer?'Scene cards and cue links open the full video on YouTube at that point. The trailer and stills work offline':'Select a frame to play its section'}. At 64 BPM, eight bars of 4/4 take exactly 30 seconds.</p>
  <div class="tiles">${scenes.map(([name,copy],i)=>chapter(score,30*i,`<img src="${score.parts[i]}" alt=""><div><span class="eyebrow">${Math.floor(i/2)}:${i%2?'30':'00'} · Bars ${8*i+1}–${8*i+8}</span><h3>${name}</h3><p>${copy}</p></div>`,true)).join('')}</div>
  ${performanceNavigation(score)}
- ${libraryLinks({modules:score.patch.modules.filter(a=>a.plugin!=='SignalCultAudio')})}
+ ${libraryLinks(score.patch)}
  ${recordPerformance()}
  <h2>Try it in Rack</h2>
  <div class="twos">${[
@@ -415,16 +415,17 @@ view.innerHTML=`<div class="eyebrow">Signal Cult Video · VCV Rack 2</div>
 <p>See it in your browser. Open the fractal tutorial, select a scene and scrub through the footage to see how each kick moves the camera. The video contains flashing images.</p>
 <div class="begin"><a href="#labyrinth">Explore the fractal video →</a><a href="#rings">First Rack patch →</a></div>
 <details class="setup">
-<summary>Install Signal Cult Video · Windows x64</summary>
+<summary>Install Signal Cult · Audio, Video and Link</summary>
 <ol>
 <li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
-<li>Open <a href="https://github.com/rewired/signal-cult-video-vcv/releases/latest">Signal Cult Video downloads</a>. Under Assets, choose the file ending in <b>win-x64.vcvplugin</b>. Leave it packed.</li>
-<li>In Rack, choose <b>Help → Open user folder</b>. Quit Rack and copy the file into <b>plugins-win-x64</b> in that folder.</li>
-<li>Restart Rack, right-click an empty space and search for <b>Signal Cult Video</b>. Add Format Master, Pattern and Monitor to build the example below.</li>
+<li>Use one <b>SignalCultRack</b> package for all three collections. Choose the build matching your Rack architecture. Extract any download ZIP and leave the .vcvplugin file packed.</li>
+<li>Choose <b>Help → Open user folder</b> in Rack and quit Rack. Copy the file to <code>plugins-win-x64</code> on Windows, <code>plugins-lin-x64</code> on Linux, <code>plugins-mac-x64</code> for Intel Rack or <code>plugins-mac-arm64</code> for Apple Silicon Rack.</li>
+<li>Restart Rack and search for <b>Signal Cult</b>. Use the examples supplied with this build. Keep previous plugins and original files for older projects.</li>
 </ol>
 </details>
+<div class="note"><h3>macOS · Apple Software Renderer</h3><p>When Rack uses Apple’s software renderer, Signal Cult uses a temporary workaround to reduce shader compilation delays. The first picture may still take time to appear. Hardware-accelerated rendering is unaffected.</p></div>
 <h2 id="rings">Make moving rings</h2>
-<p>Start with an empty Rack patch. Add the three modules below and connect one cable. You only need Signal Cult Video for this exercise.</p>
+<p>Start with an empty Rack patch. Add the three modules below and connect one cable. This exercise uses the Video modules in Signal Cult.</p>
 <div class="hero"><img src="@@INTRO@@" alt="The first patch in Rack with the cable key, GOTO, GLUE, Format Master, Pattern and Monitor. A purple video cable with four white bands connects Pattern OUT to Monitor IN."></div>
 <div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Under Preview, choose Free, enter 480 × 270 and select 24 fps. A red project LED is fine for preview. Choose a folder before recording. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
 <div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Prefer a ready-made patch? For its labels, shortcuts and cable key, also install the modules listed below. Choose File → Open in Rack and select the .vcv file.</p></div>
@@ -529,7 +530,7 @@ function exampleJumps(patch){
 }
 function libraryLinks(patch){
  const modules=new Map()
- for(const a of patch.modules)if(!['Core','SignalCultVideo'].includes(a.plugin))modules.set(a.plugin+'/'+a.model,a)
+ for(const a of patch.modules)if(!['Core','SignalCultRack'].includes(a.plugin))modules.set(a.plugin+'/'+a.model,a)
  return modules.size?exampleJumps(patch)+'<p class="quicklinks"><b>VCV Library</b>'+Array.from(modules.values(),a=>libraryLink(a)).join('')+'</p>':''
 }
 function route(m,currentModule=current){
@@ -537,7 +538,7 @@ let modules=m.patch.modules
 function jack(c,type){
 let a=modules.find(a=>a.id===c[type+'ModuleId']),k=a.model,id=(type==='output'?'O':'I')+c[type+'Id']
 if(a.plugin==='Core'&&k==='AudioInterface2')return '<div><strong>VCV Audio 2</strong><small>To device · '+(c.inputId+1)+'</small></div>'
-if(a.plugin!=='SignalCultVideo'){
+if(a.plugin!=='SignalCultRack'){
  const socket=k==='Pulses'?(c.outputId===10?'RUN gate':'RST gate'):
  k==='Logic'?(type==='input'?(c.inputId?'B':'A'):(c.outputId===0?'NOT A':'AND')):
  k==='CVMap'?'Display mode · input 1':
@@ -736,7 +737,7 @@ if(m.blueChannel)result='<div class="twos"><figure><img alt="Red channel" src="'
 view.innerHTML=`<div class="eyebrow">${chapterHeading(i)}</div><div class="row"><h1>${m.name}</h1><button class="cta" onclick="download(current)">Example patch ↓</button></div><p class="lead">${k==='Composite'?E(m.lead).replaceAll('CRT SIM','<a class="accent" href="#CrtSim">CRT SIM</a>'):E(m.lead)}</p>
 <p class="quicklinks">${['Fractal','FastBlur','Warp','Blend','Recorder'].includes(k)?'<a href="#labyrinth">Fly through a fractal ↗</a>':''}${Object.entries(tutorials).filter(([,t])=>t.key===k).map(([id,t])=>`<a href="#${id}">Tutorial · ${E(t.title)} ↗</a>`).join('')}${['DistanceField','DistanceTransform','SdfBoolean','Media','Warp','ColorRamp','Blend'].includes(k)?'<a href="#sdf">SDF Workshop · 4 patches ↗</a>':''}<button onclick="document.getElementById('example').scrollIntoView()">Watch the demo ↓</button>
 ${['CrtSim','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'<a href="#locks">Parameter locks ↗</a>':''}
-${['Media','FormatMaster','Recorder'].includes(k)?'<a href="#ffmpeg">FFmpeg and ffprobe on Windows ↗</a>':''}
+${['Media','FormatMaster','Recorder'].includes(k)?'<a href="#ffmpeg">FFmpeg and ffprobe ↗</a>':''}
 ${['FormatMaster','Recorder'].includes(k)?'<a href="#mp4">From performance to MP4 ↗</a>':''}
 ${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
 <template data-panel></template>

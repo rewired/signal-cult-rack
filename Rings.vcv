@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -50,9 +50,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -92,9 +92,9 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Warp",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -110,9 +110,9 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Feedback",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -136,9 +136,9 @@
     },
     {
       "id": 5,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "params": [],
       "leftModuleId": -1,
       "rightModuleId": -1,

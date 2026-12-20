@@ -8,9 +8,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
-      "version": "2.4.16",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -40,9 +40,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Pattern",
-      "version": "2.4.16",
+      "version": "2.1.0",
       "pos": [
         0,
         1
@@ -76,9 +76,9 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "BlendPlus",
-      "version": "2.4.30",
+      "version": "2.1.0",
       "pos": [
         16,
         0
@@ -100,9 +100,9 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.4.17",
+      "version": "2.1.0",
       "pos": [
         88,
         0
@@ -110,9 +110,9 @@
     },
     {
       "id": 5,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.4.17",
+      "version": "2.1.0",
       "pos": [
         88,
         1
@@ -120,9 +120,9 @@
     },
     {
       "id": 6,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.4.17",
+      "version": "2.1.0",
       "pos": [
         56,
         1
@@ -130,9 +130,9 @@
     },
     {
       "id": 7,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Grade",
-      "version": "2.4.18",
+      "version": "2.1.0",
       "pos": [
         16,
         1
@@ -146,9 +146,9 @@
     },
     {
       "id": 8,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Grade",
-      "version": "2.4.18",
+      "version": "2.1.0",
       "pos": [
         28,
         1

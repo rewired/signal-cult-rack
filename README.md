@@ -12,15 +12,15 @@
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**Test builds** · Open a successful [Rack plugin workflow](https://github.com/rewired/signal-cult-video-vcv/actions/workflows/plugin.yml) while signed in to GitHub. Under Artifacts, choose Windows x64, Linux x64, macOS Intel (`mac-x64`) or Apple Silicon (`mac-arm64`). Extract the ZIP and use the enclosed `.vcvplugin` with the matching Rack architecture. Artifacts expire after 14 days. The macOS binaries are ad hoc signed and have no Apple notarization. Install both `ffmpeg` and `ffprobe` for clips and recording. Rack searches absolute PATH entries, `/opt/homebrew/bin`, `/usr/local/bin` and `/usr/bin`. Use software decoding on macOS and Linux. Video Send and Video Receive use Spout on Windows, Syphon in native macOS builds and PipeWire on Linux.
+**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This repository maintains the Video source and manual. Standalone builds are for development only.
 
-**Upgrading older patches?** Audio 0.0.9 and Video 0.9.1 change the plugin IDs. Back up your files, install both new plugins for mixed patches and use [the offline migration tool](docs/Signal%20Cult%20Migration.html) from the extracted Patches ZIP. [Migration steps](CHANGELOG.md).
+Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.
 
 **Generate music and visuals in real time in the same VCV Rack patch.** Use a kick drum to open a mask, send a waveform to a vector scope or feed the last frame back into the next one.
 
-**[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visual manual](https://rewired.github.io/signal-cult-video-vcv/) · [Deutsch](README.de.md)
+**[Signal Cult](https://rewired.github.io/signal-cult-vcv/)** · [Visual manual](https://rewired.github.io/signal-cult-video-vcv/) · [Deutsch](README.de.md)
 
-> **Open beta · Windows x64 release** · **Transparency** — This plugin was coded with AI assistance.
+> **Open beta** · **Transparency** — This plugin was coded with AI assistance.
 
 **[Theia Bridge](https://rewired.github.io/signal-cult-video-vcv/#Splice) is experimental.** Tested with Theia 2.0.0 and 2.1.0. The bridge checks each direction separately. Other versions are untested and changes to display internals can crash Rack. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
 
@@ -62,8 +62,8 @@ Wait for Media to show the source before recording. Keep each original file unch
 
 ## Make your first image
 
-1. Download the Windows plugin from the [latest release](https://github.com/rewired/signal-cult-video-vcv/releases/latest). You’ll also find the offline HTML manual and a ZIP of example patches there.
-2. In Rack, choose **Help → Open user folder** and quit Rack. Copy the `.vcvplugin` file into `plugins-win-x64`, then restart Rack.
+1. Choose the combined `SignalCultRack` build matching your Rack platform and architecture.
+2. In Rack, choose **Help → Open user folder** and quit Rack. Copy the packed `.vcvplugin` to the matching `plugins-<platform>-<architecture>` folder, restart Rack and search for **Signal Cult**.
 3. Add **Pattern** and **Monitor**. Select **Rings** in Pattern and connect **OUT** to Monitor **IN**. Red rings mark video ports. Turn **Speed** through zero to reverse the motion.
 
 Install [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey) for the examples. Open [Rings.vcv](Rings.vcv) to see how a second Pattern bends the rings through **Warp**. Turn down **Feedback** to see how much of the image comes from previous frames.
@@ -94,7 +94,7 @@ Right-click any Signal Cult module and choose **Manual** to open its chapter.
 
 The three music patches use **Drift** from [Signal Cult Audio](https://github.com/rewired/signal-cult-audio-vcv). Follow the module links in the track’s tutorial before opening the patch. Select your audio interface, press **Shift+1** to jump to the monitor and press **RUN**. To start over, stop playback and tap **RST**.
 
-## Build from source
+## Component development build
 
 Install Git LFS and run `git lfs pull` after cloning to retrieve the Rack captures and three tutorial videos for manual builds. A plugin-only build does not need those media. See [Renderer tests](tools/Renderers.md) for the isolated graph host and Take Lab. These developer programs are built separately.
 

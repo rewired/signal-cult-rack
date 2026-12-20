@@ -44,9 +44,9 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FlowField",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         4,
         0
@@ -104,9 +104,9 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "ReactionDiffusion",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         29,
         0
@@ -176,9 +176,9 @@
     },
     {
       "id": 12,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "FlowField",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         54,
         0
@@ -236,9 +236,9 @@
     },
     {
       "id": 5,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "VideoQuantizer",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         79,
         0
@@ -264,9 +264,9 @@
     },
     {
       "id": 7,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "TileSampler",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         94,
         0
@@ -706,9 +706,9 @@
     },
     {
       "id": 8,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         123,
         0
@@ -717,9 +717,9 @@
     },
     {
       "id": 1,
-      "plugin": "SignalCultAudio",
+      "plugin": "SignalCultRack",
       "model": "Drift",
-      "version": "2.0.0.12",
+      "version": "2.1.0",
       "pos": [
         4,
         1
@@ -741,9 +741,9 @@
     },
     {
       "id": 13,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "Monitor",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         54,
         1
@@ -752,9 +752,9 @@
     },
     {
       "id": 6,
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCultRack",
       "model": "ColorRamp",
-      "version": "2.0.9.11",
+      "version": "2.1.0",
       "pos": [
         79,
         1
