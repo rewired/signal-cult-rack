@@ -50,4 +50,3 @@ nav a:hover{background:var(--a-tint);text-decoration:none}
 @media print{.manual-cover,.sc-outro{display:none}}
 
 .manual-cover + .eyebrow + h1{padding-right:0}
-.sc-motion:not(.still) .sc-icon:last-child,.sc-motion.still .sc-icon:first-child{display:none}

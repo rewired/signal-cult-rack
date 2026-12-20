@@ -6,15 +6,18 @@
 <title>Signal Cult · Audio, Video, Link and Patchport for VCV Rack</title>
 <meta name="description" content="Signal Cult adds audio and video plugins to VCV Rack 2, a virtual modular synthesizer. Watch three music videos, download the patches and see how they work.">
 <link rel="icon" href="assets/signal-cult-favicon-dark.svg">
-<link rel="stylesheet" href="site.css?v=7">
+<style>@@WEB_STYLES@@</style>
+<script>document.fonts.load('32px Ox')</script>
+<link rel="stylesheet" href="site.css?v=8">
 <script defer src="site.js?v=3"></script>
 <script defer src="assets/illustrations.js"></script>
 <script defer src="assets/motion.js"></script>
 </head>
 <body>
+@@ICON_SPRITE@@
 <header><div class="wrap bar">
   <a class="brand" href="./"><img src="assets/signal-cult-dark.svg" width="26" height="40" alt="">signal <b>cult</b></a>
-  <nav aria-label="Main"><a href="#plugins">Plugins</a><a href="#patches">Performances</a><a href="@@VIDEO_SITE@@">Video manual</a><a href="https://github.com/rewired/signal-cult-vcv">GitHub ↗</a></nav>
+  <nav aria-label="Main"><a href="#plugins">Plugins</a><a href="#patches">Performances</a><a href="@@VIDEO_SITE@@">Video manual</a><a href="https://github.com/rewired/signal-cult-vcv">GitHub @@ICON:open_in_new@@</a></nav>
 </div></header>
 <main>
 <section class="invocation" aria-labelledby="headline">
@@ -24,9 +27,9 @@
       <div class="label"><i></i> Modular audio + video <span>/</span> <a href="@@VCV_RACK_URL@@">VCV Rack 2</a></div>
       <h1 id="headline">OBEY THE<br><span class="erode">SIGNAL</span></h1>
       <p>Patch a kick into a camera. Turn a chord into color. Make the music and the picture in one Rack patch.</p>
-      <div class="actions"><a class="primary" href="#plugins">Explore plugins <span>↓</span></a><a class="outline" href="@@VIDEO_SITE@@">Video manual <span>→</span></a></div>
+      <div class="actions"><a class="primary" href="#plugins">Explore plugins @@ICON:arrow_downward@@</a><a class="outline" href="@@VIDEO_SITE@@">Video manual @@ICON:arrow_forward@@</a></div>
     </div>
-    <div class="readout"><span class="label">Fig. 01 <em>/</em> The invocation</span><button class="sc-motion" aria-label="Pause animation"></button></div>
+    <div class="readout"><span class="label">Fig. 01 <em>/</em> The invocation</span><button class="sc-motion" aria-label="Pause animation">@@ICON:pause@@@@ICON:play_arrow@@</button></div>
   </div>
 </section>
 
@@ -36,17 +39,17 @@
     <article class="audio">
       <a class="cover" href="@@AUDIO_SITE@@"><h3>@@AUDIO_NAME@@</h3><span class="label">@@AUDIO_STATUS@@</span></a>
       <p>@@AUDIO_SUMMARY@@</p>
-      <div class="actions"><a href="@@AUDIO_SITE@@">Manuals →</a><a href="@@AUDIO_PLATE@@">Plate →</a><a href="@@AUDIO_RELEASES@@">Download ↓</a></div>
+      <div class="actions"><a href="@@AUDIO_SITE@@">Manuals @@ICON:arrow_forward@@</a><a href="@@AUDIO_PLATE@@">Plate @@ICON:arrow_forward@@</a><a href="@@AUDIO_RELEASES@@">Download @@ICON:download@@</a></div>
     </article>
     <article class="video">
       <a class="cover" href="@@VIDEO_SITE@@"><h3>@@VIDEO_NAME@@</h3><span class="label">@@VIDEO_STATUS@@</span></a>
       <p>@@VIDEO_SUMMARY@@ <a href="@@VIDEO_SITE@@#Islands">Try Tidal Memory with Islands</a>.</p>
-      <div class="actions"><a href="@@VIDEO_SITE@@">Manual →</a><a href="@@VIDEO_PLATE@@">Plate →</a><a href="@@VIDEO_RELEASES@@">Download ↓</a></div>
+      <div class="actions"><a href="@@VIDEO_SITE@@">Manual @@ICON:arrow_forward@@</a><a href="@@VIDEO_PLATE@@">Plate @@ICON:arrow_forward@@</a><a href="@@VIDEO_RELEASES@@">Download @@ICON:download@@</a></div>
     </article>
     <article class="link">
       <a class="cover" href="@@LINK_SITE@@"><h3>@@LINK_NAME@@</h3><span class="label">@@LINK_STATUS@@</span></a>
       <p>Share <a href="@@LINK_SITE@@#poly">16 independent CV signals per cable</a>, or send polyphonic pitch, gates and triggers. Follow the <a href="@@LINK_SITE@@#lan">LAN test</a> with the <a href="https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip">LAN16 test patches (ZIP)</a>.</p>
-      <div class="actions"><a href="@@LINK_SITE@@">Manual →</a><a href="@@LINK_PLATE@@">Plate →</a><a href="@@LINK_RELEASES@@">Download ↓</a></div>
+      <div class="actions"><a href="@@LINK_SITE@@">Manual @@ICON:arrow_forward@@</a><a href="@@LINK_PLATE@@">Plate @@ICON:arrow_forward@@</a><a href="@@LINK_RELEASES@@">Download @@ICON:download@@</a></div>
     </article>
   </div>
   <article class="optional" id="patchport">
@@ -55,7 +58,7 @@
       <h3>@@PATCHPORT_NAME@@</h3>
       <p>Play VST3 instruments and effects from Rack. Start with <a href="@@PATCHPORT_SITE@@#drums">three drum lanes</a> or explore <a href="@@PATCHPORT_SITE@@#mapping">CV modulation</a>. Patchport is a separate download.</p>
     </div>
-    <div class="actions"><a href="@@PATCHPORT_SITE@@">Visual manual →</a><a href="@@PATCHPORT_RELEASES@@">GitHub release ↗</a></div>
+    <div class="actions"><a href="@@PATCHPORT_SITE@@">Visual manual @@ICON:arrow_forward@@</a><a href="@@PATCHPORT_RELEASES@@">GitHub release @@ICON:open_in_new@@</a></div>
   </article>
 </section>
 <section class="wrap block" id="patches">
@@ -64,47 +67,47 @@
 <div class="stage"><div class="show">
     <img id="still" src="assets/silence.webp" alt="A glowing fractal cube rendered inside VCV Rack" fetchpriority="high">
     <div class="player">
-      <button class="play" aria-describedby="counter" aria-label="Preview The Architecture of Silence"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path fill="currentColor" d="M6 3L21 12L6 21Z"/></svg></button>
+      <button class="play" aria-describedby="counter" aria-label="Preview The Architecture of Silence">@@ICON:play_arrow@@</button>
       <div aria-live="polite"><div class="label" id="counter">01 / 03 · 18s preview · Flashing images</div><strong id="track">The Architecture of Silence</strong></div>
-      <button class="prev" aria-label="Previous patch">←</button><button class="next" aria-label="Next patch">→</button>
+      <button class="prev" aria-label="Previous patch">@@ICON:chevron_left@@</button><button class="next" aria-label="Next patch">@@ICON:chevron_right@@</button>
     </div>
-    <div class="watch"><a id="full" target="_blank" rel="noopener noreferrer">Watch full video on YouTube ↗</a></div>
+    <div class="watch"><a id="full" target="_blank" rel="noopener noreferrer">Watch full video on YouTube @@ICON:open_in_new@@</a></div>
   </div>
 <div class="cuts"><div class="patch">
     <img src="assets/video.jpg" alt="" loading="lazy">
     <div><h3>The Architecture of Silence</h3><p>The kick moves the camera through a fractal.</p></div>
-    <a class="tutorial" href="@@VIDEO_SITE@@#labyrinth" aria-label="Tutorial for The Architecture of Silence">Tutorial →</a>
-    <a class="youtube" href="https://www.youtube.com/watch?v=JnArLdIyt3c" target="_blank" rel="noopener noreferrer" aria-label="Watch The Architecture of Silence on YouTube">YouTube ↗</a>
+    <a class="tutorial" href="@@VIDEO_SITE@@#labyrinth" aria-label="Tutorial for The Architecture of Silence">Tutorial @@ICON:arrow_forward@@</a>
+    <a class="youtube" href="https://www.youtube.com/watch?v=JnArLdIyt3c" target="_blank" rel="noopener noreferrer" aria-label="Watch The Architecture of Silence on YouTube">YouTube @@ICON:open_in_new@@</a>
   </div>
   <div class="patch">
     <img src="assets/vespers.webp" alt="" loading="lazy">
     <div><h3>Blacker Vespers</h3><p>The snare twists the center of a flower.</p></div>
-    <a class="tutorial" href="@@VIDEO_SITE@@#blacker" aria-label="Tutorial for Blacker Vespers">Tutorial →</a>
-    <a class="youtube" href="https://www.youtube.com/watch?v=p4tpD6cu3o8" target="_blank" rel="noopener noreferrer" aria-label="Watch Blacker Vespers on YouTube">YouTube ↗</a>
+    <a class="tutorial" href="@@VIDEO_SITE@@#blacker" aria-label="Tutorial for Blacker Vespers">Tutorial @@ICON:arrow_forward@@</a>
+    <a class="youtube" href="https://www.youtube.com/watch?v=p4tpD6cu3o8" target="_blank" rel="noopener noreferrer" aria-label="Watch Blacker Vespers on YouTube">YouTube @@ICON:open_in_new@@</a>
   </div>
   <div class="patch">
     <img src="assets/druckkammer.webp" alt="" loading="lazy">
     <div><h3>Druckkammer</h3><p>The hi-hat lights up the spots on a mushroom.</p></div>
-    <a class="tutorial" href="@@VIDEO_SITE@@#druckkammer" aria-label="Tutorial for Druckkammer">Tutorial →</a>
-    <a class="youtube" href="https://www.youtube.com/watch?v=Yor1v_KSNAs" target="_blank" rel="noopener noreferrer" aria-label="Watch Druckkammer on YouTube">YouTube ↗</a>
+    <a class="tutorial" href="@@VIDEO_SITE@@#druckkammer" aria-label="Tutorial for Druckkammer">Tutorial @@ICON:arrow_forward@@</a>
+    <a class="youtube" href="https://www.youtube.com/watch?v=Yor1v_KSNAs" target="_blank" rel="noopener noreferrer" aria-label="Watch Druckkammer on YouTube">YouTube @@ICON:open_in_new@@</a>
   </div>
 </div></div></section>
 <section class="sc-outro">
  <span class="label">+ &nbsp; Signal Cult &nbsp; +</span>
  <h2 class="erode">JOIN THE CULT</h2>
- <div class="actions"><a href="@@YOUTUBE_URL@@">YouTube ↗</a><a href="@@HOME_URL@@">Signal Cult for VCV Rack ↗</a></div>
+ <div class="actions"><a href="@@YOUTUBE_URL@@">YouTube @@ICON:open_in_new@@</a><a href="@@HOME_URL@@">Signal Cult for VCV Rack @@ICON:open_in_new@@</a></div>
 </section>
 
 
 </main>
-<footer class="wrap bar"><span>© 2026 Signal Cult · <a href="assets/Signal-Cult.txt">Artwork</a> · <a href="assets/GPL-3.0.txt">GPL</a> · <a href="assets/Oxanium-OFL.txt">Font</a></span>
-<nav aria-label="Project repositories"><a href="@@AUDIO_REPO@@">Audio ↗</a><a href="@@VIDEO_REPO@@">Video ↗</a><a href="@@LINK_REPO@@">Link ↗</a><a href="@@PATCHPORT_REPO@@">Patchport ↗</a></nav>
-<a href="@@YOUTUBE_URL@@" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
-<a href="@@VCV_RACK_URL@@">Get VCV Rack ↗</a></footer>
+<footer class="wrap bar"><span>© 2026 Signal Cult · <a href="assets/Signal-Cult.txt">Artwork</a> · <a href="assets/GPL-3.0.txt">GPL</a> · <a href="assets/Oxanium-OFL.txt">Font</a> · <a href="assets/Material-Symbols.txt">Icons</a></span>
+<nav aria-label="Project repositories"><a href="@@AUDIO_REPO@@">Audio @@ICON:open_in_new@@</a><a href="@@VIDEO_REPO@@">Video @@ICON:open_in_new@@</a><a href="@@LINK_REPO@@">Link @@ICON:open_in_new@@</a><a href="@@PATCHPORT_REPO@@">Patchport @@ICON:open_in_new@@</a></nav>
+<a href="@@YOUTUBE_URL@@" target="_blank" rel="noopener noreferrer">YouTube @@ICON:open_in_new@@</a>
+<a href="@@VCV_RACK_URL@@">Get VCV Rack @@ICON:open_in_new@@</a></footer>
 <dialog aria-labelledby="film">
-  <div class="bar"><h3 id="film"></h3><button aria-label="Close preview">×</button></div>
+  <div class="bar"><h3 id="film"></h3><button aria-label="Close preview">@@ICON:close@@</button></div>
   <video controls playsinline preload="none" aria-label="Instrumental patch performance"></video>
-  <div class="bar"><a id="watch" target="_blank" rel="noopener noreferrer">Full video on YouTube ↗</a><a id="lesson">Open tutorial ↗</a></div>
+  <div class="bar"><a id="watch" target="_blank" rel="noopener noreferrer">Full video on YouTube @@ICON:open_in_new@@</a><a id="lesson">Open tutorial @@ICON:arrow_forward@@</a></div>
 </dialog>
 </body>
 </html>

@@ -12,6 +12,9 @@ on:
       - 'build_site.py'
       - 'kit/docs/products.json'
       - 'kit/docs/tokens.css'
+      - 'kit/docs/icons.css'
+      - 'kit/docs/web_assets.py'
+      - 'kit/assets/manual-icons/**'
       - 'kit/assets/brand/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -33,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

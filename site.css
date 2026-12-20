@@ -31,7 +31,6 @@
   --sc-font-mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
 }
 
-@font-face{font-family:Ox;src:url(assets/Oxanium-SemiBold.ttf);font-display:swap}
 :root{--red:var(--sc-video);--line:#2b2c31;--muted:#adaeb7;--white:var(--sc-ink)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--white);background:var(--sc-bg-deep);font:16px/1.5 var(--sc-font-body)}
@@ -170,13 +169,10 @@ header nav a:hover,.stage a:hover{color:#ff8390}
 .copy .primary:hover{background:#e5334b}
 .copy .outline{border:1px solid #65575a;background:#120d11b3}
 .copy .outline:hover{background:#2c1a21;text-decoration:none}
-.copy .actions span{font-size:20px}
 .readout{position:absolute;bottom:25px;right:0;display:flex;gap:18px;align-items:center}
 .readout .label{font-weight:400;font-size:10px}
 .readout em{font-style:normal;color:var(--red)}
 .sc-motion{height:36px;width:36px;border-radius:50%;border:1px solid #756369;color:white;background:#100b0e88;display:grid;place-items:center;cursor:pointer;padding:0}
-.sc-motion:before{content:'';width:4px;height:11px;border:solid currentColor;border-width:0 2px;box-sizing:content-box}
-.sc-motion.still:before{width:0;height:0;border:6px solid transparent;border-left:9px solid currentColor;border-right:none;margin-left:3px}
 .block{padding-top:38px}
 .heading h2{font-size:clamp(32px,3vw,52px)}
 sup{font:12px var(--sc-font-mono);color:var(--sc-video-text);letter-spacing:.08em;margin-left:10px}
@@ -222,3 +218,6 @@ footer{padding:24px 0}
 #plugins .cover:after{font-size:14px;right:9px;top:5px}
 #plugins .cover canvas{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;mask-image:linear-gradient(to right,transparent 39%,#000 51%);transition:transform .4s}
 @media(prefers-reduced-motion:no-preference){#plugins .cover:hover canvas{transform:scale(1.045)}}
+button .sc-icon{width:24px;height:24px}
+.actions,footer.bar,footer nav{flex-wrap:wrap}
+.actions a,footer nav a,.patch a{white-space:nowrap}

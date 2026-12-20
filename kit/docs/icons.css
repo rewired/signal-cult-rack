@@ -1,0 +1,11 @@
+/* Material Symbols Sharp. Keep the parent control as the event target. */
+.sc-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  vertical-align: middle;
+  fill: currentColor;
+  pointer-events: none;
+}
+.sc-motion .sc-icon { width: 24px; height: 24px; }
+.sc-motion:not(.still) .sc-icon:last-child,.sc-motion.still .sc-icon:first-child{display:none}

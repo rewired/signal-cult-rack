@@ -9,6 +9,8 @@ import re
 import shutil
 from pathlib import Path
 
+from kit.docs.web_assets import render_overview, write_icon_license
+
 ROOT = Path(__file__).resolve().parent
 KIT = ROOT / "kit"
 
@@ -31,6 +33,7 @@ def render_index(products: dict) -> str:
         tokens[f"{prefix}_RELEASES"] = html.escape(prod["releasesUrl"])
 
     template = (ROOT / "index.in.html").read_text("utf-8")
+    template = render_overview(template)
     return re.sub(r"@@([A-Z0-9_]+)@@", lambda m: tokens[m.group(1)], template)
 
 
@@ -41,6 +44,7 @@ def render_css() -> str:
 
 
 def copy_identity(target: Path) -> None:
+    write_icon_license(target)
     for name in ("illustrations.js", "motion.js"):
         shutil.copy2(KIT / "docs" / name, target / name)
     shutil.copy2(KIT / "LICENSE", target / "GPL-3.0.txt")

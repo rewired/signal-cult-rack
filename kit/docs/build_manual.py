@@ -28,21 +28,8 @@ KIT_DOCS = Path(__file__).resolve().parent
 KIT_ROOT = KIT_DOCS.parent
 BRAND_DIR = KIT_ROOT / "assets" / "brand"
 
-ICON_DIR = KIT_ROOT / "assets" / "manual-icons"
-
-
-def icon_sprite(names):
-    symbols = []
-    for name in sorted(names):
-        if not re.fullmatch(r"[a-z0-9_]+", name):
-            raise ValueError(f"Invalid manual icon: {name}")
-        svg = (ICON_DIR / f"{name}.svg").read_text("utf-8")
-        path = svg.split(">", 1)[1].split("</svg>")[0]
-        symbols.append(f'<symbol id="sc-{name}" viewBox="0 0 960 960">{path}</symbol>')
-    return '<svg aria-hidden="true" width="0" height="0" style="position:absolute">' + "".join(symbols) + "</svg>"
-
-
 sys.path.insert(0, str(KIT_DOCS))
+import web_assets  # noqa: E402
 import compact as sc_compact  # noqa: E402
 
 
@@ -245,7 +232,6 @@ def render_manual(
     prod = products["products"].get(product_id, products["products"]["audio"])
     version = load_version(project_root, cfg)
 
-    font_bytes = (BRAND_DIR / "Oxanium-SemiBold.ttf").read_bytes()
     logo_bytes = (BRAND_DIR / "signal-cult-dark.svg").read_bytes()
     favicon_bytes = (BRAND_DIR / "signal-cult-favicon-dark.svg").read_bytes()
     if offline:
@@ -258,17 +244,7 @@ def render_manual(
 
     assets = collect_assets(cfg, config_dir, offline, site_dir, use_compact, cache_dir)
     # Resolve icon tokens before inserting large embedded media and JSON.
-    names = set()
-
-    def icon(match):
-        name = match.group(1)
-        names.add(name)
-        return (f'<svg class="sc-icon" aria-hidden="true" focusable="false">'
-                f'<use href="#sc-{name}"></use></svg>')
-
-    def expand_icons(source):
-        return re.sub(r"@@ICON:([a-z0-9_]+)@@", icon, source)
-
+    names, expand_icons = web_assets.icon_expander()
     pages = load_pages(cfg, config_dir, link_mode, version)
     for page in pages:
         for field in ("body", "lead", "tryIt"):
@@ -296,7 +272,7 @@ def render_manual(
     notices_text = build_notices(cfg, project_root, config_dir)
     notices_text += ("\n\nGoogle Material Symbols Sharp · Google LLC\n"
                      "Converted to static SVG outlines (FILL 0, wght 400, GRAD 0, opsz 40).\n"
-                     + (ICON_DIR / "LICENSE").read_text("utf-8"))
+                     + (web_assets.ICON_DIR / "LICENSE").read_text("utf-8"))
     credits_intro = cfg.get(
         "creditsIntro",
         "<h2>Panel captures</h2><p>Captured in VCV Rack 2 on Windows at 2× zoom. "
@@ -362,7 +338,7 @@ def render_manual(
     tokens = {
         "TITLE": html.escape(cfg.get("title") or f"{prod['fullName']} · Visual manual"),
         "DESCRIPTION": html.escape(cfg.get("description") or prod.get("summary", "")),
-        "FONT": to_data_uri(font_bytes, "font/ttf"),
+        "WEB_STYLES": web_assets.web_styles(),
         "LOGO": logo_src,
         "FAVICON": favicon_src,
         "TOKENS_CSS": (KIT_DOCS / "tokens.css").read_text("utf-8"),
@@ -395,7 +371,7 @@ def render_manual(
     shell = expand_icons(shell)
     for key in ("SIBLING_LINKS", "HEADER_EXTRA_LINKS", "MANUAL_JS", "CUSTOM_JS"):
         tokens[key] = expand_icons(tokens[key])
-    tokens["ICON_SPRITE"] = icon_sprite(names)
+    tokens["ICON_SPRITE"] = web_assets.icon_sprite(names)
     rendered = re.sub(r"@@([A-Z0-9_]+)@@", lambda m: tokens[m.group(1)], shell)
     return rendered.encode("utf-8")
 
