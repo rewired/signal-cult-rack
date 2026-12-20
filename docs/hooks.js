@@ -460,7 +460,7 @@ ${digitalCables()}
 <p><b>Try it in CRT SIM</b> · Lock MASK TYPE and switch between two factory looks. The phosphor mask stays selected. Enable CRT to see it. Pitch and brightness can still change.</p></div>
 <div class="note" id="cv"><h3>Ctrl + right-click · CV modulation</h3>
 <p>Hold Ctrl (Command on macOS) and right-click an unlocked CV knob or fader. You can also choose <b>CV modulation…</b> from its right-click menu.</p>
-<p><b>CV sets value</b> maps 0–10 V or ±5 V across the parameter. For a bipolar LFO choose ±5 V, 100% depth and zero offset. <b>Add to knob</b> adds voltage to the base setting.</p>
+<p><b>CV sets value</b> maps 0–10 V or ±5 V across the parameter. For a bipolar LFO choose ±5 V, 100% depth and zero offset. <b>Add to knob</b> adds a scaled voltage to the base. This mode uses the incoming voltage directly, regardless of the unipolar or bipolar selection. With a cable connected, zero depth in direct mode gives the midpoint, while zero depth in additive mode keeps the base. Offset still applies in both modes.</p>
 <p><b>Depth</b> controls the sweep. At 50% in direct mode, the sweep covers 25–75%. <b>Offset</b> shifts that range. <b>Inverted</b> reverses it. Watch the arc for the range and the dot for the live value.</p></div></div>
 <h2>Read the panel</h2><div class="twos"><figure><div class="cvpic"><img data-fill-crop alt="Frequency CV menu at 50 percent depth, plus ten percent offset and bipolar range" src="@@CV@@"></div><figcaption>Ctrl-right-click a CV knob or fader to open the modulation menu.</figcaption></figure><div class="note"><span class="eyebrow">Worked example · Pattern</span><h3>Limit the sweep</h3><p>Connect an LFO with a −5 V to +5 V output. Select CV sets value and ±5 V. Use 50% depth and +10% offset.</p><p>Frequency spans 1 to 48. With these settings the LFO sweeps from about 17.5 to 41 cycles. Invert the direction to make the pattern spread out as voltage rises.</p><p>For a sweep around the knob position, select Add to knob and start with a small depth.</p></div></div><div class="twos">
 <div class="note"><h3>Picture or voltage?</h3>Red rings mark video. The light socket group marks outputs in the dark theme. Plain jacks carry CV, audio or triggers. A picture can be a mask, color source or displacement field. Hover over a video output with Rack tooltips enabled for a preview.</div>
@@ -494,9 +494,9 @@ if(filter==='cv'&&!cv||filter==='manual'&&(cv||kind!=='P')||filter==='ports'&&ki
 let [x,y,name,min,max,base,def,...labels]=r
 if(![name,jack?.[2]||'',...labels].join(' ').toLowerCase().includes(q.toLowerCase()))continue
 let summary=id[0]=='P'?((labels.length?labels.join(' · '):'Rack range '+min+' to '+max)+'  /  Default '+def):''
-if(name=='RASTER SIZE')summary='32 × 18 · 64 × 36 · 96 × 54 · 48 × 36 · 64 × 48 · 32 × 32 · 64 × 64 · 36 × 64'
-if(name.includes('RESOLUTION'))summary='Aspect and pixel presets or Free, up to 4096 px per side'
-if(name=='MODULATION STOP')summary='Stop 1 to 16, left to right'
+if(name=='RASTER SIZE')summary='32 × 18 · 64 × 36 · 96 × 54 · 48 × 36 · 64 × 48 · 32 × 32 · 64 × 64 · 36 × 64 / Default 64 × 36'
+if(name==='RESOLUTION PRESET'||name==='LEVEL RESOLUTION')summary='Aspect and pixel presets or Free (1–4096 px per side) / Default 1280 × 720'
+if(name=='MODULATION STOP')summary='Stop 1 to 16, left to right / Default 1'
 rows+='<div class="entry"><button '+(x>=0?'onclick="locate(\''+id+'\')"':'disabled')+'><b>'+({P:'CONTROL',I:'IN',O:'OUT'}[id[0]])+'</b>'+E(name)+(x>=0?' ⌖':'')+'<small>'+E(summary)+'</small></button>'
 if(kind==='P')rows+=cv?'<button class="badge" title="'+E(jack[2])+'" aria-label="Locate '+E(jack[2])+'" onclick="locate(\''+cv+'\')">'+(jack[2].includes('V/oct')?'V/OCT':'CV IN')+' ⌖</button>':'<span class="absent">NO CV</span>'
 rows+='</div>'
@@ -752,7 +752,7 @@ ${k==='TimeField'?tidalMemory():''}
 ${k==='ChannelJoin'?'<figure><img style="width:100%" src="'+m.channelPatch+'" alt="Pattern connected to Split, four channel cables crossing into Join and the result on Monitor"><figcaption>Follow the light gray cables from Split to Join. Each has one white band. Red and blue cross in this example. The purple output from Join carries the complete image and has four bands.</figcaption></figure>':''}
 ${route(m)}<div class="issue"><b>${E(m.help[0])}</b>${E(m.help[1])}</div>
 ${gallery(m)}${factory(m)}
-<details><summary>Controls &amp; sockets · ${Object.keys(m.ref).length-Object.keys(m.cv).length} entries</summary><p>Select a name marked ⌖ to locate the control, or its CV IN badge to locate the matching jack. NO CV means there is no dedicated CV input. Some controls appear only in another mode or menu. Rack ranges are internal parameter values. The displayed value can use different units.</p>
+<details><summary>Controls &amp; sockets · ${Object.keys(m.ref).length-Object.keys(m.cv).length} entries</summary><p>Select a name marked ⌖ to locate the control, or its CV IN badge to locate the matching jack. NO CV means there is no dedicated CV input. Some controls appear only in another mode or menu. Rack ranges are internal parameter values. The displayed value can use different units. A CV badge identifies the input paired with the control. On stepped parameters the result is rounded.</p>
 <label>Show <select id="refmode" onchange="reference($('#filter').value)"><option value="all">All entries</option><option value="cv">Controls with CV</option><option value="manual">Controls without CV</option><option value="ports">Other inputs and outputs</option></select></label>
 <input type="search" placeholder="Find a name, socket or mode" id="filter" aria-label="Filter this module" oninput="reference(this.value)"><div class="ref"></div></details>
 `

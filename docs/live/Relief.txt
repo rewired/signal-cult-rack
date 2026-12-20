@@ -10,8 +10,8 @@
 31,306|HGT|Video height map. White is high at positive HEIGHT. The shader reads luminance multiplied by alpha and takes the slope between adjacent pixels. Without HGT or NORM the surface is flat.
 63,306|NORM input|RGB video of surface normals. The shader decodes each channel from 0–1 to −1…+1 and normalizes the vector. A front-facing normal is (0.5, 0.5, 1). Alpha is ignored. This input takes priority over HGT.
 95,306|COLOR|RGBA surface color. White is the default. OUT keeps the original alpha. Connect the same picture to HGT and COLOR for an embossed version of the source.
-127,306|RGH|Video roughness map. Mid-gray leaves ROUGHNESS unchanged. Black subtracts 50 percentage points and white adds 50. The result is limited to 0–100%.
-159,306|MASK|Video mask. White applies the light, black keeps the original color. Gray gives a partial blend. With no cable the whole surface is lit. The four auxiliary passes ignore this mask.
+127,306|RGH|RGH uses luminance times alpha. Opaque mid-gray leaves ROUGHNESS unchanged. Black subtracts 50 percentage points and white adds 50. The result is limited to 0–100%.
+159,306|MASK|MASK uses luminance times alpha. Opaque white applies the light. Black or transparent pixels preserve the original color. Gray gives a partial blend. With no cable the whole surface is lit. The four auxiliary passes ignore this mask.
 201,306|OUT|Lit RGBA video. The shader multiplies COLOR by SHADE, adds SPEC and blends with the original using MASK. Bright highlights can exceed 1 in the floating-point output.
 233,306|NORM output|RGB video of unit normals encoded around 0.5. Red points right, green up and blue toward the viewer. Patch into another Relief to light the same surface from a second direction.
 265,306|DIFF|Grayscale direct diffuse light after contrast and intensity. This pass excludes ambient light, surface color and reflections.

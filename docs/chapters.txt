@@ -2,7 +2,7 @@
 @FormatMaster|Manage project storage, preview, offline video output and recording behavior for all Recorders.
 135,61|Project folder|Choose the base folder here. Green means the current patch folders are writable. Red means the path is missing or unavailable. Open the menu to reveal the folder or select an earlier take.
 72,106|Preview canvas|Select a preset or enter a Free size such as 640 × 360. Right-click and choose Half-size live canvas to halve both dimensions temporarily. This affects live feedback and Video to Signal. Offline output keeps its selected size.
-210,106|Preview cadence|Choose how often Rack updates the picture. At 15 fps the preview can run more slowly than a 24 fps output.
+210,106|Preview cadence|Project frame rate sets the preview cadence from 12 to 60 fps. The default is 30 fps. At 15 fps the preview can run more slowly than a 24 fps output.
 72,151|Output size|Select 1080p or 4K UHD. You can export the same take at both sizes.
 210,151|Take frame rate|Select the output cadence before recording. Takes keep their own rate when loaded again.
 66,180|Codec and container|Choose MP4 with HEVC on the CPU or NVIDIA NVENC. MKV offers lossless FFV1, MOV offers ProRes and WebM uses VP9. Select an option marked + Alpha for transparency.
@@ -10,20 +10,20 @@
 70,209|After stop|Save take only waits for Render take. Save and render starts an export as soon as the take is successfully finalized. Right-click Format Master to show the export on monitors connected to the same output.
 210,209|Record control|Manual accepts a button or trigger. Arm for RUN gate waits for a rising gate after you press REC / STOP. The falling edge ends capture.
 135,238|Media sizing|Fit keeps the whole image. Fill crops, Stretch changes proportions and Pixel 1:1 centers native pixels. Media can override this choice.
-I0|Shared transport|Send pulses to CLOCK to synchronize Media clips. RESET restarts clock phase. Connect a RUN gate directly to Recorder for recording control.
+I0|Shared transport|Send pulses to CLOCK to synchronize Media clips. RESET restarts clock phase. Both inputs trigger at 1 V and rearm at 0.1 V or less. A local Media clock overrides the project clock. Connect a RUN gate directly to Recorder for recording control.
 130,266|Active master|“Active in this patch” identifies the master that controls all Recorders. Bypassing or removing it can transfer control to another master. Right-click for digital cables and GPU profiling.
 !Make a portrait project|Open the patch at 480 × 270 and 24 fps. Change the canvas to 9:16 at 720 × 1280. Watch Pattern redraw at the new aspect ratio. Add Media and compare Fit with Fill.
 ?A second master seems inactive|The active, unbypassed master with the lowest Rack module ID wins. Check the status display and bypass the other master.
 @Media|Play a local clip with stereo or multichannel audio, hold a still, or scan a trimmed section with a voltage. WebM files tagged with VP9 alpha use the libvpx decoder to preserve transparency.
 120,72|Load the source|Choose a file. Rack saves the path and transport state. Native BT.709 4:2:0 is on by default for tagged 8 or 10-bit limited-range video with even dimensions and left-sited chroma, including ping-pong previews. Untagged, alpha, rotated and HDR sources keep their usual decoder. Turn it off before recording for RGB interpolation. Existing takes keep their recorded path. Software decoder threads defaults to Auto. Try 4 or 6 if clips compete for CPU. Experimental D3D11VA uses P010 on compatible Windows systems for eligible 10-bit HEVC with Native enabled, outside ping-pong. A failed hardware start falls back to software. These choices reload the clip and are saved in the patch. Keep the source in place when reopening the patch. Animated GIF playback requires ffmpeg.exe and ffprobe.exe on the Windows PATH. SVG paths render as a still, including when the SVG contains animation.
-I0|Play or pause|Click PLAY or send a rising edge to toggle playback. Pausing holds the picture and silences audio.
+I0|Play or pause|Click PLAY or send a rising edge to toggle playback. PLAY, LOOP and RESET trigger at 1 V and rearm at 0.1 V or less. Pausing holds the picture and silences audio.
 I1|Loop|Click LOOP or send a rising edge to toggle repetition. Right-click Media and enable Ping-pong loop to alternate IN → OUT → IN. For forward loops Media prepares the next IN frames while approaching OUT. Audio and clock continue to set the playback position. After a long stall free playback resets its time anchor. With LOOP off, free playback stops at OUT. PLAYHEAD always selects a position directly. With FFmpeg, ping-pong clips above 2,073,600 pixels use a smaller live preview (1280 × 720 for 4K UHD). Offline renders read the original frames.
 I2|Reset|Click RESET or send a rising edge to jump to IN. A connected playhead takes over again when its voltage changes.
 P3|Choose the interval|IN and OUT are percentages of the full clip. Set IN to 80% and OUT to 20% for reverse playback. Equal endpoints freeze the frame. Both trims accept CV. Drag the center vertically to set the base trim. Drag the ring vertically to set Influence from −100% to +100%. Negative values reverse the CV effect.
 P4|Set the end|OUT sets the other end of the clip. Lower it below IN to play both sound and picture backwards. Connect trim CV to move the boundary.
-I3|Scrub inside the trim|0 V selects IN, 10 V selects OUT. A saw sweeps forward and jumps back. A triangle travels in both directions. Use a unipolar signal for a full sweep.
-I4|Force the playback rate|Each volt requests 10 source frames per second. Feed 4.8 V to play a 24 fps clip at double speed. Zero holds. Unplug to use source timestamps.
-I5|Lock to a beat|After two rising edges the player knows the pulse interval. Right-click for Pulses per clip and Frame hold or Frame blend. Hold skips or repeats frames. Blend interpolates between them. Pulses per clip sets one direction. With LOOP and Ping-pong loop enabled, 32 pulses take you to OUT and another 32 bring you back to IN.
+I3|Scrub inside the trim|0 V selects IN and 10 V selects OUT. Values beyond these limits are clipped. PLAYHEAD takes priority over both clocks. A saw sweeps forward and jumps back. A triangle travels in both directions. Use a unipolar signal for a full sweep.
+I4|Force the playback rate|During free playback, CV FPS maps 0–10 V to 0–100 source frames per second in 0.1 fps steps. Voltages outside this range are clipped. Feed 4.8 V to play a 24 fps clip at double speed. Zero holds. Unplug CV FPS to restore the native rate. PLAYHEAD or a clock determines position when patched.
+I5|Lock to a beat|CLK overrides the project clock while connected. Send two rising edges at 1 V to establish the interval. Return to 0.1 V or less between pulses. If pulses stop, the clock holds just short of the next beat. Right-click for Pulses per clip and Frame hold or Frame blend. Hold skips or repeats frames. Blend interpolates between them. Pulses per clip sets one direction. With LOOP and Ping-pong loop enabled, 32 pulses take you to OUT and another 32 bring you back to IN.
 O1|L · Stereo left|Connect to Recorder L/MONO or a mixer. Mono appears on both jacks. Surround sources are mixed down to stereo. Full scale is ±5 V.
 O2|R · Stereo right|Connect to Recorder R to preserve the right channel. Recorder stays stereo. Without this cable it duplicates L/MONO.
 O3|POLY · Original channels|One Rack channel per decoded channel of the first audio track, up to eight, at ±5 V. Use VCV Split to process channels separately. Standard 7.1 uses front L, front R, center, LFE, back L, back R, side L and side R.
@@ -39,10 +39,10 @@ I0|Connect a picture|Patch a red-ring output to IN. The display reports the inco
 @Recorder|Capture a performance with stereo audio, then render it offline. Format Master holds all recording and export settings.
 90,68|Status|Check the output format and stop behavior here. During capture the display shows elapsed time and data size. Rendering shows frames, speed, elapsed time and estimated time left.
 90,191|Render take|Render the last or selected take. Cancel render keeps the source. Save and render starts automatically only after a clean stop.
-I1|Trigger or RUN gate|Use two pulses in Manual mode. For transport sync select Arm for RUN gate in Format Master and connect a sustained gate here.
+I1|Trigger or RUN gate|In Manual mode, one rising edge starts a take and the next stops it. Rise to 1 V and return to 0.1 V or less between pulses. In Arm for RUN gate mode, arm while low, then hold the gate high to record. A fall to 0.1 V or less stops recording.
 100,247|REC / STOP|Start and stop manually, or arm while RUN is low. Press again before RUN to disarm. Wait for Saved or Take saved before closing Rack.
 I0|Video|Connect a video chain. Wait for each Media source to load. Keep the originals in place for rendering. Recorder saves external CV and audio values. Feedback starts with empty buffers.
-I2|Stereo|Patch L / MONO for both channels or connect R for stereo. The input clips beyond ±5 V.
+I2|Stereo|Patch L / MONO for both channels or connect R for stereo. Each jack reads only channel 1 and clips beyond ±5 V. With only R patched, the left channel is silent.
 !Record a ten-second test|Install FFmpeg on the Windows PATH. Choose a project folder in Format Master. Set Output to 1080p, 24 fps and MP4 · HEVC (CPU). Choose Save and render. Press REC / STOP twice about ten seconds apart. Look in Videos for the finished MP4.
 ?My new frame rate is ignored|Output FPS is fixed at capture. Change the frame rate before the next performance. You can change resolution, codec and bit depth for a new render of an existing take.
 #Generators
@@ -106,7 +106,7 @@ P21|Select a display|Start with XYZ for the internal oscillators or Waveform for
 P22|Frame a cycle|TIME sets the visible history in milliseconds. Try 10 ms for one cycle of a 100 Hz sine. GAIN scales the signal.
 P25|Stabilize a sweep|Switch FREE to Rising or Falling. Set TRIG LVL inside the signal range. The scope looks for a crossing on X, or Y if X is empty. It runs freely when no complete sweep fits.
 P26|Shape the trace|Raise FILL to bring out the area under a waveform. SMOOTH softens rapid changes. Reduce it to see sharp transients.
-O2|Drive another module|X ENV, Y ENV and Z ENV output 0–10 V envelopes. Patch them to size, rotation or mix. Their decays are 140, 95 and 50 ms respectively.
+O2|Drive another module|X ENV, Y ENV and Z ENV each follow the largest absolute voltage across the corresponding input voices. A ±5 V peak reaches 10 V. Larger peaks are clipped. Patch them to size, rotation or mix. The exponential release time constants are 140, 95 and 50 ms respectively. With no axis patched, Drums supplies a 120 BPM test rhythm.
 P0|Tune the internal figure|The internal X and Y oscillators draw a parametric path. Z controls depth. PHASE and DRIFT offset X, while SIZE and ASPECT set the frame.
 I18|Connect signals|Each patched axis replaces its oscillator with a live audio trace. Feed ±5 V into X, Y and optionally Z. Mono signals are shared across polyphonic traces.
 P13|Rotate in depth|TILT X and TILT Y rotate the figure before projection. DEPTH controls perspective. ROTATE turns the projected image in the plane.
@@ -145,7 +145,7 @@ O2|Check coverage|ALPHA shows the matte. SYNTH gives the foreground at full opac
 @Blend|Combine two pictures with one fader and an optional grayscale mask.
 I0|Choose the base|Feed A with the image that should survive at zero mix. Feed B with the image you want to introduce.
 P2|Swap the inputs|SWAP lights red and exchanges the base and incoming pictures before blending. The mask, CV, fader and output size stay fixed. Toggle it with Overlay or Hard Light to see the difference in layer order.
-I2|Constrain the reveal|White lets the fader work fully. Black holds A. Gray reduces B progressively. A soft mask creates a feathered boundary.
+I2|Constrain the reveal|MASK multiplies RGB luminance by alpha. Opaque white gives the fader full range. Black or transparent pixels hold the base layer. Gray reduces the incoming layer progressively. A soft mask creates a feathered boundary.
 P0|Fade the result|Normal crossfades toward B. The other ten modes fade toward the blend calculation. Try Screen for luminous material or Difference to compare two similar images.
 I3|Automate the transition|Use the fader CV jack for a global fade and MASK for a spatial fade. Ctrl-right-click the fader to choose the voltage range and modulation depth.
 !Reveal texture inside a star|Connect Pattern to A, Voronoi to B and Distance Field to MASK. Set Mix to 100%. Change Normal to Multiply and compare how the rings remain visible inside the shape.
@@ -163,8 +163,8 @@ O0|Check the output|A and B deliver the group mixes. MSTR sends the final compos
 
 #Masks & distance
 @Key|Convert brightness to a grayscale mask for a cutout or a wipe.
-P0|Choose a threshold|Pixels on the bright side become white. A higher threshold leaves fewer selected pixels. Watch OUT directly while finding the boundary.
-P1|Set the transition|A narrow soft range gives a crisp edge. Widen it for gray transition pixels and a smoother blend.
+P0|Choose a threshold|Key compares luminance times alpha with THRESHOLD. At zero softness, values at or above the threshold become white. A higher threshold leaves fewer selected pixels. Watch OUT directly while finding the boundary.
+P1|Set the transition|The transition extends half the softness setting on each side of the threshold. A narrow range gives a crisp edge. Widen it for gray transition pixels and a smoother blend.
 P2|Swap foreground and background|Invert exchanges black and white. It changes which regions let layer B through when connected to Blend MASK.
 !Fill bright rings with cells|Key turns the rings into a mask for Blend. Raise THRESHOLD from 20% to narrow the bands of colored noise. Switch INVERT on to fill the gaps instead.
 ?The output looks like a black-and-white picture|That is the mask itself. Route it to MASK alongside the original source if you want to see the composited result.
@@ -189,7 +189,7 @@ O1|Use the render passes|DEPTH brightens nearby surfaces. NORM encodes world-spa
 !Look through the opening|The example subtracts a cylinder from a box. Tilt the cylinder with B ROT Z and change SMOOTH. Connect NORM to Monitor to see the inside walls as the camera moves.
 ?A hole appears at the edge|When using strong bending or twist, increase STEPS. Return EXPAND and SHELL to zero and check the shape in A only mode.
 @SdfBoolean|Combine up to four DIST signals in order. Connect the resulting DIST to a second SDF Boolean for a longer chain.
-I0|Start with distance data|Connect Distance Field DIST to A and a second DIST to B. A middle-gray contour separates the dark interior from the light exterior. KEY has a different polarity and cannot replace DIST here.
+I0|Start with distance data|Connect Distance Field DIST to A and a second DIST to B. A middle-gray contour separates the dark interior from the light exterior. Format Master sets the canvas when present. Otherwise the first connected picture in A–D order sets its size. KEY has a different polarity and cannot replace DIST here.
 P23|Apply B, then C, then D|Each menu combines its input with the running result. The first connected input starts the field. Empty sockets are skipped. Try B Union followed by C Subtract to cut both shapes at once.
 P0|Choose the transition|B SMOOTH sets the width of the smooth union, subtraction or intersection. B MORPH fades between the two distance fields when Morph is selected. C and D have their own pairs of controls and CV inputs.
 P6|Finish the boundary|EXPAND adjusts the combined edge. SHELL makes an outline. SOFT, INNER and OUTER shape the opacity transition of KEY. BEVEL affects the inside gradient. RINGS sets the contour count.
@@ -243,14 +243,14 @@ I4|Clear the loop|Send a rising trigger to discard the stored picture. Trigger o
 ?There is no trail|Check that IN is moving, MIX is above zero and RESET is not repeating. Remove MASK and RTN in turn. Use a white mask to confirm full strength. Dark areas in a DIST picture can suppress the very region you meant to select.
 
 @TimeField|Read different moments from a moving image at different places. In the example, two stripe patterns travel in opposite directions and their delayed color channels cross in a changing lattice.
-I0|Fill the history|Patch moving video into IN and keep OUT connected to a monitor or recorder. One sample enters per rendered frame. The counter shows how many slots are filled, capacity and stored resolution. RESET clears the history.
-P0|Choose the span|HISTORY uses up to 64 stored frames including the newest. The module limits its atlas to 256 MiB. Choose Half or Quarter for longer history at lower detail. Changing storage resolution clears the buffer. Output dimensions stay unchanged.
+I0|Fill the history|Patch moving video into IN and keep OUT connected to a monitor or recorder. One sample enters per rendered frame while FREEZE is off. An empty buffer still takes its first frame when frozen. The counter shows how many slots are filled, capacity and stored resolution. RESET clears the history.
+P0|Choose the span|HISTORY selects 1–64 stored frames including the newest. The default is 16. The 256 MiB memory limit and the GPU texture dimensions can reduce this capacity. Choose Half or Quarter for longer history at lower detail. Changing storage resolution clears the buffer. Output dimensions stay unchanged.
 P1|Set the starting age|TIME at zero reads the newest frame. At one it reads the oldest available within HISTORY. DEPTH adds a signed scan. Set TIME to one and DEPTH to minus one to reverse the scan.
 I1|Paint time|MAP replaces the internal scan. Black selects the base time. White adds the full DEPTH. Use a moving gradient from Noise or DIST from Distance Field. Transparent pixels act like black.
 86,242|Choose the scan|Linear sweeps across the image at ANGLE. Radial grows from the center. Angular winds around it. CURVE redistributes the ages. Positive values keep more of the picture near the base time.
 P5|Blend between frames|INTERP at one blends adjacent ages. At zero it snaps to the nearest frame. Use a short history with interpolation off to reveal the individual slices.
 P6|Write a trail|FEEDBACK mixes the previous output into each new history slot. RED, GREEN and BLUE shift channel ages independently as fractions of the active span. MIX blends with the live input.
-P11|Stop writing|FREEZE holds the stored frames. Scan and color controls still work. Leave MIX at 100% to remove live input. Use a gate at FREEZE CV. RESET seeds a fresh buffer even when frozen.
+P11|Stop writing|FREEZE holds the stored frames. Scan and color controls still work. Leave MIX at 100% to remove live input. At the default CV settings, FREEZE CV switches on at 5 V. Use a sustained 10 V gate to hold the buffer. RESET seeds a fresh buffer even when frozen.
 !Separate the two layers|On Blend, select Normal. Move MIX to 0% for the upper path, then to 100% for the lower one. Hold the fader there and change the lower Time Field RED and BLUE to zero. Watch the colored edges move. Restore RED to −1 and BLUE to +1, then switch Blend back to Lighten at 100%.
 ?There is no delay|A still image has identical frames. Check the counter, lower TIME if all ages clip to the oldest slot and raise HISTORY above one.
 
@@ -334,24 +334,24 @@ O3|Keep transparency|Patch alpha through to Join even when you process only one 
 ?The hue picture has a seam|Hue wraps at one complete turn. A large grayscale jump at that boundary can represent nearly identical colors.
 @ChannelJoin|Rebuild RGBA from up to four grayscale pictures, using the brightness at each input.
 60,266|Match the space|Choose the same model as Split for reconstruction. The first connected input from the top determines output resolution.
-I0|Route components|Wire the three components in order for a faithful reconstruction. In RGBA, an empty color channel is black. Exchange red and blue to remap the palette.
+I0|Route components|Join reads the RGB luminance of each cable, ignoring its alpha. Wire the three grayscale components in order for a faithful reconstruction. In RGBA, an empty color channel is black. Exchange red and blue to remap the palette.
 I2|Build a neutral picture|Lab needs only L* for gray because missing a* and b* default to neutral. In HSV or HSL, patch only Value or Lightness for gray. Other missing color components default to zero.
-I3|Supply alpha|A free alpha jack gives full opacity. Feed a key here to cut a layer out. Connect the original alpha to preserve existing transparency.
+I3|Supply alpha|A free alpha jack gives full opacity. The alpha jack reads RGB luminance, so use the grayscale A output from Split to recover a source matte. Feed a key here to cut a layer out. Connect the original alpha to preserve existing transparency.
 !Swap two primaries|The example crosses Split blue into Join red and red into blue. Green and alpha go straight through. Restore the straight wiring, then process only one component with Curves.
 ?Reconstruction looks wrong|Check the two color-space menus and cable order. Lab chroma encoded as black is different from the neutral value of an empty socket.
 #Signal conversion
 @VideoToSignal|Read a picture as a control voltage, a repeating audio waveform or a sequence of pixels.
 105,170|Choose a scan|Scan row reads a horizontal line. Raster sends a reduced whole frame, one Rack sample per pixel. The example uses Scan row. For smoother graphics, right-click and enable Async readback. The last completed image drives CV and audio while the GPU works. This can add one or more updates of latency. Keep the default direct mode for timing-sensitive feedback.
-P0|Choose a row|In Scan row, move from the top to the bottom. CV Position picks a point along that row for a luminance voltage between 0 and 10 V.
-O1|Listen to the row|The audio output repeats the row as a waveform around zero. A uniform row is silent. Audio Frequency tunes playback. Select Add to knob for 1 V/oct pitch control.
-O2|Synchronize raster|Connect SYNC to the receiver’s SYNC input. Use the same raster dimensions on both sides. A scanner can also clock other scanners through their sync inputs.
+P0|Choose a row|In Scan row, move from the top to the bottom. CV Position picks a point along that row. Both scan modes multiply RGB luminance by alpha before converting it to voltage. CV maps black to 0 V and opaque white to 10 V.
+O1|Listen to the row|The audio output repeats the row as a waveform around zero. A uniform row is silent. Audio Frequency defaults to 55 Hz. Use Add to knob at +100% depth for 1 V/oct pitch control. The mean is removed and the output is limited to ±5 V.
+O2|Synchronize raster|In Raster mode, SYNC sends a 10 V pulse at the start of each frame. In Scan row it stays at 0 V. Connect it to the receiver’s SYNC input and match the raster sizes. A scanner can also clock other scanners through their sync inputs.
 !Turn rings into a waveform|Watch both monitors. Move ROW from 34% toward the center. Count the peaks as the scan crosses more rings. Move the probe from 63% to change the beam hue independently of the waveform.
 ?The CV moves but the audio is silent|In Scan row, monitor the source. Horizontal bands can be constant along a row. Rotate the source by 90 degrees or choose vertical stripes.
 @SignalToVideo|Convert one Rack channel into a flat gray field or reconstruct the output of a raster scanner.
 62,72|Choose Level or Raster|Level sets the entire frame from the current input. Raster assembles a picture from consecutive samples. Set the Level canvas independently when working without a project master.
-175,72|Match voltage range|For 0–10 V, 5 V is middle gray. For ±5 V, 0 V is middle gray. Match the scanner’s CV or audio output to the chosen range.
+175,72|Match voltage range|For 0–10 V, 5 V is middle gray. For ±5 V, 0 V is middle gray. In Raster mode, choose 0–10 V for the scanner’s CV output and ±5 V for AUDIO. The receiver clips at black and white. An unplugged SIGNAL input gives black in both ranges.
 I0|Patch the signal path|Use a steady CV to test Level mode. In Raster mode insert an ordinary Rack processor between the scanner and SIGNAL. A gain control changes image brightness.
-I1|Align the first pixel|Send scanner sync directly. Match raster sizes. Start with zero delay for a direct connection and add one sample per extra processing module. Account for any additional processing latency.
+I1|Align the first pixel|Send scanner sync directly. SYNC starts the raster on a rising edge at 1 V and rearms at 0.1 V or less. Without a sync cable the receiver runs continuously. Match raster sizes. Start with zero delay for a direct connection and add one sample per extra processing module, up to 64 samples. Account for any additional processing latency.
 !Invert the blue channel|The patch uses VCV Fundamental 8vert. Turn channel 1 from −1 to 0 to +1. Blue flips, settles at mid-gray, then returns to its original polarity at raster resolution. Red, green and alpha bypass the scanner.
 ?The picture rolls or tears|Check sync and dimensions before adjusting delay. A fixed horizontal shift suggests a timing offset. Filters and effects with memory can smear neighboring pixels.
 #Signature effects
@@ -383,7 +383,7 @@ P57|Reveal the pixel stage|Enable Pixel and raise Pixel Mix. Choose raster shape
 !Make a phosphor scope|Use the supplied Vector Scope patch. Reduce noise, increase bloom slightly and inspect the beam in Window 1:1. Try a monochrome green tint. The context menu includes 26 factory looks and JSON import and export.
 ?The pixel controls look inactive|Enable the stage, raise Pixel Mix above zero and turn down Split. Temporarily disable CRT to see the pixel stage alone. RESET restarts animation.
 @BucketRot|Move pictures through 64 stages. Pick one stage to set the visual delay and disturb it with traveling waves.
-P3|Choose the clock|The internal rate is 1–30 transfers per second. A cable at CLOCK takes over. Each pulse advances the chain. At most eight transfers are processed per rendered picture.
+P3|Choose the clock|The internal rate is 1–30 transfers per second. A cable at CLOCK takes over. Each rising edge at 1 V advances the chain. Return to 0.1 V or less to rearm. At most eight transfers are processed per rendered picture. Extra external pulses in that interval are discarded.
 538,170|Read the matrix|A lit cell contains a picture. Click to choose TAP. Red marks the selected stage and an outline marks the trigger cursor. Upper bars show Ride strength, lower bars show Wave strength.
 P0|Budget the memory|Memory limits the longest stored edge to 320, 640 or 960 pixels. Changing this setting clears the chain. The output stays at the source resolution.
 P4|Recirculate an image|Feedback feeds the wet stage back into the chain. Amount mixes the selected result with the live picture. Damage adds tearing, color separation and tonal steps.

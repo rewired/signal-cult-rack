@@ -5,6 +5,20 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     await page.evaluate(id => { location.hash = id }, id)
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
+  // Similar names refer to different Rack selectors. Only canvas presets offer Free.
+  for (const [module, field, choices] of [
+    ['FormatMaster', 'OFFLINE RESOLUTION', '1080p · 4K UHD'],
+    ['TimeField', 'HISTORY RESOLUTION', 'Full · Half · Quarter'],
+    ['FastBlur', 'WORKING RESOLUTION', 'Quarter · Half · Full'],
+    ['Fractal', 'INTERNAL RESOLUTION', 'Ultra · 100%'],
+    ['DistanceField3D', 'INTERNAL RESOLUTION', 'Ultra · 100%'],
+    ['Pattern', 'RESOLUTION PRESET', 'Free (1–4096 px per side)'],
+    ['SignalToVideo', 'LEVEL RESOLUTION', 'Free (1–4096 px per side)']
+  ]) {
+    await visit(module)
+    const summary = page.locator('article .ref .entry button').filter({hasText: field}).locator('small')
+    assert.ok((await summary.textContent()).includes(choices), module+' '+field)
+  }
   // Text fills the Format Master controls. Keep the numbers outside the
   // image, including in the enlarged view, and the focus outline inside it.
   await visit('FormatMaster')

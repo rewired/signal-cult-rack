@@ -12,10 +12,10 @@
 236,210|Seed|Choose a repeatable random arrangement from 0 to 65535. Seed affects jitter and density decisions. Keep it fixed while moving the maps.
 180,254|Grid display|Read the effective column count, row count and total cells before density and masking.
 31,306|SRC|Supply the video repeated in each cell. Without a cable, a white wedge points right on a transparent 1280 × 720 canvas. Format Master can override the canvas size.
-63,306|SCL|Brightness multiplies size according to Scale. Try HIGH from Video Quantizer for nonzero sizes.
+63,306|SCL|RGB luminance multiplies size according to SCALE. SCL, ROT, DEN and MASK ignore the map’s alpha channel. Try HIGH from Video Quantizer for nonzero sizes.
 95,306|ROT|Brightness sets the fraction of Turn added per tile. Patch grayscale Noise for continuous rotation or pass it through Video Quantizer LOW for fixed directions.
 127,306|DEN|Brightness multiplies the density probability. Black removes the tile. White leaves the knob setting unchanged.
-159,306|RGB|Supply the tint color for each copy. Sampling one color per tile gives a mosaic of the input image.
-191,306|MASK|Brightness controls each tile’s opacity. Gray gives partial transparency. Use DEN instead for whole-tile removal.
+159,306|RGB|Supply the tint color for each copy. Only RGB is sampled. The tint map’s alpha does not change opacity. Sampling one color per tile gives a mosaic of the input image.
+191,306|MASK|RGB luminance multiplies OPACITY and the source alpha. Gray gives partial transparency. Transparent white still counts as white here. Use DEN instead for whole-tile removal.
 223,306|FLOW|Red and green encode horizontal and vertical direction around 0.5. Red above center points right and green above center points up. A neutral vector adds no rotation.
 329,306|OUT|The tiled RGBA frame retains transparency between copies. Connect Monitor to inspect it or Blend to place it over another picture.

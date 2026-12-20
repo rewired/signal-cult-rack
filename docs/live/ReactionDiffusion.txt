@@ -2,7 +2,7 @@
 62,101|Kill|Remove B at 0.025–0.08 per step in addition to feed dilution. Start at 0.057. If the pattern dies out, return to the default values and press RESET.
 62,128|Diff A|Set how quickly A spreads between neighboring cells, from 0 to 1. Start at 1.
 62,155|Diff B|Set how quickly B spreads, from 0 to 1. Start at 0.5. The difference between the two diffusion rates helps create structure.
-62,183|Speed|Run 0–480 fixed simulation steps per second. Zero pauses growth. At high settings the GPU runs more passes per frame.
+62,183|Speed|Run 0–480 fixed simulation steps per second. Zero pauses growth. At high settings the GPU runs more passes per frame. After a stall the simulation catches up by at most 0.25 seconds per update.
 62,210|Cells|Set the simulation height to 48–512 cells. More cells produce finer structures. Changing the grid resamples the current state. The output follows Format Master or defaults to 1280 × 720.
 236,74|Density|Set the probability of placing a built-in seed in each region, from 0% to 100%. Change it and press RESET. An external seed image replaces this generator.
 236,101|Seed number|Choose a repeatable starting distribution from 0 to 999. Press RESET to apply it. Unpatched INJECT adds new spots on successive hits.
@@ -10,15 +10,15 @@
 236,155|Drift|Move the chemicals along FLOW by up to 0.35 cells per step in either direction. Negative values reverse the flow. Zero leaves only reaction and diffusion.
 236,183|Level|Multiply B by 0–6 for OUT. Increase this to make faint growth visible. A and B keep their raw levels.
 236,210|Edge gain|Multiply the local change in B by 0–16 for EDGE. The growth itself is unaffected.
-31,254|Inject trigger|A rising trigger at 1 V or above injects the current INK frame. Return below 0.1 V before the next trigger. Patch a kick trigger here.
+31,254|Inject trigger|A rising trigger at 1 V or above injects the current INK frame. Return to 0.1 V or less before the next trigger. Patch a kick trigger here.
 60,254|Inject button|Click once to add ink. With INK disconnected, this adds a new group of spots. Try it during HOLD to inspect the new seed before it spreads.
 143,254|Hold gate|A gate of at least 1 V pauses the simulation. Release the gate to resume unless the HOLD button is latched.
 172,254|Hold button|Click to freeze or resume. The button lights when latched. You can still inject ink, reset and change the display gains while frozen.
-255,254|Reset trigger|A rising trigger at 1 V or above reloads the seed. Return below 0.1 V to rearm.
+255,254|Reset trigger|A rising trigger at 1 V or above reloads the seed. Return to 0.1 V or less to rearm.
 284,254|Reset button|Click to start again from the current SEED input or the built-in pattern. The evolving grid is temporary. Reloading a patch starts a fresh simulation.
 31,306|SEED|Connect a grayscale image, video or key. Bright opaque regions start growth when the grid initializes or resets. Use distinct patches of light and dark.
 63,306|INK|Set the shape added by INJECT. Luminance times alpha controls the local amount. A moving source is sampled at injection time.
-95,306|MASK|White permits growth. Black returns cells to the resting state. Gray attenuates the reaction each step. Leave open to use the whole frame.
+95,306|MASK|The mask uses luminance times alpha. Opaque white permits growth. Black or transparent pixels return cells to the resting state. Gray attenuates the reaction each step. Leave open to use the whole frame.
 127,306|FLOW|Connect the RG vector output from Flow Field. Mid-gray on both channels is stationary. Raise DRIFT to carry the pattern along the field.
 180,315|Looks|Choose a starting chemistry. The menu sets FEED, KILL, DIFF A and DIFF B and restarts the simulation. It keeps the other knobs and CV routing intact.
 233,306|OUT|Grayscale growth, derived from B and LEVEL. Connect a monitor to keep the simulation rendering or add Color Ramp for color.
