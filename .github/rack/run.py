@@ -1,4 +1,4 @@
-"""Run the public packages in an isolated copy of VCV Rack Free 2.6.6."""
+"""Run Signal Cult packages in an isolated copy of VCV Rack Free 2.6.6."""
 from pathlib import Path
 import hashlib
 import json
@@ -77,7 +77,7 @@ def launch(name, *args, user=USER):
             with sp.Popen([EXE, '-s', SYSTEM, '-u', user, *args], cwd=EXE.parent, env=env,
                           stdout=console, stderr=sp.STDOUT, stdin=sp.DEVNULL) as proc:
                 try:
-                    code = proc.wait(timeout=220 if name == "panels" else 90)
+                    code = proc.wait(timeout=220 if name == "panels" else 180)
                     if code:
                         raise sp.CalledProcessError(code, proc.args)
                 except sp.TimeoutExpired:
@@ -174,16 +174,29 @@ def live():
     assert min(diff) > 5 and all(max(ImageStat.Stat(f).stddev) > 12 for f in frames)
 
 
-assert platform.machine() == ('arm64' if ARCH == 'mac-arm64' else 'x86_64')
-EXE, SYSTEM = install()
-VERSIONS = packages()
-prepare()
-try:
-    live()
-finally:
+def build_video():
+    if MAC:
+        print('Mac Video candidate with pass specialization for software OpenGL')
+        sp.run(['git', 'apply', '--unidiff-zero', HERE / 'software-gl.patch'],
+               cwd=OUT.parent / 'candidate', check=True)
     print('Testing Video candidate with preview fix')
     sp.run(['make', '-j2', 'dist', f'RACK_DIR={ROOT / "Rack-SDK"}',
             'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=OUT.parent / 'candidate', check=True)
     candidate, = (OUT.parent / 'candidate/dist').glob('*.vcvplugin')
+    if MAC:
+        assert (PLUGINS / candidate.name).exists()
     shutil.copyfile(candidate, PLUGINS / candidate.name)
+
+
+assert platform.machine() == ('arm64' if ARCH == 'mac-arm64' else 'x86_64')
+EXE, SYSTEM = install()
+VERSIONS = packages()
+prepare()
+if MAC:
+    build_video()
+try:
+    live()
+finally:
+    if not MAC:
+        build_video()
     panels()

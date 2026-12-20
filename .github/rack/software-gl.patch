@@ -1,0 +1,11 @@
+--- a/src/gpu.hpp
++++ b/src/gpu.hpp
+@@ -175 +175 @@
+-	mutable std::array<std::unique_ptr<VideoProgram>,3> variants;
++	mutable std::array<std::unique_ptr<VideoProgram>,4> variants;
+@@ -331,2 +331,3 @@
+-		if(central && specialize && (pass==Pass::Preview || pass==Pass::Blend || pass==Pass::Grade)){
+-			auto& v=variants[pass==Pass::Preview?0:pass==Pass::Blend?1:2];
++		// Apple's software renderer spends minutes optimizing the full branch tree.
++		if(central && (pass==Pass::Preview || pass==Pass::Blend || pass==Pass::Grade || pass==Pass::Pattern)){
++			auto& v=variants[pass==Pass::Preview?0:pass==Pass::Blend?1:pass==Pass::Grade?2:3];

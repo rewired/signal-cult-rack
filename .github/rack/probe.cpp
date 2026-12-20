@@ -102,11 +102,13 @@ struct Driver : widget::Widget {
     void setup() {
         APP->scene->rack->clear();
         int x = 0;
-        pattern = add("SignalCultVideo", "Pattern", x, 0);
-        monitor = add("SignalCultVideo", "Monitor", x, 0);
-        APP->engine->setParamValue(pattern->module, 5, 320);
-        APP->engine->setParamValue(pattern->module, 6, 180);
-        APP->engine->setParamValue(pattern->module, 4, 15);
+        if (!peer) {
+            pattern = add("SignalCultVideo", "Pattern", x, 0);
+            monitor = add("SignalCultVideo", "Monitor", x, 0);
+            APP->engine->setParamValue(pattern->module, 5, 320);
+            APP->engine->setParamValue(pattern->module, 6, 180);
+            APP->engine->setParamValue(pattern->module, 4, 15);
+        }
         auto* session = add("SignalCultLink", "Session", x, 0);
         auto* sender = add("SignalCultLink", "Send", x, 0);
         receiver = add("SignalCultLink", "Receive", x, 0);
@@ -115,7 +117,7 @@ struct Driver : widget::Widget {
         x = 0;
         auto* drift = add("SignalCultAudio", "Drift", x, 1);
         auto* filter = add("SignalCultAudio", "FilterCult", x, 1);
-        cable(pattern, 0, monitor, 0, "#8b4ade");
+        if (!peer) cable(pattern, 0, monitor, 0, "#8b4ade");
         cable(drift, 32, rig, 0, "#3695ef");
         cable(rig, 0, filter, 7, "#f3374b");
         cable(filter, 0, rig, 1, "#f3374b");
@@ -158,17 +160,17 @@ struct Driver : widget::Widget {
         if (frame <= 10 || frame % 30 == 0)
             INFO("SC probe: step %d routed %d", frame, int(routed));
         if (frame >= 2 && !routed) routed = subscribe(receiver);
-        if (!peer && frame == 4) {
+        if (!peer && frame == 10) {
             capture("rings");
             APP->engine->setParamValue(pattern->module, 0, 1.f);
         }
-        if (!peer && frame == 8) capture("stripes");
+        if (!peer && frame == 15) capture("stripes");
 
         auto frames = APP->engine->getFrame() - start;
         if (frame <= 10 || frame % 30 == 0)
             INFO("SC probe: frames %lld clocks %d audio %d received %d", (long long)frames,
                  meter->clocks.load(), meter->samples.load(), meter->received.load());
-        if (frame >= 8 && meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {
+        if (frame >= 16 && meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {
             std::ofstream out(report / "passed.txt");
             out << "Engine frames " << frames << ", Drift clocks " << meter->clocks
                 << ", Filter Cult non-silent samples " << meter->samples

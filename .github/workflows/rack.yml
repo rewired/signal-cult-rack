@@ -1,4 +1,4 @@
-name: Test published plugins in Rack Free
+name: Test Signal Cult in Rack Free
 on:
   workflow_dispatch:
   push:
