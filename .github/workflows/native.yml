@@ -35,7 +35,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq
+          sudo apt-get install -y libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq
           if [[ -d dep/link ]]; then
             sudo apt-get install -y libssl-dev libjansson-dev libsecret-1-dev gnome-keyring dbus-x11
           fi
@@ -44,9 +44,20 @@ jobs:
         run: |
           for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
           if [[ -d dep/link ]]; then
-            brew list openssl@3 >/dev/null 2>&1 || brew install openssl@3
             brew list jansson >/dev/null 2>&1 || brew install jansson
-            echo "OPENSSL_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
+            # Homebrew's libcrypto targets the runner OS. Build the archive for our deployment target.
+            curl -fsSL --retry 3 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz -o openssl.tar.gz
+            echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl.tar.gz" | shasum -a 256 -c -
+            tar -xzf openssl.tar.gz
+            (
+              cd openssl-3.5.10
+              export MACOSX_DEPLOYMENT_TARGET=11.0
+              ./Configure no-shared no-tests no-module no-autoload-config -mmacosx-version-min=11.0
+              make -j"$(sysctl -n hw.logicalcpu)" build_libs > build.log || { tail -50 build.log; exit 1; }
+              mkdir -p lib
+              cp libcrypto.a lib/
+            )
+            echo "OPENSSL_DIR=$PWD/openssl-3.5.10" >> "$GITHUB_ENV"
             echo "TEST_JANSSON=$(brew --prefix jansson)/lib/libjansson.a" >> "$GITHUB_ENV"
           fi
       - name: Verify Rack SDK, build and test
