@@ -1,0 +1,81 @@
+"""Verify the shipped archive, source examples and optional manual ZIP downloads."""
+import argparse
+import io
+import json
+from pathlib import Path
+import subprocess
+import tarfile
+import zipfile
+
+from assemble import ROOT, PARTS, manifest
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+expected = json.loads(manifest())
+models = {m['slug'] for m in expected['modules']}
+require({'AudioPlate', 'VideoPlate', 'LinkPlate'} <= models, 'Plate IDs')
+require(json.loads((ROOT / 'plugin.json').read_text('utf8')) == expected, 'Stale manifest')
+
+
+def patch(raw, name):
+    modules = json.loads(raw)['modules']
+    count = 0
+    for m in modules:
+        slug = m['plugin']
+        require(slug not in {'SignalCult', 'DriftLab', 'SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'},
+                f'{name} has retired plugin {slug}')
+        if slug == expected['slug']:
+            require(m['model'] in models, f'{name} has unknown model {m["model"]}')
+            count += 1
+    return count
+
+
+def package(path):
+    data = subprocess.check_output(['zstd', '-dc', str(path)])
+    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        files = {f.name.removeprefix('SignalCultRack/'): f for f in tar if f.isfile()}
+        def required(name):
+            require(name in files and files[name].size > 0, f'Missing {name}')
+            return tar.extractfile(files[name]).read()
+        require(json.loads(required('plugin.json')) == expected, 'Incorrect package metadata')
+        arch = path.stem.split(expected['version'] + '-')[-1]
+        required('plugin.' + {'win': 'dll', 'mac': 'dylib', 'lin': 'so'}[arch.split('-')[0]])
+        for name in ['LICENSE', 'NOTICES.md', 'licenses/Oxanium-OFL.txt',
+                     'shared/kit/assets/brand/Signal-Cult.txt', 'res/brand/Oxanium-SemiBold.ttf']:
+            required(name)
+        for part in PARTS:
+            required(f'licenses/{part}/NOTICES.md')
+            for license_file in (ROOT / part / 'licenses').glob('*.txt'):
+                required(f'licenses/{part}/{license_file.name}')
+        for name in ['LICENSE.md', 'GNU-GPL-v2.0.md', 'COPYING', 'LICENSE_1_0.txt']:
+            required('licenses/link/' + name)
+        if not arch.startswith('win'):
+            required('licenses/link/OpenSSL-license.txt')
+        for prefix in ['Audio', '', 'Link']:
+            for suffix in ['', '-dark']:
+                required(f'res/{prefix}Plate{suffix}.svg')
+        require(not any(f.lower().endswith('spoutlibrary.dll') for f in files), 'Unexpected Spout DLL')
+        for sample in (ROOT / 'audio/examples/filtercult').glob('*.vcv'):
+            name = 'examples/filtercult/' + sample.name
+            require(required(name) == sample.read_bytes(), name)
+        print(path.name, len(models), 'models,', len(files), 'files')
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('archives', type=Path, nargs='*')
+args = parser.parse_args()
+samples = [*ROOT.glob('audio/examples/**/*.vcv'), *ROOT.glob('audio/docs/**/*.vcv'), ROOT / 'audio/tests/wired.vcv',
+           *ROOT.glob('video/*.vcv'), *ROOT.glob('video/docs/**/*.vcv'), *ROOT.glob('link/patches/**/*.vcv')]
+print(len(samples), 'source patches,', sum(patch(p.read_bytes(), p) for p in samples), 'references')
+for archive in args.archives:
+    if archive.suffix == '.zip':
+        with zipfile.ZipFile(archive) as z:
+            names = [name for name in z.namelist() if name.endswith('.vcv')]
+            require(names, f'No examples in {archive}')
+            print(archive.name, len(names), 'patches,', sum(patch(z.read(n), n) for n in names), 'references')
+    else:
+        package(archive)

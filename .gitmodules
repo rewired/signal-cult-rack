@@ -1,0 +1,12 @@
+[submodule "audio"]
+	path = audio
+	url = https://github.com/rewired/signal-cult-audio-vcv.git
+[submodule "video"]
+	path = video
+	url = https://github.com/rewired/signal-cult-video-vcv.git
+[submodule "link"]
+	path = link
+	url = https://github.com/rewired/signal-cult-link-vcv.git
+[submodule "shared"]
+	path = shared
+	url = https://github.com/rewired/signal-cult-vcv.git

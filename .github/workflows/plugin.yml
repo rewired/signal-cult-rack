@@ -1,0 +1,100 @@
+name: Signal Cult Rack
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            arch: win-x64
+            sha256: 12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c
+          - runner: ubuntu-22.04
+            arch: lin-x64
+            sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
+          - runner: macos-15-intel
+            arch: mac-x64
+            sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
+          - runner: macos-15
+            arch: mac-arm64
+            sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Fetch pinned dependencies
+        run: git submodule update --init --recursive
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl python
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq libpipewire-0.3-dev libegl-dev libgbm-dev
+      - name: Configure macOS tools
+        if: runner.os == 'macOS'
+        run: |
+          for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
+      - name: Verify Rack SDK, build and test
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.arch }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://vcvrack.com/downloads/Rack-SDK-2.6.6-$ARCHIVE.zip" -o sdk.zip
+          echo "$SHA256  sdk.zip" | shasum -a 256 -c -
+          unzip -q sdk.zip
+          export RACK_DIR="$PWD/Rack-SDK"
+          # Run VCV's exact plugin target with native tools on the matching OS.
+          # The driver cleans the build tree after copying the archive.
+          driver="$RUNNER_TEMP/rack-plugin.mk"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/VCVRack/rack-plugin-toolchain/11597815877b01427962c62792d9cf522f6c208e/Makefile -o "$driver"
+          echo "a4ade58679b4dbd2710ae0f81b24c2a4f90182b3cb12b8fc80a692e6ca707a1a  $driver" | shasum -a 256 -c -
+          signing=()
+          if [[ $RUNNER_OS == macOS ]]; then
+            signing=(OTOOL=otool INSTALL_NAME_TOOL=install_name_tool 'CODESIGN=codesign -f -s -')
+          fi
+          make -j3 -f "$driver" "plugin-build-$ARCHIVE" PLUGIN_DIR="$PWD" \
+            PLUGIN_BUILD_DIR="$RUNNER_TEMP/built" RACK_DIR="$RACK_DIR" \
+            CC=cc CXX=c++ STRIP=strip NM=nm OBJCOPY=objcopy \
+            "${signing[@]}"
+          mkdir -p dist build
+          cp "$RUNNER_TEMP"/built/*.vcvplugin dist/
+          python3 verify.py dist/*.vcvplugin
+      - name: Build and verify Windows package
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip -o sdk.zip
+          echo "${{ matrix.sha256 }}  sdk.zip" | sha256sum -c -
+          unzip -q sdk.zip
+          export RACK_DIR="$PWD/Rack-SDK"
+          make dep
+          make -j3 dist
+          python3 verify.py dist/*.vcvplugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SignalCultRack-${{ matrix.arch }}
+          path: dist/*.vcvplugin
+          if-no-files-found: error
