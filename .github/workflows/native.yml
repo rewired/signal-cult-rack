@@ -82,6 +82,7 @@ jobs:
           fi
           slug=$(jq -r .slug plugin.json)
           package="dist/$slug-$(jq -r .version plugin.json)-$ARCHIVE.vcvplugin"
+          if test -f shared/kit/check_licenses.py; then python3 shared/kit/check_licenses.py "$package"; fi
           mkdir unpacked
           zstd -dc "$package" | tar -xf - -C unpacked
           cmp plugin.json "unpacked/$slug/plugin.json"

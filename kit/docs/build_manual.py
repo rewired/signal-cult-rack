@@ -186,8 +186,12 @@ def build_notices(cfg: dict, project_root: Path, config_dir: Path) -> str:
             p = (config_dir / rel).resolve()
         if not p.exists():
             p = (BRAND_DIR / rel).resolve()
-        if p.exists():
-            parts.append(p.read_text("utf-8").strip())
+        if not p.is_file():
+            raise FileNotFoundError(f"Missing manual notice: {rel}")
+        notice = p.read_text("utf-8").strip()
+        if not notice:
+            raise ValueError(f"Empty manual notice: {rel}")
+        parts.append(notice)
     if not parts:
         for default_notice in ("Oxanium-OFL.txt", "Signal-Cult.txt"):
             p = BRAND_DIR / default_notice

@@ -31,3 +31,13 @@ Shared C++17 plugin foundation, brand assets, unified visual manual template eng
    python3 shared/kit/docs/build_manual.py --config docs/manual.json --site _site --offline Manual.html
    node shared/kit/docs/check_manual.cjs --site _site --offline Manual.html
    ```
+
+## Licensing
+
+The original shared code and manual tooling use [GPL-3.0-or-later](LICENSE).
+The creator also grants GPL-3.0-or-later for the [logo and favicon variants](assets/brand/Signal-Cult.txt).
+The [Oxanium font](assets/brand/Oxanium-OFL.txt) uses OFL 1.1. The migration tool embeds
+the MIT notice for Arjun Barrett’s fzstd 0.1.1. Product notices cover captures, patches and recordings.
+
+Run `python3 shared/kit/check_licenses.py dist/Plugin.vcvplugin` from a consumer
+checkout with zstd on PATH. The checker also accepts a Patches or LAN16 ZIP.

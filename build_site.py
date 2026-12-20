@@ -43,6 +43,7 @@ def render_css() -> str:
 def copy_identity(target: Path) -> None:
     for name in ("illustrations.js", "motion.js"):
         shutil.copy2(KIT / "docs" / name, target / name)
+    shutil.copy2(KIT / "LICENSE", target / "GPL-3.0.txt")
     shutil.copy2(KIT / "assets/brand/grey-plate.webp", target / "grey-plate.webp")
 
 
@@ -55,7 +56,7 @@ def build(site_dir: Path | None, sync_root: bool) -> None:
         copy_identity(ROOT / "assets")
         (ROOT / "index.html").write_text(index_html, encoding="utf-8")
         (ROOT / "site.css").write_text(combined_css, encoding="utf-8")
-        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
+        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, ROOT / "assets" / brand_file)
         print("Synced root index.html, site.css, and brand assets.")
 
@@ -68,7 +69,7 @@ def build(site_dir: Path | None, sync_root: bool) -> None:
         (site_dir / "site.css").write_text(combined_css, encoding="utf-8")
         shutil.copy2(ROOT / "site.js", site_dir / "site.js")
         shutil.copytree(ROOT / "assets", site_dir / "assets")
-        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
+        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, site_dir / "assets" / brand_file)
         copy_identity(site_dir / "assets")
         if (ROOT / "link").exists():

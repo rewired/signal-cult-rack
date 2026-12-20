@@ -6,6 +6,7 @@
 SC_KIT_DIR ?= shared/kit
 
 FLAGS += -I$(SC_KIT_DIR)/cpp/include
+DISTRIBUTABLES += $(SC_KIT_DIR)/assets/brand/Signal-Cult.txt
 
 SC_BRAND_FILES := Oxanium-SemiBold.ttf signal-cult-dark.svg signal-cult-light.svg signal-cult-favicon-dark.svg signal-cult-favicon-light.svg
 SC_BRAND_TARGETS := $(addprefix res/brand/,$(SC_BRAND_FILES))
