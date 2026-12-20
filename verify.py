@@ -55,6 +55,8 @@ def package(path):
             required('licenses/link/' + name)
         if not arch.startswith('win'):
             required('licenses/link/OpenSSL-license.txt')
+        for graphic in (ROOT / 'video/res/brand').glob('*.svg'):
+            require(required('res/brand/' + graphic.name) == graphic.read_bytes(), graphic.name)
         for prefix in ['Audio', '', 'Link']:
             for suffix in ['', '-dark']:
                 required(f'res/{prefix}Plate{suffix}.svg')

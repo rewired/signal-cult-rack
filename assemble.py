@@ -41,7 +41,9 @@ def stage(arch):
         base = ROOT / part
         for src in (base / 'res').rglob('*'):
             rel = src.relative_to(base)
-            if not src.is_file() or rel.parts[1] == 'brand':
+            if not src.is_file():
+                continue
+            if rel.parts[1] == 'brand' and (ROOT / 'shared/kit/assets/brand' / src.name).exists():
                 continue
             if part != 'video' and src.name in ('Plate.svg', 'Plate-dark.svg'):
                 rel = rel.with_name(part.title() + src.name)
