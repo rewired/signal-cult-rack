@@ -39,6 +39,7 @@ function labTutorial(){
  .labguide .labscroll{overflow:auto;margin:16px 0}
  .labguide table{width:100%;border-collapse:collapse;min-width:630px;font-variant-numeric:tabular-nums}
  .labguide td,.labguide th{text-align:left;padding:9px;border-bottom:1px solid #414248}
+ .labguide th{overflow-wrap:normal;word-break:normal}
  .labguide pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.94em;color:#ffe4e9}
  .labguide .tiles button{text-align:left;align-content:start}
  .labguide .labbox input{width:100%;accent-color:#ed3654}
