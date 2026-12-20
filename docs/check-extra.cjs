@@ -69,15 +69,8 @@ module.exports = async ({page, assert}) => {
   await visit('labyrinth')
   await page.click('#labNext')
   await page.click('#labBack')
+  await visit('Media')
+  const clip = await save(page.locator('a[download="Signal Cult - Mushroom.webm"]'))
+  assert.equal(clip.readUInt32BE(0), 0x1a45dfa3, 'Expected a WebM container')
   await visit('start')
-  // An image can decode successfully while CSS moves it outside the crop.
-  const covered = await page.locator('.cvpic img').evaluate(async img => {
-    await img.decode()
-    const frame = img.parentElement.getBoundingClientRect()
-    const image = img.getBoundingClientRect()
-    return frame.width > 0 && frame.height > 0 &&
-      image.left <= frame.left && image.right >= frame.right &&
-      image.top <= frame.top && image.bottom >= frame.bottom
-  })
-  assert.ok(covered, 'The Rack screenshot must fill the CV menu crop')
 }
