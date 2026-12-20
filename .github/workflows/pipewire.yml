@@ -31,4 +31,4 @@ jobs:
             sudo setfacl -m "u:$(id -un):rw" /dev/udmabuf
           fi
           ls -l /dev/dri /dev/dma_heap /dev/udmabuf || true
-          xvfb-run -a dbus-run-session -- bash tests/run_pipewire.sh
+          SC_REQUIRE_DMABUF=1 xvfb-run -a dbus-run-session -- bash tests/run_pipewire.sh

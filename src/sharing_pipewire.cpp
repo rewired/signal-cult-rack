@@ -116,6 +116,9 @@ struct Endpoint {
 	const Allocate* allocate = nullptr;
 	Result result = Result::Waiting;
 	uint32_t sequence = 0;
+#ifdef SC_PIPEWIRE_TEST
+	bool sequenceLogged = false;
+#endif
 
 	Endpoint(bool send,const std::string& name) : output(send), requested(name) {
 		capable = pw.ready && dma.init(output);
@@ -383,15 +386,11 @@ struct Endpoint {
 		return true;
 	}
 	void process() {
-#ifdef SC_PIPEWIRE_TEST
-		static int calls = 0;
-		if (++calls <= 4) fprintf(stderr,"process %d: stream=%d configured=%d slots=%zu\n",output,state,configured,slots.size());
-#endif
 		if (!configured || fallback || !stream || (!output && !allocate)) return;
 		auto b = pw.pw_stream_dequeue_buffer(stream);
 		if (!b) return;
 		auto buf = b->buffer;
-		if (buf->n_datas < 1 || !buf->datas[0].chunk || !slots.count(b)) {
+		if (buf->n_datas != 1 || !buf->datas[0].chunk || !slots.count(b)) {
 			pw.pw_stream_queue_buffer(stream,b);
 			fallback = true;
 			return;
@@ -423,8 +422,12 @@ struct Endpoint {
 			}
 		}
 		else if (ready) haveFrame = true;
-		#ifdef SC_PIPEWIRE_TEST
-		if (calls <= 4) fprintf(stderr,"frame %d: ready=%d type=%u size=%u max=%u pitch=%d mapped=%d\n",output,ready,d.type,c.size,d.maxsize,c.stride,!!d.data);
+#ifdef SC_PIPEWIRE_TEST
+		if (ready && !sequenceLogged) {
+			fprintf(stderr,"PipeWire %s type=%u size=%u stride=%d mapped=%d\n",
+				output ? "send" : "receive",d.type,c.size,c.stride,!!d.data);
+			sequenceLogged = true;
+		}
 #endif
 		if (!slot.fence) pw.pw_stream_queue_buffer(stream,b);
 	}
