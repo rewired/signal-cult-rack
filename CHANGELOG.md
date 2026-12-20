@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 · Video sharing
+
+Video Send and Video Receive now support PipeWire on Linux and Syphon in native macOS builds for Intel and Apple Silicon. Linux uses linear DMA-BUF on compatible EGL systems and shared memory on GLX or when a peer requires it. Windows continues to use Spout. Builds without a sharing backend preserve the sender name and flip setting. All 52 module IDs are unchanged. Existing patches need no migration.
+
 ## 2.1.0 · VCV Library candidate
 
 The Rack manifest, package and manual now share one version. Routine updates increment the final number, starting with 2.1.1 and 2.1.2. A larger version change requires an explicit milestone. Existing module IDs and patch connections stay unchanged.
