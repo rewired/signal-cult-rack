@@ -1,4 +1,5 @@
 {
+  "outsideMarkers": true,
   "product": "patchport",
   "title": "Patchport · Signal Cult · Visual manual",
   "description": "Explore four Patchport modules for VCV Rack. Play VST3 instruments, route effects and learn CV modulation.",
@@ -29,6 +30,7 @@
     },
     {
       "id": "host",
+      "pinMode": "rect",
       "name": "Patchport",
       "group": "Panel tours",
       "image": "PluginHost",
@@ -37,8 +39,8 @@
       "points": [
         [266, 133, "Load VST3", "Find an installed instrument or effect by name. Browse folders, add a search location or refresh the current folder. Loading runs in the background. Wait for the plugin name before playing."],
         [323, 133, "Editor", "Open the plugin’s own window to choose a preset or edit the sound. Closing the window leaves processing active. Some plugins have no native editor."],
-        [293, 61, "Plugin status", "Shows the loaded name or a status such as Preparing audio or Worker stopped. Right-click the panel for the complete status, audio buses, buffered samples and late blocks."],
-        [295, 91, "Tempo and INT", "The lower display reads beats per minute. Click INT or use Internal tempo in the module menu. Enter 1–999 BPM. The default is 120. An external clock replaces the internal tempo."],
+        [232, 47, 120, 23, "Plugin status", "Shows the loaded name or a status such as Preparing audio or Worker stopped. Right-click the panel for the complete status, audio buses, buffered samples and late blocks."],
+        [232, 70, 120, 40, "Tempo and INT", "The lower display reads beats per minute. Click INT or use Internal tempo in the module menu. Enter 1–999 BPM. The default is 120. An external clock replaces the internal tempo."],
         [178, 66, "V/OCT", "At the rising gate, 0 V selects MIDI 60. Each volt adds 12 semitones. Pitch is rounded to a note from 0 to 127. Use matching polyphonic channels for chords."],
         [178, 104, "Gate", "A rising edge at 1 V starts a note. Falling to 0.1 V releases it. Use up to 16 gate channels. The pitch stays fixed until the next attack."],
         [178, 142, "Vel", "Note velocity is sampled on attack. Use 0–10 V for a minimum of 1/127 up to full velocity. Leave it empty for 80%."],
@@ -87,14 +89,15 @@
     },
     {
       "id": "notes",
+      "pinMode": "rect",
       "name": "Trigger Notes",
       "image": "TriggerNotes",
       "w": 180,
       "lead": "Turn each trigger lane into a fixed note. One polyphonic cable goes in. Two matching cables come out. The instrument supplies the sound.",
       "points": [
         [34, 335, "Trig In", "Accepts up to 16 trigger or gate channels. A rise to 1 V starts a hit. Return to 0.1 V or lower to rearm. A mono cable drives only the first row."],
-        [45, 66, "Channels 1–8", "Click a field and enter a note name such as F#1 or a MIDI number from 0 to 127. You can also drag vertically. The first three defaults are C1 (36), D1 (38) and F♯1 (42). The number identifies the note even if your kit uses different octave names."],
-        [135, 66, "Channels 9–16 and Off", "The right column continues the same cable. Channels 4–16 start at Off. Off suppresses the gate without renumbering later channels. Each assignment is stored in the patch."],
+        [29, 53, 59, 235, "Channels 1–8", "Click a field and enter a note name such as F#1 or a MIDI number from 0 to 127. You can also drag vertically. The first three defaults are C1 (36), D1 (38) and F♯1 (42). The number identifies the note even if your kit uses different octave names."],
+        [115, 53, 59, 235, "Channels 9–16 and Off", "The right column continues the same cable. Channels 4–16 start at Off. Off suppresses the gate without renumbering later channels. Each assignment is stored in the patch."],
         [97, 335, "Gate Out", "Connect to GATE. Each enabled channel is 10 V while its input gate is high, then 0 V. Short triggers stay short. Use a longer source gate for a sustained sound."],
         [146, 335, "V/Oct Out", "Connect to V/OCT. Each channel sends (MIDI note − 60) / 12 volts. An edit during a held note applies on the next hit. This polyphonic pitch cable keeps the same channel order as Gate Out."]
       ],
