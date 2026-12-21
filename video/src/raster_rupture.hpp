@@ -392,6 +392,10 @@ void main() {
 	}
 };
 
+#ifdef SC_CHAIN_PROFILE
+static void profileRuptureStage(const char* stage);
+#endif
+
 struct RasterRuptureState : EvaluationState {
 	using Effect = RasterRupture;
 	static constexpr int outputCount = 1;
@@ -457,27 +461,47 @@ struct RasterRuptureState : EvaluationState {
 			program.setup(values, time, ink, accent, style, channel, inverted, mask.texture.id != 0, inkImage.texture.id != 0);
 		};
 		glViewport(0, 0, size.width, size.height);
+#ifdef SC_CHAIN_PROFILE
+		profileRuptureStage("surface");
+#endif
 		glBindFramebuffer(GL_FRAMEBUFFER, material.fbo);
 		setup(surface);
 		surface.bind(RuptureProgram::PREVIOUS, prior);
 		RuptureProgram::quad();
+#ifdef SC_CHAIN_PROFILE
+		profileRuptureStage("effect");
+#endif
 		glBindFramebuffer(GL_FRAMEBUFFER, written.fbo);
 		setup(effect);
 		effect.bind(RuptureProgram::PREVIOUS, prior);
 		effect.bind(RuptureProgram::FEEDBACK, feedback);
 		effect.bind(RuptureProgram::MATERIAL, material.texture);
 		RuptureProgram::quad();
-		glBindFramebuffer(GL_FRAMEBUFFER, targets[0].fbo);
+#ifdef SC_CHAIN_PROFILE
+		profileRuptureStage("display");
+#endif
+		const int view = rr->choice(Effect::VIEW);
 		setup(display);
-		display.bind(RuptureProgram::RENDERED, written.texture);
-		glUniform1i(display.view, rr->choice(Effect::VIEW));
-		RuptureProgram::quad();
+		// History already writes exactly the normalized source view. Keep
+		// rendering feedback even when the user monitors the source or mask.
+		if (view != 2) {
+			glBindFramebuffer(GL_FRAMEBUFFER, targets[0].fbo);
+			display.bind(RuptureProgram::RENDERED, written.texture);
+			glUniform1i(display.view, view);
+			RuptureProgram::quad();
+		}
+#ifdef SC_CHAIN_PROFILE
+		profileRuptureStage("history");
+#endif
 		glBindFramebuffer(GL_FRAMEBUFFER, targets[3].fbo);
 		glUniform1i(display.view, 2);
 		RuptureProgram::quad();
+#ifdef SC_CHAIN_PROFILE
+		profileRuptureStage("end");
+#endif
 		hasPrevious = true;
 		writeIndex = 1 - writeIndex;
-		return {targets[0].texture, nullptr};
+		return {targets[view == 2 ? 3 : 0].texture, nullptr};
 	}
 
 	void releaseState() override {

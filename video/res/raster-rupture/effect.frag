@@ -55,7 +55,7 @@ float userMask(vec2 p){if(!maskEnabled)return 1.;vec4 m=texture(maskImage,p);flo
 float motionMask(vec2 p){vec3 a=texture(sourceImage,p).rgb,b=texture(previousSource,p).rgb;return smoothstep(.025,.2,length(a-b));}
 vec4 sources(vec2 p){float a=userMask(p);float motion=mix(noise(p*vec2(4.,44.)+vec2(time*.1,0.)),motionMask(p),flowInfluence);float bands=step(.7,noise(vec2(floor(p.y*96.),floor(time*7.))));return vec4(a,1.-a,motion,bands);}
 float routed(int index,vec2 p){
- float route=maskRoutes[index].x,target=route<0.?1.-userMask(p):userMask(p);
+ float route=maskRoutes[index].x,m=userMask(p),target=route<0.?1.-m:m;
  return mix(1.,target,abs(route));
 }
 vec2 screenAxis(float degrees){float a=radians(degrees);return vec2(cos(a),sin(a));}
@@ -107,7 +107,7 @@ void main(){
   float fi=float(i),decay=exp(-fi*mix(.24,.92,echoDecay)),direction=hash(vec2(echoBand,77.))>.5?1.:-1.;
   float perforation=step(.27+fi*.055,noise(vec2(smearSpace.x*520.-fi*13.,echoBand*.31)));
   float w=decay*perforation;
-  vec3 primaryEcho=texture(materialImage,displaced-smearAlong*direction*echoSpacing*fi).rgb,secondaryEcho=texture(materialImage,displaced-smearAcross*direction*echoSpacing*fi).rgb;
+  vec3 primaryEcho=texture(materialImage,displaced-smearAlong*direction*echoSpacing*fi).rgb,secondaryEcho=crossAmount==0.?primaryEcho:texture(materialImage,displaced-smearAcross*direction*echoSpacing*fi).rgb;
   echoes+=mix(primaryEcho,secondaryEcho,crossAmount*crossGate)*w;echoWeight+=w;
  }
  source=max(source,echoes/max(echoWeight,1.)*echoGate*echoFragment*(.42+.5*tearComplexity));
@@ -160,7 +160,7 @@ void main(){
   float fi=float(i);if(fi>xeroxGenerations)continue;
   float direction=hash(vec2(copyBand+fi*17.,seed+37.))>.5?1.:-1.;
   float registration=xeroxDrift*fi*direction+copyPhase*xeroxDrift*.24;
-  vec3 primaryGeneration=texture(previousFeedback,uv-feedbackAlong*registration).rgb,secondaryGeneration=texture(previousFeedback,uv-feedbackAcross*registration).rgb;
+  vec3 primaryGeneration=texture(previousFeedback,uv-feedbackAlong*registration).rgb,secondaryGeneration=crossAmount==0.?primaryGeneration:texture(previousFeedback,uv-feedbackAcross*registration).rgb;
   vec3 generation=mix(primaryGeneration,secondaryGeneration,crossAmount*crossGate);
   float generationGrain=hash(floor(gl_FragCoord.xy/vec2(1.+fi*.34,1.))+vec2(fi*61.,copyEpoch));
   float holes=step(mix(.08,.68,xeroxDecay)*fi/6.,generationGrain);

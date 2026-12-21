@@ -1,6 +1,6 @@
 import unittest
 
-from render_chains import Request, analyze
+from render_chains import Request, analyze, rupture_costs
 
 
 def node(parent, module, dest, port=0, draws=1, ns=10, output=0, width=64):
@@ -46,6 +46,14 @@ class RenderChains(unittest.TestCase):
         self.assertEqual(analyze(nodes, models, 70)[2], {1: 0})
         nodes[2].port = 2
         self.assertFalse(analyze(nodes, models, 70)[2])
+
+    def test_rupture_instances_and_warmup(self):
+        lines = ["FRAME 0 9000000", "RUPTURE effect 8000000", "FRAME 1 4000000",
+                 "RUPTURE effect 1000000", "RUPTURE effect 2000000", "FRAME 2 300000"]
+        costs = list(rupture_costs(lines, 2))
+        self.assertEqual(costs[1], dict(stage="effect", mean_ms=1.5, median_ms=1.5))
+        self.assertEqual(costs[2]["mean_ms"], 0)
+        self.assertEqual(list(rupture_costs(["FRAME 1 4000000"], 1)), [])
 
     def test_invalid_span(self):
         with self.assertRaises(ValueError):

@@ -20,10 +20,12 @@ struct Request {
 
 struct Trace {
 	GpuMeter clock;
+	std::vector<std::pair<const char*, size_t>> stages;
 	std::vector<Request> requests;
 	int current = -1;
 	void begin() {
 		requests.clear();
+		stages.clear();
 		clock.used = 0;
 		clock.stamp();
 	}
@@ -36,6 +38,11 @@ struct Trace {
 			glGetQueryObjectui64v(clock.queries[i], GL_QUERY_RESULT, &times[i]);
 		if (!std::is_sorted(times.begin(), times.end())) throw std::runtime_error("timestamp order");
 		out << "FRAME " << frame << " " << times.back() - times.front() << "\n";
+		for (size_t i = 1; i < stages.size(); ++i) {
+			auto prior = stages[i - 1];
+			if (std::strcmp(prior.first, "end") != 0)
+				out << "RUPTURE " << prior.first << " " << times[stages[i].second] - times[prior.second] << "\n";
+		}
 		for (const auto& r : requests)
 			out << "NODE " << r.parent << " " << r.source.module << " " << r.source.port
 				<< " " << r.dest.module << " " << r.dest.port << " " << r.size.width << " "
@@ -43,6 +50,12 @@ struct Trace {
 	}
 };
 thread_local Trace* activeTrace = nullptr;
+}
+
+static void profileRuptureStage(const char* stage) {
+	if (!activeTrace) return;
+	activeTrace->stages.emplace_back(stage, activeTrace->clock.used);
+	activeTrace->clock.stamp();
 }
 
 static Frame profileRender(VideoEvaluator* node, const RenderContext& context,

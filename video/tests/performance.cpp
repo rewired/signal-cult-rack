@@ -573,6 +573,45 @@ static void checkPattern(PortWidget* input,RenderContext& ctx,std::ostream& log)
 	log<<"PASS Pattern rings, stripes, grid, frequency, hue and signed speed"<<std::endl;
 }
 
+static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	using R = RasterRupture;
+	ChainFixture chain;
+	auto* source = chain.add("Pattern");
+	auto* mask = chain.add("Pattern");
+	auto* ink = chain.add("ColorSource");
+	auto* effect = chain.add("RasterRupture");
+	auto& p = effect->module->params;
+	chain.connect(source, effect->getInput(R::VIDEO));
+	chain.connect(mask, effect->getInput(R::MASK));
+	chain.connect(ink, effect->getInput(R::INK_COLOR));
+	chain.connect(effect, input);
+	mask->module->params[Pattern::SHAPE].setValue(2.f);
+	ink->module->params[ColorSource::ALPHA].setValue(.6f);
+	// Change views for a single frame, then return to the effect. History
+	// must advance in the mask and source views as well.
+	std::vector<std::vector<float>> stages;
+	auto live = compareChain(chain, input, ctx, 3, [&](int i) {
+		source->module->params[Pattern::FREQUENCY].setValue(4.f + .2f * i);
+		p[R::STYLE].setValue(i / 3 % 5);
+		p[R::MASK_SOURCE].setValue(i / 5 % 3);
+		p[R::MASK_CHANNEL].setValue(i % 5);
+		p[R::INVERT].setValue(i % 2);
+		p[R::VIEW].setValue(i % 8 == 3 ? 2 : i % 8 == 6 ? 1 : 0);
+		p[R::DIRECTION].setValue(-47.f + i * 3.f);
+		p[R::COPIES].setValue(1 + i % 6);
+		p[R::AMOUNT].setValue(i % 4 ? .8f : 1.f);
+		p[4].setValue(i % 3 ? 0.f : .75f);  // Cross
+		p[10].setValue(i % 4 ? .64f : 0.f); // Damage
+		p[14].setValue(i % 5 ? .72f : 0.f); // Echo
+		p[21].setValue(i % 6 ? .46f : 0.f); // Strips
+	}, {{source->module->id, 0}}, true, 32, &stages);
+	check(live.front() != live.back(), "static Raster Rupture output");
+	// Source view writes a normalized 16-bit copy of a half-float input.
+	for (size_t j = 0; j < live[3].size(); ++j)
+		check(std::abs(live[3][j] - stages[3][j]) <= 1.f / 65535, "Raster Rupture source view");
+	log << "PASS Raster Rupture live and replay, 32 frames, five styles, mask and source views" << std::endl;
+}
+
 static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	ChainFixture chain;
 	auto* source = chain.add("Pattern");
@@ -857,6 +896,7 @@ static void checkLiveCable(std::ostream& log){
 	checkBlendKey(input,ctx,log);
 	checkImageChain(input,ctx,log,false);
 	checkImageChain(input,ctx,log,true);
+	checkRuptureHistory(input,ctx,log);
 	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);
 	checkToneChain(input,ctx,log);

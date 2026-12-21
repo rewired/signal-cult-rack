@@ -39,7 +39,7 @@ void main(){
  vec3 src=texture(sourceImage,uv).rgb;float tone=luma(src);
  float edge=abs(luma(texture(sourceImage,uv+vec2(texel.x,0.)).rgb)-luma(texture(sourceImage,uv-vec2(texel.x,0.)).rgb))+abs(luma(texture(sourceImage,uv+vec2(0.,texel.y)).rgb)-luma(texture(sourceImage,uv-vec2(0.,texel.y)).rgb));
  float paper=fbm(oriented*vec2(7.,370.))*.55+fbm(oriented*vec2(43.,1450.))*.31;
- float clump=fbm(oriented*vec2(13.,53.));float grit=hash(floor(gl_FragCoord.xy));
+ float clump=surfaceDamage==0.?0.:fbm(oriented*vec2(13.,53.));float grit=hash(floor(gl_FragCoord.xy));
  float styleBias=style==1?.08:style==2?-.04:style==3?.13:0.;
  float soft=smoothstep(threshold+styleBias-.11,threshold+styleBias+.08,tone+edge*detailRecovery*.25);
  float toner=step(threshold+styleBias+(grit-.5)*microDetail*.42,tone+edge*detailRecovery*.3);
@@ -47,7 +47,7 @@ void main(){
  ink=mix(ink,pow(clamp(tone,0.,1.),.82),detailRecovery*.52);
  float pinholes=smoothstep(.63,.94,paper+(grit-.5)*.22)*surfaceDamage*fiberAmount;
  float dryClumps=smoothstep(.66,.9,clump)*surfaceDamage*.45;
- float horizontalCuts=smoothstep(.84,.99,fbm(oriented*vec2(2.1,920.)))*surfaceDamage*fiberAmount;
+ float horizontalCuts=surfaceDamage==0. || fiberAmount==0.?0.:smoothstep(.84,.99,fbm(oriented*vec2(2.1,920.)))*surfaceDamage*fiberAmount;
  float coverage=clamp(ink*(1.-pinholes*.82-horizontalCuts*.74)*(1.-dryClumps*.35),0.,1.);
  vec4 inkSample=inkImageEnabled?clamp(texture(inkImage,uv),0.,1.):vec4(0.);
  vec3 printed=mix(inkColor,inkSample.rgb,inkSample.a)*coverage*mix(.62,1.12,clamp(paper,0.,1.));if(style==3)printed*=vec3(1.,.93,.82);
