@@ -1,11 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(not(windows))]
-fn main() {
-    eprintln!("Use sc-link on this platform.");
-}
-
-#[cfg(windows)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use base64::{Engine, engine::general_purpose::STANDARD};
     use sc_link::Event as Status;
@@ -47,15 +41,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             )),
         );
     let first_load = std::cell::Cell::new(true);
-    let view = wry::WebViewBuilder::new()
+    let builder = wry::WebViewBuilder::new()
         .with_incognito(true)
         .with_background_color((13, 14, 17, 255))
         .with_navigation_handler(move |_| first_load.replace(false))
         .with_html(html)
         .with_ipc_handler(move |req| {
             let _ = ipc.send_event(Message::Request(req.into_body()));
-        })
-        .build(&window)?;
+        });
+    #[cfg(target_os = "linux")]
+    let view = {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        builder.build_gtk(window.default_vbox().ok_or("Missing GTK container")?)?
+    };
+    #[cfg(not(target_os = "linux"))]
+    let view = builder.build(&window)?;
+    let smoke = std::env::args().any(|a| a == "--smoke-test");
+    if smoke {
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            eprintln!("No UI handshake within 30 seconds");
+            std::process::exit(1);
+        });
+    }
     let mut cancel: Option<oneshot::Sender<()>> = None;
     let mut busy = false;
     events.run(move |event, _, flow| {
@@ -80,6 +89,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 if req["action"] == "ready" {
                     update(json!(["done", ""]));
+                    if smoke {
+                        let _ = view.evaluate_script(
+                            r#"
+                            if (!document.getElementById('go').disabled &&
+                                document.getElementById('go').textContent === 'Start session') {
+                                window.ipc.postMessage('{"action":"rendered"}');
+                            }"#,
+                        );
+                    }
+                } else if smoke && req["action"] == "rendered" {
+                    println!("Desktop UI handshake OK");
+                    *flow = ControlFlow::Exit;
                 } else if req["action"] == "stop" {
                     if let Some(tx) = cancel.take() {
                         let _ = tx.send(());

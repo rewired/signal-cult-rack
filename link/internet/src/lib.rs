@@ -48,6 +48,17 @@ impl Rack {
     async fn find(key: Key, discovery: u16) -> io::Result<Self> {
         let s = Socket::new(Domain::IPV4, Type::DGRAM, None)?;
         s.set_reuse_address(true)?;
+        // Match BeaconDiscovery in link/src/network.cpp on each OS.
+        #[cfg(target_os = "macos")]
+        let addr = {
+            s.set_reuse_port(true)?;
+            // SAFETY: the interface name is a static NUL-terminated string.
+            let index = unsafe { libc::if_nametoindex(c"lo0".as_ptr()) };
+            let index = std::num::NonZeroU32::new(index).ok_or_else(Error::last_os_error)?;
+            s.bind_device_by_index_v4(Some(index))?;
+            Ipv4Addr::UNSPECIFIED
+        };
+        #[cfg(not(target_os = "macos"))]
         let addr = if cfg!(windows) { LOCAL } else { GROUP };
         s.bind(&SocketAddrV4::new(addr, discovery).into())?;
         s.join_multicast_v4(&GROUP, &LOCAL)?;

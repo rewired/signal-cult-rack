@@ -1,0 +1,76 @@
+name: Link desktop
+on:
+  push:
+    branches: ['feature/link-internet']
+    paths: ['link/internet/**', 'link/src/**', '.github/workflows/link-internet.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: linux-x64
+          - os: macos-15
+            arch: macos-arm64
+          - os: macos-15-intel
+            arch: macos-x64
+          - os: windows-latest
+            arch: windows-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: link/internet
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libjansson-dev libssl-dev xvfb xauth
+      - if: runner.os == 'macOS'
+        run: brew install jansson openssl@3 pkgconf
+      - name: Build desktop and CLI
+        run: cargo build --release --locked
+      - name: Verify native window and Rust IPC
+        run: |
+          case "$RUNNER_OS" in
+            Linux) xvfb-run -a target/release/SignalCultLink --smoke-test ;;
+            Windows) target/release/SignalCultLink.exe --smoke-test ;;
+            *) target/release/SignalCultLink --smoke-test ;;
+          esac
+      - if: runner.os != 'Windows'
+        run: bash check.sh
+      - if: runner.os == 'Windows'
+        run: cargo test --locked --release --lib
+      - name: Package test build
+        run: |
+          mkdir -p target/dist
+          cp README.md ../../LICENSE ../../shared/kit/assets/brand/{Oxanium-OFL,Signal-Cult}.txt target/dist/
+          case "$RUNNER_OS" in
+            macOS)
+              app="target/dist/Signal Cult Link.app"
+              mkdir -p "$app/Contents/MacOS"
+              cp target/release/SignalCultLink "$app/Contents/MacOS/"
+              cp Info.plist "$app/Contents/"
+              plutil -lint "$app/Contents/Info.plist"
+              codesign --force --sign - "$app"
+              codesign --verify --strict "$app"
+              cp target/release/sc-link target/dist/ ;;
+            Linux) cp target/release/{SignalCultLink,sc-link} target/dist/ ;;
+            Windows) cp target/release/{SignalCultLink,sc-link}.exe target/dist/ ;;
+          esac
+          if [[ "$RUNNER_OS" != Windows ]]; then
+            tar -C target/dist -czf target/Link-${{ matrix.arch }}.tar.gz .
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Signal-Cult-Link-${{ matrix.arch }}
+          path: ${{ runner.os == 'Windows' && 'link/internet/target/dist/' || 'link/internet/target/*.tar.gz' }}
+          if-no-files-found: error
