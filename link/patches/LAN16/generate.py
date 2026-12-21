@@ -9,7 +9,7 @@ key = json.loads((here / "signal cult.vcvm").read_bytes())
 red, yellow, green, blue = key["data"]["cableColors"][:4]
 time, sound = "#ffe593", "#ffba97"
 versions = {"Core":"2.6.6", "Fundamental":"2.6.4", "Bogaudio":"2.6.47",
-            "SignalCultRack":json.loads((here.parents[1] / 'plugin.json').read_text('utf8'))['version'], "Stoermelder-P1":"2.7.0"}
+            "SignalCultRack":json.loads((here.parents[2] / 'plugin.json').read_text('utf8'))['version'], "Stoermelder-P1":"2.7.0"}
 
 def identity(role, kind):
     return uuid5(NAMESPACE_URL, f"https://rewired.github.io/signal-cult-link-vcv/lan16/{role}/{kind}").hex
