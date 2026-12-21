@@ -22,9 +22,10 @@ module.exports = async function linkExtraChecks({ page, targetUrl, assert }) {
     await page.waitForFunction(lang => window.SCManual.getState().active?.id === 'internet' &&
       window.SCManual.getState().lang === lang, lang);
     const text = await page.locator('article').innerText();
+    assert.match(text, /WebRTC.*TURN.*Direct TCP/s);
     assert.match(text, /TCP 53550/);
     assert.match(text, /UDP 53549/);
-    assert.match(text, lang === 'de' ? /Gäste verbinden sich ausgehend/ : /Guests connect out/);
+    assert.match(text, lang === 'de' ? /Host-Token bleibt beim Host/ : /Never ask for the host token/);
   }
 
   // Check legacy #lan-de deep-link switches to German
