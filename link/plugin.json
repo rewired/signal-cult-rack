@@ -4,7 +4,7 @@
   "version": "2.1.0",
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult",
-  "sourceUrl": "https://github.com/rewired/signal-cult-link-vcv",
+  "sourceUrl": "https://github.com/rewired/signal-cult-rack/tree/main/link",
   "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/",
   "modules": [
     {
@@ -45,6 +45,6 @@
     }
   ],
   "brand": "Signal Cult Link",
-  "pluginUrl": "https://github.com/rewired/signal-cult-link-vcv",
+  "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/link",
   "changelogUrl": "https://github.com/rewired/signal-cult-link-vcv/blob/main/RELEASE.md"
 }

@@ -1,5 +1,11 @@
 // Exercise the Pages build at its project subpath with no external requests.
-const { chromium } = require('playwright')
+const { chromium } = (() => {
+ try { return require('playwright') }
+ catch (err) {
+  if (err.code !== 'MODULE_NOT_FOUND') throw err
+  return require('playwright-core')
+ }
+})()
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')

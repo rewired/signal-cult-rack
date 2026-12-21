@@ -18,6 +18,7 @@ KIT = ROOT / "kit"
 def render_index(products: dict) -> str:
     p = products["products"]
     tokens = {
+        "RACK_VERSION": html.escape(json.loads((ROOT.parent / "plugin.json").read_text("utf-8"))["version"]),
         "HOME_URL": html.escape(products["homeUrl"]),
         "VCV_RACK_URL": html.escape(products["vcvRackUrl"]),
         "YOUTUBE_URL": html.escape(products["youtubeUrl"]),

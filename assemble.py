@@ -75,7 +75,7 @@ def stage(arch):
 if __name__ == '__main__':
     data = manifest()
     if sys.argv[1] == 'manifest':
-        MANIFEST.write_text(data, encoding='utf8')
+        MANIFEST.write_bytes(data.encode('utf8'))
     elif MANIFEST.read_text('utf8') != data:
         raise SystemExit('Manifest differs from sources. Run python assemble.py manifest')
     elif sys.argv[1] == 'stage':

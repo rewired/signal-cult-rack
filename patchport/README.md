@@ -36,7 +36,7 @@ If a worker stops, turn down the output before using **Restart worker (last save
 
 ## Build and test
 
-Use an MSYS2 **MINGW64** shell. Extract the [Rack 2.6.6 Windows SDK](https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip) to `.deps/Rack-SDK` in this checkout. From the project root run
+Use an MSYS2 **MINGW64** shell. Extract the [Rack 2.6.6 Windows SDK](https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip) to `.deps/Rack-SDK` under patchport/. From the patchport directory run
 
 ```sh
 pacman -S --needed git make jq tar zstd mingw-w64-x86_64-gcc

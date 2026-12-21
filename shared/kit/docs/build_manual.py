@@ -433,4 +433,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    import os
+    if os.getenv("GITHUB_ACTIONS"):
+        raise SystemExit("Build manuals locally with tools/local_manuals.py")
     raise SystemExit(main())
