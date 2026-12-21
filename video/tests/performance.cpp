@@ -175,7 +175,8 @@ struct ChainFixture {
 
 template<typename Configure>
 static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidget* input,
-	RenderContext& ctx,size_t wires,Configure configure,std::vector<GraphOutput> probes={},bool extraOutputs=false){
+	RenderContext& ctx,size_t wires,Configure configure,std::vector<GraphOutput> probes={},bool extraOutputs=false,
+	int frameCount=8,std::vector<std::vector<float>>* stages=nullptr){
 	const auto nodeCount=chain.panels.size();
 	const auto base=asset::user("chain-"+std::to_string(rack::random::u64()));
 	const performance::fs::path file=base+".sctake", movie=base+".mkv";
@@ -199,7 +200,7 @@ static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidg
 		performance::Capture take;
 		take.start(static_cast<Monitor*>(input->module),input,file,{24},file.parent_path());
 		check(take.rate==48000 && json_array_size(take.graph->wires)==wires,"chain capture graph");
-		for(int frame=0;frame<8;++frame){
+		for(int frame=0;frame<frameCount;++frame){
 			configure(frame);
 			for(int sample=0;sample<2000;++sample){
 				Module::ProcessArgs args{48000.f,1.f/48000,frame*2000+sample};
@@ -258,9 +259,11 @@ static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidg
 	}
 	performance::fs::remove(file);
 	performance::fs::remove(movie);
+	if(stages)*stages=std::move(intermediate);
 	return live;
 }
 
+#include "pointwise.inc"
 #include "mesh.inc"
 
 static void checkToneChain(PortWidget* input, RenderContext& ctx, std::ostream& log) {
@@ -821,6 +824,7 @@ static void checkLiveCable(std::ostream& log){
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
 	checkMesh(input,ctx,log);
 	checkPattern(input,ctx,log);
+	checkPointwise(input,ctx,log);
 	checkBlendKey(input,ctx,log);
 	checkImageChain(input,ctx,log,false);
 	checkImageChain(input,ctx,log,true);

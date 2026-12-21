@@ -1,4 +1,5 @@
 #pragma once
+#include "image_operations.hpp"
 
 namespace video {
 
@@ -132,6 +133,35 @@ struct ImageEffect : ResettableEffect<CvModule<effectSpec<pass>().controlCount>>
 	}
 };
 
+namespace pointwise {
+
+static_assert(int(BlendMode::HardLight) + 1 == blendModeLabels.size());
+
+#ifdef SC_PERF_TEST
+// Select only between independent graphs, before the first cached evaluation.
+inline thread_local bool useReference = false;
+#else
+inline constexpr bool useReference = false;
+#endif
+
+inline void draw(const VideoProgram& program, Texture source, Grade op) {
+	program.draw(Pass::Grade, source.size, source, {}, int(op.invert),
+		op.monochrome, op.hueTurns, op.saturation, op.contrast);
+}
+
+inline void draw(const VideoProgram& program, Texture source, Key op) {
+	program.draw(Pass::Key, source.size, source, {}, 0,
+		op.threshold, op.softness, float(op.invert));
+}
+
+inline void draw(const VideoProgram& program, Texture a, Texture b, Texture mask, Blend op) {
+	const Size canvas = a.size;
+	if (op.swap) std::swap(a, b);
+	program.draw(Pass::Blend, canvas, a, b, int(op.mode), op.mix, 0.f, 0.f, 0.f, mask);
+}
+
+} // namespace pointwise
+
 template <Pass pass>
 struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	using Effect = ImageEffect<pass>;
@@ -181,29 +211,53 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 			switches = (controls[mirrorXControl] >= .5f ? 1 : 0) | (controls[mirrorYControl] >= .5f ? 2 : 0);
 		else if constexpr (pass == Pass::Grade)
 			switches = controls[4] >= .5f ? 1 : 0;
-		const auto control = [&controls](size_t index) { return index < controls.size() ? controls[index] : 0.f; };
-		// Keep the output canvas stable while reversing the blend operands.
-		Texture base = image.texture, layer = second.texture;
-		if constexpr (pass == Pass::Blend) {
-			if (effect.getParam(Effect::swapParam).getValue() >= .5f)
-				std::swap(base, layer);
-		}
 		std::array<uint64_t,3> inputs{image.version,second.version,mask.version};
-		if constexpr(pass==Pass::Blend)
-			if(base.id!=image.texture.id)std::swap(inputs[0],inputs[1]);
+		bool swap = false;
+		if constexpr (pass == Pass::Blend) {
+			swap = effect.getParam(Effect::swapParam).getValue() >= .5f;
+			if (swap && second.texture.id != image.texture.id)
+				std::swap(inputs[0], inputs[1]);
+		}
 		bool stable=image.version && (!second.texture.id || second.version) && (!mask.texture.id || mask.version);
 		if(allocated && stable && version && inputs==priorInputs && priorControls==controls && switches==priorSwitches){
 			++stats.reused;
 			return {target.texture,nullptr,version};
 		}
-		if (!target.resize(size, pass == Pass::Grade || pass == Pass::Transform ? GL_RGBA16 : GL_RGBA16F))
-			return {{}, "Could not allocate the video frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
+		auto prepare = [&](GLint format) {
+			if (!target.resize(size, format)) return false;
+			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+			glViewport(0, 0, size.width, size.height);
+			return true;
+		};
+		const Frame failed{{}, "Could not allocate the video frame"};
+		auto dispatch = [&](auto op, auto... textures) {
+			constexpr auto storage = decltype(op)::storage;
+			if (!prepare(storage == pointwise::Storage::UNorm16 ? GL_RGBA16 : GL_RGBA16F))
+				return false;
+			pointwise::draw(context.program, textures..., op);
+			return true;
+		};
+		// Transform and the test oracle retain the original positional GL bindings.
+		if (pass == Pass::Transform || pointwise::useReference) {
+			if (!prepare(pass == Pass::Grade || pass == Pass::Transform ? GL_RGBA16 : GL_RGBA16F))
+				return failed;
+			Texture base = image.texture, layer = second.texture;
+			if (swap) std::swap(base, layer);
+			const auto control = [&controls](size_t i) { return i < controls.size() ? controls[i] : 0.f; };
+			context.program.draw(pass, size, base, layer, switches,
+				control(0), control(1), control(2), control(3), mask.texture);
+		} else if constexpr (pass == Pass::Grade) {
+			pointwise::Grade op{controls[0], controls[1], controls[2], controls[3], controls[4] >= .5f};
+			if (!dispatch(op, image.texture)) return failed;
+		} else if constexpr (pass == Pass::Key) {
+			pointwise::Key op{controls[0], controls[1], controls[2] > .5f};
+			if (!dispatch(op, image.texture)) return failed;
+		} else if constexpr (pass == Pass::Blend) {
+			pointwise::Blend op{controls[0], pointwise::BlendMode(switches), swap};
+			if (!dispatch(op, image.texture, second.texture, mask.texture)) return failed;
+		}
 		priorInputs=inputs;priorControls=controls;priorSwitches=switches;
 		version=stable?contentVersion():0;
-		context.program.draw(pass, size, base, layer, switches,
-			control(0), control(1), control(2), control(3), mask.texture);
 		return {target.texture, nullptr,version};
 	}
 };
