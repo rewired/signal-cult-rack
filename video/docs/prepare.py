@@ -1,6 +1,6 @@
 """Build Video page data from Rack metadata, tutorials, example patches and recordings."""
 from pathlib import Path
-import base64, hashlib, json, struct, sys, tempfile, zipfile
+import base64, hashlib, json, shutil, struct, sys
 
 
 def prepare(config, *, site, project_root):
@@ -12,12 +12,14 @@ def prepare(config, *, site, project_root):
  captures = config.get('captureSource')
  if site:
   (site/'assets').mkdir(parents=True,exist_ok=True)
- if captures:
-  d=captures
- else:
-  temp=tempfile.TemporaryDirectory()
-  d=Path(temp.name)
-  with zipfile.ZipFile(docs/'captures.zip') as archive:archive.extractall(d)
+ d = Path(captures) if captures else docs/'captures'
+ if not d.is_dir():
+  raise FileNotFoundError(f'Missing Video captures directory: {d}')
+ for path in [*d.iterdir(), *docs.glob('*/score.webm')]:
+  if path.suffix.lower() in {'.png', '.webp', '.webm'}:
+   with path.open('rb') as stream:
+    if stream.read(80).startswith(b'version https://git-lfs.github.com/spec/'):
+     raise ValueError(f'Unresolved Git LFS pointer: {path}. Run git lfs pull before building.')
  if not site:
   from video_compact import encode, START, LENGTH
  def uri(path,typ='image/png',lossless=False):
@@ -216,16 +218,6 @@ def prepare(config, *, site, project_root):
  for module in meta['modules']:
   if module.get('manualUrl') != meta['manualUrl']+'#'+module['slug']:
    raise ValueError('Incorrect manual link for '+module['slug'])
- if captures:
-  with zipfile.ZipFile(docs/'captures.zip','w',zipfile.ZIP_DEFLATED) as z:
-   for pattern in ('demo-*.png','demo-*.webm','fb*.png','operation*.png','tfstage*.png','tfpatch.png'):
-    for p in d.glob(pattern):z.write(p,p.name)
-   z.write(d/'factory.tsv','factory.tsv')
-   for p in d.glob('look*.webp'):z.write(p,p.name)
-   for key in ['TimeField','Filter','Composite']:z.write(d/(key+'Demo.webm'),key+'Demo.webm')
-   for p in sorted(d.glob('gallery*.png')):z.write(p,p.name)
-   for name in ['FormatMasterRed.png','RecorderTake.png','fieldon.png','fieldoff.png','rect16.png','voronoi.png']+[f'transfer{i}.png' for i in range(12)]+['cv.png','intro.png','examples.json']+[k+e for k in db for e in ['.png','.txt','-out.png']]:
-    if (d/name).exists(): z.write(d/name,name)
  workshop=docs/'sdf'
  lessons={}
  for key in ['Ghost','Bloom','Tiles','Orbit']:
@@ -327,4 +319,21 @@ def prepare(config, *, site, project_root):
  if 'exportExamples' in config:
   for key,m in db.items():
    (config['exportExamples']/(m['name']+'.vcv')).write_bytes(json.dumps(ex[key],indent=2).encode('utf8'))
+ # The optional positional input imports a Rack capture session after validation.
+ # Normal manual builds only read the tracked sources.
+ if captures and d.resolve() != (docs/'captures').resolve():
+  target = docs/'captures'
+  target.mkdir(exist_ok=True)
+  names = {'factory.tsv', 'examples.json', 'tfpatch.png', 'cv.png', 'intro.png',
+           'FormatMasterRed.png', 'RecorderTake.png', 'fieldon.png', 'fieldoff.png',
+           'rect16.png', 'voronoi.png', 'TimeFieldDemo.webm', 'FilterDemo.webm', 'CompositeDemo.webm'}
+  names.update(f'transfer{i}.png' for i in range(12))
+  names.update(k+e for k in db for e in ('.png', '.txt', '-out.png'))
+  for pattern in ('demo-*.png', 'demo-*.webm', 'fb*.png', 'operation*.png', 'tfstage*.png',
+                  'look*.webp', 'gallery*.png'):
+   names.update(p.name for p in d.glob(pattern))
+  for name in sorted(names):
+   src, dest = d/name, target/name
+   if src.is_file() and (not dest.exists() or src.read_bytes() != dest.read_bytes()):
+    shutil.copyfile(src, dest)
  return data

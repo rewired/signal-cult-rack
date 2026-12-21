@@ -1,0 +1,151 @@
+0	Blend	Source
+1	BrokenFM	01 CLEAN PM
+2	BrokenFM	02 CLEAN FM
+3	BrokenFM	03 BROKEN SIGNAL
+4	BrokenFM	04 GHOST FEEDBACK
+5	BrokenFM	05 HARD EDGES
+6	BrokenFM	06 MELTING CARRIER
+7	BrokenFM	07 RGB PHASE CLEAN
+8	BrokenFM	08 SOURCE CHROMA
+9	BrokenFM	09 ACID FM
+10	BrokenFM	10 PRISM GHOST
+11	BrokenFM	11 EDGE RAIN
+12	BrokenFM	12 OVERDRIVE
+13	BrokenFM	13 MODULATOR VOID
+14	BrokenFM	14 TRANSMISSION CUTS
+15	BrokenFM	15 FINITE BLOOM
+16	BrokenFM	16 MEMORY FOLD FM
+17	BrokenFM	17 CROSS-SCAN BREAK
+18	BrokenFM	18 CHROMA RESONANCE
+19	BrokenFM	19 RAZORWIRE
+20	BrokenFM	20 COLORED RAZORWIRE
+21	BrokenFM	21 PWM SINE
+22	BrokenFM	22 SKEWED TRIANGLE
+23	BrokenFM	23 RIPPED SAW
+24	BrokenFM	24 DUTY CRUSH
+25	BrokenFM	25 BANDLIMITED NOISE
+26	BrokenFM	26 HARMONIC TABLE
+27	BrokenFM	27 FOLDED TABLE
+28	BrokenFM	28 AUDIO TRACE
+29	BrokenFM	29 AUDIO REACTOR
+30	BrokenFM	30 PHASE TIDE
+31	BrokenFM	31 BPM PULSE WIDTH
+32	BrokenFM	32 SCAN PENDULUM
+33	BrokenFM	33 DUAL CLOCK DRIFT
+34	BrokenFM	34 SIGNAL CONVEYOR
+35	BrokenFM	35 RISING GHOSTS
+36	BrokenFM	36 DIAGONAL MEMORY
+37	BrokenFM	37 WANDERING MEMORY
+38	BrokenFM	38 HORIZONTAL LOCK LOSS
+39	BrokenFM	39 VERTICAL ROLL DRIFT
+40	BrokenFM	40 TIMEBASE STUTTER
+41	BrokenFM	41 DUAL AXIS WANDER
+42	BrokenFM	42 PHOSPHOR TRACE
+43	BrokenFM	43 LONG AFTERGLOW
+44	BrokenFM	44 CHROMA MEMORY
+45	BrokenFM	45 BREATHING PHOSPHOR
+46	BrokenFM	46 PHASE STATIC
+47	BrokenFM	47 RF FRACTURE
+48	BrokenFM	48 WIDE SYNC HUNT
+49	BrokenFM	49 FINE SYNC BUZZ
+50	BrokenFM	50 QUADRATURE LOOP
+51	BrokenFM	51 ROTATING FEEDBACK PHASE
+52	BrokenFM	52 THRESHOLD CUT
+53	BrokenFM	53 SOFT GATE BLOOM
+54	BrokenFM	54 TRANSPORT PWM PULSE
+55	BrokenFM	55 RETRIGGERED SCAN SWEEP
+56	BrokenFM	56 EFFECTIVE MATRIX LAB
+57	RasterRupture	Paper Signal
+58	RasterRupture	Xerox Wake
+59	RasterRupture	Dry Ink Body
+60	RasterRupture	Redline Collapse
+61	RasterRupture	Motion Residue
+62	RasterRupture	Carbon Transfer
+63	RasterRupture	Echo Register
+64	RasterRupture	Offset Wound
+65	RasterRupture	Dust Channel
+66	RasterRupture	Signal Suture
+67	RasterRupture	Black Archive
+68	RasterRupture	Pale Repeater
+69	RasterRupture	Blood Fax
+70	RasterRupture	Neon Scar
+71	RasterRupture	Ash Memory
+72	RasterRupture	Microfilm Failure
+73	RasterRupture	Red Fog Register
+74	RasterRupture	Severed Broadcast
+75	RasterRupture	Cyanotype Fracture
+76	RasterRupture	Sulfur Copy
+77	RasterRupture	Cobalt Relay
+78	RasterRupture	Magenta Carbon
+79	RasterRupture	Phosphor Mold
+80	RasterRupture	Amber Misprint
+81	RasterRupture	Violet Archive
+82	RasterRupture	Oxidized Sepia
+83	RasterRupture	Column Shear
+84	RasterRupture	Orthogonal Memory
+85	RasterRupture	Diagonal Press
+86	RasterRupture	Counterflow Copy
+87	RasterRupture	Falling Carbon
+88	RasterRupture	Sideways Bloom
+89	RasterRupture	Woven Failure
+90	RasterRupture	Split Axis
+91	RasterRupture	Diagonal Echoes
+92	RasterRupture	Crossed Cyan
+93	CrtSim	Studio / PVM
+94	CrtSim	Living room / 1994
+95	CrtSim	Worn tape
+96	CrtSim	Arcade / RGB
+97	CrtSim	Broadcast / clean
+98	CrtSim	PC VGA / 1998
+99	CrtSim	Console / 240p
+100	CrtSim	Delta / vintage
+101	CrtSim	VHS / rental
+102	CrtSim	Antenna / weak
+103	CrtSim	Night watch / mono
+104	CrtSim	Chroma / meltdown
+105	CrtSim	Sci-Fi / Emerald terminal
+106	CrtSim	Sci-Fi / Amber telemetry
+107	CrtSim	Sci-Fi / Arctic array
+108	CrtSim	Sci-Fi / Neon relay
+109	CrtSim	Sci-Fi / Diamond archive
+110	CrtSim	Sci-Fi / Orbital rings
+111	CrtSim	Sci-Fi / Vector bars
+112	CrtSim	Sci-Fi / Signal mosaic
+113	CrtSim	Sci-Fi / Deck readout
+114	CrtSim	Sci-Fi / Ice microgrid
+115	CrtSim	Sci-Fi / Lost transmission
+116	CrtSim	Sci-Fi / Hybrid phosphor
+117	CrtSim	Sci-Fi / LED display clean
+118	CrtSim	Sci-Fi / LED display glitch
+119	GridRot	Pin Pricks
+120	GridRot	Digital Dust
+121	GridRot	Packet Loss
+122	GridRot	Swarm
+123	GridRot	Chromatic Islands
+124	GridRot	Glass Rain
+125	GridRot	Scan Rip
+126	GridRot	Slow Collapse
+127	GridRot	Cluster Bloom
+128	GridRot	Shattered Drops
+129	GridRot	Random Drops
+130	GridRot	Grid Crawl
+131	GridRot	Scatter
+132	GridRot	Wide Wave
+133	GridRot	Frozen Infection
+134	GridRot	Time Mosaic
+135	GridRot	Memory Collapse
+136	GridRot	Cellular Burn
+137	GridRot	Operator Storm
+138	GridRot	Shard Current
+139	GridRot	Voronoi Decay
+140	GridRot	Edge Parasite
+141	GridRot	Motion Eater
+142	GridRot	ZASH // IMPACT
+143	GridRot	ZASH // CHROMA KNIFE
+144	GridRot	ZASH // TIME SLAP
+145	GridRot	ZASH // VOID PUNCH
+146	GridRot	ZASH // CASCADE
+147	BucketRot	Counterflow
+148	BucketRot	Packet Train
+149	BucketRot	Wandering Wave
+150	BucketRot	Sine Drift

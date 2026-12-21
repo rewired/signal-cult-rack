@@ -1,0 +1,22 @@
+540	0	0	2
+P	0	62	73.625	AMOUNT	1	16	4	4
+P	1	62	100.875	BIAS	-1	1	0	0
+P	2	62	128.125	WET MIX	0	1	1	1
+P	3	62	155.375	RED GAIN	0	2	1	1
+P	4	62	182.625	GREEN GAIN	0	2	1	1
+P	5	62	209.875	BLUE GAIN	0	2	1	1
+P	6	-1	-1	TRANSFER	0	11	0	Fold	Fold	Sine fold	Wrap	Steps	Exponential	Logarithmic	Sigmoid	Posterize	Quantize	Solarize	Rectify	Curve
+P	7	-1	-1	EDIT CURVE	0	3	0	RGB	RGB	Red	Green	Blue
+I	1	31	73.625	Amount CV
+I	2	31	100.875	Bias CV
+I	3	31	128.125	Wet mix CV
+I	4	31	155.375	Red gain CV
+I	5	31	182.625	Green gain CV
+I	6	31	209.875	Blue gain CV
+I	0	31	306	Source video
+I	8	63	306	Field modulation video A
+I	9	95	306	Field modulation video B
+I	10	127	306	Field modulation video C
+I	11	159	306	Field modulation video D
+I	7	191	306	Reset histogram trigger
+O	0	509	306	Mapped video

@@ -5,7 +5,6 @@ import hashlib
 import json
 import re
 import shutil
-import zipfile
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -22,7 +21,7 @@ patterns = [
     "tests/relief.inc", "tests/islands.inc", "tests/island_labels.cpp", "res/**/*.json", "res/**/*.frag", "*.vcv",
     "docs/build.py", "docs/navigation.py", "docs/video_compact.py", "docs/START HERE.txt", "docs/check-extra.cjs", "docs/Molten Tide.md", "docs/Cellular Current.md",
     "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",
-    "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/manual.json", "docs/guides/*.html", "docs/prepare.py", "docs/hooks.js", "docs/hooks.css", "docs/captures.zip",
+    "docs/labyrinth/tutorial.js", "docs/labyrinth/trace.json", "docs/chapters.txt", "docs/manual.json", "docs/guides/*.html", "docs/prepare.py", "docs/hooks.js", "docs/hooks.css", "docs/captures/*",
     "docs/tutorials/guides.json", "docs/tutorials/*.png", "docs/cables/*.png", "docs/Drum Visuals-Audio.vcv",
     "docs/volume/*.vcv", "docs/volume/*.png", "docs/volume/*.jpg", "docs/volume/*.txt", "docs/volume/*.webm",
     "docs/sdf/*", "docs/scope/*", "docs/druckkammer/*", "docs/vespers/*",
@@ -60,12 +59,15 @@ for file in files:
         text = file.read_bytes().decode('utf-8', errors='surrogateescape')
         if re.search(r'(?i)(?:[A-Z]:[\\/](?:Users|WorkData|__DEV|msys64)[\\/]|file:/{3}|/(?:home|Users)/|-----BEGIN [A-Z ]*PRIVATE KEY-----|github_pat_\w{36,}|gh[pousr]_\w{32,})',text):
             raise ValueError("Review local path or credential in " + str(file.relative_to(root.parent)))
-with zipfile.ZipFile(root / "docs/captures.zip") as archive:
-    for name in archive.namelist():
-        if Path(name).name != name or Path(name).suffix not in {".txt",".png",".webm",".webp",".tsv",".json"}:
-            raise ValueError("Review capture: " + name)
-    for patch in json.loads(archive.read("examples.json")).values():
-        check_patch(patch)
+captures = root / "docs/captures"
+for path in captures.iterdir():
+    if path.suffix not in {".txt", ".png", ".webm", ".webp", ".tsv", ".json"}:
+        raise ValueError("Review capture: " + path.name)
+    with path.open("rb") as stream:
+        if stream.read(80).startswith(b"version https://git-lfs.github.com/spec/"):
+            raise ValueError(f"Run git lfs pull before staging {path.name}")
+for patch in json.loads((captures / "examples.json").read_bytes()).values():
+    check_patch(patch)
 
 dest.mkdir(parents=True)
 for path in sorted(files):

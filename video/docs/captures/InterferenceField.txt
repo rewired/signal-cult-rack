@@ -1,0 +1,46 @@
+540	0	0	2
+P	0	62	73.625	FREQUENCY A	4	200	48	48 / height
+P	1	62	100.875	DISTANCE BETWEEN CENTERS	0	0.5	0.075	0.075 heights
+P	2	62	128.125	ORBIT SPEED	-1	1	0.09	0.09 Hz
+P	3	62	155.375	SECOND RING DENSITY OFFSET	-0.5	0.5	0.03	3%
+P	4	62	182.625	SECOND RING PHASE	0	1	0	0°
+P	5	242	73.625	FREQUENCY B	0.25	200	48	48
+P	6	242	100.875	FIRST PHASE	0	1	0	0
+P	7	242	128.125	FIRST ANGLE	-180	180	0	0
+P	8	242	155.375	SECOND ANGLE	-180	180	0	0
+P	9	242	182.625	CHANNEL PHASE SPREAD	0	1	0	0
+P	10	422	73.625	POLYGON SIDES	3	16	6	6
+P	11	422	100.875	SPIRAL TURNS	-12	12	2	2
+P	12	422	128.125	TRAVEL A	-4	4	0	0
+P	13	422	155.375	TRAVEL B	-4	4	0	0
+P	14	-1	-1	RESOLUTION PRESET	0	15	0	0
+P	15	-1	-1	FREE WIDTH	1	4096	1280	1280 px
+P	16	-1	-1	FREE HEIGHT	1	4096	720	720 px
+P	17	-1	-1	PROFILE	0	1	0	Soft	Soft	Sharp
+P	18	-1	-1	FIELD A	0	4	0	Ring	Ring	Linear	Spiral	Polygon	Hyperbolic
+P	19	-1	-1	FIELD B	0	4	0	Ring	Ring	Linear	Spiral	Polygon	Hyperbolic
+P	20	-1	-1	COMBINE	0	2	0	Multiply	Multiply	Add	Subtract
+I	2	31	73.625	Frequency A CV
+I	3	31	100.875	Distance between centers CV
+I	4	31	128.125	Orbit speed CV
+I	5	31	155.375	Second ring density offset CV
+I	6	31	182.625	Second ring phase CV
+I	7	211	73.625	Frequency B CV
+I	8	211	100.875	First phase CV
+I	9	211	128.125	First angle CV
+I	10	211	155.375	Second angle CV
+I	11	211	182.625	Channel phase spread CV
+I	12	391	73.625	Polygon sides CV
+I	13	391	100.875	Spiral turns CV
+I	14	391	128.125	Travel A CV
+I	15	391	155.375	Travel B CV
+I	16	95	306	Field modulation video A
+I	17	127	306	Field modulation video B
+I	18	159	306	Field modulation video C
+I	19	191	306	Field modulation video D
+I	0	31	306	Horizontal offset video
+I	1	63	306	Vertical offset video
+O	0	413	306	Interference
+O	1	445	306	First field
+O	2	477	306	Second field
+O	3	509	306	Difference phase envelope

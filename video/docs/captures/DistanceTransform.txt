@@ -1,0 +1,21 @@
+360	0	0	2
+P	0	62	73.625	THRESHOLD	0	1	0.5	0.5
+P	1	62	100.875	DISTANCE RANGE	1	2048	64	64 px
+P	2	242	73.625	CONTOUR EXPANSION	-1024	1024	0	0 px
+P	3	242	100.875	EDGE SOFTNESS	0	128	2	2 px
+P	4	-1	-1	SOURCE CHANNEL	0	6	0	Luma	Luma	Alpha	Red	Green	Blue	Inverted luma	Inverted alpha
+I	1	31	73.625	Threshold CV
+I	2	31	100.875	Distance range CV
+I	3	211	73.625	Contour expansion CV
+I	4	211	100.875	Edge softness CV
+I	0	31	306	Mask video
+I	5	84	220	Field modulation video A
+I	6	148	220	Field modulation video B
+I	7	212	220	Field modulation video C
+I	8	276	220	Field modulation video D
+O	0	169	306	Signed distance centered at 50%
+O	1	201	306	Inside distance
+O	2	233	306	Outside distance
+O	3	265	306	Soft edge
+O	4	297	306	Normal X
+O	5	329	306	Normal Y

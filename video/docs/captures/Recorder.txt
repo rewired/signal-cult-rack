@@ -1,0 +1,5 @@
+180 0 0 2
+I	1	31	247.125	Record trigger or RUN gate
+I	0	31	306	Video
+I	2	90	306	Audio left / mono
+I	3	142	306	Audio right

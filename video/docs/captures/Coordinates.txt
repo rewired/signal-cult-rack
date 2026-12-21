@@ -1,0 +1,34 @@
+540	0	0	2
+P	0	62	73.625	HORIZONTAL OFFSET	-1	1	0	0%
+P	1	62	100.875	VERTICAL OFFSET	-1	1	0	0%
+P	2	62	128.125	ROTATION	-180	180	0	0°
+P	3	62	155.375	SCALE	0.1	10	1	1×
+P	4	242	73.625	HORIZONTAL REPEATS	1	32	1	1
+P	5	242	100.875	VERTICAL REPEATS	1	32	1	1
+P	6	242	128.125	KALEIDOSCOPE SECTORS	1	32	6	6
+P	7	242	155.375	HORIZONTAL PERSPECTIVE	-1	1	0	0
+P	8	422	73.625	VERTICAL PERSPECTIVE	-1	1	0	0
+P	9	422	100.875	LOGARITHMIC STRENGTH	0	32	5	5
+P	10	-1	-1	RESOLUTION PRESET	0	15	0	0
+P	11	-1	-1	FREE WIDTH	1	4096	1280	1280 px
+P	12	-1	-1	FREE HEIGHT	1	4096	720	720 px
+P	13	-1	-1	COORDINATE SPACE	0	4	0	Cartesian	Cartesian	Polar	Log polar	Log Cartesian	Kaleidoscope
+P	14	-1	-1	EDGE MODE	0	2	0	Clamp	Clamp	Repeat	Mirror
+I	0	31	73.625	Horizontal offset CV
+I	1	31	100.875	Vertical offset CV
+I	2	31	128.125	Rotation CV
+I	3	31	155.375	Scale CV
+I	4	211	73.625	Horizontal repeats CV
+I	5	211	100.875	Vertical repeats CV
+I	6	211	128.125	Kaleidoscope sectors CV
+I	7	211	155.375	Horizontal perspective CV
+I	8	391	73.625	Vertical perspective CV
+I	9	391	100.875	Logarithmic strength CV
+I	10	31	306	Field modulation video A
+I	11	63	306	Field modulation video B
+I	12	95	306	Field modulation video C
+I	13	127	306	Field modulation video D
+O	0	413	306	Horizontal
+O	1	445	306	Vertical
+O	2	477	306	Radial
+O	3	509	306	Angle

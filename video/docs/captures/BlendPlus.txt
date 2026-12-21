@@ -1,0 +1,112 @@
+1080	0	0	1
+P	0	153	220	LAYER 1 OPACITY	0	1	1	100%
+P	1	229	220	LAYER 2 OPACITY	0	1	1	100%
+P	2	305	220	LAYER 3 OPACITY	0	1	1	100%
+P	3	381	220	LAYER 4 OPACITY	0	1	1	100%
+P	4	457	220	LAYER 5 OPACITY	0	1	1	100%
+P	5	533	220	LAYER 6 OPACITY	0	1	1	100%
+P	6	609	220	LAYER 7 OPACITY	0	1	1	100%
+P	7	685	220	LAYER 8 OPACITY	0	1	1	100%
+P	8	953.833	220	MASTER OPACITY	0	1	1	100%
+P	9	-1	-1	LAYER 1 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	10	-1	-1	LAYER 2 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	11	-1	-1	LAYER 3 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	12	-1	-1	LAYER 4 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	13	-1	-1	LAYER 5 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	14	-1	-1	LAYER 6 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	15	-1	-1	LAYER 7 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	16	-1	-1	LAYER 8 BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	17	-1	-1	LAYER 1 MUTE	0	1	0	Off	Off	On
+P	18	-1	-1	LAYER 2 MUTE	0	1	0	Off	Off	On
+P	19	-1	-1	LAYER 3 MUTE	0	1	0	Off	Off	On
+P	20	-1	-1	LAYER 4 MUTE	0	1	0	Off	Off	On
+P	21	-1	-1	LAYER 5 MUTE	0	1	0	Off	Off	On
+P	22	-1	-1	LAYER 6 MUTE	0	1	0	Off	Off	On
+P	23	-1	-1	LAYER 7 MUTE	0	1	0	Off	Off	On
+P	24	-1	-1	LAYER 8 MUTE	0	1	0	Off	Off	On
+P	25	-1	-1	MASTER MUTE	0	1	0	Off	Off	On
+P	26	-1	-1	LAYER 1 SOLO	0	1	0	Off	Off	On
+P	27	-1	-1	LAYER 2 SOLO	0	1	0	Off	Off	On
+P	28	-1	-1	LAYER 3 SOLO	0	1	0	Off	Off	On
+P	29	-1	-1	LAYER 4 SOLO	0	1	0	Off	Off	On
+P	30	-1	-1	LAYER 5 SOLO	0	1	0	Off	Off	On
+P	31	-1	-1	LAYER 6 SOLO	0	1	0	Off	Off	On
+P	32	-1	-1	LAYER 7 SOLO	0	1	0	Off	Off	On
+P	33	-1	-1	LAYER 8 SOLO	0	1	0	Off	Off	On
+P	34	-1	-1	LAYER 1 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	35	-1	-1	LAYER 2 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	36	-1	-1	LAYER 3 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	37	-1	-1	LAYER 4 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	38	-1	-1	LAYER 5 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	39	-1	-1	LAYER 6 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	40	-1	-1	LAYER 7 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	41	-1	-1	LAYER 8 DESTINATION	0	2	0	Master	Master	Group A	Group B
+P	42	773.167	220	GROUP A OPACITY	0	1	1	100%
+P	43	863.5	220	GROUP B OPACITY	0	1	1	100%
+P	44	-1	-1	GROUP A MUTE	0	1	0	Off	Off	On
+P	45	-1	-1	GROUP B MUTE	0	1	0	Off	Off	On
+P	46	-1	-1	GROUP A TO MASTER	0	1	1	On	Off	On
+P	47	-1	-1	GROUP B TO MASTER	0	1	1	On	Off	On
+P	48	-1	-1	GROUP A SOLO	0	1	0	Off	Off	On
+P	49	-1	-1	GROUP B SOLO	0	1	0	Off	Off	On
+P	50	-1	-1	CHANNEL PREVIEWS	0	1	0	Off	Off	On
+I	0	49	72	Layer 1 video
+I	1	85	72	Layer 1 luminance mask
+I	2	49	98	Layer 2 video
+I	3	85	98	Layer 2 luminance mask
+I	4	49	124	Layer 3 video
+I	5	85	124	Layer 3 luminance mask
+I	6	49	150	Layer 4 video
+I	7	85	150	Layer 4 luminance mask
+I	8	49	176	Layer 5 video
+I	9	85	176	Layer 5 luminance mask
+I	10	49	202	Layer 6 video
+I	11	85	202	Layer 6 luminance mask
+I	12	49	228	Layer 7 video
+I	13	85	228	Layer 7 luminance mask
+I	14	49	254	Layer 8 video
+I	15	85	254	Layer 8 luminance mask
+I	16	85	293	Chain video / master background
+I	38	85	330	Reset mixer trigger
+I	17	170	107	Layer 1 opacity CV
+I	28	136	107	Layer 1 insert return
+I	18	246	107	Layer 2 opacity CV
+I	29	212	107	Layer 2 insert return
+I	19	322	107	Layer 3 opacity CV
+I	30	288	107	Layer 3 insert return
+I	20	398	107	Layer 4 opacity CV
+I	31	364	107	Layer 4 insert return
+I	21	474	107	Layer 5 opacity CV
+I	32	440	107	Layer 5 insert return
+I	22	550	107	Layer 6 opacity CV
+I	33	516	107	Layer 6 insert return
+I	23	626	107	Layer 7 opacity CV
+I	34	592	107	Layer 7 insert return
+I	24	702	107	Layer 8 opacity CV
+I	35	668	107	Layer 8 insert return
+I	26	790.167	107	Group A opacity CV
+I	36	756.167	107	Group A insert return
+I	27	880.5	107	Group B opacity CV
+I	37	846.5	107	Group B insert return
+I	25	953.833	107	Master opacity CV
+O	11	136	71	Layer 1 insert send
+O	12	212	71	Layer 2 insert send
+O	13	288	71	Layer 3 insert send
+O	14	364	71	Layer 4 insert send
+O	15	440	71	Layer 5 insert send
+O	16	516	71	Layer 6 insert send
+O	17	592	71	Layer 7 insert send
+O	18	668	71	Layer 8 insert send
+O	19	756.167	71	Group A insert send
+O	20	846.5	71	Group B insert send
+O	3	1054	72	Layer 1 direct video
+O	4	1054	98	Layer 2 direct video
+O	5	1054	124	Layer 3 direct video
+O	6	1054	150	Layer 4 direct video
+O	7	1054	176	Layer 5 direct video
+O	8	1054	202	Layer 6 direct video
+O	9	1054	228	Layer 7 direct video
+O	10	1054	254	Layer 8 direct video
+O	1	1054	286	Group A video
+O	2	1054	311	Group B video
+O	0	1054	336	Master video

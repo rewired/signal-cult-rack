@@ -1,0 +1,6 @@
+270	0	0	2
+P	0	62	255.625	MIX	0	1	1	100%
+P	1	-1	-1	CURVE	0	4	0	RGB	RGB	Red	Green	Blue	Alpha
+I	0	31	306	Source video
+I	1	31	255.625	Mix CV
+O	0	239	306	Graded video

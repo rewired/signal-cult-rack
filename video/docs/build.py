@@ -7,7 +7,7 @@ root=Path(__file__).resolve().parents[1]
 docs=root/'docs'
 import tempfile
 parser=argparse.ArgumentParser()
-parser.add_argument('captures',nargs='?',type=Path)
+parser.add_argument('captures',nargs='?',type=Path,help='Import a Rack capture session into docs/captures after validation')
 parser.add_argument('--site',type=Path,help='Build a web manual with separate media in a new directory')
 parser.add_argument('--preview',type=Path,help='Build just the offline HTML for a local development plugin')
 args=parser.parse_args()

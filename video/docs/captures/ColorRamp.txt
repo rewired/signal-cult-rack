@@ -1,0 +1,35 @@
+360	0	0	2
+P	0	62	263.875	MIX	0	1	1	100%
+P	1	62	236.625	RAMP OFFSET	-1	1	0	0%
+P	2	-1	-1	RAMP SOURCE	0	4	0	Luma	Luma	Red	Green	Blue	Alpha
+P	3	-1	-1	INTERPOLATION	0	2	0	Linear	Linear	Smooth	Constant
+P	4	-1	-1	MODULATION STOP	0	15	0	1
+P	5	-1	-1	COLOR MAPPING	0	1	0	Ramp	Ramp	Palette
+P	6	62	130.625	PALETTE HUE	0	1	0.12	43.2°
+P	7	62	157.875	PALETTE CONTRAST	0	3	1	1×
+P	8	218	236.5	REVERSE	0	1	0	Off	Off	On
+I	0	31	306	Source video
+I	3	63	306	Stop position (0–10 V, mono uses MOD STOP, poly follows stop order)
+I	4	95	306	Stop RGBA color (center pixel, uses MOD STOP)
+I	23	127	306	Reset effect trigger
+I	21	31	130.625	Palette hue CV
+I	22	31	157.875	Palette contrast CV
+I	2	31	236.625	Ramp offset CV
+I	1	31	263.875	Mix CV
+I	5	290	70	Stop 1 RGBA color (center pixel)
+I	6	326	70	Stop 2 RGBA color (center pixel)
+I	7	290	98	Stop 3 RGBA color (center pixel)
+I	8	326	98	Stop 4 RGBA color (center pixel)
+I	9	290	126	Stop 5 RGBA color (center pixel)
+I	10	326	126	Stop 6 RGBA color (center pixel)
+I	11	290	154	Stop 7 RGBA color (center pixel)
+I	12	326	154	Stop 8 RGBA color (center pixel)
+I	13	290	182	Stop 9 RGBA color (center pixel)
+I	14	326	182	Stop 10 RGBA color (center pixel)
+I	15	290	210	Stop 11 RGBA color (center pixel)
+I	16	326	210	Stop 12 RGBA color (center pixel)
+I	17	290	238	Stop 13 RGBA color (center pixel)
+I	18	326	238	Stop 14 RGBA color (center pixel)
+I	19	290	266	Stop 15 RGBA color (center pixel)
+I	20	326	266	Stop 16 RGBA color (center pixel)
+O	0	329	306	Mapped video

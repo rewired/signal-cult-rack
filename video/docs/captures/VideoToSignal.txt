@@ -1,0 +1,14 @@
+210	0	0	2
+P	0	62	73.625	SCAN ROW	0	1	0.5	50%
+P	1	62	100.875	CV PROBE POSITION	0	1	0.5	50%
+P	2	62	128.125	AUDIO FREQUENCY	-4	6	0	55 Hz
+P	3	-1	-1	MODE	0	1	0	Scan row	Scan row	Raster
+P	4	-1	-1	RASTER SIZE	0	7	1	1
+I	1	31	73.625	Scan row CV
+I	2	31	100.875	CV probe position CV
+I	3	31	128.125	Audio pitch (V/oct)
+I	0	31	306	Video
+I	4	63	306	Raster sync from another scanner
+O	0	115	306	Luminance or raster (0–10 V)
+O	1	147	306	Row wavetable or raster (±5 V)
+O	2	179	306	Raster frame sync

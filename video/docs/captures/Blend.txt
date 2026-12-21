@@ -1,0 +1,10 @@
+120	0	0	2
+P	0	60	233	IMAGE B MIX	0	1	0.5	50%
+P	1	60	155	BLEND MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+P	2	85	87	SWAP A/B	0	1	0	A then B	A then B	B then A
+I	0	31	73.625	Video A
+I	1	31	100.875	Video B
+I	2	31	128.125	Luminance mask
+I	3	31	181	Image B mix CV
+I	4	31	306	Reset effect trigger
+O	0	89	306	Video

@@ -1,0 +1,14 @@
+180	0	0	2
+P	0	62	73.625	PREVIOUS-FRAME MIX	0	0.98	0.72	72%
+P	1	62	100.875	ROTATION PER FRAME	-15	15	2	2°
+P	2	62	128.125	ZOOM PER FRAME	0.88	1.12	1.025	1.025×
+P	3	90	161	MIX MODE	0	10	0	Normal	Normal	Add	Multiply	Screen	Overlay	Soft Light	Darken	Lighten	Difference	Exclusion	Hard Light
+I	1	31	73.625	Mix CV
+I	2	31	100.875	Rotation CV
+I	3	31	128.125	Zoom CV
+I	5	123	227	Processed history return
+I	0	31	306	Video
+I	6	63	306	Feedback luminance mask
+I	4	95	306	Reset frame history trigger
+O	1	57	227	Previous frame send
+O	0	149	306	Video

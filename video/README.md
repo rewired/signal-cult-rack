@@ -108,6 +108,8 @@ The plugin package appears in `dist/`. To rebuild the offline manual and the exa
 
 The offline build writes the patches ZIP with the visual manual and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition.
 
+The manual reads [individual Rack captures](docs/captures/) directly. Git LFS stores PNG, WebP and WebM files. Git stores the text, TSV and JSON metadata with their original line endings. Replace individual files in place and review the diff before committing. For a full Rack session, pass the capture directory as the positional argument to `docs/build.py`. This imports selected files into `docs/captures/` and leaves unrelated files alone. Omit the argument for a read-only build of the capture sources.
+
 The [shared manual engine](../shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) reads `docs/manual.json`. Edit `docs/prepare.py` for Rack captures and media, and `docs/hooks.js` for tutorials. Run `node ../shared/kit/docs/check_manual.cjs --site _site --offline "Signal Cult - Visual Manual.html" --extra docs/check-extra.cjs` with Playwright installed to test the panels, image comparisons, lessons and downloads.
 
 For the web version, run `python -X utf8 docs/build.py --site _site` with a fresh output directory. Build manuals locally. Publishing is a separate step.

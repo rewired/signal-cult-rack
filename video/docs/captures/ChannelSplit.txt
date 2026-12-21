@@ -1,0 +1,7 @@
+120	0	0	2
+P	0	-1	-1	COLOR SPACE	0	3	0	RGBA	RGBA	Lab + Alpha	HSV + Alpha	HSL + Alpha
+I	0	31	73.625	Video
+O	0	89	224.25	Red / L* / Hue
+O	1	89	251.5	Green / a* / Saturation
+O	2	89	278.75	Blue / b* / Value / Lightness
+O	3	89	306	Alpha

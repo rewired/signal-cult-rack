@@ -1,0 +1,15 @@
+270	0	0	2
+P	0	-1	-1	RESOLUTION PRESET	0	15	0	0
+P	1	-1	-1	FREE WIDTH	1	4096	1280	1280 px
+P	2	-1	-1	FREE HEIGHT	1	4096	720	720 px
+P	3	-1	-1	PREVIEW FRAME RATE	0	9	6	30 fps	12 fps	15 fps	23.976 fps	24 fps	25 fps	29.97 fps	30 fps	50 fps	59.94 fps	60 fps
+P	4	-1	-1	DEFAULT MEDIA SIZING	0	3	0	Fit	Fit	Fill	Stretch	Pixel 1:1
+P	5	-1	-1	OFFLINE RESOLUTION	0	1	0	1080p	1080p	4K UHD
+P	6	-1	-1	TAKE FRAME RATE	0	9	3	24 fps	12 fps	15 fps	23.976 fps	24 fps	25 fps	29.97 fps	30 fps	50 fps	59.94 fps	60 fps
+P	7	-1	-1	EXPORT CODEC	0	7	1	MP4 · HEVC (CPU)	MKV · FFV1	MP4 · HEVC (CPU)	MOV · ProRes 422 HQ	MOV · ProRes 4444 + Alpha	MKV · FFV1 + Alpha	MP4 · HEVC (NVENC)	WebM · VP9	WebM · VP9 + Alpha
+P	8	-1	-1	EXPORT PRECISION	0	1	0	10 bit	10 bit	12 bit
+P	9	-1	-1	AFTER STOP	0	1	0	Save take only	Save take only	Save and render
+P	10	-1	-1	RECORD CONTROL	0	1	0	Manual / trigger	Manual / trigger	Arm for RUN gate
+P	11	-1	-1	MONITOR EXPORT	0	1	0	Off	Off	On
+I	0	31	306	Project media clock
+I	1	63	306	Reset project clock phase

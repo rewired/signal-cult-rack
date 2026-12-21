@@ -1,0 +1,24 @@
+360	0	0	2
+P	0	62	73.625	BLOCK WIDTH	1	512	24	24 px
+P	1	62	100.875	BLOCK HEIGHT	1	512	16	16 px
+P	2	62	128.125	GRID OFFSET X	-1	1	0	0%
+P	3	62	155.375	GRID OFFSET Y	-1	1	0	0%
+P	4	242	73.625	GRID ROTATION	-180	180	0	0°
+P	5	242	100.875	GRID SCROLL	-4	4	0	0 Hz
+P	6	242	128.125	WET MIX	0	1	1	100%
+P	7	-1	-1	GRID SHAPE	0	1	0	Square	Square	Rectangle
+P	8	-1	-1	BLOCK SAMPLING	0	2	0	Center	Center	Average 4	Average 16
+I	1	31	73.625	Block width CV
+I	2	31	100.875	Block height CV
+I	3	31	128.125	Grid offset X CV
+I	4	31	155.375	Grid offset Y CV
+I	5	211	73.625	Grid rotation CV
+I	6	211	100.875	Grid scroll CV
+I	7	211	128.125	Wet mix CV
+I	0	31	306	Source video
+I	9	63	306	Field modulation video A
+I	10	95	306	Field modulation video B
+I	11	127	306	Field modulation video C
+I	12	159	306	Field modulation video D
+I	8	191	306	Reset scroll phase
+O	0	329	306	Pixelated video

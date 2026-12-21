@@ -1,0 +1,58 @@
+540	0	0	2
+P	0	62	73.625	B SMOOTHING	0	1	0.1	10%
+P	1	62	100.875	B MORPH	0	1	0.5	50%
+P	2	62	128.125	C SMOOTHING	0	1	0.1	10%
+P	3	62	155.375	C MORPH	0	1	0.5	50%
+P	4	62	182.625	D SMOOTHING	0	1	0.1	10%
+P	5	62	209.875	D MORPH	0	1	0.5	50%
+P	6	242	73.625	EXPANSION	-1	1	0	0%
+P	7	242	100.875	SHELL WIDTH	0	1	0	0%
+P	8	242	128.125	EDGE SOFTNESS	0	1	0.06	6%
+P	9	242	155.375	INNER FEATHER	0	1	0	0%
+P	10	242	182.625	OUTER FEATHER	0	1	0	0%
+P	11	242	209.875	BEVEL WIDTH	0	1	0	0%
+P	12	242	237.125	RING COUNT	1	40	6	6
+P	13	422	73.625	OUTPUT SCALE X	0	3	1	100%
+P	14	422	100.875	OUTPUT SCALE Y	0	3	1	100%
+P	15	422	155.375	OUTPUT HORIZONTAL POSITION	-1	1	0	0%
+P	16	422	182.625	OUTPUT VERTICAL POSITION	-1	1	0	0%
+P	17	422	209.875	OUTPUT ROTATION	-180	180	0	0°
+P	18	422	237.125	OUTPUT PIVOT X	-0.5	0.5	0	0%
+P	19	422	264.375	OUTPUT PIVOT Y	-0.5	0.5	0	0%
+P	23	96	265	COMBINE B	0	7	1	Union	Morph	Union	Intersection	Subtract	XOR	Smooth union	Smooth subtract	Smooth intersection
+P	24	270	265	COMBINE C	0	7	1	Union	Morph	Union	Intersection	Subtract	XOR	Smooth union	Smooth subtract	Smooth intersection
+P	25	444	265	COMBINE D	0	7	1	Union	Morph	Union	Intersection	Subtract	XOR	Smooth union	Smooth subtract	Smooth intersection
+P	26	450	128	LINK OUTPUT AXES	0	1	1	Linked	Independent	Linked
+P	27	90	235	FIT COMBINED CONTOUR	0	3	0	Fit Off	Fit Off	Fit X	Fit Y	Fit X&Y
+I	4	31	73.625	B smoothing CV
+I	5	31	100.875	B morph CV
+I	6	31	128.125	C smoothing CV
+I	7	31	155.375	C morph CV
+I	8	31	182.625	D smoothing CV
+I	9	31	209.875	D morph CV
+I	10	211	73.625	Expansion CV
+I	11	211	100.875	Shell width CV
+I	12	211	128.125	Edge softness CV
+I	13	211	155.375	Inner feather CV
+I	14	211	182.625	Outer feather CV
+I	15	211	209.875	Bevel width CV
+I	16	211	237.125	Ring count CV
+I	17	391	73.625	Output scale X CV
+I	18	391	100.875	Output scale Y CV
+I	19	391	155.375	Output horizontal position CV
+I	20	391	182.625	Output vertical position CV
+I	21	391	209.875	Output rotation CV
+I	22	391	237.125	Output pivot X CV
+I	23	391	264.375	Output pivot Y CV
+I	24	159	306	Field modulation video A
+I	25	191	306	Field modulation video B
+I	26	223	306	Field modulation video C
+I	27	255	306	Field modulation video D
+I	0	31	306	Signed distance A
+I	1	63	306	Signed distance B
+I	2	95	306	Signed distance C
+I	3	127	306	Signed distance D
+O	0	413	306	KEY
+O	1	445	306	GRAD
+O	2	477	306	RINGS
+O	3	509	306	DIST

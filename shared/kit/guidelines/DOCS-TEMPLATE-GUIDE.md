@@ -41,7 +41,7 @@ Each plugin keeps only its **content and captures** under `docs/`:
 - `docs/manual.json` — declarative metadata (`product`, `title`, `description`, `capturesDir`, `notices`, `crossLinks`, `hooksCss`, `hooksJs`, optional `prepare` script, and `pages[]`).
 - `docs/captures/` — real Rack 2 screenshots captured at **2× zoom** (`760 px` height for standard 1-row panels), without cables covering labels, controls, or jacks. Provide both `-dark` and `-light` variants for every module (and optional secondary state variants such as `-offline-dark` / `-offline-light`).
 - Optional `docs/hooks.js` & `docs/hooks.css` — register interactive plugin-specific labs (e.g., Patchport Drum/CV calculators, Drift Melody Lab, Filter Cult Listening Lab, Video Preset Gallery) via `window.SCManual.registerPageHook(pageId, fn)`. Never modify the shared shell for a single plugin's lab.
-- Optional `docs/prepare.py` — generates dynamic data/media prior to rendering (e.g., Filter Cult's `render.cpp` DSP curves or Video's `captures.zip` extraction).
+- Optional `docs/prepare.py` — generates dynamic data/media prior to rendering (e.g., Filter Cult's `render.cpp` DSP curves or Video's `docs/captures/` media and metadata).
 - Optional `docs/check-extra.cjs` — plugin-specific Playwright assertions invoked by `check_manual.cjs --extra`.
 
 ### Choosing the Right Marker Mode (`pinMode`)

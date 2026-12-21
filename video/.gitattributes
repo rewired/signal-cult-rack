@@ -6,7 +6,10 @@
 *.zip -text
 *.dll -text
 *.webm -text
-docs/captures.zip filter=lfs diff=lfs merge=lfs -text
+docs/captures/* -text whitespace=cr-at-eol
+docs/captures/*.png filter=lfs diff=lfs merge=lfs -text
+docs/captures/*.webp filter=lfs diff=lfs merge=lfs -text
+docs/captures/*.webm filter=lfs diff=lfs merge=lfs -text
 docs/druckkammer/score.webm filter=lfs diff=lfs merge=lfs -text
 docs/vespers/score.webm filter=lfs diff=lfs merge=lfs -text
 docs/labyrinth/score.webm filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,55 @@
+540	0	0	2
+P	0	62	73.625	CHANNEL 1	0	1	0	0
+P	1	62	100.875	CHANNEL 2	0	1	1	1
+P	2	62	128.125	CHANNEL 3	0	1	1	1
+P	3	62	155.375	OPACITY	0	1	1	1
+P	4	62	182.625	HUE SHIFT	-0.5	0.5	0	0
+P	5	62	209.875	HUE RANGE	0	1	1	1
+P	6	242	73.625	HUE GLITCH	-1	1	0	0
+P	7	242	100.875	HUE SPIN	-1	1	0	0
+P	8	242	128.125	GAMMA 1	0.1	5	1	1
+P	9	242	155.375	GAMMA 2	0.1	5	1	1
+P	10	242	182.625	GAMMA 3	0.1	5	1	1
+P	11	242	209.875	GAMMA ALPHA	0.1	5	1	1
+P	12	422	73.625	LEVELS 1	1	64	1	1
+P	13	422	100.875	LEVELS 2	1	64	1	1
+P	14	422	128.125	LEVELS 3	1	64	1	1
+P	15	422	155.375	LEVELS ALPHA	1	64	1	1
+P	16	-1	-1	RESOLUTION PRESET	0	15	0	0
+P	17	-1	-1	FREE WIDTH	1	4096	1280	1280 px
+P	18	-1	-1	FREE HEIGHT	1	4096	720	720 px
+P	19	-1	-1	COLOR MODEL	0	3	0	HSV	HSV	HSL	RGB	Lab
+P	20	-1	-1	CHANNEL 1 ROUTING	0	15	0	1	1	2	3	A	Red	Green	Blue	Alpha	–1	–2	–3	–A	–Red	–Green	–Blue	–Alpha
+P	21	-1	-1	CHANNEL 2 ROUTING	0	15	1	2	1	2	3	A	Red	Green	Blue	Alpha	–1	–2	–3	–A	–Red	–Green	–Blue	–Alpha
+P	22	-1	-1	CHANNEL 3 ROUTING	0	15	2	3	1	2	3	A	Red	Green	Blue	Alpha	–1	–2	–3	–A	–Red	–Green	–Blue	–Alpha
+P	23	-1	-1	CHANNEL 4 ROUTING	0	15	3	A	1	2	3	A	Red	Green	Blue	Alpha	–1	–2	–3	–A	–Red	–Green	–Blue	–Alpha
+I	7	31	73.625	Channel 1 CV
+I	8	31	100.875	Channel 2 CV
+I	9	31	128.125	Channel 3 CV
+I	10	31	155.375	Opacity CV
+I	11	31	182.625	Hue shift CV
+I	12	31	209.875	Hue range CV
+I	13	211	73.625	Hue glitch CV
+I	14	211	100.875	Hue spin CV
+I	15	211	128.125	Gamma 1 CV
+I	16	211	155.375	Gamma 2 CV
+I	17	211	182.625	Gamma 3 CV
+I	18	211	209.875	Gamma alpha CV
+I	19	391	73.625	Levels 1 CV
+I	20	391	100.875	Levels 2 CV
+I	21	391	128.125	Levels 3 CV
+I	22	391	155.375	Levels alpha CV
+I	23	255	306	Field modulation video A
+I	24	287	306	Field modulation video B
+I	25	319	306	Field modulation video C
+I	26	351	306	Field modulation video D
+I	0	31	306	Channel one video
+I	1	63	306	Channel two video
+I	2	95	306	Channel three video
+I	3	127	306	Opacity video
+I	4	159	306	Background video
+I	5	191	306	Hue shift video
+I	6	223	306	RGBA Color Source video
+O	0	445	306	RGBA with background
+O	1	477	306	Opaque synthesis
+O	2	509	306	Alpha matte

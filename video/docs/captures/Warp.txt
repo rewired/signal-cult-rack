@@ -1,0 +1,36 @@
+360	0	0	2
+P	0	62	73.625	DISPLACEMENT X	-1	1	0.45	45%
+P	1	62	100.875	DISPLACEMENT Y	-1	1	0.45	45%
+P	2	62	128.125	DIRECTION	-180	180	0	0°
+P	3	62	155.375	CENTER X	0	1	0.5	0.5
+P	4	62	182.625	CENTER Y	0	1	0.5	0.5
+P	5	62	209.875	RADIUS IN FRAME HEIGHTS	0.001	3	1.5	1.5
+P	6	242	73.625	RADIAL FALLOFF	0	1	0	0
+P	7	242	100.875	RIPPLE CYCLES	0.1	64	6	6
+P	8	242	128.125	RIPPLE PHASE	0	1	0	0°
+P	9	242	155.375	FLOW ITERATIONS	1	16	6	6
+P	10	242	182.625	CHROMATIC DISPERSION	0	1	0	0
+P	11	242	209.875	WET MIX	0	1	1	100%
+P	12	-1	-1	WARP MODE	0	9	0	Directional	Directional	Vector	RGB Vector	Radial	Twist	Ripple	Lens	Gradient	Contour	Flow
+P	13	-1	-1	BORDER	0	3	0	Clamp	Clamp	Repeat	Mirror	Transparent
+I	2	31	73.625	Displacement X CV
+I	4	31	100.875	Displacement Y CV
+I	5	31	128.125	Direction CV
+I	6	31	155.375	Center X CV
+I	7	31	182.625	Center Y CV
+I	8	31	209.875	Radius in frame heights CV
+I	9	211	73.625	Radial falloff CV
+I	10	211	100.875	Ripple cycles CV
+I	11	211	128.125	Ripple phase CV
+I	12	211	155.375	Flow iterations CV
+I	13	211	182.625	Chromatic dispersion CV
+I	14	211	209.875	Wet mix CV
+I	0	31	306	Source video
+I	1	63	306	Displacement map or X
+I	15	95	306	Y displacement map
+I	16	127	306	Field modulation video A
+I	17	159	306	Field modulation video B
+I	18	191	306	Field modulation video C
+I	19	223	306	Field modulation video D
+I	3	255	306	Reset render cache
+O	0	329	306	Warped video
