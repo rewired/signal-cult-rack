@@ -99,6 +99,13 @@ TYPES = dict(zip(
      'application/octet-stream application/octet-stream').split(), strict=True))
 
 
+TOUR_TYPES = {
+    'glb': 'model/gltf-binary', 'hdr': 'image/vnd.radiance', 'wasm': 'application/wasm',
+    'bin': 'application/octet-stream', 'json': 'application/json', 'md': 'text/markdown',
+}
+TYPES.update(TOUR_TYPES)
+
+
 def routes(job):
     registry = read(job/'src/shared/kit/docs/products.json')
     home = registry['homeUrl']
@@ -133,6 +140,8 @@ def inventory(site):
         if name.casefold() in table:
             sys.exit('Duplicate file: ' + name)
         ext = path.suffix[1:]
+        if ext in TOUR_TYPES and path.parent != site/'assets/3d':
+            sys.exit('Unexpected payload: ' + name)
         n = path.stat().st_size
         if path.name == '.nojekyll':
             if n:

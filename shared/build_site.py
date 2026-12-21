@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import os
 import html
 import json
@@ -16,9 +17,11 @@ ROOT = Path(__file__).resolve().parent
 KIT = ROOT / "kit"
 
 
-def render_index(products: dict) -> str:
+def render_index(products: dict, combined=False) -> str:
     p = products["products"]
     tokens = {
+        "MODEL_BYTES": str((ROOT / "assets/3d/filtercult.glb").stat().st_size),
+        "HERO_PREVIEW": base64.b64encode((ROOT / "assets/grey-plate-preview.jpg").read_bytes()).decode("ascii"),
         "RACK_VERSION": html.escape(json.loads((ROOT.parent / "plugin.json").read_text("utf-8"))["version"]),
         "HOME_URL": html.escape(products["homeUrl"]),
         "VCV_RACK_URL": html.escape(products["vcvRackUrl"]),
@@ -29,7 +32,8 @@ def render_index(products: dict) -> str:
         tokens[f"{prefix}_NAME"] = html.escape(prod["name"])
         tokens[f"{prefix}_STATUS"] = html.escape(prod["status"])
         tokens[f"{prefix}_SUMMARY"] = html.escape(prod["summary"])
-        tokens[f"{prefix}_SITE"] = html.escape(prod["siteUrl"])
+        site = products["homeUrl"] + key + "/" if combined else prod["siteUrl"]
+        tokens[f"{prefix}_SITE"] = html.escape(site)
         tokens[f"{prefix}_PLATE"] = html.escape(prod.get("plateUrl", prod["siteUrl"]))
         tokens[f"{prefix}_REPO"] = html.escape(prod["repoUrl"])
         tokens[f"{prefix}_RELEASES"] = html.escape(prod["releasesUrl"])
@@ -55,7 +59,7 @@ def copy_identity(target: Path) -> None:
 
 def build(site_dir: Path | None, sync_root: bool, combined=False) -> None:
     products = json.loads((KIT / "docs" / "products.json").read_text("utf-8"))
-    index_html = render_index(products)
+    index_html = render_index(products, combined)
     combined_css = render_css()
 
     if sync_root:

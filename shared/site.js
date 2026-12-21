@@ -7,22 +7,46 @@ const tracks = [
   ['vespers', 'Magenta waves folding into a spiral'],
   ['druckkammer', 'A red mushroom surrounded by geometric outlines']
 ]
+const still = get('#still')
+// Native lazy loading can run before the tour has its final scroll height.
+function loadStill() {
+  still.srcset = current === 0 ? still.dataset.srcset : ''
+  still.src = current === 0 ? still.dataset.src : 'assets/' + tracks[current][0] + '.webp'
+  still.alt = tracks[current][1]
+}
 let current = 0
 
 function selectTrack(step) {
   current = (current + step + tracks.length) % tracks.length
-  const [file, alt] = tracks[current]
   const patch = patches[current]
   const title = patch.querySelector('h3').textContent
   get('#lesson').href = patch.querySelector('.tutorial').href
   get('#full').href = get('#watch').href = patch.querySelector('.youtube').href
-  get('#still').src = 'assets/' + file + '.webp'
-  get('#still').alt = alt
+  if (step) loadStill()
   get('#counter').textContent = '0' + (current + 1) + ' / 03 · 18s preview · Flashing images'
   get('#track').textContent = title
   get('.play').setAttribute('aria-label', 'Preview ' + title)
 }
 
+function loadImage(image) {
+  if (image.hasAttribute('src')) return
+  if (image === still) return loadStill()
+  if (image.dataset.srcset) image.srcset = image.dataset.srcset
+  image.src = image.dataset.src
+}
+const deferredImages = document.querySelectorAll('img[data-src]')
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      observer.unobserve(entry.target)
+      loadImage(entry.target)
+    }
+  }, {rootMargin: '600px 0px'})
+  deferredImages.forEach(image => observer.observe(image))
+} else {
+  deferredImages.forEach(loadImage)
+}
 selectTrack(0)
 get('.prev').onclick = () => selectTrack(-1)
 get('.next').onclick = () => selectTrack(1)
