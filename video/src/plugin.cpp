@@ -1269,6 +1269,7 @@ struct MonitorPanel : Panel {
 
 #include "plate.hpp"
 #include "vector_modules.hpp"
+#include "vector_text.hpp"
 void registerVideo(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
     constexpr const char* plateSlug = "Plate8P";
@@ -1283,6 +1284,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<FormatMaster, FormatMasterPanel>("FormatMaster"));
 	plugin->addModel(createModel<Pattern, PatternPanel>("Pattern"));
 	plugin->addModel(createModel<ColorSource, ColorSourcePanel>("ColorSource"));
+	plugin->addModel(createModel<VectorText, VectorTextPanel>("VectorText"));
 	plugin->addModel(createModel<VectorShape, VectorShapePanel>("VectorShape"));
 	plugin->addModel(createModel<VectorArray, VectorArrayPanel>("VectorArray"));
 	plugin->addModel(createModel<VectorTransform, VectorTransformPanel>("VectorTransform"));

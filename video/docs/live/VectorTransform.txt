@@ -1,4 +1,4 @@
-126,59|CV / ATTR|Select the outer ring target. CV edits signed voltage influence. ATTR edits signed attribute amount. Click a source label in ATTR to choose Index, Random or Selection. A diamond in CV marks an assignment. The center always edits Base.
+126,59|CV / ATTR|Select the outer ring target. CV edits signed voltage influence. ATTR edits signed attribute amount. Click a source label in ATTR to choose Index, Random or Selection. A Text scene also offers text attributes such as Word and Line. A diamond in CV marks an assignment. The center always edits Base.
 62,88|Shift X|Move each object left or right by up to two half-heights on its local X axis.
 62,121|Shift Y|Move each object down or up by up to two half-heights on its local Y axis.
 62,154|Rotate|Turn from −180° to +180° around each local origin. Positive angles turn counterclockwise. Use a triangle to see the angle.

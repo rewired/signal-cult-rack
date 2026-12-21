@@ -2,16 +2,17 @@
 
 ## Running the Windows prototype
 
-The development branch currently needs the sibling shared kit checkout on
-`feature/attribute-mapping`. Use a MinGW64 shell from the Video repository. Set
-`RACK_DIR` to an absolute Rack SDK 2.6.6 path.
+Use the in-tree shared kit and a MinGW64 shell from the Video repository.
+Set `RACK_DIR` to an absolute Rack SDK 2.6.6 path.
 
 ```sh
-make -j4 RACK_DIR="$RACK_DIR" SC_KIT_DIR=../signal-cult-vcv/kit all build/vector-probe.dll
-make -C vector test test-mapping SC_KIT_DIR=../../signal-cult-vcv/kit
+make -j4 RACK_DIR="$RACK_DIR" all build/vector-probe.dll test-typography
+make -C vector test test-mapping
 ```
 
 In PowerShell run `./tests/vector_rack.ps1 -RackHome 'D:\Program Files\VCV'`.
+Add `-Text` to verify the saved Text → Vector Transform → Vector Render → Monitor graph.
+Add `-Text -Interactive` to open that same fixture using the regular development DLL.
 It creates a separate Rack user directory under build/vector-tests for each invocation.
 Only the probe DLL runs diagnostics and closes the test window. The standard plugin.dll
 is for interactive use. Keep the probe and all generated fixtures out of distributions.
@@ -22,10 +23,29 @@ layouts, gate release, CV, attribute variation and Monitor framebuffer content.
 Raw RGBA captures use a bottom-left origin. The test compares the full video frames
 between CV and ATTR. Offline links exercise graph evaluation without encoding a movie.
 
-The current renderer accepts the convex contours from Shape. It flattens cubic arcs to
-24 segments per quadrant, draws triangle fans and resolves a 2× supersampled canvas
-up to 2.1 megapixels. Larger targets render at native resolution. Overlap forms a union
-with one uniform RGBA fill. Holes, arbitrary concave outlines and DIST require a later pass.
+Vector Render adapts curve subdivision to projected size. It uses libtess2 for
+nonzero and even-odd compound fills. Geometry shared by a glyph has one mesh per renderer.
+A larger projected size can replace that mesh with a finer one. Up to 2.1 megapixels
+the renderer resolves a 2× supersampled canvas. Larger targets render at native resolution.
+Overlap forms a union with one uniform RGBA fill. DIST remains a separate future pass.
+
+## Text, 24 HP
+
+The module stores UTF-8, grouping, anchor, reveal mode and axis tags in Rack history.
+Rack parameters carry the eight continuous values and their CV influences. The audio
+callback only samples voltages. The catalog scans installed, project and user-selected
+font files on a worker. A local preferences file stores selected paths and favorites.
+The patch references a face by file fingerprint and collection index. A fallback leaves
+the requested ID intact. The browser previews only the visible page.
+
+SheenBidi orders runs, HarfBuzz shapes each script span and supplies the outlines.
+A row represents a cluster, whitespace-delimited word, explicit line or whole block.
+Each part references one outline with a local placement, glyph ID and UTF-8 byte offset.
+The immutable text source carries the original bytes, resolved face ID and variations.
+Array shares parts across instances. Transform sees a single pivot per row. Reveal uses
+logical cluster order and preserves row identity. Reflow realigns the surviving advances.
+The current implementation uses one outline face per module and supports explicit
+line breaks. It does not automatically wrap paragraphs or composite color bitmap glyphs.
 
 ## Acceptance sequence
 

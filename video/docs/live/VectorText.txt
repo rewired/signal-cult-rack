@@ -1,0 +1,16 @@
+72,67|Text|Type or paste multiple lines. Click outside to commit a change to Rack history. The patch stores up to 16 KiB of UTF-8. Leave the field empty to send an empty scene.
+312,70|Edit|Open the editor, which adapts to the Rack window. Long lines wrap on screen without changing the saved text. Use the wheel or drag the scrollbar on the right to navigate. Use the usual clipboard shortcuts or import a UTF-8 text file. Apply saves the text in the patch. Cancel discards the draft.
+165,112|Font and style|Search installed faces by name or style. Type a sample in the second field to preview all visible faces without changing the patch. Use patch text restores the first line of your text. Cycle the filter to Favorites, Variable, Project, Local, System or Bundled. Scroll with a wheel or trackpad, drag the right scrollbar or click its track to move one screen. Click an outlined heart to save a local favorite. Click a red heart to remove it. Add font file remembers a local TTF, OTF or collection. Refresh after changing the Fonts folder in the current project. A missing face uses bundled Oxanium and keeps its original identity.
+94,140|Horizontal anchor|Choose which part of each line meets the vertical center of the image. Left starts at the center, Center balances the advances and Right ends at the center.
+265,140|Vertical anchor|Place the top, middle or bottom of the line block at picture center. The anchors use a nominal cap height of 0.75 em.
+62,172|Size|Set the size of one em from 1 to 200% of picture height. The actual letter height depends on the typeface.
+62,203|Tracking|Add −0.5 to 2 em between adjacent shaped clusters. Negative tracking brings letters closer together.
+62,235|Leading|Set the distance between successive baselines from 0 to 3 em. Zero overlays the lines.
+62,266|Reveal|Show 0 to 100% of the shaped characters starting at Offset. Spaces affect layout without consuming a step. A ligature or a letter with combining marks can appear as a unit.
+233,172|Offset|Skip 0 to 100% of the original characters in reading order. The window stops at the end of the text.
+233,203|Axis A|Use a variable font. Choose an axis from the adjacent selector. The knob spans 0 to 100% of the axis range. The selector shows the OpenType tag and effective font value, for example wght for weight.
+233,235|Axis B|Assign another axis such as wdth for width. Assigning a tag here clears it from the previous slot. Off disconnects the mapping while retaining the CV settings.
+233,266|Axis C|Assign a third axis such as slnt for slant. Unassigned slots and static fonts hide the corresponding knobs. Their CV inputs have no effect.
+82,319|Group by|Choose Character, Word, Line or Block. Vector Transform acts around the center of each group. Word uses whitespace boundaries. Character follows the shaped cluster, which may contain several glyphs.
+229,319|Reveal mode|Keep layout preserves the positions of hidden characters. Reflow closes gaps and realigns the visible part of each line. Explicit line breaks remain in place.
+329,306|VEC output|Send the editable groups and text attributes to Vector Transform or Array. Use Vector Render to obtain VIDEO and MASK. The patch contains no font files.

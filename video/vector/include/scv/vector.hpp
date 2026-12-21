@@ -25,10 +25,18 @@ inline float randomUnit(Id id, Id seed) {
     return float(mix(id ^ mix(seed)) >> 40) / 16777216.f;
 }
 
+// Parts share outlines while their enclosing row owns one pivot and one mapping.
+struct Part {
+    size_t geometry;
+    Affine placement;
+    uint32_t glyph = 0, cluster = 0;
+};
+
 struct Row {
     Id id;
     size_t geometry;
     size_t parent = noParent; // Parents precede children.
+    std::shared_ptr<const std::vector<Part>> parts = nullptr;
 };
 
 enum class Domain { Scene, Object, Instance };
@@ -39,9 +47,15 @@ struct Column {
     float at(size_t i) const { return values.at(domain == Domain::Scene ? 0 : i); }
 };
 
+struct TextSource {
+    std::string utf8, face;
+    std::unordered_map<std::string,float> variations;
+};
+
 struct Topology {
     std::vector<Geometry> library;
     std::vector<Row> rows;
+    std::shared_ptr<const TextSource> text = nullptr;
 };
 
 // Process-local cache tokens only. Never feed these into saved IDs, time or random seeds.
@@ -90,6 +104,7 @@ public:
                 }
             }
         }
+        size_t parts = 0;
         std::vector<size_t> depth(n);
         std::unordered_set<Id> ids;
         Column index{Domain::Object, {}}, random{Domain::Object, {}};
@@ -97,6 +112,13 @@ public:
             const Row& r = topology.rows[i];
             if (!ids.insert(r.id).second || (r.geometry != group && r.geometry >= topology.library.size()))
                 throw std::invalid_argument("Duplicate ID or invalid geometry");
+            if (r.parts) {
+                if ((parts += r.parts->size()) > maxRows)
+                    throw std::length_error("Part limit");
+                for (const auto& part : *r.parts)
+                    if (part.geometry >= topology.library.size() || !part.placement.finite())
+                        throw std::invalid_argument("Invalid part");
+            }
             if (r.parent != noParent && r.parent >= i)
                 throw std::invalid_argument("Invalid parent order");
             depth[i] = r.parent == noParent ? 1 : depth[r.parent] + 1;
@@ -162,7 +184,12 @@ public:
             return Scene{};
         if (count > maxRows / size())
             throw std::length_error("Instance limit");
-        Topology t{topology_->library, {}};
+        size_t parts = 0;
+        for (const auto& row : topology_->rows)
+            if (row.parts) parts += row.parts->size();
+        if (parts && count > maxRows / parts)
+            throw std::length_error("Replicated part limit");
+        Topology t{topology_->library, {}, topology_->text};
         t.rows.reserve(count * size());
         auto matrices = std::make_shared<Matrices>();
         matrices->reserve(count * size());
@@ -170,7 +197,8 @@ public:
             const auto pose = placement(copy);
             for (size_t i = 0; i < size(); ++i) {
                 auto row = topology_->rows[i];
-                row.id = mix(row.id ^ mix(copy));
+                // Keep the copy coordinate distinct from IDs derived from mix(index).
+                row.id = mix(row.id ^ mix(copy + (row.parts ? 0x7265706c696361ULL : 0)));
                 auto matrix = (*local_)[i];
                 if (row.parent == noParent)
                     matrix = pose * matrix;

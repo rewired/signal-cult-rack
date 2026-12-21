@@ -5,6 +5,14 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     await page.evaluate(id => { location.hash = id }, id)
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
+  await visit('start')
+  assert.match(await page.innerText('article'), /Apple Software Renderer/)
+  for (const id of ['VideoSend', 'VideoReceive']) {
+    await visit(id)
+    const sharing = await page.innerText('article')
+    for (const protocol of ['Spout', 'Syphon', 'PipeWire', 'DMA-BUF', 'SHM']) assert.ok(sharing.includes(protocol))
+    assert.doesNotMatch(sharing, /Spout requires Windows/)
+  }
   // Similar names refer to different Rack selectors. Only canvas presets offer Free.
   for (const [module, field, choices] of [
     ['FormatMaster', 'OFFLINE RESOLUTION', '1080p · 4K UHD'],

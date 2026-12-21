@@ -1,13 +1,20 @@
 #pragma once
 
 #include <sc/attribute_ui.hpp>
+#include "../vector/include/scv/mesh.hpp"
+#include "typography.hpp"
 
 namespace video {
 
-inline const std::vector<sc::AttributeDescriptor>& vectorSources() {
+inline const std::vector<sc::AttributeDescriptor>& vectorSources(bool text = false) {
 	static const std::vector<sc::AttributeDescriptor> sources{
 		{"index", "Index"}, {"random", "Random"}, {"selection", "Selection"}};
-	return sources;
+	static const auto extended = [] {
+        auto result = sources;
+        for (auto item : typography::attributes) result.push_back({item.key,item.name});
+        return result;
+    }();
+    return text ? extended : sources;
 }
 
 struct VectorParam {
@@ -105,6 +112,7 @@ struct VectorArray : VectorControls<6> {
 };
 
 struct VectorTransform : VectorControls<6> {
+	bool textSources = false;
 	std::array<sc::AttributeMapping,6> mappings;
 	inline static constexpr const char* keys[] = {"x","y","angle","sx","sy","skew"};
 	VectorTransform() : VectorControls({{{"Shift X",-2,2,0},{"Shift Y",-2,2,0},{"Rotate",-180,180,0},
@@ -155,7 +163,7 @@ struct VectorPanel : VideoNode {
 		cache = {};
 		VideoNode::onContextDestroy(e);
 	}
-	VectorPanel(StyledModule* m, const char* title) : VideoNode(m, 12, title) {}
+	VectorPanel(StyledModule* m, const char* title, int hp = 12) : VideoNode(m, hp, title) {}
 	static const sc::AccentSpec& accent() { return sc::kSignalCultRed; }
 
 	void ports(int input, bool reset = false, bool render = false) {
@@ -298,7 +306,7 @@ struct VectorTransformPanel : VectorPanel {
 				[i](VectorTransform* p, const sc::AttributeMapping& a){
 					p->mappings[i] = a;
 					++*p->takeRevision;
-				}, [](VectorTransform*){ return vectorSources(); });
+				}, [](VectorTransform* t){ return vectorSources(t && t->textSources && t->inputs[6].isConnected()); });
 			sc::ui::addAttributeKnobPair(*this, {62,y}, m, i, 6+i, 12+i, binding,
 				[m,i]{return m ? m->visual(i) : sc::ui::CvKnobVisualState{};}, accent,
 				[m,i]{return m ? m->offset(i) : 0.f;});
@@ -315,6 +323,7 @@ struct VectorTransformPanel : VectorPanel {
 
 	Frame evaluate(const RenderContext&, int, const scv::Scene* scene) override {
 		auto& m = *static_cast<VectorTransform*>(module);
+		m.textSources = scene->find("text.word") != nullptr;
 		if (m.neutral.load(std::memory_order_relaxed))
 			return {{},nullptr,sourceVersion,std::make_shared<const scv::Scene>(*scene)};
 		struct Lane {
@@ -327,7 +336,7 @@ struct VectorTransformPanel : VectorPanel {
 		values.reserve(36);
 		for (int i=0; i<6; ++i) {
 			const auto& a = m.mappings[i];
-			lanes[i] = {sc::resolveAttribute(a,vectorSources()),scene->find(a.source),
+			lanes[i] = {sc::resolveAttribute(a,vectorSources(m.textSources)),scene->find(a.source),
 				m.base(i),m.offset(i),m.params[i+12].getValue()};
 			const auto& lane = lanes[i];
 			values.insert(values.end(),{lane.base,lane.offset,lane.depth,double(lane.mapping.column),
@@ -353,6 +362,10 @@ struct VectorRenderPanel : VectorPanel {
 	GLuint program = 0;
 	ScratchTarget scratch;
 
+	uint64_t meshRevision = 0;
+	using Entry=std::pair<double,scv::Mesh>;
+	std::vector<std::shared_ptr<Entry>> meshes;
+	std::unordered_map<uint64_t,std::shared_ptr<Entry>> outlines;
 	explicit VectorRenderPanel(VectorRender* m) : VectorPanel(m, "Vector Render") {
 		rows<4>(m, {"RED","GREEN","BLUE","ALPHA"});
 		ports(VectorRender::vecIn,false,true);
@@ -380,18 +393,38 @@ struct VectorRenderPanel : VectorPanel {
 		const auto& topology = scene->topology();
 		const auto world = scene->world();
 		const double invAspect = double(size.height)/size.width;
-		std::vector<std::vector<scv::Vec>> contours;
-		for (const auto& geometry : topology.library) {
-			if (geometry.paths.size()!=1 || !geometry.paths[0].closed)
-				return {{}, "Expected one closed primitive"};
-			auto& points = contours.emplace_back();
-			const auto& path = geometry.paths.front();
-			points.push_back(path.start);
-			for (const auto& segment : path.segments) {
-				const auto start = points.back();
-				const int steps = segment.type == scv::Segment::Type::Line ? 1 : 24;
-				for (int k=1; k<=steps; ++k)
-					points.push_back(segment.at(start, double(k)/steps));
+		std::vector<double> density(topology.library.size(),1.);
+		auto visit = [&](auto draw) {
+			for (size_t i=0; i<world.size(); ++i) {
+				const auto& row=topology.rows[i];
+				if (row.geometry != scv::group) draw(row.geometry,world[i]);
+				if (row.parts)
+					for (const auto& part : *row.parts)
+						draw(part.geometry,world[i]*part.placement);
+			}
+		};
+		visit([&](size_t k,const scv::Affine& t) {
+			density[k]=std::max(density[k],size.height*std::hypot(std::hypot(t.a,t.b),std::hypot(t.c,t.d)));
+		});
+		if (meshRevision!=scene->revisions().topology) {
+			meshRevision=scene->revisions().topology;
+			meshes.clear();
+			if (outlines.size()>512) outlines.clear();
+			for (auto& geometry:topology.library) {
+				auto token=geometry.outlineRevision;
+				if (!token) meshes.push_back(std::make_shared<Entry>());
+				else {
+					auto& entry=outlines[token];
+					if (!entry) entry=std::make_shared<Entry>();
+					meshes.push_back(entry);
+				}
+			}
+		}
+		for (size_t k=0;k<density.size();++k) {
+			auto& mesh=*meshes[k];
+			if (mesh.first<density[k]) {
+				const double bucket=std::exp2(std::ceil(std::log2(density[k])));
+				mesh={bucket,scv::triangulate(topology.library[k],.5/bucket)};
 			}
 		}
 
@@ -418,16 +451,14 @@ struct VectorRenderPanel : VectorPanel {
 		const GLint ink = glGetUniformLocation(program, "ink");
 		if (mask) glUniform4f(ink,a,a,a,1);
 		else glUniform4f(ink,r,g,b,a);
-		for (size_t i=0; i<world.size(); ++i) {
-			const auto geometry = topology.rows[i].geometry;
-			if (geometry == scv::group) continue;
-			glBegin(GL_TRIANGLE_FAN);
-			for (const auto& point : contours[geometry]) {
-				const auto p = world[i](point);
+		glBegin(GL_TRIANGLES);
+		visit([&](size_t k,const scv::Affine& t) {
+			for (auto point : meshes[k]->second) {
+				const auto p=t(point);
 				glVertex2d(p.x*invAspect,p.y);
 			}
-			glEnd();
-		}
+		});
+		glEnd();
 		if (scale != 1) {
 			glBindFramebuffer(GL_DRAW_FRAMEBUFFER,target.fbo);
 			glBlitFramebuffer(0,0,work.width,work.height,0,0,size.width,size.height,GL_COLOR_BUFFER_BIT,GL_LINEAR);

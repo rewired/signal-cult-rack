@@ -3,7 +3,19 @@ SC_KIT_DIR ?= ../shared/kit
 
 include $(RACK_DIR)/arch.mk
 
-SOURCES += src/plugin.cpp
+SOURCES += src/plugin.cpp src/typography.cpp src/harfbuzz.cpp
+SOURCES += $(wildcard vendor/libtess2/Source/*.c) vendor/SheenBidi/Source/SheenBidi.c
+build/vendor/libtess2/Source/%.c.o: CFLAGS += -Ivendor/libtess2/Include -fno-unsafe-math-optimizations
+build/vendor/SheenBidi/Source/SheenBidi.c.o: CFLAGS += -Ivendor/SheenBidi/Headers -DSB_CONFIG_UNITY
+build/src/typography.cpp.o: CXXFLAGS += -Ivendor/SheenBidi/Headers
+build/src/harfbuzz.cpp.o: CXXFLAGS += -O1 -g0 -fno-unsafe-math-optimizations -w -fvisibility=hidden
+ifdef ARCH_WIN
+build/src/harfbuzz.cpp.o: CXXFLAGS += -Wa,-mbig-obj
+EXTRA_LDFLAGS += -ldwrite
+endif
+ifdef ARCH_MAC
+EXTRA_LDFLAGS += -framework CoreText -framework CoreFoundation
+endif
 SOURCES += src/media_decode.cpp
 SOURCES += src/media_ffmpeg.cpp src/shaders.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md
@@ -76,3 +88,8 @@ test-native:
 	./build/resolution
 	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test
 	./build/process-test
+
+.PHONY: test-typography
+test-typography: build/src/typography.cpp.o build/src/harfbuzz.cpp.o $(filter build/vendor/libtess2/% build/vendor/SheenBidi/%,$(OBJECTS))
+	$(CXX) -std=c++17 tests/typography.cpp $^ $(if $(ARCH_WIN),-ldwrite) $(if $(ARCH_MAC),-framework CoreText -framework CoreFoundation) -o build/typography-test
+	./build/typography-test

@@ -68,6 +68,9 @@ struct Geometry {
     enum class Fill { NonZero, EvenOdd };
     std::vector<Path> paths;
     Fill fill = Fill::NonZero;
+    // Optional process-local token for immutable outlines reused across layouts.
+    // Producers must clear it when editing a copy.
+    std::uint64_t outlineRevision = 0;
 };
 
 // Four cubic arcs for the prototype. Endpoints share exact cardinal coordinates.

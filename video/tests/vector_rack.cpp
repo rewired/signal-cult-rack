@@ -23,7 +23,7 @@ std::vector<unsigned char> pixelsOf(const Frame& frame) {
 	return pixels;
 }
 
-void captureVectorPanel(ModuleWidget* panel, std::string name) {
+void captureVectorPanel(widget::Widget* panel, std::string name) {
 	const bool monitor = dynamic_cast<MonitorPanel*>(panel) != nullptr;
 	auto* vg = monitor ? APP->window->vg : APP->window->fbVg;
 	const int w = int(panel->box.size.x)*2;
@@ -60,6 +60,7 @@ void MonitorPanel::checkVectors() {
 	static std::ofstream log(asset::user("vectors.txt"));
 	static TestVoltage* voltage = nullptr;
 	static engine::Cable* cv = nullptr;
+	static engine::Cable* textCv = nullptr;
 	try {
 		ScopedGlState guard;
 		auto* rack = APP->scene->rack;
@@ -67,11 +68,89 @@ void MonitorPanel::checkVectors() {
 		auto* array = dynamic_cast<VectorArrayPanel*>(rack->getModule(2));
 		auto* transform = dynamic_cast<VectorTransformPanel*>(rack->getModule(3));
 		auto* render = dynamic_cast<VectorRenderPanel*>(rack->getModule(4));
-		requireVector(shape && array && transform && render,"Module lookup");
+		auto* text=dynamic_cast<VectorTextPanel*>(rack->getModule(6));
+		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="text") {
+			requireVector(text && transform && render,"Text fixture");
+			RenderContext ctx(preview->program, APP->window->getFrameTime()+100+frame);
+			auto scene=transform->render(ctx,0).scene;
+			requireVector(scene && scene->size()==2,"Loaded Word grouping");
+			auto pixels=pixelsOf(preview->readSource(ctx));
+			size_t lit=0;
+			for (size_t i=3;i<pixels.size();i+=4) lit+=pixels[i]>127;
+			requireVector(lit>10000 && lit<200000,"Text monitor pixels");
+			preview->render({2,2});
+			preview->setDirty(false);
+			int width=0,height=0;
+			glfwGetFramebufferSize(APP->window->win,&width,&height);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+			glReadBuffer(GL_FRONT);
+			std::vector<char> screen(size_t(width)*height*4);
+			glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,screen.data());
+			std::ofstream(asset::user("text-rack.rgba"),std::ios::binary).write(screen.data(),screen.size());
+			glReadBuffer(GL_BACK);
+			auto* fb=preview->getFramebuffer();
+			requireVector(fb,"Missing Text framebuffer");
+			nvgluBindFramebuffer(fb);
+			const auto size=preview->getFramebufferSize();
+			std::vector<unsigned char> display(size_t(size.x*size.y*4));
+			glReadPixels(0,0,int(size.x),int(size.y),GL_RGBA,GL_UNSIGNED_BYTE,display.data());
+			nvgluBindFramebuffer(nullptr);
+			size_t white=0;
+			for (size_t i=0;i<display.size();i+=4) white+=display[i]>127;
+			requireVector(white>1000 && white<display.size()/8,"Empty Text monitor framebuffer");
+			log<<"Rack "<<width<<"x"<<height<<" Monitor "<<size.x<<"x"<<size.y<<std::endl;
+			std::ofstream(asset::user("text-display.rgba"),std::ios::binary)
+				.write((const char*)display.data(),display.size());
+			log<<"Reloaded Text -> Vector Transform -> Vector Render -> Monitor, "<<lit<<" pixels"<<std::endl;
+			log<<"PASS"<<std::endl;
+			APP->window->close();
+			return;
+		}
+		requireVector(text && shape && array && transform && render,"Module lookup");
 		auto* m = static_cast<VectorTransform*>(transform->module);
 		auto* toggle = transform->getFirstDescendantOfType<sc::ui::AttributeSwitch>();
 		requireVector(toggle,"Missing ATTR switch");
 		RenderContext ctx(preview->program, APP->window->getFrameTime()+100+frame);
+		auto* writer=static_cast<VectorText*>(text->module);
+		auto testTextKnobs=[&](bool connected) {
+			settings::allowCursorLock=false;
+			auto drag=[&](int id) {
+				auto* knob=dynamic_cast<app::Knob*>(text->getParam(id));
+				requireVector(knob && knob->isVisible(),"Missing Text knob");
+				auto* q=writer->getParamQuantity(id);
+				bool smooth=q->smoothEnabled;
+				q->smoothEnabled=false;
+				widget::Widget::DragStartEvent start{};
+				start.button=GLFW_MOUSE_BUTTON_LEFT;
+				knob->onDragStart(start);
+				widget::Widget::DragMoveEvent move{};
+				move.button=start.button;
+				move.mouseDelta={0,-15};
+				knob->onDragMove(move);
+				widget::Widget::DragEndEvent stop{};
+				stop.button=start.button;
+				knob->onDragEnd(stop);
+				q->smoothEnabled=smooth;
+			};
+			drag(0);
+			const float size=writer->params[0].getValue();
+			requireVector(size>18 && writer->params[8].getValue()==0,"Base drag changed influence");
+			drag(8);
+			requireVector(writer->params[0].getValue()==size && writer->params[8].getValue()>0,"Influence drag changed base");
+			auto state=writer->visual(0);
+			requireVector(state.cvConnected==connected && (!connected || state.liveNorm>state.baseNorm),"Text CV state");
+			writer->params[0].setValue(18);
+			writer->params[8].setValue(0);
+		};
+		if (frame==26 || frame==34) {
+			testTextKnobs(false);
+			textCv=new engine::Cable;
+			textCv->outputModule=voltage;
+			textCv->outputId=0;
+			textCv->inputModule=writer;
+			textCv->inputId=0;
+			APP->engine->addCable(textCv);
+		}
 		if (frame == 20) {
 			auto live = preview->readSource(ctx);
 			const auto data = pixelsOf(live);
@@ -102,6 +181,80 @@ void MonitorPanel::checkVectors() {
 			ctx.time++;
 			const auto replay = preview->readSource(ctx);
 			requireVector(replay.version!=live.version && pixelsOf(replay)==data,"Offline mismatch");
+			links[transform->getInput(6)]={text,0};
+			auto original=writer->doc;
+			auto edit=original;
+			edit.text="Undo this";
+			writer->edit(edit);
+			APP->history->undo();
+			requireVector(writer->doc==original,"Undo text");
+			APP->history->redo();
+			requireVector(writer->doc==edit,"Redo text");
+			writer->set(original);
+			auto doc=original;
+			doc.text="O";
+			writer->set(doc);
+			ctx.time++;
+			auto letter=pixelsOf(preview->readSource(ctx));
+			auto coverage=pixelsOf(render->render(ctx,1));
+			size_t strokes=0;
+			for (int x=1;x<1280;++x) {
+				size_t k=(360*1280+x)*4;
+				strokes+=letter[k+3]>127 && letter[k-1]<=127;
+				requireVector(letter[k+3]==coverage[k],"Glyph mask");
+			}
+			requireVector(strokes==2 && !letter[(360*1280+640)*4+3],"O counter");
+			doc.text="SIGNAL CULT";
+			writer->set(doc);
+			ctx.time++;
+			auto title=pixelsOf(preview->readSource(ctx));
+			std::ofstream(asset::user("title.rgba"),std::ios::binary).write((const char*)title.data(),title.size());
+			doc.text="ABA CD\nEF";
+			for (int group=0;group<4;++group) {
+				doc.group=group;
+				writer->set(doc);
+				ctx.time++;
+				auto out=transform->render(ctx,0);
+				const size_t counts[]={7,3,2,1};
+				requireVector(out.scene && out.scene->size()==counts[group] && m->textSources,"Text grouping");
+				requireVector(out.scene->topology().library.size()==6,"Outline reuse");
+				for(auto attr:typography::attributes) requireVector(out.scene->find(attr.key),"Text column");
+			}
+			doc.group=1;
+			m->mappings[2]={"text.word"};
+			m->params[14].setValue(.2f);
+			writer->set(doc);
+			ctx.time++;
+			auto mapped=transform->render(ctx,0).scene;
+			requireVector(mapped && std::abs(mapped->world().back().b)>.1,"Word transform");
+			m->mappings[2]={};
+			m->params[14].setValue(0);
+			auto& catalog=*text->catalog;
+			catalog.poll(true);
+			log<<"Fonts "<<catalog.faces.size()<<std::endl;
+			requireVector(catalog.faces.size()>2 && !catalog.faces[1].axes.empty(),"Font catalog");
+			doc.font=catalog.faces[1].id;
+			doc.name=catalog.faces[1].name;
+			writer->set(doc);
+			auto saved=writer->dataToJson();
+			requireVector(!json_object_get(saved,"path"),"Leaked font path");
+			writer->set(original);
+			writer->dataFromJson(saved);
+			json_decref(saved);
+			requireVector(writer->doc==doc,"Text restore");
+			ctx.time++;
+			auto normal=pixelsOf(preview->readSource(ctx));
+			writer->params[5].setValue(100);
+			ctx.time++;
+			requireVector(normal!=pixelsOf(preview->readSource(ctx)),"Variable weight");
+			writer->params[5].setValue(50);
+			doc.font="missing";
+			writer->set(doc);
+			ctx.time++;
+			requireVector(text->render(ctx,0).scene && writer->doc.font=="missing","Fallback identity");
+			writer->set(original);
+			log<<"Text holes, mask, grouping, mapping, restore, variation and fallback OK"<<std::endl;
+			links[transform->getInput(6)]={array,0};
 			links.erase(array->getInput(6));
 			ctx.time++;
 			requireVector(preview->readSource(ctx).error,"Unplugged input retained scene");
@@ -151,12 +304,92 @@ void MonitorPanel::checkVectors() {
 			log << "Mask, offline, type, cycle, master, layouts OK" << std::endl;
 			return;
 		}
+		static FontBrowser* browser=nullptr;
+		if (frame == 21) {
+			browser=new FontBrowser(static_cast<VectorText*>(text->module));
+			APP->scene->addChild(browser);
+			browser->field->setText("Oxanium");
+			browser->step();
+			requireVector(browser->total>=2 && !browser->samples[0]->points.empty(),"Font search or preview");
+			auto savedText=writer->doc.text;
+			browser->demo->setText("Hamburg 123");
+			browser->step();
+			requireVector(writer->doc.text==savedText && browser->field->text=="Oxanium","Preview edited patch or search");
+			for (int i=0;i<2;++i)
+				requireVector(browser->samples[i]->key==browser->rows[i].id+" Hamburg 123","Stale demo text");
+			for (auto size : {Vec(808,582),Vec(1460,720),Vec(2123,1469),Vec(2560,1440)}) {
+				browser->fit(size);
+				auto rect=browser->viewport->box;
+				requireVector(rect.pos.x>0 && rect.pos.y>0 && rect.size.x>740 &&
+					rect.size.x<size.x && rect.size.y<size.y && (size.x<2000 || rect.size.x>1900),"Font browser sizing");
+			}
+			browser->fit(browser->box.size);
+			browser->field->setText("");
+			browser->step();
+			browser->bar->jump(std::min(258,browser->bar->limit()));
+			browser->step();
+			browser->moveRows(-1);
+			browser->step();
+			for (int k=0;k<browser->capacity && k<browser->total;++k) {
+				auto* sample=browser->samples[k];
+				requireVector(sample->isVisible() && sample->title==browser->rows[k].name,"Missing font after reverse scroll");
+			}
+			browser->hearts[0]->open();
+			requireVector(browser->hearts[0]->favorite(),"Favorite not saved");
+		}
+		if (frame == 23) {
+			int width=0,height=0;
+			glfwGetFramebufferSize(APP->window->win,&width,&height);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+			glReadBuffer(GL_FRONT);
+			std::vector<char> screen(size_t(width)*height*4);
+			glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,screen.data());
+			std::ofstream(asset::user("font-browser.rgba"),std::ios::binary).write(screen.data(),screen.size());
+			glReadBuffer(GL_BACK);
+			log<<"Font browser "<<browser->viewport->box.size.x<<" x "<<browser->viewport->box.size.y<<std::endl;
+			browser->requestDelete();
+			browser=nullptr;
+			log<<"History and browser previews OK"<<std::endl;
+		}
+		static TextEditor* editor=nullptr;
+		if (frame==24) {
+			editor=new TextEditor(writer);
+			APP->scene->addChild(editor);
+			std::string body;
+			for (int i=1;i<=80;++i) body+=string::f("Line %02d    Signal Cult    Hamburg 123\n",i);
+			editor->field->setText(body);
+			editor->field->cursor=editor->field->selection=int(body.size());
+			editor->step();
+		}
+		if (frame==25) {
+			requireVector(editor->bar->limit()>0 && editor->bar->first==editor->bar->limit(),"Editor cursor scroll");
+			editor->bar->jump(20);
+		}
+		if (frame==27) {
+			requireVector(editor->bar->first==20,"Editor scroll position");
+			int w=0,h=0;
+			glfwGetFramebufferSize(APP->window->win,&w,&h);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER,0);
+			glReadBuffer(GL_FRONT);
+			std::vector<char> image(size_t(w)*h*4);
+			glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,image.data());
+			std::ofstream(asset::user("text-editor.rgba"),std::ios::binary).write(image.data(),image.size());
+			glReadBuffer(GL_BACK);
+			editor->requestDelete();
+			log<<"Scrolling and editor cursor OK"<<std::endl;
+		}
 		if (frame == 24) {
 			requireVector(transform->render(ctx,0).version==array->render(ctx,0).version,"Reset pass-through");
 			APP->engine->removeCable(cv);
 			cv->inputId=0;
 			APP->engine->addCable(cv);
 			return;
+		}
+		if (frame == 27 || frame == 35) {
+			testTextKnobs(true);
+			APP->engine->removeCable(textCv);
+			delete textCv;
+			textCv=nullptr;
 		}
 		if (frame == 28 || frame == 36) {
 			const std::string theme = settings::preferDarkPanels ? "dark" : "light";
@@ -197,6 +430,8 @@ void MonitorPanel::checkVectors() {
 			for (size_t i=0; i<display.size(); i+=4) lit += display[i]>127;
 			log << "Monitor lit pixels " << lit << std::endl;
 			requireVector(lit>1000 && lit<display.size()/8, "Monitor preview is blank");
+			captureVectorPanel(text,"text-"+theme);
+			log<<theme<<" Text CV and center / ring drags OK"<<std::endl;
 			captureVectorPanel(this,"monitor-"+theme);
 			std::ofstream(asset::user(theme+".rgba"),std::ios::binary).write((const char*)data.data(),data.size());
 			log << theme << " CV and attribute transforms OK" << std::endl;
@@ -209,6 +444,11 @@ void MonitorPanel::checkVectors() {
 		} else return;
 	} catch (const std::exception& e) {
 		log << "FAIL " << e.what() << std::endl;
+	}
+	if (textCv) {
+		APP->engine->removeCable(textCv);
+		delete textCv;
+		textCv=nullptr;
 	}
 	if (cv) {
 		APP->engine->removeCable(cv);

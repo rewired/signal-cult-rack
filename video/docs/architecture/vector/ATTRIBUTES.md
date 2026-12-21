@@ -13,7 +13,12 @@ Keep IDs integral. Expose normalized scalar components of vectors and colors sep
 | index | i / (count − 1), with 0.5 for a singleton |
 | random | Stable unit sample derived from object identity and seed |
 | selection | Weight in [0,1], default 1 |
-| text.word, text.line | Normalized logical group index, shared by its glyphs |
+| text.character, text.word, text.line | Normalized logical index of the first visible cluster in this row |
+| text.inWord, text.inLine | Logical cluster index within its original word or line |
+| text.wordLength | Cluster count divided by the longest visible word length |
+| text.advance, text.width, text.height | Relative advance and bounds divided by the corresponding visible maximum |
+| text.baseline | Baseline in image coordinates, clamped from top (0) to bottom (1) |
+| text.randomWord, text.randomLine | Stable unit sample shared by members of a word or line |
 
 Use the [shared mapping contract](https://github.com/rewired/signal-cult-rack/blob/main/shared/kit/guidelines/PLUGIN-ARCHITECTURE.md).
 The first two modes are Add and Modulate CV. With base b, signed CV offset c, signed amount a

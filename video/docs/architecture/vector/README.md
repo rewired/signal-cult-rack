@@ -2,9 +2,9 @@
 
 [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
 
-Design baseline for the first prototype. SignalCultVideo owns the modules and distribution. The
+SignalCultVideo owns the modules. SignalCultRack owns distribution. The
 vector/ library builds and tests as C++17 without Rack, NanoVG, OpenGL or a font backend.
-The Rack adapter evaluates shared mappings and rasterizes the first three primitives.
+The Rack adapter evaluates shared mappings and rasterizes primitives and shaped text.
 
 | Contract | Decision |
 | --- | --- |

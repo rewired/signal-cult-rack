@@ -494,6 +494,13 @@
       ]
     },
     {
+      "slug": "VectorText",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorText",
+      "name": "Text",
+      "description": "Shape editable text into vector characters, words, lines or blocks",
+      "tags": ["Visual"]
+    },
+    {
       "slug": "VectorShape",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorShape",
       "name": "Shape",

@@ -51,3 +51,10 @@ The shape and noise implementations are in src/distance.glsl.hpp, src/shape_nois
 - Linux and macOS compile Sean Barrett’s public-domain [stb_image](https://github.com/nothings/stb) from the Rack 2.6.6 SDK for image decoding. The Windows build uses WIC.
 - Windows Media Foundation, WIC, OpenGL and the Windows runtime are system dependencies. [FFmpeg and FFprobe](https://ffmpeg.org/legal.html) are external executables. The installed build determines the available codecs and applicable terms. NVENC requires a compatible NVIDIA driver. No FFmpeg executables, GPU drivers or Rack SDK are bundled.
 - Example patches reference Rack Core, VCV Fundamental, Signal Cult Audio Drift, Valley, Vult Modules Free, Inklen Cable Colour Key, Stoermelder PackOne, MindMeld, Theia, Surge XT, Atomic, PUNO Vintage, Count Modula and dbRackFormulaOne. They contain wiring and parameters. Install the referenced plugins separately. The manual provides module links. The music tutorials use the Druckkammer and Blacker Vespers arrangements with stereo from their respective patches.
+
+## Vector text and fills
+
+- [HarfBuzz 10.4.0](https://github.com/harfbuzz/harfbuzz/tree/10.4.0) shapes text and extracts glyph outlines. See licenses/harfbuzz.txt.
+- [SheenBidi 2.6](https://github.com/Tehreer/SheenBidi/tree/v2.6) resolves bidirectional runs. See licenses/SheenBidi.txt.
+- [libtess2](https://github.com/memononen/libtess2/tree/8dbd6483e920311a58c9af10a10beb278efebc36) tessellates compound fills. See licenses/libtess2.txt.
+- [Oxanium variable](https://github.com/google/fonts/tree/main/ofl/oxanium) ships alongside Oxanium SemiBold under the SIL Open Font License. See licenses/Oxanium-OFL.txt. Installed and project fonts remain external.

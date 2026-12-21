@@ -70,6 +70,7 @@ function moltenTide(){
 function streamGuide(k){
  if(streams[k].group==='Vector'){
   const [lead,exercise]={
+   VectorText:['Shape text into vector groups before converting it to pixels.','Enter MOON LIGHT. Set Group By to Word. On Vector Transform switch to ATTR, choose Word under Rotate and raise the outer ring slightly. The two words turn around separate centers. Return to Character and sweep Reveal to uncover one cluster at a time.'],
    VectorShape:['Create a single outline in the center of the canvas.','Start with Circle and raise Radius to 0.3. Lower Aspect to 0.5 to see a narrow ellipse. Select Triangle before trying rotation.'],
    VectorArray:['Repeat the incoming scene while sharing the original geometry.','With the default 8 columns and 8 rows, count eight circles across and eight down. Switch to Radial for a ring of eight. Raise Columns to 16.'],
    VectorTransform:['Move a whole scene or vary each object independently.','Use Triangle and an 8 × 8 grid. Select ATTR, click the source under Rotate and choose Index. Raise its outer ring to +75%. The triangles turn progressively across the grid. Switch to CV. The image stays the same.'],
@@ -78,10 +79,11 @@ function streamGuide(k){
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
    <p class="lead">${lead}</p><template data-panel></template>
-   <h2>Try it in Rack</h2><p>Connect the pink VEC ports in order through <a href="#VectorShape">Shape</a> → <a href="#VectorArray">Array</a> → <a href="#VectorTransform">Vector Transform</a> → <a href="#VectorRender">Vector Render</a>. Connect VIDEO to <a href="#Monitor">Monitor</a>.</p>
+   <h2>Try it in Rack</h2><p>Connect the pink VEC ports in order through ${k==='VectorText'?'Text':'<a href="#VectorShape">Shape</a> → <a href="#VectorArray">Array</a>'} → <a href="#VectorTransform">Vector Transform</a> → <a href="#VectorRender">Vector Render</a>. Connect VIDEO to <a href="#Monitor">Monitor</a>.</p>
    <p>${exercise}</p>
+   ${k==='VectorText'?'<h2>Moving a patch</h2><p>The bundled Oxanium faces travel with the plugin. To share another typeface, make the identical font file available on both systems if its license allows it. Put it in Fonts inside the current Format Master project folder or select Add font file on each computer. The browser remembers local paths and favorites on this computer only. A missing character may display a placeholder. Use a font with outlines covering the required writing systems.</p>':''}
    <p>Each jack on the left of a knob accepts CV from −10 to +10 V. Drag the center vertically for Base and the outer ring for Influence (−100% to +100%). Negative Influence reverses the response. One scene unit equals half the picture height.</p>
-   ${k==='VectorTransform'?'<h2>Attribute mapping</h2><p>Index follows object order. Random gives each object a stable value. Selection starts at full weight. Choose Add for an offset or Modulate CV to vary the voltage response. Bipolar centers the input at 0.5. Unipolar starts at zero. Choose None to remove a mapping.</p>':''}`
+   ${k==='VectorTransform'?'<h2>Attribute mapping</h2><p>Index follows object order. Random gives each object a stable value. Selection starts at full weight. Choose Add for an offset or Modulate CV to vary the voltage response. Bipolar centers the input at 0.5. Unipolar starts at zero. Choose None to remove a mapping.</p><p>Connect <a href="#VectorText">Text</a> to add Character, Word, Line, In word, In line, Word length, Advance, Width, Height, Baseline, Random word and Random line. A group takes its first visible character as its reading position. Sizes are relative to the largest visible value. Random word and Random line give every character in the same word or line a shared value.</p>':''}`
   return
  }
  if(k==='Islands'){
@@ -469,7 +471,7 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <a href="https://youtu.be/${score.youtube}" target="_blank" rel="noopener">Blacker Vespers ↗</a>
 <span><a href="https://youtu.be/${pressure.youtube}" target="_blank" rel="noopener">Druckkammer ↗</a> (flashing images)</span>
 </div>`:''}
-<p>Live connections · <a href="#VideoSend">Spout send</a> · <a href="#VideoReceive">Spout receive</a> · <a href="#Splice">Theia Bridge (experimental)</a></p>
+<p>Live connections · <a href="#VideoSend">Video Send</a> · <a href="#VideoReceive">Video Receive</a> · <a href="#Splice">Theia Bridge (experimental)</a></p>
 ${digitalCables()}
 <h2>Rack cable colors</h2>
 <p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–8 for video. If Rack keeps your own colors, enable loading colors and key mappings in Inklen, then load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> via the module’s preset menu. This changes the Rack palette.</p>
