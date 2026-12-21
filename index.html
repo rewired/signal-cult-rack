@@ -20,8 +20,8 @@
 .sc-motion:not(.still) .sc-icon:last-child,.sc-motion.still .sc-icon:first-child{display:none}
 </style>
 <script>document.fonts.load('32px Ox')</script>
-<link rel="stylesheet" href="site.css?v=12">
-<script defer src="site.js?v=3"></script>
+<link rel="stylesheet" href="site.css?v=13">
+<script defer src="site.js?v=4"></script>
 <script defer src="assets/illustrations.js"></script>
 <script defer src="assets/motion.js"></script>
 <script type="module" src="assets/tour.js?v=7"></script>
@@ -34,7 +34,7 @@
 </div></header>
 <main>
 <section class="invocation" aria-labelledby="headline">
-  <div class="sc-scene" aria-hidden="true"><img src="assets/grey-plate.webp" alt="" fetchpriority="high"><canvas></canvas></div>
+  <div class="sc-scene" aria-hidden="true"><img src="assets/grey-plate.webp" srcset="assets/grey-plate-512.webp 512w, assets/grey-plate-768.webp 768w, assets/grey-plate-1024.webp 1024w, assets/grey-plate-1600.webp 1600w, assets/grey-plate.webp 3200w" width="3200" height="1800" loading="lazy" decoding="async" alt="" sizes="(max-width:760px) max(498px,124vw), (max-width:1000px) 943px, (max-width:1650px) max(1032px,89vw), 1480px" fetchpriority="high" style="background:center/cover url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABUOEBIQDRUSERIYFhUZHzQiHx0dH0AuMCY0TENQT0tDSUhUXnlmVFlyWkhJaY9qcnyAh4iHUWWUn5ODnXmEh4L/2wBDARYYGB8cHz4iIj6CVklWgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoL/wgARCAA2AGADASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAAECAwX/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQAxAAAAHxgALRJoZAAAUdM6pjQclEBSnW5wdk0IgctnJYAAbwDYYAgf/EAB8QAAICAwACAwAAAAAAAAAAAAABAhEgITEQMBJAQf/aAAgBAQABBQL6CLLH6Y8dCok9eiKGmxJk81uL0PsUqklS7+vUcIFnS0oJr4cLJ5p+W8f/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAEDAQE/AUf/xAAUEQEAAAAAAAAAAAAAAAAAAABA/9oACAECAQE/AUf/xAAeEAACAQUAAwAAAAAAAAAAAAAAEQEQEiEwcSAxQP/aAAgBAQAGPwL7M0yY0y6wvPh0lDlocMUnDui33JaOkb//xAAgEAEAAgMAAgIDAAAAAAAAAAABABEhMUEgUTBhEHGB/9oACAEBAAE/IfKq38QNuoq8Ylu5g6afhRcsn1BsWTsFgJLB68wtolOcamKjkb1jkJYmOwcKKlOMbiVvwJYDDa5RNl+kqAsB7iLIH3Nkj9yqU2dYUmijWZBq3gMdLnktdyyzVLuLux31FWYbu5ZSlpqWu+xX/EXyoH8oh4//2gAMAwEAAgADAAAAEPPLHPPPNKJOPEPEBLIAAAIHHP/EABQRAQAAAAAAAAAAAAAAAAAAAED/2gAIAQMBAT8QR//EABQRAQAAAAAAAAAAAAAAAAAAAED/2gAIAQIBAT8QR//EACQQAQACAgICAgEFAAAAAAAAAAEAESExQVFhcRAgMLHB0eHw/9oACAEBAAE/EPqC6F9RWhPZ+JjSpchzFWAOA4l+EjpzKQKkr0/hGbk0Kqe5QBsNOYDYENGC4AgQybzy/dAC10TErdvE3KlMf7xAlOhQCqIugMwq5ynIr95iVunmIkCJsfoLZRtuE7D31LvXeUlmb3AskFpSw78xoyC0H6QBZ6lpx7IaUFQ2UMz+ZheXN77gVgdoG0/iJXzUJ2QFtM9T2A2Qx0Jw0+fEOlJGmqTXaVmmNopAtg/uLtuTbiZS7w3LA+gpqXFAclS5cEHgqXFXfHz/AP/Z)"><canvas></canvas></div>
   <div class="wrap">
     <div class="copy">
       <div class="label"><i></i> Modular audio + video <span>/</span> <a href="https://vcvrack.com/Rack">VCV Rack 2</a></div>
@@ -100,7 +100,8 @@
   <div class="heading"><h2>Performances</h2></div>
   <p>Each video was made in a single Rack patch. A patch saves the modules, settings and cable connections that create both the music and the images. Open a tutorial to download the patch and follow it scene by scene.</p>
 <div class="stage"><div class="show">
-    <img id="still" src="assets/silence.webp" alt="A glowing fractal cube rendered inside VCV Rack" loading="lazy">
+    <img id="still" data-src="assets/silence.webp" data-srcset="assets/silence-360.webp 360w, assets/silence-720.webp 720w, assets/silence.webp 1080w" sizes="auto, (max-width:1000px) 73vw, 34vw" decoding="async" alt="A glowing fractal cube rendered inside VCV Rack" loading="lazy">
+    <noscript><style>#still[data-src]{display:none}</style><img class="still" src="assets/silence.webp" srcset="assets/silence-360.webp 360w, assets/silence-720.webp 720w, assets/silence.webp 1080w" sizes="auto, (max-width:1000px) 73vw, 34vw" decoding="async" alt="A glowing fractal cube rendered inside VCV Rack" loading="lazy"></noscript>
     <div class="player">
       <button class="play" aria-describedby="counter" aria-label="Preview The Architecture of Silence"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-play_arrow"></use></svg></button>
       <div aria-live="polite"><div class="label" id="counter">01 / 03 · 18s preview · Flashing images</div><strong id="track">The Architecture of Silence</strong></div>
@@ -109,7 +110,7 @@
     <div class="watch"><a id="full" target="_blank" rel="noopener noreferrer">Watch full video on YouTube <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a></div>
   </div>
 <div class="cuts"><div class="patch">
-    <img src="assets/video.jpg" alt="" loading="lazy">
+    <img src="assets/video.jpg" srcset="assets/video-128.webp 128w, assets/video-256.webp 256w, assets/video.jpg 640w" sizes="auto, (max-width:760px) 21vw, 110px" width="640" height="360" decoding="async" alt="" loading="lazy">
     <div><h3>The Architecture of Silence</h3><p>The kick moves the camera through a fractal.</p></div>
     <a class="tutorial" href="/signal-cult-vcv/video/#labyrinth" aria-label="Tutorial for The Architecture of Silence">Tutorial <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a>
     <a class="youtube" href="https://www.youtube.com/watch?v=JnArLdIyt3c" target="_blank" rel="noopener noreferrer" aria-label="Watch The Architecture of Silence on YouTube">YouTube <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a>
@@ -128,6 +129,7 @@
   </div>
 </div></div></section>
 <section class="sc-outro">
+ <img src="assets/grey-plate.webp" srcset="assets/grey-plate-512.webp 512w, assets/grey-plate-768.webp 768w, assets/grey-plate-1024.webp 1024w, assets/grey-plate-1600.webp 1600w, assets/grey-plate.webp 3200w" width="3200" height="1800" loading="lazy" decoding="async" alt="" sizes="max(768px,100vw)">
  <span class="label">+ &nbsp; Signal Cult &nbsp; +</span>
  <h2 class="erode">JOIN THE CULT</h2>
  <div class="actions"><a href="https://www.youtube.com/@Signal-Cult">YouTube <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a><a href="#combined" aria-haspopup="dialog">Download Signal Cult <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_downward"></use></svg></a></div>
