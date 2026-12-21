@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Signal Cult Link</title>
+<style>
+@tokens@
+@font-face{font-family:Ox;src:url(data:font/ttf;base64,@font@)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sc-bg);color:var(--sc-ink);font:14px var(--sc-font-body);user-select:none;--blue:var(--sc-link);--light:var(--sc-link-text)}
+main{max-width:640px;margin:auto;padding:0 32px 22px}
+header{height:126px;display:flex;align-items:center;gap:14px;position:relative;overflow:hidden}
+header>svg{width:37px;height:auto}
+h1{font:26px/1.1 Ox;letter-spacing:1px;margin:0}
+h1 span{color:var(--blue)}
+small,label,.caps,button{font:13px Ox;letter-spacing:1.3px;text-transform:uppercase}
+small{display:block;color:var(--sc-muted);font-size:11px;letter-spacing:3.1px;margin-top:6px}
+#wave{position:absolute;inset:0 0 0 auto;width:46%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 36%,#000 85%,transparent);z-index:-1}
+section{background:linear-gradient(120deg,#151b28,#10131b 65%);border:1px solid #303a50;border-radius:8px;padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.caps,label{color:var(--sc-muted);font-size:12px}
+#state{font:22px Ox;margin-top:5px;display:flex;align-items:center;gap:10px}
+#state:before{content:"";width:8px;height:8px;border-radius:100%;background:#7b8290}
+.active #state:before{background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.error #state:before{background:var(--sc-video-text)}
+.counts{display:flex;gap:20px;text-align:right;font:12px var(--sc-font-mono);color:var(--sc-muted)}
+.counts b{display:block;color:var(--light);font:21px var(--sc-font-mono);margin-top:5px}
+nav{display:flex;margin:24px 0 22px;padding:4px;background:var(--sc-panel);border-radius:8px;gap:4px;border:1px solid var(--sc-line)}
+button{cursor:pointer;background:transparent;color:var(--sc-muted);border:0;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:9px}
+nav button{flex:1;height:40px}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button[aria-pressed=true]{color:var(--light);background:#25334f;box-shadow:inset 0 0 0 1px #384f7c}
+button:hover:enabled{filter:brightness(1.2);background-color:#30394a}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.field{position:relative;margin:8px 0 18px}
+input{width:100%;height:46px;background:#090a0d;color:var(--sc-ink);font:16px var(--sc-font-mono);border:1px solid var(--sc-line-strong);border-radius:5px;padding:0 13px}
+input::placeholder{font:14px var(--sc-font-body);color:#9095a1}
+input:disabled{color:var(--sc-muted)}
+input::-ms-reveal{display:none}
+#key{padding-right:52px}
+#eye{position:absolute;right:5px;top:5px;width:36px;height:36px}
+#eye[aria-pressed=true]{color:var(--light)}
+#help{color:var(--sc-muted);font-size:14px;line-height:21px;min-height:44px;margin:0 0 18px;overflow-wrap:anywhere;user-select:text}
+.error #help{color:#ff95a0}
+#go{background:var(--blue);color:#080f20;width:100%;height:48px;font-size:15px}
+#go:hover:enabled{background:#80a5ff;filter:none}
+.active #go{color:var(--sc-ink);background:var(--sc-plate);border:1px solid #505969}
+footer{display:flex;justify-content:space-between;color:#a8afbc;font:12px var(--sc-font-mono);margin-top:22px;border-top:1px solid var(--sc-line);padding-top:16px}
+@media(max-width:465px){main{padding:0 18px 18px}#wave{width:30%}.counts{gap:10px}h1{font-size:22px}}
+@media(max-height:630px){header{height:88px}nav{margin:14px 0}.field{margin-bottom:12px}}
+</style>
+<main>
+<header>@logo@<div><h1>SIGNAL CULT <span>LINK</span></h1><small>Internet Sessions</small></div>
+<svg id="wave" viewBox="0 0 240 126" preserveAspectRatio="none" aria-hidden="true"></svg></header>
+<section aria-live="polite">
+<div><div class="caps">Session status</div><div id="state">Idle</div></div>
+<div class="counts"><div>TX ↑<b id="tx">00</b></div><div>RX ↓<b id="rx">00</b></div></div>
+</section>
+<nav aria-label="Session mode">
+<button id="host" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8 7a6.4 6.4 0 0 0 0 10M16 7a6.4 6.4 0 0 1 0 10M5 4a10.6 10.6 0 0 0 0 16M19 4a10.6 10.6 0 0 1 0 16"/></svg>Host</button>
+<button id="join" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 12h13m-5-5 5 5-5 5M14 3h7v18h-7"/></svg>Join</button>
+</nav>
+<label id="addrLabel" for="address">Listen on</label>
+<div class="field"><input id="address" disabled value="All IPv4 interfaces · TCP 53550" spellcheck="false" autocomplete="off" maxlength="260" placeholder="Host IP or name"></div>
+<label for="key">Rack session key</label>
+<div class="field"><input id="key" type="password" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Paste the shared key from SESSION">
+<button id="eye" aria-label="Show key" title="Show key" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div id="help" role="status"></div>
+<button id="go"></button>
+<footer><span>RACK · LOCALHOST</span><span>SCL2 / TCP</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+for(let i=0;i<32;i++){
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ const d=Array.from({length:241},(_,x)=>{
+ const a=i/31, t=x/240;
+ const y=63+Math.sin(t*10+a*3.4)*Math.sin(t*Math.PI)*41+(a-.5)*18;
+ return (x?'L':'M')+x+' '+y.toFixed(2);
+ }).join('');
+ path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#6491ff');
+ path.setAttribute('stroke-width','.85');path.setAttribute('opacity',.38+i/65);
+ $('wave').append(path);
+}
+let hosting=true,busy=false,endpoint='',rx=0,tx=0,phase='idle';
+const names={idle:'Idle',finding:'Finding Rack',hosting:'Listening',joining:'Connecting',retry:'Reconnecting',error:'Check setup',stopping:'Stopping'};
+function paint(error=''){
+ document.body.className=error?'error':busy?'active':'';
+ $('state').textContent=rx&&tx?'Connected':rx||tx?'One way':names[phase];
+ $('tx').textContent=String(tx).padStart(2,'0');$('rx').textContent=String(rx).padStart(2,'0');
+ $('host').disabled=$('join').disabled=$('key').disabled=busy;
+ $('address').disabled=hosting||busy;
+ $('go').disabled=phase==='stopping';
+ $('go').textContent=busy?(phase==='finding'?'Cancel':hosting?'Stop session':'Disconnect'):hosting?'Start session':'Join session';
+ $('help').textContent=error||(rx||tx?'TX and RX count open send and receive streams. Select the remote bank in Rack’s RECEIVE module.':({
+ finding:'Looking for a matching SESSION on localhost. Check LOC ON and the shared key in Rack.',
+ hosting:'Listening on TCP 53550. Share your reachable address and session key privately with guests.',
+ joining:'Connecting to the host and verifying the session key…',
+ retry:'Connection lost. Retrying in two seconds…',
+ stopping:'Closing the connection…'
+ })[phase]||'Set SESSION to LOC ON in Rack. '+(hosting?'Guests need your IP or hostname and access to TCP port 53550.':'Use the host’s session key in Rack and here. The default port is 53550.'));
+}
+function mode(host){
+ if(hosting===host)return;
+ if(!hosting)endpoint=$('address').value;
+ hosting=host;phase='idle';
+ $('host').setAttribute('aria-pressed',host);$('join').setAttribute('aria-pressed',!host);
+ $('addrLabel').textContent=host?'Listen on':'Host address';
+ $('address').value=host?'All IPv4 interfaces · TCP 53550':endpoint;
+ paint();$(host?'key':'address').focus();
+}
+$('host').onclick=()=>mode(true);$('join').onclick=()=>mode(false);
+function reveal(show){
+ $('key').type=show?'text':'password';
+ $('eye').setAttribute('aria-pressed',show);
+ $('eye').title=show?'Hide key':'Show key';$('eye').setAttribute('aria-label',$('eye').title);
+}
+$('eye').onclick=()=>reveal($('key').type==='password');
+function fail(message){busy=false;phase='error';paint(message)}
+$('go').onclick=()=>{
+ if(busy){phase='stopping';paint();window.ipc.postMessage('{"action":"stop"}');return}
+ const address=$('address').value.trim(),key=$('key').value.trim();
+ if(!hosting&&(!/^[a-z0-9._-]+(:[0-9]{1,5})?$/i.test(address)||address.includes(':')&&!(+address.split(':')[1]>0&&+address.split(':')[1]<=65535)))return fail('Enter a host name or IPv4 address, optionally followed by a port.');
+ if(key.length<20)return fail('Paste the generated session key from the SESSION context menu in Rack.');
+ reveal(false);busy=true;phase='finding';paint();
+ window.ipc.postMessage(JSON.stringify({action:'start',host:hosting,address,key}));
+};
+for(const id of ['address','key'])$(id).onkeydown=e=>{if(e.key==='Enter'&&!busy)$('go').click()};
+window.update=([event,a,b])=>{
+ if(event==='done'){busy=false;rx=tx=0;phase='idle';return a?fail(a):paint()}
+ if(phase==='stopping')return;
+ if(event==='stream'){if(a)rx+=b?1:-1;else tx+=b?1:-1}
+ else phase=event;
+ paint();
+};
+$('go').disabled=true;
+$('go').textContent='Starting...';
+window.ipc.postMessage('{"action":"ready"}');
+</script></html>
