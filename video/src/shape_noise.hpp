@@ -174,6 +174,10 @@ struct DistanceField : VideoSynthControls<53,18,3,18,11,45,2> {
 		turns-=std::floor(turns);
 		angle.store(float(turns),std::memory_order_relaxed);
 	}
+	auto operation() {
+		return pointwise::DistanceField{{}, choice(TYPE), choice(SECOND), choice(OP),
+			angle.load(std::memory_order_relaxed) * 6.2831853f, angleB.load(std::memory_order_relaxed) * 6.2831853f};
+	}
 	SignalDraw settings(Size size){
 		SignalDraw draw;
 		draw.details[1]=angle.load(std::memory_order_relaxed)*6.2831853f;
@@ -395,6 +399,10 @@ struct Coordinates : VideoSynthControls<10> {
 		if(!updateControls())return;
 
 	}
+	auto operation() {
+		using Op = pointwise::Coordinates;
+		return Op{{}, Op::Space(choice(TYPE)), Op::Edge(choice(EDGE))};
+	}
 	SignalDraw settings(Size size){
 		SignalDraw draw;
 		draw.options[1]=choice(EDGE);
@@ -455,6 +463,12 @@ struct InterferenceField : VideoSynthControls<14> {
 			phases[i]+=value(i?11+i:2)*args.sampleTime*sampleControls.getDivision();
 			phases[i]-=floor(phases[i]);angles[i].store(float(phases[i]),std::memory_order_relaxed);
 		}
+	}
+	auto operation() {
+		using Op = pointwise::Interference;
+		return Op{{}, choice(TYPE) != 0, Op::Field(choice(A)), Op::Field(choice(B)), Op::Combine(choice(COMBINE)),
+			angles[0].load(std::memory_order_relaxed), angles[1].load(std::memory_order_relaxed),
+			angles[2].load(std::memory_order_relaxed)};
 	}
 	SignalDraw settings(Size size){
 		SignalDraw draw;
@@ -518,6 +532,15 @@ struct Noise : VideoSynthControls<18> {
 		scroll=fmod(scroll+dt*value(6),512.);
 		cycle=value(15)>0?fmod(cycle+dt/std::max(.01f,value(15)),1.):0.;
 		t.store(time,std::memory_order_relaxed);y.store(scroll,std::memory_order_relaxed);loop.store(cycle,std::memory_order_relaxed);
+	}
+	auto operation() {
+		const double u = loop.load(std::memory_order_relaxed) * 6.28318530718;
+		const float period = value(15);
+		const double motion = period > 0 ? period * sin(u) / 6.28318530718 : 0;
+		return pointwise::Noise{{}, choice(TYPE), choice(TILE) != 0,
+			float(period > 0 ? motion * value(2) : t.load(std::memory_order_relaxed)),
+			float(period > 0 ? period * (1 - cos(u)) * value(2) / 6.28318530718 : 0),
+			float(period > 0 ? motion * value(6) : y.load(std::memory_order_relaxed))};
 	}
 	SignalDraw settings(Size size){
 		SignalDraw draw;
@@ -591,6 +614,10 @@ struct ColorSynth : VideoSynthControls<16> {
 		turns-=std::floor(turns);
 		angle.store(float(turns),std::memory_order_relaxed);
 	}
+	auto operation() {
+		return pointwise::ColorSynth{pointwise::ColorSynth::Model(choice(TYPE)),
+			choice(MAP0), choice(MAP1), choice(MAP2), choice(MAP3), angle.load(std::memory_order_relaxed)};
+	}
 	SignalDraw settings(Size size){
 		SignalDraw draw;
 		draw.details[3]=angle.load(std::memory_order_relaxed);
@@ -643,6 +670,9 @@ struct SdfBoolean : VideoSynthControls<20,20,4> {
 	void pack(SignalDraw& s){
 		VideoSynthControls::pack(s);
 		packOutputScale(*this,s);
+	}
+	auto operation() {
+		return pointwise::SdfBoolean{{}, choice(TYPE), choice(OP_C), choice(OP_D)};
 	}
 	SignalDraw settings(Size){
 		SignalDraw draw;
@@ -710,8 +740,13 @@ struct VideoGeneratorState : SynthState<Generator> {
 			preparedAt = context.time;
 			status = this->readInputs(context, generator.resolution(), inputs.data(), inputs.size());
 			if (!status.error) {
-				type = generator.choice(Generator::TYPE);
-				drawSettings = generator.settings(this->currentSize);
+				if (pointwise::useReference) {
+					type = generator.choice(Generator::TYPE);
+					drawSettings = generator.settings(this->currentSize);
+				} else {
+					drawSettings = {};
+					type = pointwise::configure(drawSettings, generator.operation());
+				}
 				status=this->fieldFor(generator,drawSettings,context);
 				if constexpr(isSdf){
 					int fit=generator.choice(Generator::FIT);
@@ -729,7 +764,8 @@ struct VideoGeneratorState : SynthState<Generator> {
 			return status;
 		const Size size = this->currentSize;
 		auto& target = this->targets[output];
-		if (!target.resize(size, GL_RGBA16))
+		using Operation = decltype(generator.operation());
+		if (!target.resize(size, pointwise::useReference ? GL_RGBA16 : pointwise::format<Operation>()))
 			return {{}, "Could not allocate generator frame"};
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
 		glViewport(0, 0, size.width, size.height);

@@ -75,14 +75,26 @@ void main() {
 		if (source.error || !source.texture.id || q.isBypassed()) return source;
 		ScopedGlState restore;
 		auto& target = targets[output];
-		if (!start("videoQuantizer", fullscreenVertex, fragment, target, source.texture.size))
+		if (!start("videoQuantizer", fullscreenVertex, fragment, target, source.texture.size,
+				pointwise::useReference ? GL_RGBA16F : pointwise::format<pointwise::Quantize>()))
 			return {{}, "Video Quantizer shader or target unavailable"};
 		bindMap("image", 0, source.texture);
-		glUniform1i(location("mode"), output);
-		glUniform1i(location("channel"), int(q.value(q.CHANNEL)));
-		glUniform1f(location("steps"), q.value(q.STEPS));
-		glUniform1f(location("gain"), q.value(q.GAIN));
-		glUniform1f(location("bias"), q.value(q.OFFSET));
+		if (pointwise::useReference) {
+			glUniform1i(location("mode"), output);
+			glUniform1i(location("channel"), int(q.value(q.CHANNEL)));
+			glUniform1f(location("steps"), q.value(q.STEPS));
+			glUniform1f(location("gain"), q.value(q.GAIN));
+			glUniform1f(location("bias"), q.value(q.OFFSET));
+		} else {
+			using Q = pointwise::Quantize;
+			const Q op{Q::Channel(int(q.value(q.CHANNEL))), Q::Range(output),
+				q.value(q.STEPS), q.value(q.GAIN), q.value(q.OFFSET)};
+			glUniform1i(location("mode"), int(op.range));
+			glUniform1i(location("channel"), int(op.channel));
+			glUniform1f(location("steps"), op.steps);
+			glUniform1f(location("gain"), op.gain);
+			glUniform1f(location("bias"), op.bias);
+		}
 		fullscreenQuad();
 		return {target.texture, nullptr};
 	}

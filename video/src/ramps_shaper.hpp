@@ -86,9 +86,16 @@ struct TransferFunctionState : SynthState<TransferFunction> {
 			updated=m.revision;
 		}
 		auto& out=targets[0];
-		if(!out.resize(currentSize,GL_RGBA16))return {{},"Transfer allocation failed"};
-		glBindFramebuffer(GL_FRAMEBUFFER,out.fbo);glViewport(0,0,currentSize.width,currentSize.height);
-		context.program.draw(Pass::TransferFunction,currentSize,src.texture,lut.texture,m.choice(T::MODE),0,0,0,0,{},{},nullptr,&s);
+		if (pointwise::useReference) {
+			if(!out.resize(currentSize,GL_RGBA16))return {{},"Transfer allocation failed"};
+			glBindFramebuffer(GL_FRAMEBUFFER,out.fbo);glViewport(0,0,currentSize.width,currentSize.height);
+			context.program.draw(Pass::TransferFunction,currentSize,src.texture,lut.texture,m.choice(T::MODE),0,0,0,0,{},{},nullptr,&s);
+		} else {
+			const pointwise::Transfer op{pointwise::Transfer::Mode(m.choice(T::MODE))};
+			auto frame = pointwise::render(context.program, out, currentSize, op,
+				"Transfer allocation failed", src.texture, lut.texture, s);
+			if (frame.error) return frame;
+		}
 		if(!context.offline && (last<0||std::abs(context.time-last)>=.15)&&small.resize({80,45},GL_RGBA8)){
 			last=context.time;
 			glBindFramebuffer(GL_READ_FRAMEBUFFER,out.fbo);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,small.fbo);

@@ -10,8 +10,8 @@ namespace video::pointwise {
 // with linear filtering and clamp-to-edge. Image A defines the output canvas,
 // including when B or the mask has a different size or A and B are swapped.
 enum class Storage { UNorm16, Float16 };
-enum class Alpha { Preserve, PremultipliedMix, Opaque, Supplied, FourthLuminance, Curve, SourceOver };
-enum class Clipping { InputAndOutputRGB, BlendFunctionOnly, UnitMask, OutputUNorm, LookupAndOutput, LookupOnly, InputAndOutputRGBA };
+enum class Alpha { Preserve, PremultipliedMix, Opaque, Supplied, FourthLuminance, Curve, SourceOver, ChannelDependent };
+enum class Clipping { InputAndOutputRGB, BlendFunctionOnly, UnitMask, OutputUNorm, LookupAndOutput, LookupOnly, InputAndOutputRGBA, BeforeQuantization, ModeAndOutput, Unclipped };
 
 struct Grade {
 	static constexpr Storage storage = Storage::UNorm16;
@@ -139,6 +139,97 @@ struct Palette {
 	RampSource source;
 	float hueTurns, contrast, mix, offset;
 	bool reverse;
+};
+
+struct Pattern {
+	static constexpr Storage storage = Storage::Float16;
+	static constexpr Alpha alpha = Alpha::Opaque;
+	static constexpr Clipping clipping = Clipping::Unclipped;
+	enum class Shape { Rings, Stripes, Grid };
+	Shape shape;
+	float frequency, phaseTurns, hueTurns;
+};
+
+// Clamp after gain about mid-gray and bias. Alpha extraction emits opaque
+// grayscale. Other channels carry source alpha through the half-float write.
+struct Quantize {
+	static constexpr Storage storage = Storage::Float16;
+	static constexpr Alpha alpha = Alpha::ChannelDependent;
+	static constexpr Clipping clipping = Clipping::BeforeQuantization;
+	enum class Channel { RGB, Luma, Red, Green, Blue, Alpha };
+	enum class Range { Low, High, Full };
+	Channel channel;
+	Range range;
+	float steps, gain, bias;
+};
+
+// Amount, bias, mix and RGB gains are per-pixel field controls. Fold, sine
+// and wrap use the unbounded input. Curve reads a 1024-entry linear RGB LUT.
+struct Transfer {
+	static constexpr Storage storage = Storage::UNorm16;
+	static constexpr Alpha alpha = Alpha::Preserve;
+	static constexpr Clipping clipping = Clipping::ModeAndOutput;
+	enum class Mode { Fold, Sine, Wrap, Steps, Exp, Log, Sigmoid, Posterize, Quantize, Solarize, Rectify, Curve };
+	Mode mode;
+};
+
+// Synth controls retain the module's field routing, sampled at the current
+// pixel. These descriptions capture discrete choices and time once per frame.
+// All outlets have separate normalized writes, including encoded distances.
+struct OpaqueField {
+	static constexpr Storage storage = Storage::UNorm16;
+	static constexpr Alpha alpha = Alpha::Opaque;
+	static constexpr Clipping clipping = Clipping::OutputUNorm;
+};
+
+struct Coordinates : OpaqueField {
+	enum class Space { Cartesian, Polar, LogPolar, LogCartesian, Kaleidoscope };
+	enum class Edge { Clamp, Repeat, Mirror };
+	Space space;
+	Edge edge;
+};
+
+struct Interference : OpaqueField {
+	enum class Field { Ring, Linear, Spiral, Polygon, Hyperbolic };
+	enum class Combine { Multiply, Add, Subtract };
+	bool sharp;
+	Field a, b;
+	Combine combine;
+	float rotation, phaseA, phaseB;
+};
+
+struct Noise : OpaqueField {
+	int algorithm;
+	bool tile;
+	float time, loopOffset, drift;
+};
+
+struct ColorSynth {
+	static constexpr Storage storage = Storage::UNorm16;
+	// Only the composite outlet blends over the background.
+	static constexpr Alpha alpha = Alpha::SourceOver;
+	static constexpr Clipping clipping = Clipping::OutputUNorm;
+	enum class Model { HSV, HSL, RGB, Lab };
+	Model model;
+	int first, second, third, opacity;
+	float hueTurns;
+};
+
+// Only the final oscillator raster is local. Sync/FM require a separate
+// prefix scan or clock history. Wave and audio tables remain lookup inputs.
+struct Oscillator : OpaqueField {
+	float frequency, phaseTurns, angleRadians;
+	int mode, waveA, waveB, output;
+};
+
+// Fit requires an external contour reduction. Boolean operands are sampled
+// at transformed coordinates, so even without fit this is a sampling boundary.
+struct DistanceField : OpaqueField {
+	int shape, secondShape, combine;
+	float angleA, angleB;
+};
+struct SdfBoolean : OpaqueField {
+	int combineB, combineC, combineD;
 };
 
 } // namespace video::pointwise

@@ -386,14 +386,13 @@ struct FieldOscillatorState : SynthState<FieldOscillator> {
 		if (status.error)
 			return status;
 		auto& target = targets[output];
-		if (!target.resize(currentSize, GL_RGBA16))
+		if (!target.resize(currentSize, pointwise::useReference ? GL_RGBA16 : pointwise::format<pointwise::Oscillator>()))
 			return {{}, "Could not allocate oscillator frame"};
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
 		glViewport(0, 0, currentSize.width, currentSize.height);
-		signal.options[2] = output;
-		signal.options[3]=osc.choice(Osc::WAVE_B);
+		const int waveB = osc.choice(Osc::WAVE_B);
 		signal.table=inputs[Osc::TABLE];
-		if(osc.getInput(Osc::AUDIO).isConnected()&&(signal.options[1]==8||signal.options[3]==8)){
+		if(osc.getInput(Osc::AUDIO).isConnected()&&(signal.options[1]==8||waveB==8)){
 			std::array<float,2048> buffer;
 			int h=osc.head.load(std::memory_order_acquire);
 			for(int i=0;i<2048;i++)buffer[i]=osc.samples[(h+6144+i)%8192].load(std::memory_order_relaxed);
@@ -403,7 +402,15 @@ struct FieldOscillatorState : SynthState<FieldOscillator> {
 			signal.audioTable=audio.texture;
 			glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
 		}
-		drawPass(context, Pass::FieldOscillator);
+		if (pointwise::useReference) {
+			signal.options[2] = output;
+			signal.options[3] = waveB;
+			drawPass(context, Pass::FieldOscillator);
+		} else {
+			const pointwise::Oscillator op{{}, frequency, phase, angle, signal.options[0], signal.options[1], waveB, output};
+			pointwise::draw(context.program, currentSize, op, inputs[Osc::RAMP], inputs[Osc::SYNC],
+				inputs[Osc::FM], inputs[Osc::PM], signal);
+		}
 		return {target.texture, nullptr};
 	}
 

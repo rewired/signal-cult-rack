@@ -72,6 +72,52 @@ inline void draw(const VideoProgram& program, Size canvas, BlendPlusLayer op,
 		op.opacity, op.scaleX, op.scaleY, op.outputLevel, mask);
 }
 
+inline void draw(const VideoProgram& program, Size size, Pattern op) {
+	program.draw(Pass::Pattern, size, {}, {}, int(op.shape), op.frequency, op.phaseTurns, op.hueTurns);
+}
+
+inline void draw(const VideoProgram& program, Size size, Transfer op,
+		Texture source, Texture table, const SignalDraw& fields) {
+	program.draw(Pass::TransferFunction, size, source, table, int(op.mode), 0, 0, 0, 0, {}, {}, nullptr, &fields);
+}
+
+inline void draw(const VideoProgram& program, Size size, Oscillator op, Texture ramp,
+		Texture sync, Texture fm, Texture pm, SignalDraw& fields) {
+	fields.options = {op.mode, op.waveA, op.output, op.waveB};
+	program.draw(Pass::FieldOscillator, size, ramp, sync, 0, op.frequency,
+		op.phaseTurns, op.angleRadians, 0.f, fm, pm, nullptr, &fields);
+}
+
+// Pack the frame settings before attaching field textures and any fit result.
+inline int configure(SignalDraw& s, Coordinates op) {
+	s.options[1] = int(op.edge);
+	return int(op.space);
+}
+inline int configure(SignalDraw& s, Noise op) {
+	s.details = {op.time, op.loopOffset, op.drift, 0};
+	s.options[2] = int(op.tile);
+	return op.algorithm;
+}
+inline int configure(SignalDraw& s, Interference op) {
+	s.options = {0, int(op.a), int(op.b), int(op.combine)};
+	s.details = {op.rotation, op.phaseA, op.phaseB, 0};
+	return int(op.sharp);
+}
+inline int configure(SignalDraw& s, ColorSynth op) {
+	s.details[3] = op.hueTurns;
+	s.controls = {float(op.first), float(op.second), float(op.third), float(op.opacity)};
+	return int(op.model);
+}
+inline int configure(SignalDraw& s, DistanceField op) {
+	s.details = {0, op.angleA, op.angleB, 0};
+	s.options = {0, op.secondShape, op.combine, 0};
+	return op.shape;
+}
+inline int configure(SignalDraw& s, SdfBoolean op) {
+	s.options = {0, op.combineB, op.combineC, op.combineD};
+	return op.combineB;
+}
+
 template<class Operation, class... Inputs>
 Frame render(const VideoProgram& program, RenderTarget& target, Size size, Operation op,
 		const char* allocationError, const Inputs&... inputs) {

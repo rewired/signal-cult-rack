@@ -161,6 +161,10 @@ struct Frame {
 	std::shared_ptr<const scv::Scene> scene = nullptr;
 };
 
+} // namespace video
+#include "image_operations_gl.hpp"
+namespace video {
+
 struct RenderContext;
 struct VideoEvaluator {
 	virtual ~VideoEvaluator() = default;
@@ -603,11 +607,17 @@ struct PatternEvaluator final : CachedVideoEvaluator<1> {
 			++stats.reused;
 			return {target.texture,nullptr,version};
 		}
-		if (!target.resize(size))
-			return {{}, "Could not allocate the video frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
-		context.program.draw(Pass::Pattern,size,{},{},int(values[0]),values[1],values[2],values[3]);
+		if (pointwise::useReference) {
+			if (!target.resize(size))
+				return {{}, "Could not allocate the video frame"};
+			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+			glViewport(0, 0, size.width, size.height);
+			context.program.draw(Pass::Pattern,size,{},{},int(values[0]),values[1],values[2],values[3]);
+		} else {
+			const pointwise::Pattern op{pointwise::Pattern::Shape(int(values[0])), values[1], values[2], values[3]};
+			auto frame = pointwise::render(context.program, target, size, op, "Could not allocate the video frame");
+			if (frame.error) return frame;
+		}
 		previous=values;
 		version=contentVersion();
 		return {target.texture,nullptr,version};

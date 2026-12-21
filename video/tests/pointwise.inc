@@ -218,6 +218,121 @@ static void checkBlendPlusOperations(PortWidget* input, RenderContext& ctx, std:
 
 // The same isolated graph runs twice with fresh modules, targets and caches.
 // compareChain already checks each live image against its panel-free replay.
+// Each graph runs twice with fresh caches. compareChain also records and
+// replays every outlet after deleting the live modules.
+static void checkFieldOperations(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	auto compare = [&](const char* name, auto run) {
+		std::vector<std::vector<float>> expected, actual;
+		pointwise::useReference = true;
+		auto reference = run(expected);
+		pointwise::useReference = false;
+		auto typed = run(actual);
+		comparePointwise(expected, actual, name, log);
+		comparePointwise(reference, typed, name, log);
+		check(typed.front() != typed.back(), "static field test output");
+		log << "PASS " << name << " vs GL, live and replay, " << typed.size()
+			<< " outputs, " << actual.size() << " intermediate images" << std::endl;
+	};
+
+	compare("Pattern / Transfer Function / Video Quantizer", [&](auto& stages) {
+		ChainFixture chain;
+		auto* pattern = chain.add("Pattern");
+		auto* transfer = chain.add("TransferFunction");
+		auto* q = chain.add("VideoQuantizer");
+		auto& t = *static_cast<TransferFunction*>(transfer->module);
+		t.curves[0] = {{0.f,{1.f}}, {1.f,{0.f}}};
+		++t.revision;
+		t.cv[0].field.source = 3;
+		t.cv[0].field.depth = .2f;
+		chain.connect(pattern, transfer->getInput(0));
+		chain.connect(pattern, transfer->getInput(t.fieldPort(3)));
+		chain.connect(transfer, q->getInput(0));
+		chain.connect(q, input, VideoQuantizer::FULL);
+		return compareChain(chain, input, ctx, 3, [&](int i) {
+			pattern->module->params[Pattern::SHAPE].setValue(i % 3);
+			t.params[TransferFunction::MODE].setValue(i);
+			t.params[1].setValue(-.25f + .05f * i);
+			q->module->params[VideoQuantizer::CHANNEL].setValue(i % 6);
+			q->module->params[VideoQuantizer::STEPS].setValue(3 + i);
+			q->module->params[VideoQuantizer::GAIN].setValue(1.25f);
+			q->module->params[VideoQuantizer::OFFSET].setValue(-.1f);
+		}, {{pattern->module->id, 0}, {t.id, 0}, {q->module->id, 0}, {q->module->id, 1}}, true, 12, &stages);
+	});
+
+	compare("Coordinates / Noise / Interference Field / Color Synth", [&](auto& stages) {
+		ChainFixture chain;
+		auto* xy = chain.add("Coordinates");
+		auto* noise = chain.add("Noise");
+		auto* field = chain.add("InterferenceField");
+		auto* synth = chain.add("ColorSynth");
+		for (int i = 0; i < 2; ++i) {
+			chain.connect(xy, noise->getInput(i), i);
+			chain.connect(noise, field->getInput(i), i);
+		}
+		for (int i = 0; i < 4; ++i) chain.connect(field, synth->getInput(i), i);
+		chain.connect(noise, synth->getInput(4), 1);
+		chain.connect(xy, synth->getInput(5), 3);
+		chain.connect(synth, input);
+		return compareChain(chain, input, ctx, 10, [&](int i) {
+			xy->module->params[Coordinates::TYPE].setValue(i % 5);
+			xy->module->params[Coordinates::EDGE].setValue(i % 3);
+			noise->module->params[Noise::TYPE].setValue(i * 4);
+			noise->module->params[Noise::TILE].setValue(i % 2);
+			noise->module->params[15].setValue(i % 2 ? 2.f : 0.f);
+			field->module->params[InterferenceField::TYPE].setValue(i % 2);
+			field->module->params[InterferenceField::A].setValue(i % 5);
+			field->module->params[InterferenceField::B].setValue((i + 2) % 5);
+			field->module->params[InterferenceField::COMBINE].setValue(i % 3);
+			synth->module->params[ColorSynth::TYPE].setValue(i % 4);
+			synth->module->params[ColorSynth::MAP0].setValue(i);
+		}, {{xy->module->id, 0}, {xy->module->id, 1}, {xy->module->id, 2}, {xy->module->id, 3},
+			{noise->module->id, 0}, {noise->module->id, 1}, {field->module->id, 0}, {field->module->id, 3},
+			{synth->module->id, 1}, {synth->module->id, 2}}, true, 6, &stages);
+	});
+
+	for (bool scan : {false, true}) {
+		compare(scan ? "Field Oscillator with FM" : "Field Oscillator", [&](auto& stages) {
+			using O = FieldOscillator;
+			ChainFixture chain;
+			auto* osc = chain.add("FieldOscillator");
+			auto* pattern = chain.add("Pattern");
+			chain.connect(pattern, osc->getInput(O::PM));
+			chain.connect(pattern, osc->getInput(O::TABLE));
+			if (scan) chain.connect(pattern, osc->getInput(O::FM));
+			chain.connect(osc, input);
+			auto& p = osc->module->params;
+			p[O::ANGLE].setValue(38.f);
+			p[8].setValue(.35f);
+			return compareChain(chain, input, ctx, scan ? 3 : 2, [&](int i) {
+				p[O::MODE].setValue(i % 4);
+				p[O::WAVE].setValue(i);
+				p[O::WAVE_B].setValue(7 - i);
+			}, {{osc->module->id, 1}, {osc->module->id, 2}, {osc->module->id, 3}}, true, 8, &stages);
+		});
+	}
+
+	compare("Distance Field / SDF Boolean", [&](auto& stages) {
+		ChainFixture chain;
+		auto* a = chain.add("DistanceField");
+		auto* b = chain.add("DistanceField");
+		auto* op = chain.add("SdfBoolean");
+		for (int i = 0; i < 4; ++i) chain.connect(i % 2 ? b : a, op->getInput(i), 3);
+		chain.connect(op, input, 3);
+		return compareChain(chain, input, ctx, 4, [&](int i) {
+			a->module->params[DistanceField::TYPE].setValue(i);
+			a->module->params[DistanceField::SECOND].setValue(9 - i);
+			a->module->params[DistanceField::OP].setValue(i);
+			a->module->params[DistanceField::FIT].setValue(i % 4);
+			op->module->params[SdfBoolean::TYPE].setValue(i);
+			op->module->params[SdfBoolean::OP_C].setValue((i + 1) % 8);
+			op->module->params[SdfBoolean::OP_D].setValue((i + 3) % 8);
+			op->module->params[SdfBoolean::FIT].setValue(i / 2);
+			op->module->params[SdfBoolean::FINAL + 4].setValue(5.f * i);
+		}, {{a->module->id, 0}, {a->module->id, 1}, {a->module->id, 2}, {a->module->id, 3},
+			{op->module->id, 0}, {op->module->id, 1}, {op->module->id, 2}}, true, 8, &stages);
+	});
+}
+
 static void checkPointwise(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	struct Restore {
 		bool prior = pointwise::useReference;
@@ -295,4 +410,5 @@ static void checkPointwise(PortWidget* input, RenderContext& ctx, std::ostream& 
 	checkToneOperations(input, ctx, log);
 	checkBlendPlusFit(ctx, log);
 	checkBlendPlusOperations(input, ctx, log);
+	checkFieldOperations(input, ctx, log);
 }
