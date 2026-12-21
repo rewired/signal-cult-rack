@@ -19,10 +19,12 @@ KIT = ROOT / "kit"
 
 def render_index(products: dict, combined=False) -> str:
     p = products["products"]
+    manifest = json.loads((ROOT.parent / "plugin.json").read_text("utf-8"))
     tokens = {
+        "MODULE_COUNT": str(len(manifest["modules"])),
         "MODEL_BYTES": str((ROOT / "assets/3d/filtercult.glb").stat().st_size),
         "HERO_PREVIEW": base64.b64encode((ROOT / "assets/grey-plate-preview.jpg").read_bytes()).decode("ascii"),
-        "RACK_VERSION": html.escape(json.loads((ROOT.parent / "plugin.json").read_text("utf-8"))["version"]),
+        "RACK_VERSION": html.escape(manifest["version"]),
         "HOME_URL": html.escape(products["homeUrl"]),
         "VCV_RACK_URL": html.escape(products["vcvRackUrl"]),
         "YOUTUBE_URL": html.escape(products["youtubeUrl"]),
@@ -78,8 +80,8 @@ def build(site_dir: Path | None, sync_root: bool, combined=False) -> None:
         (site_dir / "index.html").write_text(index_html, encoding="utf-8")
         (site_dir / "site.css").write_text(combined_css, encoding="utf-8")
         shutil.copy2(ROOT / "site.js", site_dir / "site.js")
-        shutil.copytree(ROOT / "assets", site_dir / "assets")
-        for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
+        shutil.copytree(ROOT / "assets", site_dir / "assets", ignore=shutil.ignore_patterns("*-dark.png", "illustrations.js", "*.ttf"))
+        for brand_file in ("Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, site_dir / "assets" / brand_file)
         copy_identity(site_dir / "assets")
         if not combined and (ROOT / "link").exists():

@@ -35,7 +35,7 @@ async function linkUnits(link,model){
     transparent:true,blending:T.AdditiveBlending,depthWrite:false});
   const graphite=new T.MeshStandardMaterial({color:0x38383c,roughness:.48});
   const images=await Promise.all(layouts.map(({model})=>
-    new T.ImageLoader().loadAsync('assets/3d/'+model.toLowerCase()+'-dark.png')));
+    new T.ImageLoader().loadAsync('assets/3d/'+model.toLowerCase()+'-dark.webp')));
   for(const [index,{model:name,width,ports,params}] of layouts.entries()){
     const unit=group(link,{Send:68,Receive:-68,Session:0}[name]);
     unit.name=name;
@@ -55,7 +55,7 @@ async function linkUnits(link,model){
     if(tempo){
       ctx.fillStyle='#19191b';
       ctx.fillRect(15,216,87,29);
-      ctx.fillStyle='#ddd';ctx.font='10px Oxanium';
+      ctx.fillStyle='#ddd';ctx.font='10px Ox';
       ctx.fillText('−',30,234);ctx.fillText('+',82,234);
     }
     hardware(root,model,ports,width,false,tempo);plate(root,ports,width);
@@ -112,8 +112,8 @@ export async function build(state){
     const video=group(videoPanels,444,-56);
     const [layout,fractalImage,monitorImage,still]=await Promise.all([
       fetch('assets/3d/fractal-layout.json').then(r=>r.json()),
-      new T.ImageLoader().loadAsync('assets/3d/fractal-dark.png'),
-      new T.ImageLoader().loadAsync('assets/3d/monitor-dark.png'),
+      new T.ImageLoader().loadAsync('assets/3d/fractal-dark.webp'),
+      new T.ImageLoader().loadAsync('assets/3d/monitor-dark.webp'),
       new T.TextureLoader().loadAsync('assets/3d/bulb.jpg')
     ]);
     const fractalRoot=new T.Group();

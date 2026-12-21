@@ -22,8 +22,8 @@ function print(data,svg,logo){
   g.fillStyle='#252527';g.fillRect(728,0,22,22);g.restore();
   g.drawImage(logo,76,6,19.44,30);g.drawImage(logo,589,361,9,14);
   g.letterSpacing='.9px';
-  text(g,102,21,'drift',13,mint,'left','Oxanium');
-  text(g,604,368,'SIGNAL CULT AUDIO',8,white,'left','Oxanium');g.letterSpacing='0px';
+  text(g,102,21,'drift',13,mint,'left','Ox');
+  text(g,604,368,'SIGNAL CULT AUDIO',8,white,'left','Ox');g.letterSpacing='0px';
   for(const [x,y,name] of data.inputPlaces)text(g,x,y+19,name);
   for(const [x,y,name] of data.buttons)text(g,x,y+(name==='ROLL'?-14:19),name);
   for(const [y,s] of [[57,'SYNC'],[173,'KEY'],[246,'CV']])text(g,36,y,s);
@@ -109,7 +109,7 @@ export async function prepare(racked=false){
     fetch('assets/3d/drift.json').then(r=>r.json()),new T.ImageLoader().loadAsync('assets/3d/Drift-dark.svg'),
     new T.ImageLoader().loadAsync('assets/signal-cult-dark.svg'),
     fetch('assets/3d/drift.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b)),
-    document.fonts.load('13px Oxanium')
+    document.fonts.load('13px Ox')
   ]);
   const engine=wasm.instance.exports;engine._initialize();
   const {panelNames,spec,buttons}=data;

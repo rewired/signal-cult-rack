@@ -15,17 +15,30 @@ const url=process.argv[2]||'http://127.0.0.1:8776/';
     tour.on('response',r=>{if(r.status()>=400)failures.push(r.url())});
     await tour.goto(url);
     assert.equal(requests.size,0);
+    await tour.keyboard.press('Tab');
+    await tour.keyboard.press('Enter');
+    assert.equal(await tour.evaluate(()=>document.activeElement.id),'main');
     await tour.click('.invocation .primary');
     await tour.waitForSelector('#view.loaded');
     assert.ok(requests.has('filtercult.glb')&&!requests.has('bulb.webm'));
-    for(const [index,file] of [[.64,'filtercult.glb'],[2.28,'bulb.webm'],[3.92,'session-dark.png']]){
+    for(const [index,file] of [[.64,'filtercult.glb'],[2.28,'bulb.webm'],[3.92,'session-dark.webp']]){
       const chapter=({.64:'audio',2.28:'video',3.92:'link'})[index];
       await tour.click('.tour-top a[href="#'+chapter+'-tour"]');
       await tour.waitForFunction(n=>Math.abs(Number(document.querySelector('#view').dataset.progress)-n)<.002,index);
       await tour.waitForFunction(file=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/'+file)),file);
       assert.ok(requests.has(file),file);
       assert.equal(await tour.locator('.tour-words span:visible').count(),0);
-      if(index===2.28)assert.ok(!requests.has('session-dark.png'));
+      if(index===2.28)assert.ok(!requests.has('session-dark.webp'));
+    }
+    await tour.locator('#still').scrollIntoViewIfNeeded();
+    for(const name of ['silence','vespers','druckkammer']){
+      if(name!=='silence')await tour.click('.next');
+      await tour.waitForFunction(name=>{
+        const image=document.querySelector('#still');
+        return image.complete && image.naturalWidth>0 &&
+          [name+'-720.webp',name+'-1080.webp','silence.webp'].some(file=>
+            file.startsWith(name) && image.currentSrc.endsWith('/'+file));
+      },name);
     }
     assert.deepEqual(failures,[]);
     console.log('Progressive loading and navigation OK');
@@ -44,6 +57,8 @@ const url=process.argv[2]||'http://127.0.0.1:8776/';
       await page.goto(url+'#combined');
       await page.waitForSelector('#combined[open]');
       assert.equal(await page.locator('#combined a[href$=".vcvplugin"]').count(),4);
+      assert.ok(await page.locator('.packages a').evaluateAll(cards=>
+        cards.every(a=>getComputedStyle(a).textDecorationLine==='none')));
       await page.keyboard.press('Escape');
       await page.click('.invocation .primary');
       await page.waitForSelector('#tour.offline');
