@@ -108,7 +108,8 @@ struct VectorScope : VideoSynthControls<24,18,1,18,6,24,0,3> {
 	}
 };
 
-struct VectorScopePanel : VideoSynthPanel<VectorScope> {
+struct VectorScopeState : SynthState<VectorScope> {
+	static constexpr int outputCount = 2;
 	struct Point { Vec pixel; float tint; };
 	struct Vertex {float x,y,distance,tint;};
 	std::vector<Vertex> vertices;
@@ -128,48 +129,7 @@ struct VectorScopePanel : VideoSynthPanel<VectorScope> {
 	bool failed = false;
 	double preparedAt = std::numeric_limits<double>::quiet_NaN();
 
-	explicit VectorScopePanel(VectorScope* trace) : VideoSynthPanel(trace, "Vector Scope",36,3,true) {
-		using V=VectorScope;
-		const char* titles[]={"SIGNAL / POSITION","BEAM / SPACE","TRACE / TRIGGER"};
-		for(int c=0;c<3;c++)controlBank(inset+180*c,156,8,titles[c]);
-		for(int i=0;i<24;i++){
-			float x=180*(i/8);
-			cvRow(trace,V::knobParam(i),V::cvIndex(i),trace?&trace->cv[i]:nullptr,i%8,
-				i==V::EDGE?nullptr:V::specs[i].caption,1.f,x);
-			if(i==V::EDGE){
-				struct EdgeLabel : Caption {
-					V* source=nullptr;
-					using Caption::Caption;
-					void step() override {
-						int n=source?int(std::round(source->value(V::EDGE))):0;
-						text=n==1?"↑ RISE":n==2?"↓ FALL":"FREE";
-					}
-				};
-				auto* label=new EdgeLabel(Vec(x+80,rowY(i%8)),"FREE",NVG_ALIGN_LEFT);
-				label->source=trace;addChild(label);
-			}
-		}
-		inputSection(7);
-		for(int i=0;i<3;i++)signalIn(V::EXT_X+i,i,i==0?"X":i==1?"Y":"Z");
-		fieldPorts(trace,21,3);
-		selectionButton(*this,Vec(249,286),Vec(106,24),[trace]{return V::modes[trace?trace->choice(V::MODE):V::XYZ];},
-			[trace]{if(trace)parameterMenu(trace,V::MODE,V::modes);});
-		selectionButton(*this,Vec(249,315),Vec(106,24),[trace]{
-			auto project=currentProjectFormat();
-			auto size=project.master>=0?project.size:trace?trace->resolution():presets[0].size;
-			return string::f("%d×%d",size.width,size.height);
-		},[trace]{if(trace&&currentProjectFormat().master<0)openResolutions(trace);});
-		outputSection(5);
-		for(int i=0;i<3;i++){
-			float x=outputX(i,5);
-			addOutput(createOutputCentered<PJ301MPort>(Vec(x,portY),trace,V::ENV_X+i));
-			portCaption(x,i==0?"X ENV":i==1?"Y ENV":"Z ENV",true);
-		}
-		videoOutput(V::TRACE,3,5,"TRACE");
-		videoOutput(V::GLOW,4,5,"GLOW");
-	}
-
-	~VectorScopePanel() { release(); }
+	~VectorScopeState() { release(); }
 
 	void release() {
 		if(stream)glDeleteBuffers(1,&stream);
@@ -405,10 +365,53 @@ void main() {
 		return {dest.texture,nullptr};
 	}
 
-	void onContextDestroy(const ContextDestroyEvent& event) override {
+	void releaseState() override {
 		release();beam.release();resetVideo();
 		preparedAt = std::numeric_limits<double>::quiet_NaN();
-		VideoNode::onContextDestroy(event);
+	}
+};
+
+struct VectorScopePanel : EvaluationPanel<VideoSynthPanel<VectorScope>, VectorScopeState> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<VectorScope>, VectorScopeState>;
+	explicit VectorScopePanel(VectorScope* trace) : Adapter(trace, "Vector Scope",36,3,true) {
+		using V=VectorScope;
+		const char* titles[]={"SIGNAL / POSITION","BEAM / SPACE","TRACE / TRIGGER"};
+		for(int c=0;c<3;c++)controlBank(inset+180*c,156,8,titles[c]);
+		for(int i=0;i<24;i++){
+			float x=180*(i/8);
+			cvRow(trace,V::knobParam(i),V::cvIndex(i),trace?&trace->cv[i]:nullptr,i%8,
+				i==V::EDGE?nullptr:V::specs[i].caption,1.f,x);
+			if(i==V::EDGE){
+				struct EdgeLabel : Caption {
+					V* source=nullptr;
+					using Caption::Caption;
+					void step() override {
+						int n=source?int(std::round(source->value(V::EDGE))):0;
+						text=n==1?"↑ RISE":n==2?"↓ FALL":"FREE";
+					}
+				};
+				auto* label=new EdgeLabel(Vec(x+80,rowY(i%8)),"FREE",NVG_ALIGN_LEFT);
+				label->source=trace;addChild(label);
+			}
+		}
+		inputSection(7);
+		for(int i=0;i<3;i++)signalIn(V::EXT_X+i,i,i==0?"X":i==1?"Y":"Z");
+		fieldPorts(trace,21,3);
+		selectionButton(*this,Vec(249,286),Vec(106,24),[trace]{return V::modes[trace?trace->choice(V::MODE):V::XYZ];},
+			[trace]{if(trace)parameterMenu(trace,V::MODE,V::modes);});
+		selectionButton(*this,Vec(249,315),Vec(106,24),[trace]{
+			auto project=currentProjectFormat();
+			auto size=project.master>=0?project.size:trace?trace->resolution():presets[0].size;
+			return string::f("%d×%d",size.width,size.height);
+		},[trace]{if(trace&&currentProjectFormat().master<0)openResolutions(trace);});
+		outputSection(5);
+		for(int i=0;i<3;i++){
+			float x=outputX(i,5);
+			addOutput(createOutputCentered<PJ301MPort>(Vec(x,portY),trace,V::ENV_X+i));
+			portCaption(x,i==0?"X ENV":i==1?"Y ENV":"Z ENV",true);
+		}
+		videoOutput(V::TRACE,3,5,"TRACE");
+		videoOutput(V::GLOW,4,5,"GLOW");
 	}
 };
 

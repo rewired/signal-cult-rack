@@ -133,7 +133,8 @@ struct VideoSynthControls : CvModule<count> {
 	}
 };
 
-inline Frame readSynthInputs(VideoNode& node, const RenderContext& context, Size fallback,
+template<class Node>
+inline Frame readSynthInputs(Node& node, const RenderContext& context, Size fallback,
 	Texture* inputs, int count, Size& size) {
 	size = {};
 	for (int i = 0; i < count; ++i) {
@@ -148,11 +149,45 @@ inline Frame readSynthInputs(VideoNode& node, const RenderContext& context, Size
 	return {};
 }
 
-template <typename ModuleType>
-struct VideoSynthPanel : VideoNode {
+template<class ModuleType, class Owner>
+struct SynthInputs {
 	Size currentSize;
 	bool readingInputs = false;
 
+	Frame fieldFor(ModuleType& m,SignalDraw& signal,const RenderContext& context){
+		if(readingInputs)return {{},"Field cable loop"};
+		readingInputs=true;
+		for(int i=0;i<4;i++){
+			Frame f=readVideo(static_cast<Owner&>(*this).getInput(m.fieldPort(i)),context);
+			if(f.error){readingInputs=false;return f;}
+			signal.fields[i]=f.texture;
+		}
+		readingInputs=false;
+		m.pack(signal);
+		return {};
+	}
+
+	Frame readInputs(const RenderContext& context, Size fallback, Texture* inputs, int count) {
+		readingInputs = true;
+		const Frame frame = readSynthInputs(static_cast<Owner&>(*this), context, fallback, inputs, count, currentSize);
+		readingInputs = false;
+		return frame;
+	}
+};
+
+template<class ModuleType>
+struct SynthState : EvaluationState, SynthInputs<ModuleType, SynthState<ModuleType>> {
+	bool accepts(int port) const {
+		if (port < ModuleType::INPUT_COUNT) return true;
+		auto* m = static_cast<ModuleType*>(module);
+		for (int i = 0; i < 4; ++i)
+			if (port == m->fieldPort(i)) return true;
+		return false;
+	}
+};
+
+template<class ModuleType>
+struct VideoSynthPanel : VideoNode, SynthInputs<ModuleType, VideoSynthPanel<ModuleType>> {
 	VideoSynthPanel(ModuleType* synth, const char* name, int hp=36,int columns=0, bool customLayout=false) : VideoNode(synth,hp,name) {
 		if(customLayout)return;
 		int cols=columns?columns:hp/12, rows=(ModuleType::specs.size()+cols-1)/cols;
@@ -180,25 +215,6 @@ struct VideoSynthPanel : VideoNode {
 	void fieldPorts(ModuleType* m,int first,int slot){
 		static const char* labels[]={"FLD A","FLD B","FLD C","FLD D"};
 		for(int i=0;i<4;i++)this->videoIn(m?m->fieldPort(i):ModuleType::fieldPortId(first,i),slot+i,labels[i]);
-	}
-	Frame fieldFor(ModuleType& m,SignalDraw& signal,const RenderContext& context){
-		if(readingInputs)return {{},"Field cable loop"};
-		readingInputs=true;
-		for(int i=0;i<4;i++){
-			Frame f=readVideo(this->getInput(m.fieldPort(i)),context);
-			if(f.error){readingInputs=false;return f;}
-			signal.fields[i]=f.texture;
-		}
-		readingInputs=false;
-		m.pack(signal);
-		return {};
-	}
-
-	Frame readInputs(const RenderContext& context, Size fallback, Texture* inputs, int count) {
-		readingInputs = true;
-		const Frame frame = readSynthInputs(*this, context, fallback, inputs, count, currentSize);
-		readingInputs = false;
-		return frame;
 	}
 };
 
@@ -270,8 +286,9 @@ struct FieldOscillator : VideoSynthControls<18> {
 	}
 };
 
-struct FieldOscillatorPanel : VideoSynthPanel<FieldOscillator> {
+struct FieldOscillatorState : SynthState<FieldOscillator> {
 	using Osc = FieldOscillator;
+	static constexpr int outputCount = 4;
 	std::array<Texture, Osc::INPUT_COUNT> inputs{};
 	std::array<RenderTarget, 2> modulationField;
 	SignalDraw signal;
@@ -283,55 +300,6 @@ struct FieldOscillatorPanel : VideoSynthPanel<FieldOscillator> {
 	float frequency = 0.f;
 	float phase = 0.f;
 	float angle = 0.f;
-
-	explicit FieldOscillatorPanel(Osc* osc) : VideoSynthPanel(osc, "Field Oscillator",36,3,true) {
-		const char* inputsText[]={"RAMP","SYNC","FM","PM","AM","MIX","TABLE","AUDIO","FLD A","FLD B","FLD C","FLD D"};
-		addChild(new Caption(Vec(55,groupTitleY),"INPUTS"));
-		addChild(new Section({Vec(12,60),Vec(86,276)},Section::InputArea));
-		for(int i=0;i<12;i++){
-			int id=i<7?i:Osc::AUDIO+i-7;
-			Vec at(34+42*(i/6),77+46*(i%6));
-			if(id==Osc::AUDIO)addInput(createInputCentered<CvPort>(at,osc,id));
-			else addInput(createInputCentered<VideoPort>(at,osc,id));
-			addChild(new Caption(at.plus(Vec(0,18)),inputsText[i]));
-		}
-		const char* sections[]={"OSCILLATOR","SHAPING","VOICES / RGB"};
-		for(int c=0;c<3;c++){
-			float x=107+122*c;
-			addChild(new Caption(Vec(x+57,groupTitleY),sections[c]));
-			addChild(new Section({Vec(x,60),Vec(114,204)},Section::Controls,6));
-			for(int row=0;row<6;row++){
-				int i=c*6+row;
-				float y=77+34*row;
-				addInput(createInputCentered<CvPort>(Vec(x+15,y),osc,Osc::INPUT_COUNT+i));
-				auto* knob=createParamCentered<CvKnob>(Vec(x+43,y),osc,i);
-				knob->modulation=osc?&osc->cv[i]:nullptr;
-				knob->span=1.f;
-				addParam(knob);
-				addChild(new Caption(Vec(x+60,y),Osc::specs[i].caption,NVG_ALIGN_LEFT));
-			}
-		}
-		auto choice=[this,osc](int id,const std::vector<std::string>& labels,Vec at,const char* prefix){
-			selectionButton(*this,at,Vec(175,choiceHeight),[osc,id,&labels,prefix]{
-				return std::string(prefix)+labels[osc?osc->choice(id):id==Osc::WAVE?4:id==Osc::WAVE_B?3:0];
-			},[osc,id,&labels]{if(osc)parameterMenu(osc,id,labels);});
-		};
-		choice(Osc::WAVE,Osc::waves,Vec(107,278),"A ");
-		choice(Osc::WAVE_B,Osc::waves,Vec(290,278),"B ");
-		choice(Osc::MODE,Osc::modes,Vec(107,312),"");
-		selectionButton(*this,Vec(290,312),Vec(175,choiceHeight),[osc]{
-			auto project=currentProjectFormat();
-			return sizeLabel(project.master>=0?project.size:osc?osc->resolution():presets[0].size);
-		},[osc]{if(osc&&currentProjectFormat().master<0)openResolutions(osc);});
-		addChild(new Caption(Vec(501,groupTitleY),"OUTPUTS"));
-		addChild(new Section({Vec(474,60),Vec(54,184)},Section::OutputArea));
-		const char* outputsText[]={"OUT","SINE","SQR","SAW"};
-		for(int i=0;i<Osc::OUTPUT_COUNT;i++){
-			Vec at(501,77+46*i);
-			addOutput(createOutputCentered<VideoPort>(at,osc,i));
-			addChild(new Caption(at.plus(Vec(0,18)),outputsText[i],NVG_ALIGN_CENTER,true));
-		}
-	}
 
 	void drawPass(const RenderContext& context, Pass pass) {
 		context.program.draw(pass, currentSize, inputs[Osc::RAMP], inputs[Osc::SYNC], 0,
@@ -439,13 +407,65 @@ struct FieldOscillatorPanel : VideoSynthPanel<FieldOscillator> {
 		return {target.texture, nullptr};
 	}
 
-	void onContextDestroy(const ContextDestroyEvent& event) override {
+	void releaseState() override {
 		audio.release();
 		for (auto& target : modulationField)
 			target.release();
 		preparedAt = std::numeric_limits<double>::quiet_NaN();
 		clockIndex = -1;
-		VideoNode::onContextDestroy(event);
+	}
+};
+
+struct FieldOscillatorPanel : EvaluationPanel<VideoSynthPanel<FieldOscillator>, FieldOscillatorState> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<FieldOscillator>, FieldOscillatorState>;
+	using Osc = FieldOscillator;
+	explicit FieldOscillatorPanel(Osc* osc) : Adapter(osc, "Field Oscillator",36,3,true) {
+		const char* inputsText[]={"RAMP","SYNC","FM","PM","AM","MIX","TABLE","AUDIO","FLD A","FLD B","FLD C","FLD D"};
+		addChild(new Caption(Vec(55,groupTitleY),"INPUTS"));
+		addChild(new Section({Vec(12,60),Vec(86,276)},Section::InputArea));
+		for(int i=0;i<12;i++){
+			int id=i<7?i:Osc::AUDIO+i-7;
+			Vec at(34+42*(i/6),77+46*(i%6));
+			if(id==Osc::AUDIO)addInput(createInputCentered<CvPort>(at,osc,id));
+			else addInput(createInputCentered<VideoPort>(at,osc,id));
+			addChild(new Caption(at.plus(Vec(0,18)),inputsText[i]));
+		}
+		const char* sections[]={"OSCILLATOR","SHAPING","VOICES / RGB"};
+		for(int c=0;c<3;c++){
+			float x=107+122*c;
+			addChild(new Caption(Vec(x+57,groupTitleY),sections[c]));
+			addChild(new Section({Vec(x,60),Vec(114,204)},Section::Controls,6));
+			for(int row=0;row<6;row++){
+				int i=c*6+row;
+				float y=77+34*row;
+				addInput(createInputCentered<CvPort>(Vec(x+15,y),osc,Osc::INPUT_COUNT+i));
+				auto* knob=createParamCentered<CvKnob>(Vec(x+43,y),osc,i);
+				knob->modulation=osc?&osc->cv[i]:nullptr;
+				knob->span=1.f;
+				addParam(knob);
+				addChild(new Caption(Vec(x+60,y),Osc::specs[i].caption,NVG_ALIGN_LEFT));
+			}
+		}
+		auto choice=[this,osc](int id,const std::vector<std::string>& labels,Vec at,const char* prefix){
+			selectionButton(*this,at,Vec(175,choiceHeight),[osc,id,&labels,prefix]{
+				return std::string(prefix)+labels[osc?osc->choice(id):id==Osc::WAVE?4:id==Osc::WAVE_B?3:0];
+			},[osc,id,&labels]{if(osc)parameterMenu(osc,id,labels);});
+		};
+		choice(Osc::WAVE,Osc::waves,Vec(107,278),"A ");
+		choice(Osc::WAVE_B,Osc::waves,Vec(290,278),"B ");
+		choice(Osc::MODE,Osc::modes,Vec(107,312),"");
+		selectionButton(*this,Vec(290,312),Vec(175,choiceHeight),[osc]{
+			auto project=currentProjectFormat();
+			return sizeLabel(project.master>=0?project.size:osc?osc->resolution():presets[0].size);
+		},[osc]{if(osc&&currentProjectFormat().master<0)openResolutions(osc);});
+		addChild(new Caption(Vec(501,groupTitleY),"OUTPUTS"));
+		addChild(new Section({Vec(474,60),Vec(54,184)},Section::OutputArea));
+		const char* outputsText[]={"OUT","SINE","SQR","SAW"};
+		for(int i=0;i<Osc::OUTPUT_COUNT;i++){
+			Vec at(501,77+46*i);
+			addOutput(createOutputCentered<VideoPort>(at,osc,i));
+			addChild(new Caption(at.plus(Vec(0,18)),outputsText[i],NVG_ALIGN_CENTER,true));
+		}
 	}
 };
 

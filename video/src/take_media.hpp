@@ -21,14 +21,14 @@ static_assert(sizeof(MediaSelection)==20 && std::is_trivially_copyable_v<MediaSe
 // The private player never starts a wall-clock worker. Decode synchronously in
 // presentation order, keeping a bounded window for reverse playback and scrubs.
 struct MediaReplay {
-	MediaPanel& panel;
+	MediaState& renderer;
 	MediaDecoder decoder;
 	std::deque<ClipFrame> recent;
 	size_t bytes=0;
 	FrameAddress cursor{};
 	std::string path;
 
-	MediaReplay(MediaPanel& panel,json_t* data):panel(panel) {
+	MediaReplay(MediaState& renderer,json_t* data):renderer(renderer) {
 		auto* file=json_string_value(json_object_get(data,"path"));
 		auto* stamp=json_string_value(json_object_get(data,"takeSource"));
 		check(file && stamp,"Missing take media metadata");
@@ -39,7 +39,7 @@ struct MediaReplay {
 		check(decoder.isVideo()==json_is_true(json_object_get(data,"takeVideo")),"Media decoder changed");
 		check(decoder.usesFfmpeg()==json_is_true(json_object_get(data,"takeFfmpeg")),
 			"Media decoder changed since recording");
-		panel.state.frame=decoder.still();
+		renderer.state.frame=decoder.still();
 	}
 
 	std::shared_ptr<const MediaPixels> lookup(FrameAddress address) {
@@ -68,7 +68,7 @@ struct MediaReplay {
 	void select(MediaSelection selection) {
 		check(selection.blend>=0.f && selection.blend<=1.f,"Invalid media blend");
 		if (!decoder.isVideo()) return;
-		auto& state=panel.state;
+		auto& state=renderer.state;
 		state.frame=lookup(selection.first);
 		state.nextFrame=selection.blend>0.f ? lookup(selection.second) : nullptr;
 		state.blend=selection.blend;

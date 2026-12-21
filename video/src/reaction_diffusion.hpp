@@ -63,79 +63,22 @@ struct ReactionDiffusion : MapControls<12> {
 	}
 };
 
-struct ReactionDiffusionPanel : MapPanel {
+struct ReactionDiffusionState : MapState {
 	using R = ReactionDiffusion;
+	static constexpr int outputCount = 4;
+	bool accepts(int port) const { return port < 4; }
 	RenderTarget state[2];
 	int front = 0;
 	double lastTime = -1, remainder = 0;
 	unsigned seenReset = 0, seenPulse = 0, injectionIndex = 0;
-
-	struct Recipe { const char* name; float feed, kill; };
-	inline static constexpr Recipe recipes[] = {
-		{"Labyrinth", .029f, .057f}, {"Turbulent ribbons", .022f, .051f},
-		{"Coral", .025f, .055f}, {"Branches", .037f, .060f},
-		{"Spots", .050f, .065f}, {"Thick walls", .055f, .062f},
-		{"Islands", .078f, .061f}
-	};
-
-	void recipesMenu(ui::Menu* menu) {
-		menu->addChild(createMenuLabel("Set chemistry and reseed"));
-		for (auto recipe : recipes) {
-			menu->addChild(createMenuItem(recipe.name, "", [this,recipe] {
-				auto* change = new history::ModuleChange;
-				change->name = "set reaction chemistry";
-				change->moduleId = module->id;
-				change->oldModuleJ = toJson();
-				module->getParamQuantity(R::FEED)->setValue(recipe.feed);
-				module->getParamQuantity(R::KILL)->setValue(recipe.kill);
-				module->getParamQuantity(R::DIFF_A)->setValue(1.f);
-				module->getParamQuantity(R::DIFF_B)->setValue(.5f);
-				change->newModuleJ = toJson();
-				APP->history->push(change);
-				resetVideo();
-			}));
-		}
-	}
-
-	explicit ReactionDiffusionPanel(R* m) : MapPanel(m,24,"Reaction Diffusion") {
-		float pitch = columnPitch(2);
-		bank(m,0,6,0,pitch,"REACTION");
-		bank(m,6,6,pitch,pitch,"PATTERN");
-		controlBank(inset,box.size.x - 2*inset,1,nullptr,240);
-		const char* labels[] = {"INJECT","HOLD","RESET"};
-		for (int i=0; i<3; ++i) {
-			float x = portOffset + 112*i;
-			addInput(createInputCentered<CvPort>(Vec(x,254),m,R::TRIGGER+i));
-			auto* button = createParamCentered<MapSwitch>(Vec(x+29,254),m,R::TRIGGER_BUTTON+i);
-			button->momentary = i != 1;
-			addParam(button);
-			addChild(new Caption(Vec(x+44,254),labels[i],NVG_ALIGN_LEFT));
-		}
-		inputSection(4);
-		videoIn(R::INITIAL,0,"SEED");
-		videoIn(R::INK,1,"INK");
-		videoIn(R::MASK,2,"MASK");
-		videoIn(R::FLOW,3,"FLOW");
-		auto* looks = new Choice;
-		looks->box = math::Rect(Vec(151,303),Vec(58,24));
-		looks->label = [] { return "LOOKS"; };
-		looks->open = [this] { if (module) recipesMenu(createMenu()); };
-		addChild(looks);
-		outputSection(4);
-		videoOutput(R::GROWTH,0,4,"OUT");
-		videoOutput(R::A,1,4,"A");
-		videoOutput(R::B,2,4,"B");
-		videoOutput(R::EDGES,3,4,"EDGE");
-	}
-
 	void resetVideo() override {
 		lastTime = -1;
 		remainder = 0;
 	}
-	void onContextDestroy(const ContextDestroyEvent& event) override {
+	void releaseState() override {
 		for (auto& s : state) s.release();
 		resetVideo();
-		MapPanel::onContextDestroy(event);
+		MapState::releaseState();
 	}
 
 	static constexpr const char* fragment = R"GLSL(
@@ -287,6 +230,69 @@ void main() {
 		glUniform1f(location("edgeGain"),m.value(R::EDGE));
 		fullscreenQuad();
 		return {out.texture,nullptr};
+	}
+};
+
+struct ReactionDiffusionPanel : EvaluationPanel<MapPanel, ReactionDiffusionState> {
+	using Adapter = EvaluationPanel<MapPanel, ReactionDiffusionState>;
+	using R = ReactionDiffusion;
+
+	struct Recipe { const char* name; float feed, kill; };
+	inline static constexpr Recipe recipes[] = {
+		{"Labyrinth", .029f, .057f}, {"Turbulent ribbons", .022f, .051f},
+		{"Coral", .025f, .055f}, {"Branches", .037f, .060f},
+		{"Spots", .050f, .065f}, {"Thick walls", .055f, .062f},
+		{"Islands", .078f, .061f}
+	};
+
+	void recipesMenu(ui::Menu* menu) {
+		menu->addChild(createMenuLabel("Set chemistry and reseed"));
+		for (auto recipe : recipes) {
+			menu->addChild(createMenuItem(recipe.name, "", [this,recipe] {
+				auto* change = new history::ModuleChange;
+				change->name = "set reaction chemistry";
+				change->moduleId = module->id;
+				change->oldModuleJ = toJson();
+				module->getParamQuantity(R::FEED)->setValue(recipe.feed);
+				module->getParamQuantity(R::KILL)->setValue(recipe.kill);
+				module->getParamQuantity(R::DIFF_A)->setValue(1.f);
+				module->getParamQuantity(R::DIFF_B)->setValue(.5f);
+				change->newModuleJ = toJson();
+				APP->history->push(change);
+				resetVideo();
+			}));
+		}
+	}
+
+	explicit ReactionDiffusionPanel(R* m) : Adapter(m,24,"Reaction Diffusion") {
+		float pitch = columnPitch(2);
+		bank(m,0,6,0,pitch,"REACTION");
+		bank(m,6,6,pitch,pitch,"PATTERN");
+		controlBank(inset,box.size.x - 2*inset,1,nullptr,240);
+		const char* labels[] = {"INJECT","HOLD","RESET"};
+		for (int i=0; i<3; ++i) {
+			float x = portOffset + 112*i;
+			addInput(createInputCentered<CvPort>(Vec(x,254),m,R::TRIGGER+i));
+			auto* button = createParamCentered<MapSwitch>(Vec(x+29,254),m,R::TRIGGER_BUTTON+i);
+			button->momentary = i != 1;
+			addParam(button);
+			addChild(new Caption(Vec(x+44,254),labels[i],NVG_ALIGN_LEFT));
+		}
+		inputSection(4);
+		videoIn(R::INITIAL,0,"SEED");
+		videoIn(R::INK,1,"INK");
+		videoIn(R::MASK,2,"MASK");
+		videoIn(R::FLOW,3,"FLOW");
+		auto* looks = new Choice;
+		looks->box = math::Rect(Vec(151,303),Vec(58,24));
+		looks->label = [] { return "LOOKS"; };
+		looks->open = [this] { if (module) recipesMenu(createMenu()); };
+		addChild(looks);
+		outputSection(4);
+		videoOutput(R::GROWTH,0,4,"OUT");
+		videoOutput(R::A,1,4,"A");
+		videoOutput(R::B,2,4,"B");
+		videoOutput(R::EDGES,3,4,"EDGE");
 	}
 };
 

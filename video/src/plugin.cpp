@@ -1343,6 +1343,7 @@ struct MonitorPanel : Panel {
 
 } // namespace video
 
+#include "module_evaluator.hpp"
 #include "raster.hpp"
 #include "effects.hpp"
 #include "scatter.hpp"
@@ -1383,6 +1384,7 @@ struct MonitorPanel : Panel {
 #include "plate.hpp"
 #include "vector_modules.hpp"
 #include "vector_text.hpp"
+#include "replay_evaluators.hpp"
 void registerVideo(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
     constexpr const char* plateSlug = "Plate8P";

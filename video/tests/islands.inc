@@ -34,7 +34,7 @@
 	m->params[I::SIZE_GAIN].setValue(1);
 	loadMask(1,3,false);
 	float first=sample(I::ID_MAP,2,2), second=sample(I::ID_MAP,6,2);
-	requireTile(first && second && first!=second && panel->analysis.regions.size()==2,"island count");
+	requireTile(first && second && first!=second && panel->renderer.analysis.regions.size()==2,"island count");
 	requireTile(sample(I::ID_MAP,0,4)==0 && sample(I::ID_MAP,8,0)==0,"minimum and alpha");
 	float randomA=sample(I::RANDOM_MAP,2,2), randomB=sample(I::RANDOM_MAP,6,2);
 	requireTile(randomA!=randomB && randomA==sample(I::RANDOM_MAP,1,1),"random per region");
@@ -44,7 +44,7 @@
 	requireTile(equal(sample(I::GRADIENT,3,1),5.f/6),"gradient");
 	requireTile(sample(I::EDGE,1,1)==1 && sample(I::EDGE,2,2)==0,"edge");
 	auto rgb=readPixels(node->render(ctx,I::COLOR_MAP));
-	requireTile(panel->analysis.next==3,"one analysis per frame");
+	requireTile(panel->renderer.analysis.next==3,"one analysis per frame");
 	loadMask(2,4,false);
 	requireTile(first==sample(I::ID_MAP,4,2) && randomA==sample(I::RANDOM_MAP,4,2),"motion");
 	loadMask(2,4,true);
@@ -108,8 +108,8 @@
 		ctx.time+=1./24.;
 		node->render(ctx,I::COLOR_MAP);
 	}
-	requireTile(panel->analysis.regions.size()>2,"growth regions");
-	log << panel->analysis.regions.size() << " growing islands" << std::endl;
+	requireTile(panel->renderer.analysis.regions.size()>2,"growth regions");
+	log << panel->renderer.analysis.regions.size() << " growing islands" << std::endl;
 	for (int i=0;i<I::OUTPUTS;++i) {
 		auto data=readPixels(node->render(ctx,i));
 		requireTile(data.size()==640*360*4,"resize");

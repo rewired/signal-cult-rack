@@ -57,6 +57,20 @@ struct MapSwitch : app::Switch {
 
 struct MapPanel : VideoNode {
 	using VideoNode::VideoNode;
+	template<class T>
+	void bank(T* effect, int offset, int rows, float left, float width, const char* heading) {
+		controlBank(inset + left, width - inset, rows, heading);
+		for (int row = 0; row < rows; ++row) {
+			int i = offset + row;
+			// Rack also builds browser previews without a module. Reserve the map ports there too.
+			cvRow(effect, i, T::MAPS + i, effect ? &effect->cv[i] : nullptr,
+				row, T::controls[i].caption, 1.f, left);
+		}
+	}
+
+};
+
+struct MapState : EvaluationState {
 	std::shared_ptr<LinkedProgram> linked;
 	static constexpr const char* fullscreenVertex = R"GLSL(
 #version 120
@@ -71,17 +85,6 @@ void main() {
 		glBegin(GL_QUADS);
 		glVertex2f(-1,-1); glVertex2f(1,-1); glVertex2f(1,1); glVertex2f(-1,1);
 		glEnd();
-	}
-
-	template<class T>
-	void bank(T* effect, int offset, int rows, float left, float width, const char* heading) {
-		controlBank(inset + left, width - inset, rows, heading);
-		for (int row = 0; row < rows; ++row) {
-			int i = offset + row;
-			// Rack also builds browser previews without a module. Reserve the map ports there too.
-			cvRow(effect, i, T::MAPS + i, effect ? &effect->cv[i] : nullptr,
-				row, T::controls[i].caption, 1.f, left);
-		}
 	}
 
 	bool start(const char* key, const char* vertex, const char* fragment, RenderTarget& target, Size size, GLint format = GL_RGBA16F) {
@@ -102,9 +105,8 @@ void main() {
 		glUniform1i(location(key), index);
 	}
 
-	void onContextDestroy(const ContextDestroyEvent& event) override {
+	void releaseState() override {
 		linked.reset();
-		VideoNode::onContextDestroy(event);
 	}
 };
 

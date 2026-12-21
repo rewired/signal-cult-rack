@@ -135,8 +135,8 @@ struct FormatMasterPanel : Panel {
 		menu->addChild(createMenuLabel(string::f("Reused static passes %d",int(stats.reused))));
 		for(auto* w:APP->scene->rack->getModules()){
 			if(auto* panel=dynamic_cast<MediaPanel*>(w)){
-				auto& m=panel->meter;
-				auto frame=panel->uploaded;
+				auto& m=panel->renderer.meter;
+				auto frame=panel->renderer.uploaded;
 				const char* path=!frame?"idle":frame->format==MediaPixels::P010?"P010":frame->planar()?"420":"RGB";
 				menu->addChild(createMenuLabel(string::f("Media #%lld %s · %.1f decoded · %.1f uploaded fps",
 					(long long)panel->module->id,path,m.decodedFps,m.uploadFps)));

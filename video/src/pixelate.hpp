@@ -38,13 +38,8 @@ struct Pixelate : VideoSynthControls<7> {
 	}
 };
 
-struct PixelatePanel : VideoSynthPanel<Pixelate> {
-	explicit PixelatePanel(Pixelate* m):VideoSynthPanel(m,"Pixelate",24,2){
-		selector(m,Pixelate::LINK,Pixelate::shapes,0,2,"",188);
-		selector(m,Pixelate::SAMPLE,Pixelate::sampling,1,2,"",188);
-		inputSection(6);videoIn(0,0,"IN");fieldPorts(m,9,1);resetIn(m,Pixelate::RESET,5);
-		outputSection(1);videoOutput(0,0,1,"OUT");
-	}
+struct PixelateState : SynthState<Pixelate> {
+	static constexpr int outputCount = 1;
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<Pixelate*>(module);
 		auto src=readVideo(getInput(0),context);
@@ -58,6 +53,16 @@ struct PixelatePanel : VideoSynthPanel<Pixelate> {
 		context.program.draw(Pass::Pixelate,size,src.texture,{},m.choice(Pixelate::SAMPLE),m.choice(Pixelate::LINK),
 			m.drift.load(std::memory_order_relaxed),0,0,{},{},nullptr,&sig);
 		return {dest.texture,nullptr};
+	}
+};
+
+struct PixelatePanel : EvaluationPanel<VideoSynthPanel<Pixelate>, PixelateState> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<Pixelate>, PixelateState>;
+	explicit PixelatePanel(Pixelate* m): Adapter(m,"Pixelate",24,2){
+		selector(m,Pixelate::LINK,Pixelate::shapes,0,2,"",188);
+		selector(m,Pixelate::SAMPLE,Pixelate::sampling,1,2,"",188);
+		inputSection(6);videoIn(0,0,"IN");fieldPorts(m,9,1);resetIn(m,Pixelate::RESET,5);
+		outputSection(1);videoOutput(0,0,1,"OUT");
 	}
 };
 } // namespace video

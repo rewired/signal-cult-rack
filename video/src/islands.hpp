@@ -48,8 +48,10 @@ struct Islands : MapControls<8> {
 	}
 };
 
-struct IslandsPanel : MapPanel {
-	using M=Islands;
+struct IslandsState : MapState {
+	using M = Islands;
+	static constexpr int outputCount = M::OUTPUTS;
+	bool accepts(int port) const { return port < 1; }
 	IslandLabels analysis;
 	RenderTarget binary, indices, table, extra[4];
 	std::vector<uint8_t> pixels;
@@ -58,52 +60,15 @@ struct IslandsPanel : MapPanel {
 	unsigned seenReset=0;
 	Size canvas{};
 	bool ready=false;
-	explicit IslandsPanel(M* m) : MapPanel(m,24,"Islands",nullptr,M::OUTPUTS) {
-		float pitch=columnPitch(2);
-		bank(m,0,4,0,pitch,"REGIONS");
-		bank(m,4,4,pitch,pitch,"MAPS");
-		controlBank(inset,box.size.x-2*inset,1,nullptr,240);
-		const char* buttons[]={"8-WAY","INVERT","TRACK","RESET"};
-		for (int i=0;i<4;++i) {
-			float x=31+84*i;
-			auto* sw=createParamCentered<MapSwitch>(Vec(x,254),m,M::DIAGONAL+i);
-			sw->momentary=i==3;
-			addParam(sw);
-			addChild(new Caption(Vec(x+15,254),buttons[i],NVG_ALIGN_LEFT));
-		}
-		inputSection(2);
-		videoIn(M::MASK,0,"MASK");
-		signalIn(M::RESET,1,"RST");
-		outputSection(M::OUTPUTS);
-		const char* names[]={"ID","RAND","COLOR","SIZE","CTR","UV","GRAD","EDGE"};
-		for (int i=0;i<M::OUTPUTS;++i)
-			videoOutput(i,i,M::OUTPUTS,names[i],i==M::EDGE ? VideoKind::Mask : VideoKind::Image);
-	}
-
-	void draw(const DrawArgs& args) override {
-		MapPanel::draw(args);
-		auto* vg=args.vg;
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg,12,181,336,47,5);
-		nvgFillColor(vg,nvgRGB(19,19,21)); nvgFill(vg);
-		auto count=analysis.regions.size();
-		std::string left=ready ? string::f("%u ISLANDS",unsigned(count)) : "WAITING FOR VIDEO";
-		auto* m=static_cast<M*>(module);
-		bool eight=m && m->params[M::DIAGONAL].getValue()>.5f;
-		std::string right=ready ? string::f("%d x %d   %d-WAY",analysis.width,analysis.height,eight?8:4) : "MASK > MAP";
-		drawText(vg,Vec(23,205),left,15,NVG_ALIGN_LEFT,brandRed(true),"ShareTechMono-Regular.ttf");
-		drawText(vg,Vec(337,205),analysis.overflow ? "REGION LIMIT" : right,12,NVG_ALIGN_RIGHT,nvgRGB(235,235,235),"ShareTechMono-Regular.ttf");
-	}
-
 	void resetVideo() override {
 		analysis.reset();
 		ready=false;
 	}
-	void onContextDestroy(const ContextDestroyEvent& e) override {
+	void releaseState() override {
 		binary.release(); indices.release(); table.release();
 		for (auto& target : extra) target.release();
 		resetVideo();
-		MapPanel::onContextDestroy(e);
+		MapState::releaseState();
 	}
 
 	static float randomUnit(uint32_t x) {
@@ -271,6 +236,47 @@ void main() {
 		glUniform1i(location("thickness"),int(m.value(M::WIDTH)));
 		fullscreenQuad();
 		return {target.texture,nullptr};
+	}
+};
+
+struct IslandsPanel : EvaluationPanel<MapPanel, IslandsState> {
+	using Adapter = EvaluationPanel<MapPanel, IslandsState>;
+	using M=Islands;
+	explicit IslandsPanel(M* m) : Adapter(m,24,"Islands",nullptr,M::OUTPUTS) {
+		float pitch=columnPitch(2);
+		bank(m,0,4,0,pitch,"REGIONS");
+		bank(m,4,4,pitch,pitch,"MAPS");
+		controlBank(inset,box.size.x-2*inset,1,nullptr,240);
+		const char* buttons[]={"8-WAY","INVERT","TRACK","RESET"};
+		for (int i=0;i<4;++i) {
+			float x=31+84*i;
+			auto* sw=createParamCentered<MapSwitch>(Vec(x,254),m,M::DIAGONAL+i);
+			sw->momentary=i==3;
+			addParam(sw);
+			addChild(new Caption(Vec(x+15,254),buttons[i],NVG_ALIGN_LEFT));
+		}
+		inputSection(2);
+		videoIn(M::MASK,0,"MASK");
+		signalIn(M::RESET,1,"RST");
+		outputSection(M::OUTPUTS);
+		const char* names[]={"ID","RAND","COLOR","SIZE","CTR","UV","GRAD","EDGE"};
+		for (int i=0;i<M::OUTPUTS;++i)
+			videoOutput(i,i,M::OUTPUTS,names[i],i==M::EDGE ? VideoKind::Mask : VideoKind::Image);
+	}
+
+	void draw(const DrawArgs& args) override {
+		MapPanel::draw(args);
+		auto* vg=args.vg;
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg,12,181,336,47,5);
+		nvgFillColor(vg,nvgRGB(19,19,21)); nvgFill(vg);
+		auto count=this->renderer.analysis.regions.size();
+		std::string left=this->renderer.ready ? string::f("%u ISLANDS",unsigned(count)) : "WAITING FOR VIDEO";
+		auto* m=static_cast<M*>(module);
+		bool eight=m && m->params[M::DIAGONAL].getValue()>.5f;
+		std::string right=this->renderer.ready ? string::f("%d x %d   %d-WAY",this->renderer.analysis.width,this->renderer.analysis.height,eight?8:4) : "MASK > MAP";
+		drawText(vg,Vec(23,205),left,15,NVG_ALIGN_LEFT,brandRed(true),"ShareTechMono-Regular.ttf");
+		drawText(vg,Vec(337,205),this->renderer.analysis.overflow ? "REGION LIMIT" : right,12,NVG_ALIGN_RIGHT,nvgRGB(235,235,235),"ShareTechMono-Regular.ttf");
 	}
 };
 

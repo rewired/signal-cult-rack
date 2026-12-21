@@ -392,8 +392,10 @@ void main() {
 	}
 };
 
-struct RasterRupturePanel : VideoNode {
+struct RasterRuptureState : EvaluationState {
 	using Effect = RasterRupture;
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port == Effect::VIDEO || port == Effect::MASK || port == Effect::INK_COLOR; }
 	RuptureProgram surface, effect, display;
 	RenderTarget material;
 	Size previousSize;
@@ -401,7 +403,96 @@ struct RasterRupturePanel : VideoNode {
 	int writeIndex = 0;
 	bool hasPrevious = false;
 
-	explicit RasterRupturePanel(Effect* rr) : VideoNode(rr, 60, "Raster Rupture", "raster-rupture") {
+	Frame renderNode(const RenderContext& context, int) override {
+		auto* rr = static_cast<Effect*>(module);
+		const Frame source = readVideo(getInput(Effect::VIDEO), context);
+		if (rr->isBypassed() || !source.texture.id || source.error) {
+			hasPrevious = false;
+			return source;
+		}
+		const int origin = rr->choice(Effect::MASK_SOURCE);
+		const Frame mask = origin == 0 ? readVideo(getInput(Effect::MASK), context) : (origin == 1 ? source : Frame{});
+		if (mask.error)
+			return mask;
+		const Frame inkImage = readVideo(getInput(Effect::INK_COLOR), context);
+		if (inkImage.error)
+			return inkImage;
+		if (!surface.initialize("surface") || !effect.initialize("effect") || !display.initialize("display"))
+			return {{}, "Could not start Raster Rupture shaders"};
+
+		const Size size = source.texture.size;
+		for (auto& target : targets)
+			if (!target.resize(size, GL_RGBA16))
+				return {{}, "Could not allocate Raster Rupture history"};
+		if (!material.resize(size, GL_RGBA16))
+			return {{}, "Could not allocate Raster Rupture material"};
+		const unsigned revision = rr->revision.load(std::memory_order_relaxed);
+		if (!hasPrevious || size != previousSize || previousRevision != revision) {
+			for (int i = 1; i <= 2; ++i) {
+				glBindFramebuffer(GL_FRAMEBUFFER, targets[i].fbo);
+				glClearColor(0, 0, 0, 1);
+				glClear(GL_COLOR_BUFFER_BIT);
+			}
+			hasPrevious = false;
+			writeIndex = 0;
+			previousSize = size;
+			previousRevision = revision;
+		}
+		const Texture prior = hasPrevious ? targets[3].texture : source.texture;
+		const Texture feedback = targets[2 - writeIndex].texture;
+		auto& written = targets[1 + writeIndex];
+		std::array<float, ruptureCvCount> values{};
+		for (int i = 0; i < ruptureCvCount; ++i)
+			values[i] = rr->value(i);
+		const float time = static_cast<float>(rr->position.load(std::memory_order_relaxed));
+		const int style = rr->choice(Effect::STYLE);
+		const int channel = rr->choice(Effect::MASK_CHANNEL);
+		const bool inverted = rr->choice(Effect::INVERT) != 0;
+		const uint32_t ink = rr->ink.load(), accent = rr->accentColor.load();
+		const auto setup = [&](const RuptureProgram& program) {
+			glUseProgram(program.id);
+			program.bind(RuptureProgram::SOURCE, source.texture);
+			program.bind(RuptureProgram::MASK, mask.texture);
+			program.bind(RuptureProgram::INK_IMAGE, inkImage.texture);
+			program.setup(values, time, ink, accent, style, channel, inverted, mask.texture.id != 0, inkImage.texture.id != 0);
+		};
+		glViewport(0, 0, size.width, size.height);
+		glBindFramebuffer(GL_FRAMEBUFFER, material.fbo);
+		setup(surface);
+		surface.bind(RuptureProgram::PREVIOUS, prior);
+		RuptureProgram::quad();
+		glBindFramebuffer(GL_FRAMEBUFFER, written.fbo);
+		setup(effect);
+		effect.bind(RuptureProgram::PREVIOUS, prior);
+		effect.bind(RuptureProgram::FEEDBACK, feedback);
+		effect.bind(RuptureProgram::MATERIAL, material.texture);
+		RuptureProgram::quad();
+		glBindFramebuffer(GL_FRAMEBUFFER, targets[0].fbo);
+		setup(display);
+		display.bind(RuptureProgram::RENDERED, written.texture);
+		glUniform1i(display.view, rr->choice(Effect::VIEW));
+		RuptureProgram::quad();
+		glBindFramebuffer(GL_FRAMEBUFFER, targets[3].fbo);
+		glUniform1i(display.view, 2);
+		RuptureProgram::quad();
+		hasPrevious = true;
+		writeIndex = 1 - writeIndex;
+		return {targets[0].texture, nullptr};
+	}
+
+	void releaseState() override {
+		surface.release();
+		effect.release();
+		display.release();
+		material.release();
+		hasPrevious = false;
+	}
+};
+
+struct RasterRupturePanel : EvaluationPanel<VideoNode, RasterRuptureState> {
+	using Adapter = EvaluationPanel<VideoNode, RasterRuptureState>;
+	using Effect = RasterRupture;
+	explicit RasterRupturePanel(Effect* rr) : Adapter(rr, 60, "Raster Rupture", "raster-rupture") {
 		const std::array<int, 8> groups{0, 7, 14, 21, 29, 35, 41, ruptureCvCount};
 		const float columnWidth = columnPitch(groups.size() - 1);
 		const char* captions[] = {"RUPTURE", "INK / HISTORY", "GRAIN / BLOOM", "COPY / MOTION", "MASK / TEARS", "MASK / MEMORY", "MASK / SURFACE"};
@@ -565,92 +656,6 @@ struct RasterRupturePanel : VideoNode {
 		menu->addChild(createCheckMenuItem("Invert mask", "", [rr] { return rr->choice(Effect::INVERT) != 0; },
 			[rr] { rr->getParamQuantity(Effect::INVERT)->setValue(1.f - rr->choice(Effect::INVERT)); }));
 		menu->addChild(createMenuItem("Clear feedback", "", [rr] { rr->revision.fetch_add(1, std::memory_order_relaxed); }));
-	}
-
-	Frame renderNode(const RenderContext& context, int) override {
-		auto* rr = static_cast<Effect*>(module);
-		const Frame source = readVideo(getInput(Effect::VIDEO), context);
-		if (rr->isBypassed() || !source.texture.id || source.error) {
-			hasPrevious = false;
-			return source;
-		}
-		const int origin = rr->choice(Effect::MASK_SOURCE);
-		const Frame mask = origin == 0 ? readVideo(getInput(Effect::MASK), context) : (origin == 1 ? source : Frame{});
-		if (mask.error)
-			return mask;
-		const Frame inkImage = readVideo(getInput(Effect::INK_COLOR), context);
-		if (inkImage.error)
-			return inkImage;
-		if (!surface.initialize("surface") || !effect.initialize("effect") || !display.initialize("display"))
-			return {{}, "Could not start Raster Rupture shaders"};
-
-		const Size size = source.texture.size;
-		for (auto& target : targets)
-			if (!target.resize(size, GL_RGBA16))
-				return {{}, "Could not allocate Raster Rupture history"};
-		if (!material.resize(size, GL_RGBA16))
-			return {{}, "Could not allocate Raster Rupture material"};
-		const unsigned revision = rr->revision.load(std::memory_order_relaxed);
-		if (!hasPrevious || size != previousSize || previousRevision != revision) {
-			for (int i = 1; i <= 2; ++i) {
-				glBindFramebuffer(GL_FRAMEBUFFER, targets[i].fbo);
-				glClearColor(0, 0, 0, 1);
-				glClear(GL_COLOR_BUFFER_BIT);
-			}
-			hasPrevious = false;
-			writeIndex = 0;
-			previousSize = size;
-			previousRevision = revision;
-		}
-		const Texture prior = hasPrevious ? targets[3].texture : source.texture;
-		const Texture feedback = targets[2 - writeIndex].texture;
-		auto& written = targets[1 + writeIndex];
-		std::array<float, ruptureCvCount> values{};
-		for (int i = 0; i < ruptureCvCount; ++i)
-			values[i] = rr->value(i);
-		const float time = static_cast<float>(rr->position.load(std::memory_order_relaxed));
-		const int style = rr->choice(Effect::STYLE);
-		const int channel = rr->choice(Effect::MASK_CHANNEL);
-		const bool inverted = rr->choice(Effect::INVERT) != 0;
-		const uint32_t ink = rr->ink.load(), accent = rr->accentColor.load();
-		const auto setup = [&](const RuptureProgram& program) {
-			glUseProgram(program.id);
-			program.bind(RuptureProgram::SOURCE, source.texture);
-			program.bind(RuptureProgram::MASK, mask.texture);
-			program.bind(RuptureProgram::INK_IMAGE, inkImage.texture);
-			program.setup(values, time, ink, accent, style, channel, inverted, mask.texture.id != 0, inkImage.texture.id != 0);
-		};
-		glViewport(0, 0, size.width, size.height);
-		glBindFramebuffer(GL_FRAMEBUFFER, material.fbo);
-		setup(surface);
-		surface.bind(RuptureProgram::PREVIOUS, prior);
-		RuptureProgram::quad();
-		glBindFramebuffer(GL_FRAMEBUFFER, written.fbo);
-		setup(effect);
-		effect.bind(RuptureProgram::PREVIOUS, prior);
-		effect.bind(RuptureProgram::FEEDBACK, feedback);
-		effect.bind(RuptureProgram::MATERIAL, material.texture);
-		RuptureProgram::quad();
-		glBindFramebuffer(GL_FRAMEBUFFER, targets[0].fbo);
-		setup(display);
-		display.bind(RuptureProgram::RENDERED, written.texture);
-		glUniform1i(display.view, rr->choice(Effect::VIEW));
-		RuptureProgram::quad();
-		glBindFramebuffer(GL_FRAMEBUFFER, targets[3].fbo);
-		glUniform1i(display.view, 2);
-		RuptureProgram::quad();
-		hasPrevious = true;
-		writeIndex = 1 - writeIndex;
-		return {targets[0].texture, nullptr};
-	}
-
-	void onContextDestroy(const ContextDestroyEvent& event) override {
-		surface.release();
-		effect.release();
-		display.release();
-		material.release();
-		hasPrevious = false;
-		VideoNode::onContextDestroy(event);
 	}
 };
 

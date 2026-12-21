@@ -31,53 +31,13 @@ struct Relief : MapControls<8> {
 	}
 };
 
-struct ReliefPanel : MapPanel {
+struct ReliefState : MapState {
+	static constexpr int outputCount = Relief::OUTPUTS;
+	bool accepts(int port) const { return port < Relief::MAPS; }
 	RenderTarget shadeTarget;
-	explicit ReliefPanel(Relief* m) : MapPanel(m,24,"Relief",nullptr,Relief::OUTPUTS) {
-		float pitch = columnPitch(2);
-		bank(m,0,4,0,pitch,"SURFACE");
-		bank(m,4,4,pitch,pitch,"LIGHT");
-		inputSection(Relief::MAPS);
-		outputSection(Relief::OUTPUTS);
-		const char* inputs[] = {"HGT","NORM","COLOR","RGH","MASK"};
-		const char* outputs[] = {"OUT","NORM","DIFF","SPEC","SHADE"};
-		for (int i=0; i<Relief::MAPS; ++i) videoIn(i,i,inputs[i]);
-		for (int i=0; i<Relief::OUTPUTS; ++i) videoOutput(i,i,Relief::OUTPUTS,outputs[i]);
-	}
-
-	void onContextDestroy(const ContextDestroyEvent& e) override {
+	void releaseState() override {
 		shadeTarget.release();
-		MapPanel::onContextDestroy(e);
-	}
-
-	void draw(const DrawArgs& args) override {
-		MapPanel::draw(args);
-		auto* m = static_cast<Relief*>(module);
-		auto value = [m](int i){ return m ? m->value(i) : Relief::controls[i].initial; };
-		float az = value(Relief::AZIMUTH), el = value(Relief::ELEVATION);
-		float a = az * .017453293f, r = 34 * std::cos(el * .017453293f);
-		auto* vg = args.vg;
-		nvgSave(vg);
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg,12,181,336,94,5);
-		nvgFillColor(vg,nvgRGB(19,19,21));
-		nvgFill(vg);
-		nvgBeginPath(vg);
-		nvgCircle(vg,65,228,34);
-		nvgMoveTo(vg,25,228); nvgLineTo(vg,105,228);
-		nvgMoveTo(vg,65,188); nvgLineTo(vg,65,268);
-		nvgStrokeWidth(vg,1);
-		nvgStrokeColor(vg,nvgRGB(90,90,94)); nvgStroke(vg);
-		float x = 65+r*std::cos(a), y = 228-r*std::sin(a);
-		nvgBeginPath(vg); nvgMoveTo(vg,65,228); nvgLineTo(vg,x,y);
-		nvgStrokeColor(vg,brandRed(true)); nvgStroke(vg);
-		nvgBeginPath(vg); nvgCircle(vg,x,y,4); nvgFillColor(vg,brandRed(true)); nvgFill(vg);
-		bool normal = m && m->inputs[Relief::NORMAL_MAP].isConnected();
-		bool height = m && m->inputs[Relief::HEIGHT_MAP].isConnected();
-		drawText(vg,Vec(126,207),normal?"NORMAL MAP":height?"HEIGHT MAP":"FLAT SURFACE",13,NVG_ALIGN_LEFT,brandRed(true),"ShareTechMono-Regular.ttf");
-		drawText(vg,Vec(126,232),string::f("AZ %03.0f     EL %02.0f",az,el),17,NVG_ALIGN_LEFT,nvgRGB(238,238,238),"ShareTechMono-Regular.ttf");
-		drawText(vg,Vec(126,253),string::f("DIRECT %.0f%%   AMB %.0f%%",100*value(Relief::INTENSITY),100*value(Relief::AMBIENT)),12,NVG_ALIGN_LEFT,nvgRGB(190,190,192),"ShareTechMono-Regular.ttf");
-		nvgRestore(vg);
+		MapState::releaseState();
 	}
 
 	Frame renderNode(const RenderContext& context, int output) override {
@@ -171,6 +131,51 @@ void main() {
 		glUniform1i(location("outlet"),output);
 		fullscreenQuad();
 		return {target.texture,nullptr};
+	}
+};
+
+struct ReliefPanel : EvaluationPanel<MapPanel, ReliefState> {
+	using Adapter = EvaluationPanel<MapPanel, ReliefState>;
+	explicit ReliefPanel(Relief* m) : Adapter(m,24,"Relief",nullptr,Relief::OUTPUTS) {
+		float pitch = columnPitch(2);
+		bank(m,0,4,0,pitch,"SURFACE");
+		bank(m,4,4,pitch,pitch,"LIGHT");
+		inputSection(Relief::MAPS);
+		outputSection(Relief::OUTPUTS);
+		const char* inputs[] = {"HGT","NORM","COLOR","RGH","MASK"};
+		const char* outputs[] = {"OUT","NORM","DIFF","SPEC","SHADE"};
+		for (int i=0; i<Relief::MAPS; ++i) videoIn(i,i,inputs[i]);
+		for (int i=0; i<Relief::OUTPUTS; ++i) videoOutput(i,i,Relief::OUTPUTS,outputs[i]);
+	}
+
+	void draw(const DrawArgs& args) override {
+		MapPanel::draw(args);
+		auto* m = static_cast<Relief*>(module);
+		auto value = [m](int i){ return m ? m->value(i) : Relief::controls[i].initial; };
+		float az = value(Relief::AZIMUTH), el = value(Relief::ELEVATION);
+		float a = az * .017453293f, r = 34 * std::cos(el * .017453293f);
+		auto* vg = args.vg;
+		nvgSave(vg);
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg,12,181,336,94,5);
+		nvgFillColor(vg,nvgRGB(19,19,21));
+		nvgFill(vg);
+		nvgBeginPath(vg);
+		nvgCircle(vg,65,228,34);
+		nvgMoveTo(vg,25,228); nvgLineTo(vg,105,228);
+		nvgMoveTo(vg,65,188); nvgLineTo(vg,65,268);
+		nvgStrokeWidth(vg,1);
+		nvgStrokeColor(vg,nvgRGB(90,90,94)); nvgStroke(vg);
+		float x = 65+r*std::cos(a), y = 228-r*std::sin(a);
+		nvgBeginPath(vg); nvgMoveTo(vg,65,228); nvgLineTo(vg,x,y);
+		nvgStrokeColor(vg,brandRed(true)); nvgStroke(vg);
+		nvgBeginPath(vg); nvgCircle(vg,x,y,4); nvgFillColor(vg,brandRed(true)); nvgFill(vg);
+		bool normal = m && m->inputs[Relief::NORMAL_MAP].isConnected();
+		bool height = m && m->inputs[Relief::HEIGHT_MAP].isConnected();
+		drawText(vg,Vec(126,207),normal?"NORMAL MAP":height?"HEIGHT MAP":"FLAT SURFACE",13,NVG_ALIGN_LEFT,brandRed(true),"ShareTechMono-Regular.ttf");
+		drawText(vg,Vec(126,232),string::f("AZ %03.0f     EL %02.0f",az,el),17,NVG_ALIGN_LEFT,nvgRGB(238,238,238),"ShareTechMono-Regular.ttf");
+		drawText(vg,Vec(126,253),string::f("DIRECT %.0f%%   AMB %.0f%%",100*value(Relief::INTENSITY),100*value(Relief::AMBIENT)),12,NVG_ALIGN_LEFT,nvgRGB(190,190,192),"ShareTechMono-Regular.ttf");
+		nvgRestore(vg);
 	}
 };
 

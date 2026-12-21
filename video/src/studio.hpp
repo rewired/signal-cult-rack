@@ -76,31 +76,15 @@ struct Composite : StudioEffect<12,1> {
 };
 
 template<class T>
-struct StudioPanel : VideoSynthPanel<T> {
+struct StudioState : SynthState<T> {
+	static constexpr int outputCount = 1;
 	ScratchTarget filterScratch;
 	double start=-1;
 	int cursor=-1,filled=0,columns=0,rows=0;
 	Size tile{};
-	explicit StudioPanel(T* m):VideoSynthPanel<T>(m,T::title,24,2){
-		if constexpr(std::is_same_v<T,TimeField>)this->selector(m,T::SCALE,T::scales,1,2,"",230);
-		this->selector(m,T::MODE,T::modes,0,T::INPUT_COUNT,"",T::specs.size()==6?170:230);
-		this->inputSection(T::INPUT_COUNT+5);
-		this->videoIn(0,0,"IN");
-		if(T::INPUT_COUNT==2)this->videoIn(1,1,"MAP");
-		this->fieldPorts(m,T::RESET+1,T::INPUT_COUNT);
-		this->resetIn(m,T::RESET,T::INPUT_COUNT+4);
-		this->videoOut();
-	}
 	void resetVideo() override {cursor=-1;filled=0;start=-1;}
-	void onContextDestroy(const widget::Widget::ContextDestroyEvent& e) override{
-		filterScratch.release();resetVideo();tile={};VideoNode::onContextDestroy(e);
-	}
-	void draw(const widget::Widget::DrawArgs& args) override {
-		Panel::draw(args);
-		if constexpr(std::is_same_v<T,TimeField>){
-			std::string info=columns?string::f("%d / %d FRAMES  ·  %d × %d",filled,columns*rows,tile.width,tile.height):"HISTORY  ·  UP TO 64 FRAMES";
-			drawText(args.vg,Vec(180,268),info,10,NVG_ALIGN_CENTER,brandRed(true),"ShareTechMono-Regular.ttf");
-		}
+	void releaseState() override {
+		filterScratch.release();resetVideo();tile={};
 	}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<T*>(this->module);
@@ -167,6 +151,28 @@ struct StudioPanel : VideoSynthPanel<T> {
 			draw(Pass::Composite,src.texture,{},float(std::floor((context.time-start)*(context.format.master>=0?context.format.rate.fps():30.)+.00001)));
 		}
 		return {out.texture,nullptr};
+	}
+};
+
+template<class T>
+struct StudioPanel : EvaluationPanel<VideoSynthPanel<T>, StudioState<T>> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<T>, StudioState<T>>;
+	explicit StudioPanel(T* m): Adapter(m,T::title,24,2){
+		if constexpr(std::is_same_v<T,TimeField>)this->selector(m,T::SCALE,T::scales,1,2,"",230);
+		this->selector(m,T::MODE,T::modes,0,T::INPUT_COUNT,"",T::specs.size()==6?170:230);
+		this->inputSection(T::INPUT_COUNT+5);
+		this->videoIn(0,0,"IN");
+		if(T::INPUT_COUNT==2)this->videoIn(1,1,"MAP");
+		this->fieldPorts(m,T::RESET+1,T::INPUT_COUNT);
+		this->resetIn(m,T::RESET,T::INPUT_COUNT+4);
+		this->videoOut();
+	}
+	void draw(const widget::Widget::DrawArgs& args) override {
+		Panel::draw(args);
+		if constexpr(std::is_same_v<T,TimeField>){
+			std::string info=this->renderer.columns?string::f("%d / %d FRAMES  ·  %d × %d",this->renderer.filled,this->renderer.columns*this->renderer.rows,this->renderer.tile.width,this->renderer.tile.height):"HISTORY  ·  UP TO 64 FRAMES";
+			drawText(args.vg,Vec(180,268),info,10,NVG_ALIGN_CENTER,brandRed(true),"ShareTechMono-Regular.ttf");
+		}
 	}
 };
 } // namespace video

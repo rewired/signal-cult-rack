@@ -80,9 +80,10 @@ struct GridRot : ResettableEffect<PresetCvModule<gr::controls>> {
 	}
 };
 
-struct GridRotPanel : VideoNode {
-	using G=GridRot;
-	G* fx;
+struct GridRotState : EvaluationState {
+	using G = GridRot;
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port < 1; }
 	gr::Areas areas;
 	double time=0,last=-1;
 	std::shared_ptr<LinkedProgram> linked;
@@ -93,128 +94,6 @@ struct GridRotPanel : VideoNode {
 	Size historySize{}, sourceSize{};
 	bool failed=false;
 
-	struct Map : widget::TransparentWidget {
-		gr::Areas* a=nullptr;
-		void draw(const DrawArgs& args) override {
-			auto vg=args.vg;
-			float w=box.size.x,h=box.size.y-16,dx=w/a->cols,dy=h/a->rows;
-			nvgBeginPath(vg); nvgRect(vg,0,0,w,h);
-			nvgFillColor(vg,themed(0xcfcfce,0x101010)); nvgFill(vg);
-			for (int k=0;k<a->count;++k) {
-				auto r=a->rect[k];
-				auto c=brandRed(); c.a=a->traits[k][0];
-				for (int i=0;i<2;++i) for (int j=0;j<2;++j) {
-					float x=r[0]*dx-i*w,y=r[1]*dy-j*h;
-					float right=std::min(w,x+r[2]*dx),bottom=std::min(h,y+r[3]*dy);
-					if (right<=0 || bottom<=0) continue;
-					x=std::max(0.f,x); y=std::max(0.f,y);
-					nvgBeginPath(vg); nvgRect(vg,x,y,right-x,bottom-y);
-					nvgFillColor(vg,c); nvgFill(vg);
-				}
-			}
-			auto ink=panelInk(); ink.a=.25f;
-			nvgBeginPath(vg);
-			if (dx>=3) for (int i=1;i<a->cols;++i) {nvgMoveTo(vg,i*dx,0); nvgLineTo(vg,i*dx,h);}
-			if (dy>=3) for (int i=1;i<a->rows;++i) {nvgMoveTo(vg,0,i*dy); nvgLineTo(vg,w,i*dy);}
-			nvgStrokeColor(vg,ink); nvgStrokeWidth(vg,.5f); nvgStroke(vg);
-			drawText(vg,Vec(w/2,h+9),string::f("%d x %d",a->cols,a->rows),9,NVG_ALIGN_CENTER);
-		}
-	};
-
-	void control(int id,int row,float left,const char* name) {
-		auto* k=cvRow<LockableCvKnob>(fx,id,G::FIRST_CV+id,fx?&fx->cv[id]:nullptr,row,name,1.f,left);
-		if (auto options=G::choices(id)) {
-			k->cycleOnClick=true;
-			k->forceLinear=true;
-			k->speed=options->size()==2?40.f:18.f;
-		}
-	}
-	void button(int id,float x,float y,float width,const char* label) {
-		auto b=createWidget<BlendStripButton>(Vec(x,y));
-		b->box.size=Vec(width,18);
-		b->text=label;
-		b->glow=true;
-		b->lit=[this,id]{return fx && (id<G::GUIDE?fx->value(id):fx->getParam(id).getValue())>.5f;};
-		b->fire=[this,id]{
-			if (fx && (id>=G::GUIDE || !fx->cv[id].locked.load()))
-				BlendPlusPanel::setStripParam(*fx,id,fx->getParam(id).getValue()<.5f);
-		};
-		addChild(b);
-	}
-
-	GridRotPanel(G* m):VideoNode(m,122,"Grid Rot"),fx(m) {
-		const char* titles[]={"GRID / DAMAGE","DROPS / CLUSTER","FRACTURE / SHAPE","CELL MEMORY","INFECTION","TARGETING"};
-		const int banks[][8]={{0,1,2,3,93,13,14,15},{4,5,6,7,8,9,10,16},{11,12,30,31,32,33,34,-1},
-			{17,18,19,20,21,22,23,-1},{24,25,26,27,28,29,-1,-1},{35,36,37,38,39,40,-1,-1}};
-		const char* labels[]={"GRID","WIDTH","HEIGHT","SPEED","COUNT","LIFE","VARIATION","SEED","CLUSTER","CENTERS","RADIUS",
-			"DEPTH","SPREAD","SHIFT","SPLIT","CRUSH","AMOUNT","MEMORY","RANGE","HOLD","DELAY","STUTTER","REVERSE","SMEAR",
-			"AMOUNT","RADIUS","SPEED","DECAY","MUTATE","DIRECTION","SHAPE","JITTER","SKEW","WARP","RATE",
-			"UNIFORM","BRIGHT","DARK","EDGES","MOTION","BIAS"};
-		for (int col=0;col<6;++col) {
-			float x=148*col;
-			controlBank(x+12,141,8-col/2,titles[col]);
-			for (int row=0;row<8;++row) {
-				int i=banks[col][row];
-				if (i>=0) control(i,row,x,i==gr::motion?"MOVE":labels[i]);
-			}
-		}
-		const char* pairs[]={"OFFSET / NOISE","MIRROR / HOLD","ROTATE / DELAY","ZOOM / STUTTER","NEIGHBOR / REVERSE","CHANNEL / SMEAR","BLACKOUT / MAP"};
-		const char* ops[]={"OFFSET","MIRROR","ROTATE","ZOOM","NEIGH.","RGB","BLACK","NOISE","HOLD","DELAY","STUT.","REV.","SMEAR"};
-		const char* settings[]={"DIST","AXIS","TURNS","SCALE","RADIUS","ORDER","LEVEL","SCALE","","TIME","TIME","TIME","TIME"};
-		for (int i=0;i<13;++i) {
-			float x=891+132*(i%7);
-			int row=i<7?0:4, id=gr::operators[i];
-			controlBank(x+12,127,4,i<7?pairs[i]:nullptr,rowTop(row));
-			control(id,row,x,nullptr);
-			button(id,x+78,rowTop(row)+4.5f,59,ops[i]);
-			control(id+1,row+1,x,"WGT");
-			control(id+2,row+2,x,"STR");
-			if (i!=8) control(id+3,row+3,x,settings[i]);
-		}
-		cvRow<LockableCvKnob>(m,45,G::FIRST_CV+45,m?&m->cv[45]:nullptr,0,"OFFSET ANGLE",1.f,891,footerChoiceY-2);
-		inputSection(2); videoIn(G::IMAGE); resetIn(m,G::RESET,1); videoOut();
-		selectionButton(*this,Vec(88,footerChoiceY),Vec(240,24),[m]{return m?m->look():std::string("Random Drops");},[this] {
-			if (!fx) return;
-			auto menu=createMenu();
-			for (auto& p:gr::kFactoryPresets) menu->addChild(createMenuItem(p.name,"",[this,&p] {
-				auto change=new history::ModuleChange;
-				change->name="load Grid Rot preset";
-				change->moduleId=fx->id;
-				change->oldModuleJ=toJson();
-				fx->apply(p);
-				change->newModuleJ=toJson();
-				APP->history->push(change);
-			}));
-		});
-		int index=0;
-		for (int id:{gr::motion,30,29}) {
-			auto opts=G::choices(id);
-			selectionButton(*this,Vec(340+index++*184,footerChoiceY),Vec(174,24),
-				[m,id,opts]{return (*opts)[m?int(m->value(id)):id==gr::motion?4:0];},
-				[m,id,opts]{if (m && !m->cv[id].locked.load()) parameterMenu(m,id,*opts);});
-		}
-		button(G::GUIDE,754,237,62,"GRID");
-		button(G::PAUSE,821,237,62,"PAUSE");
-		auto stepButton=createWidget<BlendStripButton>(Vec(605,237));
-		stepButton->box.size=Vec(61,20);
-		stepButton->text="STEP";
-		stepButton->fire=[this]{
-			if (!fx) return;
-			if (!fx->getParam(G::PAUSE).getValue()) BlendPlusPanel::setStripParam(*fx,G::PAUSE,1.f);
-			time+=fx->value(gr::motion)==4?.125:1./std::max(.1f,fx->value(3));
-		};
-		addChild(stepButton);
-		auto clear=createWidget<BlendStripButton>(Vec(671,237));
-		clear->box.size=Vec(68,20);
-		clear->text="RESET";
-		clear->fire=[this]{resetVideo();};
-		addChild(clear);
-		auto map=createWidget<Map>(Vec(1696,176));
-		map->box.size=Vec(120,101);
-		map->a=&areas;
-		addChild(map);
-	}
-
 	void resetVideo() override {
 		head=-1; count=0; last=-1; time=0;
 		areas={};
@@ -222,7 +101,8 @@ struct GridRotPanel : VideoNode {
 	void releaseHistory() {
 		if(historyTex){
 			auto bytes=uint64_t(historySize.width)*historySize.height*capacity*8;
-			targetBytes-=bytes;stats.bytes-=bytes;
+			if (account) *account-=bytes;
+			stats.bytes-=bytes;
 			glDeleteTextures(1,&historyTex);
 		}
 		if(capacity)glDeleteFramebuffers(layerFbos.size(),layerFbos.data());
@@ -236,10 +116,9 @@ struct GridRotPanel : VideoNode {
 		if (readFbo) glDeleteFramebuffers(1,&readFbo);
 		shader=readFbo=0; failed=false;
 	}
-	~GridRotPanel() override { release(); }
-	void onContextDestroy(const ContextDestroyEvent& e) override {
+	~GridRotState() override { release(); }
+	void releaseState() override {
 		release(); resetVideo();
-		VideoNode::onContextDestroy(e);
 	}
 	bool initShader() {
 		if (failed || shader) return shader!=0;
@@ -279,7 +158,8 @@ struct GridRotPanel : VideoNode {
 			glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGBA16,sz.width,sz.height,depth,0,GL_RGBA,GL_UNSIGNED_SHORT,nullptr);
 			capacity=depth;
 			auto bytes=uint64_t(sz.width)*sz.height*depth*8;
-			targetBytes+=bytes;stats.bytes+=bytes;
+			if (account) *account+=bytes;
+			stats.bytes+=bytes;
 			++stats.allocations;
 		} else glBindTexture(GL_TEXTURE_2D_ARRAY,historyTex);
 		layers=depth;
@@ -304,6 +184,7 @@ struct GridRotPanel : VideoNode {
 		return true;
 	}
 	Frame renderNode(const RenderContext& context,int) override {
+		auto* fx = static_cast<G*>(module);
 		auto src=readVideo(getInput(G::IMAGE),context);
 		if (!src.texture.id || fx->isBypassed()) { resetVideo(); return src; }
 		if (!initShader()) return {{},"Grid Rot shader failed"};
@@ -370,6 +251,133 @@ struct GridRotPanel : VideoNode {
 		glBindTexture(GL_TEXTURE_2D_ARRAY,oldArray);
 		glActiveTexture(GL_TEXTURE0);
 		return {target.texture,nullptr};
+	}
+};
+
+struct GridRotPanel : EvaluationPanel<VideoNode, GridRotState> {
+	using Adapter = EvaluationPanel<VideoNode, GridRotState>;
+	using G=GridRot;
+	G* fx;
+	struct Map : widget::TransparentWidget {
+		gr::Areas* a=nullptr;
+		void draw(const DrawArgs& args) override {
+			auto vg=args.vg;
+			float w=box.size.x,h=box.size.y-16,dx=w/a->cols,dy=h/a->rows;
+			nvgBeginPath(vg); nvgRect(vg,0,0,w,h);
+			nvgFillColor(vg,themed(0xcfcfce,0x101010)); nvgFill(vg);
+			for (int k=0;k<a->count;++k) {
+				auto r=a->rect[k];
+				auto c=brandRed(); c.a=a->traits[k][0];
+				for (int i=0;i<2;++i) for (int j=0;j<2;++j) {
+					float x=r[0]*dx-i*w,y=r[1]*dy-j*h;
+					float right=std::min(w,x+r[2]*dx),bottom=std::min(h,y+r[3]*dy);
+					if (right<=0 || bottom<=0) continue;
+					x=std::max(0.f,x); y=std::max(0.f,y);
+					nvgBeginPath(vg); nvgRect(vg,x,y,right-x,bottom-y);
+					nvgFillColor(vg,c); nvgFill(vg);
+				}
+			}
+			auto ink=panelInk(); ink.a=.25f;
+			nvgBeginPath(vg);
+			if (dx>=3) for (int i=1;i<a->cols;++i) {nvgMoveTo(vg,i*dx,0); nvgLineTo(vg,i*dx,h);}
+			if (dy>=3) for (int i=1;i<a->rows;++i) {nvgMoveTo(vg,0,i*dy); nvgLineTo(vg,w,i*dy);}
+			nvgStrokeColor(vg,ink); nvgStrokeWidth(vg,.5f); nvgStroke(vg);
+			drawText(vg,Vec(w/2,h+9),string::f("%d x %d",a->cols,a->rows),9,NVG_ALIGN_CENTER);
+		}
+	};
+
+	void control(int id,int row,float left,const char* name) {
+		auto* k=cvRow<LockableCvKnob>(fx,id,G::FIRST_CV+id,fx?&fx->cv[id]:nullptr,row,name,1.f,left);
+		if (auto options=G::choices(id)) {
+			k->cycleOnClick=true;
+			k->forceLinear=true;
+			k->speed=options->size()==2?40.f:18.f;
+		}
+	}
+	void button(int id,float x,float y,float width,const char* label) {
+		auto b=createWidget<BlendStripButton>(Vec(x,y));
+		b->box.size=Vec(width,18);
+		b->text=label;
+		b->glow=true;
+		b->lit=[this,id]{return fx && (id<G::GUIDE?fx->value(id):fx->getParam(id).getValue())>.5f;};
+		b->fire=[this,id]{
+			if (fx && (id>=G::GUIDE || !fx->cv[id].locked.load()))
+				BlendPlusPanel::setStripParam(*fx,id,fx->getParam(id).getValue()<.5f);
+		};
+		addChild(b);
+	}
+
+	GridRotPanel(G* m): Adapter(m,122,"Grid Rot"),fx(m) {
+		const char* titles[]={"GRID / DAMAGE","DROPS / CLUSTER","FRACTURE / SHAPE","CELL MEMORY","INFECTION","TARGETING"};
+		const int banks[][8]={{0,1,2,3,93,13,14,15},{4,5,6,7,8,9,10,16},{11,12,30,31,32,33,34,-1},
+			{17,18,19,20,21,22,23,-1},{24,25,26,27,28,29,-1,-1},{35,36,37,38,39,40,-1,-1}};
+		const char* labels[]={"GRID","WIDTH","HEIGHT","SPEED","COUNT","LIFE","VARIATION","SEED","CLUSTER","CENTERS","RADIUS",
+			"DEPTH","SPREAD","SHIFT","SPLIT","CRUSH","AMOUNT","MEMORY","RANGE","HOLD","DELAY","STUTTER","REVERSE","SMEAR",
+			"AMOUNT","RADIUS","SPEED","DECAY","MUTATE","DIRECTION","SHAPE","JITTER","SKEW","WARP","RATE",
+			"UNIFORM","BRIGHT","DARK","EDGES","MOTION","BIAS"};
+		for (int col=0;col<6;++col) {
+			float x=148*col;
+			controlBank(x+12,141,8-col/2,titles[col]);
+			for (int row=0;row<8;++row) {
+				int i=banks[col][row];
+				if (i>=0) control(i,row,x,i==gr::motion?"MOVE":labels[i]);
+			}
+		}
+		const char* pairs[]={"OFFSET / NOISE","MIRROR / HOLD","ROTATE / DELAY","ZOOM / STUTTER","NEIGHBOR / REVERSE","CHANNEL / SMEAR","BLACKOUT / MAP"};
+		const char* ops[]={"OFFSET","MIRROR","ROTATE","ZOOM","NEIGH.","RGB","BLACK","NOISE","HOLD","DELAY","STUT.","REV.","SMEAR"};
+		const char* settings[]={"DIST","AXIS","TURNS","SCALE","RADIUS","ORDER","LEVEL","SCALE","","TIME","TIME","TIME","TIME"};
+		for (int i=0;i<13;++i) {
+			float x=891+132*(i%7);
+			int row=i<7?0:4, id=gr::operators[i];
+			controlBank(x+12,127,4,i<7?pairs[i]:nullptr,rowTop(row));
+			control(id,row,x,nullptr);
+			button(id,x+78,rowTop(row)+4.5f,59,ops[i]);
+			control(id+1,row+1,x,"WGT");
+			control(id+2,row+2,x,"STR");
+			if (i!=8) control(id+3,row+3,x,settings[i]);
+		}
+		cvRow<LockableCvKnob>(m,45,G::FIRST_CV+45,m?&m->cv[45]:nullptr,0,"OFFSET ANGLE",1.f,891,footerChoiceY-2);
+		inputSection(2); videoIn(G::IMAGE); resetIn(m,G::RESET,1); videoOut();
+		selectionButton(*this,Vec(88,footerChoiceY),Vec(240,24),[m]{return m?m->look():std::string("Random Drops");},[this] {
+			if (!fx) return;
+			auto menu=createMenu();
+			for (auto& p:gr::kFactoryPresets) menu->addChild(createMenuItem(p.name,"",[this,&p] {
+				auto change=new history::ModuleChange;
+				change->name="load Grid Rot preset";
+				change->moduleId=fx->id;
+				change->oldModuleJ=toJson();
+				fx->apply(p);
+				change->newModuleJ=toJson();
+				APP->history->push(change);
+			}));
+		});
+		int index=0;
+		for (int id:{gr::motion,30,29}) {
+			auto opts=G::choices(id);
+			selectionButton(*this,Vec(340+index++*184,footerChoiceY),Vec(174,24),
+				[m,id,opts]{return (*opts)[m?int(m->value(id)):id==gr::motion?4:0];},
+				[m,id,opts]{if (m && !m->cv[id].locked.load()) parameterMenu(m,id,*opts);});
+		}
+		button(G::GUIDE,754,237,62,"GRID");
+		button(G::PAUSE,821,237,62,"PAUSE");
+		auto stepButton=createWidget<BlendStripButton>(Vec(605,237));
+		stepButton->box.size=Vec(61,20);
+		stepButton->text="STEP";
+		stepButton->fire=[this]{
+			if (!fx) return;
+			if (!fx->getParam(G::PAUSE).getValue()) BlendPlusPanel::setStripParam(*fx,G::PAUSE,1.f);
+			renderer.time+=fx->value(gr::motion)==4?.125:1./std::max(.1f,fx->value(3));
+		};
+		addChild(stepButton);
+		auto clear=createWidget<BlendStripButton>(Vec(671,237));
+		clear->box.size=Vec(68,20);
+		clear->text="RESET";
+		clear->fire=[this]{resetVideo();};
+		addChild(clear);
+		auto map=createWidget<Map>(Vec(1696,176));
+		map->box.size=Vec(120,101);
+		map->a=&renderer.areas;
+		addChild(map);
 	}
 };
 } // namespace video

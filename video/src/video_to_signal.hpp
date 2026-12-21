@@ -123,58 +123,17 @@ struct VideoToSignal : CvModule<3> {
 	}
 };
 
-struct VideoToSignalPanel : Panel {
+struct VideoToSignalSink {
+	explicit VideoToSignalSink(VideoToSignal* m) : converter(m) {}
 	VideoToSignal* converter;
 	VideoProgram program;
 	RenderTarget scanTarget;
 	LiveRead readback;
 	bool async=false, priorRaster=false;
 
-	void appendContextMenu(ui::Menu* menu) override {
-		Panel::appendContextMenu(menu);
-		menu->addChild(createCheckMenuItem("Async readback (adds latency)", "",
-			[this]{return async;},[this]{async=!async;readback.release();}));
-	}
 	double lastRead = 0.;
 	bool hadSignal = false;
 	const char* status = "Connect a video source";
-
-	explicit VideoToSignalPanel(VideoToSignal* module) : Panel(module, 14, "Video to Signal"), converter(module) {
-		controls(3);
-		cvRow(module, VideoToSignal::ROW, VideoToSignal::ROW_CV, module ? &module->cv[VideoToSignal::ROW] : nullptr, 0,
-			"Scan row");
-		cvRow(module, VideoToSignal::POSITION, VideoToSignal::POSITION_CV, module ? &module->cv[VideoToSignal::POSITION] : nullptr, 1,
-			"CV position");
-		cvRow(module, VideoToSignal::PITCH, VideoToSignal::PITCH_CV, module ? &module->cv[VideoToSignal::PITCH] : nullptr, 2,
-			"Audio pitch");
-		selectionButton(*this, Vec(inset, 158), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
-			return module && module->rasterMode() ? "Raster" : "Scan row";
-		}, [module] { if (module) parameterMenu(module, VideoToSignal::MODE, {"Scan row", "Raster"}); });
-		selectionButton(*this, Vec(inset, 158 + choicePitch), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
-			return rasterLabel(module ? rasterIndex(*module, VideoToSignal::RASTER_SIZE) : defaultRaster);
-		}, [module] { if (module) openRasterMenu(module, VideoToSignal::RASTER_SIZE); });
-		addChild(new Section({Vec(inset, 158 + 2.f * choicePitch), Vec(box.size.x - 2.f * inset, 31)}, Section::Glass));
-		inputSection(2);
-		videoIn(VideoToSignal::IMAGE);
-		signalIn(VideoToSignal::SYNC_IN, 1, "SYNC");
-		outputSection(VideoToSignal::OUTPUTS);
-		const char* labels[] = {"CV", "AUDIO", "SYNC"};
-		for (int port = 0; port < VideoToSignal::OUTPUTS; ++port)
-			signalOut(port, port, VideoToSignal::OUTPUTS, labels[port]);
-	}
-
-	void step() override {
-		if (converter && glfwGetCurrentContext()) {
-			const bool isRaster = converter->rasterMode();
-			const double time = APP->window->getFrameTime();
-			if (time != lastRead && std::isfinite(time)
-				&& !(isRaster ? converter->rasterFrames.full() : converter->frames.full())) {
-				lastRead = time;
-				readSignal(time, isRaster);
-			}
-		}
-		Panel::step();
-	}
 
 	void sendBlank(bool raster, Size size) {
 		if (raster) {
@@ -190,7 +149,7 @@ struct VideoToSignalPanel : Panel {
 		ScopedGlState state;
 		if(priorRaster!=raster){priorRaster=raster;readback.release();}
 		const bool ready = program.initialize();
-		const Frame source = ready ? readVideo(getInput(VideoToSignal::IMAGE), {program, time}) : Frame{};
+		const Frame source = ready ? readVideo(GraphInput{converter->graphId(), VideoToSignal::IMAGE}, {program, time}) : Frame{};
 		const Size size = raster ? rasterSizes[rasterIndex(*converter, VideoToSignal::RASTER_SIZE)].size : Size{ScanLine::length, 1};
 		if (!source.texture.id || converter->isBypassed()) {
 			status = !ready ? "Video shader unavailable" : "Connect a video source";
@@ -233,12 +192,7 @@ struct VideoToSignalPanel : Panel {
 		hadSignal = true;
 	}
 
-	void draw(const DrawArgs& args) override {
-		Panel::draw(args);
-		drawText(args.vg, Vec(box.size.x / 2.f, 245.5f), status, 11, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
-	}
-
-	void onContextDestroy(const ContextDestroyEvent& event) override {
+	void release() {
 		readback.release();
 		scanTarget.release();
 		program.release();
@@ -247,6 +201,62 @@ struct VideoToSignalPanel : Panel {
 		if (converter && hadSignal && !converter->rasterFrames.full())
 			sendBlank(true, rasterSizes[rasterIndex(*converter, VideoToSignal::RASTER_SIZE)].size);
 		hadSignal = false;
+	}
+};
+
+struct VideoToSignalPanel : Panel {
+	VideoToSignalSink sink;
+
+	void appendContextMenu(ui::Menu* menu) override {
+		Panel::appendContextMenu(menu);
+		menu->addChild(createCheckMenuItem("Async readback (adds latency)", "",
+			[this]{return sink.async;},[this]{sink.async=!sink.async;sink.readback.release();}));
+	}
+	explicit VideoToSignalPanel(VideoToSignal* module) : Panel(module, 14, "Video to Signal"), sink{module} {
+		controls(3);
+		cvRow(module, VideoToSignal::ROW, VideoToSignal::ROW_CV, module ? &module->cv[VideoToSignal::ROW] : nullptr, 0,
+			"Scan row");
+		cvRow(module, VideoToSignal::POSITION, VideoToSignal::POSITION_CV, module ? &module->cv[VideoToSignal::POSITION] : nullptr, 1,
+			"CV position");
+		cvRow(module, VideoToSignal::PITCH, VideoToSignal::PITCH_CV, module ? &module->cv[VideoToSignal::PITCH] : nullptr, 2,
+			"Audio pitch");
+		selectionButton(*this, Vec(inset, 158), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
+			return module && module->rasterMode() ? "Raster" : "Scan row";
+		}, [module] { if (module) parameterMenu(module, VideoToSignal::MODE, {"Scan row", "Raster"}); });
+		selectionButton(*this, Vec(inset, 158 + choicePitch), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
+			return rasterLabel(module ? rasterIndex(*module, VideoToSignal::RASTER_SIZE) : defaultRaster);
+		}, [module] { if (module) openRasterMenu(module, VideoToSignal::RASTER_SIZE); });
+		addChild(new Section({Vec(inset, 158 + 2.f * choicePitch), Vec(box.size.x - 2.f * inset, 31)}, Section::Glass));
+		inputSection(2);
+		videoIn(VideoToSignal::IMAGE);
+		signalIn(VideoToSignal::SYNC_IN, 1, "SYNC");
+		outputSection(VideoToSignal::OUTPUTS);
+		const char* labels[] = {"CV", "AUDIO", "SYNC"};
+		for (int port = 0; port < VideoToSignal::OUTPUTS; ++port)
+			signalOut(port, port, VideoToSignal::OUTPUTS, labels[port]);
+	}
+
+	void step() override {
+		auto* converter = sink.converter;
+		if (converter && glfwGetCurrentContext()) {
+			const bool isRaster = converter->rasterMode();
+			const double time = APP->window->getFrameTime();
+			if (time != sink.lastRead && std::isfinite(time)
+				&& !(isRaster ? converter->rasterFrames.full() : converter->frames.full())) {
+				sink.lastRead = time;
+				sink.readSignal(time, isRaster);
+			}
+		}
+		Panel::step();
+	}
+
+	void draw(const DrawArgs& args) override {
+		Panel::draw(args);
+		drawText(args.vg, Vec(box.size.x / 2.f, 245.5f), sink.status, 11, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
+	}
+
+	void onContextDestroy(const ContextDestroyEvent& event) override {
+		sink.release();
 		Panel::onContextDestroy(event);
 	}
 };

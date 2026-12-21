@@ -91,19 +91,9 @@ struct Splice : StyledModule {
         configOutput(0,"Video from Theia Output on the left");
     }
 };
-struct SplicePanel : VideoNode {
-    explicit SplicePanel(Splice* m) : VideoNode(m,14,"Bridge",nullptr,1) {
-        auto* face=new SpliceFace;
-        face->send=[this](){return std::string(status);};
-        face->receive=[this](){
-            auto* src=leftOutput();
-            return std::string(!src?"NO OUTPUT":src->module->isBypassed()?"BYPASS":waitingFor==src->module->id?"NO IMAGE":"LINKED");
-        };
-        addChildAbove(face,getPanel());
-        addInput(createInputCentered<VideoPort>(Vec(52,109),m,0));
-        addOutput(createOutputCentered<VideoPort>(Vec(52,271),m,0));
-    }
-    void draw(const DrawArgs& args) override {ModuleWidget::draw(args);}
+struct SpliceState : EvaluationState {
+    static constexpr int outputCount = 1;
+    bool accepts(int port) const {return port == 0;}
     VideoProgram program;
     GLuint fbo=0;
     int image=0;
@@ -113,8 +103,49 @@ struct SplicePanel : VideoNode {
         if(fbo)glDeleteFramebuffers(1,&fbo);
         fbo=0;image=0;bound=-1;program.release();
     }
-    ~SplicePanel(){release();}
-    void onContextDestroy(const ContextDestroyEvent& e) override {release();VideoNode::onContextDestroy(e);}
+    ~SpliceState() {release();}
+    void releaseState() override {release();}
+    void send(GLuint tex, Frame frame) {
+        if(!fbo)glGenFramebuffers(1,&fbo);
+        glBindFramebuffer(GL_FRAMEBUFFER,fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,tex,0);
+        if(glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE){
+            glViewport(0,0,1280,720);
+            program.draw(Pass::MediaResize,Size{1280,720},frame.texture,{},0,1.f,-1.f);
+            status="LIVE";
+        }else status="FBO ERROR";
+        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,0,0);
+    }
+    std::function<Frame()> capture;
+    Frame renderNode(const RenderContext& context,int) override {
+        if (!module || module->isBypassed()) return {};
+        if (context.offline || CaptureClock::sample>=0 || !capture)
+            return {{}, "Theia preview only"};
+        auto source=capture();
+        if (source.error) return source;
+        Size size=source.texture.size;
+        auto& dst=targets[0];
+        if (!dst.resize(size,GL_RGBA16)) return {{}, "Bridge texture allocation failed"};
+        glBindFramebuffer(GL_FRAMEBUFFER,dst.fbo);
+        glViewport(0,0,size.width,size.height);
+        context.program.draw(Pass::MediaResize,size,source.texture,{},0,1.f,1.f);
+        return {dst.texture,nullptr};
+    }
+};
+struct SplicePanel : EvaluationPanel<VideoNode, SpliceState> {
+    explicit SplicePanel(Splice* m) : EvaluationPanel(m,14,"Bridge",nullptr,1) {
+        renderer.capture=[this]{return captureDisplay();};
+        auto* face=new SpliceFace;
+        face->send=[this](){return std::string(renderer.status);};
+        face->receive=[this](){
+            auto* src=leftOutput();
+            return std::string(!src?"NO OUTPUT":src->module->isBypassed()?"BYPASS":waitingFor==src->module->id?"NO IMAGE":"LINKED");
+        };
+        addChildAbove(face,getPanel());
+        addInput(createInputCentered<VideoPort>(Vec(52,109),m,0));
+        addOutput(createOutputCentered<VideoPort>(Vec(52,271),m,0));
+    }
+    void draw(const DrawArgs& args) override {ModuleWidget::draw(args);}
     int64_t waitingFor=-1;
     // Match Rack identities and geometry. Check each direction's capabilities
     // independently so that a new Theia version can still work on either side.
@@ -136,62 +167,51 @@ struct SplicePanel : VideoNode {
         VideoNode::step();
         if(!module || !APP->scene || !APP->window || !APP->window->vg ||
             glfwGetCurrentContext()!=APP->window->win || CaptureClock::sample>=0)return;
-        status="NO SOURCE";
+        renderer.status="NO SOURCE";
         auto* src=rightSource();
         if(!src || src->module->isBypassed() || module->isBypassed()){
-            image=0;bound=-1;status="NO SOURCE";return;
+            renderer.image=0;renderer.bound=-1;renderer.status="NO SOURCE";return;
         }
-        if (!module->inputs[0].isConnected()){status="NO VIDEO";return;}
+        if (!module->inputs[0].isConnected()){renderer.status="NO VIDEO";return;}
         auto* vg=APP->window->vg;
         auto* params=nvgInternalParams(vg);
         if(!params || !params->renderGetTextureSize){
-            image=0;bound=-1;status="NO TEXTURE";return;
+            renderer.image=0;renderer.bound=-1;renderer.status="NO TEXTURE";return;
         }
         auto marker=asset::plugin(pluginInstance,"res/SC-Live.png");
         json_t* data=src->module->dataToJson();
         const char* name=json_string_value(json_object_get(data,"path"));
         if(!name){
             json_decref(data);
-            image=0;bound=-1;status="NO PATH";return;
+            renderer.image=0;renderer.bound=-1;renderer.status="NO PATH";return;
         }
         bool available=!*name || marker==name;
         bool assigned=name && marker==name;
         json_decref(data);
-        if(!available){image=0;bound=-1;status="SOURCE BUSY";return;}
+        if(!available){renderer.image=0;renderer.bound=-1;renderer.status="SOURCE BUSY";return;}
         ScopedGlState state;
-        if(!program.initialize()){status="SHADER ERROR";return;}
-        RenderContext ctx{program,APP->window->getFrameTime()};
-        Frame frame=readVideo(getInput(0),ctx);
-        if(!frame.texture.id){status="NO VIDEO";return;}
+        if(!renderer.program.initialize()){renderer.status="SHADER ERROR";return;}
+        RenderContext ctx{renderer.program,APP->window->getFrameTime()};
+        Frame frame=readVideo(renderer.getInput(0),ctx);
+        if(!frame.texture.id){renderer.status="NO VIDEO";return;}
         int w=0,h=0;
-        if(!assigned || bound!=src->module->id || !image ||
-            !params->renderGetTextureSize(params->userPtr,image,&w,&h) || w!=1280 || h!=720){
+        if(!assigned || renderer.bound!=src->module->id || !renderer.image ||
+            !params->renderGetTextureSize(params->userPtr,renderer.image,&w,&h) || w!=1280 || h!=720){
             if(theia_lab::SourceLoad::current)return;
             json_t* path=json_pack("{s:s}","path",marker.c_str());
             src->module->dataFromJson(path);
             json_decref(path);
             theia_lab::SourceLoad load(params);
             src->step();
-            image=load.image;
-            bound=src->module->id;
-            if(!image){status="LOAD FAILED";return;}
+            renderer.image=load.image;
+            renderer.bound=src->module->id;
+            if(!renderer.image){renderer.status="LOAD FAILED";return;}
         }
-        GLuint tex=nvglImageHandleGL2(vg,image);
-        if(!tex || !glIsTexture(tex) || tex==frame.texture.id){status="NO TEXTURE";return;}
-        if(!fbo)glGenFramebuffers(1,&fbo);
-        glBindFramebuffer(GL_FRAMEBUFFER,fbo);
-        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,tex,0);
-        if(glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE){
-            glViewport(0,0,1280,720);
-            program.draw(Pass::MediaResize,Size{1280,720},frame.texture,{},0,1.f,-1.f);
-            status="LIVE";
-        }else status="FBO ERROR";
-        glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,0,0);
+        GLuint tex=nvglImageHandleGL2(vg,renderer.image);
+        if(!tex || !glIsTexture(tex) || tex==frame.texture.id){renderer.status="NO TEXTURE";return;}
+        renderer.send(tex,frame);
     }
-    Frame renderNode(const RenderContext& context,int) override {
-        if (!module || module->isBypassed()) return {};
-        if (context.offline || CaptureClock::sample>=0)
-            return {{}, "Theia preview only"};
+    Frame captureDisplay() {
         auto* src=leftOutput();
         if (!src || src->module->isBypassed())
             return {{}, "Place Theia Output directly left of Bridge"};
@@ -201,13 +221,7 @@ struct SplicePanel : VideoNode {
             !theia_lab::readDisplay(src,p))
             return {{}, "Waiting for Theia display"};
         waitingFor=-1;
-        Size size{p.width,p.height};
-        auto& dst=targets[0];
-        if (!dst.resize(size,GL_RGBA16)) return {{}, "Bridge texture allocation failed"};
-        glBindFramebuffer(GL_FRAMEBUFFER,dst.fbo);
-        glViewport(0,0,size.width,size.height);
-        context.program.draw(Pass::MediaResize,size,Texture{p.texture,size},{},0,1.f,1.f);
-        return {dst.texture,nullptr};
+        return {Texture{p.texture,{p.width,p.height}},nullptr};
     }
 };
 }

@@ -181,7 +181,7 @@ void MonitorPanel::checkVectors() {
 			links.connect(render->module, 4, transform, 0);
 			links.connect(module, 0, render, 0);
 			ctx.offline = &links;
-			shape->cache = {};
+			shape->renderer.cache = {};
 			ctx.time++;
 			const auto replay = preview->readSource(ctx);
 			requireVector(replay.version!=live.version && pixelsOf(replay)==data,"Offline mismatch");
@@ -233,7 +233,7 @@ void MonitorPanel::checkVectors() {
 			requireVector(mapped && std::abs(mapped->world().back().b)>.1,"Word transform");
 			m->mappings[2]={};
 			m->params[14].setValue(0);
-			auto& catalog=*text->catalog;
+			auto& catalog=*text->renderer.catalog;
 			catalog.poll(true);
 			log<<"Fonts "<<catalog.faces.size()<<std::endl;
 			requireVector(catalog.faces.size()>2 && !catalog.faces[1].axes.empty(),"Font catalog");

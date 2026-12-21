@@ -125,13 +125,13 @@ static void checkGraph(std::ostream& log){
 	for(auto slug:{"Scatter","VectorScope"}){
 		auto first=make(slug),second=make(slug);
 		auto init=[](VideoNode* node){
-			if(auto* scatter=dynamic_cast<ScatterPanel*>(node))return scatter->initialize();
-			return static_cast<VectorScopePanel*>(node)->initialize();
+			if(auto* scatter=dynamic_cast<ScatterPanel*>(node))return scatter->renderer.initialize();
+			return static_cast<VectorScopePanel*>(node)->renderer.initialize();
 		};
 		auto linksBefore=stats.links;
 		check(init(first.get()) && init(second.get()) && stats.links<=linksBefore+1,"duplicate shader link");
 	}
-	auto* g=static_cast<GridRotPanel*>(grid.get());
+	auto* g=&static_cast<GridRotPanel*>(grid.get())->renderer;
 	check(g->initShader(),"Grid Rot initialization");
 	for(int depth:{2,32,1,32,2,1,2}){
 		check(g->remember(c.texture,depth,true),"history allocation");
@@ -448,6 +448,47 @@ static void checkBlendGraph(PortWidget* input,RenderContext& ctx,std::ostream& l
 
 #include "feedback.inc"
 
+static void checkBlendKey(PortWidget* input,RenderContext& ctx,std::ostream& log){
+	ChainFixture chain;
+	auto* a=chain.add("ColorSource");
+	auto* b=chain.add("ColorSource");
+	auto* matte=chain.add("Pattern");
+	auto* key=chain.add("Key");
+	auto* blend=chain.add("Blend");
+	auto* secondKey=chain.add("Key");
+	auto* result=chain.add("Blend");
+	using B=ImageEffect<Pass::Blend>;
+	chain.connect(matte,key->getInput(0));
+	chain.connect(a,blend->getInput(B::image));
+	chain.connect(b,blend->getInput(B::secondary));
+	chain.connect(key,blend->getInput(B::mask));
+	chain.connect(blend,secondKey->getInput(0));
+	chain.connect(blend,result->getInput(B::image));
+	chain.connect(matte,result->getInput(B::secondary));
+	chain.connect(secondKey,result->getInput(B::mask));
+	chain.connect(result,input);
+	a->module->params[ColorSource::BLUE].setValue(0.f);
+	b->module->params[ColorSource::RED].setValue(0.f);
+	b->module->params[ColorSource::GREEN].setValue(.1f);
+	matte->module->params[Pattern::SPEED].setValue(0.f);
+	const auto before=performance::Export::panelCreations;
+	auto live=compareChain(chain,input,ctx,8,[&](int i){
+		key->module->params[0].setValue(.45f);
+		key->module->params[1].setValue(i==2 ? .6f : .03f);
+		key->module->params[2].setValue(i==1);
+		blend->module->params[0].setValue(1.f);
+		blend->module->params[B::swapParam].setValue(i==3);
+		secondKey->module->params[0].setValue(.35f);
+		secondKey->module->params[2].setValue(i==5);
+		result->module->params[0].setValue(i<4 ? 0.f : .8f);
+		result->module->params[B::blendModeParam].setValue(i==6 ? 2.f : i==7 ? 3.f : 0.f);
+		if(i==6)matte->module->params[Pattern::SPEED].setValue(.5f);
+	},{{matte->module->id,0},{key->module->id,0},{blend->module->id,0},{secondKey->module->id,0}});
+	check(live[0]!=live[1] && live[0]!=live[2] && live[0]!=live[3] && live[4]!=live[5],"Blend/Key controls ineffective");
+	check(performance::Export::panelCreations==before,"Blend/Key created a panel");
+	log<<"PASS two Blend and Key stages, three sources, eight frames, 32 intermediate images"<<std::endl;
+}
+
 static void checkImageChain(PortWidget* input,RenderContext& ctx,std::ostream& log,bool modulated){
 	ChainFixture chain;
 	auto* source=chain.add("Pattern");
@@ -525,6 +566,135 @@ static void checkPattern(PortWidget* input,RenderContext& ctx,std::ostream& log)
 	check(live[0]==live[1] && live[1]!=live[2] && live[2]!=live[3],"static pattern controls");
 	check(live[4]!=live[5] && live[6]!=live[7],"pattern motion");
 	log<<"PASS Pattern rings, stripes, grid, frequency, hue and signed speed"<<std::endl;
+}
+
+static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostream& log){
+	// Probe intermediate textures too. A downstream filter can hide a broken input.
+	auto sequence=[&](std::initializer_list<const char*> models){
+		ChainFixture chain;
+		std::vector<GraphOutput> probes;
+		ModuleWidget* previous=nullptr;
+		for(auto* model:models){
+			auto* next=chain.add(model);
+			if(auto* flow=dynamic_cast<FlowField*>(next->module))
+				flow->params[FlowField::MODE].setValue(5.f);
+			if(previous){
+				chain.connect(previous,next->getInput(0));
+				probes.push_back({previous->module->id,0});
+			}
+			previous=next;
+		}
+		chain.connect(previous,input);
+		compareChain(chain,input,ctx,models.size()-1,[](int){},probes);
+		log<<"PASS live/replay";
+		for(auto* model:models)log<<" "<<model;
+		log<<std::endl;
+	};
+	sequence({"Pattern","VideoQuantizer","TileSampler","Scatter"});
+	sequence({"Pattern","Islands","FlowField","Relief"});
+	// INITIAL is read only when the simulation starts.
+	{
+		ChainFixture chain;
+		auto* seed=chain.add("Pattern");
+		auto* simulation=chain.add("ReactionDiffusion");
+		chain.connect(seed,simulation->getInput(ReactionDiffusion::INITIAL));
+		chain.connect(simulation,input);
+		compareChain(chain,input,ctx,1,[](int){},{{simulation->module->id,ReactionDiffusion::B}},true);
+		log<<"PASS live/replay seeded ReactionDiffusion and B output"<<std::endl;
+	}
+	sequence({"Coordinates","Noise","InterferenceField","ColorSynth"});
+	sequence({"FieldOscillator","TransferFunction","Pixelate","DistanceTransform"});
+	sequence({"VectorScope","Filter","Composite","TimeField"});
+	sequence({"Pattern","BucketRot","GridRot"});
+	sequence({"Pattern","BrokenFM","RasterRupture","CrtSim"});
+	{
+		// The take records the CV lane, so the upstream scanner is live only.
+		ChainFixture external,chain;
+		auto* color=external.add("ColorSource");
+		auto* scanner=static_cast<VideoToSignalPanel*>(external.add("VideoToSignal"));
+		auto* level=chain.add("SignalToVideo");
+		external.connect(color,scanner->getInput(VideoToSignal::IMAGE));
+		chain.connect(scanner,level->getInput(SignalToVideo::SIGNAL),VideoToSignal::CV);
+		chain.connect(level,input);
+		auto frames=compareChain(chain,input,ctx,0,[&](int i){
+			for(int p:{ColorSource::RED,ColorSource::GREEN,ColorSource::BLUE})
+				color->module->params[p].setValue(i/7.f);
+			color->module->process({48000.f,1.f/48000,i});
+			scanner->sink.readSignal(i/24.,false);
+			check(scanner->sink.hadSignal,"scan row readback");
+			for(int j=0;j<512;++j)
+				scanner->module->process({48000.f,1.f/48000,i*512+j});
+			// This fixture runs process() manually, including cable propagation.
+			auto& cv=level->module->inputs[SignalToVideo::SIGNAL];
+			cv.channels=1;
+			cv.setVoltage(scanner->module->outputs[VideoToSignal::CV].getVoltage());
+		});
+		check(frames.front()[0]<.05f && frames.back()[0]>.95f,"CV brightness frozen");
+		log<<"PASS scan row to captured CV to SignalToVideo"<<std::endl;
+	}
+	{
+		ChainFixture chain;
+		auto* media=chain.add("Media");
+		chain.connect(media,input);
+		// A two-pixel, 24-bit BMP works with both native and portable decoders.
+		const unsigned char bmp[]={
+			'B','M',62,0,0,0,0,0,0,0,54,0,0,0,40,0,0,0,2,0,0,0,1,0,0,0,1,0,24,0,
+			0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,0,0,0,0
+		};
+		const auto path=asset::user("still-"+std::to_string(rack::random::u64())+".bmp");
+		std::ofstream(performance::fs::u8path(path),std::ios::binary).write(reinterpret_cast<const char*>(bmp),sizeof(bmp));
+		auto& player=static_cast<Media*>(media->module)->player;
+		player.load(path);
+		for(int i=0;i<1000 && !player.snapshot().frame;++i)
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		check(bool(player.snapshot().frame),"load still image");
+		auto frames=compareChain(chain,input,ctx,0,[](int){});
+		performance::fs::remove(performance::fs::u8path(path));
+		check(frames.front()[0]>frames.front()[2] && frames.back()[252]<frames.back()[254],"media colors");
+		log<<"PASS live/replay Media still"<<std::endl;
+	}
+	for(auto* model:{"Splice","VideoReceive"}){
+		ChainFixture chain;
+		chain.connect(chain.add(model),input);
+		bool rejected=false;
+		try{
+			performance::Snapshot snapshot(static_cast<Monitor*>(input->module),input,48000,{24});
+		}catch(const std::runtime_error& error){
+			rejected=std::string(error.what()).find("live sources")!=std::string::npos;
+		}
+		check(rejected,"live-only source accepted for take");
+	}
+	log<<"PASS live-only source diagnostics"<<std::endl;
+
+	{
+		ChainFixture chain;
+		auto* a=chain.add("DistanceField");
+		auto* b=chain.add("DistanceField");
+		auto* op=chain.add("SdfBoolean");
+		auto* warp=chain.add("Warp");
+		chain.connect(a,op->getInput(0),3);
+		chain.connect(b,op->getInput(1),3);
+		chain.connect(op,warp->getInput(0));
+		warp->module->params[Warp::MODE].setValue(1.f);
+		chain.connect(b,warp->getInput(1));
+		chain.connect(a,warp->getInput(Warp::Y_MAP));
+		chain.connect(warp,input);
+		compareChain(chain,input,ctx,5,[](int){},{{op->module->id,0},{a->module->id,0}});
+		log<<"PASS live/replay DistanceField SdfBoolean Warp"<<std::endl;
+	}
+	for(auto* source:{"VectorShape","VectorText"}){
+		ChainFixture chain;
+		auto* shape=chain.add(source);
+		auto* array=chain.add("VectorArray");
+		auto* transform=chain.add("VectorTransform");
+		auto* image=chain.add("VectorRender");
+		chain.connect(shape,array->getInput(VectorArray::vecIn));
+		chain.connect(array,transform->getInput(VectorTransform::vecIn));
+		chain.connect(transform,image->getInput(VectorRender::vecIn));
+		chain.connect(image,input);
+		compareChain(chain,input,ctx,3,[](int){},{{image->module->id,1}},true);
+		log<<"PASS live/replay "<<source<<" VectorArray VectorTransform VectorRender"<<std::endl;
+	}
 }
 
 static void checkLiveCable(std::ostream& log){
@@ -648,8 +818,10 @@ static void checkLiveCable(std::ostream& log){
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
 	checkPattern(input,ctx,log);
+	checkBlendKey(input,ctx,log);
 	checkImageChain(input,ctx,log,false);
 	checkImageChain(input,ctx,log,true);
+	checkReplayFamilies(input,ctx,log);
 	checkToneChain(input,ctx,log);
 	checkChannelChain(input,ctx,log);
 	checkChannelPrecision(ctx,log);

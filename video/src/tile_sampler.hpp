@@ -49,8 +49,48 @@ struct TileSampler : MapControls<12> {
 	}
 };
 
-struct VideoQuantizerPanel : MapPanel {
-	explicit VideoQuantizerPanel(VideoQuantizer* effect) : MapPanel(effect, 14, "Video Quantizer") {
+struct VideoQuantizerState : MapState {
+	static constexpr int outputCount = 3;
+	bool accepts(int port) const { return port < 1; }
+	Frame renderNode(const RenderContext& context, int output) override {
+		static constexpr const char* fragment = R"GLSL(
+#version 120
+varying vec2 uv;
+uniform sampler2D image;
+uniform float steps, gain, bias;
+uniform int mode, channel;
+void main() {
+	vec4 c = texture2D(image, uv);
+	vec3 v = c.rgb;
+	if (channel == 1) v = vec3(dot(c.rgb, vec3(.2126, .7152, .0722)));
+	else if (channel >= 2) v = vec3(c[channel - 2]);
+	v = clamp((v - .5) * gain + .5 + bias, 0., 1.);
+	vec3 k = min(floor(v * steps), steps - 1.);
+	vec3 levels = mode == 0 ? k / steps : mode == 1 ? (k + 1.) / steps : k / (steps - 1.);
+	gl_FragColor = vec4(levels, channel == 5 ? 1. : c.a);
+}
+)GLSL";
+		auto& q = *static_cast<VideoQuantizer*>(module);
+		auto source = readVideo(getInput(0), context);
+		if (source.error || !source.texture.id || q.isBypassed()) return source;
+		ScopedGlState restore;
+		auto& target = targets[output];
+		if (!start("videoQuantizer", fullscreenVertex, fragment, target, source.texture.size))
+			return {{}, "Video Quantizer shader or target unavailable"};
+		bindMap("image", 0, source.texture);
+		glUniform1i(location("mode"), output);
+		glUniform1i(location("channel"), int(q.value(q.CHANNEL)));
+		glUniform1f(location("steps"), q.value(q.STEPS));
+		glUniform1f(location("gain"), q.value(q.GAIN));
+		glUniform1f(location("bias"), q.value(q.OFFSET));
+		fullscreenQuad();
+		return {target.texture, nullptr};
+	}
+};
+
+struct VideoQuantizerPanel : EvaluationPanel<MapPanel, VideoQuantizerState> {
+	using Adapter = EvaluationPanel<MapPanel, VideoQuantizerState>;
+	explicit VideoQuantizerPanel(VideoQuantizer* effect) : Adapter(effect, 14, "Video Quantizer") {
 		bank(effect, 0, 4, 0, columnPitch(1), "QUANTIZATION");
 		auto* selector = static_cast<CvKnob*>(getParam(VideoQuantizer::CHANNEL));
 		selector->forceLinear = true;
@@ -94,62 +134,11 @@ struct VideoQuantizerPanel : MapPanel {
 			11, NVG_ALIGN_CENTER, rgb(0xefefed), "ShareTechMono-Regular.ttf");
 		nvgRestore(vg);
 	}
-
-	Frame renderNode(const RenderContext& context, int output) override {
-		static constexpr const char* fragment = R"GLSL(
-#version 120
-varying vec2 uv;
-uniform sampler2D image;
-uniform float steps, gain, bias;
-uniform int mode, channel;
-void main() {
-	vec4 c = texture2D(image, uv);
-	vec3 v = c.rgb;
-	if (channel == 1) v = vec3(dot(c.rgb, vec3(.2126, .7152, .0722)));
-	else if (channel >= 2) v = vec3(c[channel - 2]);
-	v = clamp((v - .5) * gain + .5 + bias, 0., 1.);
-	vec3 k = min(floor(v * steps), steps - 1.);
-	vec3 levels = mode == 0 ? k / steps : mode == 1 ? (k + 1.) / steps : k / (steps - 1.);
-	gl_FragColor = vec4(levels, channel == 5 ? 1. : c.a);
-}
-)GLSL";
-		auto& q = *static_cast<VideoQuantizer*>(module);
-		auto source = readVideo(getInput(0), context);
-		if (source.error || !source.texture.id || q.isBypassed()) return source;
-		ScopedGlState restore;
-		auto& target = targets[output];
-		if (!start("videoQuantizer", fullscreenVertex, fragment, target, source.texture.size))
-			return {{}, "Video Quantizer shader or target unavailable"};
-		bindMap("image", 0, source.texture);
-		glUniform1i(location("mode"), output);
-		glUniform1i(location("channel"), int(q.value(q.CHANNEL)));
-		glUniform1f(location("steps"), q.value(q.STEPS));
-		glUniform1f(location("gain"), q.value(q.GAIN));
-		glUniform1f(location("bias"), q.value(q.OFFSET));
-		fullscreenQuad();
-		return {target.texture, nullptr};
-	}
 };
 
-struct TileSamplerPanel : MapPanel {
-	explicit TileSamplerPanel(TileSampler* effect) : MapPanel(effect, 24, "Tile Sampler") {
-		float pitch = columnPitch(2);
-		bank(effect, 0, 6, 0, pitch, "GRID");
-		bank(effect, 6, 6, pitch, pitch, "MAPS");
-		inputSection(TileSampler::MAPS);
-		const char* ports[] = {"SRC", "SCL", "ROT", "DEN", "RGB", "MASK", "FLOW"};
-		for (int i = 0; i < TileSampler::MAPS; ++i) videoIn(i, i, ports[i]);
-		videoOut();
-	}
-
-	void draw(const DrawArgs& args) override {
-		MapPanel::draw(args);
-		auto* t = static_cast<TileSampler*>(module);
-		int cols = t ? int(t->value(t->COLS)) : 16, rows = t ? int(t->value(t->ROWS)) : 9;
-		drawText(args.vg, Vec(180,254), string::f("%d x %d   /   %d TILES", cols, rows, cols * rows),
-			13, NVG_ALIGN_CENTER, panelInk(), "ShareTechMono-Regular.ttf");
-	}
-
+struct TileSamplerState : MapState {
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port < TileSampler::MAPS; }
 	Frame renderNode(const RenderContext& context, int) override {
 		static constexpr const char* vertex = R"GLSL(
 #version 120
@@ -265,6 +254,27 @@ void main() {
 		glBindFramebuffer(GL_FRAMEBUFFER, result.fbo);
 		context.program.draw(Pass::ScatterResolve, canvas, layer.texture);
 		return {result.texture, nullptr};
+	}
+};
+
+struct TileSamplerPanel : EvaluationPanel<MapPanel, TileSamplerState> {
+	using Adapter = EvaluationPanel<MapPanel, TileSamplerState>;
+	explicit TileSamplerPanel(TileSampler* effect) : Adapter(effect, 24, "Tile Sampler") {
+		float pitch = columnPitch(2);
+		bank(effect, 0, 6, 0, pitch, "GRID");
+		bank(effect, 6, 6, pitch, pitch, "MAPS");
+		inputSection(TileSampler::MAPS);
+		const char* ports[] = {"SRC", "SCL", "ROT", "DEN", "RGB", "MASK", "FLOW"};
+		for (int i = 0; i < TileSampler::MAPS; ++i) videoIn(i, i, ports[i]);
+		videoOut();
+	}
+
+	void draw(const DrawArgs& args) override {
+		MapPanel::draw(args);
+		auto* t = static_cast<TileSampler*>(module);
+		int cols = t ? int(t->value(t->COLS)) : 16, rows = t ? int(t->value(t->ROWS)) : 9;
+		drawText(args.vg, Vec(180,254), string::f("%d x %d   /   %d TILES", cols, rows, cols * rows),
+			13, NVG_ALIGN_CENTER, panelInk(), "ShareTechMono-Regular.ttf");
 	}
 };
 

@@ -162,7 +162,9 @@ struct CrtSim : ResettableEffect<PresetCvModule<crtControlCount>> {
 	}
 };
 
-struct CrtSimPanel : VideoNode {
+struct CrtSimState : EvaluationState {
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port < 1; }
 	std::shared_ptr<LinkedProgram> linked;
 	GLuint shader = 0;
 	bool failed = false;
@@ -171,7 +173,93 @@ struct CrtSimPanel : VideoNode {
 	GLint time = -1;
 	double origin = std::numeric_limits<double>::quiet_NaN();
 
-	explicit CrtSimPanel(CrtSim* crt) : VideoNode(crt, 72, "CRT SIM", "crt-sim") {
+	~CrtSimState() { releaseShader(); }
+
+	void resetVideo() override { origin = std::numeric_limits<double>::quiet_NaN(); }
+
+	bool initializeShader() {
+		if (shader || failed)
+			return shader != 0;
+		linked=LinkedProgram::acquire("crt",[&]() -> GLuint {
+			const auto path = std::filesystem::u8path(asset::plugin(pluginInstance, "res/crt-sim/effect.frag"));
+			std::ifstream file(path);
+			std::ostringstream buffer;
+			if (file)
+				buffer << file.rdbuf();
+			const std::string fragment = buffer.str();
+			static constexpr const char* vertex = R"GLSL(
+#version 130
+out vec2 uv;
+void main() {
+	gl_Position = gl_Vertex;
+	uv = gl_Vertex.xy * 0.5 + 0.5;
+}
+)GLSL";
+			return fragment.empty() ? 0 : VideoProgram::link(vertex, fragment.c_str());
+		});
+		shader=linked->id;
+		failed = !shader;
+		if (!shader)
+			return false;
+		glUseProgram(shader);
+		glUniform1i(glGetUniformLocation(shader, "source"), 0);
+		glUniform1f(glGetUniformLocation(shader, "bypass"), 0.f);
+		resolution = glGetUniformLocation(shader, "resolution");
+		time = glGetUniformLocation(shader, "time");
+		for (int i = 0; i < crtControlCount; ++i)
+			locations[i] = glGetUniformLocation(shader, crtControls[i].key);
+		return true;
+	}
+
+	void releaseShader() {
+		linked.reset();
+		shader = 0;
+		failed = false;
+	}
+
+	Frame renderNode(const RenderContext& context, int) override {
+		auto* crt = static_cast<CrtSim*>(module);
+		const Frame source = readVideo(getInput(CrtSim::videoInput), context);
+		if (!source.texture.id || source.error || crt->isBypassed() || crt->value(CrtParam::outputMix) == 0.f)
+			return source;
+		const bool tube = crt->value(CrtParam::tubeEnabled) >= .5f;
+		const bool pixel = crt->value(CrtParam::pixelEnabled) >= .5f && crt->value(CrtParam::pixelMix) > 0.f;
+		if (!tube && !pixel)
+			return source;
+		if (!initializeShader())
+			return {{}, "Could not start CRT SIM shader"};
+		const Size size = source.texture.size;
+		auto& target = targets[0];
+		if (!target.resize(size, GL_RGBA16))
+			return {{}, "Could not allocate CRT SIM frame"};
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		glUseProgram(shader);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, source.texture.id);
+		if (!std::isfinite(origin))
+			origin = context.time;
+		glUniform1f(time, static_cast<float>(context.time - origin));
+		glUniform2f(resolution, size.width, size.height);
+		for (int i = 0; i < crtControlCount; ++i)
+			glUniform1f(locations[i], crt->value(i));
+		glBegin(GL_TRIANGLE_STRIP);
+		glVertex2f(-1.f, -1.f);
+		glVertex2f(1.f, -1.f);
+		glVertex2f(-1.f, 1.f);
+		glVertex2f(1.f, 1.f);
+		glEnd();
+		return {target.texture, nullptr};
+	}
+
+	void releaseState() override {
+		releaseShader();
+	}
+};
+
+struct CrtSimPanel : EvaluationPanel<VideoNode, CrtSimState> {
+	using Adapter = EvaluationPanel<VideoNode, CrtSimState>;
+	explicit CrtSimPanel(CrtSim* crt) : Adapter(crt, 72, "CRT SIM", "crt-sim") {
 		const float columnWidth = columnPitch(crtColumnLabels.size());
 		for (size_t column = 0; column < crtColumnLabels.size(); ++column) {
 			const float x = columnWidth * column;
@@ -201,10 +289,6 @@ struct CrtSimPanel : VideoNode {
 		addChoice(crt, 727, 142, CrtParam::pixelPattern, crtPixelPatterns);
 		addChoice(crt, 880, 134, CrtParam::pixelPalette, crtPixelPalettes);
 	}
-
-	~CrtSimPanel() { releaseShader(); }
-
-	void resetVideo() override { origin = std::numeric_limits<double>::quiet_NaN(); }
 
 	void addChoice(CrtSim* crt, float x, float width, CrtParam parameter, const std::vector<std::string>& choices) {
 		const int i = crtIndex(parameter);
@@ -293,86 +377,6 @@ struct CrtSimPanel : VideoNode {
 		menu->addChild(createSubmenuItem("CRT SIM presets", "", [this](ui::Menu* submenu) { presetMenu(submenu); }));
 		menu->addChild(createMenuItem("Import preset JSON…", "", [this] { importPreset(); }));
 		menu->addChild(createMenuItem("Export preset JSON…", "", [this] { exportPreset(); }));
-	}
-
-	bool initializeShader() {
-		if (shader || failed)
-			return shader != 0;
-		linked=LinkedProgram::acquire("crt",[&]() -> GLuint {
-			const auto path = std::filesystem::u8path(asset::plugin(pluginInstance, "res/crt-sim/effect.frag"));
-			std::ifstream file(path);
-			std::ostringstream buffer;
-			if (file)
-				buffer << file.rdbuf();
-			const std::string fragment = buffer.str();
-			static constexpr const char* vertex = R"GLSL(
-#version 130
-out vec2 uv;
-void main() {
-	gl_Position = gl_Vertex;
-	uv = gl_Vertex.xy * 0.5 + 0.5;
-}
-)GLSL";
-			return fragment.empty() ? 0 : VideoProgram::link(vertex, fragment.c_str());
-		});
-		shader=linked->id;
-		failed = !shader;
-		if (!shader)
-			return false;
-		glUseProgram(shader);
-		glUniform1i(glGetUniformLocation(shader, "source"), 0);
-		glUniform1f(glGetUniformLocation(shader, "bypass"), 0.f);
-		resolution = glGetUniformLocation(shader, "resolution");
-		time = glGetUniformLocation(shader, "time");
-		for (int i = 0; i < crtControlCount; ++i)
-			locations[i] = glGetUniformLocation(shader, crtControls[i].key);
-		return true;
-	}
-
-	void releaseShader() {
-		linked.reset();
-		shader = 0;
-		failed = false;
-	}
-
-	Frame renderNode(const RenderContext& context, int) override {
-		auto* crt = static_cast<CrtSim*>(module);
-		const Frame source = readVideo(getInput(CrtSim::videoInput), context);
-		if (!source.texture.id || source.error || crt->isBypassed() || crt->value(CrtParam::outputMix) == 0.f)
-			return source;
-		const bool tube = crt->value(CrtParam::tubeEnabled) >= .5f;
-		const bool pixel = crt->value(CrtParam::pixelEnabled) >= .5f && crt->value(CrtParam::pixelMix) > 0.f;
-		if (!tube && !pixel)
-			return source;
-		if (!initializeShader())
-			return {{}, "Could not start CRT SIM shader"};
-		const Size size = source.texture.size;
-		auto& target = targets[0];
-		if (!target.resize(size, GL_RGBA16))
-			return {{}, "Could not allocate CRT SIM frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
-		glUseProgram(shader);
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, source.texture.id);
-		if (!std::isfinite(origin))
-			origin = context.time;
-		glUniform1f(time, static_cast<float>(context.time - origin));
-		glUniform2f(resolution, size.width, size.height);
-		for (int i = 0; i < crtControlCount; ++i)
-			glUniform1f(locations[i], crt->value(i));
-		glBegin(GL_TRIANGLE_STRIP);
-		glVertex2f(-1.f, -1.f);
-		glVertex2f(1.f, -1.f);
-		glVertex2f(-1.f, 1.f);
-		glVertex2f(1.f, 1.f);
-		glEnd();
-		return {target.texture, nullptr};
-	}
-
-	void onContextDestroy(const ContextDestroyEvent& event) override {
-		releaseShader();
-		VideoNode::onContextDestroy(event);
 	}
 };
 

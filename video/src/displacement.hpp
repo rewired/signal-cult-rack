@@ -36,15 +36,9 @@ struct Warp : VideoSynthControls<12,12,1,1> {
 	}
 };
 
-struct WarpPanel : VideoSynthPanel<Warp> {
-	explicit WarpPanel(Warp* m):VideoSynthPanel(m,"Warp",24,2){
-		selector(m,Warp::MODE,Warp::modes,0,2);
-		selector(m,Warp::BORDER,Warp::borders,1,2);
-		inputSection(8);
-		videoIn(0,0,"IN");videoIn(1,1,"MAP X");videoIn(Warp::Y_MAP,2,"MAP Y");
-		fieldPorts(m,16,3);resetIn(m,Warp::RESET,7);
-		outputSection(1);videoOutput(0,0,1,"OUT");
-	}
+struct WarpState : SynthState<Warp> {
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port == Warp::Y_MAP || SynthState<Warp>::accepts(port); }
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<Warp*>(module);
 		auto src=readVideo(getInput(0),context);
@@ -68,6 +62,18 @@ struct WarpPanel : VideoSynthPanel<Warp> {
 	}
 };
 
+struct WarpPanel : EvaluationPanel<VideoSynthPanel<Warp>, WarpState> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<Warp>, WarpState>;
+	explicit WarpPanel(Warp* m): Adapter(m,"Warp",24,2){
+		selector(m,Warp::MODE,Warp::modes,0,2);
+		selector(m,Warp::BORDER,Warp::borders,1,2);
+		inputSection(8);
+		videoIn(0,0,"IN");videoIn(1,1,"MAP X");videoIn(Warp::Y_MAP,2,"MAP Y");
+		fieldPorts(m,16,3);resetIn(m,Warp::RESET,7);
+		outputSection(1);videoOutput(0,0,1,"OUT");
+	}
+};
+
 struct DistanceTransform : VideoSynthControls<4> {
 	enum { INPUT_COUNT=1, CHANNEL=4, PARAMS };
 	inline static constexpr std::array specs{
@@ -87,28 +93,16 @@ struct DistanceTransform : VideoSynthControls<4> {
 	void processVideo(const ProcessArgs&) override {updateControls();}
 };
 
-struct DistanceTransformPanel : VideoSynthPanel<DistanceTransform> {
+struct DistanceTransformState : SynthState<DistanceTransform> {
+	static constexpr int outputCount = 6;
+	bool accepts(int port) const { return port < 1; }
 	RenderTarget scratch[2],results[6];
 	Texture nearest;
 	double stamp=-1;
-	explicit DistanceTransformPanel(DistanceTransform* m):VideoSynthPanel(m,"Distance Transform",24,2){
-		outlets.resize(6);
-		selector(m,DistanceTransform::CHANNEL,DistanceTransform::channels,0,1,"",150);
-		inputSection(1);videoIn(0,0,"IN")->kind = VideoKind::Mask;
-		for(int i=0;i<4;i++){
-			float x=84+64*i;
-			addInput(createInputCentered<VideoPort>(Vec(x,220),m,5+i));
-			addChild(new Caption(Vec(x,240),std::string("FIELD ")+char('A'+i)));
-		}
-		outputSection(6);
-		const char* names[]={"DIST","IN","OUT","EDGE","NX","NY"};
-		for(int i=0;i<6;i++)videoOutput(i,i,6,names[i],i==0 ? VideoKind::Distance : VideoKind::Image);
-	}
-	void onContextDestroy(const widget::Widget::ContextDestroyEvent& e) override {
+	void releaseState() override {
 		for(auto& t:scratch)t.release();
 		for(auto& t:results)t.release();
 		stamp=-1;nearest={};
-		VideoNode::onContextDestroy(e);
 	}
 	Frame renderNode(const RenderContext& context,int out) override {
 		if(readingInputs)return {{},"Distance Transform cable loop"};
@@ -141,6 +135,23 @@ struct DistanceTransformPanel : VideoSynthPanel<DistanceTransform> {
 		if(!t.resize(size,GL_RGBA16))return {{},"Distance output allocation failed"};
 		run(t,-1);
 		return {t.texture,nullptr};
+	}
+};
+
+struct DistanceTransformPanel : EvaluationPanel<VideoSynthPanel<DistanceTransform>, DistanceTransformState> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<DistanceTransform>, DistanceTransformState>;
+	explicit DistanceTransformPanel(DistanceTransform* m): Adapter(m,"Distance Transform",24,2){
+		outlets.resize(6);
+		selector(m,DistanceTransform::CHANNEL,DistanceTransform::channels,0,1,"",150);
+		inputSection(1);videoIn(0,0,"IN")->kind = VideoKind::Mask;
+		for(int i=0;i<4;i++){
+			float x=84+64*i;
+			addInput(createInputCentered<VideoPort>(Vec(x,220),m,5+i));
+			addChild(new Caption(Vec(x,240),std::string("FIELD ")+char('A'+i)));
+		}
+		outputSection(6);
+		const char* names[]={"DIST","IN","OUT","EDGE","NX","NY"};
+		for(int i=0;i<6;i++)videoOutput(i,i,6,names[i],i==0 ? VideoKind::Distance : VideoKind::Image);
 	}
 };
 } // namespace video

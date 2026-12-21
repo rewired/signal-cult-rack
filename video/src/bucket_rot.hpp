@@ -138,120 +138,25 @@ struct BucketChain {
 	}
 };
 
-struct BucketRotPanel : VideoNode {
-	using B=BucketRot;
+struct BucketRotState : EvaluationState {
+	using B = BucketRot;
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port < 1; }
 	BucketChain chain;
 	std::array<RenderTarget,64> memory;
 	double last=-1, accumulator=0, lastPulse=-1;
 	uint64_t seen=0;
 	int scale=0;
 	bool solo=false, external=false;
-	struct Matrix : widget::OpaqueWidget {
-		B* effect=nullptr;
-		BucketChain* chain=nullptr;
-		static constexpr float pitch=32;
-		void onButton(const ButtonEvent& e) override {
-			if (effect && e.action==GLFW_PRESS && e.button==GLFW_MOUSE_BUTTON_LEFT) {
-				e.consume(this);
-				int i=int(e.pos.y/pitch)*8+int(e.pos.x/pitch);
-				if (!effect->v(B::FINAL_ONLY) && !effect->cv[B::TAP].locked.load())
-					BlendPlusPanel::setStripParam(*effect,B::TAP,std::clamp(i+1,1,64));
-				return;
-			}
-			OpaqueWidget::onButton(e);
-		}
-		void draw(const DrawArgs& args) override {
-			auto vg=args.vg;
-			int tap=effect?effect->tap():15;
-			for (int i=0;i<64;++i) {
-				float x=i%8*pitch, y=i/8*pitch;
-				auto& p=chain->packets[i];
-				nvgBeginPath(vg);
-				nvgRoundedRect(vg,x+2,y+2,28,28,3);
-				nvgFillColor(vg,i==tap?brandRed():p.filled?themed(0xc5c5c6,0x444446):themed(0xe4e4e6,0x222224));
-				nvgFill(vg);
-				if (i==chain->cursor) {
-					nvgStrokeColor(vg,panelInk());
-					nvgStrokeWidth(vg,1);
-					nvgStroke(vg);
-				}
-				drawText(vg,Vec(x+16,y+16),string::f("%02d",i+1),10,NVG_ALIGN_CENTER,i==tap?rgb(0xffffff):panelInk());
-				if (!effect) continue;
-				for (int wave=0;wave<2;++wave) {
-					float strength=wave?chain->waveAt(i):p.ride.level;
-					if (!strength || !effect->v(wave?B::WAVE:B::RIDE)) continue;
-					nvgBeginPath(vg);
-					nvgRect(vg,x+5,y+(wave?25:5),22*strength,2);
-					nvgFillColor(vg,i==tap?rgb(0xffffff):wave?panelInk():brandRed());
-					nvgFill(vg);
-				}
-			}
-		}
-	};
-
-	BucketRotPanel(B* m):VideoNode(m,48,"Bucket Rot") {
-		controlBank(12,191,6,"DELAY");
-		controlBank(212,191,5,"DISTURBANCE");
-		const int order[]={B::RATE,B::MEMORY,B::TAP,B::AMOUNT,B::FEEDBACK,B::DAMAGE,
-			B::AREA,B::SPAN,B::DECAY,B::EVERY,B::LFO};
-		for (int j=0;j<11;++j) {
-			int i=order[j];
-			cvRow<LockableCvKnob>(m,i,B::FIRST_CV+i,m?&m->cv[i]:nullptr,j%6,B::fields[i].name,1.f,j<6?0:200);
-		}
-		selectionButton(*this,Vec(212,199),Vec(191,24),[m]{
-			return m?B::motions[int(m->v(B::MOTION))]:B::motions[0];
-		},[m]{ if (m) parameterMenu(m,B::MOTION,B::motions); });
-		const char* names[]={"RIDE","WAVE","REV SIGNAL","REV WAVE","FINAL ONLY"};
-		for (int j=0;j<5;++j) {
-			int i=B::RIDE+j;
-			auto b=createWidget<BlendStripButton>(Vec(12+79*j,242));
-			b->box.size=Vec(75,21);
-			b->text=names[j];
-			b->glow=true;
-			b->lit=[m,i]{return m && m->v(i)>.5f;};
-			b->fire=[m,i]{if (m) BlendPlusPanel::setStripParam(*m,i,!m->v(i));};
-			addChild(b);
-		}
-		inputSection(3);
-		videoIn(B::IMAGE);
-		resetIn(m,B::RESET,1);
-		signalIn(B::CLOCK_IN,2,"CLOCK");
-		selectionButton(*this,Vec(128,footerChoiceY),Vec(275,24),[m]{
-			return m?m->nameOfPreset():std::string(B::presets[0]);
-		},[this,m]{
-			if (!m) return;
-			auto menu=createMenu();
-			for (int p=0;p<4;++p) menu->addChild(createMenuItem(B::presets[p],"",[this,m,p]{
-				auto change=new history::ModuleChange;
-				change->name="load Bucket Rot preset";
-				change->moduleId=m->id;
-				change->oldModuleJ=toJson();
-				for (int i=0;i<B::RIDE;++i) m->setPresetControl(i,B::setting(p,i),i);
-				for (int i=B::RIDE;i<B::PARAMS;++i) m->getParamQuantity(i)->setValue(B::setting(p,i));
-				resetVideo();
-				change->newModuleJ=toJson();
-				APP->history->push(change);
-			}));
-		});
-		addChild(new Caption(Vec(538,groupTitleY),"STAGE / TAP"));
-		auto matrix=createWidget<Matrix>(Vec(410,60));
-		matrix->box.size=Vec(256,256);
-		matrix->chain=&chain;
-		matrix->effect=m;
-		addChild(matrix);
-		addChild(new Caption(Vec(536,328),"RIDE ABOVE / WAVE BELOW"));
-		videoOut();
-	}
 	void resetVideo() override {
 		chain=BucketChain{};
 		last=lastPulse=-1;
 		accumulator=0;
 		external=false;
 	}
-	void onContextDestroy(const ContextDestroyEvent& e) override {
+	void releaseState() override {
 		for (auto& t:memory) t.release();
 		resetVideo();
-		VideoNode::onContextDestroy(e);
 	}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<B*>(module);
@@ -316,6 +221,107 @@ struct BucketRotPanel : VideoNode {
 		bind(targets[1]);
 		context.program.draw(Pass::BucketMix,size,input.texture,targets[0].texture,0,solo?1.f:m.v(B::AMOUNT));
 		return {targets[1].texture,nullptr};
+	}
+};
+
+struct BucketRotPanel : EvaluationPanel<VideoNode, BucketRotState> {
+	using Adapter = EvaluationPanel<VideoNode, BucketRotState>;
+	using B=BucketRot;
+	struct Matrix : widget::OpaqueWidget {
+		B* effect=nullptr;
+		BucketChain* chain=nullptr;
+		static constexpr float pitch=32;
+		void onButton(const ButtonEvent& e) override {
+			if (effect && e.action==GLFW_PRESS && e.button==GLFW_MOUSE_BUTTON_LEFT) {
+				e.consume(this);
+				int i=int(e.pos.y/pitch)*8+int(e.pos.x/pitch);
+				if (!effect->v(B::FINAL_ONLY) && !effect->cv[B::TAP].locked.load())
+					BlendPlusPanel::setStripParam(*effect,B::TAP,std::clamp(i+1,1,64));
+				return;
+			}
+			OpaqueWidget::onButton(e);
+		}
+		void draw(const DrawArgs& args) override {
+			auto vg=args.vg;
+			int tap=effect?effect->tap():15;
+			for (int i=0;i<64;++i) {
+				float x=i%8*pitch, y=i/8*pitch;
+				auto& p=chain->packets[i];
+				nvgBeginPath(vg);
+				nvgRoundedRect(vg,x+2,y+2,28,28,3);
+				nvgFillColor(vg,i==tap?brandRed():p.filled?themed(0xc5c5c6,0x444446):themed(0xe4e4e6,0x222224));
+				nvgFill(vg);
+				if (i==chain->cursor) {
+					nvgStrokeColor(vg,panelInk());
+					nvgStrokeWidth(vg,1);
+					nvgStroke(vg);
+				}
+				drawText(vg,Vec(x+16,y+16),string::f("%02d",i+1),10,NVG_ALIGN_CENTER,i==tap?rgb(0xffffff):panelInk());
+				if (!effect) continue;
+				for (int wave=0;wave<2;++wave) {
+					float strength=wave?chain->waveAt(i):p.ride.level;
+					if (!strength || !effect->v(wave?B::WAVE:B::RIDE)) continue;
+					nvgBeginPath(vg);
+					nvgRect(vg,x+5,y+(wave?25:5),22*strength,2);
+					nvgFillColor(vg,i==tap?rgb(0xffffff):wave?panelInk():brandRed());
+					nvgFill(vg);
+				}
+			}
+		}
+	};
+
+	BucketRotPanel(B* m): Adapter(m,48,"Bucket Rot") {
+		controlBank(12,191,6,"DELAY");
+		controlBank(212,191,5,"DISTURBANCE");
+		const int order[]={B::RATE,B::MEMORY,B::TAP,B::AMOUNT,B::FEEDBACK,B::DAMAGE,
+			B::AREA,B::SPAN,B::DECAY,B::EVERY,B::LFO};
+		for (int j=0;j<11;++j) {
+			int i=order[j];
+			cvRow<LockableCvKnob>(m,i,B::FIRST_CV+i,m?&m->cv[i]:nullptr,j%6,B::fields[i].name,1.f,j<6?0:200);
+		}
+		selectionButton(*this,Vec(212,199),Vec(191,24),[m]{
+			return m?B::motions[int(m->v(B::MOTION))]:B::motions[0];
+		},[m]{ if (m) parameterMenu(m,B::MOTION,B::motions); });
+		const char* names[]={"RIDE","WAVE","REV SIGNAL","REV WAVE","FINAL ONLY"};
+		for (int j=0;j<5;++j) {
+			int i=B::RIDE+j;
+			auto b=createWidget<BlendStripButton>(Vec(12+79*j,242));
+			b->box.size=Vec(75,21);
+			b->text=names[j];
+			b->glow=true;
+			b->lit=[m,i]{return m && m->v(i)>.5f;};
+			b->fire=[m,i]{if (m) BlendPlusPanel::setStripParam(*m,i,!m->v(i));};
+			addChild(b);
+		}
+		inputSection(3);
+		videoIn(B::IMAGE);
+		resetIn(m,B::RESET,1);
+		signalIn(B::CLOCK_IN,2,"CLOCK");
+		selectionButton(*this,Vec(128,footerChoiceY),Vec(275,24),[m]{
+			return m?m->nameOfPreset():std::string(B::presets[0]);
+		},[this,m]{
+			if (!m) return;
+			auto menu=createMenu();
+			for (int p=0;p<4;++p) menu->addChild(createMenuItem(B::presets[p],"",[this,m,p]{
+				auto change=new history::ModuleChange;
+				change->name="load Bucket Rot preset";
+				change->moduleId=m->id;
+				change->oldModuleJ=toJson();
+				for (int i=0;i<B::RIDE;++i) m->setPresetControl(i,B::setting(p,i),i);
+				for (int i=B::RIDE;i<B::PARAMS;++i) m->getParamQuantity(i)->setValue(B::setting(p,i));
+				resetVideo();
+				change->newModuleJ=toJson();
+				APP->history->push(change);
+			}));
+		});
+		addChild(new Caption(Vec(538,groupTitleY),"STAGE / TAP"));
+		auto matrix=createWidget<Matrix>(Vec(410,60));
+		matrix->box.size=Vec(256,256);
+		matrix->chain=&renderer.chain;
+		matrix->effect=m;
+		addChild(matrix);
+		addChild(new Caption(Vec(536,328),"RIDE ABOVE / WAVE BELOW"));
+		videoOut();
 	}
 };
 

@@ -264,7 +264,9 @@ struct BrokenFm : ResettableEffect<PresetCvModule<brokenFmControls.size() + ADVA
 	}
 };
 
-struct BrokenFmPanel : VideoNode {
+struct BrokenFmState : EvaluationState {
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port < 2; }
 	BrokenFmAudioTexture audioTexture;
 	std::array<RenderTarget, 8> history;
 	std::array<RenderTarget, 2> taps;
@@ -280,109 +282,6 @@ struct BrokenFmPanel : VideoNode {
 	double memoryTime = std::numeric_limits<double>::quiet_NaN();
 	double animationOrigin = 0.;
 	const BrokenFmPreset* previousPreset = nullptr;
-
-	BrokenFmPanel(BrokenFm* effect) : VideoNode(effect, 48, "Broken FM", "broken-fm") {
-		controlBank(inset, 216.f, 5, "SCAN / FM");
-		for (int i = 0; i < BrokenFm::deviationControl; ++i)
-			cvRow<LockableCvKnob>(effect, i, BrokenFm::FIRST_CV + i, effect ? &effect->cv[i] : nullptr, i, brokenFmControls[i].caption);
-		cvRow<LockableCvKnob>(effect, BrokenFm::FM_DEVIATION, BrokenFm::FM_CV,
-			effect ? &effect->cv[BrokenFm::deviationControl] : nullptr, 4,
-			brokenFmControls[BrokenFm::deviationControl].caption, 1.f, 106.f);
-		selectionButton(*this, Vec(12, lowerChoiceY - choicePitch), Vec(97, choiceHeight), [effect] {
-			return brokenFmSources[effect ? effect->choice(BrokenFm::SOURCE) : 0];
-		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::SOURCE, brokenFmSources); });
-		selectionButton(*this, Vec(113, lowerChoiceY - choicePitch), Vec(72, choiceHeight), [effect] {
-			if (effect && effect->carrierShape(effect->preset.load()) == 6)
-				return brokenFmRender[1];
-			return brokenFmRender[effect ? effect->choice(BrokenFm::RENDER) : 0];
-		}, [effect] {
-			if (effect && effect->carrierShape(effect->preset.load()) != 6)
-				parameterMenu(effect, BrokenFm::RENDER, brokenFmRender);
-		});
-		selectionButton(*this, Vec(189, lowerChoiceY - choicePitch), Vec(39, choiceHeight), [effect] {
-			return brokenFmModes[effect ? effect->choice(BrokenFm::MODE) : 0];
-		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::MODE, brokenFmModes); });
-		selectionButton(*this, Vec(12, lowerChoiceY), Vec(147, choiceHeight), [effect] {
-			const auto* preset = effect ? effect->preset.load() : nullptr;
-			if (!preset)
-				return std::string("Factory presets");
-			return preset->name.size() <= 22 ? preset->name : preset->name.substr(0, 21) + "…";
-		}, [this] { if (module) presetMenu(createMenu()); });
-		selectionButton(*this, Vec(163, lowerChoiceY), Vec(65, choiceHeight), [effect] {
-			return brokenFmCarriers[effect ? effect->carrierShape(effect->preset.load()) + 1 : 1];
-		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::CARRIER, brokenFmCarriers); });
-		inputSection(4);
-		videoIn(BrokenFm::VIDEO);
-		videoIn(BrokenFm::MODULATION, 1, "MOD");
-		signalIn(BrokenFm::AUDIO, 2, "IN", "AUDIO");
-		resetIn(effect, BrokenFm::RESET, 3);
-		videoOut();
-		const float left = 2.f * inset + portGroupWidth(4);
-		const float right = box.size.x - 2.f * inset - portGroupWidth(1);
-		constexpr float gap = 9.f;
-		const float width = (right - left - 3.f * gap) / 4.f;
-		const float step = width + gap;
-		addSwitch(effect, BrokenFm::COLOR, left, width, "COLOR MODE", brokenFmColors);
-		addSwitch(effect, BrokenFm::FEEDBACK_MODEL, left + step, width, "FEEDBACK MODEL", brokenFmFeedbackModels);
-		addSwitch(effect, BrokenFm::INJECTION, left + 2.f * step, width, "FEEDBACK INJECTION", brokenFmRouting);
-		addSwitch(effect, BrokenFm::DROPOUT_STAGE, left + 3.f * step, width, "DROPOUT STAGE", brokenFmDropoutStages);
-
-		const char* columns[] = {"CARRIER / MODULATION", "COLOR / LUMA", "INSTABILITY", "DROPOUT / MEMORY"};
-		constexpr float advancedLeft = 228.f;
-		const float columnWidth = columnPitch(4, advancedLeft);
-		for (int column = 0; column < 4; ++column) {
-			const float x = advancedLeft + columnWidth * column;
-			controlBank(x + inset, columnWidth - inset, 8, columns[column]);
-			for (int row = 0; row < 8; ++row) {
-				const int i = column * 8 + row;
-				cvRow<LockableCvKnob>(effect, BrokenFm::FIRST_ADVANCED + i, BrokenFm::FIRST_ADVANCED_CV + i,
-					effect ? &effect->cv[brokenFmControls.size() + i] : nullptr, row,
-					brokenFmAdvanced[i].control.caption, 1.f, x);
-			}
-		}
-	}
-
-	void addSwitch(BrokenFm* effect, int param, float x, float width, const char* heading, const std::vector<std::string>& choices) {
-		selectionButton(*this, Vec(x, footerChoiceY), Vec(width, choiceHeight), [effect, param, &choices] {
-			return choices[effect ? effect->choice(param) : 0];
-		}, [effect, param, &choices] { if (effect) parameterMenu(effect, param, choices); });
-		addChild(new Caption(Vec(x + width / 2.f, portLabelY), heading));
-	}
-
-	void selectPreset(const BrokenFmPreset* selected) {
-		auto* effect = static_cast<BrokenFm*>(module);
-		auto* change = new history::ModuleChange;
-		change->name = "load Broken FM preset";
-		change->moduleId = module->id;
-		change->oldModuleJ = toJson();
-		effect->applyPreset(selected);
-		change->newModuleJ = toJson();
-		APP->history->push(change);
-	}
-
-	void presetMenu(ui::Menu* menu) {
-		menu->addChild(createMenuItem("Initialize Broken FM", "", [this] { selectPreset(nullptr); }));
-		const auto addGroup = [this, menu](const char* label, bool fm) {
-			menu->addChild(createSubmenuItem(label, "", [this, fm](ui::Menu* sub) {
-				for (const auto& preset : brokenFmPresets()) {
-					if (preset.frequencyModulation != fm)
-						continue;
-					const auto* item = &preset;
-					auto* effect = static_cast<BrokenFm*>(module);
-					sub->addChild(createCheckMenuItem(preset.name, preset.preview ? "Preview" : "",
-						[effect, item] { return effect->preset.load() == item; }, [this, item] { selectPreset(item); }));
-				}
-			}));
-		};
-		addGroup("Phase modulation", false);
-		addGroup("Frequency modulation", true);
-	}
-
-	void appendContextMenu(ui::Menu* menu) override {
-		Panel::appendContextMenu(menu);
-		menu->addChild(createSubmenuItem("Broken FM presets", "", [this](ui::Menu* sub) { presetMenu(sub); }));
-		menu->addChild(createMenuItem("Clear feedback and afterglow", "", [this] { clearMemory(); }));
-	}
 
 	void clearMemory() {
 		historyCount = 0;
@@ -589,7 +488,7 @@ struct BrokenFmPanel : VideoNode {
 		return {target.texture, nullptr};
 	}
 
-	void onContextDestroy(const ContextDestroyEvent& event) override {
+	void releaseState() override {
 		audioTexture.release();
 		for (auto& target : history)
 			target.release();
@@ -599,7 +498,112 @@ struct BrokenFmPanel : VideoNode {
 			target.release();
 		wet.release();
 		clearMemory();
-		VideoNode::onContextDestroy(event);
+	}
+};
+
+struct BrokenFmPanel : EvaluationPanel<VideoNode, BrokenFmState> {
+	using Adapter = EvaluationPanel<VideoNode, BrokenFmState>;
+	BrokenFmPanel(BrokenFm* effect) : Adapter(effect, 48, "Broken FM", "broken-fm") {
+		controlBank(inset, 216.f, 5, "SCAN / FM");
+		for (int i = 0; i < BrokenFm::deviationControl; ++i)
+			cvRow<LockableCvKnob>(effect, i, BrokenFm::FIRST_CV + i, effect ? &effect->cv[i] : nullptr, i, brokenFmControls[i].caption);
+		cvRow<LockableCvKnob>(effect, BrokenFm::FM_DEVIATION, BrokenFm::FM_CV,
+			effect ? &effect->cv[BrokenFm::deviationControl] : nullptr, 4,
+			brokenFmControls[BrokenFm::deviationControl].caption, 1.f, 106.f);
+		selectionButton(*this, Vec(12, lowerChoiceY - choicePitch), Vec(97, choiceHeight), [effect] {
+			return brokenFmSources[effect ? effect->choice(BrokenFm::SOURCE) : 0];
+		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::SOURCE, brokenFmSources); });
+		selectionButton(*this, Vec(113, lowerChoiceY - choicePitch), Vec(72, choiceHeight), [effect] {
+			if (effect && effect->carrierShape(effect->preset.load()) == 6)
+				return brokenFmRender[1];
+			return brokenFmRender[effect ? effect->choice(BrokenFm::RENDER) : 0];
+		}, [effect] {
+			if (effect && effect->carrierShape(effect->preset.load()) != 6)
+				parameterMenu(effect, BrokenFm::RENDER, brokenFmRender);
+		});
+		selectionButton(*this, Vec(189, lowerChoiceY - choicePitch), Vec(39, choiceHeight), [effect] {
+			return brokenFmModes[effect ? effect->choice(BrokenFm::MODE) : 0];
+		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::MODE, brokenFmModes); });
+		selectionButton(*this, Vec(12, lowerChoiceY), Vec(147, choiceHeight), [effect] {
+			const auto* preset = effect ? effect->preset.load() : nullptr;
+			if (!preset)
+				return std::string("Factory presets");
+			return preset->name.size() <= 22 ? preset->name : preset->name.substr(0, 21) + "…";
+		}, [this] { if (module) presetMenu(createMenu()); });
+		selectionButton(*this, Vec(163, lowerChoiceY), Vec(65, choiceHeight), [effect] {
+			return brokenFmCarriers[effect ? effect->carrierShape(effect->preset.load()) + 1 : 1];
+		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::CARRIER, brokenFmCarriers); });
+		inputSection(4);
+		videoIn(BrokenFm::VIDEO);
+		videoIn(BrokenFm::MODULATION, 1, "MOD");
+		signalIn(BrokenFm::AUDIO, 2, "IN", "AUDIO");
+		resetIn(effect, BrokenFm::RESET, 3);
+		videoOut();
+		const float left = 2.f * inset + portGroupWidth(4);
+		const float right = box.size.x - 2.f * inset - portGroupWidth(1);
+		constexpr float gap = 9.f;
+		const float width = (right - left - 3.f * gap) / 4.f;
+		const float step = width + gap;
+		addSwitch(effect, BrokenFm::COLOR, left, width, "COLOR MODE", brokenFmColors);
+		addSwitch(effect, BrokenFm::FEEDBACK_MODEL, left + step, width, "FEEDBACK MODEL", brokenFmFeedbackModels);
+		addSwitch(effect, BrokenFm::INJECTION, left + 2.f * step, width, "FEEDBACK INJECTION", brokenFmRouting);
+		addSwitch(effect, BrokenFm::DROPOUT_STAGE, left + 3.f * step, width, "DROPOUT STAGE", brokenFmDropoutStages);
+
+		const char* columns[] = {"CARRIER / MODULATION", "COLOR / LUMA", "INSTABILITY", "DROPOUT / MEMORY"};
+		constexpr float advancedLeft = 228.f;
+		const float columnWidth = columnPitch(4, advancedLeft);
+		for (int column = 0; column < 4; ++column) {
+			const float x = advancedLeft + columnWidth * column;
+			controlBank(x + inset, columnWidth - inset, 8, columns[column]);
+			for (int row = 0; row < 8; ++row) {
+				const int i = column * 8 + row;
+				cvRow<LockableCvKnob>(effect, BrokenFm::FIRST_ADVANCED + i, BrokenFm::FIRST_ADVANCED_CV + i,
+					effect ? &effect->cv[brokenFmControls.size() + i] : nullptr, row,
+					brokenFmAdvanced[i].control.caption, 1.f, x);
+			}
+		}
+	}
+
+	void addSwitch(BrokenFm* effect, int param, float x, float width, const char* heading, const std::vector<std::string>& choices) {
+		selectionButton(*this, Vec(x, footerChoiceY), Vec(width, choiceHeight), [effect, param, &choices] {
+			return choices[effect ? effect->choice(param) : 0];
+		}, [effect, param, &choices] { if (effect) parameterMenu(effect, param, choices); });
+		addChild(new Caption(Vec(x + width / 2.f, portLabelY), heading));
+	}
+
+	void selectPreset(const BrokenFmPreset* selected) {
+		auto* effect = static_cast<BrokenFm*>(module);
+		auto* change = new history::ModuleChange;
+		change->name = "load Broken FM preset";
+		change->moduleId = module->id;
+		change->oldModuleJ = toJson();
+		effect->applyPreset(selected);
+		change->newModuleJ = toJson();
+		APP->history->push(change);
+	}
+
+	void presetMenu(ui::Menu* menu) {
+		menu->addChild(createMenuItem("Initialize Broken FM", "", [this] { selectPreset(nullptr); }));
+		const auto addGroup = [this, menu](const char* label, bool fm) {
+			menu->addChild(createSubmenuItem(label, "", [this, fm](ui::Menu* sub) {
+				for (const auto& preset : brokenFmPresets()) {
+					if (preset.frequencyModulation != fm)
+						continue;
+					const auto* item = &preset;
+					auto* effect = static_cast<BrokenFm*>(module);
+					sub->addChild(createCheckMenuItem(preset.name, preset.preview ? "Preview" : "",
+						[effect, item] { return effect->preset.load() == item; }, [this, item] { selectPreset(item); }));
+				}
+			}));
+		};
+		addGroup("Phase modulation", false);
+		addGroup("Frequency modulation", true);
+	}
+
+	void appendContextMenu(ui::Menu* menu) override {
+		Panel::appendContextMenu(menu);
+		menu->addChild(createSubmenuItem("Broken FM presets", "", [this](ui::Menu* sub) { presetMenu(sub); }));
+		menu->addChild(createMenuItem("Clear feedback and afterglow", "", [this] { this->renderer.clearMemory(); }));
 	}
 };
 

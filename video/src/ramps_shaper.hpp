@@ -41,7 +41,8 @@ struct TransferFunction : VideoSynthControls<6> {
 };
 
 struct Histogram : widget::Widget {
-	std::array<int,64> bins{};
+	const std::array<int,64>& bins;
+	explicit Histogram(const std::array<int,64>& values) : bins(values) {}
 	void draw(const DrawArgs& args) override {
 		auto* vg=args.vg;
 		nvgBeginPath(vg);nvgRoundedRect(vg,0,0,box.size.x,box.size.y,4);
@@ -57,30 +58,15 @@ struct Histogram : widget::Widget {
 	}
 };
 
-struct TransferFunctionPanel : VideoSynthPanel<TransferFunction> {
-	using T=TransferFunction;
+struct TransferFunctionState : SynthState<TransferFunction> {
+	using T = TransferFunction;
+	static constexpr int outputCount = 1;
 	RenderTarget lut,small;
-	Histogram* histogram;
+	std::array<int,64> bins{};
 	double last=-1;
 	unsigned updated=~0u;
-	explicit TransferFunctionPanel(T* m):VideoSynthPanel(m,"Transfer Function",36,1){
-		selector(m,T::MODE,T::modes,0,2);
-		selector(m,T::CHANNEL,T::channels,1,2,"Edit ");
-		auto* editor=new ToneEditor<1>(*this,identityCurve);
-		editor->box={Vec(183,60),Vec(168,162)};
-		if(m){
-			editor->resolve=[m]()->TonePoints<1>&{return m->curves[m->choice(T::CHANNEL)];};
-			editor->revision=&m->revision;
-		}
-		addChild(editor);
-		addChild(new Caption(Vec(267,51),"CUSTOM CURVE"));
-		addChild(new Caption(Vec(446,51),"OUTPUT HISTOGRAM"));
-		histogram=new Histogram;histogram->box={Vec(362,60),Vec(166,162)};addChild(histogram);
-		inputSection(6);videoIn(0,0,"IN");fieldPorts(m,8,1);resetIn(m,T::RESET,5);
-		outputSection(1);videoOutput(0,0,1,"OUT");
-	}
 	LiveRead readback;
-	void resetVideo() override {readback.release();histogram->bins.fill(0);last=-1;}
+	void resetVideo() override {readback.release();bins.fill(0);last=-1;}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<T*>(module);
 		auto src=readVideo(getInput(0),context);
@@ -110,13 +96,34 @@ struct TransferFunctionPanel : VideoSynthPanel<TransferFunction> {
 			glBindFramebuffer(GL_FRAMEBUFFER,small.fbo);
 			std::array<unsigned char,80*45*4> pixels;
 			if(!readback.read({80,45},GL_RGBA,GL_UNSIGNED_BYTE,pixels.data(),sizeof(pixels),true))return {out.texture,nullptr};
-			histogram->bins.fill(0);
-			for(size_t i=0;i<pixels.size();i+=4)++histogram->bins[(54*pixels[i]+183*pixels[i+1]+19*pixels[i+2])/1024];
+			bins.fill(0);
+			for(size_t i=0;i<pixels.size();i+=4)++bins[(54*pixels[i]+183*pixels[i+1]+19*pixels[i+2])/1024];
 		}
 		return {out.texture,nullptr};
 	}
-	void onContextDestroy(const ContextDestroyEvent& e) override {
-		readback.release();lut.release();small.release();VideoNode::onContextDestroy(e);
+	void releaseState() override {
+		readback.release();lut.release();small.release();
+	}
+};
+
+struct TransferFunctionPanel : EvaluationPanel<VideoSynthPanel<TransferFunction>, TransferFunctionState> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<TransferFunction>, TransferFunctionState>;
+	using T=TransferFunction;
+	explicit TransferFunctionPanel(T* m): Adapter(m,"Transfer Function",36,1){
+		selector(m,T::MODE,T::modes,0,2);
+		selector(m,T::CHANNEL,T::channels,1,2,"Edit ");
+		auto* editor=new ToneEditor<1>(*this,identityCurve);
+		editor->box={Vec(183,60),Vec(168,162)};
+		if(m){
+			editor->resolve=[m]()->TonePoints<1>&{return m->curves[m->choice(T::CHANNEL)];};
+			editor->revision=&m->revision;
+		}
+		addChild(editor);
+		addChild(new Caption(Vec(267,51),"CUSTOM CURVE"));
+		addChild(new Caption(Vec(446,51),"OUTPUT HISTOGRAM"));
+		auto* histogram=new Histogram(renderer.bins);histogram->box={Vec(362,60),Vec(166,162)};addChild(histogram);
+		inputSection(6);videoIn(0,0,"IN");fieldPorts(m,8,1);resetIn(m,T::RESET,5);
+		outputSection(1);videoOutput(0,0,1,"OUT");
 	}
 };
 } // namespace video

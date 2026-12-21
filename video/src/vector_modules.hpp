@@ -139,7 +139,9 @@ struct VectorRender : VectorControls<4> {
 		true, false, true) {}
 };
 
-struct VectorPanel : VideoNode {
+struct VectorState : EvaluationState {
+	explicit VectorState(int input = -1) : inputId(input) {}
+	bool accepts(int port) const { return port == inputId; }
 	// Hold only the last successful result per outlet. Compare the exact values
 	// used for evaluation so automation and offline seeks cannot stale the cache.
 	struct Cache {
@@ -159,15 +161,39 @@ struct VectorPanel : VideoNode {
 	};
 	std::array<Cache,2> cache;
 	uint64_t sourceVersion = 0;
-	void onContextDestroy(const ContextDestroyEvent& e) override {
+	void releaseState() override {
 		cache = {};
-		VideoNode::onContextDestroy(e);
 	}
+	Frame renderNode(const RenderContext& context, int output) final {
+		if (!module || module->isBypassed())
+			return {};
+		try {
+			const scv::Scene* scene = nullptr;
+			Frame source;
+			if (inputId >= 0) {
+				source = readGraphInput(getInput(inputId),context,nullptr);
+				if (source.error) return source;
+				if (!source.scene) return {{}, "Connect a VEC output"};
+				scene = source.scene.get();
+			}
+			sourceVersion = source.version;
+			return evaluateVector(context, output, scene);
+		} catch (const std::exception&) {
+			return {{}, "Invalid vector scene or instance limit exceeded"};
+		}
+	}
+	int inputId = -1;
+	virtual Frame evaluateVector(const RenderContext&, int, const scv::Scene*) = 0;
+	static Frame result(scv::Scene scene) {
+		return {{},nullptr,0,std::make_shared<const scv::Scene>(std::move(scene))};
+	}
+};
+
+struct VectorPanel : VideoNode {
 	VectorPanel(StyledModule* m, const char* title, int hp = 12) : VideoNode(m, hp, title) {}
 	static const sc::AccentSpec& accent() { return sc::kSignalCultRed; }
 
 	void ports(int input, bool reset = false, bool render = false) {
-		inputId = input;
 		if (input >= 0) {
 			inputSection(reset ? 2 : 1);
 			videoIn(input, 0, "VEC")->kind = VideoKind::Vector;
@@ -210,37 +236,11 @@ struct VectorPanel : VideoNode {
 		VideoNode::step();
 	}
 
-	Frame renderNode(const RenderContext& context, int output) final {
-		if (!module || module->isBypassed())
-			return {};
-		try {
-			const scv::Scene* scene = nullptr;
-			Frame source;
-			if (inputId >= 0) {
-				source = readSignal(getInput(inputId),context,nullptr);
-				if (source.error) return source;
-				if (!source.scene) return {{}, "Connect a VEC output"};
-				scene = source.scene.get();
-			}
-			sourceVersion = source.version;
-			return evaluate(context, output, scene);
-		} catch (const std::exception&) {
-			return {{}, "Invalid vector scene or instance limit exceeded"};
-		}
-	}
-	int inputId = -1;
-	virtual Frame evaluate(const RenderContext&, int, const scv::Scene*) = 0;
-	static Frame result(scv::Scene scene) {
-		return {{},nullptr,0,std::make_shared<const scv::Scene>(std::move(scene))};
-	}
 };
 
-struct VectorShapePanel : VectorPanel {
-	explicit VectorShapePanel(VectorShape* m) : VectorPanel(m, "Shape") {
-		rows<3>(m, {"SHAPE","RADIUS","ASPECT"}, true);
-		ports(-1);
-	}
-	Frame evaluate(const RenderContext&, int, const scv::Scene*) override {
+struct VectorShapeState : VectorState {
+	static constexpr int outputCount = 1;
+	Frame evaluateVector(const RenderContext&, int, const scv::Scene*) override {
 		auto& m = *static_cast<VectorShape*>(module);
 		const double r = m.value(1);
 		const double aspect = m.value(2);
@@ -266,12 +266,18 @@ struct VectorShapePanel : VectorPanel {
 	}
 };
 
-struct VectorArrayPanel : VectorPanel {
-	explicit VectorArrayPanel(VectorArray* m) : VectorPanel(m, "Array") {
-		rows<6>(m, {"LAYOUT","COLUMNS","ROWS","SPACING X","SPACING Y","RADIUS"}, true);
-		ports(VectorArray::vecIn);
+struct VectorShapePanel : EvaluationPanel<VectorPanel, VectorShapeState> {
+	using Adapter = EvaluationPanel<VectorPanel, VectorShapeState>;
+	explicit VectorShapePanel(VectorShape* m) : Adapter(m, "Shape") {
+		rows<3>(m, {"SHAPE","RADIUS","ASPECT"}, true);
+		ports(-1);
 	}
-	Frame evaluate(const RenderContext&, int, const scv::Scene* scene) override {
+};
+
+struct VectorArrayState : VectorState {
+	static constexpr int outputCount = 1;
+	VectorArrayState() : VectorState(VectorArray::vecIn) {}
+	Frame evaluateVector(const RenderContext&, int, const scv::Scene* scene) override {
 		auto& m = *static_cast<VectorArray*>(module);
 		const int layout = int(std::round(m.value(0)));
 		const size_t cols = size_t(std::round(m.value(1)));
@@ -290,38 +296,18 @@ struct VectorArrayPanel : VectorPanel {
 	}
 };
 
-struct VectorTransformPanel : VectorPanel {
-	explicit VectorTransformPanel(VectorTransform* m) : VectorPanel(m, "Vector Transform") {
-		auto* toggle = new sc::ui::AttributeSwitch;
-		toggle->box.pos = {87,49};
-		addChild(toggle);
-		addChild(new Caption({48,59}, "INFLUENCE"));
-		addChild(new Section({{inset,71.5f},{156,198}},Section::Controls,6));
-		const char* names[] = {"SHIFT X","SHIFT Y","ROTATE","SCALE X","SCALE Y","SKEW"};
-		for (int i=0; i<6; ++i) {
-			const float y = 88.f + 33.f*i;
-			addInput(createInputCentered<CvPort>({31,y}, m, i));
-			auto binding = sc::ui::bindAttribute(toggle->layer, m,
-				[i](VectorTransform* p){ return p->mappings[i]; },
-				[i](VectorTransform* p, const sc::AttributeMapping& a){
-					p->mappings[i] = a;
-					++*p->takeRevision;
-				}, [](VectorTransform* t){ return vectorSources(t && t->textSources && t->inputs[6].isConnected()); });
-			sc::ui::addAttributeKnobPair(*this, {62,y}, m, i, 6+i, 12+i, binding,
-				[m,i]{return m ? m->visual(i) : sc::ui::CvKnobVisualState{};}, accent,
-				[m,i]{return m ? m->offset(i) : 0.f;});
-			addChild(new Caption({81,y-5}, names[i], NVG_ALIGN_LEFT));
-			auto* caption = new sc::ui::AttributeCaption(binding, [m,i] {
-				if (!m) return std::string();
-				return string::f("%.2f   %+.0f%%", m->params[i].getValue(), m->params[i+6].getValue()*100.f);
-			}, [m,i]{return m ? m->params[i+12].getValue() : 0.f;});
-			caption->box.pos = {81,y};
-			addChild(caption);
-		}
-		ports(VectorTransform::vecIn,true);
+struct VectorArrayPanel : EvaluationPanel<VectorPanel, VectorArrayState> {
+	using Adapter = EvaluationPanel<VectorPanel, VectorArrayState>;
+	explicit VectorArrayPanel(VectorArray* m) : Adapter(m, "Array") {
+		rows<6>(m, {"LAYOUT","COLUMNS","ROWS","SPACING X","SPACING Y","RADIUS"}, true);
+		ports(VectorArray::vecIn);
 	}
+};
 
-	Frame evaluate(const RenderContext&, int, const scv::Scene* scene) override {
+struct VectorTransformState : VectorState {
+	static constexpr int outputCount = 1;
+	VectorTransformState() : VectorState(VectorTransform::vecIn) {}
+	Frame evaluateVector(const RenderContext&, int, const scv::Scene* scene) override {
 		auto& m = *static_cast<VectorTransform*>(module);
 		m.textSources = scene->find("text.word") != nullptr;
 		if (m.neutral.load(std::memory_order_relaxed))
@@ -357,8 +343,43 @@ struct VectorTransformPanel : VectorPanel {
 	}
 };
 
+struct VectorTransformPanel : EvaluationPanel<VectorPanel, VectorTransformState> {
+	using Adapter = EvaluationPanel<VectorPanel, VectorTransformState>;
+	explicit VectorTransformPanel(VectorTransform* m) : Adapter(m, "Vector Transform") {
+		auto* toggle = new sc::ui::AttributeSwitch;
+		toggle->box.pos = {87,49};
+		addChild(toggle);
+		addChild(new Caption({48,59}, "INFLUENCE"));
+		addChild(new Section({{inset,71.5f},{156,198}},Section::Controls,6));
+		const char* names[] = {"SHIFT X","SHIFT Y","ROTATE","SCALE X","SCALE Y","SKEW"};
+		for (int i=0; i<6; ++i) {
+			const float y = 88.f + 33.f*i;
+			addInput(createInputCentered<CvPort>({31,y}, m, i));
+			auto binding = sc::ui::bindAttribute(toggle->layer, m,
+				[i](VectorTransform* p){ return p->mappings[i]; },
+				[i](VectorTransform* p, const sc::AttributeMapping& a){
+					p->mappings[i] = a;
+					++*p->takeRevision;
+				}, [](VectorTransform* t){ return vectorSources(t && t->textSources && t->inputs[6].isConnected()); });
+			sc::ui::addAttributeKnobPair(*this, {62,y}, m, i, 6+i, 12+i, binding,
+				[m,i]{return m ? m->visual(i) : sc::ui::CvKnobVisualState{};}, accent,
+				[m,i]{return m ? m->offset(i) : 0.f;});
+			addChild(new Caption({81,y-5}, names[i], NVG_ALIGN_LEFT));
+			auto* caption = new sc::ui::AttributeCaption(binding, [m,i] {
+				if (!m) return std::string();
+				return string::f("%.2f   %+.0f%%", m->params[i].getValue(), m->params[i+6].getValue()*100.f);
+			}, [m,i]{return m ? m->params[i+12].getValue() : 0.f;});
+			caption->box.pos = {81,y};
+			addChild(caption);
+		}
+		ports(VectorTransform::vecIn,true);
+	}
+};
+
 // Phase 3 emits single convex contours. Do not silently fill holes or open paths.
-struct VectorRenderPanel : VectorPanel {
+struct VectorRenderState : VectorState {
+	static constexpr int outputCount = 2;
+	VectorRenderState() : VectorState(VectorRender::vecIn) {}
 	GLuint program = 0;
 	ScratchTarget scratch;
 
@@ -366,22 +387,18 @@ struct VectorRenderPanel : VectorPanel {
 	using Entry=std::pair<double,scv::Mesh>;
 	std::vector<std::shared_ptr<Entry>> meshes;
 	std::unordered_map<uint64_t,std::shared_ptr<Entry>> outlines;
-	explicit VectorRenderPanel(VectorRender* m) : VectorPanel(m, "Vector Render") {
-		rows<4>(m, {"RED","GREEN","BLUE","ALPHA"});
-		ports(VectorRender::vecIn,false,true);
-	}
 	void release() {
 		if (program) glDeleteProgram(program);
 		program = 0;
 		scratch.release();
 	}
-	~VectorRenderPanel() override { release(); }
-	void onContextDestroy(const ContextDestroyEvent& e) override {
+	~VectorRenderState() override { release(); }
+	void releaseState() override {
 		release();
-		VectorPanel::onContextDestroy(e);
+		VectorState::releaseState();
 	}
 
-	Frame evaluate(const RenderContext& context, int output, const scv::Scene* scene) override {
+	Frame evaluateVector(const RenderContext& context, int output, const scv::Scene* scene) override {
 		auto& m = *static_cast<VectorRender*>(module);
 		const Size size = context.format.canvas({1280,720});
 		const bool mask = output == 1;
@@ -464,6 +481,14 @@ struct VectorRenderPanel : VectorPanel {
 			glBlitFramebuffer(0,0,work.width,work.height,0,0,size.width,size.height,GL_COLOR_BUFFER_BIT,GL_LINEAR);
 		}
 		return cached.store(sourceVersion,std::move(values),{target.texture});
+	}
+};
+
+struct VectorRenderPanel : EvaluationPanel<VectorPanel, VectorRenderState> {
+	using Adapter = EvaluationPanel<VectorPanel, VectorRenderState>;
+	explicit VectorRenderPanel(VectorRender* m) : Adapter(m, "Vector Render") {
+		rows<4>(m, {"RED","GREEN","BLUE","ALPHA"});
+		ports(VectorRender::vecIn,false,true);
 	}
 };
 

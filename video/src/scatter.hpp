@@ -49,27 +49,15 @@ struct Scatter : ResettableEffect<CvModule<8>> {
 	}
 };
 
-struct ScatterPanel : VideoNode {
+struct ScatterState : EvaluationState {
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return port < 1; }
 	std::shared_ptr<LinkedProgram> linked;
 	GLuint shader = 0;
 	GLint opacity = -1;
 	bool failed = false;
 
-	explicit ScatterPanel(Scatter* effect) : VideoNode(effect, 24, "Scatter") {
-		const float column = columnPitch(2);
-		controlBank(inset, column - inset, 4, "LAYOUT");
-		controlBank(inset + column, column - inset, 4, "VARIATION");
-		for (int i = 0; i < Scatter::PARAMS; ++i) {
-			cvRow(effect, i, Scatter::FIRST_CV + i, effect ? &effect->cv[i] : nullptr,
-				i % 4, Scatter::controls[i].caption, 1.f, i < 4 ? 0.f : column);
-		}
-		inputSection(2);
-		videoIn(Scatter::VIDEO);
-		resetIn(effect, Scatter::RESET, 1);
-		videoOut();
-	}
-
-	~ScatterPanel() { releaseShader(); }
+	~ScatterState() { releaseShader(); }
 
 	bool initialize() {
 		if (shader || failed)
@@ -176,9 +164,25 @@ void main() {
 		glEnd();
 	}
 
-	void onContextDestroy(const ContextDestroyEvent& event) override {
+	void releaseState() override {
 		releaseShader();
-		VideoNode::onContextDestroy(event);
+	}
+};
+
+struct ScatterPanel : EvaluationPanel<VideoNode, ScatterState> {
+	using Adapter = EvaluationPanel<VideoNode, ScatterState>;
+	explicit ScatterPanel(Scatter* effect) : Adapter(effect, 24, "Scatter") {
+		const float column = columnPitch(2);
+		controlBank(inset, column - inset, 4, "LAYOUT");
+		controlBank(inset + column, column - inset, 4, "VARIATION");
+		for (int i = 0; i < Scatter::PARAMS; ++i) {
+			cvRow(effect, i, Scatter::FIRST_CV + i, effect ? &effect->cv[i] : nullptr,
+				i % 4, Scatter::controls[i].caption, 1.f, i < 4 ? 0.f : column);
+		}
+		inputSection(2);
+		videoIn(Scatter::VIDEO);
+		resetIn(effect, Scatter::RESET, 1);
+		videoOut();
 	}
 };
 

@@ -665,7 +665,8 @@ struct SdfBoolean : VideoSynthControls<20,20,4> {
 };
 
 template <typename Generator>
-struct VideoGeneratorPanel : VideoSynthPanel<Generator> {
+struct VideoGeneratorState : SynthState<Generator> {
+	static constexpr int outputCount = Generator::outputLabels.size();
 	std::array<Texture, Generator::INPUT_COUNT> inputs{};
 	SignalDraw drawSettings;
 	Frame status;
@@ -696,28 +697,6 @@ struct VideoGeneratorPanel : VideoSynthPanel<Generator> {
 			}
 			previous=target.texture;
 			sz={(sz.width+7)/8,(sz.height+7)/8};
-		}
-	}
-
-	explicit VideoGeneratorPanel(Generator* generator) : VideoSynthPanel<Generator>(generator, Generator::title,Generator::hp,0,isSdf) {
-		Generator::menus(*this,generator);
-		this->inputSection(Generator::INPUT_COUNT+4);
-		this->fieldPorts(generator,Generator::fieldIndex(Generator::INPUT_COUNT),Generator::INPUT_COUNT);
-		for (size_t i = 0; i < Generator::inputLabels.size(); ++i) {
-			auto* port = this->videoIn(i, i, Generator::inputLabels[i]);
-			if constexpr (std::is_same_v<Generator, SdfBoolean>)
-				port->kind = VideoKind::Distance;
-		}
-		this->outputSection(Generator::outputLabels.size());
-		for (size_t i = 0; i < Generator::outputLabels.size(); ++i) {
-			auto kind = VideoKind::Image;
-			if constexpr (isSdf) {
-				if (i == 0) kind = VideoKind::Mask;
-				if (i == 3) kind = VideoKind::Distance;
-			}
-			if constexpr (std::is_same_v<Generator, ColorSynth>)
-				if (i == 2) kind = VideoKind::Channel;
-			this->videoOutput(i, i, Generator::outputLabels.size(), Generator::outputLabels[i], kind);
 		}
 	}
 
@@ -761,10 +740,36 @@ struct VideoGeneratorPanel : VideoSynthPanel<Generator> {
 		return {target.texture, nullptr};
 	}
 
-	void onContextDestroy(const widget::Widget::ContextDestroyEvent& event) override {
+	void releaseState() override {
 		preparedAt = std::numeric_limits<double>::quiet_NaN();
 		fitLevels.clear();
-		VideoNode::onContextDestroy(event);
+	}
+};
+
+template <typename Generator>
+struct VideoGeneratorPanel : EvaluationPanel<VideoSynthPanel<Generator>, VideoGeneratorState<Generator>> {
+	using Adapter = EvaluationPanel<VideoSynthPanel<Generator>, VideoGeneratorState<Generator>>;
+	static constexpr bool isSdf = VideoGeneratorState<Generator>::isSdf;
+	explicit VideoGeneratorPanel(Generator* generator) : Adapter(generator, Generator::title,Generator::hp,0,isSdf) {
+		Generator::menus(*this,generator);
+		this->inputSection(Generator::INPUT_COUNT+4);
+		this->fieldPorts(generator,Generator::fieldIndex(Generator::INPUT_COUNT),Generator::INPUT_COUNT);
+		for (size_t i = 0; i < Generator::inputLabels.size(); ++i) {
+			auto* port = this->videoIn(i, i, Generator::inputLabels[i]);
+			if constexpr (std::is_same_v<Generator, SdfBoolean>)
+				port->kind = VideoKind::Distance;
+		}
+		this->outputSection(Generator::outputLabels.size());
+		for (size_t i = 0; i < Generator::outputLabels.size(); ++i) {
+			auto kind = VideoKind::Image;
+			if constexpr (isSdf) {
+				if (i == 0) kind = VideoKind::Mask;
+				if (i == 3) kind = VideoKind::Distance;
+			}
+			if constexpr (std::is_same_v<Generator, ColorSynth>)
+				if (i == 2) kind = VideoKind::Channel;
+			this->videoOutput(i, i, Generator::outputLabels.size(), Generator::outputLabels[i], kind);
+		}
 	}
 };
 

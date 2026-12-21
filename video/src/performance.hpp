@@ -102,6 +102,8 @@ struct Snapshot {
 		auto* m=dynamic_cast<StyledModule*>(node->module);
 		check(m && !m->isBypassed(),"Unbypass video modules");
 		check(m->model->slug!="TakeLab","Unsupported take source");
+		check(m->model->slug!="Splice" && m->model->slug!="VideoReceive",
+			"Bridge and Video Receive need live sources. Record their output as media first.");
 		int id=int(ids.size());
 		ids[moduleId]=id;
 		guards.emplace_back(m);
@@ -309,6 +311,8 @@ struct Capture {
 #include "export_queue.hpp"
 namespace video::performance {
 // Playback owns private modules and evaluators outside the live Rack engine.
+std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module);
+
 struct Export {
 #ifdef SC_PERF_TEST
 	// Count only replay fallbacks, excluding live panels created by test fixtures.
@@ -328,8 +332,7 @@ struct Export {
 			delete widget;
 		}
 	};
-	// Migrated nodes own a module and evaluator. Legacy panels still own
-	// their modules and provide the same render interface during migration.
+	// Only the two legacy volume renderers still own detached Rack panels.
 	struct ReplayNode {
 		std::unique_ptr<Module> owner;
 		std::unique_ptr<VideoEvaluator> evaluator;
@@ -415,6 +418,10 @@ struct Export {
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
 			else if(auto* pattern=dynamic_cast<Pattern*>(module))
 				node.evaluator=std::make_unique<PatternEvaluator>(*pattern);
+			else if(auto* blend=dynamic_cast<ImageEffect<Pass::Blend>*>(module))
+				node.evaluator=std::make_unique<ImageEffectEvaluator<Pass::Blend>>(*blend);
+			else if(auto* key=dynamic_cast<ImageEffect<Pass::Key>*>(module))
+				node.evaluator=std::make_unique<ImageEffectEvaluator<Pass::Key>>(*key);
 			else if(auto* grade=dynamic_cast<ImageEffect<Pass::Grade>*>(module))
 				node.evaluator=std::make_unique<ImageEffectEvaluator<Pass::Grade>>(*grade);
 			else if(auto* transform=dynamic_cast<ImageEffect<Pass::Transform>*>(module))
@@ -433,9 +440,11 @@ struct Export {
 				node.evaluator=std::make_unique<CurvesEvaluator>(*curves);
 			else if(auto* ramp=dynamic_cast<ColorRamp*>(module))
 				node.evaluator=std::make_unique<ColorRampEvaluator>(*ramp);
+			else node.evaluator=makeModuleEvaluator(module);
 			if(node.evaluator) {
 				node.owner=std::move(m);
 			} else {
+				check(model->slug=="Fractal" || model->slug=="DistanceField3D","Unsupported take renderer");
 #ifdef SC_PERF_TEST
 				++panelCreations;
 #endif
@@ -446,8 +455,8 @@ struct Export {
 				widget.release();
 			}
 			check(links.nodes.emplace(ids.back(),node.renderer()).second,"Duplicate take module ID");
-			if(auto* panel=dynamic_cast<MediaPanel*>(node.panel.get()))
-				media.emplace_back(std::make_unique<MediaReplay>(*panel,source.get()));
+			if(auto* mediaNode=dynamic_cast<ModuleEvaluator<MediaState>*>(node.evaluator.get()))
+				media.emplace_back(std::make_unique<MediaReplay>(mediaNode->state,source.get()));
 		}
 		output=int(json_integer_value(json_object_get(root,"output")));
 		check(output>=0 && output<int(nodes[0].module()->outputs.size()),"Invalid take output");

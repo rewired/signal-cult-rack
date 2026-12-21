@@ -49,32 +49,9 @@ struct FlowField : MapControls<12> {
 	}
 };
 
-struct FlowFieldPanel : MapPanel {
-	explicit FlowFieldPanel(FlowField* m) : MapPanel(m, 24, "Flow Field") {
-		float pitch = columnPitch(2);
-		bank(m, 0, 6, 0, pitch, "DIRECTION");
-		bank(m, 6, 6, pitch, pitch, "FIELD");
-		auto* mode = static_cast<CvKnob*>(getParam(FlowField::MODE));
-		mode->speed = 4;
-		mode->forceLinear = mode->cycleOnClick = true;
-		inputSection(2);
-		videoIn(FlowField::IMAGE);
-		signalIn(FlowField::RESET, 1, "RST");
-		outputSection(3);
-		videoOutput(0, 0, 3, "FLOW");
-		videoOutput(1, 1, 3, "ANGLE");
-		videoOutput(2, 2, 3, "MAG");
-	}
-
-	void draw(const DrawArgs& args) override {
-		MapPanel::draw(args);
-		auto* m = static_cast<FlowField*>(module);
-		int mode = m ? int(m->value(m->MODE)) : 0;
-		std::string name = string::uppercase(FlowField::names[mode]);
-		drawText(args.vg, Vec(180,254), (mode < 5 ? "GENERATOR   /   " : "IMAGE   /   ") + name,
-			13, NVG_ALIGN_CENTER, panelInk(), "ShareTechMono-Regular.ttf");
-	}
-
+struct FlowFieldState : MapState {
+	static constexpr int outputCount = 3;
+	bool accepts(int port) const { return port < 1; }
 	Frame renderNode(const RenderContext& context, int output) override {
 		static constexpr const char* fragment = R"GLSL(
 #version 120
@@ -150,6 +127,34 @@ void main() {
 		glUniform1f(location("cutoff"), f.value(f.CUTOFF));
 		fullscreenQuad();
 		return {out.texture,nullptr};
+	}
+};
+
+struct FlowFieldPanel : EvaluationPanel<MapPanel, FlowFieldState> {
+	using Adapter = EvaluationPanel<MapPanel, FlowFieldState>;
+	explicit FlowFieldPanel(FlowField* m) : Adapter(m, 24, "Flow Field") {
+		float pitch = columnPitch(2);
+		bank(m, 0, 6, 0, pitch, "DIRECTION");
+		bank(m, 6, 6, pitch, pitch, "FIELD");
+		auto* mode = static_cast<CvKnob*>(getParam(FlowField::MODE));
+		mode->speed = 4;
+		mode->forceLinear = mode->cycleOnClick = true;
+		inputSection(2);
+		videoIn(FlowField::IMAGE);
+		signalIn(FlowField::RESET, 1, "RST");
+		outputSection(3);
+		videoOutput(0, 0, 3, "FLOW");
+		videoOutput(1, 1, 3, "ANGLE");
+		videoOutput(2, 2, 3, "MAG");
+	}
+
+	void draw(const DrawArgs& args) override {
+		MapPanel::draw(args);
+		auto* m = static_cast<FlowField*>(module);
+		int mode = m ? int(m->value(m->MODE)) : 0;
+		std::string name = string::uppercase(FlowField::names[mode]);
+		drawText(args.vg, Vec(180,254), (mode < 5 ? "GENERATOR   /   " : "IMAGE   /   ") + name,
+			13, NVG_ALIGN_CENTER, panelInk(), "ShareTechMono-Regular.ttf");
 	}
 };
 

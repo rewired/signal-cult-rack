@@ -687,13 +687,32 @@ struct TextInput : ui::TextField {
 	}
 };
 
-struct VectorTextPanel : VectorPanel {
+struct VectorTextState : VectorState {
+	static constexpr int outputCount = 1;
 	std::shared_ptr<TextCatalog> catalog=acquireTextCatalog();
 	typography::Layout layout;
+	Frame evaluateVector(const RenderContext& context,int,const scv::Scene*) override {
+		auto& m=*static_cast<VectorText*>(module);
+		auto& c=*catalog;
+		c.poll(context.offline && !m.doc.font.empty());
+		if (c.faces.empty()) return {{},"Missing bundled font"};
+		auto f=c.find(m.doc.font);
+		if (!f) f=&c.faces.front();
+		std::vector<double> values{double(c.version)};
+		for (int i=0;i<8;++i) values.push_back(m.value(i));
+		if (cache[0].matches(m.revision,values)) return cache[0].frame;
+		typography::Settings s{values[1]*.01,values[2],values[3],values[4]*.01,values[5]*.01};
+		for (int i=0;i<3;++i) s.axes[i]=float(values[i+6]*.01);
+		return cache[0].store(m.revision,std::move(values),result(layout.make(*f,m.doc,s)));
+	}
+};
+
+struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
+	using Adapter = EvaluationPanel<VectorPanel, VectorTextState>;
 	inline static constexpr const char* groups[]={"Character","Word","Line","Block"};
 	inline static constexpr const char* horizontal[]={"Left","Center","Right"};
 	inline static constexpr const char* vertical[]={"Top","Middle","Bottom"};
-	explicit VectorTextPanel(VectorText* m):VectorPanel(m,"Text",24) {
+	explicit VectorTextPanel(VectorText* m): Adapter(m,"Text",24) {
 		auto* input=new TextInput;
 		input->multiline=true;
 		input->box={{12,46},{258,49}};
@@ -703,10 +722,10 @@ struct VectorTextPanel : VectorPanel {
 		textButton(this,{{276,46},{72,49}},[]{return "Edit...";},[m]{if(m) APP->scene->addChild(new TextEditor(m));});
 		textButton(this,{{12,100},{336,24}},[this,m]{
 			if (!m) return std::string("Oxanium SemiBold");
-			auto& c=*catalog;
+			auto& c=*renderer.catalog;
 			auto f=c.find(m->doc.font);
 			if (!f) return (c.job.valid()?"Loading  ":"Missing  ")+m->doc.name+" / Oxanium";
-			return f->name+"  /  "+f->origin+(layout.missingGlyphs?"  /  Missing glyph":"");
+			return f->name+"  /  "+f->origin+(renderer.layout.missingGlyphs?"  /  Missing glyph":"");
 		},[m]{if(m) APP->scene->addChild(new FontBrowser(m));},true);
 		auto menu=[&](math::Rect rect,int TextDoc::*key,const char* const* names,int n){
 			textButton(this,rect,[=]{return names[m?m->doc.*key:0];},[=]{
@@ -743,12 +762,12 @@ struct VectorTextPanel : VectorPanel {
 			} else {
 				int j=i-5;
 				textButton(this,{{x+50,y-11},{90,22}},[this,m,j]{
-					auto f=m?catalog->find(m->doc.font):nullptr;
+					auto f=m?renderer.catalog->find(m->doc.font):nullptr;
 					if (f) for (auto& a:f->axes) if (a.tag==m->doc.tags[j])
 						return a.tag+string::f(" %.3g",a.low+(a.high-a.low)*m->value(j+5)*.01);
 					return string::f("Axis %c -",'A'+j);
 				},[this,m,j]{
-					auto f=m?catalog->find(m->doc.font):nullptr;
+					auto f=m?renderer.catalog->find(m->doc.font):nullptr;
 					if (!f || f->axes.empty()) return;
 					auto popup=createMenu();
 					auto add=[&](std::string tag){
@@ -765,7 +784,7 @@ struct VectorTextPanel : VectorPanel {
 					for (auto& a:f->axes) add(a.tag);
 				},true);
 				readouts.push_back([this,m,j,knobs]{
-					auto f=m?catalog->find(m->doc.font):nullptr;
+					auto f=m?renderer.catalog->find(m->doc.font):nullptr;
 					bool active=f && std::any_of(f->axes.begin(),f->axes.end(),[m,j](auto& a){return a.tag==m->doc.tags[j];});
 					knobs.ring->setVisible(active);
 					knobs.center->setVisible(active);
@@ -781,22 +800,8 @@ struct VectorTextPanel : VectorPanel {
 		ports(-1);
 	}
 	void step() override {
-		if (module) catalog->poll();
+		if (module) renderer.catalog->poll();
 		VectorPanel::step();
-	}
-	Frame evaluate(const RenderContext& context,int,const scv::Scene*) override {
-		auto& m=*static_cast<VectorText*>(module);
-		auto& c=*catalog;
-		c.poll(context.offline && !m.doc.font.empty());
-		if (c.faces.empty()) return {{},"Missing bundled font"};
-		auto f=c.find(m.doc.font);
-		if (!f) f=&c.faces.front();
-		std::vector<double> values{double(c.version)};
-		for (int i=0;i<8;++i) values.push_back(m.value(i));
-		if (cache[0].matches(m.revision,values)) return cache[0].frame;
-		typography::Settings s{values[1]*.01,values[2],values[3],values[4]*.01,values[5]*.01};
-		for (int i=0;i<3;++i) s.axes[i]=float(values[i+6]*.01);
-		return cache[0].store(m.revision,std::move(values),result(layout.make(*f,m.doc,s)));
 	}
 };
 }

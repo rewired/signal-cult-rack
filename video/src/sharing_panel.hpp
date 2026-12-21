@@ -43,75 +43,14 @@ using VideoSend = SharingModule<true>;
 using VideoReceive = SharingModule<false>;
 
 template<bool sending>
-struct SharingPanel : VideoNode {
-	SharingModule<sending>* link;
+struct SharingState : EvaluationState {
+	static constexpr int outputCount = 1;
+	bool accepts(int port) const { return sending && port == 0; }
 	std::unique_ptr<sharing::Sender> sender;
 	std::unique_ptr<sharing::Receiver> receiver;
 	VideoProgram shader;
 	std::string selection, connected, status = sending ? "Patch video IN" : "Waiting";
 	Frame picture;
-
-	SharingPanel(SharingModule<sending>* m)
-	: VideoNode(m, 12, sending ? "Video Send" : "Video Receive"), link(m) {
-		if (sending) {
-			inputSection(1);
-			videoIn(0);
-		}
-		else videoOut();
-		auto title = std::string(sharing::protocol()) + (sending ? "  /  SENDER" : "  /  SOURCE");
-		controlBank(inset, 156, 0, title.c_str());
-		auto* choice = new Choice;
-		choice->box = math::Rect(Vec(inset, bodyTop), Vec(156, choiceHeight));
-		choice->label = [this]() -> std::string {
-			if (!link) return sending ? "Signal Cult" : "Active sender";
-			return link->name.empty() ? "Active sender" : link->name;
-		};
-		choice->open = [this] { if (link) selectSource(); };
-		addChild(choice);
-		addChild(new Section({Vec(inset, 96), Vec(156, 158)}, Section::Glass));
-		auto* preview = new Preview;
-		preview->box = math::Rect(Vec(16, 100), Vec(148, 83));
-		preview->source = [this](const RenderContext&) { return picture; };
-		addChild(preview);
-	}
-
-	void selectSource() {
-		auto* menu = createMenu();
-		if (sending) {
-			auto* label = createMenuLabel("Sender name Â· Enter to apply");
-			menu->addChild(label);
-			auto* field = new DimensionField;
-			field->box.size = Vec(220, 22);
-			field->setText(link->name);
-			field->apply = [=] {
-				auto name = string::trim(field->text);
-				if (name.empty() || name.size() > 255) {
-					label->text = "Enter 1â€“255 bytes";
-					return false;
-				}
-				link->name = name;
-				return true;
-			};
-			menu->addChild(field);
-			field->selectAll();
-			APP->event->setSelectedWidget(field);
-			return;
-		}
-		auto option = [this, menu](std::string name) {
-			menu->addChild(createCheckMenuItem(name.empty() ? "Active sender" : name, "",
-				[this,name] { return link->name == name; }, [this,name] { link->name = name; }));
-		};
-		option("");
-		auto names = sharing::sources();
-		for (const auto& name : names) option(name);
-		if (names.empty()) menu->addChild(createMenuLabel("No senders found"));
-	}
-
-	void appendContextMenu(ui::Menu* menu) override {
-		VideoNode::appendContextMenu(menu);
-		menu->addChild(createCheckMenuItem("Flip vertically", "",
-			[this] { return link->flip; }, [this] { link->flip = !link->flip; }));
-	}
 
 	void disconnect() {
 		sender.reset();
@@ -126,7 +65,7 @@ struct SharingPanel : VideoNode {
 		return std::string(action) + " " + mode;
 	}
 
-	void updateStream() {
+	void updateStream(SharingModule<sending>* link, double time) {
 		if (link->isBypassed() || selection != link->name) disconnect();
 #if !defined(_WIN32) && !defined(SC_SYPHON) && !defined(SC_PIPEWIRE)
 		status = "Sharing unavailable";
@@ -136,7 +75,7 @@ struct SharingPanel : VideoNode {
 		Frame source;
 		if (sending) {
 			if (!shader.initialize()) { status = "Shader error"; disconnect(); return; }
-			source = readVideo(getInput(0), RenderContext(shader, APP->window->getFrameTime()));
+			source = readVideo(GraphInput{link->graphId(), 0}, RenderContext(shader, time));
 			if (!source.texture.id) {
 				disconnect();
 				status = source.error ? source.error : "Patch video IN";
@@ -189,17 +128,92 @@ struct SharingPanel : VideoNode {
 		}
 	}
 
+	Frame renderNode(const RenderContext& context, int) override {
+		if (context.offline) return {{}, "Video Receive needs a live sender"};
+		return picture;
+	}
+	void releaseState() override {
+		disconnect();
+		shader.release();
+	}
+	~SharingState() override { disconnect(); }
+};
+
+template<bool sending>
+struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
+	using Adapter = EvaluationPanel<VideoNode, SharingState<sending>>;
+	SharingModule<sending>* link;
+	SharingPanel(SharingModule<sending>* m)
+	: Adapter(m, 12, sending ? "Video Send" : "Video Receive"), link(m) {
+		if (sending) {
+			this->inputSection(1);
+			this->videoIn(0);
+		}
+		else this->videoOut();
+		auto title = std::string(sharing::protocol()) + (sending ? "  /  SENDER" : "  /  SOURCE");
+		this->controlBank(this->inset, 156, 0, title.c_str());
+		auto* choice = new Choice;
+		choice->box = math::Rect(Vec(this->inset, this->bodyTop), Vec(156, this->choiceHeight));
+		choice->label = [this]() -> std::string {
+			if (!link) return sending ? "Signal Cult" : "Active sender";
+			return link->name.empty() ? "Active sender" : link->name;
+		};
+		choice->open = [this] { if (link) selectSource(); };
+		this->addChild(choice);
+		this->addChild(new Section({Vec(this->inset, 96), Vec(156, 158)}, Section::Glass));
+		auto* preview = new Preview;
+		preview->box = math::Rect(Vec(16, 100), Vec(148, 83));
+		preview->source = [this](const RenderContext&) { return this->renderer.picture; };
+		this->addChild(preview);
+	}
+
+	void selectSource() {
+		auto* menu = createMenu();
+		if (sending) {
+			auto* label = createMenuLabel("Sender name Â· Enter to apply");
+			menu->addChild(label);
+			auto* field = new DimensionField;
+			field->box.size = Vec(220, 22);
+			field->setText(link->name);
+			field->apply = [=] {
+				auto name = string::trim(field->text);
+				if (name.empty() || name.size() > 255) {
+					label->text = "Enter 1â€“255 bytes";
+					return false;
+				}
+				link->name = name;
+				return true;
+			};
+			menu->addChild(field);
+			field->selectAll();
+			APP->event->setSelectedWidget(field);
+			return;
+		}
+		auto option = [this, menu](std::string name) {
+			menu->addChild(createCheckMenuItem(name.empty() ? "Active sender" : name, "",
+				[this,name] { return link->name == name; }, [this,name] { link->name = name; }));
+		};
+		option("");
+		auto names = sharing::sources();
+		for (const auto& name : names) option(name);
+		if (names.empty()) menu->addChild(createMenuLabel("No senders found"));
+	}
+
+	void appendContextMenu(ui::Menu* menu) override {
+		VideoNode::appendContextMenu(menu);
+		menu->addChild(createCheckMenuItem("Flip vertically", "",
+			[this] { return link->flip; }, [this] { link->flip = !link->flip; }));
+	}
+
 	// Rack steps even off-screen widgets. Keep GPU work off the audio thread.
 	void step() override {
 		VideoNode::step();
 		if (link && glfwGetCurrentContext()) {
 			ScopedGlState state;
-			updateStream();
+			this->renderer.updateStream(link, APP->window->getFrameTime());
 		}
 	}
-	Frame renderNode(const RenderContext&, int) override { return picture; }
-
-	void draw(const DrawArgs& args) override {
+	void draw(const widget::Widget::DrawArgs& args) override {
 		VideoNode::draw(args);
 		auto* vg = args.vg;
 		nvgSave(vg);
@@ -207,17 +221,11 @@ struct SharingPanel : VideoNode {
 		auto line = [&](int row, const std::string& value) {
 			drawText(vg, Vec(90, 197 + row * 20), value, 11, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
 		};
-		line(0, status);
-		line(1, connected);
-		if (picture.texture.id) line(2, sizeLabel(picture.texture.size));
+		line(0, this->renderer.status);
+		line(1, this->renderer.connected);
+		if (this->renderer.picture.texture.id) line(2, sizeLabel(this->renderer.picture.texture.size));
 		nvgRestore(vg);
 	}
-	void onContextDestroy(const ContextDestroyEvent& event) override {
-		disconnect();
-		shader.release();
-		VideoNode::onContextDestroy(event);
-	}
-	~SharingPanel() override { disconnect(); }
 };
 
 } // namespace video

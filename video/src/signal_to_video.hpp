@@ -90,14 +90,76 @@ struct SignalToVideo : StyledModule {
 	}
 };
 
-struct SignalToVideoPanel : VideoNode {
-	SignalToVideo* converter;
+struct SignalToVideoState : EvaluationState {
+	static constexpr int outputCount = 1;
+	bool accepts(int) const { return false; }
 	RasterFrame current;
-	Choice* alignChoice = nullptr;
 	bool uploaded = false;
 	std::array<uint16_t, maxRasterSamples * 4> transfer{};
 
-	explicit SignalToVideoPanel(SignalToVideo* module) : VideoNode(module, 16, "Signal to Video"), converter(module) {
+	void drainFrames() {
+		auto* converter = static_cast<SignalToVideo*>(module);
+		if (!converter)
+			return;
+		const bool raster = converter->rasterMode();
+		const Size size = rasterSizes[rasterIndex(*converter, SignalToVideo::RASTER_SIZE)].size;
+		if (!raster || current.size != size)
+			current.valid = false;
+		for (size_t ready = converter->completed.size(); ready; --ready) {
+			RasterFrame next = converter->completed.shift();
+			if (raster && next.size == size) {
+				current = std::move(next);
+				uploaded = false;
+			}
+		}
+	}
+
+	Frame renderNode(const RenderContext& context, int) override {
+		auto* converter = static_cast<SignalToVideo*>(module);
+		if (converter->isBypassed())
+			return {};
+		const bool isRaster = converter->rasterMode();
+		drainFrames();
+		const Size size = isRaster ? rasterSizes[rasterIndex(*converter, SignalToVideo::RASTER_SIZE)].size
+			: context.format.canvas(converter->resolution());
+		auto& target = targets[0];
+		if (target.texture.size != size)
+			uploaded = false;
+		if (!target.resize(size, GL_RGBA16))
+			return {{}, "Could not allocate the grayscale texture"};
+		if (!isRaster || !current.valid) {
+			const float value = isRaster ? 0.f : converter->level.load(std::memory_order_relaxed);
+			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+			glViewport(0, 0, size.width, size.height);
+			glClearColor(value, value, value, 1.f);
+			glClear(GL_COLOR_BUFFER_BIT);
+			uploaded = false;
+		}
+		else if (!uploaded) {
+			for (int pixel = 0; pixel < rasterSamples(size); ++pixel) {
+				const auto value = static_cast<uint16_t>(std::lround(current.pixels[pixel] * 65535.f));
+				auto* rgba = transfer.data() + pixel * 4;
+				rgba[0] = rgba[1] = rgba[2] = value;
+				rgba[3] = 65535;
+			}
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, target.texture.id);
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size.width, size.height, GL_RGBA, GL_UNSIGNED_SHORT, transfer.data());
+			uploaded = true;
+		}
+		return {target.texture, nullptr};
+	}
+
+	void releaseState() override {
+		uploaded = false;
+	}
+};
+
+struct SignalToVideoPanel : EvaluationPanel<VideoNode, SignalToVideoState> {
+	using Adapter = EvaluationPanel<VideoNode, SignalToVideoState>;
+	SignalToVideo* converter;
+	Choice* alignChoice = nullptr;
+	explicit SignalToVideoPanel(SignalToVideo* module) : Adapter(module, 16, "Signal to Video"), converter(module) {
 		selectionButton(*this, Vec(inset, bodyTop), Vec(102, choiceHeight), [this] {
 			return converter && converter->rasterMode() ? "Raster" : "Level";
 		}, [this] { if (converter) parameterMenu(converter, SignalToVideo::MODE, {"Level", "Raster"}); });
@@ -145,74 +207,18 @@ struct SignalToVideoPanel : VideoNode {
 		videoOut();
 	}
 
-	void drainFrames() {
-		if (!converter)
-			return;
-		const bool raster = converter->rasterMode();
-		const Size size = rasterSizes[rasterIndex(*converter, SignalToVideo::RASTER_SIZE)].size;
-		if (!raster || current.size != size)
-			current.valid = false;
-		for (size_t ready = converter->completed.size(); ready; --ready) {
-			RasterFrame next = converter->completed.shift();
-			if (raster && next.size == size) {
-				current = std::move(next);
-				uploaded = false;
-			}
-		}
-	}
-
 	void step() override {
-		drainFrames();
+		this->renderer.drainFrames();
 		alignChoice->visible = converter && converter->rasterMode();
 		VideoNode::step();
-	}
-
-	Frame renderNode(const RenderContext& context, int) override {
-		if (converter->isBypassed())
-			return {};
-		const bool isRaster = converter->rasterMode();
-		drainFrames();
-		const Size size = isRaster ? rasterSizes[rasterIndex(*converter, SignalToVideo::RASTER_SIZE)].size
-			: context.format.canvas(converter->resolution());
-		auto& target = targets[0];
-		if (target.texture.size != size)
-			uploaded = false;
-		if (!target.resize(size, GL_RGBA16))
-			return {{}, "Could not allocate the grayscale texture"};
-		if (!isRaster || !current.valid) {
-			const float value = isRaster ? 0.f : converter->level.load(std::memory_order_relaxed);
-			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-			glViewport(0, 0, size.width, size.height);
-			glClearColor(value, value, value, 1.f);
-			glClear(GL_COLOR_BUFFER_BIT);
-			uploaded = false;
-		}
-		else if (!uploaded) {
-			for (int pixel = 0; pixel < rasterSamples(size); ++pixel) {
-				const auto value = static_cast<uint16_t>(std::lround(current.pixels[pixel] * 65535.f));
-				auto* rgba = transfer.data() + pixel * 4;
-				rgba[0] = rgba[1] = rgba[2] = value;
-				rgba[3] = 65535;
-			}
-			glActiveTexture(GL_TEXTURE0);
-			glBindTexture(GL_TEXTURE_2D, target.texture.id);
-			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size.width, size.height, GL_RGBA, GL_UNSIGNED_SHORT, transfer.data());
-			uploaded = true;
-		}
-		return {target.texture, nullptr};
 	}
 
 	void draw(const DrawArgs& args) override {
 		VideoNode::draw(args);
 		const bool raster = converter && converter->rasterMode();
-		const std::string label = raster ? (current.valid ? "Receiving pixels" : "Waiting for a frame")
+		const std::string label = raster ? (this->renderer.current.valid ? "Receiving pixels" : "Waiting for a frame")
 			: string::f("Brightness  %.1f%%", converter ? converter->level.load(std::memory_order_relaxed) * 100.f : 0.f);
 		drawText(args.vg, Vec(box.size.x / 2.f, bodyTop + 3.f * choicePitch + 21.f), label, 11.f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
-	}
-
-	void onContextDestroy(const ContextDestroyEvent& event) override {
-		uploaded = false;
-		VideoNode::onContextDestroy(event);
 	}
 };
 
