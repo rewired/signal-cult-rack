@@ -190,7 +190,7 @@ struct RenderContext {
 
 // Live VideoNode already caches each outlet. Detached evaluators need the
 // same per-output guarantees when a graph fans out or loops back on itself.
-template<int Outputs>
+template<int Outputs, int PublicOutputs = Outputs>
 struct CachedVideoEvaluator : VideoEvaluator {
 	struct Outlet {
 		bool rendering = false;
@@ -199,9 +199,11 @@ struct CachedVideoEvaluator : VideoEvaluator {
 	};
 	std::array<Outlet, Outputs> outlets;
 
-	bool providesVideoOutput(int port) const final { return port >= 0 && port < Outputs; }
+	// Blend+ needs private solo mixes that cannot be wired as take outputs.
+	static_assert(PublicOutputs <= Outputs);
+	bool providesVideoOutput(int port) const final { return port >= 0 && port < PublicOutputs; }
 	Frame render(const RenderContext& context, int output) final {
-		if (!providesVideoOutput(output)) return {};
+		if (output < 0 || output >= Outputs) return {};
 		auto& outlet = outlets[output];
 		if (outlet.rendering) return {{}, "Cable loop. Use Feedback for frame history."};
 		if (context.offline && outlet.lastTime == context.time) return outlet.frame;
@@ -476,8 +478,8 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 	return videoFrame(readSignal(input, context, patched));
 }
 
-static Frame readVideo(GraphInput input, const RenderContext& context) {
-	return videoFrame(readGraphInput(input, context, nullptr));
+static Frame readVideo(GraphInput input, const RenderContext& context, bool* patched = nullptr) {
+	return videoFrame(readGraphInput(input, context, patched));
 }
 
 struct Choice : ui::Button {
@@ -1300,9 +1302,9 @@ struct MonitorPanel : Panel {
 #include "channels.hpp"
 #include "color_source.hpp"
 #include "tone_map.hpp"
+#include "blend_plus.hpp"
 #include "recorder_panel.hpp"
 #include "format_master_panel.hpp"
-#include "blend_plus.hpp"
 #include "video_to_signal.hpp"
 #include "signal_to_video.hpp"
 #include "broken_fm.hpp"

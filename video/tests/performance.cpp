@@ -175,7 +175,7 @@ struct ChainFixture {
 
 template<typename Configure>
 static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidget* input,
-	RenderContext& ctx,size_t wires,Configure configure,std::vector<GraphOutput> probes={}){
+	RenderContext& ctx,size_t wires,Configure configure,std::vector<GraphOutput> probes={},bool extraOutputs=false){
 	const auto nodeCount=chain.panels.size();
 	const auto base=asset::user("chain-"+std::to_string(rack::random::u64()));
 	const performance::fs::path file=base+".sctake", movie=base+".mkv";
@@ -209,8 +209,14 @@ static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidg
 				ctx.time=frame/24.;
 				auto image=readVideo(input,ctx);
 				live.push_back(pixels(image));
+				const auto before=stats.passes;
 				for(auto probe:probes)
 					intermediate.push_back(pixels(liveNode(probe.module)->render(ctx,probe.port)));
+				if(!extraOutputs)check(stats.passes==before,"live outputs were recomputed");
+				const auto warmed=stats.passes;
+				for(auto it=probes.rbegin();it!=probes.rend();++it)
+					liveNode(it->module)->render(ctx,it->port);
+				check(stats.passes==warmed,"live repeated output redrawn");
 				check(readVideo(input,ctx).texture.id==image.texture.id,"chain repeated request");
 			}
 		}
@@ -237,11 +243,16 @@ static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidg
 			offline.offline=&replay.links;
 			const auto passes=stats.passes;
 			for(size_t i=0;i<probes.size();++i){
-				auto probe=probes[i];
+				// Request in reverse order to expose accidental scratch aliasing.
+				const auto slot=probes.size()-1-i;
+				auto probe=probes[slot];
 				auto image=replay.links.nodes.at(probe.module)->render(offline,probe.port);
-				check(pixels(image)==intermediate.at(index*probes.size()+i),"channel live/replay mismatch");
+				check(pixels(image)==intermediate.at(index*probes.size()+slot),"intermediate live/replay mismatch");
 			}
-			check(stats.passes==passes,"repeated channel read rendered another pass");
+			if(!extraOutputs)check(stats.passes==passes,"repeated channel read rendered another pass");
+			const auto warmed=stats.passes;
+			for(auto probe:probes)replay.links.nodes.at(probe.module)->render(offline,probe.port);
+			check(stats.passes==warmed,"repeated replay output redrawn");
 		}
 		check(replay.frame==live.size(),"chain frame count");
 	}
@@ -360,6 +371,79 @@ static void checkChannelChain(PortWidget* input, RenderContext& ctx, std::ostrea
 	check(live[1][0]>.79f && live[1][2]<.21f && live[1][3]==live[0][3],"channel inversion");
 	check(std::abs(live[2][0]-.5f)<.001f && live[3][3]==0.f && live[7][0]<.11f,"channel automation");
 	log<<"PASS Color Source -> Split -> Join -> Curves, eight frames and 40 intermediate images"<<std::endl;
+}
+
+static void checkBlendGraph(PortWidget* input,RenderContext& ctx,std::ostream& log,bool groups){
+	ChainFixture chain;
+	auto solid=[&](float red,float green,float blue){
+		auto* panel=chain.add("ColorSource");
+		auto& params=panel->module->params;
+		params[ColorSource::RED].setValue(red);
+		params[ColorSource::GREEN].setValue(green);
+		params[ColorSource::BLUE].setValue(blue);
+		return panel;
+	};
+	auto* background=solid(1,0,0);
+	auto* foreground=solid(0,0,1);
+	auto* masks=solid(0,0,0);
+	auto* split=chain.add("ChannelSplit");
+	auto* shared=chain.add("Curves");
+	auto* mixer=chain.add("BlendPlus");
+	using B=BlendPlus;
+	auto& params=mixer->module->params;
+	chain.connect(background,mixer->getInput(B::CHAIN));
+	chain.connect(foreground,shared->getInput(Curves::VIDEO));
+	chain.connect(masks,split->getInput(0));
+	for(int i=0;i<2;++i){
+		chain.connect(shared,mixer->getInput(2*i));
+		chain.connect(split,mixer->getInput(2*i+1),i);
+	}
+	chain.connect(mixer,input,B::MAIN_OUT);
+	const auto id=mixer->module->id;
+	std::vector<GraphOutput> probes{{shared->module->id,0},{split->module->id,0},{split->module->id,1},
+		{id,B::LAYER_SEND},{id,B::LAYER_SEND+1},{id,B::DIRECT_OUT},{id,B::DIRECT_OUT+1}};
+	if(groups){
+		params[B::ROUTE].setValue(B::GROUP_A);
+		params[B::ROUTE+1].setValue(B::GROUP_B);
+		// A send may lead back into the same mixer through another outlet.
+		auto insert=[&](int send,int receive){
+			auto* effect=chain.add("Curves");
+			auto& curves=*static_cast<Curves*>(effect->module);
+			curves.curves[0]={{0.f,{1.f}},{1.f,{0.f}}};
+			++curves.revision;
+			chain.connect(mixer,effect->getInput(Curves::VIDEO),send);
+			chain.connect(effect,mixer->getInput(receive));
+			probes.push_back({effect->module->id,0});
+		};
+		insert(B::LAYER_SEND,B::LAYER_RETURN);
+		insert(B::BUS_SEND+1,B::BUS_RETURN+1);
+		for(int bus=0;bus<2;++bus){
+			probes.push_back({id,B::BUS_SEND+bus});
+			probes.push_back({id,B::BUS_OUT+bus});
+		}
+	}
+	auto live=compareChain(chain,input,ctx,groups ? 11 : 7,[&](int frame){
+		masks->module->params[ColorSource::RED].setValue(frame==0 ? 0.f : frame==1 ? 1.f : .5f);
+		masks->module->params[ColorSource::GREEN].setValue(frame<3 ? 0.f : .75f);
+		params[1].setValue(frame==4 ? .25f : 1.f);
+		params[B::MODE+1].setValue(frame==4 ? 3.f : 0.f);
+		params[B::MUTE+1].setValue(frame==5);
+		params[B::SOLO].setValue(frame==6);
+		params[B::BUS_SOLO+1].setValue(frame==7);
+		params[B::BUS_OPACITY].setValue(frame==4 ? .4f : 1.f);
+		if(frame==7)foreground->module->params[ColorSource::GREEN].setValue(1.f);
+	},probes,true);
+	if(!groups){
+		check(live[0][0]==1.f && live[0][2]==0.f,"black masks did not reveal background");
+		check(live[1][0]==0.f && live[1][2]==1.f,"white mask did not reveal foreground");
+		check(std::abs(live[2][2]-.5f)<.001f && live[3][2]>live[2][2],"independent luminance masks");
+		check(live[5]==live[2],"mute changed remaining layer");
+	}else{
+		check(live[1][0]==1.f && live[1][1]==1.f && live[1][2]==0.f,"layer insert missing");
+		check(live[6]!=live[7],"group solo outputs identical");
+	}
+	log<<"PASS Blend+ "<<(groups?"groups and inserts":"shared layers and masks")<<", eight frames, "
+		<<8*probes.size()<<" intermediate images"<<std::endl;
 }
 
 static void checkLiveCable(std::ostream& log){
@@ -485,6 +569,8 @@ static void checkLiveCable(std::ostream& log){
 	checkToneChain(input,ctx,log);
 	checkChannelChain(input,ctx,log);
 	checkChannelPrecision(ctx,log);
+	checkBlendGraph(input,ctx,log,false);
+	checkBlendGraph(input,ctx,log,true);
 	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
 }
 

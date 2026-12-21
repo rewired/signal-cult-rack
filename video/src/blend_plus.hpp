@@ -71,9 +71,190 @@ struct BlendPlus : ResettableEffect<CvModule<11>> {
 	int route(int i) { return clamp(static_cast<int>(getParam(ROUTE + i).getValue()), int(MAIN), int(GROUP_B)); }
 };
 
-struct BlendPlusPanel : VideoNode {
+struct BlendPlusEvaluator final : CachedVideoEvaluator<BlendPlus::OUTPUTS + BlendPlus::buses, BlendPlus::OUTPUTS> {
 	static constexpr int soloBusOut = BlendPlus::OUTPUTS;
 	static constexpr int renderOutputs = soloBusOut + BlendPlus::buses;
+	BlendPlus& mixer;
+	// Nested send and bus requests share the same outlet cache as external
+	// consumers, including the live preview row and insert returns.
+	VideoEvaluator& dispatch;
+
+	explicit BlendPlusEvaluator(BlendPlus& module, VideoEvaluator* live = nullptr)
+		: mixer(module), dispatch(live ? *live : *this) {}
+
+	bool acceptsVideoInput(int port) const override {
+		return (port >= 0 && port <= BlendPlus::CHAIN) ||
+			(port >= BlendPlus::LAYER_RETURN && port < BlendPlus::RESET);
+	}
+
+	struct Layer {
+		Texture video, mask;
+		float opacity = 0.f;
+		int mode = 0;
+	};
+	std::array<RenderTarget, renderOutputs> outputTargets;
+	RenderTarget scratch;
+
+	Frame evaluate(const RenderContext& context, int output) override {
+		if (output >= BlendPlus::LAYER_SEND && output < BlendPlus::BUS_SEND)
+			return readVideo(GraphInput{mixer.graphId(), 2 * (output - BlendPlus::LAYER_SEND)}, context);
+		if (output >= BlendPlus::DIRECT_OUT && output < BlendPlus::LAYER_SEND)
+			return renderDirect(context, output);
+		if (mixer.isBypassed())
+			return output == BlendPlus::MAIN_OUT ? readVideo(GraphInput{mixer.graphId(), BlendPlus::CHAIN}, context) : Frame{};
+
+		if (output == BlendPlus::MAIN_OUT) {
+			bool solo = false;
+			for (int i = 0; i < BlendPlus::layers; ++i)
+				solo |= mixer.enabled(BlendPlus::SOLO + i);
+			for (int bus = 0; bus < BlendPlus::buses; ++bus)
+				solo |= mixer.enabled(BlendPlus::BUS_SOLO + bus);
+			const float level = mixer.enabled(BlendPlus::MUTE + BlendPlus::master) ? 0.f : mixer.opacity(BlendPlus::master);
+			return renderMix(context, BlendPlus::MAIN, solo, output, level);
+		}
+
+		if (output >= BlendPlus::BUS_SEND && output < BlendPlus::OUTPUTS)
+			return renderMix(context, BlendPlus::GROUP_A + output - BlendPlus::BUS_SEND, false, output, 1.f);
+
+		const bool solo = output >= soloBusOut;
+		const int bus = output - (solo ? soloBusOut : BlendPlus::BUS_OUT);
+		return renderBus(context, bus, solo, output);
+	}
+
+	Frame readLayer(const RenderContext& context, int i) {
+		bool patched = false;
+		const auto returned = readVideo(GraphInput{mixer.graphId(), BlendPlus::LAYER_RETURN + i}, context, &patched);
+		return patched ? returned : dispatch.render(context, BlendPlus::LAYER_SEND + i);
+	}
+
+	Frame renderBus(const RenderContext& context, int bus, bool solo, int output) {
+		const int route = BlendPlus::GROUP_A + bus;
+		if (solo) {
+			bool selected = false;
+			for (int i = 0; i < BlendPlus::layers; ++i)
+				selected |= mixer.route(i) == route && mixer.enabled(BlendPlus::SOLO + i) && !mixer.enabled(BlendPlus::MUTE + i);
+			if (!selected)
+				return {};
+		}
+		const float level = mixer.enabled(BlendPlus::BUS_MUTE + bus) ? 0.f : mixer.busOpacity(bus);
+		bool patched = false;
+		auto frame = readVideo(GraphInput{mixer.graphId(), BlendPlus::BUS_RETURN + bus}, context, &patched);
+		if (!patched && solo)
+			return renderMix(context, route, true, output, level);
+		if (!patched)
+			frame = dispatch.render(context, BlendPlus::BUS_SEND + bus);
+		return applyOpacity(context, frame, output, level);
+	}
+
+	Frame renderMix(const RenderContext& context, int route, bool solo, int output, float level) {
+		const bool master = route == BlendPlus::MAIN;
+		const auto base = master ? readVideo(GraphInput{mixer.graphId(), BlendPlus::CHAIN}, context) : Frame{};
+		if (base.error && !solo)
+			return base;
+		Size canvas = base.texture.size;
+		std::array<Layer, BlendPlus::layers + BlendPlus::buses> stack{};
+		int count = 0;
+		const auto addLayer = [&](const Layer& layer) {
+			if (!canvas.width)
+				canvas = layer.video.size;
+			stack[count++] = layer;
+		};
+		if (master) {
+			for (int group = 0; group < BlendPlus::buses; ++group) {
+				if (!mixer.enabled(BlendPlus::BUS_TO_MAIN + group))
+					continue;
+				const bool partialBus = solo && !mixer.enabled(BlendPlus::BUS_SOLO + group);
+				const auto frame = dispatch.render(context, (partialBus ? soloBusOut : int(BlendPlus::BUS_OUT)) + group);
+				if (frame.error)
+					return frame;
+				if (frame.texture.id)
+					addLayer({frame.texture, {}, 1.f, 0});
+			}
+		}
+		for (int i = 0; i < BlendPlus::layers; ++i) {
+			const float opacity = mixer.opacity(i);
+			if (mixer.route(i) != route || mixer.enabled(BlendPlus::MUTE + i)
+				|| (solo && !mixer.enabled(BlendPlus::SOLO + i)) || opacity <= 0.f)
+				continue;
+			const auto layer = readLayer(context, i);
+			if (layer.error)
+				return layer;
+			if (!layer.texture.id)
+				continue;
+			const auto mask = readVideo(GraphInput{mixer.graphId(), 2 * i + 1}, context);
+			if (mask.error)
+				return mask;
+			addLayer({layer.texture, mask.texture, opacity, mixer.mode(i)});
+		}
+		if (!canvas.width) {
+			for (int i = 0; i < BlendPlus::layers && !canvas.width; ++i) {
+				if (mixer.route(i) == route)
+					canvas = readLayer(context, i).texture.size;
+			}
+		}
+		if (!canvas.width)
+			return {};
+
+		Texture current = solo ? Texture{} : base.texture;
+		if (!count && current.id && level == 1.f)
+			return {current};
+		auto& result = outputTargets[output];
+		if (level == 0.f)
+			return composite(context, canvas, {}, {}, result, 0.f);
+		if (!count)
+			return composite(context, canvas, current, {}, result, level);
+		for (int i = 0; i < count; ++i) {
+			const int remaining = count - i - 1;
+			auto& target = remaining % 2 ? scratch : result;
+			const auto frame = composite(context, canvas, current, stack[i], target, remaining ? 1.f : level);
+			if (frame.error)
+				return frame;
+			current = frame.texture;
+		}
+		return {current};
+	}
+
+	Frame renderDirect(const RenderContext& context, int output) {
+		const int i = output - BlendPlus::DIRECT_OUT;
+		if (mixer.isBypassed())
+			return dispatch.render(context, BlendPlus::LAYER_SEND + i);
+		const auto layer = readLayer(context, i);
+		if (layer.error || !layer.texture.id)
+			return layer;
+		const float opacity = mixer.enabled(BlendPlus::MUTE + i) ? 0.f : mixer.opacity(i);
+		auto& target = outputTargets[output];
+		if (opacity <= 0.f)
+			return composite(context, layer.texture.size, {}, {}, target, 0.f);
+		const auto mask = readVideo(GraphInput{mixer.graphId(), 2 * i + 1}, context);
+		if (mask.error)
+			return mask;
+		if (opacity == 1.f && !mask.texture.id)
+			return layer;
+		return composite(context, layer.texture.size, {}, {layer.texture, mask.texture, opacity, 0}, target, 1.f);
+	}
+
+	Frame applyOpacity(const RenderContext& context, const Frame& frame, int output, float level) {
+		if (frame.error || !frame.texture.id || level == 1.f)
+			return frame;
+		return composite(context, frame.texture.size, frame.texture, {}, outputTargets[output], level);
+	}
+
+	Frame composite(const RenderContext& context, Size canvas, Texture back, const Layer& layer, RenderTarget& target, float level) {
+		if (!target.resize(canvas, GL_RGBA16))
+			return {{}, "Could not allocate Blend+ frame"};
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, canvas.width, canvas.height);
+		const float aspect = layer.video.id
+			? (static_cast<float>(layer.video.size.width) * canvas.height) / (static_cast<float>(layer.video.size.height) * canvas.width)
+			: 1.f;
+		context.program.draw(Pass::BlendPlus, canvas, back, layer.video, layer.mode,
+			layer.opacity, std::max(1.f, 1.f / aspect), std::max(1.f, aspect), level, layer.mask);
+		return {target.texture};
+	}
+};
+
+struct BlendPlusPanel : VideoNode {
+	std::unique_ptr<BlendPlusEvaluator> evaluator;
 	static constexpr float stripBottom = 350.f;
 	static constexpr float faderTop = 134.f;
 	static constexpr float faderBottom = stripBottom - 44.f;
@@ -86,14 +267,6 @@ struct BlendPlusPanel : VideoNode {
 	static constexpr float stripButtonY = faderBottom + 13.f;
 	static constexpr float stripButtonHeight = 14.f;
 	static constexpr float routeButtonY = stripButtonY + stripButtonHeight + 3.f;
-
-	struct Layer {
-		Texture video, mask;
-		float opacity = 0.f;
-		int mode = 0;
-	};
-	std::array<RenderTarget, renderOutputs> outputTargets;
-	RenderTarget scratch;
 
 	// One framebuffer for the whole row. Layer taps precede mute and opacity.
 	struct PreviewRow : widget::OpenGlWidget {
@@ -121,7 +294,7 @@ struct BlendPlusPanel : VideoNode {
 
 		Frame source(const RenderContext& context, int slot) {
 			if (slot < BlendPlus::layers)
-				return panel->readLayer(context, slot);
+				return panel->renderer().readLayer(context, slot);
 			return panel->render(context, slot == slots - 1 ? int(BlendPlus::MAIN_OUT)
 				: BlendPlus::BUS_OUT + slot - BlendPlus::layers);
 		}
@@ -204,7 +377,7 @@ struct BlendPlusPanel : VideoNode {
 		VideoNode::step();
 	}
 
-	explicit BlendPlusPanel(BlendPlus* mixer) : VideoNode(mixer, 72, "Blend+", nullptr, renderOutputs) {
+	explicit BlendPlusPanel(BlendPlus* mixer) : VideoNode(mixer, 72, "Blend+", nullptr, BlendPlusEvaluator::renderOutputs) {
 		toggle(mixer, BlendPlus::PREVIEW, 1040.f, 48.f, "PREVIEW", false, 15.f);
 		if (mixer) {
 			previews = new PreviewRow(this);
@@ -380,168 +553,18 @@ struct BlendPlusPanel : VideoNode {
 		};
 	}
 
+	BlendPlusEvaluator& renderer() {
+		if (!evaluator)
+			evaluator = std::make_unique<BlendPlusEvaluator>(*static_cast<BlendPlus*>(module), this);
+		return *evaluator;
+	}
+
 	Frame renderNode(const RenderContext& context, int output) override {
-		auto& mixer = *static_cast<BlendPlus*>(module);
-		if (output >= BlendPlus::LAYER_SEND && output < BlendPlus::BUS_SEND)
-			return readVideo(getInput(2 * (output - BlendPlus::LAYER_SEND)), context);
-		if (output >= BlendPlus::DIRECT_OUT && output < BlendPlus::LAYER_SEND)
-			return renderDirect(context, mixer, output);
-		if (mixer.isBypassed())
-			return output == BlendPlus::MAIN_OUT ? readVideo(getInput(BlendPlus::CHAIN), context) : Frame{};
-
-		if (output == BlendPlus::MAIN_OUT) {
-			bool solo = false;
-			for (int i = 0; i < BlendPlus::layers; ++i)
-				solo |= mixer.enabled(BlendPlus::SOLO + i);
-			for (int bus = 0; bus < BlendPlus::buses; ++bus)
-				solo |= mixer.enabled(BlendPlus::BUS_SOLO + bus);
-			const float level = mixer.enabled(BlendPlus::MUTE + BlendPlus::master) ? 0.f : mixer.opacity(BlendPlus::master);
-			return renderMix(context, mixer, BlendPlus::MAIN, solo, output, level);
-		}
-
-		if (output >= BlendPlus::BUS_SEND && output < BlendPlus::OUTPUTS)
-			return renderMix(context, mixer, BlendPlus::GROUP_A + output - BlendPlus::BUS_SEND, false, output, 1.f);
-
-		const bool solo = output >= soloBusOut;
-		const int bus = output - (solo ? soloBusOut : BlendPlus::BUS_OUT);
-		return renderBus(context, mixer, bus, solo, output);
-	}
-
-	Frame readLayer(const RenderContext& context, int i) {
-		bool patched = false;
-		const auto returned = readVideo(getInput(BlendPlus::LAYER_RETURN + i), context, &patched);
-		return patched ? returned : render(context, BlendPlus::LAYER_SEND + i);
-	}
-
-	Frame renderBus(const RenderContext& context, BlendPlus& mixer, int bus, bool solo, int output) {
-		const int route = BlendPlus::GROUP_A + bus;
-		if (solo) {
-			bool selected = false;
-			for (int i = 0; i < BlendPlus::layers; ++i)
-				selected |= mixer.route(i) == route && mixer.enabled(BlendPlus::SOLO + i) && !mixer.enabled(BlendPlus::MUTE + i);
-			if (!selected)
-				return {};
-		}
-		const float level = mixer.enabled(BlendPlus::BUS_MUTE + bus) ? 0.f : mixer.busOpacity(bus);
-		bool patched = false;
-		auto frame = readVideo(getInput(BlendPlus::BUS_RETURN + bus), context, &patched);
-		if (!patched && solo)
-			return renderMix(context, mixer, route, true, output, level);
-		if (!patched)
-			frame = render(context, BlendPlus::BUS_SEND + bus);
-		return applyOpacity(context, frame, output, level);
-	}
-
-	Frame renderMix(const RenderContext& context, BlendPlus& mixer, int route, bool solo, int output, float level) {
-		const bool master = route == BlendPlus::MAIN;
-		const auto base = master ? readVideo(getInput(BlendPlus::CHAIN), context) : Frame{};
-		if (base.error && !solo)
-			return base;
-		Size canvas = base.texture.size;
-		std::array<Layer, BlendPlus::layers + BlendPlus::buses> stack{};
-		int count = 0;
-		const auto addLayer = [&](const Layer& layer) {
-			if (!canvas.width)
-				canvas = layer.video.size;
-			stack[count++] = layer;
-		};
-		if (master) {
-			for (int group = 0; group < BlendPlus::buses; ++group) {
-				if (!mixer.enabled(BlendPlus::BUS_TO_MAIN + group))
-					continue;
-				const bool partialBus = solo && !mixer.enabled(BlendPlus::BUS_SOLO + group);
-				const auto frame = render(context, (partialBus ? soloBusOut : int(BlendPlus::BUS_OUT)) + group);
-				if (frame.error)
-					return frame;
-				if (frame.texture.id)
-					addLayer({frame.texture, {}, 1.f, 0});
-			}
-		}
-		for (int i = 0; i < BlendPlus::layers; ++i) {
-			const float opacity = mixer.opacity(i);
-			if (mixer.route(i) != route || mixer.enabled(BlendPlus::MUTE + i)
-				|| (solo && !mixer.enabled(BlendPlus::SOLO + i)) || opacity <= 0.f)
-				continue;
-			const auto layer = readLayer(context, i);
-			if (layer.error)
-				return layer;
-			if (!layer.texture.id)
-				continue;
-			const auto mask = readVideo(getInput(2 * i + 1), context);
-			if (mask.error)
-				return mask;
-			addLayer({layer.texture, mask.texture, opacity, mixer.mode(i)});
-		}
-		if (!canvas.width) {
-			for (int i = 0; i < BlendPlus::layers && !canvas.width; ++i) {
-				if (mixer.route(i) == route)
-					canvas = readLayer(context, i).texture.size;
-			}
-		}
-		if (!canvas.width)
-			return {};
-
-		Texture current = solo ? Texture{} : base.texture;
-		if (!count && current.id && level == 1.f)
-			return {current};
-		auto& result = outputTargets[output];
-		if (level == 0.f)
-			return composite(context, canvas, {}, {}, result, 0.f);
-		if (!count)
-			return composite(context, canvas, current, {}, result, level);
-		for (int i = 0; i < count; ++i) {
-			const int remaining = count - i - 1;
-			auto& target = remaining % 2 ? scratch : result;
-			const auto frame = composite(context, canvas, current, stack[i], target, remaining ? 1.f : level);
-			if (frame.error)
-				return frame;
-			current = frame.texture;
-		}
-		return {current};
-	}
-
-	Frame renderDirect(const RenderContext& context, BlendPlus& mixer, int output) {
-		const int i = output - BlendPlus::DIRECT_OUT;
-		if (mixer.isBypassed())
-			return render(context, BlendPlus::LAYER_SEND + i);
-		const auto layer = readLayer(context, i);
-		if (layer.error || !layer.texture.id)
-			return layer;
-		const float opacity = mixer.enabled(BlendPlus::MUTE + i) ? 0.f : mixer.opacity(i);
-		auto& target = outputTargets[output];
-		if (opacity <= 0.f)
-			return composite(context, layer.texture.size, {}, {}, target, 0.f);
-		const auto mask = readVideo(getInput(2 * i + 1), context);
-		if (mask.error)
-			return mask;
-		if (opacity == 1.f && !mask.texture.id)
-			return layer;
-		return composite(context, layer.texture.size, {}, {layer.texture, mask.texture, opacity, 0}, target, 1.f);
-	}
-
-	Frame applyOpacity(const RenderContext& context, const Frame& frame, int output, float level) {
-		if (frame.error || !frame.texture.id || level == 1.f)
-			return frame;
-		return composite(context, frame.texture.size, frame.texture, {}, outputTargets[output], level);
-	}
-
-	Frame composite(const RenderContext& context, Size canvas, Texture back, const Layer& layer, RenderTarget& target, float level) {
-		if (!target.resize(canvas, GL_RGBA16))
-			return {{}, "Could not allocate Blend+ frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, canvas.width, canvas.height);
-		const float aspect = layer.video.id
-			? (static_cast<float>(layer.video.size.width) * canvas.height) / (static_cast<float>(layer.video.size.height) * canvas.width)
-			: 1.f;
-		context.program.draw(Pass::BlendPlus, canvas, back, layer.video, layer.mode,
-			layer.opacity, std::max(1.f, 1.f / aspect), std::max(1.f, aspect), level, layer.mask);
-		return {target.texture};
+		return renderer().render(context, output);
 	}
 
 	void onContextDestroy(const ContextDestroyEvent& event) override {
-		scratch.release();
-		for (auto& target : outputTargets)
-			target.release();
+		evaluator.reset();
 		VideoNode::onContextDestroy(event);
 	}
 };
