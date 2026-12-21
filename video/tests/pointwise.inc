@@ -234,6 +234,30 @@ static void checkFieldOperations(PortWidget* input, RenderContext& ctx, std::ost
 			<< " outputs, " << actual.size() << " intermediate images" << std::endl;
 	};
 
+	for (bool modulated : {false, true}) {
+		compare(modulated ? "Voronoi field fallback" : "Voronoi seed reuse", [&](auto& stages) {
+			ChainFixture chain;
+			auto* noise = chain.add("Noise");
+			auto& n = *static_cast<Noise*>(noise->module);
+			if (modulated) {
+				auto* field = chain.add("Pattern");
+				chain.connect(field, noise->getInput(n.fieldPort(0)));
+				n.cv[13].field.depth = .5f;
+			}
+			chain.connect(noise, input, 1);
+			return compareChain(chain, input, ctx, modulated ? 1 : 0, [&](int i) {
+				n.params[Noise::TYPE].setValue(i == 8 ? 1 : (i / 3) % 2 ? 8 : 3);
+				n.params[Noise::TILE].setValue(i % 2);
+				n.params[0].setValue(i >= 12 ? 128.f : 7.5f);
+				n.params[2].setValue(2.f);
+				n.params[6].setValue(-1.5f);
+				n.params[7].setValue(i < 6 ? 57.f : 158.f);
+				n.params[13].setValue(i >= 9 ? .25f : 0.f);
+				n.params[14].setValue(i % 3 ? 0.f : 2.f);
+			}, {{n.id, 0}}, true, 20, &stages);
+		});
+	}
+
 	compare("Voronoi and edges / Distance Field", [&](auto& stages) {
 		ChainFixture chain;
 		auto* noise = chain.add("Noise");

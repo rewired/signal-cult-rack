@@ -171,7 +171,7 @@ def stage_costs(lines, count, tag, names):
 
 
 def rupture_costs(lines, count):
-    return stage_costs(lines, count, "RUPTURE", ("surface", "effect", "display", "history"))
+    return stage_costs(lines, count, "RUPTURE", ("surface", "effect", "display", "history", "paper"))
 
 
 def fm_costs(lines, count):

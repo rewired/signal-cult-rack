@@ -162,7 +162,7 @@ inline constexpr int ruptureEffectCount = ruptureControls.size();
 inline constexpr int ruptureCvCount = ruptureEffectCount + 2 * ruptureRoutes.size();
 
 struct RasterRupture : PresetCvModule<ruptureCvCount> {
-	enum { BAND_DENSITY = 1, DIRECTION = 3, COPIES = 22, EVOLUTION = 26, SEED, AMOUNT };
+	enum { BAND_DENSITY = 1, DIRECTION = 3, DAMAGE = 10, COPIES = 22, EVOLUTION = 26, SEED, AMOUNT };
 	enum { STYLE = ruptureCvCount, MASK_SOURCE, MASK_CHANNEL, INVERT, VIEW, PARAMS };
 	enum { VIDEO, MASK, RESET, FIRST_CV, INK_COLOR = FIRST_CV + ruptureCvCount, INPUTS };
 
@@ -282,7 +282,7 @@ struct RasterRupture : PresetCvModule<ruptureCvCount> {
 };
 
 struct RuptureProgram {
-	enum Sampler { SOURCE, PREVIOUS, FEEDBACK, MASK, MATERIAL, RENDERED, INK_IMAGE, SAMPLERS };
+	enum Sampler { SOURCE, PREVIOUS, FEEDBACK, MASK, MATERIAL, RENDERED, INK_IMAGE, PAPER, SAMPLERS };
 	std::shared_ptr<LinkedProgram> linked;
 	GLuint id = 0;
 	std::array<GLint, SAMPLERS> samplers{};
@@ -297,6 +297,7 @@ struct RuptureProgram {
 	GLint maskActive = -1;
 	GLint inkActive = -1;
 	GLint view = -1;
+	GLint paperMode = -1;
 	bool failed = false;
 
 	~RuptureProgram() { release(); }
@@ -332,7 +333,7 @@ void main() {
 			WARN("Could not start Raster Rupture %s shader", stage);
 			return false;
 		}
-		const char* samplerNames[] = {"sourceImage", "previousSource", "previousFeedback", "maskImage", "materialImage", "rendered", "inkImage"};
+		const char* samplerNames[] = {"sourceImage", "previousSource", "previousFeedback", "maskImage", "materialImage", "rendered", "inkImage", "paperImage"};
 		glUseProgram(id);
 		for (int i = 0; i < SAMPLERS; ++i) {
 			samplers[i] = glGetUniformLocation(id, samplerNames[i]);
@@ -351,6 +352,7 @@ void main() {
 		maskActive = glGetUniformLocation(id, "maskEnabled");
 		inkActive = glGetUniformLocation(id, "inkImageEnabled");
 		view = glGetUniformLocation(id, "viewMode");
+		paperMode = glGetUniformLocation(id, "paperMode");
 		return true;
 	}
 
@@ -402,6 +404,9 @@ struct RasterRuptureState : EvaluationState {
 	bool accepts(int port) const { return port == Effect::VIDEO || port == Effect::MASK || port == Effect::INK_COLOR; }
 	RuptureProgram surface, effect, display;
 	RenderTarget material;
+	RenderTarget paper;
+	float paperAngle = 0.f, paperSeed = 0.f;
+	bool stablePaper = false;
 	Size previousSize;
 	unsigned previousRevision = 0;
 	int writeIndex = 0;
@@ -467,6 +472,36 @@ struct RasterRuptureState : EvaluationState {
 		glBindFramebuffer(GL_FRAMEBUFFER, material.fbo);
 		setup(surface);
 		surface.bind(RuptureProgram::PREVIOUS, prior);
+		// Cache only when orientation and seed repeat. All source-dependent
+		// operations and the two history buffers still advance every frame.
+		const float angle = values[Effect::DIRECTION] + values[ruptureEffectCount + 2 * 6 + 1];
+		const float seed = values[Effect::SEED];
+		const bool reuse = !pointwise::useReference && stablePaper && angle == paperAngle && seed == paperSeed;
+		if (!reuse || size != paper.texture.size) {
+			paper.release();
+			if (reuse && values[Effect::DAMAGE] != 0.f) {
+				const bool ready = paper.resize(size, GL_RG32F);
+				surface.bind(RuptureProgram::SOURCE, source.texture);
+				if (ready) {
+#ifdef SC_CHAIN_PROFILE
+					profileRuptureStage("paper");
+#endif
+					surface.bind(RuptureProgram::PAPER, {});
+					glBindFramebuffer(GL_FRAMEBUFFER, paper.fbo);
+					glUniform1i(surface.paperMode, 1);
+					RuptureProgram::quad();
+#ifdef SC_CHAIN_PROFILE
+					profileRuptureStage("surface");
+#endif
+				}
+				glBindFramebuffer(GL_FRAMEBUFFER, material.fbo);
+			}
+		}
+		paperAngle = angle;
+		paperSeed = seed;
+		stablePaper = true;
+		surface.bind(RuptureProgram::PAPER, paper.texture);
+		glUniform1i(surface.paperMode, paper.texture.id ? 2 : 0);
 		RuptureProgram::quad();
 #ifdef SC_CHAIN_PROFILE
 		profileRuptureStage("effect");
@@ -509,6 +544,8 @@ struct RasterRuptureState : EvaluationState {
 		effect.release();
 		display.release();
 		material.release();
+		paper.release();
+		stablePaper = false;
 		hasPrevious = false;
 	}
 };

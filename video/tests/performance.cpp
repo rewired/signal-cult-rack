@@ -685,6 +685,33 @@ static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostr
 	log << "PASS Raster Rupture live and replay, 32 frames, five styles, mask and source views" << std::endl;
 }
 
+static void checkRupturePaper(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	using R = RasterRupture;
+	auto run = [&](bool reference) {
+		pointwise::useReference = reference;
+		ChainFixture chain;
+		auto* source = chain.add("Pattern");
+		auto* effect = chain.add("RasterRupture");
+		auto& p = effect->module->params;
+		chain.connect(source, effect->getInput(R::VIDEO));
+		chain.connect(effect, input);
+		return compareChain(chain, input, ctx, 1, [&](int i) {
+			source->module->params[Pattern::FREQUENCY].setValue(4.f + .2f * i);
+			p[R::DIRECTION].setValue(i < 4 ? -15.f : 45.f);
+			p[R::SEED].setValue(i < 8 ? 71.f : 203.f);
+			p[ruptureEffectCount + 2 * 6 + 1].setValue(i < 12 ? 0.f : 23.f);
+			p[10].setValue(i % 3 ? .8f : 0.f);
+		}, {}, false, 16);
+	};
+	struct Restore {
+		bool prior = pointwise::useReference;
+		~Restore() { pointwise::useReference = prior; }
+	} restore;
+	auto baseline = run(true);
+	check(baseline == run(false), "Raster Rupture paper cache mismatch");
+	log << "PASS Raster Rupture paper, angle, seed and route changes live/replay" << std::endl;
+}
+
 static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	ChainFixture chain;
 	auto* source = chain.add("Pattern");
@@ -972,6 +999,7 @@ static void checkLiveCable(std::ostream& log){
 	checkFieldOscillator(input,ctx,log);
 	checkBrokenFm(input,ctx,log);
 	checkRuptureHistory(input,ctx,log);
+	checkRupturePaper(input,ctx,log);
 	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);
 	checkToneChain(input,ctx,log);

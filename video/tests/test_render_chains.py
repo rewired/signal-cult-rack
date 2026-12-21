@@ -24,6 +24,16 @@ class RenderChains(unittest.TestCase):
         self.assertEqual([r["mean_ms"] for r in cpu_costs(lines, 2)], [0.0001, 0.00035])
         self.assertEqual([r["mean_ms"] for r in draw_costs(lines, 2)], [0.0005])
 
+    def test_procedural_cache_misses(self):
+        lines = ["FRAME 0 1000", "RUPTURE surface 10", "RUPTURE paper 120",
+                 "RUPTURE surface 20", "DRAW gl.VoronoiSeeds 50", "FRAME 1 800",
+                 "RUPTURE surface 30", "DRAW gl.Voronoi 80"]
+        costs = {r["stage"]: r["mean_ms"] for r in rupture_costs(lines, 2)}
+        self.assertEqual(costs["paper"], 60e-6)
+        self.assertEqual(costs["surface"], 30e-6)
+        draws = {r["stage"]: r["mean_ms"] for r in draw_costs(lines, 2)}
+        self.assertEqual(draws["gl.VoronoiSeeds"], 25e-6)
+
     def test_linear(self):
         nodes = [node(-1, 3, 0, draws=3, ns=60), node(0, 2, 3, draws=2, ns=35), node(1, 1, 2)]
         own, groups, edges = analyze(nodes, self.models, 80)

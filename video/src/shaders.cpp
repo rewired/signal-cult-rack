@@ -619,9 +619,27 @@ float smoothNoise(vec2 p, float time, float channel) {
 	return mix(mix(a, b, w.y), mix(c, d, w.y), w.z);
 }
 
-float cellNoise(vec2 p, float time, float channel) {
+// A 64 x 64 neighborhood per color channel, centered on the current scroll.
+// Store both time slices without quantizing the hashes or the time interpolation.
+vec4 cellHashes(vec3 address, float channel) {
+	vec3 next = address + vec3(0, 0, 1);
+	return vec4(noiseHash(address, channel), noiseHash(address, channel + 11.0),
+		noiseHash(next, channel), noiseHash(next, channel + 11.0));
+}
+
+vec4 seedGrid() {
+	vec2 pixel = floor(gl_FragCoord.xy);
+	float lane = floor(pixel.x / 64.);
+	float channel = (lane == 0. ? 0. : lane == 1. ? 3. : 7.) + floor(knob(7)+.5) * 0.137;
+	vec2 cell = pixel - vec2(lane * 64. + 32., 32. - signalDetails.w);
+	return cellHashes(vec3(cell, floor(signalDetails.x+knob(13))), channel);
+}
+
+float cellNoise(vec2 p, float time, float channel, float lane) {
 	vec2 cell = floor(p);
 	vec2 local = fract(p);
+	vec2 localCell = cell - vec2(0., signalDetails.w) + 32.;
+	bool cached = signalOptions.w == 2 && min(localCell.x,localCell.y) >= 1. && max(localCell.x,localCell.y) < 63.;
 	float closest = 2.0, second = 2.0;
 	float tick = floor(time);
 	float blend = smoothstep(0.0, 1.0, fract(time));
@@ -629,9 +647,12 @@ float cellNoise(vec2 p, float time, float channel) {
 		for (int x = -1; x <= 1; ++x) {
 			vec2 neighbor = vec2(float(x), float(y));
 			vec3 address = vec3(cell + neighbor, tick);
-			vec3 next = address + vec3(0, 0, 1);
-			vec2 seed = mix(vec2(noiseHash(address, channel), noiseHash(address, channel + 11.0)),
-				vec2(noiseHash(next, channel), noiseHash(next, channel + 11.0)), blend);
+			vec4 hashes;
+			if (cached)
+				hashes = texture2D(fifth, (localCell + neighbor + vec2(64.*lane, 0.) + .5) / vec2(192.,64.));
+			else
+				hashes = cellHashes(address, channel);
+			vec2 seed = mix(hashes.xy, hashes.zw, blend);
 			vec2 delta = neighbor + seed - local;
 			float distance2 = dot(delta, delta);
 			second = min(second, max(closest, distance2));
@@ -728,7 +749,7 @@ float fractalNoise(vec2 p, float footprint, float channel, int kind) {
 	return sum / weights;
 }
 
-float noiseChannel(vec2 p, float footprint, float channel) {
+float noiseChannel(vec2 p, float footprint, float channel, float lane) {
 	float time = noiseTime;
 	channel += floor(knob(7)+.5) * 0.137;
 	float distortion = 0.0;
@@ -751,7 +772,7 @@ float noiseChannel(vec2 p, float footprint, float channel) {
 	if (shape == 1 || shape == 2 || shape == 7)
 		return fractalNoise(p, footprint, channel, shape);
 	if (shape == 3 || shape == 8)
-		return cellNoise(p, time, channel);
+		return cellNoise(p, time, channel, lane);
 	if (shape == 6)
 		return 0.5 + 0.7071068 * gradientNoise(p, time, channel);
 	float frame = floor(time * 30.0);
@@ -790,7 +811,7 @@ vec3 noiseOutput(){
 		for(int j=0;j<3;j++){
 			if(j>0&&signalOptions.x==0)break;
 			float ch=j==0?0.:j==1?3.:7.;
-			field[j]+=weight*noiseChannel(q,footprint,ch);
+			field[j]+=weight*noiseChannel(q,footprint,ch,float(j));
 		}
 	}
 	if(signalOptions.x==0)field=field.rrr;
@@ -1113,6 +1134,7 @@ void main() {
 	} else if (mode == 23) {
 		color = vec3(shapeOutput());
 	} else if (mode == 24) {
+		if (signalOptions.w == 1) { gl_FragColor = seedGrid(); return; }
 		color = noiseOutput();
 	} else if (mode == 25) {
 		color = vec3(fmHistory(), 0.0);

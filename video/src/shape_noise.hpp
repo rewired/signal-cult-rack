@@ -699,9 +699,47 @@ struct VideoGeneratorState : SynthState<Generator> {
 	static constexpr int outputCount = Generator::outputLabels.size();
 	std::array<Texture, Generator::INPUT_COUNT> inputs{};
 	SignalDraw drawSettings;
+	RenderTarget seedGrid;
+	std::array<float, 3> gridKey{};
 	Frame status;
 	double preparedAt = std::numeric_limits<double>::quiet_NaN();
 	int type = 0;
+
+	// One grid for both outlets. All three channels store the hashes at the
+	// current and next integer time, so fractional motion needs no new draw.
+	void prepareSeedGrid(const RenderContext& context) {
+		bool eligible = !pointwise::useReference && GLEW_VERSION_3_0 && !status.error
+			&& (type == 3 || type == 8);
+		for (auto field : drawSettings.fields)
+			if (field.id) eligible = false;
+		if (!eligible) {
+			seedGrid.release();
+			return;
+		}
+
+		const auto& params = drawSettings.parameters;
+		const float row = std::floor(drawSettings.details[2] * params[0][0]
+			* std::exp2(-2.f * params[3][0]));
+		const std::array<float, 3> key{row, params[7][0],
+			std::floor(drawSettings.details[0] + params[13][0])};
+		drawSettings.details[3] = row;
+		if (!seedGrid.texture.id || key != gridKey) {
+			if (!seedGrid.resize({192,64}, GL_RGBA32F)) return;
+			glBindFramebuffer(GL_FRAMEBUFFER, seedGrid.fbo);
+			glViewport(0,0,192,64);
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, seedGrid.texture.id);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+			drawSettings.options[3] = 1;
+			context.program.draw(Pass::Noise, this->currentSize, {}, {}, -1,
+				0.f, 0.f, 0.f, 0.f, {}, {}, nullptr, &drawSettings);
+			gridKey = key;
+		}
+		drawSettings.options[3] = 2;
+		drawSettings.auxiliary[0] = seedGrid.texture;
+	}
+
 	static constexpr bool isSdf=std::is_same<Generator,DistanceField>::value||std::is_same<Generator,SdfBoolean>::value;
 	// Keep the measurement on the GPU. The four outputs reuse one reduction per frame.
 	std::vector<std::unique_ptr<RenderTarget>> fitLevels;
@@ -748,6 +786,8 @@ struct VideoGeneratorState : SynthState<Generator> {
 					type = pointwise::configure(drawSettings, generator.operation());
 				}
 				status=this->fieldFor(generator,drawSettings,context);
+				if constexpr (std::is_same_v<Generator, Noise>)
+					prepareSeedGrid(context);
 				if constexpr(isSdf){
 					int fit=generator.choice(Generator::FIT);
 					if(!status.error&&fit){
@@ -779,6 +819,7 @@ struct VideoGeneratorState : SynthState<Generator> {
 	void releaseState() override {
 		preparedAt = std::numeric_limits<double>::quiet_NaN();
 		fitLevels.clear();
+		seedGrid.release();
 	}
 };
 

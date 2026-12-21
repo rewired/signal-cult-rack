@@ -106,6 +106,7 @@ static const char* profileDrawPass(Pass pass, int pattern) {
 		case Pass::ColorSynth: return "gl.ColorSynth";
 		case Pass::DistanceField: return "gl.DistanceField";
 		case Pass::Noise:
+			if (pattern == -1) return "gl.VoronoiSeeds";
 			return pattern == 3 ? "gl.Voronoi" : pattern == 8 ? "gl.VoronoiEdges" : "gl.Noise";
 		case Pass::InterferenceField: return "gl.InterferenceField";
 		case Pass::BlendPlus: return "gl.BlendPlus";
