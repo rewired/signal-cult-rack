@@ -5,7 +5,7 @@
  overflow-wrap:anywhere;
 }
 .figure {overflow:hidden;isolation:isolate}
-.figure img {position:absolute;max-width:none;pointer-events:none}
+.figure img {pointer-events:none}
 .hot .pin {pointer-events:none}
 #content .tour {margin-bottom:20px}
 #content .plate {overflow:auto}

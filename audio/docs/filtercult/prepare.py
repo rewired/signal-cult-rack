@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import wave
 from build_manual import write_site_asset
+from panel_svg import pack, print_rows
 
 
 def prepare(config, *, site, project_root):
@@ -44,6 +45,10 @@ def render(site):
         + fragment('src/filtercult/browser.hpp', 'struct Family', 'void selectFilter'),
         encoding='utf8',
     )
+    # Export the actual panel print calls, including two-line and inactive labels.
+    printing = fragment('src/filtercult/panel.hpp', 'label(g,25,260', '    }\n};\nstruct FilterWidget')
+    printing = printing.replace('int mode=m?std::lround(m->shown(TYPE)):7;', '')
+    Path('build/panel-print.inc').write_text(printing, encoding='utf8')
     subprocess.run(['g++', '-std=gnu++20', '-O2', 'docs/filtercult/render.cpp', '-o', 'build/examples.exe'], check=True)
     subprocess.run(['./build/examples.exe'], check=True)
     rows = [line.split('\t') for line in read('build/labels.tsv').splitlines()]
@@ -61,7 +66,13 @@ def render(site):
                 wav.writeframes(pcm)
             clips.append(uri(data.getvalue(), 'audio/wav', f'clip-{len(clips):02}.wav'))
 
+    labels = print_rows(Path('build/panel-print.tsv'), len(rows))
+    assert all(20 <= len(items) <= 22 for items in labels)
+    layout = json.loads(read('docs/filtercult/panel.json'))
+    panel = pack(layout, Path('res/FilterCult.svg'), 'filter cult', 'SIGNAL CULT AUDIO')
     assets = {
+        'PANEL_LAYOUT': panel,
+        'PANEL_PRINT': json.dumps(labels),
         'INSTALL': read('docs/install.html'),
         'PALETTE': uri(Path('../shared/kit/docs/signal cult.vcvm').read_bytes(), 'application/json', 'signal cult.vcvm'),
         'DATA': json.dumps(rows),
@@ -70,7 +81,8 @@ def render(site):
     }
     for key, path, mime in [
         ('audio', 'docs/filtercult/media/Chord.wav', 'audio/wav'),
-        *((p.stem, p, 'image/png') for p in Path('docs/filtercult/media').glob('*.png')),
+        *((p.stem, p, 'image/png') for p in Path('docs/filtercult/media').glob('*.png') if p.stem not in ('day','panel')),
+        ('panel', 'docs/filtercult/panels/filter-dark.svg', 'image/svg+xml'),
         *((p, 'examples/filtercult/' + p + '.vcv', 'application/json') for p in ('Chord', 'FilterCult')),
     ]:
         assets[key] = uri(Path(path).read_bytes(), mime, Path(path).name)

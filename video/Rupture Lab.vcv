@@ -10,7 +10,7 @@
       "id": 1,
       "plugin": "SignalCult",
       "model": "VectorScope",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         0,
         0
@@ -20,7 +20,7 @@
       "id": 2,
       "plugin": "SignalCult",
       "model": "InterferenceField",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         0,
         1
@@ -30,7 +30,7 @@
       "id": 3,
       "plugin": "SignalCult",
       "model": "RasterRupture",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         36,
         0
@@ -40,7 +40,7 @@
       "id": 4,
       "plugin": "SignalCult",
       "model": "Monitor",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         96,
         0
@@ -50,7 +50,7 @@
       "id": 5,
       "plugin": "SignalCult",
       "model": "ColorSource",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         36,
         1

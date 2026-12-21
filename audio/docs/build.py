@@ -1,4 +1,4 @@
-"""Build the portable Drift and Filter Cult manuals from local Rack captures and shared/kit."""
+"""Build the portable Drift and Filter Cult manuals from local SVG panels and shared/kit."""
 import os
 if os.getenv("GITHUB_ACTIONS"):
     raise SystemExit("Build manuals locally with tools/local_manuals.py")
@@ -49,8 +49,11 @@ if site:
     for filename in ['signal-cult-favicon-dark.svg', 'signal-cult-dark.svg', 'Oxanium-SemiBold.ttf', 'Oxanium-OFL.txt', 'Signal-Cult.txt']:
         shutil.copyfile(kit / 'assets/brand' / filename, assets / filename)
     shutil.copyfile(root / 'LICENSE', assets / 'GPL-3.0.txt')
-    shutil.copyfile(docs / 'captures/page0.png', assets / 'page0.png')
-    shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'panel.png')
+    shutil.copyfile(docs / 'panels/all-dark.svg', assets / 'all-dark.svg')
+    shutil.copyfile(root / 'docs/filtercult/panels/filter-dark.svg', assets / 'filter-dark.svg')
+    for theme in ('light', 'dark'):
+        filename = f'Plate4P-{theme}.svg'
+        shutil.copyfile(root / 'docs/panels' / filename, assets / filename)
     landing = with_intro(read(root / 'docs/index.html'))
     landing = landing.replace('@@VERSION@@', manifest['version'])
     landing = landing.replace('@@TOKENS_CSS@@', read(kit / 'docs/tokens.css'))

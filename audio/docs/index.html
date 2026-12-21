@@ -39,12 +39,11 @@ h1{font-size:clamp(36px,4.6vw,64px);margin:10px 0 18px}
 h2{font-size:clamp(29px,3vw,40px);margin:0}
 .grid{display:grid;grid-template-columns:5fr 3fr;gap:clamp(18px,2.4vw,36px)}
 article{display:flex;flex-direction:column;min-width:0}
+#plate a{float:left;margin:0 6px 6px 0}#plate{display:flow-root}
 .panel{display:block;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px #0005,0 0 0 1px #49494e;margin-bottom:24px}
-.panel img{position:absolute;display:block}
+.panel img{display:block;width:100%;height:100%}
 .drift{aspect-ratio:750/380}
-.drift img{width:106.4001%;left:-3.2755%;top:-22.4791%}
 .filter{aspect-ratio:450/380}
-.filter img{width:161.08%;left:-30.54%;top:-15.73%}
 .panel:hover{box-shadow:0 0 0 2px var(--accent)}
 small{color:var(--muted)}
 p{color:#c8c8cf;margin:12px 0 22px;max-width:62ch}
@@ -74,8 +73,9 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <div class="audio-intro"><div>
 <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio modules</div>
 <h1>Write music and shape your sound.</h1>
-<p>Signal Cult Audio adds three modules to VCV Rack 2, a virtual modular synthesizer. Use Drift to tell an instrument which notes to play and when. Send the sound through Filter Cult to change its tone.</p>
-<p id="plate"><strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
+<p>Signal Cult Audio adds four modules to VCV Rack 2, a virtual modular synthesizer. Use Drift to tell an instrument which notes to play and when. Send the sound through Filter Cult to change its tone.</p>
+<p><a href="drift/#score">Score · WIP</a> captures polyphonic phrases and processes notes in a patchable graph.</p>
+<p id="plate"><a href="assets/Plate4P-dark.svg"><img src="assets/Plate4P-dark.svg" width="21" height="133" alt="Plate 4P dark"></a> <a href="assets/Plate4P-light.svg"><img src="assets/Plate4P-light.svg" width="21" height="133" alt="Plate 4P light"></a> <strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
 <p><strong>Try both in your browser.</strong> No installation needed.</p>
 <div class="begin"><a href="drift/#lab">Make a melody @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Compare 71 filters @@ICON:arrow_forward@@</a></div>
 </div>
@@ -84,13 +84,13 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 @@INSTALL@@
 <div class="grid">
 <article>
-<a class="panel drift" href="drift/#all"><img src="assets/page0.png" alt="Explore the Drift sequencer panel"></a>
+<a class="panel drift" href="drift/#all"><img src="assets/all-dark.svg" alt="Explore the Drift sequencer panel"></a>
 <div class="row"><h2>Drift</h2><small>Sequencer · 50 HP</small></div>
 <p>Start with a short melody, keep your favorite notes and let Drift vary the rest across eight tracks.</p>
 <div class="links"><a href="drift/#all">Open manual @@ICON:arrow_forward@@</a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
 </article>
 <article>
-<a class="panel filter" href="filtercult/#tour"><img src="assets/panel.png" alt="Explore the Filter Cult stereo filter panel"></a>
+<a class="panel filter" href="filtercult/#tour"><img src="assets/filter-dark.svg" alt="Explore the Filter Cult stereo filter panel"></a>
 <div class="row"><h2>Filter Cult</h2><small>Stereo filter · 30 HP</small></div>
 <p>Turn a bright sound into a soft pulse. In the first patch, listen for a sweep from dark to bright.</p>
 <div class="links"><a href="filtercult/#tour">Open manual @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>

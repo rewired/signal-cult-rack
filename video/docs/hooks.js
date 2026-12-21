@@ -495,6 +495,10 @@ ${digitalCables()}
 <span><span style="color:#bf702e">●</span> 7 · Burnt orange · Signed distance</span>
 <span><span style="color:#d1d1d5">●</span> 8 · Light gray · Individual channels and alpha</span></div>
 <p>The numbers above are keyboard shortcuts. For example, press 5 for purple when you patch an image. The four white bands on the sleeve identify the image signal.</p>
+<h2>Set the base value and Influence</h2>
+<p>Drag the center of an unlocked CV knob up or down to change its saved value. The white mark follows that value. Drag the outer ring vertically to set Influence from −100% to +100%. Negative values reverse the modulation.</p>
+<p>Double-click the center to restore the parameter default. Double-click the outer ring to set Influence to 0% without moving the base. The context menu also offers <b>Clear Influence</b>. New modules keep their original starting values.</p>
+<p>Try this with Pattern. Patch an LFO into FREQUENCY and watch the live dot move. Double-click the ring. The sweep stops. With a cable connected, <b>CV sets value</b> now uses the midpoint and <b>Add to knob</b> uses the saved base. Both modes still apply Offset.</p>
 <h2>Two shortcuts on the knob</h2><div class="twos"><div class="note" id="locks"><h3>Shift + right-click · Lock a knob</h3>
 <p>On CRT SIM, Broken FM, Raster Rupture, Grid Rot and Bucket Rot, hold Shift and right-click the knob center. A padlock, red ring and red label confirm the lock. The knob holds its saved base value even with CV connected. Dragging, double-click reset and this module’s own preset changes leave it alone.</p>
 <p>Repeat the gesture or right-click and choose <b>Unlock parameter</b>. Rack saves locks in the patch. A full module reset clears them.</p>

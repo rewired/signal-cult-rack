@@ -1,6 +1,12 @@
 """Build Video page data from Rack metadata, tutorials, example patches and recordings."""
 from pathlib import Path
-import base64, hashlib, json, shutil, struct, sys
+import base64, hashlib, json, shutil, sys
+from xml.etree import ElementTree
+
+
+def panel_size(path):
+ panel = ElementTree.parse(path).getroot()
+ return int(panel.attrib['width']), int(panel.attrib['height'])
 
 
 def prepare(config, *, site, project_root):
@@ -84,12 +90,12 @@ def prepare(config, *, site, project_root):
    chapter_dir=next((base for base in (docs/'media',volume) if (base/(key+'.txt')).is_file()),d)
    rows=(chapter_dir/(key+'.txt')).read_text(encoding='utf-8').splitlines()
    width,x,y,z=map(float,rows[0].split())
-   panel,alternate=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
+   panel,alternate=[docs/'panels'/f'{key}-{theme}.svg' for theme in ('light','dark')]
    x=y=0
    z=2
    pw,ph=int(width*z),380*z
    for image in (panel,alternate):
-    assert struct.unpack('>II',image.read_bytes()[16:24])==(pw,ph),image
+    assert panel_size(image)==(pw,ph),image
    c={}
    for r in rows[1:]:
     kind,n,px,py,name,*values=r.split('\t')
@@ -178,9 +184,9 @@ def prepare(config, *, site, project_root):
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),
                    ('VectorText',360),('VectorShape',180),('VectorArray',180),('VectorTransform',180),('VectorRender',180),
                    ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
-  panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
+  panels=[docs/'panels'/f'{key}-{theme}.svg' for theme in ('light','dark')]
   for panel in panels:
-   assert struct.unpack('>II',panel.read_bytes()[16:24])==(width*2,760),panel
+   assert panel_size(panel)==(width*2,760),panel
   pins=[]
   for line in (docs/'live'/f'{key}.txt').read_text(encoding='utf-8').splitlines():
    point,title,body=line.split('|')
@@ -280,9 +286,9 @@ def prepare(config, *, site, project_root):
  assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
  kit=root/'../shared'/'kit'
 
- config['assets']={f'{key}-{theme}':f'live/{key}-{theme}.png'
+ config['assets']={f'{key}-{theme}':f'panels/{key}-{theme}.svg'
                    for key in chapters for theme in ('light','dark')}
- # The standard Plate capture is 16:9. The playback area is 104 Rack units wide.
+ # The standard Plate panel is 16:9. The playback area is 104 Rack units wide.
  states = []
  for mode, label, width, height in [
      ('wide','16:9',1280,720), ('classic','4:3',960,720), ('square','1:1',720,720),
@@ -291,8 +297,8 @@ def prepare(config, *, site, project_root):
   if mode!='wide':
    for theme in ('light','dark'):
     key=f'Plate-{mode}-{theme}'
-    assert struct.unpack('>II',(docs/'live'/(key+'.png')).read_bytes()[16:24])==(240,760)
-    config['assets'][key]='live/'+key+'.png'
+    assert panel_size(docs/'panels'/(key+'.svg'))==(240,760)
+    config['assets'][key]='panels/'+key+'.svg'
   if width:
    config['assets']['Plate-clip-'+mode]='live/Plate-'+mode+'.webm'
  streams['Plate']['states']=states

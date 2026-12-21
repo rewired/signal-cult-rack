@@ -1,0 +1,220 @@
+"""Build local manual tour assets from Rack widget trees and NanoVG command logs."""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from drawing import drawing, n
+from fonts import Fonts, PanelText
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+sys.path.insert(0, str(HERE.parent))
+from panel_svg import vector, rack_layout, BRAND  # noqa: E402
+
+CUSTOM = dict(BrokenFM="broken-fm", CrtSim="crt-sim", RasterRupture="raster-rupture")
+DRIFT = "all edit play bank key form".split()
+RATIOS = dict(wide=9 / 16, classic=3 / 4, square=1, tall=4 / 3, portrait=16 / 9, label=0)
+
+
+def plate(lines, mode, text):
+    h = 104 * RATIOS[mode]
+    top = 56 + h if h else 46
+    for i, line in enumerate(lines):
+        if line.startswith("RoundedRect 1 0 0 1 0 0 6 46 "):
+            lines[i] = f"RoundedRect 1 0 0 1 0 0 6 {top} 108 {301 - top} 5"
+        if line.startswith("RoundedRect 1 0 0 1 0 0 48 54.5 "):
+            lines[i] = f"RoundedRect 1 0 0 1 0 0 48 {top + 8.5} 24 3 0"
+    rotation = "" if 301 - top < 120 else " rotate(-90)"
+    family, size, offset = text.metrics("Oxanium-SemiBold", "RINGS", 14 if not rotation else 21, 16)
+    return (
+        f'<text transform="translate(60 {n((top + 301) / 2)}){rotation}" text-anchor="middle" '
+        f'y="{n(offset)}" fill="#252525" font-size="{n(size)}" font-family="{family}" letter-spacing="1">RINGS</text>'
+    )
+
+
+def link_labels(offline):
+    sources = iter(["Filter envelope", "Arpeggio", "Velocity"])
+    types = ["CV", "TRIG", "CV ×16"]
+    channels = [
+        "Phase",
+        "Kick accent",
+        "Fill gate",
+        "Bass pitch",
+        "Long modulation",
+        "Snare",
+        "Open hi-hat",
+        "Lead pitch",
+    ]
+    levels = iter(["+8.71 V", "READY", "--", "--", "POLY 16"])
+
+    def label(s):
+        if s.startswith("Artist "):
+            return "Drum Artist"
+        if s.startswith("Send "):
+            return "Rhythm"
+        if s.startswith("Channel "):
+            return channels[int(s[-1]) - 1]
+        if s == "--":
+            return next(levels, s)
+        if s == "Select source":
+            return next(sources, s)
+        if s in ("OUT 1", "OUT 2", "OUT 3"):
+            return ("OFFLINE" if offline else types[int(s[-1]) - 1]) + " Keys/Chords"
+        return {
+            "LOC OFF": "LOC ON",
+            "STOP": "PLAY",
+            "LINK OFF RX 0": "LINK OFF RX " + str(int(not offline)),
+        }.get(s, s)
+
+    return label
+
+
+def extras(model, offline, dark, text):
+    if model == "Receive":
+        family, size, offset = text.metrics("Nunito-Bold", "MUTE", 7.5, 16)
+        ink = "#151515" if dark else "#eee"
+        return (
+            '<rect x="106" y="104" width="24" height="14" rx="3" fill="#20e6c1"/>'
+            f'<text x="118" y="{n(111 + offset)}" font-size="{n(size)}" font-family="{family}" text-anchor="middle" fill="#151515">MUTE</text>'
+            + "".join(
+                f'<circle cx="118" cy="{y}" r="2.6" fill="{ink if offline else "#20e6c1"}"/>'
+                for y in (59, 135)
+            )
+        )
+    if model == "Session":
+        return '<circle cx="102" cy="142" r="2.6" fill="#20e6c1"/>'
+    if model == "Send":
+        return '<circle cx="164" cy="59" r="2.6" fill="#20e6c1"/><circle cx="164" cy="211" r="2.6" fill="#20e6c1"/>'
+    return ""
+
+
+def job(folder, file, theme, mode, fonts):
+    export = json.loads(file.read_text("utf8"))
+    model = export["model"]
+    layout = rack_layout(export)
+    layout.update(screws=[], title=model)
+    name = model
+    if model == "Drift":
+        name = DRIFT[int(file.stem[5])]
+        dest = "audio/docs/drift"
+    elif model == "FilterCult":
+        dest = "audio/docs/filtercult"
+        name = "filter"
+    elif model in ("Plate4P", "Score"):
+        dest = "audio/docs"
+    elif model in ("Session", "Send", "Receive", "Plate2P"):
+        name = ("plate" if model == "Plate2P" else model.lower()) + mode
+        dest = "link/docs"
+    else:
+        dest = "video/docs"
+        if model == "Plate8P":
+            name = "Plate" + ("" if mode == "wide" else "-" + mode)
+    component = dest.split("/")[0]
+    face = (
+        "Plate"
+        if model.startswith("Plate")
+        else "Panel" + str(int(layout["width"]))
+        if component == "video"
+        else model
+    )
+    dark = theme == "dark"
+    path = ROOT / component / "res" / (face + ("-dark" if dark else "") + ".svg")
+    base = vector(path)
+    assert list(map(float, ET.fromstring(base).get("viewBox").split())) == [
+        0,
+        0,
+        layout["width"],
+        380,
+    ], path
+
+    def artwork(key, x, y, a):
+        if key == "custom":
+            source = ROOT / "video/res/brand" / f"{CUSTOM[model]}-{theme}.svg"
+        else:
+            source = BRAND / (
+                "signal-cult-" + ("favicon-" if key == "mark" else "") + theme + ".svg"
+            )
+        svg = vector(source)
+        node = ET.fromstring(svg)
+        w, h = [float(node.get(k)) * a for k in ("width", "height")]
+        return re.sub(
+            r"<svg[^>]*>",
+            f'<svg x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" viewBox="{node.get("viewBox")}">',
+            svg,
+            1,
+        )
+
+    lines = (folder / (file.stem[:-4] + theme + ".draw")).read_text().splitlines()
+    text = PanelText(fonts, model)
+    extra = (
+        plate(lines, mode, text) if model == "Plate8P" else extras(model, bool(mode), dark, text)
+    )
+    label = link_labels(bool(mode)) if component == "link" else lambda s: s
+    content = drawing(lines, model, artwork, text, label)
+    for child in export["widgetTree"]["children"]:
+        if child["shown"] and "rack::componentlibrary::" in child["class"] and "paramId" in child:
+            x, y = [
+                round(child[k] + child[s] / 2) for k, s in [("left", "width"), ("top", "height")]
+            ]
+            if child["class"].endswith("CKSSThree"):
+                extra += f'<rect x="{x - 6}" y="{y - 14}" width="12" height="28" fill="#111" stroke="#000"/><rect x="{x - 5}" y="{y - 4}" width="10" height="8" fill="#555"/>'
+            else:
+                extra += f'<circle cx="{x}" cy="{y}" r="8.5" fill="#333" stroke="#090909"/>'
+    layout[theme] = dict(face=base, drawing=content + extra, fontFace=text.style())
+    return dict(layout=layout, theme=theme, path=f"{dest}/panels/{name}-{theme}.svg")
+
+
+def main(folder, rack):
+    fonts = Fonts(folder, rack)
+    files = sorted(folder.glob("*-dark.json"))
+    models = {json.loads(f.read_text("utf8"))["model"] for f in files}
+    assert models == {
+        m["slug"] for m in json.loads((ROOT / "plugin.json").read_text("utf8"))["modules"]
+    }
+    jobs = []
+    for f in files:
+        slug = f.stem[:-5]
+        modes = (
+            RATIOS
+            if slug == "Plate8P"
+            else ("", "-offline")
+            if slug in ("Receive", "Send", "Session")
+            else ("",)
+        )
+        for theme in ("light", "dark"):
+            for mode in modes:
+                jobs.append(job(folder, f, theme, mode, fonts))
+    subprocess.run(
+        ["node", HERE / "render.cjs"], cwd=ROOT, input=json.dumps(jobs).encode(), check=True
+    )
+    expected = {j["path"] for j in jobs}
+    if len(jobs) != len(expected):
+        raise ValueError("Duplicate output filename")
+    for theme in ("light", "dark"):
+        for state in ("", "-offline"):
+            expected.add(f"link/docs/panels/overview{state}-{theme}.svg")
+    for path in sorted(expected):
+        svg = vector(ROOT / path)
+        root = ET.fromstring(svg)
+        ids = [e.get("id") for e in root.iter() if e.get("id")]
+        targets = set(re.findall(r'(?:url\(#|href="#)([^")]+)', svg))
+        for label in root.iter("{http://www.w3.org/2000/svg}text"):
+            for face in label.attrib["font-family"].split(","):
+                if not face or f"@font-face{{font-family:{face};" not in svg:
+                    raise ValueError(f"Missing embedded font {face} in {path}")
+        if (
+            len(set(ids)) != len(ids)
+            or targets - set(ids)
+            or "data:image" in svg
+            or "NaN" in re.sub(r"data:font/woff;base64,[A-Za-z0-9+/=]+", "", svg)
+        ):
+            raise ValueError(f"Invalid SVG references in {path}")
+    print(f"{len(models)} modules, {len(expected)} SVG files")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]), Path(sys.argv[2]))
