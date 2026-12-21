@@ -415,6 +415,12 @@ struct Export {
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
 			else if(auto* pattern=dynamic_cast<Pattern*>(module))
 				node.evaluator=std::make_unique<PatternEvaluator>(*pattern);
+			else if(auto* grade=dynamic_cast<ImageEffect<Pass::Grade>*>(module))
+				node.evaluator=std::make_unique<ImageEffectEvaluator<Pass::Grade>>(*grade);
+			else if(auto* transform=dynamic_cast<ImageEffect<Pass::Transform>*>(module))
+				node.evaluator=std::make_unique<ImageEffectEvaluator<Pass::Transform>>(*transform);
+			else if(auto* blur=dynamic_cast<FastBlur*>(module))
+				node.evaluator=std::make_unique<FastBlurEvaluator>(*blur);
 			else if(auto* feedback=dynamic_cast<Feedback*>(module))
 				node.evaluator=std::make_unique<FeedbackEvaluator>(*feedback);
 			else if(auto* mixer=dynamic_cast<BlendPlus*>(module))

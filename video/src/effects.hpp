@@ -133,13 +133,86 @@ struct ImageEffect : ResettableEffect<CvModule<effectSpec<pass>().controlCount>>
 };
 
 template <Pass pass>
-struct ImageEffectPanel : VideoNode {
+struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	using Effect = ImageEffect<pass>;
 	static constexpr const EffectSpec& spec = Effect::spec;
+	Effect& effect;
+	RenderTarget target;
 	std::array<float,spec.controlCount> priorControls{};
 	std::array<uint64_t,3> priorInputs{};
 	uint64_t version=0;
 	int priorSwitches=0;
+
+	explicit ImageEffectEvaluator(Effect& module) : effect(module) {}
+	bool acceptsVideoInput(int port) const override {
+		return port >= 0 && port < Effect::firstCv;
+	}
+
+	Frame evaluate(const RenderContext& context, int) override {
+		const Frame image = readVideo(GraphInput{effect.graphId(), Effect::image}, context);
+		if (effect.isBypassed() || image.error)
+			return image;
+
+		Frame second;
+		Frame mask;
+		if constexpr (pass == Pass::Blend) {
+			second = readVideo(GraphInput{effect.graphId(), Effect::secondary}, context);
+			if (second.error || !image.texture.id)
+				return second;
+			if (!second.texture.id)
+				return image;
+			mask = readVideo(GraphInput{effect.graphId(), Effect::mask}, context);
+			if (mask.error)
+				return mask;
+		}
+		if (!image.texture.id)
+			return image;
+
+		const Size size = image.texture.size;
+		bool allocated=target.texture.id && target.texture.size==size;
+
+		std::array<float, spec.controlCount> controls{};
+		for (int index = 0; index < spec.controlCount; ++index)
+			controls[index] = effect.value(index);
+		int switches = 0;
+		if constexpr (pass == Pass::Blend)
+			switches = effect.blendMode();
+		else if constexpr (pass == Pass::Transform)
+			switches = (controls[mirrorXControl] >= .5f ? 1 : 0) | (controls[mirrorYControl] >= .5f ? 2 : 0);
+		else if constexpr (pass == Pass::Grade)
+			switches = controls[4] >= .5f ? 1 : 0;
+		const auto control = [&controls](size_t index) { return index < controls.size() ? controls[index] : 0.f; };
+		// Keep the output canvas stable while reversing the blend operands.
+		Texture base = image.texture, layer = second.texture;
+		if constexpr (pass == Pass::Blend) {
+			if (effect.getParam(Effect::swapParam).getValue() >= .5f)
+				std::swap(base, layer);
+		}
+		std::array<uint64_t,3> inputs{image.version,second.version,mask.version};
+		if constexpr(pass==Pass::Blend)
+			if(base.id!=image.texture.id)std::swap(inputs[0],inputs[1]);
+		bool stable=image.version && (!second.texture.id || second.version) && (!mask.texture.id || mask.version);
+		if(allocated && stable && version && inputs==priorInputs && priorControls==controls && switches==priorSwitches){
+			++stats.reused;
+			return {target.texture,nullptr,version};
+		}
+		if (!target.resize(size, pass == Pass::Grade || pass == Pass::Transform ? GL_RGBA16 : GL_RGBA16F))
+			return {{}, "Could not allocate the video frame"};
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		priorInputs=inputs;priorControls=controls;priorSwitches=switches;
+		version=stable?contentVersion():0;
+		context.program.draw(pass, size, base, layer, switches,
+			control(0), control(1), control(2), control(3), mask.texture);
+		return {target.texture, nullptr,version};
+	}
+};
+
+template <Pass pass>
+struct ImageEffectPanel : VideoNode {
+	using Effect = ImageEffect<pass>;
+	static constexpr const EffectSpec& spec = Effect::spec;
+	std::unique_ptr<ImageEffectEvaluator<pass>> evaluator;
 
 	ImageEffectPanel(Effect* effect) : VideoNode(effect, pass == Pass::Blend ? 8 : 12, spec.name) {
 		if constexpr (pass == Pass::Blend) {
@@ -196,65 +269,15 @@ struct ImageEffectPanel : VideoNode {
 		videoOut();
 	}
 
-	Frame renderNode(const RenderContext& context, int) override {
-		auto* effect = static_cast<Effect*>(module);
-		const Frame image = readVideo(getInput(Effect::image), context);
-		if (effect->isBypassed() || image.error)
-			return image;
+	Frame renderNode(const RenderContext& context, int output) override {
+		if (!evaluator)
+			evaluator = std::make_unique<ImageEffectEvaluator<pass>>(*static_cast<Effect*>(module));
+		return evaluator->render(context, output);
+	}
 
-		Frame second;
-		Frame mask;
-		if constexpr (pass == Pass::Blend) {
-			second = readVideo(getInput(Effect::secondary), context);
-			if (second.error || !image.texture.id)
-				return second;
-			if (!second.texture.id)
-				return image;
-			mask = readVideo(getInput(Effect::mask), context);
-			if (mask.error)
-				return mask;
-		}
-		if (!image.texture.id)
-			return image;
-
-		const Size size = image.texture.size;
-		auto& target = targets[0];
-		bool allocated=target.texture.id && target.texture.size==size;
-
-		std::array<float, spec.controlCount> controls{};
-		for (int index = 0; index < spec.controlCount; ++index)
-			controls[index] = effect->value(index);
-		int switches = 0;
-		if constexpr (pass == Pass::Blend)
-			switches = effect->blendMode();
-		else if constexpr (pass == Pass::Transform)
-			switches = (controls[mirrorXControl] >= .5f ? 1 : 0) | (controls[mirrorYControl] >= .5f ? 2 : 0);
-		else if constexpr (pass == Pass::Grade)
-			switches = controls[4] >= .5f ? 1 : 0;
-		const auto control = [&controls](size_t index) { return index < controls.size() ? controls[index] : 0.f; };
-		// Keep the output canvas stable while reversing the blend operands.
-		Texture base = image.texture, layer = second.texture;
-		if constexpr (pass == Pass::Blend) {
-			if (effect->getParam(Effect::swapParam).getValue() >= .5f)
-				std::swap(base, layer);
-		}
-		std::array<uint64_t,3> inputs{image.version,second.version,mask.version};
-		if constexpr(pass==Pass::Blend)
-			if(base.id!=image.texture.id)std::swap(inputs[0],inputs[1]);
-		bool stable=image.version && (!second.texture.id || second.version) && (!mask.texture.id || mask.version);
-		if(allocated && stable && version && inputs==priorInputs && priorControls==controls && switches==priorSwitches){
-			++stats.reused;
-			return {target.texture,nullptr,version};
-		}
-		if (!target.resize(size, pass == Pass::Grade || pass == Pass::Transform ? GL_RGBA16 : GL_RGBA16F))
-			return {{}, "Could not allocate the video frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
-		priorInputs=inputs;priorControls=controls;priorSwitches=switches;
-		version=stable?contentVersion():0;
-		context.program.draw(pass, size, base, layer, switches,
-			control(0), control(1), control(2), control(3), mask.texture);
-		return {target.texture, nullptr,version};
+	void onContextDestroy(const ContextDestroyEvent& event) override {
+		evaluator.reset();
+		VideoNode::onContextDestroy(event);
 	}
 };
 

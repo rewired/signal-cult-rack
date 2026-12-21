@@ -231,23 +231,31 @@ struct FastBlur : VideoSynthControls<5> {
 	void processVideo(const ProcessArgs&) override {updateControls();}
 };
 
-struct FastBlurPanel : VideoSynthPanel<FastBlur> {
+struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
+	FastBlur& m;
 	ScratchTarget scratch[2];
+	RenderTarget result;
 	VideoProgram post;
-	explicit FastBlurPanel(FastBlur* m):VideoSynthPanel(m,"Fast Blur",24,1,true){
-		controlBank(12,336,5);
-		for(int i=0;i<5;i++)cvRow(m,i,2+i,m?&m->cv[i]:nullptr,i,FastBlur::specs[i].caption);
-		selector(m,FastBlur::QUALITY,FastBlur::scales,0,1,"Resolution  ",231);
-		inputSection(6);videoIn(0,0,"IN");videoIn(1,1,"MASK");fieldPorts(m,7,2);
-		outputSection(1);videoOutput(0,0,1,"OUT");
+
+	explicit FastBlurEvaluator(FastBlur& module) : m(module) {}
+	bool acceptsVideoInput(int port) const override {
+		if (port >= 0 && port < FastBlur::INPUT_COUNT) return true;
+		for (int i=0; i<4; ++i)
+			if (port == m.fieldPort(i)) return true;
+		return false;
 	}
-	Frame renderNode(const RenderContext& context,int) override {
-		auto& m=*static_cast<FastBlur*>(module);
-		auto src=readVideo(getInput(0),context);
+
+	Frame evaluate(const RenderContext& context,int) override {
+		auto src=readVideo(GraphInput{m.graphId(),0},context);
 		if(!src.texture.id||m.isBypassed())return src;
-		auto mask=readVideo(getInput(1),context);if(mask.error)return mask;
+		auto mask=readVideo(GraphInput{m.graphId(),1},context);if(mask.error)return mask;
 		SignalDraw sig;
-		auto f=fieldFor(m,sig,context);if(f.error)return f;
+		for(int i=0;i<4;++i){
+			auto field=readVideo(GraphInput{m.graphId(),m.fieldPort(i)},context);
+			if(field.error)return field;
+			sig.fields[i]=field.texture;
+		}
+		m.pack(sig);
 		if(!post.initialize(postShader))return {{},"Blur shader failed"};
 		auto full=src.texture.size;
 		int div=4>>m.choice(FastBlur::QUALITY);
@@ -257,7 +265,7 @@ struct FastBlurPanel : VideoSynthPanel<FastBlur> {
 		for(int i=0;i<=count;i++){
 			bool final=i==count;
 			auto size=final?full:small;
-			auto* dest=final?&targets[2]:scratch[i%2].get(size,i%2);
+			auto* dest=final?&result:scratch[i%2].get(size,i%2);
 			if(!dest || (final && !dest->resize(size)))return {{},"Blur buffer allocation failed"};
 			glBindFramebuffer(GL_FRAMEBUFFER,dest->fbo);
 			glViewport(0,0,size.width,size.height);
@@ -267,9 +275,27 @@ struct FastBlurPanel : VideoSynthPanel<FastBlur> {
 		}
 		return {previous,nullptr};
 	}
-	void onContextDestroy(const ContextDestroyEvent& e) override {
-		for(auto& t:scratch)t.release();
-		post.release();VideoNode::onContextDestroy(e);
+};
+
+struct FastBlurPanel : VideoSynthPanel<FastBlur> {
+	std::unique_ptr<FastBlurEvaluator> evaluator;
+
+	explicit FastBlurPanel(FastBlur* m):VideoSynthPanel(m,"Fast Blur",24,1,true){
+		controlBank(12,336,5);
+		for(int i=0;i<5;i++)cvRow(m,i,2+i,m?&m->cv[i]:nullptr,i,FastBlur::specs[i].caption);
+		selector(m,FastBlur::QUALITY,FastBlur::scales,0,1,"Resolution  ",231);
+		inputSection(6);videoIn(0,0,"IN");videoIn(1,1,"MASK");fieldPorts(m,7,2);
+		outputSection(1);videoOutput(0,0,1,"OUT");
+	}
+	Frame renderNode(const RenderContext& context, int output) override {
+		if (!evaluator)
+			evaluator = std::make_unique<FastBlurEvaluator>(*static_cast<FastBlur*>(module));
+		return evaluator->render(context, output);
+	}
+
+	void onContextDestroy(const ContextDestroyEvent& event) override {
+		evaluator.reset();
+		VideoNode::onContextDestroy(event);
 	}
 };
 } // namespace video

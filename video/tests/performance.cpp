@@ -448,6 +448,69 @@ static void checkBlendGraph(PortWidget* input,RenderContext& ctx,std::ostream& l
 
 #include "feedback.inc"
 
+static void checkImageChain(PortWidget* input,RenderContext& ctx,std::ostream& log,bool modulated){
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* grade=chain.add("Grade");
+	auto* transform=chain.add("Transform");
+	auto* blur=chain.add("FastBlur");
+	chain.connect(source,grade->getInput(0));
+	chain.connect(grade,transform->getInput(0));
+	chain.connect(transform,blur->getInput(0));
+	chain.connect(blur,input);
+	source->module->params[Pattern::SPEED].setValue(0.f);
+	auto& g=grade->module->params;
+	auto& t=transform->module->params;
+	auto& b=*static_cast<FastBlur*>(blur->module);
+	ModuleWidget *mask=nullptr,*field=nullptr;
+	if(modulated){
+		mask=chain.add("ColorSource");
+		field=chain.add("ColorSource");
+		chain.connect(mask,blur->getInput(1));
+		chain.connect(field,blur->getInput(b.fieldPort(3)));
+		auto& route=b.cv[0].field;
+		route.source=3;
+		route.bipolar=false;
+		route.depth=.1f;
+	}
+	const auto panels=performance::Export::panelCreations;
+	auto live=compareChain(chain,input,ctx,modulated?5:3,[&](int frame){
+		// Hold the pattern still to isolate each operation, then animate all stages.
+		g[4].setValue(modulated || frame>=1);
+		t[0].setValue(modulated || frame>=2 ? 31.f : 0.f);
+		b.params[0].setValue(3.f);
+		b.params[4].setValue(modulated || frame>=3 ? 1.f : 0.f);
+		if(modulated){
+			for(int c=0;c<3;++c){
+				mask->module->params[c].setValue(frame==0 ? 0.f : frame==3 ? .5f : 1.f);
+				field->module->params[c].setValue(frame>=2 ? 1.f : 0.f);
+			}
+		}
+		if(frame>=4){
+			source->module->params[Pattern::SPEED].setValue(.5f);
+			g[0].setValue(.3f);
+			g[1].setValue(-50.f);
+			g[2].setValue(1.3f);
+			g[3].setValue(1.1f);
+			t[1].setValue(1.25f);
+			t[2].setValue(.12f);
+			t[3].setValue(-.08f);
+			t[mirrorXControl].setValue(frame&1);
+			t[mirrorYControl].setValue((frame>>1)&1);
+			b.params[1].setValue(-.4f);
+			b.params[2].setValue(45.f);
+			b.params[3].setValue(frame==7 ? 8.f : 1.f);
+			b.params[4].setValue(.65f);
+			b.params[FastBlur::QUALITY].setValue((frame-4)%3);
+		}
+	},{{source->module->id,0},{grade->module->id,0},{transform->module->id,0}});
+	check(performance::Export::panelCreations==panels,"image chain replay created panels");
+	check(live[0]!=live[1] && live[1]!=live[2] && live[2]!=live[3],
+		modulated?"blur mask or field had no effect":"grade, transform or blur had no effect");
+	log<<"PASS Pattern -> Grade -> Transform -> Fast Blur"<<(modulated?" with mask and field D":"")
+		<<", eight frames, 24 intermediate images"<<std::endl;
+}
+
 static void checkPattern(PortWidget* input,RenderContext& ctx,std::ostream& log){
 	ChainFixture chain;
 	auto* source=chain.add("Pattern");
@@ -585,6 +648,8 @@ static void checkLiveCable(std::ostream& log){
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
 	checkPattern(input,ctx,log);
+	checkImageChain(input,ctx,log,false);
+	checkImageChain(input,ctx,log,true);
 	checkToneChain(input,ctx,log);
 	checkChannelChain(input,ctx,log);
 	checkChannelPrecision(ctx,log);
