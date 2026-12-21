@@ -178,7 +178,7 @@ def prepare(config, *, site, project_root):
  assert sum(len(m.get('looks',[])) for m in db.values())==150
  # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
  streams={}
- for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),
+ for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),
                    ('VectorText',360),('VectorShape',180),('VectorArray',180),('VectorTransform',180),('VectorRender',180),
                    ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
   panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
@@ -209,7 +209,8 @@ def prepare(config, *, site, project_root):
   ('Pixelate','Processing',['VideoQuantizer','Relief']),
   ('GridRot','Live video',['VideoSend','VideoReceive','Splice']),
   ('Splice','Organization',['Plate']),
-  ('Plate','Vector',['VectorText','VectorShape','VectorArray','VectorTransform','VectorRender'])
+  ('Plate','Vector',['VectorText','VectorShape','VectorArray','VectorTransform','VectorRender']),
+  ('VectorRender','3D',['Mesh'])
  ]:
   index=chapters.index(after)+1
   chapters[index:index]=slugs

@@ -7,8 +7,8 @@ const bin=model.subarray(28+model.readUInt32LE(12));
 const doc=JSON.parse(model.subarray(20,20+model.readUInt32LE(12)).toString());
 const ranges=doc.meshes.map(m=>doc.accessors[m.primitives[0].attributes.POSITION]);
 const shaders=[
-  'in vec4 position; in vec3 normal, pigment;\n'+vert.replace('gl_Vertex','position').replace('gl_Normal','normal').replace('gl_Color','pigment'),
-  'out vec4 result;\n'+frag.replace('gl_FragColor','result')
+  'in vec4 position; in vec3 normal, pigment;\n'+vert.replaceAll('gl_Vertex','position').replaceAll('gl_Normal','normal').replaceAll('gl_Color','pigment'),
+  'out vec4 result;\n'+frag.replaceAll('gl_FragColor','result')
 ];
 fs.writeFileSync(process.argv[2],`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
 <title>Mesh · Signal Cult</title>
@@ -21,6 +21,8 @@ footer{justify-content:center;flex-wrap:wrap}button{background:#242429;border:1p
 input{accent-color:#e5334b;width:min(24vw,180px)}a{color:inherit;text-decoration:none}
 </style><main><header><strong><a href="https://rewired.github.io/signal-cult-vcv/">SIGNAL CULT</a> <b>/</b> MESH</strong><span>Drag to rotate</span></header>
 <canvas id="view"></canvas><footer>
+<input hidden id="clip" type="file" accept="video/*"><button id="choose">Load video</button>
+<button id="unplug" hidden>Remove video</button>
 <label>Object <select id="part"><option>All</option><option>Ring L</option><option>Ring R</option><option>Signal</option></select></label>
 <label>Z <input id="roll" type=range min=-180 max=180 value=0></label>
 <button id="spin">Rotate</button><button id="split">Separate</button><label>Light <input id="lamp" type=range min=-180 max=180 value=-35></label>
@@ -42,6 +44,28 @@ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d
  const a=gl.getAttribLocation(p,key);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,i*12);
 });
 gl.enable(gl.DEPTH_TEST);
+gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+for(const side of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,side,gl.CLAMP_TO_EDGE);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+const video=document.createElement('video');
+video.loop=video.muted=video.playsInline=true;
+let url=null;
+choose.onclick=()=>clip.click();
+function removeVideo(){
+ video.pause();video.removeAttribute('src');video.load();
+ if(url)URL.revokeObjectURL(url);
+ url=null;unplug.hidden=true;draw();
+}
+unplug.onclick=removeVideo;
+clip.onchange=async()=>{
+ const file=clip.files[0];if(!file)return;
+ clip.value='';removeVideo();
+ const current=url=URL.createObjectURL(file);
+ video.src=current;unplug.hidden=false;
+ try{await video.play()}catch(e){if(url===current){removeVideo();alert('Cannot play this video in this browser.')}}
+};
 const initial=()=>[[12,-28,0],[0,0,0],[0,0,0],[0,0,0]];
 let pose=initial(),play=false,prev=0;
 const selected=()=>pose[part.selectedIndex];
@@ -55,6 +79,9 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);toggle(false)};
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){selected()[0]+=e.movementY*.45;selected()[1]+=e.movementX*.45;draw()}};
 const u=k=>gl.getUniformLocation(p,k),rad=Math.PI/180;
 function draw(){
+ const ready=!!url && video.readyState>=2;
+ if(ready)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video);
+ gl.uniform1i(u('textured'),Number(ready));
  const w=canvas.width,h=canvas.height,s=.86*Math.min(w,h);
  gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniform2f(u('fit'),s/w,s/h);gl.uniform3fv(u('angles'),pose[0].map(a=>a*rad));
@@ -66,6 +93,6 @@ function draw(){
 }
 lamp.oninput=shine.oninput=draw;
 new ResizeObserver(()=>{canvas.width=canvas.clientWidth*devicePixelRatio;canvas.height=canvas.clientHeight*devicePixelRatio;draw()}).observe(canvas);
-function tick(t){if(play){selected()[1]+=(t-prev)*.028;draw()}prev=t;requestAnimationFrame(tick)}
+function tick(t){if(play)selected()[1]+=(t-prev)*.028;if(play||url)draw();prev=t;requestAnimationFrame(tick)}
 requestAnimationFrame(tick)
 </script>`);

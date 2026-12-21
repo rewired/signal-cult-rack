@@ -1,0 +1,16 @@
+88,312|Model preview|Identify the selected object with its original paint, even before connecting a monitor. This centered, still view ignores live video, position and CV. Flat floors are viewed from above.
+161,298|Load GLB|Choose a static binary glTF file with embedded assets. Loading selects all objects and the first video material.
+268,298|Object|Select All objects or isolate one part. The preview refits the selection. Check the video material after changing parts.
+406,298|Material|Select the material that receives VIDEO. Original textures disables mapping. Other materials keep their original paint.
+299,327|File and restore|Check the current filename or load error here. Click the strip to return to the Signal Cult logo.
+31,306|VIDEO|Connect an RGBA video source. Transparent pixels reveal the original paint. The logo accepts video across its three parts.
+509,306|OUT|Patch the rendered RGBA image into Monitor or layer it over another picture with Blend+.
+62,113|PART X, Y, Z|Rotate the selected geometry about its own center by −180° to +180° per axis. In logo mode these three knobs rotate the left ring.
+242,113|MOVE X, Y, Z|Translate the model before global rotation. Each axis spans −180 to +180, with 90 equal to one normalized model radius. In logo mode rotate the right ring in degrees.
+422,113|SIZE X, Y, Z|Stretch each axis independently from 0.25× to 4×. Zero gives the original proportions. In logo mode rotate the central signal in degrees.
+62,204|ALL X|Tilt the entire scene around the horizontal axis from −180° to +180°.
+242,204|ALL Y|Turn the entire scene around its vertical axis from −180° to +180°.
+422,204|ALL Z|Roll the entire scene in the picture plane from −180° to +180°.
+62,242|SCALE|Adjust the overall projected size from 0 to 2. At zero the model disappears.
+242,242|LIGHT|Sweep the key light from −180° to +180°. Watch how the shading changes across curved surfaces.
+422,242|REFLECT|Set overall highlight strength from 0 to 2. For an imported GLB, right-click Mesh and open Material reflections. Choose a material and a multiplier from 0% to 200%. Try 0% on skin and 150% on metal trim, then turn LIGHT. Each material follows REFLECT and its CV. A shared material changes on every object that uses it. Reset all to 100% restores the original response. The patch saves the multipliers. Loading a new file clears them.

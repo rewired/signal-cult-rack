@@ -1,16 +1,93 @@
 #pragma once
 #include <fstream>
 #include <filesystem>
+#include "glb_draw.hpp"
 
 namespace video {
 
 struct Mesh : VectorControls<15> {
+    struct Selection {
+        std::string path;
+        int part=-1, material=-1;
+        std::vector<float> reflections{};
+        float reflection(size_t i) const {
+            return i<reflections.size()?reflections[i]:1.f;
+        }
+        bool operator==(const Selection& other) const {
+            return path==other.path && part==other.part && material==other.material && reflections==other.reflections;
+        }
+    };
+    Selection selection;
+    std::shared_ptr<const glb::Scene> scene;
+    std::string loadError;
+    uint64_t revision=0;
+    static inline constexpr const char* importedLabels[]={
+        "PART X","PART Y","PART Z","MOVE X","MOVE Y","MOVE Z","SIZE X","SIZE Y","SIZE Z"};
+    void apply(Selection next,bool history=false) {
+        auto before=selection;
+        auto model=scene;
+        loadError.clear();
+        try {
+            if(next.path.empty()) model.reset();
+            else if(next.path!=before.path || !model) model=glb::load(next.path);
+        } catch(const std::exception& e) {
+            if(history) { osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,e.what());return; }
+            loadError=e.what();
+            model.reset();
+        }
+        if(model) {
+            if(next.reflections.size()>model->materials.size()) next.reflections.resize(model->materials.size());
+            if(next.part<0 || next.part>=int(model->parts.size())) next.part=-1;
+            if(next.material<0 || next.material>=int(model->materials.size())) next.material=-1;
+        }
+        scene=std::move(model);
+        selection=next;
+        for(int i=6;i<15;i++) {
+            std::string label=scene?importedLabels[i-6]:specs[i].name;
+            getParamQuantity(i)->name=label;
+            getParamQuantity(i+15)->name=label+" CV influence";
+            getInputInfo(i)->name=label+" CV";
+            getParamQuantity(i)->unit=scene && i>=9 ? "" : "°";
+        }
+        ++revision;
+        routingChanged();
+        if(history) sc::pushPropertyAction<Mesh,Selection>(this,"change Mesh model or material",before,next,
+            [](Mesh* m,const Selection& value){m->apply(value);});
+    }
+    json_t* dataToJson() override {
+        auto* data=sc::ModuleBase::dataToJson();
+        if(!selection.path.empty())
+            json_object_set_new(data,"glb",json_pack("[sii]",selection.path.c_str(),selection.part,selection.material));
+        if(!selection.reflections.empty()) {
+            auto* values=json_array();
+            for(float gain:selection.reflections) json_array_append_new(values,json_real(gain));
+            json_object_set_new(data,"materialReflect",values);
+        }
+        return data;
+    }
+    void dataFromJson(json_t* data) override {
+        sc::ModuleBase::dataFromJson(data);
+        const char* path=nullptr;
+        Selection next;
+        if(json_unpack(json_object_get(data,"glb"),"[sii]",&path,&next.part,&next.material)==0 && path)
+            next.path=path;
+        if(!next.path.empty()) {
+            auto* values=json_object_get(data,"materialReflect");
+            for(size_t i=0;i<json_array_size(values);++i) {
+                auto* item=json_array_get(values,i);
+                next.reflections.push_back(json_is_number(item)?std::clamp(json_number_value(item),0.,2.):1.);
+            }
+        }
+        apply(next);
+    }
+    static constexpr int VIDEO=vecIn;
     Mesh() : VectorControls({{{"Rotation X",-180,180,12},{"Rotation Y",-180,180,-28},
         {"Rotation Z",-180,180,0},{"Scale",0,2,.82f},{"Light angle",-180,180,-35},
         {"Reflection",0,2,.85f},
         {"Ring L X",-180,180,0},{"Ring L Y",-180,180,0},{"Ring L Z",-180,180,0},
         {"Ring R X",-180,180,0},{"Ring R Y",-180,180,0},{"Ring R Z",-180,180,0},
-        {"Signal X",-180,180,0},{"Signal Y",-180,180,0},{"Signal Z",-180,180,0}}}, false,false,false) {
+        {"Signal X",-180,180,0},{"Signal Y",-180,180,0},{"Signal Z",-180,180,0}}}, true,false,false) {
+        configInput(VIDEO,"Video texture (alpha reveals the original paint)");
         configOutput(0,"RGBA video");
         for (int i=0;i<15;i++) if (i!=3 && i!=5) getParamQuantity(i)->unit = "°";
     }
@@ -18,13 +95,17 @@ struct Mesh : VectorControls<15> {
 
 // The three non-indexed meshes share the original logo origin and one VBO.
 // Only accept the private layout emitted by tools/sigil.cjs (9 floats per vertex).
-struct MeshEvaluator final : VideoEvaluator {
+struct MeshEvaluator final : CachedVideoEvaluator<1> {
+    GlbDraw imported;
+    uint64_t lastRevision=0;
     Mesh& source;
     RenderTarget target, supersampled;
     GLuint program=0, buffer=0, depth=0;
     std::array<GLint,4> first{};
     std::array<float,15> last{};
     uint64_t version=0;
+    uint64_t lastVideo=0;
+    bool acceptsVideoInput(int port) const override { return port==Mesh::VIDEO; }
 
     explicit MeshEvaluator(Mesh& m) : source(m) {}
     ~MeshEvaluator() override {
@@ -68,6 +149,7 @@ uniform vec3 angles;
 uniform vec3 partAngles;
 uniform vec2 fit;
 out vec3 normalView, paint, pointView;
+out vec3 localPoint, localNormal;
 mat2 turn(float a) { return mat2(cos(a),sin(a),-sin(a),cos(a)); }
 vec3 rotateAxes(vec3 p,vec3 angles) {
     p.yz=turn(angles.x)*p.yz;
@@ -79,6 +161,8 @@ vec3 rotateObject(vec3 p) {
     return rotateAxes(rotateAxes(p,partAngles),angles);
 }
 void main() {
+    localPoint=gl_Vertex.xyz;
+    localNormal=gl_Normal;
     pointView=rotateObject(gl_Vertex.xyz);
     normalView=rotateObject(gl_Normal);
     paint=gl_Color.rgb;
@@ -87,7 +171,26 @@ void main() {
 )GLSL";
     static constexpr auto fragment=R"GLSL(#version 130
 in vec3 normalView, paint, pointView;
+in vec3 localPoint, localNormal;
+uniform sampler2D videoMap;
+uniform bool textured;
 uniform vec2 light;
+// Project in the original sigil coordinates so independently moving pieces
+// keep their share of the same image. Blend the three planes at the bevel.
+vec3 material(vec3 original) {
+    if (!textured) return original;
+    vec2 size=vec2(textureSize(videoMap,0));
+    vec2 fit=.5*min(size.x/.64814815,size.y)/size;
+    vec3 w=abs(localNormal);
+    w*=w;
+    w/=max(dot(w,vec3(1.)),.00001);
+    vec4 front=texture(videoMap,.5+localPoint.xy*fit);
+    vec4 side=texture(videoMap,.5+localPoint.zy*fit);
+    vec4 top=texture(videoMap,.5+localPoint.xz*fit);
+    return w.z*mix(original,front.rgb,front.a)
+         + w.x*mix(original,side.rgb,side.a)
+         + w.y*mix(original,top.rgb,top.a);
+}
 void main() {
     vec3 n=normalize(normalView);
     vec3 v=normalize(vec3(0.,0.,5.26)-pointView);
@@ -102,28 +205,86 @@ void main() {
     vec2 delta=(vec2(u)-vec2(.46,-.72))/spread;
     float strips=dot(exp(-delta*delta),vec2(.04,.043)/spread);
     float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    vec3 base=pow(paint,vec3(1./2.2));
+    vec3 base=material(pow(paint,vec3(1./2.2)));
     vec3 spec=mix(vec3(1.),base,.26)*light.y*(strips*(.6+.4*rim)+.13*rim);
     gl_FragColor=vec4(base*diffuse+spec,1.);
 }
 )GLSL";
 
-    Frame render(const RenderContext& context,int output) override {
+    bool prepareSigil() {
+        imported.clear();
+        if (!program) program=VideoProgram::link(vertex,fragment);
+        if (!program) return false;
+        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+        const bool ready=buffer || load();
+        glPopClientAttrib();
+        return ready;
+    }
+
+    // Independent of the video graph and performance transforms. The widget caches
+    // the blit, while the VBO and material textures belong to the normal renderer.
+    void thumbnail(Vec viewport) {
+        ScopedGlState state;
+        glClearColor(.055f,.06f,.08f,1.f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        if (!source.loadError.empty()) return;
+        const auto& scene=source.scene;
+        if (scene ? !imported.prepare(scene) : !prepareSigil()) return;
+        constexpr Size size{208,208};
+        RenderTarget tile;
+        if (!tile.resize(size,GL_RGBA8)) return;
+        GLint previous;
+        glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
+        GLuint z=0;
+        glGenRenderbuffers(1,&z);
+        glBindRenderbuffer(GL_RENDERBUFFER,z);
+        glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,size.width,size.height);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,z);
+        glBindRenderbuffer(GL_RENDERBUFFER,previous);
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE) {
+            glViewport(0,0,size.width,size.height);
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LESS);
+            glDepthMask(GL_TRUE);
+            glClearDepth(1.);
+            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            std::array<float,15> pose{0,0,0,.88f,-32,.75f};
+            if (scene) {
+                const int part=source.selection.part;
+                const auto& b=part<0 ? scene->bounds : scene->parts.at(part).bounds;
+                // Look down on flat XZ meshes such as floors.
+                if (b.high[1]-b.low[1] < .35f*(b.high[2]-b.low[2])) pose[0]=33.f;
+                imported.draw(size,0,part,-1,pose,source.selection.reflections);
+            } else drawSigil(size,0,pose);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER,state.drawFramebuffer);
+            glBlitFramebuffer(0,0,size.width,size.height,0,0,viewport.x,viewport.y,GL_COLOR_BUFFER_BIT,GL_LINEAR);
+        }
+        glDeleteRenderbuffers(1,&z);
+    }
+
+    Frame evaluate(const RenderContext& context,int output) override {
         if (output || source.isBypassed()) return {};
-        const Size size=context.format.canvas({1280,720});
+        if (!source.loadError.empty()) return {{},"GLB unavailable. Reload the model in Mesh."};
+        const auto& scene=source.scene;
+        const auto& selected=source.selection;
+        const auto video=scene && selected.material<0 ? Frame{} :
+            readVideo(GraphInput{source.graphId(),Mesh::VIDEO},context);
+        if (video.error) return video;
+        const bool textured=video.texture.id!=0;
+        const Size size=context.format.canvas(textured ? video.texture.size : Size{1280,720});
         std::array<float,15> values;
         for (int i=0;i<15;i++) values[i]=source.value(i);
-        if (version && size==target.texture.size && values==last) return {target.texture,nullptr,version};
+        // Unversioned live textures can change in place on every frame.
+        const bool sameVideo=textured ? video.version && video.version==lastVideo : !lastVideo;
+        if (version && lastRevision==source.revision && sameVideo && size==target.texture.size && values==last)
+            return {target.texture,nullptr,version};
         version=0;
+        lastRevision=source.revision;
         ScopedGlState state;
-        if (!program) program=VideoProgram::link(vertex,fragment);
-        if (!program) return {{},"Mesh shader unavailable"};
-        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
-        if (!buffer && !load()) {
-            glPopClientAttrib();
-            return {{},"Cannot load the bundled Signal Cult GLB"};
-        }
-        glPopClientAttrib();
+        if (scene) {
+            if(!imported.prepare(scene)) return {{},"Cannot upload GLB model or textures"};
+        } else if (!prepareSigil())
+            return {{},program ? "Cannot load the bundled Signal Cult GLB" : "Mesh shader unavailable"};
         const int factor=size.megapixels()<=2.1 ? 2 : 1;
         const Size work{size.width*factor,size.height*factor};
         auto& surface=factor==1 ? target : supersampled;
@@ -152,7 +313,24 @@ void main() {
         glClearDepth(1.);
         glClearColor(0,0,0,0);
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        if(scene) imported.draw(size,video.texture.id,selected.part,selected.material,values,selected.reflections);
+        else drawSigil(size,video.texture.id,values);
+        if (factor!=1) {
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER,target.fbo);
+            glBlitFramebuffer(0,0,work.width,work.height,0,0,size.width,size.height,GL_COLOR_BUFFER_BIT,GL_LINEAR);
+        }
+        last=values;
+        lastVideo=textured ? video.version : 0;
+        version=textured && !video.version ? 0 : contentVersion();
+        return {target.texture,nullptr,version};
+    }
+
+    void drawSigil(Size size,GLuint videoId,const std::array<float,15>& values) {
         glUseProgram(program);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D,videoId);
+        glUniform1i(glGetUniformLocation(program,"videoMap"),0);
+        glUniform1i(glGetUniformLocation(program,"textured"),videoId!=0);
         constexpr float rad=.01745329252f;
         const float scale=values[3]*std::min(size.width,size.height);
         glUniform2f(glGetUniformLocation(program,"fit"),scale/size.width,scale/size.height);
@@ -173,21 +351,123 @@ void main() {
             glDrawArrays(GL_TRIANGLES,first[i],first[i+1]-first[i]);
         }
         glPopClientAttrib();
-        if (factor!=1) {
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER,target.fbo);
-            glBlitFramebuffer(0,0,work.width,work.height,0,0,size.width,size.height,GL_COLOR_BUFFER_BIT,GL_LINEAR);
-        }
-        last=values;
-        version=contentVersion();
-        return {target.texture,nullptr,version};
     }
 };
 
 struct MeshPanel : VideoNode {
     std::unique_ptr<MeshEvaluator> evaluator;
-    explicit MeshPanel(Mesh* m) : VideoNode(m,36,"Mesh") {
-        static constexpr const char* labels[]={"ALL X","ALL Y","ALL Z","SCALE","LIGHT","REFLECT",
+    MeshEvaluator& renderer() {
+        if (!evaluator) evaluator=std::make_unique<MeshEvaluator>(*static_cast<Mesh*>(module));
+        return *evaluator;
+    }
+    struct ModelTile : widget::OpenGlWidget {
+        MeshPanel& panel;
+        explicit ModelTile(MeshPanel& owner) : panel(owner) {
+            box=math::Rect({62,286},{52,52});
+            dirtyOnSubpixelChange=false;
+        }
+        void step() override { FramebufferWidget::step(); }
+        void drawFramebuffer() override { panel.renderer().thumbnail(getFramebufferSize()); }
+    };
+    ModelTile* tile=nullptr;
+    inline static constexpr const char* labels[]={"ALL X","ALL Y","ALL Z","SCALE","LIGHT","REFLECT",
             "RING L X","RING L Y","RING L Z","RING R X","RING R Y","RING R Z","SIGNAL X","SIGNAL Y","SIGNAL Z"};
+    Caption* captions[15]{};
+    uint64_t displayed=~uint64_t(0);
+    static void browse(int64_t id) {
+        auto* filters=osdialog_filters_parse("GLB:glb");
+        char* path=osdialog_file(OSDIALOG_OPEN,nullptr,nullptr,filters);
+        osdialog_filters_free(filters);
+        if(path) {
+            std::string file=path;
+            std::free(path);
+            if(auto* m=sc::findModule<Mesh>(id)) m->apply({file,-1,0},true);
+        }
+    }
+    static void choose(int64_t id,bool parts) {
+        auto* m=sc::findModule<Mesh>(id);
+        if(!m || !m->scene) return;
+        auto* menu=createMenu();
+        menu->addChild(createMenuLabel(parts?"Visible object":"Replace base color with VIDEO"));
+        auto& s=*m->scene;
+        const int count=parts?int(s.parts.size()):int(s.materials.size());
+        for(int i=-1;i<count;i++) {
+            std::string title=i<0 ? (parts?"All objects":"Original textures") :
+                (parts?s.parts[i].name:s.materials[i].name);
+            if(!parts && i>=0 && m->selection.part>=0 && std::none_of(s.batches.begin(),s.batches.end(),
+                [i,part=m->selection.part](const auto& b){return b.part==part && b.material==i;})) continue;
+            menu->addChild(createCheckMenuItem(title,"",[id,i,parts]{
+                auto* target=sc::findModule<Mesh>(id);
+                return target && (parts?target->selection.part:target->selection.material)==i;
+            },[id,i,parts]{
+                auto* target=sc::findModule<Mesh>(id);
+                if(!target || !target->scene) return;
+                auto next=target->selection;
+                if(parts) {
+                    next.part=i;
+                    if(i>=0 && next.material>=0) {
+                        for(auto& batch:target->scene->batches)
+                            if(batch.part==i) { next.material=batch.material; break; }
+                    }
+                } else next.material=i;
+                target->apply(next,true);
+            }));
+        }
+    }
+    void appendContextMenu(ui::Menu* menu) override {
+        VideoNode::appendContextMenu(menu);
+        if(!module) return;
+        const auto id=module->id;
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuItem("Load GLB…","",[id]{browse(id);}));
+        if(static_cast<Mesh*>(module)->scene) {
+            menu->addChild(createSubmenuItem("Material reflections","",[id](ui::Menu* list){
+                auto* m=sc::findModule<Mesh>(id);
+                if(!m || !m->scene) return;
+                const auto revision=m->revision;
+                list->addChild(createMenuLabel("Multiplier for REFLECT"));
+                for(size_t i=0;i<m->scene->materials.size();++i) {
+                    const auto name=m->scene->materials[i].name;
+                    const auto percent=std::to_string(int(std::round(100*m->selection.reflection(i))))+"%";
+                    list->addChild(createSubmenuItem(name,percent,[id,i,revision](ui::Menu* choices){
+                        for(int p:{0,5,10,25,50,75,100,125,150,175,200}) {
+                            choices->addChild(createCheckMenuItem(std::to_string(p)+"%","",[id,i,p]{
+                                auto* target=sc::findModule<Mesh>(id);
+                                return target && target->selection.reflection(i)==p/100.f;
+                            },[id,i,p,revision]{
+                                auto* target=sc::findModule<Mesh>(id);
+                                if(!target || target->revision!=revision) return;
+                                auto next=target->selection;
+                                if(next.reflections.size()<=i) next.reflections.resize(i+1,1.f);
+                                next.reflections[i]=p/100.f;
+                                target->apply(next,true);
+                            }));
+                        }
+                    }));
+                }
+                list->addChild(createMenuItem("Reset all to 100%","",[id,revision]{
+                    auto* target=sc::findModule<Mesh>(id);
+                    if(!target || target->revision!=revision) return;
+                    auto next=target->selection;
+                    next.reflections.clear();
+                    target->apply(next,true);
+                }));
+            }));
+        }
+        menu->addChild(createMenuItem("Restore Signal Cult logo","",[id]{
+            if(auto* target=sc::findModule<Mesh>(id)) target->apply({},true);
+        }));
+    }
+    void step() override {
+        auto* m=static_cast<Mesh*>(module);
+        if(m && m->revision!=displayed) {
+            if (tile) tile->setDirty();
+            for(int i=6;i<15;i++) captions[i]->text=m->scene?Mesh::importedLabels[i-6]:labels[i];
+            displayed=m->revision;
+        }
+        VideoNode::step();
+    }
+    explicit MeshPanel(Mesh* m) : VideoNode(m,36,"Mesh") {
         for (int col=0;col<3;col++) {
             addChild(new Section({{inset+180.f*col,56},{156,114}},Section::Controls,3));
             addChild(new Section({{inset+180.f*col,185},{156,76}},Section::Controls,2));
@@ -198,13 +478,36 @@ struct MeshPanel : VideoNode {
             addInput(createInputCentered<CvPort>({x+31,y},m,i));
             sc::ui::addCvKnobPair(*this,{x+62,y},m,i,15+i,
                 [m,i]{return m?m->visual(i):sc::ui::CvKnobVisualState{};},VectorPanel::accent);
-            addChild(new Caption({x+84,y},labels[i],NVG_ALIGN_LEFT));
+            captions[i]=new Caption({x+84,y},labels[i],NVG_ALIGN_LEFT);
+            addChild(captions[i]);
         }
+        if (m) addChild(tile=new ModelTile(*this));
+        selectionButton(*this,{120,286},{82,24},[]{return "Load GLB";},
+            [this]{if(module) browse(module->id);})->menuIndicator=false;
+        selectionButton(*this,{208,286},{120,24},[this]()->std::string{
+            auto* target=static_cast<Mesh*>(module);
+            if(!target || !target->scene) return "Signal Cult";
+            int i=target->selection.part;
+            return i<0?"All objects":target->scene->parts[i].name;
+        },[this]{if(module) choose(module->id,true);});
+        selectionButton(*this,{334,286},{144,24},[this]()->std::string{
+            auto* target=static_cast<Mesh*>(module);
+            if(!target || !target->scene) return "Video: Logo";
+            int i=target->selection.material;
+            return i<0?"Original textures":"Video: "+target->scene->materials[i].name;
+        },[this]{if(module) choose(module->id,false);});
+        selectionButton(*this,{120,315},{358,23},[this]()->std::string{
+            auto* target=static_cast<Mesh*>(module);
+            if(!target || target->selection.path.empty()) return "Signal Cult  /  Built-in logo";
+            if(!target->loadError.empty()) return target->loadError;
+            return std::filesystem::u8path(target->selection.path).filename().u8string()+"  /  Restore logo";
+        },[this]{if(module) static_cast<Mesh*>(module)->apply({},true);})->menuIndicator=false;
+        inputSection(1);
+        videoIn(Mesh::VIDEO,0,"VIDEO");
         videoOut();
     }
     Frame renderNode(const RenderContext& context,int output) override {
-        if (!evaluator) evaluator=std::make_unique<MeshEvaluator>(*static_cast<Mesh*>(module));
-        return evaluator->render(context,output);
+        return renderer().render(context,output);
     }
     void onContextDestroy(const ContextDestroyEvent& event) override {
         evaluator.reset();

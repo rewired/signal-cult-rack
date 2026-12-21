@@ -6,6 +6,10 @@ Copyright © 2026 rewired-vfx and contributors. The original Signal Cult Video c
 
 Third-party material retains its own terms. The preview films are provided for demonstration. No separate reuse rights to the films are granted.
 
+## Mesh GLB import
+
+Mesh uses [cgltf v1.15](https://github.com/jkuhlmann/cgltf/tree/v1.15) and [stb_image 2.30](https://github.com/nothings/stb/blob/f58f558c120e9b32c217290b80bad1a0729fbb2c/stb_image.h) for embedded PNG and JPEG images. See the [cgltf](licenses/cgltf.txt) and [stb_image](licenses/mesh_stb_image.txt) MIT notices. Imported models remain external to the plugin.
+
 ## Syphon for macOS
 
 Native macOS packages include [Syphon Framework](https://github.com/Syphon/Syphon-Framework/tree/f4761677a45b8034a3c2069ec0f3d2553da81fba) by bangnoise (Tom Butterworth) and vade (Anton Marini). The framework directory under dep/syphon-arm64 or dep/syphon-x86_64 has an accompanying Syphon-License.txt.
