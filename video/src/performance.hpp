@@ -409,6 +409,8 @@ struct Export {
 			auto& node=nodes.emplace_back();
 			if(auto* color=dynamic_cast<ColorSource*>(module))
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
+			else if(auto* feedback=dynamic_cast<Feedback*>(module))
+				node.evaluator=std::make_unique<FeedbackEvaluator>(*feedback);
 			else if(auto* mixer=dynamic_cast<BlendPlus*>(module))
 				node.evaluator=std::make_unique<BlendPlusEvaluator>(*mixer);
 			else if(auto* split=dynamic_cast<ChannelSplit*>(module))

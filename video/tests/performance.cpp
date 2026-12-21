@@ -446,6 +446,8 @@ static void checkBlendGraph(PortWidget* input,RenderContext& ctx,std::ostream& l
 		<<8*probes.size()<<" intermediate images"<<std::endl;
 }
 
+#include "feedback.inc"
+
 static void checkLiveCable(std::ostream& log){
 	// Rewire only the isolated test host's copy of Format Master.vcv.
 	auto* rack=APP->scene->rack;
@@ -571,6 +573,8 @@ static void checkLiveCable(std::ostream& log){
 	checkChannelPrecision(ctx,log);
 	checkBlendGraph(input,ctx,log,false);
 	checkBlendGraph(input,ctx,log,true);
+	checkFeedbackTake(input,ctx,log,false);
+	checkFeedbackTake(input,ctx,log,true);
 	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
 }
 

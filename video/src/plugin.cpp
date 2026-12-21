@@ -650,9 +650,84 @@ struct PatternPanel : VideoNode {
 
 inline void parameterMenu(Module* module, int param, const std::vector<std::string>& labels);
 
-struct FeedbackPanel : VideoNode {
+// One pair of history textures per playback session. OUT advances once per
+// project frame. SEND only exposes the previous frame, even when OUT is read first.
+struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
+	Feedback& module;
+	VideoEvaluator& dispatch;
+	std::array<RenderTarget, 2> targets;
+	int last = 0;
 	GLuint history = 0;
 	double historyTime = 0.;
+	double resetTime = std::numeric_limits<double>::quiet_NaN();
+	unsigned resetRevision = 0;
+
+	explicit FeedbackEvaluator(Feedback& source, VideoEvaluator* live = nullptr)
+		: module(source), dispatch(live ? *live : *this) {}
+
+	bool acceptsVideoInput(int port) const override {
+		return port == Feedback::IMAGE || port == Feedback::MASK || port == Feedback::RETURN_IN;
+	}
+
+	Frame evaluate(const RenderContext& context, int output) override {
+		auto* feedback = &module;
+		// The DSP counts reset edges at sample rate. Consume them on the first
+		// request for either outlet so a pulse between frames cannot be lost.
+		if (resetTime != context.time) {
+			resetTime = context.time;
+			const auto revision = feedback->effectReset.revision.load(std::memory_order_relaxed);
+			if (revision != resetRevision) {
+				resetRevision = revision;
+				history = 0;
+			}
+		}
+		// SEND only reads the previous buffer. Never pull the return from this branch.
+		if (output == Feedback::SEND) {
+			const auto previous = targets[last].texture;
+			return history && previous.id == history && !feedback->isBypassed()
+				? Frame{previous, nullptr} : Frame{};
+		}
+		const Frame image = readVideo(GraphInput{feedback->graphId(), Feedback::IMAGE}, context);
+		if (!image.texture.id || feedback->isBypassed()) {
+			history = 0;
+			return image;
+		}
+		const Size size = image.texture.size;
+		const Texture previous = targets[last].texture;
+		// Cache SEND before swapping buffers, even if a monitor reads it after OUT.
+		dispatch.render(context, Feedback::SEND);
+		auto& target = targets[1 - last];
+		if (!target.resize(size))
+			return {{}, "Could not allocate the video frame"};
+		const double elapsed = context.time - historyTime;
+		const bool hasHistory = history && previous.id == history && previous.size == size && elapsed > 0. && elapsed < .5;
+		Texture loop = previous;
+		Frame mask;
+		if (hasHistory) {
+			mask = readVideo(GraphInput{feedback->graphId(), Feedback::MASK}, context);
+			if (mask.error)
+				return mask;
+			bool patched = false;
+			const Frame returned = readVideo(GraphInput{feedback->graphId(), Feedback::RETURN_IN}, context, &patched);
+			if (patched && returned.texture.id && returned.texture.id != target.texture.id)
+				loop = returned.texture;
+		}
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		const float referenceFrames = hasHistory ? static_cast<float>(elapsed * 60.) : 1.f;
+		const auto value = [feedback](int index) { return feedback->cv[index].value(feedback->getParam(index).getValue()); };
+		const float mix = hasHistory ? std::pow(value(Feedback::MIX), referenceFrames) : 0.f;
+		context.program.draw(Pass::Feedback, size, image.texture, hasHistory ? loop : Texture{}, feedback->mixMode(),
+			mix, value(Feedback::ROTATE) * 0.017453293f * referenceFrames, std::pow(value(Feedback::ZOOM), referenceFrames), 0.f, mask.texture);
+		last = 1 - last;
+		history = target.texture.id;
+		historyTime = context.time;
+		return {target.texture, nullptr};
+	}
+};
+
+struct FeedbackPanel : VideoNode {
+	std::unique_ptr<FeedbackEvaluator> evaluator;
 
 	FeedbackPanel(Feedback* feedback) : VideoNode(feedback, 12, "Feedback") {
 		controls(3);
@@ -674,60 +749,18 @@ struct FeedbackPanel : VideoNode {
 		inputSection(3);
 		videoIn(Feedback::IMAGE);
 		videoIn(Feedback::MASK, 1, "MASK");
-		resetIn(feedback, Feedback::RESET, 2);
+		signalIn(Feedback::RESET, 2, "RESET");
 		videoOut();
 	}
 
-	void resetVideo() override { history = 0; }
-
 	Frame renderNode(const RenderContext& context, int output) override {
-		auto* feedback = static_cast<Feedback*>(module);
-		// SEND only reads the previous buffer. Never pull the return from this branch.
-		if (output == Feedback::SEND) {
-			const auto previous = targets[last].texture;
-			return history && previous.id == history && !feedback->isBypassed()
-				? Frame{previous, nullptr} : Frame{};
-		}
-		const Frame image = readVideo(getInput(Feedback::IMAGE), context);
-		if (!image.texture.id || feedback->isBypassed()) {
-			history = 0;
-			return image;
-		}
-		const Size size = image.texture.size;
-		const Texture previous = targets[last].texture;
-		// Cache SEND before swapping buffers, even if a monitor reads it after OUT.
-		render(context, Feedback::SEND);
-		auto& target = targets[1 - last];
-		if (!target.resize(size))
-			return {{}, "Could not allocate the video frame"};
-		const double elapsed = context.time - historyTime;
-		const bool hasHistory = history && previous.id == history && previous.size == size && elapsed > 0. && elapsed < .5;
-		Texture loop = previous;
-		Frame mask;
-		if (hasHistory) {
-			mask = readVideo(getInput(Feedback::MASK), context);
-			if (mask.error)
-				return mask;
-			bool patched = false;
-			const Frame returned = readVideo(getInput(Feedback::RETURN_IN), context, &patched);
-			if (patched && returned.texture.id && returned.texture.id != target.texture.id)
-				loop = returned.texture;
-		}
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
-		const float referenceFrames = hasHistory ? static_cast<float>(elapsed * 60.) : 1.f;
-		const auto value = [feedback](int index) { return feedback->cv[index].value(feedback->getParam(index).getValue()); };
-		const float mix = hasHistory ? std::pow(value(Feedback::MIX), referenceFrames) : 0.f;
-		context.program.draw(Pass::Feedback, size, image.texture, hasHistory ? loop : Texture{}, feedback->mixMode(),
-			mix, value(Feedback::ROTATE) * 0.017453293f * referenceFrames, std::pow(value(Feedback::ZOOM), referenceFrames), 0.f, mask.texture);
-		last = 1 - last;
-		history = target.texture.id;
-		historyTime = context.time;
-		return {target.texture, nullptr};
+		if (!evaluator)
+			evaluator = std::make_unique<FeedbackEvaluator>(*static_cast<Feedback*>(module), this);
+		return evaluator->render(context, output);
 	}
 
 	void onContextDestroy(const ContextDestroyEvent& event) override {
-		history = 0;
+		evaluator.reset();
 		VideoNode::onContextDestroy(event);
 	}
 };
