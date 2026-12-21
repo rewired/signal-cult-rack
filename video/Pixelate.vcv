@@ -10,7 +10,7 @@
       "plugin": "SignalCult",
       "model": "FormatMaster",
       "id": 1,
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         0,
         0
@@ -38,7 +38,7 @@
       "plugin": "SignalCult",
       "model": "Pattern",
       "id": 70,
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         19,
         0
@@ -62,7 +62,7 @@
       "plugin": "SignalCult",
       "model": "Pixelate",
       "id": 71,
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         30,
         0
@@ -78,7 +78,7 @@
       "plugin": "SignalCult",
       "model": "Monitor",
       "id": 72,
-      "version": "2.1.3",
+      "version": "2.1.4",
       "pos": [
         67,
         0

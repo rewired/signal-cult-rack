@@ -33,7 +33,7 @@ adds a vector panel with themed jacks, screws and branding. Optional screw angle
 use radians. Register controls with `encoder()`, pass print rows to `labels()`
 and add module-specific display graphics to `overlay`. Update the theme and
 labels together. Use `serialize()` with the font declaration and license notices
-for an independent SVG. Keep real Rack captures in the manual's panel tour.
+for an independent SVG. From 2.1.4 onward, use the [tour exporter](docs/tour_panels/README.md) for the combined plugin. Keep the original Rack captures for visual comparison.
 
 The [Filter Cult Listening Lab](../../audio/docs/filtercult/panel.js) uses
 the panel print code and the 71 reference responses from the audio manual build.

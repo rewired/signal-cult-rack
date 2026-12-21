@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.4 (unreleased)
+
+The manual uses zoomable SVG panels in both themes. Panel lettering uses embedded Rack and Signal Cult fonts.
+
 ## 2.1.3
 
 Drift and FilterCult now use shared controls for the base value and CV influence.
