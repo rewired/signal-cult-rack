@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.2 · Unreleased
+
+Drift now shows the full seed number in the tooltip. When the panel shows a queued seed with a leading `>`, the tooltip lists both the active seed and the next seed. The timing of seed changes is unchanged.
+
 ## 2.1.0 · VCV Library candidate
 
 The Rack manifest, package and manual now share one version. Routine updates increment the final number, starting with 2.1.1 and 2.1.2. A larger version change requires an explicit milestone. Existing module IDs and patch connections stay unchanged.

@@ -94,6 +94,16 @@ struct View {
     }
 };
 struct Drift : sc::ModuleBase {
+    struct SeedQuantity : engine::ParamQuantity {
+        int track = 0;
+        std::string getString() override {
+            auto text = engine::ParamQuantity::getString();
+            int next = static_cast<Drift*>(module)->view[track].pending.load();
+            if (next >= 0)
+                text += " (active)\nNext seed: " + std::to_string(next);
+            return text;
+        }
+    };
     Voice v[8];
     View view[8];
     dsp::SchmittTrigger clockTrig, rstTrig, rollTrig;
@@ -206,8 +216,13 @@ struct Drift : sc::ModuleBase {
                 else if (c == Rate)
                     configSwitch(trackParamId(t, c), 0, 28, t % 3 == 1 ? 11 : 13, name,
                                  {ratios, ratios + 29});
-                else
-                    integer(trackParamId(t, c), s.lo, s.hi, c == Seed ? 73 + 107 * t : s.initial, name);
+                else if (c == Seed) {
+                    auto q = configParam<SeedQuantity>(trackParamId(t, c), s.lo, s.hi, 73 + 107 * t, name);
+                    q->track = t;
+                    q->snapEnabled = true;
+                    q->displayPrecision = 6;
+                } else
+                    integer(trackParamId(t, c), s.lo, s.hi, s.initial, name);
                 if (c < 8)
                     integer(trackParamId(t, Count + c), -100, 100, 100, name + " CV depth %");
             }

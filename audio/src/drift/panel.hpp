@@ -107,8 +107,8 @@ struct Field : app::Knob {
         if (control == Seed) {
             if (!m)
                 s = "73";
-            else if (m->view[t].pending >= 0)
-                s = ">" + std::to_string(m->view[t].pending.load());
+            else if (int next = m->view[t].pending.load(); next >= 0)
+                s = ">" + std::to_string(next);
         }
         if (paramId == Root)
             s = keys[m ? m->liveRoot.load() : x];

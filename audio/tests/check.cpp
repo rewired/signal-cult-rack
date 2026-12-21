@@ -1,3 +1,5 @@
+#include <engine/Engine.hpp>
+#undef PRIVATE
 #include "../src/drift/plugin.cpp"
 #include <cstdio>
 #include <cstdlib>
@@ -19,8 +21,30 @@ static void checkCondition(bool passed,const char* expr,const char* path,int lin
 #include "music.hpp"
 #include "phrases.hpp"
 #include "ensemble.hpp"
+static void testDriftSeedTooltip() {
+    Context ctx;
+    ctx.engine = new engine::Engine;
+    contextSet(&ctx);
+    Drift m;
+    for (int t = 0; t < 8; ++t) {
+        auto q = m.getParamQuantity(trackParamId(t, Seed));
+        m.params[q->paramId].setValue(993127);
+        auto current = std::to_string(t + 1) + " / Seed: 993127";
+        assert(q->getString() == current);
+        int next = t == 0 ? 56331 : 0;
+        m.view[t].pending = next;
+        assert(q->getString() == current + " (active)\nNext seed: " + std::to_string(next));
+        assert(q->getDisplayValueString() == "993127");
+        m.view[t].pending = -1;
+        m.params[q->paramId].setValue(next);
+        assert(q->getString() == std::to_string(t + 1) + " / Seed: " + std::to_string(next));
+    }
+    contextSet(nullptr);
+}
+
 int main(){
  random::init();
+ testDriftSeedTooltip();
  {
   Drift test;
   test.params[trackParamId(0,Length)].setValue(10000);
