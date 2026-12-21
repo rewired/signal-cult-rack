@@ -61,12 +61,24 @@ float routed(int index,vec2 p){
 vec2 screenAxis(float degrees){float a=radians(degrees);return vec2(cos(a),sin(a));}
 vec2 uvAxis(float degrees,float aspect){vec2 d=screenAxis(degrees);return normalize(vec2(d.x/aspect,d.y));}
 vec2 axisSpace(vec2 p,float degrees,float aspect){vec2 d=screenAxis(degrees),n=vec2(-d.y,d.x),physical=(p-.5)*vec2(aspect,1.);return vec2(dot(physical,d),dot(physical,n))+.5;}
+// These time slices have an integral y coordinate. Only the lower
+// lattice row contributes. Preserve the x interpolation from noise().
+float rowNoise(vec2 p){
+ vec2 i=floor(p);
+ float f=fract(p.x);
+ f=f*f*(3.-2.*f);
+ return mix(hash(i),hash(i+vec2(1,0)),f);
+}
 void main(){
  vec2 imageSize=vec2(textureSize(sourceImage,0));float aspect=imageSize.x/imageSize.y;
  float tearAngle=directionAngle+maskRoutes[1].y,displaceAngle=directionAngle+maskRoutes[2].y,smearAngle=directionAngle+maskRoutes[3].y;
  float feedbackAngle=directionAngle+maskRoutes[5].y,surfaceAngle=directionAngle+maskRoutes[6].y,accentAngle=directionAngle+maskRoutes[7].y,flowAngle=directionAngle+maskRoutes[8].y;
  vec2 tearSpace=axisSpace(uv,tearAngle,aspect),smearSpace=axisSpace(uv,smearAngle,aspect),surfaceSpace=axisSpace(uv,surfaceAngle,aspect),feedbackSpace=axisSpace(uv,feedbackAngle,aspect),accentSpace=axisSpace(uv,accentAngle,aspect);
- vec2 displaceAlong=uvAxis(displaceAngle,aspect),displaceAcross=uvAxis(displaceAngle+90.,aspect),smearAlong=uvAxis(smearAngle,aspect),smearAcross=uvAxis(smearAngle+90.,aspect),feedbackAlong=uvAxis(feedbackAngle,aspect),feedbackAcross=uvAxis(feedbackAngle+90.,aspect),flowAlong=uvAxis(flowAngle,aspect);
+ vec2 displaceAlong=uvAxis(displaceAngle,aspect),displaceAcross=uvAxis(displaceAngle+90.,aspect),smearAlong=uvAxis(smearAngle,aspect);
+ // With CROSS off, keep the secondary taps on the material texel already
+ // sampled at displaced. Keep the 20-tap mix and accumulation order intact.
+ vec2 smearAcross=crossAmount==0.?vec2(0.):uvAxis(smearAngle+90.,aspect);
+ vec2 feedbackAlong=uvAxis(feedbackAngle,aspect),feedbackAcross=uvAxis(feedbackAngle+90.,aspect),flowAlong=uvAxis(flowAngle,aspect);
  float count=max(8.,bandScale),band=floor(tearSpace.y*count);
  float movement=max(motionMask(uv),motionMask(uv+flowAlong*.004)*abs(maskRoutes[8].x))*flowInfluence;
  float event=hash(vec2(band,floor(time*(1.2+flowInfluence*7.))));
@@ -152,7 +164,7 @@ void main(){
  vec3 memory=texture(previousFeedback,uv-feedbackAlong*feedbackDrift*(.3+tearGate)).rgb;
  // Animated multi-generation photocopy strips. Each recurrence loses density and registration.
  float copyCount=mix(18.,138.,clamp(bandScale/220.,0.,1.));
- float copyWarp=(noise(vec2(feedbackSpace.x*7.,floor(time*.43)))-.5)*.009*tearComplexity;
+ float copyWarp=(rowNoise(vec2(feedbackSpace.x*7.,floor(time*.43)))-.5)*.009*tearComplexity;
  float copyBand=floor((feedbackSpace.y+copyWarp)*copyCount);
  float copyEpoch=floor(time*(.22+xeroxStrips*1.18));
  float copyBirth=hash(vec2(copyBand+2309.,copyEpoch+seed));
@@ -185,14 +197,14 @@ void main(){
  float accentBand=floor(accentSpace.y*count);
  float dashNoise=noise(vec2(accentSpace.x*190.+floor(time*2.),accentBand*.73));
  float dash=step(mix(.25,.62,tearComplexity),dashNoise);
- float signalNoise=noise(vec2(accentSpace.y*1000.,floor(time*9.)));
+ float signalNoise=rowNoise(vec2(accentSpace.y*1000.,floor(time*9.)));
  float trace=smoothstep(.978,1.,signalNoise)*mix(1.,dash,tearComplexity)*routed(7,uv);
  trace+=tearGate*step(.91,hash(vec2(accentBand,seed+3.)))*routed(7,uv);
  float haloThreshold=mix(.955,.69,bloomSpread);
  float halo=smoothstep(haloThreshold,1.,signalNoise);
  float bloomClumps=smoothstep(.24,.72,dashNoise+noise(vec2(accentSpace.x*37.,accentBand*.19))*.35);
  float bloomErosion=mix(1.,dirtKeep,glitchGrain*.82)*mix(.34,1.,bloomClumps);
- float displacedHalo=smoothstep(haloThreshold+.035,1.,noise(vec2((accentSpace.y+(hash(vec2(accentBand,41.))-.5)*.012*bloomSpread)*1000.,floor(time*9.))));
+ float displacedHalo=smoothstep(haloThreshold+.035,1.,rowNoise(vec2((accentSpace.y+(hash(vec2(accentBand,41.))-.5)*.012*bloomSpread)*1000.,floor(time*9.))));
  float ruptureBloom=max(halo,displacedHalo*.62)*bloomErosion*routed(7,uv);
  vec3 accentSignal=accentColor*clamp(trace*accentAmount*2.4+ruptureBloom*accentAmount*accentBloom*.82,0.,1.);
  vec3 result=max(temporal,accentSignal);

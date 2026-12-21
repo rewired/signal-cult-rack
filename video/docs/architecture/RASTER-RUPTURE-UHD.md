@@ -34,3 +34,28 @@ The two generic 32-frame status lines in the raw fixture log are fixed labels in
 ## Result
 
 In paired replay all 12 measured frame pairs favored the new path. Median self time fell by 0.157 ms (1.2%). The combined output saved 0.074 ms (15.9%) and effect fell by 0.080 ms. The unchanged surface varied by less than 0.001 ms in this comparison. Its larger variation in the live runs means the live difference cannot be attributed entirely to the patch. The effect remains about 84% of self time. These results cover one GPU and driver.
+
+## Follow-up at 1893588
+
+The next comparison uses the combined display and history path in both versions. Only the effect fragment shader changes. The test uses Rupture Lab on the same RTX 2070 and driver, at 3840 × 2160. It excludes 3D.
+
+- Three noise evaluations use an integer time slice for the second coordinate. The interpolation weight on the second row is zero. Evaluating two lattice hashes instead of four at each site saves six hashes per pixel. The x interpolation stays in the original order.
+- With Cross at zero, secondary smear samples use the existing displaced position throughout the loop. This improves texture locality while retaining the two sample expressions, all 20 weights and the accumulation order. Nonzero Cross retains the perpendicular axis. The optimization adds no pass, cache or target.
+- The first 14 smear experiments all changed the internal normalized feedback texture in the 16-frame test. They were discarded. The selected combination passed both the intermediate and output checks.
+
+### Paired effect timings
+
+| Test | Pairs | Baseline median ms | Revised median ms | Change | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Live draw | 64 | 10.8610 | 10.1586 | -6.47% | 64 |
+| Take replay | 12 | 10.6894 | 10.0417 | -6.06% | 12 |
+
+Live timing alternates the order of the two draws within each frame. Both draws receive the same source, material and history. Each of two 64-frame runs compares all RGBA16 effect pixels in frames 0–15 and 48–63 and times the draws in frames 16–47 without readback. The live timestamps bracket the draw only. The replay timestamps include pass setup and stop at the display draw. Compare versions within each row.
+
+Two independent panel-free exports alternated order on each frame of the same take. The first four frames warmed up the graph. Median replay module self time fell from 12.7775 to 12.1302 ms and graph time from 13.8577 to 13.2096 ms. These intervals overlap and must not be added.
+
+Separate live A B B A runs were noisy. The unpaired median of run medians was 11.36 ms for A and 11.79 ms for B. The unchanged surface pass also varied. Use the same-frame measurements to assess the draw. End-to-end live throughput was not established.
+
+### Equality checks
+
+The separate live runs compared the internal effect target and monitor output on 16 frames per revised run. Replay compared both targets on all 16 paired frames before encoding, with additional separate output comparisons. The animated fixture compared float RGBA values live and in detached replay across builds for six UHD frames and 32 small frames. It changes Cross, angle, masks, translucent ink, feedback, damage, echoes and strips. All comparisons matched without a pixel tolerance. The separate history, paper cache and exhausted-budget regressions passed. The measured gain is specific to the tested patch, GPU and driver.
