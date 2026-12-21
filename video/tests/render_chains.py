@@ -179,18 +179,25 @@ def fm_costs(lines, count):
         "fm.seed", "fm.prefix", "fm.render", "fm.tap", "fm.history", "fm.persistence", "fm.mix"))
 
 
+def draw_costs(lines, count):
+    names = sorted({line.split()[1] for line in lines if line.startswith("DRAW gl.")})
+    return stage_costs(lines, count, "DRAW", names)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path, nargs="+")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
-    rows, detail, passes, fm = [], [], [], []
+    rows, detail, passes, fm, draws = [], [], [], [], []
     for folder in args.results:
         for path in sorted(folder.glob("*.vcv.txt")):
             row, costs = summarize(path)
             rows.append(row)
             lines = path.read_text().splitlines()
+            for timing in draw_costs(lines, row["frames"]):
+                draws.append(dict(patch=row["patch"], width=row["width"], **timing))
             for timing in fm_costs(lines, row["frames"]):
                 fm.append(dict(patch=row["patch"], width=row["width"], **timing))
             for timing in rupture_costs(lines, row["frames"]):
@@ -201,7 +208,7 @@ def main():
     if not rows:
         parser.error("no .vcv.txt traces")
     for filename, data in [("chains.csv", rows), ("self.csv", detail),
-                           ("rupture.csv", passes), ("broken_fm.csv", fm)]:
+                           ("rupture.csv", passes), ("broken_fm.csv", fm), ("draws.csv", draws)]:
         if not data:
             continue
         with (args.out/filename).open("w", newline="", encoding="utf-8") as file:

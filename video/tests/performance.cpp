@@ -11,6 +11,17 @@ static void checkPasses(std::ostream& log){
 	VideoProgram shader,second;
 	check(shader.initialize() && second.initialize() && shader.id==second.id,"program sharing");
 	second.release();
+	{
+		VideoProgram transient;
+		check(transient.initialize(fragmentSource, int(Pass::Key)), "temporary shader");
+		glUseProgram(transient.id);
+		transient.release();
+		{
+			ScopedGlState nested;
+			glUseProgram(shader.id);
+		}
+		check(glGetError() == GL_NO_ERROR, "restored a deleted program");
+	}
 	check(glIsProgram(shader.id),"premature shader deletion");
 	Size size{257,13};
 	RenderTarget input,out;
@@ -30,7 +41,10 @@ static void checkPasses(std::ostream& log){
 		auto reference=draw(false);
 		check(reference==draw(true),"specialized shader mismatch");
 	}
-	for(auto& variant:shader.variants)check(variant && variant->id,"variant fallback");
+	for (auto pass : {Pass::Pattern, Pass::Preview, Pass::Blend, Pass::Grade}) {
+		const auto& variant = shader.variants.at(pass);
+		check(variant && variant->id, "variant fallback");
+	}
 	specialize=false;
 	LiveRead live;
 	std::array<float,257> row{},expected{};
@@ -573,6 +587,37 @@ static void checkPattern(PortWidget* input,RenderContext& ctx,std::ostream& log)
 	log<<"PASS Pattern rings, stripes, grid, frequency, hue and signed speed"<<std::endl;
 }
 
+static void checkFieldOscillator(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	using O = FieldOscillator;
+	struct Restore {
+		bool prior = pointwise::useReference;
+		~Restore() { pointwise::useReference = prior; }
+	} restore;
+	auto run = [&](bool reference, std::vector<std::vector<float>>& stages) {
+		pointwise::useReference = reference;
+		ChainFixture chain;
+		auto* source = chain.add("Pattern");
+		auto* osc = chain.add("FieldOscillator");
+		for (int port : {O::FM, O::SYNC, O::PM, O::TABLE})
+			chain.connect(source, osc->getInput(port));
+		chain.connect(osc, input);
+		auto& p = osc->module->params;
+		return compareChain(chain, input, ctx, 4, [&](int i) {
+			p[O::MODE].setValue(i / 4);
+			p[O::ANGLE].setValue(-37.f);
+			p[O::RATE].setValue(-.75f);
+			p[O::WAVE].setValue(i % 8);
+			p[O::FREQUENCY].setValue(3.125f + i);
+		}, {{osc->module->id, O::SINE}, {osc->module->id, O::SQUARE},
+			{osc->module->id, O::SAW}}, true, 16, &stages);
+	};
+	std::vector<std::vector<float>> prior, current;
+	auto baseline = run(true, prior);
+	auto optimized = run(false, current);
+	check(baseline == optimized && prior == current, "Field Oscillator reference mismatch");
+	log << "PASS Field Oscillator spatial and temporal modulation, all outputs live/replay" << std::endl;
+}
+
 static void checkBrokenFm(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	using F = BrokenFm;
 	ChainFixture chain;
@@ -924,6 +969,7 @@ static void checkLiveCable(std::ostream& log){
 	checkBlendKey(input,ctx,log);
 	checkImageChain(input,ctx,log,false);
 	checkImageChain(input,ctx,log,true);
+	checkFieldOscillator(input,ctx,log);
 	checkBrokenFm(input,ctx,log);
 	checkRuptureHistory(input,ctx,log);
 	checkIslandMaps(input,ctx,log);

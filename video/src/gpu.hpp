@@ -128,7 +128,8 @@ struct ScopedGlState {
 	}
 
 	~ScopedGlState() {
-		glUseProgram(program);
+		// A pending deletion completes when a nested draw changes programs.
+		glUseProgram(program && glIsProgram(program) ? program : 0);
 		glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
 		glPopAttrib();
@@ -171,13 +172,68 @@ struct SignalDraw {
 extern const char* const vertexSource;
 extern const char* const fragmentSource;
 
+namespace pointwise {
+#ifdef SC_PERF_TEST
+// Select only between independent graphs, before the first cached evaluation.
+inline thread_local bool useReference = false;
+#else
+inline constexpr bool useReference = false;
+#endif
+}
+
+// Only the shared multi-pass shader can be specialized by replacing mode.
+// Leave the optional preview group and dedicated programs on their own paths.
+inline bool specializePass(Pass pass) {
+	switch (pass) {
+		case Pass::Pattern:
+		case Pass::Warp:
+		case Pass::Feedback:
+		case Pass::Palette:
+		case Pass::Key:
+		case Pass::Transform:
+		case Pass::ChannelSplit:
+		case Pass::ChannelJoin:
+		case Pass::ReadRow:
+		case Pass::ReadRaster:
+		case Pass::ScanPrefix:
+		case Pass::Coordinates:
+		case Pass::TransferFunction:
+		case Pass::FieldOscillator:
+		case Pass::OscillatorScan:
+		case Pass::OscillatorClock:
+		case Pass::ColorSynth:
+		case Pass::DistanceField:
+		case Pass::Noise:
+		case Pass::InterferenceField:
+		case Pass::BlendPlus:
+		case Pass::MediaResize:
+		case Pass::ScatterResolve:
+		case Pass::Curves:
+		case Pass::ColorRamp:
+		case Pass::ColorCenter:
+		case Pass::BucketMix:
+		case Pass::BucketDamage:
+		case Pass::ScopeTrail:
+		case Pass::Pixelate:
+		case Pass::DistanceTransform:
+		case Pass::TimeStore:
+		case Pass::TimeRead:
+		case Pass::Filter:
+		case Pass::Composite:
+		case Pass::SdfBoolean:
+		case Pass::SdfBounds:
+			return !pointwise::useReference;
+		default: return false;
+	}
+}
+
 inline thread_local bool specialize=false, pairedScan=false;
 #ifdef SC_CHAIN_PROFILE
-static const char* profileFmPass(Pass pass);
-static void profileFmBoundary(const char* stage);
+static const char* profileDrawPass(Pass pass);
+static void profileDrawBoundary(const char* stage);
 #endif
 struct VideoProgram {
-	mutable std::array<std::unique_ptr<VideoProgram>,4> variants;
+	mutable std::map<Pass, std::unique_ptr<VideoProgram>> variants;
 	bool appleSoftware = false;
 	bool central=false;
 	std::shared_ptr<LinkedProgram> owner;
@@ -217,7 +273,7 @@ struct VideoProgram {
 	~VideoProgram() { release(); }
 
 	void release() {
-		for(auto& v:variants)v.reset();
+		variants.clear();
 		owner.reset();
 		id = 0;
 		failed = false;
@@ -341,8 +397,8 @@ struct VideoProgram {
 		int pattern = 0, float x = 0.f, float y = 0.f, float z = 0.f, float w = 0.f,
 		Texture mask = {}, Texture fourth = {}, const BrokenFmDraw* pm = nullptr, const SignalDraw* signal = nullptr) const {
 		const bool common = pass == Pass::Preview || pass == Pass::Blend || pass == Pass::Grade;
-		if (central && (((specialize || appleSoftware) && common) || (appleSoftware && pass == Pass::Pattern))) {
-			auto& v = variants[pass == Pass::Preview ? 0 : pass == Pass::Blend ? 1 : pass == Pass::Grade ? 2 : 3];
+		if (central && (specializePass(pass) || ((specialize || appleSoftware) && common) || (appleSoftware && pass == Pass::Pattern))) {
+			auto& v = variants[pass];
 			if(!v)v=std::make_unique<VideoProgram>();
 			if(v->initialize(fragmentSource,int(pass)))
 				return v->draw(pass,dimensions,image,secondary,pattern,x,y,z,w,mask,fourth,pm,signal);
@@ -350,9 +406,9 @@ struct VideoProgram {
 #ifdef SC_CHAIN_PROFILE
 		struct Measure {
 			const char* stage;
-			~Measure() { if (stage) profileFmBoundary("end"); }
-		} measure{profileFmPass(pass)};
-		if (measure.stage) profileFmBoundary(measure.stage);
+			~Measure() { if (stage) profileDrawBoundary("end"); }
+		} measure{profileDrawPass(pass)};
+		if (measure.stage) profileDrawBoundary(measure.stage);
 #endif
 		++stats.passes;
 		glUseProgram(id);

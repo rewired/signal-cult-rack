@@ -6,13 +6,6 @@ namespace video::pointwise {
 
 static_assert(int(BlendMode::HardLight) + 1 == blendModeLabels.size());
 
-#ifdef SC_PERF_TEST
-// Select only between independent graphs, before the first cached evaluation.
-inline thread_local bool useReference = false;
-#else
-inline constexpr bool useReference = false;
-#endif
-
 inline void draw(const VideoProgram& program, Texture source, Grade op) {
 	program.draw(Pass::Grade, source.size, source, {}, int(op.invert),
 		op.monochrome, op.hueTurns, op.saturation, op.contrast);
