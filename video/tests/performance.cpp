@@ -817,6 +817,65 @@ static std::vector<std::vector<float>> crtFrames(PortWidget* input, RenderContex
 	}, {}, false, frames);
 }
 
+static std::vector<std::vector<float>> blurTargetFrames(PortWidget* input, RenderContext& ctx, int outlet) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* sim=chain.add("ReactionDiffusion");
+	auto* islands=chain.add("Islands");
+	auto* blur=chain.add("FastBlur");
+	chain.connect(source,sim->getInput(ReactionDiffusion::INITIAL));
+	chain.connect(sim,islands->getInput(Islands::MASK));
+	chain.connect(islands,blur->getInput(0),outlet);
+	chain.connect(blur,input);
+	sim->module->params[ReactionDiffusion::SPEED].setValue(48.f);
+	islands->module->params[Islands::MIN_AREA].setValue(1.f);
+	return compareChain(chain,input,ctx,3,[&](int i) {
+		sim->module->params[ReactionDiffusion::CELLS].setValue(i<12 ? 48.f : 64.f);
+		blur->module->params[FastBlur::QUALITY].setValue(2-i/8);
+		blur->module->params[3].setValue(1+i%8);
+		blur->module->params[4].setValue(i%2 ? 1.f : .65f);
+	}, {},false,24);
+}
+
+static void checkBlurStorage(RenderContext ctx, int outlet) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* islands=chain.add("Islands");
+	auto* blur=chain.add("FastBlur");
+	chain.connect(source,islands->getInput(Islands::MASK));
+	chain.connect(islands,blur->getInput(0),outlet);
+	blur->module->params[FastBlur::QUALITY].setValue(2);
+	ctx.format.master=0;
+	ctx.format.size={96,48};
+	ctx.time=1.;
+	auto* maps=liveNode(islands->module->id);
+	auto* filter=liveNode(blur->module->id);
+	auto map=maps->render(ctx,outlet);
+	check(map.texture.id && map.opaqueGray==(outlet==Islands::GRADIENT),"Islands channel contract");
+	const auto before=stats.bytes;
+	auto result=filter->render(ctx,0);
+	check(result.texture.id && result.texture.size==ctx.format.size,"full blur target");
+	// Shared scratch may already be resident. Allow one working target,
+	// plus the RGBA16F output. GL 3.3 guarantees the compact formats.
+	const uint64_t stride=map.opaqueGray && GLEW_VERSION_3_3 ? 2 : 8;
+	check(stats.bytes-before<=96*48*(8+stride),"excess full-resolution blur targets");
+}
+
+static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	struct Restore {
+		bool prior=pointwise::useReference;
+		~Restore() { pointwise::useReference=prior; }
+	} restore;
+	for (int outlet : {Islands::GRADIENT,Islands::COLOR_MAP}) {
+		pointwise::useReference=true;
+		auto reference=blurTargetFrames(input,ctx,outlet);
+		pointwise::useReference=false;
+		check(reference==blurTargetFrames(input,ctx,outlet),"Fast Blur target reuse changed pixels");
+		checkBlurStorage(ctx,outlet);
+	}
+	log<<"PASS Reaction Diffusion / Islands / Fast Blur, three scales and 1-8 passes live/replay"<<std::endl;
+}
+
 static void checkCrtSim(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	auto live = crtFrames(input, ctx, 24);
 	check(live.front() != live.back(), "static CRT SIM output");
@@ -1112,6 +1171,7 @@ static void checkLiveCable(std::ostream& log){
 	checkRuptureHistory(input,ctx,log);
 	checkRupturePaper(input,ctx,log);
 	checkCacheBudget(input,ctx,log);
+	checkBlurTargets(input,ctx,log);
 	checkCrtSim(input,ctx,log);
 	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);

@@ -263,7 +263,10 @@ void main() {
 #ifdef SC_CHAIN_PROFILE
 		profileDrawBoundary("end");
 #endif
-		return {target.texture,nullptr};
+		Frame result{target.texture,nullptr};
+		result.opaqueGray = output==M::ID_MAP || output==M::RANDOM_MAP || output==M::AREA_MAP
+			|| output==M::GRADIENT || output==M::EDGE;
+		return result;
 	}
 };
 

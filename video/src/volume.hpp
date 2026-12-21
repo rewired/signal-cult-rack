@@ -261,12 +261,24 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 		int div=4>>m.choice(FastBlur::QUALITY);
 		Size small{std::max(1,full.width/div),std::max(1,full.height/div)};
 		int count=clamp(int(std::round(m.value(3))),1,8);
+		// At full resolution the result can hold every other intermediate.
+		// Count backwards so the resolve always reads a distinct scratch target.
+		const bool reuse = !pointwise::useReference && small==full;
+		const bool gray = !pointwise::useReference && src.opaqueGray
+			&& (GLEW_VERSION_3_3 || (GLEW_ARB_texture_swizzle && (GLEW_VERSION_3_0 || GLEW_ARB_texture_rg)));
+		if (reuse || count==1) scratch[1].release();
+		if (!result.resize(full)) return {{},"Blur buffer allocation failed"};
 		Texture previous=src.texture;
 		for(int i=0;i<=count;i++){
 			bool final=i==count;
 			auto size=final?full:small;
-			auto* dest=final?&result:scratch[i%2].get(size,i%2);
-			if(!dest || (final && !dest->resize(size)))return {{},"Blur buffer allocation failed"};
+			RenderTarget* dest=&result;
+			if (!final && !(reuse && (count-i)%2==0)) {
+				const int side=reuse ? 0 : i%2;
+				dest=gray ? scratch[side].get(size,side,GL_R16F) : nullptr;
+				if (!dest) dest=scratch[side].get(size,side);
+				if (!dest) return {{},"Blur buffer allocation failed"};
+			}
 			glBindFramebuffer(GL_FRAMEBUFFER,dest->fbo);
 			glViewport(0,0,size.width,size.height);
 			post.draw(Pass::FastBlur,full,previous,final?src.texture:Texture{},final?-1:i,

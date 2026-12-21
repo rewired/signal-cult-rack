@@ -42,7 +42,7 @@ struct RenderTarget {
 	static unsigned bytesPerPixel(GLint format) {
 		switch (format) {
 			case GL_R8: return 1;
-			case GL_R16: return 2;
+			case GL_R16: case GL_R16F: return 2;
 			case GL_RGBA8: case GL_RG16: case GL_RG16F: case GL_R32F: return 4;
 			case GL_RGBA32F: return 16;
 			default: return 8;
@@ -138,6 +138,13 @@ public:
 			auto fresh=std::make_shared<RenderTarget>();
 			fresh->shared=true;
 			if(!fresh->resize(size,format))return nullptr;
+			// R16F scratch is reserved for opaque grayscale intermediates.
+			// Configure once, before publishing the shared target.
+			if (format==GL_R16F) {
+				const GLint channels[]={GL_RED,GL_RED,GL_RED,GL_ONE};
+				glBindTexture(GL_TEXTURE_2D,fresh->texture.id);
+				glTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_SWIZZLE_RGBA,channels);
+			}
 			pool.emplace(key,fresh);
 			target=std::move(fresh);
 		}

@@ -164,7 +164,10 @@ void main() {
 		if (inject) ++index;
 		auto pass = [&](int op, Texture input, int repeats = 1) {
 			auto& dest = state[1-front];
-			if (!start("reactionDiffusion",fullscreenVertex,fragment,dest,grid)) return false;
+			// Private state contains only A and B. Public maps stay RGBA.
+			const bool compact = !pointwise::useReference && (GLEW_VERSION_3_0 || GLEW_ARB_texture_rg);
+			if (!(compact && start("reactionDiffusion",fullscreenVertex,fragment,dest,grid,GL_RG16F))
+				&& !start("reactionDiffusion",fullscreenVertex,fragment,dest,grid)) return false;
 			bindMap("previous",0,state[front].texture);
 			bindMap("source",1,input);
 			bindMap("maskMap",2,mask.texture);

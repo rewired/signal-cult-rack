@@ -159,6 +159,8 @@ struct Frame {
 	// Zero is volatile. Only producers with complete change detection opt in.
 	uint64_t version=0;
 	std::shared_ptr<const scv::Scene> scene = nullptr;
+	// Only producers guaranteeing R == G == B and A == 1 may opt in.
+	bool opaqueGray = false;
 };
 
 } // namespace video
