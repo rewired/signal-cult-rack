@@ -19,7 +19,9 @@ struct IslandLabels {
 	bool overflow = false;
 	std::vector<Region> regions;
 	std::vector<uint16_t> labels, previous;
-	std::vector<int> queue, touched, votes;
+	struct Run { int left, end, y; };
+	std::vector<Run> queue;
+	std::vector<int> touched, votes;
 	std::vector<Match> matches;
 	std::vector<uint8_t> claimed;
 
@@ -50,38 +52,49 @@ struct IslandLabels {
 			int x0=first%w, y0=first/w;
 			Region r{x0,y0,x0,y0};
 			queue.clear();
-			auto visit = [&](int p) {
-				if (mask[p]) {
-					mask[p] = 0;
-					queue.push_back(p);
-				}
-			};
-			visit(first);
-			for (size_t j=0; j<queue.size(); ++j) {
-				int p=queue[j], x=p%w, y=p/w;
-				r.left=std::min(r.left,x);
-				r.right=std::max(r.right,x);
+			// Claim an entire horizontal run at discovery. Adjacent runs can
+			// extend past the parent on either side, including on the row above.
+			auto visit = [&](int x, int y) {
+				auto* row = mask.data() + y*w;
+				int left=x, end=x+1;
+				while (left>0 && row[left-1]) --left;
+				while (end<w && row[end]) ++end;
+				std::fill(row+left, row+end, 0);
+				queue.push_back({left,end,y});
+				const int count=end-left;
+				r.area+=count;
+				r.left=std::min(r.left,left);
+				r.right=std::max(r.right,end-1);
 				r.top=std::max(r.top,y);
-				r.sumX+=x;
-				r.sumY+=y;
-				if (x) visit(p-1);
-				if (x+1<w) visit(p+1);
-				for (int row : {p-w,p+w}) {
-					if (row<0 || row>=n) continue;
-					visit(row);
-					if (diagonals && x) visit(row-1);
-					if (diagonals && x+1<w) visit(row+1);
+				r.sumX+=int64_t(left+end-1)*count/2;
+				r.sumY+=int64_t(count)*y;
+				return end;
+			};
+			visit(x0,y0);
+			for (size_t j=0; j<queue.size(); ++j) {
+				// Copy before visit() can grow the queue.
+				const Run run=queue[j];
+				const int limit=std::min(w,run.end+int(diagonals));
+				for (int y : {run.y-1,run.y+1}) {
+					if (y<0 || y>=h) continue;
+					int x=std::max(0,run.left-int(diagonals));
+					while (x<limit) {
+						if (mask[y*w+x]) x=visit(x,y);
+						else ++x;
+					}
 				}
 			}
-			r.area=int(queue.size());
 			if (r.area<minimum) continue;
 			if (regions.size() == capacity) { overflow=true; break; }
 			int index=int(regions.size());
 			regions.push_back(r);
-			for (int p : queue) {
-				labels[p]=uint16_t(index+1);
-				int id=previous[p];
-				if (id && !votes[id]++) touched.push_back(id);
+			for (auto run : queue) {
+				const int start=run.y*w+run.left, end=run.y*w+run.end;
+				std::fill(labels.begin()+start,labels.begin()+end,uint16_t(index+1));
+				for (int p=start; p<end; ++p) {
+					int id=previous[p];
+					if (id && !votes[id]++) touched.push_back(id);
+				}
 			}
 			for (int id : touched) {
 				matches.push_back({votes[id],index,id});

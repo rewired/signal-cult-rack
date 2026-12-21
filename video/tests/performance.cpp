@@ -573,6 +573,35 @@ static void checkPattern(PortWidget* input,RenderContext& ctx,std::ostream& log)
 	log<<"PASS Pattern rings, stripes, grid, frequency, hue and signed speed"<<std::endl;
 }
 
+static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	ChainFixture chain;
+	auto* source = chain.add("Pattern");
+	auto* maps = chain.add("Islands");
+	auto& p = maps->module->params;
+	chain.connect(source, maps->getInput(Islands::MASK));
+	chain.connect(maps, input, Islands::ID_MAP);
+	std::vector<GraphOutput> probes;
+	for (int i = 1; i < Islands::OUTPUTS; ++i)
+		probes.push_back({maps->module->id, i});
+	std::vector<std::vector<float>> stages;
+	auto live = compareChain(chain, input, ctx, 1, [&](int i) {
+		source->module->params[Pattern::SHAPE].setValue(i / 4 % 3);
+		source->module->params[Pattern::FREQUENCY].setValue(3.f + .2f * i);
+		p[Islands::THRESHOLD].setValue(.35f + .04f * (i % 5));
+		p[Islands::MIN_AREA].setValue(i % 3 + 1);
+		p[Islands::DIAGONAL].setValue((i / 2) % 2);
+		p[Islands::TRACK].setValue(i % 6 != 4);
+		p[Islands::INVERT].setValue(i % 7 == 6);
+		p[Islands::RESET_BUTTON].setValue(i % 8 == 3);
+		p[Islands::ROWS].setValue(i % 8 == 7 ? 48.f : 360.f);
+		p[Islands::SEED].setValue(17 + i);
+		p[Islands::WIDTH].setValue(1 + i % 4);
+	}, probes, true, 12, &stages);
+	check(live.front() != live.back(), "static Islands IDs");
+	check(stages.size() == live.size() * probes.size(), "missing Islands maps");
+	log << "PASS Islands all eight maps, live and replay, " << live.size() << " frames" << std::endl;
+}
+
 static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostream& log){
 	// Probe intermediate textures too. A downstream filter can hide a broken input.
 	auto sequence=[&](std::initializer_list<const char*> models){
@@ -828,6 +857,7 @@ static void checkLiveCable(std::ostream& log){
 	checkBlendKey(input,ctx,log);
 	checkImageChain(input,ctx,log,false);
 	checkImageChain(input,ctx,log,true);
+	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);
 	checkToneChain(input,ctx,log);
 	checkChannelChain(input,ctx,log);

@@ -25,6 +25,20 @@ int main() {
 	assert(model.previous[0]!=1 && model.previous[3]==1);
 	row({1,1,1,1,1,1});
 	assert(model.previous[0]==1);
+	// The long second run must find both shorter runs on the previous row.
+	// The final corner only touches the bridge diagonally.
+	for (bool diagonal : {false,true}) {
+		mask = {0,1,1,0,1,0,0,
+		        1,1,1,1,1,1,0,
+		        0,0,0,0,0,0,1};
+		model.analyze(mask,7,3,2,diagonal,false);
+		assert(model.regions.size()==1);
+		const auto& r=model.regions[0];
+		assert(r.area==9+diagonal && r.left==0 && r.right==5+diagonal);
+		assert(r.bottom==0 && r.top==1+diagonal);
+		assert(r.sumX==22+6*diagonal && r.sumY==6+2*diagonal);
+		assert(model.labels[4]==1 && model.labels.back()==diagonal);
+	}
 	mask.assign(2048*1080,1);
 	model.analyze(mask,2048,1080,1,true,true);
 	assert(model.regions.size()==1 && model.regions[0].area==2048*1080);
