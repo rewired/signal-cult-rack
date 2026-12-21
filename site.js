@@ -28,15 +28,24 @@ function selectTrack(step) {
   get('.play').setAttribute('aria-label', 'Preview ' + title)
 }
 
+function loadImage(image) {
+  if (image.hasAttribute('src')) return
+  if (image === still) return loadStill()
+  if (image.dataset.srcset) image.srcset = image.dataset.srcset
+  image.src = image.dataset.src
+}
+const deferredImages = document.querySelectorAll('img[data-src]')
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.isIntersecting)) return
-    observer.disconnect()
-    if (!still.hasAttribute('src')) loadStill()
-  }, {rootMargin: '600px'})
-  observer.observe(still)
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      observer.unobserve(entry.target)
+      loadImage(entry.target)
+    }
+  }, {rootMargin: '600px 0px'})
+  deferredImages.forEach(image => observer.observe(image))
 } else {
-  loadStill()
+  deferredImages.forEach(loadImage)
 }
 selectTrack(0)
 get('.prev').onclick = () => selectTrack(-1)

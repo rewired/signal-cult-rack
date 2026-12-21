@@ -178,10 +178,50 @@ addEventListener('resize',()=>{
 });
 function fallback(error){
   if(error)console.warn('Static module overview',error);
+  pending(false);
   tour.classList.add('offline');
   active=false;
   flight=null;
   chapters.forEach(card=>card.inert=false);
+}
+const loader=tour.querySelector('.tour-loading');
+const bar=loader.querySelector('progress'),percent=bar.previousElementSibling;
+function pending(waiting){
+  const visible=!loader.hidden;
+  if(visible!==waiting)loader.hidden=!waiting;
+}
+async function readModel(response){
+  if(!response.ok)throw Error('Filter Cult GLB '+response.status);
+  const size=Number(response.headers.get('Content-Length'));
+  if(!size||!response.body||response.headers.has('Content-Encoding'))return response.arrayBuffer();
+  const reader=response.body.getReader(),chunks=[];
+  let received=0;
+  try{
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)break;
+      chunks.push(value);
+      received+=value.byteLength;
+      bar.value=Math.floor(100*received/size);
+      percent.textContent=bar.value+'%';
+    }
+    return new Blob(chunks).arrayBuffer();
+  }finally{
+    bar.removeAttribute('value');
+    percent.textContent='';
+  }
+}
+// Share the pending download with a fast scroll. Decode only when the tour starts.
+let model,started=false;
+function downloadModel(priority){
+  return model??=fetch('assets/3d/filtercult.glb',{priority}).then(readModel);
+}
+function warmModel(){
+  const connection=navigator.connection;
+  if(started||reduced.matches||document.hidden||connection?.saveData||
+     ['slow-2g','2g'].includes(connection?.effectiveType)||
+     tour.getBoundingClientRect().bottom<=0)return;
+  downloadModel('low').catch(()=>{model=null});
 }
 async function start(){
   if(reduced.matches)return;
@@ -192,8 +232,11 @@ async function start(){
     layout();
     measure(true);
     requestAnimationFrame(update);
-    const {build}=await import('./3d/engine.js?v=7');
-    await build({stops,canvas,small,pause,ease,clamp,fallback,
+    started=true;
+    pending(true);
+    downloadModel('auto').catch(()=>{model=null});
+    const {build}=await import('./3d/engine.js?v=8');
+    await build({pending,loadModel:()=>downloadModel('auto').finally(()=>{model=null}),stops,canvas,small,pause,ease,clamp,fallback,
       get active(){return active},get position(){return position}});
   }catch(error){fallback(error)}
 }
@@ -201,9 +244,16 @@ reduced.addEventListener('change',()=>{if(reduced.matches)fallback()});
 if(!reduced.matches){
   tour.classList.remove('offline');
   layout();
+  async function afterLoad(){
+    await document.querySelector('.sc-scene img').decode().catch(()=>{});
+    if(window.requestIdleCallback)requestIdleCallback(warmModel,{timeout:1500});
+    else setTimeout(warmModel,100);
+  }
+  if(document.readyState==='complete')afterLoad();
+  else addEventListener('load',afterLoad,{once:true});
   function approach(){
     const rect=tour.getBoundingClientRect();
-    if(rect.top>innerHeight*.52||rect.bottom<=0)return;
+    if(rect.top>innerHeight*(scrollY>0 ? .85 : .52)||rect.bottom<=0)return;
     removeEventListener('scroll',approach);
     removeEventListener('resize',approach);
     start();

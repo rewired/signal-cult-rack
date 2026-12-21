@@ -194,7 +194,7 @@ sup{font:12px var(--sc-font-mono);color:var(--sc-video-text);letter-spacing:.08e
 footer{padding:24px 0}
 @media(max-width:1000px){
  .wrap{width:91%}.copy{max-width:48%}.copy .actions a{padding:0 14px;gap:10px}
- .stage{grid-template-columns:1fr;gap:30px}
+ .stage{grid-template-columns:minmax(0,1fr);gap:30px}
  .invocation .sc-scene{left:29%;right:-17%}
  .invocation .wrap{min-height:530px}
  .copy h1{font-size:8.4vw}
@@ -237,6 +237,18 @@ button .sc-icon{width:24px;height:24px}
 .tour-top,.tour-bottom{z-index:1}
 .tour-stage:before{content:'';position:absolute;inset:12% 0;background:radial-gradient(#ffffff25 .85px,transparent 1px) center/27px 27px;mask-image:linear-gradient(90deg,transparent 15%,#000),linear-gradient(transparent,black 16%,black 84%,transparent);mask-composite:intersect}
 #view{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(3px 14px 16px #0007);mask-composite:intersect}
+.tour-loading:not([hidden]){position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);width:min(245px,70vw);display:grid;grid-template-columns:1fr auto;gap:12px;color:var(--tone);font:600 12px var(--sc-font-mono);letter-spacing:.1em;pointer-events:none;animation:loading-in .18s .14s both}
+.tour-loading:before{content:'';position:absolute;inset:-65px -70px;z-index:-1;background:radial-gradient(ellipse,#0c0a0def 25%,transparent 72%)}
+.tour-loading progress{grid-column:1/-1;width:100%;height:3px;appearance:none;background:#ffffff25;border:0}
+.tour-loading progress::-webkit-progress-bar{background:transparent}
+.tour-loading progress::-webkit-progress-value{background:var(--tone)}
+.tour-loading progress::-moz-progress-bar{background:var(--tone)}
+.tour-loading progress:indeterminate{background:linear-gradient(var(--tone),var(--tone)) left/32% 100% no-repeat #ffffff25;animation:loading-scan .8s ease-in-out infinite alternate}
+.tour-loading progress:indeterminate::-moz-progress-bar{background:transparent}
+@keyframes loading-scan{to{background-position:right}}
+@keyframes loading-in{from{opacity:0}to{opacity:1}}
+#view:not(.loaded){opacity:0}
+#view.loaded{transition:opacity .42s ease-out}
 .tour-top,.tour-bottom{display:flex;align-items:center;gap:24px;position:absolute;inset:0 0 auto;height:11%;border-bottom:1px solid var(--line);font:600 12px var(--sc-font-mono);text-transform:uppercase;letter-spacing:.08em}
 .tour-top nav{margin-right:auto;gap:32px}
 .tour-top a[aria-current],.tour-stage a:hover,#tour-next{color:var(--tone)}
