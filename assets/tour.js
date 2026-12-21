@@ -192,8 +192,9 @@ function pending(waiting){
 }
 async function readModel(response){
   if(!response.ok)throw Error('Filter Cult GLB '+response.status);
-  const size=Number(response.headers.get('Content-Length'));
-  if(!size||!response.body||response.headers.has('Content-Encoding'))return response.arrayBuffer();
+  // Fetch streams decoded bytes even when Pages sends the compressed length.
+  const size=Number(loader.dataset.modelBytes);
+  if(!size||!response.body)return response.arrayBuffer();
   const reader=response.body.getReader(),chunks=[];
   let received=0;
   try{
