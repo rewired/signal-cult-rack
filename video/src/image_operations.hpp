@@ -6,12 +6,12 @@ enum class RampInterpolation { Linear, Smooth, Constant };
 
 namespace video::pointwise {
 
-// Effective values for one frame. Inputs are sampled at the same normalized UV
+// Effective values for one frame. Unless specified otherwise, sample at the same UV
 // with linear filtering and clamp-to-edge. Image A defines the output canvas,
 // including when B or the mask has a different size or A and B are swapped.
 enum class Storage { UNorm16, Float16 };
-enum class Alpha { Preserve, PremultipliedMix, Opaque, Supplied, FourthLuminance, Curve };
-enum class Clipping { InputAndOutputRGB, BlendFunctionOnly, UnitMask, OutputUNorm, LookupAndOutput, LookupOnly };
+enum class Alpha { Preserve, PremultipliedMix, Opaque, Supplied, FourthLuminance, Curve, SourceOver };
+enum class Clipping { InputAndOutputRGB, BlendFunctionOnly, UnitMask, OutputUNorm, LookupAndOutput, LookupOnly, InputAndOutputRGBA };
 
 struct Grade {
 	static constexpr Storage storage = Storage::UNorm16;
@@ -39,6 +39,30 @@ struct Blend {
 	float mix;
 	BlendMode mode;
 	bool swap;
+};
+
+// One ordered source-over step. Sends, returns, solos and bus selection are
+// resolved by the graph before this step. Each write rounds to UNorm16.
+struct BlendPlusLayer {
+	static constexpr Storage storage = Storage::UNorm16;
+	static constexpr Alpha alpha = Alpha::SourceOver;
+	static constexpr Clipping clipping = Clipping::InputAndOutputRGBA;
+
+	BlendMode mode;
+	float opacity;
+	float outputLevel;
+	// Centered UV scales for the layer AND mask. Outside the layer, keep
+	// the background. Only unit scales allow same-coordinate evaluation.
+	float scaleX, scaleY;
+
+	// Clamp all inputs including alpha. Coverage is layer alpha * opacity
+	// * mask luminance * mask alpha. Output level scales only the final alpha.
+	static BlendPlusLayer fit(BlendMode mode, float opacity, float level,
+			int width, int height, int canvasWidth, int canvasHeight) {
+		const float aspect = width && height
+			? (float(width) * canvasHeight) / (float(height) * canvasWidth) : 1.f;
+		return {mode, opacity, level, aspect < 1.f ? 1.f / aspect : 1.f, aspect > 1.f ? aspect : 1.f};
+	}
 };
 
 struct Key {

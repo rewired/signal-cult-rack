@@ -66,6 +66,12 @@ inline void draw(const VideoProgram& program, Size size, Palette op, Texture sou
 		op.mix, op.offset, {}, {}, nullptr, &mapping);
 }
 
+inline void draw(const VideoProgram& program, Size canvas, BlendPlusLayer op,
+		Texture background, Texture layer, Texture mask) {
+	program.draw(Pass::BlendPlus, canvas, background, layer, int(op.mode),
+		op.opacity, op.scaleX, op.scaleY, op.outputLevel, mask);
+}
+
 template<class Operation, class... Inputs>
 Frame render(const VideoProgram& program, RenderTarget& target, Size size, Operation op,
 		const char* allocationError, const Inputs&... inputs) {

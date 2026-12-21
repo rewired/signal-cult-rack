@@ -240,6 +240,13 @@ struct BlendPlusEvaluator final : CachedVideoEvaluator<BlendPlus::OUTPUTS + Blen
 	}
 
 	Frame composite(const RenderContext& context, Size canvas, Texture back, const Layer& layer, RenderTarget& target, float level) {
+		if (!pointwise::useReference) {
+			const auto size = layer.video.id ? layer.video.size : Size{};
+			const auto op = pointwise::BlendPlusLayer::fit(pointwise::BlendMode(layer.mode),
+				layer.opacity, level, size.width, size.height, canvas.width, canvas.height);
+			return pointwise::render(context.program, target, canvas, op,
+				"Could not allocate Blend+ frame", back, layer.video, layer.mask);
+		}
 		if (!target.resize(canvas, GL_RGBA16))
 			return {{}, "Could not allocate Blend+ frame"};
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);

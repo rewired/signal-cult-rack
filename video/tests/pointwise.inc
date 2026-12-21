@@ -99,6 +99,123 @@ static void checkToneOperations(PortWidget* input, RenderContext& ctx, std::ostr
 	}
 }
 
+// A one-pixel stripe exposes a mask sampled in canvas instead of layer UVs.
+// The live chain otherwise supplies all layers at the master resolution.
+static void checkBlendPlusFit(RenderContext& ctx, std::ostream& log) {
+	BlendPlus mixer;
+	BlendPlusEvaluator evaluator(mixer);
+	RenderTarget front, mask, target;
+	for (Size size : {Size{8, 16}, Size{16, 8}}) {
+		check(front.resize(size) && mask.resize(size), "Blend+ fit inputs");
+		std::vector<float> pixels(size.width * size.height * 4, 1.f);
+		auto upload = [&](Texture texture) {
+			glBindTexture(GL_TEXTURE_2D, texture.id);
+			glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, size.width, size.height, GL_RGBA, GL_FLOAT, pixels.data());
+		};
+		upload(front.texture);
+		for (int y = 0; y < size.height; ++y)
+			for (int x = 0; x < size.width; ++x)
+				pixels[4 * (y * size.width + x) + 3] = (size.width == 8 ? x : y) == 2 ? .5f : 0.f;
+		upload(mask.texture);
+		auto run = [&](bool reference) {
+			pointwise::useReference = reference;
+			auto frame = evaluator.composite(ctx, {16, 16}, {}, {front.texture, mask.texture, 1.f, 0}, target, .75f);
+			check(!frame.error && frame.texture.id, "Blend+ fit output");
+			std::vector<float> result(16 * 16 * 4);
+			glBindTexture(GL_TEXTURE_2D, frame.texture.id);
+			glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_FLOAT, result.data());
+			check(glGetError() == GL_NO_ERROR, "Blend+ fit readback");
+			return result;
+		};
+		auto reference = run(true);
+		auto typed = run(false);
+		comparePointwise({reference}, {typed}, "Blend+ fitted mask", log);
+		for (int y = 0; y < 16; ++y)
+			for (int x = 0; x < 16; ++x) {
+				float expected = (size.width == 8 ? x : y) == 6 ? .375f : 0.f;
+				check(std::abs(typed[4 * (y * 16 + x) + 3] - expected) < 1.f / 65535, "Blend+ mask position");
+			}
+	}
+	log << "PASS Blend+ portrait and landscape mask coordinates" << std::endl;
+}
+
+// Both groups feed the master ahead of two direct layers. The first layer
+// and the second group return through real inserts on the same mixer.
+static void checkBlendPlusOperations(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	using B = BlendPlus;
+	auto run = [&](bool reference, std::vector<std::vector<float>>& stages) {
+		pointwise::useReference = reference;
+		ChainFixture chain;
+		auto* mixer = chain.add("BlendPlus");
+		auto* background = chain.add("ColorSource");
+		auto* color = chain.add("ColorSource");
+		auto* pattern = chain.add("Pattern");
+		auto* matte = chain.add("Key");
+		auto* layerInsert = chain.add("Grade");
+		auto* groupInsert = chain.add("Curves");
+		auto& curves = *static_cast<Curves*>(groupInsert->module);
+		curves.curves[0] = {{0.f,{1.f}}, {1.f,{0.f}}};
+		++curves.revision;
+		auto& p = mixer->module->params;
+		background->module->params[ColorSource::GREEN].setValue(.1f);
+		color->module->params[ColorSource::RED].setValue(.05f);
+		color->module->params[ColorSource::ALPHA].setValue(.65f);
+		pattern->module->params[Pattern::SPEED].setValue(0.f);
+		layerInsert->module->params[4].setValue(1.f);
+		size_t wires = 0;
+		auto patch = [&](ModuleWidget* from, ModuleWidget* to, int port, int out = 0) {
+			chain.connect(from, to->getInput(port), out);
+			++wires;
+		};
+		patch(background, mixer, B::CHAIN);
+		patch(pattern, matte, 0);
+		for (int i = 0; i < B::layers; ++i) {
+			patch(i % 2 ? pattern : color, mixer, 2 * i);
+			if (i % 3 != 2)
+				patch(i % 2 ? color : matte, mixer, 2 * i + 1);
+			p[B::ROUTE + i].setValue(i < 3 ? B::GROUP_A : i < 6 ? B::GROUP_B : B::MAIN);
+			p[i].setValue(.25f + .08f * i);
+		}
+		patch(mixer, layerInsert, 0, B::LAYER_SEND);
+		patch(layerInsert, mixer, B::LAYER_RETURN);
+		patch(mixer, groupInsert, Curves::VIDEO, B::BUS_SEND + 1);
+		patch(groupInsert, mixer, B::BUS_RETURN + 1);
+		chain.connect(mixer, input, B::MAIN_OUT);
+		const auto id = mixer->module->id;
+		std::vector<GraphOutput> probes{
+			{id, B::LAYER_SEND}, {layerInsert->module->id, 0}, {id, B::DIRECT_OUT},
+			{id, B::BUS_SEND}, {id, B::BUS_OUT}, {id, B::BUS_SEND + 1},
+			{groupInsert->module->id, 0}, {id, B::BUS_OUT + 1}
+		};
+		return compareChain(chain, input, ctx, wires, [&](int frame) {
+			for (int i = 0; i < B::layers; ++i)
+				p[B::MODE + i].setValue((i + frame) % blendModes.size());
+			p[B::master].setValue(.6f);
+			p[B::BUS_OPACITY].setValue(.7f);
+			p[B::BUS_OPACITY + 1].setValue(.4f);
+			p[B::MUTE].setValue(frame == 1);
+			p[B::BUS_MUTE + 1].setValue(frame == 2);
+			p[B::BUS_TO_MAIN].setValue(frame != 3);
+			p[B::SOLO + 1].setValue(frame == 4);
+			p[B::BUS_SOLO + 1].setValue(frame == 5);
+			p[B::MUTE + B::master].setValue(frame == 7);
+			matte->module->params[0].setValue(.1f * frame);
+			color->module->params[ColorSource::BLUE].setValue(.1f * frame);
+		}, probes, true, 8, &stages);
+	};
+	std::vector<std::vector<float>> referenceStages, typedStages;
+	auto reference = run(true, referenceStages);
+	auto typed = run(false, typedStages);
+	comparePointwise(referenceStages, typedStages, "Blend+ sends, inserts, direct and group outputs", log);
+	comparePointwise(reference, typed, "Blend+ master", log);
+	check(std::abs(typed[0][3] - .6f) < 1.f / 65535, "Blend+ master opacity");
+	check(typed[4] != typed[5], "Blend+ layer and group solos identical");
+	check(typedStages[0] != typedStages[1] && typedStages[5] != typedStages[6], "Blend+ inactive insert");
+	for (float channel : typed.back()) check(channel == 0.f, "muted master not transparent");
+	log << "PASS Blend+ vs GL, live and replay, eight layers, two groups, masks, layer and group inserts, "
+		<< typed.size() << " outputs, " << typedStages.size() << " intermediate images" << std::endl;
+}
+
 // The same isolated graph runs twice with fresh modules, targets and caches.
 // compareChain already checks each live image against its panel-free replay.
 static void checkPointwise(PortWidget* input, RenderContext& ctx, std::ostream& log) {
@@ -176,4 +293,6 @@ static void checkPointwise(PortWidget* input, RenderContext& ctx, std::ostream& 
 			<< ", " << typed.size() << " outputs, " << typedStages.size() << " intermediate images" << std::endl;
 	}
 	checkToneOperations(input, ctx, log);
+	checkBlendPlusFit(ctx, log);
+	checkBlendPlusOperations(input, ctx, log);
 }
