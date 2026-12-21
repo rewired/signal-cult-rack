@@ -69,9 +69,9 @@ function moltenTide(){
 }
 function streamGuide(k){
  if(k==='Mesh'){
-  document.title='Mesh · Signal Cult Video'
-  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Mesh</h1>
-   <p class="lead">Turn a static GLB into a transparent video layer. Pick one material for live video and keep the original paint on the rest.</p>
+  document.title=streams[k].name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
+   <p class="lead"><strong>Work in progress.</strong> Controls and saved patches may change. Turn a static GLB into a transparent video layer. Pick one material for live video and keep the original paint on the rest.</p>
    <template data-panel></template>
    <h2>Try it in Rack</h2><p>Connect OUT to <a href="#Monitor">Monitor</a>. Load a GLB and turn MOVE X. The model crosses the monitor while its thumbnail stays centered. Connect <a href="#Pattern">Pattern</a> to VIDEO. Switch between a material and Original textures to compare the two looks.</p>
    <p>Each jack beside a knob accepts −10 to +10 V. Drag the center vertically for the base value and the ring for Influence (−100% to +100%). Negative Influence reverses the response.</p>
@@ -80,7 +80,7 @@ function streamGuide(k){
  }
  if(streams[k].group==='Vector'){
   const [lead,exercise]={
-   VectorText:['Shape text into vector groups before converting it to pixels.','Enter MOON LIGHT. Set Group By to Word. On Vector Transform switch to ATTR, choose Word under Rotate and raise the outer ring slightly. The two words turn around separate centers. Return to Character and sweep Reveal to uncover one cluster at a time.'],
+   VectorText:['<strong>Work in progress.</strong> Controls and saved patches may change. Shape text into vector groups before converting it to pixels.','Enter MOON LIGHT. Set Group By to Word. On Vector Transform switch to ATTR, choose Word under Rotate and raise the outer ring slightly. The two words turn around separate centers. Return to Character and sweep Reveal to uncover one cluster at a time.'],
    VectorShape:['Create a single outline in the center of the canvas.','Start with Circle and raise Radius to 0.3. Lower Aspect to 0.5 to see a narrow ellipse. Select Triangle before trying rotation.'],
    VectorArray:['Repeat the incoming scene while sharing the original geometry.','With the default 8 columns and 8 rows, count eight circles across and eight down. Switch to Radial for a ring of eight. Raise Columns to 16.'],
    VectorTransform:['Move a whole scene or vary each object independently.','Use Triangle and an 8 × 8 grid. Select ATTR, click the source under Rotate and choose Index. Raise its outer ring to +75%. The triangles turn progressively across the grid. Switch to CV. The image stays the same.'],

@@ -187,7 +187,7 @@ def prepare(config, *, site, project_root):
    x,y=map(int,point.split(','))
    assert 0<x<width and 0<y<380,(key,point)
    pins.append([x,y,title,body])
-  streams[key]=dict(name=mods[key],pins=pins,size=[width,0,0,2,width*2,760],
+  streams[key]=dict(name=mods[key]+(" · WIP" if key in ("Mesh","VectorText") else ""),pins=pins,size=[width,0,0,2,width*2,760],
                     )
  for slug,examples in {
   'ReactionDiffusion':['Labyrinth','Turbulent ribbons','Coral','Branches','Spots','Thick walls','Islands'],
