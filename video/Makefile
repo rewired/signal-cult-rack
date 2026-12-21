@@ -90,6 +90,7 @@ test-native:
 	./build/process-test
 
 .PHONY: test-typography
+test-typography: | sc-sync-brand
 test-typography: build/src/typography.cpp.o build/src/harfbuzz.cpp.o $(filter build/vendor/libtess2/% build/vendor/SheenBidi/%,$(OBJECTS))
 	$(CXX) -std=c++17 tests/typography.cpp $^ $(if $(ARCH_WIN),-ldwrite) $(if $(ARCH_MAC),-framework CoreText -framework CoreFoundation) -o build/typography-test
 	./build/typography-test
