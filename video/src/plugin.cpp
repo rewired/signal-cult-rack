@@ -164,6 +164,8 @@ struct Frame {
 struct RenderContext;
 struct VideoEvaluator {
 	virtual ~VideoEvaluator() = default;
+	virtual bool acceptsVideoInput(int) const { return false; }
+	virtual bool providesVideoOutput(int port) const { return port == 0; }
 	virtual Frame render(const RenderContext& context, int output) = 0;
 };
 
@@ -434,11 +436,18 @@ static Frame readSignal(PortWidget* input, const RenderContext& context, bool* p
 	return readGraphInput({dest->graphId(), input->portId}, context, patched);
 }
 
-Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) {
-	auto frame = readSignal(input, context, patched);
+static Frame videoFrame(Frame frame) {
 	if (frame.scene)
 		return {{}, "Use Vector Render between VEC and video"};
 	return frame;
+}
+
+Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) {
+	return videoFrame(readSignal(input, context, patched));
+}
+
+static Frame readVideo(GraphInput input, const RenderContext& context) {
+	return videoFrame(readGraphInput(input, context, nullptr));
 }
 
 struct Choice : ui::Button {
@@ -1260,6 +1269,7 @@ struct MonitorPanel : Panel {
 #include "media_panel.hpp"
 #include "channels.hpp"
 #include "color_source.hpp"
+#include "tone_map.hpp"
 #include "recorder_panel.hpp"
 #include "format_master_panel.hpp"
 #include "blend_plus.hpp"
@@ -1273,7 +1283,6 @@ struct MonitorPanel : Panel {
 #include "crt_sim.hpp"
 #include "bucket_rot.hpp"
 #include "grid_rot.hpp"
-#include "tone_map.hpp"
 #include "tone_panel.hpp"
 #include "ramps_shaper.hpp"
 #include "pixelate.hpp"

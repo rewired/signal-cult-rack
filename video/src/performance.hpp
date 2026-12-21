@@ -407,9 +407,14 @@ struct Export {
 			check(module,"Expected a video module");
 			module->replayId=ids.back();
 			auto& node=nodes.emplace_back();
-			if(auto* color=dynamic_cast<ColorSource*>(module)) {
-				node.owner=std::move(m);
+			if(auto* color=dynamic_cast<ColorSource*>(module))
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
+			else if(auto* curves=dynamic_cast<Curves*>(module))
+				node.evaluator=std::make_unique<CurvesEvaluator>(*curves);
+			else if(auto* ramp=dynamic_cast<ColorRamp*>(module))
+				node.evaluator=std::make_unique<ColorRampEvaluator>(*ramp);
+			if(node.evaluator) {
+				node.owner=std::move(m);
 			} else {
 				std::unique_ptr<ModuleWidget,Detached> widget(model->createModuleWidget(m.release()));
 				auto* panel=dynamic_cast<VideoNode*>(widget.get());
@@ -432,8 +437,8 @@ struct Export {
 			auto& dest=nodes.at(wire.destination);
 			auto& src=nodes.at(wire.source);
 			check(size_t(wire.input)<dest.module()->inputs.size() && size_t(wire.output)<src.module()->outputs.size()
-				&& dest.panel && dest.panel->getInput(wire.input)
-				&& (!src.panel || dynamic_cast<VideoPort*>(src.panel->getOutput(wire.output))),"Invalid video link");
+				&& (dest.panel ? dest.panel->getInput(wire.input)!=nullptr : dest.evaluator->acceptsVideoInput(wire.input))
+				&& (src.panel ? dynamic_cast<VideoPort*>(src.panel->getOutput(wire.output))!=nullptr : src.evaluator->providesVideoOutput(wire.output)),"Invalid video link");
 			dest.module()->inputs[wire.input].channels=1;
 		}
 		auto* lanes=json_object_get(root,"lanes");

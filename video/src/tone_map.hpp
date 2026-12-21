@@ -298,16 +298,50 @@ struct ColorRamp : ResettableEffect<CvModule<4>> {
 	}
 };
 
-struct TonePanel : VideoNode {
-	RenderTarget table;
+// One output per tone evaluator. Replay has no VideoNode to guard recursive
+// reads or share a completed frame between consumers of the same output.
+struct ToneEvaluator : VideoEvaluator {
+	RenderTarget table, target;
+	bool rendering = false;
+	double lastTime = std::numeric_limits<double>::quiet_NaN();
+	Frame cached;
+
+	Frame render(const RenderContext& context, int output) final {
+		if (output != 0) return {};
+		if (rendering) return {{}, "Cable loop. Use Feedback for frame history."};
+		if (context.offline && lastTime == context.time) return cached;
+		rendering = true;
+		struct Finish { bool& active; ~Finish() { active = false; } } finish{rendering};
+		auto result = evaluate(context);
+		if (context.offline) {
+			lastTime = context.time;
+			cached = result;
+		}
+		return result;
+	}
+
+	virtual Frame evaluate(const RenderContext& context) = 0;
+
+	Frame applyTone(const RenderContext& context, const Frame& source, Pass pass, int mode, float mix, float offset = 0.f,
+		float option = 0.f, const SignalDraw* signal = nullptr) {
+		const auto size = source.texture.size;
+		if (!target.resize(size, GL_RGBA16))
+			return {{}, "Could not allocate mapped video frame"};
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		context.program.draw(pass, size, source.texture, table.texture, mode, mix, table.texture.size.width, offset, option, {}, {}, nullptr, signal);
+		return {target.texture};
+	}
+
+};
+
+struct CurvesEvaluator final : ToneEvaluator {
+	Curves& curves;
 	unsigned tableRevision = 0;
 	int tableMode = -1;
 
-	TonePanel(StyledModule* module, int hp, const char* name, int footerInputs = 1) : VideoNode(module, hp, name, nullptr, 1) {
-		inputSection(footerInputs);
-		videoIn(0);
-		videoOut();
-	}
+	explicit CurvesEvaluator(Curves& module) : curves(module) {}
+	bool acceptsVideoInput(int port) const override { return port == Curves::VIDEO; }
 
 	template <typename Evaluate>
 	bool updateTable(unsigned revision, RampInterpolation mode, Evaluate evaluate) {
@@ -333,21 +367,81 @@ struct TonePanel : VideoNode {
 		return true;
 	}
 
-	Frame applyTone(const RenderContext& context, const Frame& source, Pass pass, int mode, float mix, float offset = 0.f,
-		float option = 0.f, const SignalDraw* signal = nullptr) {
-		const auto size = source.texture.size;
-		auto& target = targets[0];
-		if (!target.resize(size, GL_RGBA16))
-			return {{}, "Could not allocate mapped video frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
-		context.program.draw(pass, size, source.texture, table.texture, mode, mix, table.texture.size.width, offset, option, {}, {}, nullptr, signal);
-		return {target.texture};
+	Frame evaluate(const RenderContext& context) override {
+		const Frame source = readVideo(GraphInput{curves.graphId(), Curves::VIDEO}, context);
+		const float mix = curves.cv[0].value(curves.getParam(Curves::MIX).getValue());
+		if (!source.texture.id || curves.isBypassed() || mix == 0.f)
+			return source;
+		if (!updateTable(curves.revision, RampInterpolation::Linear, [this](float x) {
+			return curves.evaluate(x);
+		}))
+			return {{}, "Could not allocate curve lookup"};
+		return applyTone(context, source, Pass::Curves, 0, mix);
+	}
+};
+
+struct ColorRampEvaluator final : ToneEvaluator {
+	ColorRamp& ramp;
+
+	explicit ColorRampEvaluator(ColorRamp& module) : ramp(module) {}
+	bool acceptsVideoInput(int port) const override {
+		return port == ColorRamp::VIDEO || port == ColorRamp::STOP_COLOR ||
+			(port >= ColorRamp::FIRST_STOP_COLOR && port < ColorRamp::FIRST_STOP_COLOR + tonePointLimit);
 	}
 
-	void onContextDestroy(const ContextDestroyEvent& event) override {
-		table.release();
-		VideoNode::onContextDestroy(event);
+	Frame evaluate(const RenderContext& context) override {
+		const Frame source = readVideo(GraphInput{ramp.graphId(), ColorRamp::VIDEO}, context);
+		const float mix = ramp.cv[ColorRamp::MIX].value(ramp.getParam(ColorRamp::MIX).getValue());
+		if (!source.texture.id || ramp.isBypassed() || mix == 0.f)
+			return source;
+		const float offset = ramp.cv[ColorRamp::OFFSET].value(ramp.getParam(ColorRamp::OFFSET).getValue());
+		SignalDraw mapping;
+		mapping.options[0] = ramp.getParam(ColorRamp::REVERSE).getValue() >= .5f;
+		if (ramp.paletteMode()) {
+			const Size size = source.texture.size;
+			if (!target.resize(size, GL_RGBA16F))
+				return {{}, "Could not allocate palette output"};
+			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+			glViewport(0, 0, size.width, size.height);
+			const float hue = ramp.cv[ColorRamp::PALETTE_HUE_CV_INDEX].value(ramp.getParam(ColorRamp::HUE).getValue());
+			const float contrast = ramp.cv[ColorRamp::PALETTE_CONTRAST_CV_INDEX].value(ramp.getParam(ColorRamp::CONTRAST).getValue());
+			context.program.draw(Pass::Palette, size, source.texture, {}, ramp.source(), hue, contrast, mix, offset, {}, {}, nullptr, &mapping);
+			return {target.texture};
+		}
+		if (!updateStops(context))
+			return {{}, "Could not allocate ramp lookup"};
+		return applyTone(context, source, Pass::ColorRamp, ramp.source(), mix, offset, static_cast<int>(ramp.interpolation()), &mapping);
+	}
+
+	bool updateStops(const RenderContext& context) {
+		const auto stops = ramp.resolvedRamp(ramp.resolvedPositions());
+		const int count = static_cast<int>(stops.size());
+		std::array<Texture, tonePointLimit> colors{};
+		std::array<std::array<uint16_t, 4>, 2 * tonePointLimit> data{};
+		for (int i = 0; i < count; ++i) {
+			const auto index = stops[i].index;
+			colors[i] = readVideo(GraphInput{ramp.graphId(), ColorRamp::FIRST_STOP_COLOR + int(index)}, context).texture;
+			if (!colors[i].id && static_cast<int>(index) == ramp.modStop())
+				colors[i] = readVideo(GraphInput{ramp.graphId(), ColorRamp::STOP_COLOR}, context).texture;
+			for (int channel = 0; channel < 4; ++channel)
+				data[i][channel] = static_cast<uint16_t>(std::lround(ramp.stops[index].value[channel] * 65535.f));
+			data[count + i][0] = static_cast<uint16_t>(std::lround(stops[i].x * 65535.f));
+		}
+		if (!table.resize({count, 2}, GL_RGBA16))
+			return false;
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, table.texture.id);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, count, 2, GL_RGBA, GL_UNSIGNED_SHORT, data.data());
+		glBindFramebuffer(GL_FRAMEBUFFER, table.fbo);
+		for (int i = 0; i < count; ++i) {
+			if (!colors[i].id)
+				continue;
+			glViewport(i, 0, 1, 1);
+			context.program.draw(Pass::ColorCenter, {1, 1}, colors[i]);
+		}
+		return true;
 	}
 };
 

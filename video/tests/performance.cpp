@@ -142,6 +142,110 @@ static void checkGraph(std::ostream& log){
 	log<<"PASS target accounting, static invalidation, Grid Rot storage"<<std::endl;
 }
 
+static void checkToneChain(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	auto* rack=APP->scene->rack;
+	auto add=[&](const char* slug){
+		auto* model=pluginInstance->getModel(slug);
+		auto* module=model->createModule();
+		APP->engine->addModule(module);
+		auto* panel=model->createModuleWidget(module);
+		rack->addModule(panel);
+		return panel;
+	};
+	auto connect=[&](ModuleWidget* src,PortWidget* dest){
+		auto* cable=new CableWidget;
+		cable->inputPort=dest;
+		cable->outputPort=src->getOutput(0);
+		cable->updateCable();
+		rack->addCable(cable);
+	};
+	auto* source=add("ColorSource");
+	auto* curvePanel=add("Curves");
+	auto* rampPanel=add("ColorRamp");
+	connect(source,curvePanel->getInput(Curves::VIDEO));
+	connect(curvePanel,rampPanel->getInput(ColorRamp::VIDEO));
+	connect(source,rampPanel->getInput(ColorRamp::FIRST_STOP_COLOR));
+	connect(rampPanel,input);
+	auto& color=*static_cast<ColorSource*>(source->module);
+	auto& curves=*static_cast<Curves*>(curvePanel->module);
+	auto& ramp=*static_cast<ColorRamp*>(rampPanel->module);
+	curves.curves[0]={{0.f,{1.f}},{1.f,{0.f}}};
+	++curves.revision;
+	ramp.stops[1].value={.1f,.8f,.3f,1.f};
+	++ramp.revision;
+	color.params[ColorSource::RED].setValue(.2f);
+	color.params[ColorSource::GREEN].setValue(.4f);
+	color.params[ColorSource::BLUE].setValue(.7f);
+	color.params[ColorSource::ALPHA].setValue(.75f);
+	const auto base=asset::user("tone-"+std::to_string(rack::random::u64()));
+	const performance::fs::path file=base+".sctake", movie=base+".mkv";
+	RecordingFormat fmt;
+	fmt.size={64,32};
+	fmt.bits=10;
+	fmt.codec=RecordingCodec::Ffv1;
+	ctx.format.master=0;
+	ctx.format.size=fmt.size;
+	auto pixels=[&](Frame image){
+		check(!image.error && image.texture.id && image.texture.size==fmt.size,"tone frame");
+		std::vector<float> data(size_t(fmt.size.width)*fmt.size.height*4);
+		glBindTexture(GL_TEXTURE_2D,image.texture.id);
+		glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_FLOAT,data.data());
+		check(glGetError()==GL_NO_ERROR,"tone readback");
+		return data;
+	};
+	std::vector<std::vector<float>> live;
+	{
+		performance::Capture take;
+		take.start(static_cast<Monitor*>(input->module),input,file,{24},file.parent_path());
+		check(take.rate==48000 && json_array_size(take.graph->wires)==3,"tone capture graph");
+		// Isolate each pass before combining them. Exercise both target formats.
+		for(int frame=0;frame<8;++frame){
+			curves.params[Curves::MIX].setValue(frame==0 || frame==2 ? 0.f : 1.f);
+			ramp.params[ColorRamp::MIX].setValue(frame<2 ? 0.f : 1.f);
+			ramp.params[ColorRamp::INTERPOLATION].setValue(frame==4 ? 1.f : frame==5 ? 2.f : 0.f);
+			ramp.params[ColorRamp::TRANSFER].setValue(frame==6 ? 1.f : 0.f);
+			if(frame==7)color.params[ColorSource::RED].setValue(.9f);
+			for(int sample=0;sample<2000;++sample){
+				Module::ProcessArgs args{48000.f,1.f/48000,frame*2000+sample};
+				color.process(args);
+				curves.process(args);
+				ramp.process(args);
+				take.push(args,0,0);
+				if(sample)continue;
+				ctx.time=frame/24.;
+				auto image=readVideo(input,ctx);
+				live.push_back(pixels(image));
+				check(readVideo(input,ctx).texture.id==image.texture.id,"tone repeated request");
+			}
+		}
+		take.stop();
+		take.join();
+		check(take.state==performance::Capture::State::Saved,"tone capture");
+		check(live[0][0]<.21f && live[1][0]>.79f,"Curves inversion missing");
+		check(live[2]!=live[0] && live[3]!=live[1] && live[3]!=live[2],"tone stage skipped");
+	}
+	for(auto* panel:{rampPanel,curvePanel,source}){
+		panel->disconnect();
+		rack->removeModule(panel);
+		delete panel;
+	}
+	{
+		performance::Export replay(file,movie,fmt);
+		check(replay.nodes.size()==3,"tone node count");
+		for(auto& node:replay.nodes)check(!node.panel,"tone replay created a panel");
+		while(true){
+			auto index=replay.frame;
+			if(replay.next())break;
+			if(index==replay.frame){std::this_thread::yield();continue;}
+			check(pixels(replay.preview)==live.at(index),"tone live/replay mismatch");
+		}
+		check(replay.frame==live.size(),"tone frame count");
+	}
+	performance::fs::remove(file);
+	performance::fs::remove(movie);
+	log<<"PASS Color Source -> Curves -> Color Ramp, eight live/replay frames"<<std::endl;
+}
+
 static void checkLiveCable(std::ostream& log){
 	// Rewire only the isolated test host's copy of Format Master.vcv.
 	auto* rack=APP->scene->rack;
@@ -262,6 +366,7 @@ static void checkLiveCable(std::ostream& log){
 	performance::fs::remove(movie);
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
+	checkToneChain(input,ctx,log);
 	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
 }
 

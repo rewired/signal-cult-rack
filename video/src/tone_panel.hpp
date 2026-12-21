@@ -222,7 +222,29 @@ struct ToneEditor : widget::OpaqueWidget {
 	}
 };
 
-struct CurvesPanel : TonePanel {
+template <typename Evaluator, typename ModuleType>
+struct TonePanel : VideoNode {
+	std::unique_ptr<Evaluator> evaluator;
+
+	TonePanel(ModuleType* module, int hp, const char* name, int footerInputs = 1) : VideoNode(module, hp, name, nullptr, 1) {
+		inputSection(footerInputs);
+		videoIn(0);
+		videoOut();
+	}
+
+	Frame renderNode(const RenderContext& context, int output) override {
+		if (!evaluator)
+			evaluator = std::make_unique<Evaluator>(*static_cast<ModuleType*>(module));
+		return evaluator->render(context, output);
+	}
+
+	void onContextDestroy(const ContextDestroyEvent& event) override {
+		evaluator.reset();
+		VideoNode::onContextDestroy(event);
+	}
+};
+
+struct CurvesPanel : TonePanel<CurvesEvaluator, Curves> {
 	ToneEditor<1>* editor;
 
 	explicit CurvesPanel(Curves* curves) : TonePanel(curves, 18, "Curves") {
@@ -250,19 +272,6 @@ struct CurvesPanel : TonePanel {
 		addChild(editor);
 		controlBank(inset, width, 1, nullptr, 242.f);
 		cvRow(curves, Curves::MIX, Curves::MIX_CV, curves ? &curves->cv[0] : nullptr, 0, "MIX", 1.f, 0.f, 242.f);
-	}
-
-	Frame renderNode(const RenderContext& context, int) override {
-		auto& curves = *static_cast<Curves*>(module);
-		const Frame source = readVideo(getInput(Curves::VIDEO), context);
-		const float mix = curves.cv[0].value(curves.getParam(Curves::MIX).getValue());
-		if (!source.texture.id || curves.isBypassed() || mix == 0.f)
-			return source;
-		if (!updateTable(curves.revision, RampInterpolation::Linear, [&curves](float x) {
-			return curves.evaluate(x);
-		}))
-			return {{}, "Could not allocate curve lookup"};
-		return applyTone(context, source, Pass::Curves, 0, mix);
 	}
 };
 
@@ -305,7 +314,7 @@ struct RampColorSlider : ui::Slider {
 	}
 };
 
-struct ColorRampPanel : TonePanel {
+struct ColorRampPanel : TonePanel<ColorRampEvaluator, ColorRamp> {
 	ToneEditor<4>* editor;
 	std::vector<widget::Widget*> rampControls;
 	std::vector<widget::Widget*> paletteControls;
@@ -415,63 +424,6 @@ struct ColorRampPanel : TonePanel {
 		menu->addChild(createMenuLabel(string::f("Stop %d · RGBA", static_cast<int>(stop + 1))));
 		for (size_t channel = 0; channel < 4; ++channel)
 			menu->addChild(new RampColorSlider(*this, ramp, stop, channel));
-	}
-
-	Frame renderNode(const RenderContext& context, int) override {
-		auto& ramp = *static_cast<ColorRamp*>(module);
-		const Frame source = readVideo(getInput(ColorRamp::VIDEO), context);
-		const float mix = ramp.cv[ColorRamp::MIX].value(ramp.getParam(ColorRamp::MIX).getValue());
-		if (!source.texture.id || ramp.isBypassed() || mix == 0.f)
-			return source;
-		const float offset = ramp.cv[ColorRamp::OFFSET].value(ramp.getParam(ColorRamp::OFFSET).getValue());
-		SignalDraw mapping;
-		mapping.options[0] = ramp.getParam(ColorRamp::REVERSE).getValue() >= .5f;
-		if (ramp.paletteMode()) {
-			const Size size = source.texture.size;
-			auto& target = targets[0];
-			if (!target.resize(size, GL_RGBA16F))
-				return {{}, "Could not allocate palette output"};
-			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-			glViewport(0, 0, size.width, size.height);
-			const float hue = ramp.cv[ColorRamp::PALETTE_HUE_CV_INDEX].value(ramp.getParam(ColorRamp::HUE).getValue());
-			const float contrast = ramp.cv[ColorRamp::PALETTE_CONTRAST_CV_INDEX].value(ramp.getParam(ColorRamp::CONTRAST).getValue());
-			context.program.draw(Pass::Palette, size, source.texture, {}, ramp.source(), hue, contrast, mix, offset, {}, {}, nullptr, &mapping);
-			return {target.texture};
-		}
-		if (!updateStops(context, ramp))
-			return {{}, "Could not allocate ramp lookup"};
-		return applyTone(context, source, Pass::ColorRamp, ramp.source(), mix, offset, static_cast<int>(ramp.interpolation()), &mapping);
-	}
-
-	bool updateStops(const RenderContext& context, ColorRamp& ramp) {
-		const auto stops = ramp.resolvedRamp(ramp.resolvedPositions());
-		const int count = static_cast<int>(stops.size());
-		std::array<Texture, tonePointLimit> colors{};
-		std::array<std::array<uint16_t, 4>, 2 * tonePointLimit> data{};
-		for (int i = 0; i < count; ++i) {
-			const auto index = stops[i].index;
-			colors[i] = readVideo(getInput(ColorRamp::FIRST_STOP_COLOR + index), context).texture;
-			if (!colors[i].id && static_cast<int>(index) == ramp.modStop())
-				colors[i] = readVideo(getInput(ColorRamp::STOP_COLOR), context).texture;
-			for (int channel = 0; channel < 4; ++channel)
-				data[i][channel] = static_cast<uint16_t>(std::lround(ramp.stops[index].value[channel] * 65535.f));
-			data[count + i][0] = static_cast<uint16_t>(std::lround(stops[i].x * 65535.f));
-		}
-		if (!table.resize({count, 2}, GL_RGBA16))
-			return false;
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, table.texture.id);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, count, 2, GL_RGBA, GL_UNSIGNED_SHORT, data.data());
-		glBindFramebuffer(GL_FRAMEBUFFER, table.fbo);
-		for (int i = 0; i < count; ++i) {
-			if (!colors[i].id)
-				continue;
-			glViewport(i, 0, 1, 1);
-			context.program.draw(Pass::ColorCenter, {1, 1}, colors[i]);
-		}
-		return true;
 	}
 };
 
