@@ -14,6 +14,10 @@ struct ChannelModule : StyledModule {
 		configSwitch(SPACE, 0.f, spaces.size() - 1, 0.f, "Color space", spaces);
 	}
 
+	bool samplesChannel(int port) {
+		return !isBypassed() && port>=0 && size_t(port)<inputs.size();
+	}
+
 	int space() { return std::clamp(int(std::round(getParam(SPACE).getValue())), 0, int(spaces.size()) - 1); }
 };
 
@@ -38,27 +42,39 @@ struct ChannelSplitEvaluator final : CachedVideoEvaluator<4> {
 	std::array<RenderTarget, 4> targets;
 
 	explicit ChannelSplitEvaluator(ChannelModule& module) : module(module) {}
+	bool samplesOnly(int port,const GraphSnapshot&) const override { return module.samplesChannel(port); }
 	bool acceptsVideoInput(int port) const override { return port == 0; }
 
 	Frame evaluate(const RenderContext& context, int output) override {
 		if (module.isBypassed())
 			return {};
-		const Frame source = readVideo(GraphInput{module.graphId(), 0}, context);
+		const Frame source = readSampledVideo(GraphInput{module.graphId(), 0}, context);
 		if (!source.texture.id)
 			return source;
 		const Size size = source.texture.size;
 		auto& target = targets[output];
-		if (!pointwise::useReference) {
-			pointwise::ChannelSplit op{pointwise::Space(module.space()), pointwise::Component(output)};
-			return pointwise::render(context.program, target, size, op,
-				"Could not allocate the channel texture", source.texture);
+		// Split stores each component (including alpha) as opaque gray.
+		// Qualify each outlet independently, retaining the UNorm16 boundary.
+		const bool compact = !pointwise::useReference && RenderTarget::supportsGraySampling()
+			&& context.sampledOnly({module.graphId(),output});
+		const bool configure = target.internalFormat!=GL_R16 || !(target.texture.size==size);
+		if (compact && target.resize(size,GL_R16)) {
+			if (configure) target.sampleAsOpaqueGray();
 		}
-		if (!target.resize(size, GL_RGBA16))
+		else if (!target.resize(size,GL_RGBA16))
 			return {{}, "Could not allocate the channel texture"};
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
 		glViewport(0, 0, size.width, size.height);
-		context.program.draw(Pass::ChannelSplit, size, source.texture, {}, output, module.space());
-		return {target.texture, nullptr};
+		if (pointwise::useReference)
+			context.program.draw(Pass::ChannelSplit, size, source.texture, {}, output, module.space());
+		else {
+			pointwise::ChannelSplit op{pointwise::Space(module.space()), pointwise::Component(output)};
+			pointwise::draw(context.program, size, op, source.texture);
+		}
+		Frame result{target.texture};
+		result.opaqueGray=true;
+		result.compactGray=target.internalFormat==GL_R16;
+		return result;
 	}
 };
 
@@ -67,6 +83,7 @@ struct ChannelJoinEvaluator final : CachedVideoEvaluator<1> {
 	RenderTarget target;
 
 	explicit ChannelJoinEvaluator(ChannelModule& module) : module(module) {}
+	bool samplesOnly(int port,const GraphSnapshot&) const override { return module.samplesChannel(port); }
 	bool acceptsVideoInput(int port) const override { return port >= 0 && port < 4; }
 
 	Frame evaluate(const RenderContext& context, int) override {
@@ -75,7 +92,7 @@ struct ChannelJoinEvaluator final : CachedVideoEvaluator<1> {
 		std::array<Texture, 4> channels{};
 		Size size;
 		for (int channel = 0; channel < 4; ++channel) {
-			const Frame frame = readVideo(GraphInput{module.graphId(), channel}, context);
+			const Frame frame = readSampledVideo(GraphInput{module.graphId(), channel}, context);
 			if (frame.error)
 				return frame;
 			channels[channel] = frame.texture;
@@ -101,6 +118,10 @@ struct ChannelJoinEvaluator final : CachedVideoEvaluator<1> {
 template<typename Evaluator>
 struct ChannelPanel : VideoNode {
 	std::unique_ptr<Evaluator> evaluator;
+
+	bool samplesOnly(int port,const GraphSnapshot&) const override {
+		return module && static_cast<ChannelModule*>(module)->samplesChannel(port);
+	}
 
 	Frame renderNode(const RenderContext& context, int output) override {
 		if (!evaluator)

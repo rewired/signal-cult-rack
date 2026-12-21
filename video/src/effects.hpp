@@ -176,7 +176,8 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	explicit ImageEffectEvaluator(Effect& module) : effect(module) {}
 	static bool sampled(Effect* m,int port,const GraphSnapshot& graph) {
 		if (!m || m->isBypassed()) return false;
-		if constexpr (pass==Pass::Key || pass==Pass::Grade) return port==Effect::image;
+		if constexpr (pass==Pass::Key || pass==Pass::Grade || pass==Pass::Transform)
+			return port==Effect::image;
 		if constexpr (pass==Pass::Blend) {
 			if (port==Effect::mask) return true;
 			// A single connected image passes through without a shader.
@@ -201,8 +202,7 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	Frame evaluate(const RenderContext& context, int) override {
 		const GraphInput primary{effect.graphId(),Effect::image};
 		if (effect.isBypassed()) return forward(readVideo(primary,context));
-		const Frame image = pass==Pass::Blend || pass==Pass::Key || pass==Pass::Grade
-			? readSampledVideo(primary,context) : readVideo(primary,context);
+		const Frame image = readSampledVideo(primary,context);
 		if (image.error)
 			return image;
 

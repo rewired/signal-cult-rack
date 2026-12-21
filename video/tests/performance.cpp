@@ -205,6 +205,18 @@ static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidg
 		std::vector<float> data(size_t(fmt.size.width)*fmt.size.height*4);
 		glBindTexture(GL_TEXTURE_2D,image.texture.id);
 		glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_FLOAT,data.data());
+		// glGetTexImage ignores texture swizzles. Compare the logical RGBA
+		// samples of cached compact intermediates without issuing another draw.
+		if(image.compactGray){
+			GLint channels[4]={};
+			glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_SWIZZLE_RGBA,channels);
+			check(image.opaqueGray && channels[0]==GL_RED && channels[1]==GL_RED
+				&& channels[2]==GL_RED && channels[3]==GL_ONE,"compact probe swizzle");
+			for(size_t i=0;i<data.size();i+=4){
+				data[i+1]=data[i+2]=data[i];
+				data[i+3]=1.f;
+			}
+		}
 		check(glGetError()==GL_NO_ERROR,"chain readback");
 		return data;
 	};
@@ -933,8 +945,16 @@ static void checkBlurStorage(RenderContext ctx, int outlet) {
 		APP->engine->bypassModule(tone->module,false);
 		render(active);
 	}
-	auto* transform=chain.add("Transform");
-	chain.connect(islands,transform->getInput(0),outlet);
+	for(const char* slug : {"Transform","ChannelSplit","ChannelJoin"}) {
+		auto* reader=chain.add(slug);
+		chain.connect(islands,reader->getInput(0),outlet);
+		render(GLEW_VERSION_3_0 ? sampled : GL_RGBA16);
+		APP->engine->bypassModule(reader->module,true);
+		render(GL_RGBA16);
+		APP->engine->bypassModule(reader->module,false);
+	}
+	auto* mixer=chain.add("BlendPlus");
+	chain.connect(islands,mixer->getInput(BlendPlus::CHAIN),outlet);
 	render(GL_RGBA16);
 }
 
@@ -956,9 +976,9 @@ static std::vector<std::vector<float>> islandFanoutFrames(PortWidget* input,Rend
 	chain.connect(blur,blend->getInput(reverse ? B::secondary : B::image));
 	chain.connect(relief,blend->getInput(reverse ? B::image : B::secondary));
 	if(mixed){
-		auto* transform=chain.add("Transform");
-		chain.connect(islands,transform->getInput(0),outlet);
-		chain.connect(transform,blend->getInput(B::mask));
+		auto* mixer=chain.add("BlendPlus");
+		chain.connect(islands,mixer->getInput(BlendPlus::CHAIN),outlet);
+		chain.connect(mixer,blend->getInput(B::mask));
 	}
 	chain.connect(blend,input);
 	blur->module->params[FastBlur::QUALITY].setValue(2);
@@ -1080,6 +1100,85 @@ static std::vector<std::vector<float>> islandToneFrames(PortWidget* input,Render
 	}, {},false,2);
 }
 
+enum class ChannelRoute { Serial, Shared, Direct, Mixed };
+
+static std::vector<std::vector<float>> islandChannelFrames(PortWidget* input,RenderContext& ctx,
+		int outlet,ChannelRoute route,int firstSpace) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* islands=chain.add("Islands");
+	auto* join=chain.add("ChannelJoin");
+	auto* transform=route==ChannelRoute::Direct ? nullptr : chain.add("Transform");
+	auto* split=transform ? chain.add("ChannelSplit") : nullptr;
+	chain.connect(source,islands->getInput(Islands::MASK));
+	if(transform){
+		chain.connect(islands,transform->getInput(0),outlet);
+		if(route==ChannelRoute::Shared)chain.connect(islands,split->getInput(0),outlet);
+		else chain.connect(transform,split->getInput(0));
+	}
+	for(int c=0;c<4;++c){
+		auto* dest=join->getInput(c);
+		if(!split || (route==ChannelRoute::Shared && c==3))chain.connect(islands,dest,outlet);
+		else if(route==ChannelRoute::Shared && c==0)chain.connect(transform,dest);
+		else if(route==ChannelRoute::Mixed && c==1){
+			auto* mixer=chain.add("BlendPlus");
+			chain.connect(split,mixer->getInput(BlendPlus::CHAIN),c);
+			chain.connect(mixer,dest);
+		}
+		else chain.connect(split,dest,c);
+	}
+	chain.connect(join,input);
+	return compareChain(chain,input,ctx,!split ? 5 : route==ChannelRoute::Mixed ? 8 : 7,[&](int i) {
+		source->module->params[Pattern::FREQUENCY].setValue(4.f+i);
+		islands->module->params[Islands::THRESHOLD].setValue(.35f+.1f*i);
+		join->module->params[ChannelModule::SPACE].setValue(firstSpace+i);
+		if(!split)return;
+		split->module->params[ChannelModule::SPACE].setValue(firstSpace+i);
+		auto& t=transform->module->params;
+		t[0].setValue(i ? -23.f : 17.f);
+		t[1].setValue(i ? 1.15f : .8f);
+		t[2].setValue(.07f);
+		t[3].setValue(-.12f);
+		t[mirrorXControl].setValue(i);
+		t[mirrorYControl].setValue(!i);
+	}, {},false,2);
+}
+
+static void checkSplitStorage(RenderContext ctx) {
+	ChainFixture chain;
+	auto* source=chain.add("ColorSource");
+	auto* split=chain.add("ChannelSplit");
+	auto* join=chain.add("ChannelJoin");
+	chain.connect(source,split->getInput(0));
+	for(int c=0;c<4;++c)chain.connect(split,join->getInput(c),c);
+	ctx.format.master=0;
+	ctx.format.size={96,48};
+	ctx.time=1.;
+	auto* splitter=liveNode(split->module->id);
+	auto* joiner=liveNode(join->module->id);
+	auto verify=[&](bool mixed) {
+		ctx.time+=1.;
+		check(joiner->render(ctx,0).texture.id,"missing joined image");
+		const auto passes=stats.passes;
+		for(int c=0;c<4;++c){
+			const auto frame=splitter->render(ctx,c);
+			const bool compact=RenderTarget::supportsGraySampling() && !(mixed && c==1);
+			glBindTexture(GL_TEXTURE_2D,frame.texture.id);
+			GLint format=0;
+			glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_INTERNAL_FORMAT,&format);
+			check(frame.opaqueGray && frame.compactGray==compact && format==(compact ? GL_R16 : GL_RGBA16),
+				"Split outlet storage");
+		}
+		check(stats.passes==passes,"Split recomputed a shared outlet");
+	};
+	verify(false);
+	auto* mixer=chain.add("BlendPlus");
+	chain.connect(split,mixer->getInput(BlendPlus::CHAIN),1);
+	verify(true);
+	mixer->disconnect();
+	verify(false);
+}
+
 static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	struct Restore {
 		bool prior=pointwise::useReference;
@@ -1120,6 +1219,17 @@ static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream
 		pointwise::useReference=false;
 		check(reference==islandToneFrames(input,ctx,Islands::GRADIENT,route),"Islands tone pixels changed");
 	}
+	for(auto route : {ChannelRoute::Serial,ChannelRoute::Shared,ChannelRoute::Direct,ChannelRoute::Mixed}) {
+		for(int space : {0,2}){
+			pointwise::useReference=true;
+			auto reference=islandChannelFrames(input,ctx,Islands::GRADIENT,route,space);
+			pointwise::useReference=false;
+			check(reference==islandChannelFrames(input,ctx,Islands::GRADIENT,route,space),
+				"Transform and channel storage changed pixels");
+		}
+	}
+	checkSplitStorage(ctx);
+	log<<"PASS Islands, Transform, Split and Join in four color spaces live/replay"<<std::endl;
 	log<<"PASS Islands through Grade, Curves, Color Ramp and stop inputs live/replay"<<std::endl;
 	log<<"PASS Islands through Blend, Key and Blend+ with groups and empty peers"<<std::endl;
 	log<<"PASS Islands shared and mixed consumers in both orders live/replay"<<std::endl;

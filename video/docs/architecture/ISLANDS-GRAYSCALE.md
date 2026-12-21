@@ -1,10 +1,10 @@
-# Islands grayscale outputs at UHD
+# Islands and Channel Split grayscale outputs at UHD
 
 The baseline is f7c9885. This change keeps the normalized 16-bit value of ID, Random, Area, Gradient and Edge in a single R16 channel. Texture sampling returns (R, R, R, 1). The shader, label table, tracking and analysis resolution are unchanged. Color, Center and UV retain RGBA16.
 
 ## When compact storage is safe
 
-Fast Blur opts in for image and mask, Time Field for its map and Relief for its shader inputs. Key and Grade accept the active video input. Curves and Color Ramp use the effective mix to decide whether to sample or forward. Blend and Blend+ also accept compact inputs under the conditions below. Live and replay check every destination of the same output in the current graph before the first draw. Each evaluator must explicitly support sampling that port in its current state. Unknown destinations, bypassed consumers and inputs that might forward compact storage or copy raw pixels keep the shared map in RGBA16 for all readers. A raw consumer on a different outlet has no effect. Direct rendering without a sampling request, missing texture swizzle support and failed R16 framebuffer allocation also select RGBA16.
+Fast Blur opts in for image and mask, Time Field for its map and Relief for its shader inputs. Key, Grade, Transform and Channel Split accept the active video input. Channel Join accepts all four component inputs. Curves and Color Ramp use the effective mix to decide whether to sample or forward. Blend and Blend+ also accept compact inputs under the conditions below. Live and replay check every destination of the same output in the current graph before the first draw. Each evaluator must explicitly support sampling that port in its current state. Unknown destinations, bypassed consumers and inputs that might forward compact storage or copy raw pixels keep the shared map in RGBA16 for all readers. A raw consumer on a different outlet has no effect. Direct rendering without a sampling request, missing texture swizzle support and failed R16 framebuffer allocation also select RGBA16.
 
 The allocator reserves a new texture name before deleting the previous texture. This keeps OpenGL from recycling the same name while a saved texture attribute state can still restore the previous channel mapping. The old storage is released before allocating the new storage.
 
@@ -33,7 +33,7 @@ The isolated Rack host used an NVIDIA GeForce RTX 2070 with driver 610.88. The c
 
 An eligible map keeps one R16 target across all its consumers. At UHD this saves 47.461 MiB per shared map compared with the previous multi-consumer RGBA16 path. The saving is per outlet, independent of the number of cables. Tidal Memory already used three eligible maps before this extension, so its target totals stay unchanged.
 
-The original UHD test for 62e532f connected one Islands output to both Fast Blur inputs and Relief height, then combines the two branches with Blend. It reversed the Blend inputs to exercise both traversal orders. At that revision the mixed case used the Blend mask as an RGBA16 reader. The current regression test routes the mask through Transform because both Blend and Grade accept compact maps.
+The original UHD test for 62e532f connected one Islands output to both Fast Blur inputs and Relief height, then combines the two branches with Blend. It reversed the Blend inputs to exercise both traversal orders. At that revision the mixed case used the Blend mask as an RGBA16 reader. The current regression test routes the mask through Blend+ Chain, which can pass through the original texture.
 
 - All five scalar maps in both orders and the two mixed cases passed at 3840 × 2160. Each case used two frames, an RGBA16 reference and the candidate, with live capture and panel-free replay for each variant.
 - The instrumentation checked the actual map format, one map draw per frame, nonempty pixels and all normalized 16-bit components against the live reference. The merged output was compared as RGBA floats across variants and between live and replay.
@@ -73,3 +73,18 @@ The isolated Rack host compared RGBA16 Islands storage with the candidate on the
 - Two Gradient cases used the selected and fixed stop inputs separately with a different video source. The other two Gradient cases set Curves or Color Ramp to zero mix in a shared graph. Only the zero-mix cases required RGBA16.
 - The storage regression at 96 × 48 covered bypass, resume and a change to zero mix after the first reader had cached the map. Raw readback confirmed equal RGB and full alpha. The ordinary regression also compared the OpenGL reference with typed image operations.
 - The shared R16 map saves 47.461 MiB per eligible UHD outlet, irrespective of the number of readers. Tidal Memory uses Grade on a color output and its target totals were unchanged. Integrated GPUs and other drivers were not tested.
+
+## Transform and Channels after c101b62
+
+Transform samples R16 with the original normalized precision and texture filtering. Its own output stays RGBA16 so pixels outside the source can be transparent. Channel Join reads the luminance of each connected input, including the fourth input that supplies alpha. Missing input defaults are unchanged.
+
+Each Channel Split output is an opaque grayscale image, including the output representing source alpha. The split component remains normalized and clipped to 16 bits before Join reads it. Split checks the graph separately for each outlet. A raw consumer on one outlet forces RGBA16 there while other eligible outlets retain R16. The reference path, direct rendering, unsupported hardware and failed compact allocation use RGBA16. A diagnostic reading an already cached R16 outlet must account for its swizzle.
+
+### UHD verification
+
+The isolated Rack host on the RTX 2070 compared forced RGBA16 storage against compact storage at 3840 × 2160. Each configuration used two frames per variant in both live capture and panel-free replay. The first pair of spaces was RGBA and Lab, the second HSV and HSL.
+
+- ID, Random, Area, Gradient and Edge each drove a serial Transform → Split → Join chain and a shared graph. The shared graph sent a transformed image, two split components and the original map to Join. Rotation, zoom, translation and both mirror axes changed the sampled region.
+- Gradient also covered a direct connection to all four Join inputs and a mixed graph with the second Split output routed through Blend+ Chain. All four graphs ran in all four spaces for Gradient.
+- All 16 configurations matched. The test checked actual target formats, the normalized values of the original map and 352 Split draws across all runs, and the final RGBA floats. Independent tests covered bypass, connecting and removing a raw consumer, partial Join inputs, clipping, channel defaults, repeated reads and the OpenGL reference path.
+- Four eligible UHD Split targets use 63.281 MiB instead of 253.125 MiB. The saving is 189.844 MiB for Split alone and 237.305 MiB with one additional compact Islands map. These are texture payloads calculated from verified dimensions and formats. Tidal Memory already used compact maps and its measured totals stayed unchanged. Other drivers and integrated GPUs were not tested.
