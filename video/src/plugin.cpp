@@ -1356,6 +1356,8 @@ struct MonitorPanel : Panel {
 #include "channels.hpp"
 #include "color_source.hpp"
 #include "tone_map.hpp"
+#include "vector_modules.hpp"
+#include "mesh.hpp"
 #include "blend_plus.hpp"
 #include "video_to_signal.hpp"
 #include "signal_to_video.hpp"
@@ -1382,7 +1384,6 @@ struct MonitorPanel : Panel {
 #endif
 
 #include "plate.hpp"
-#include "vector_modules.hpp"
 #include "vector_text.hpp"
 #include "replay_evaluators.hpp"
 void registerVideo(rack::Plugin* plugin) {
@@ -1452,6 +1453,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<GridRot, GridRotPanel>("GridRot"));
 	plugin->addModel(createModel<BucketRot, BucketRotPanel>("BucketRot"));
 	plugin->addModel(createModel<CrtSim, CrtSimPanel>("CrtSim"));
+	plugin->addModel(createModel<Mesh, MeshPanel>("Mesh"));
     plugin->addModel(createModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
 }
 

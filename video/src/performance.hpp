@@ -416,6 +416,8 @@ struct Export {
 			auto& node=nodes.emplace_back();
 			if(auto* color=dynamic_cast<ColorSource*>(module))
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
+			else if(auto* mesh=dynamic_cast<Mesh*>(module))
+				node.evaluator=std::make_unique<MeshEvaluator>(*mesh);
 			else if(auto* pattern=dynamic_cast<Pattern*>(module))
 				node.evaluator=std::make_unique<PatternEvaluator>(*pattern);
 			else if(auto* blend=dynamic_cast<ImageEffect<Pass::Blend>*>(module))

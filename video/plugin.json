@@ -529,6 +529,13 @@
       "tags": ["Visual"]
     },
     {
+      "slug": "Mesh",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
+      "name": "Mesh",
+      "description": "Light and rotate the beveled Signal Cult sigil in 3D with CV and transparent video output",
+      "tags": ["Visual"]
+    },
+    {
       "slug": "Plate",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
       "name": "Plate",

@@ -22,6 +22,8 @@ A take combines a graph snapshot with a timed sequence of inputs for frame evalu
 
 Publish a coherent graph revision. On reconnect, bypass or deletion, pending evaluations MUST finish safely against their original state or be invalidated before accessing stale objects. Diagnose same-frame cycles. Model feedback as a read from previous state.
 
+**GLB integration.** Before implementing the general GLB importer, review [GLB displays and optical video feedback](../GLB-RENDERING.md). Plan for an independent one-frame delay by default on each display input so the scene can feed back through a direct cable or a chain of effects without a separate Feedback module.
+
 **B. Separate evaluation.** New modules MUST keep render state outside the panel. New evaluation logic MUST work without constructing a panel. Migrate by family, starting with Channels, Tone, Blend+ and Color Source. Leave Media, Sharing and Islands until later. A widget-free OpenGL test still needs a graphics context. Routing tests can run without one.
 
 **Acceptance.** Each migrated family MUST have a live versus take replay comparison test. Decoupling is complete when take export runs without calling `createModuleWidget` and all 20 example patches have matching live and replay frames for identical captured inputs. Document and justify any tolerance for comparisons across execution environments. Track unsupported outputs as open cases.

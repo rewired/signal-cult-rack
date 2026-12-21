@@ -261,6 +261,8 @@ static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidg
 	return live;
 }
 
+#include "mesh.inc"
+
 static void checkToneChain(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	ChainFixture chain;
 	auto* source=chain.add("ColorSource");
@@ -817,6 +819,7 @@ static void checkLiveCable(std::ostream& log){
 	performance::fs::remove(movie);
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
+	checkMesh(input,ctx,log);
 	checkPattern(input,ctx,log);
 	checkBlendKey(input,ctx,log);
 	checkImageChain(input,ctx,log,false);
