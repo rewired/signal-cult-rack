@@ -211,6 +211,18 @@ int main(int argc,char** argv){
   }
   w->hide();
  }
+ // Handles depend on Rack's font loading order, including fallback fonts.
+ std::ofstream fonts("draw/fonts.tsv");
+ auto writeFont = [&](const char* name, std::shared_ptr<window::Font> font) {
+    if (!font || font->handle < 0) throw std::runtime_error(name);
+    fonts << font->handle << "\t" << name << "\n";
+ };
+ writeFont("DejaVuSans", APP->window->uiFont);
+ for (const char* name : {"Nunito-Bold", "ShareTechMono-Regular", "DSEG7ClassicMini-Regular"})
+    writeFont(name, APP->window->loadFont(asset::system(std::string("res/fonts/")+name+".ttf")));
+ auto plugin = scene->rack->getModules().front()->getModel()->plugin;
+ writeFont("Oxanium-SemiBold", APP->window->loadFont(asset::plugin(plugin, "res/brand/Oxanium-SemiBold.ttf")));
+ fonts.close();
  fprintf(stderr,"DONE\n");
  delete ctx;contextSet(nullptr);window::destroy();ui::destroy();library::destroy();midi::destroy();audio::destroy();plugin::destroy();network::destroy();settings::destroy();logger::destroy();
 }

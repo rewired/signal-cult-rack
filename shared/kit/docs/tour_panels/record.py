@@ -96,4 +96,6 @@ if __name__ == "__main__":
     out = Path(tempfile.mkdtemp(prefix="tour-", dir=workspace))
     print(out, flush=True)
     record(Path(sys.argv[1]).resolve(), build, out)
-    subprocess.run([sys.executable, HERE / "export.py", out / "draw"], check=True)
+    subprocess.run(
+        [sys.executable, HERE / "export.py", out / "draw", Path(sys.argv[1]).resolve()], check=True
+    )

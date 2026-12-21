@@ -12,7 +12,7 @@ def color(values):
     return "#" + "".join(f"{round(v * 255):02x}" for v in values[: 3 if values[3] == 1 else 4])
 
 
-def drawing(lines, prefix, artwork, replace_text=lambda text: text):
+def drawing(lines, prefix, artwork, fonts, replace_text=lambda text: text):
     out, stack, shapes = [], [], []
     state = dict(
         Fill="#fff", Stroke="#000", StrokeWidth=1, FontSize=12, TextAlign=65, LineCap=0, clip=""
@@ -104,21 +104,18 @@ def drawing(lines, prefix, artwork, replace_text=lambda text: text):
                 tx, ty, width = values
                 align = int(state["TextAlign"])
                 anchor = "middle" if align & 2 else "end" if align & 4 else "start"
-                baseline = (
-                    "central"
-                    if align & 16
-                    else "text-before-edge"
-                    if align & 8
-                    else "text-after-edge"
-                    if align & 32
-                    else "alphabetic"
+                family, size, offset = fonts.metrics(
+                    state["FontFaceId"], label, state["FontSize"], align
                 )
-                size = state["FontSize"]
-                if label != text:
-                    width = len(label) * size * 0.54
+                ty += offset
+                length = (
+                    f'textLength="{n(width)}" lengthAdjust="spacingAndGlyphs"'
+                    if label == text and width > 0
+                    else ""
+                )
                 spacing = state.get("TextLetterSpacing", 0)
                 elements.append(
-                    f'<text{tr} x="{n(tx)}" y="{n(ty)}" font-size="{n(size)}" text-anchor="{anchor}" dominant-baseline="{baseline}" fill="{state["Fill"]}" letter-spacing="{n(spacing)}" textLength="{n(width)}" lengthAdjust="spacingAndGlyphs" xml:space="preserve">{escape(label)}</text>'
+                    f'<text{tr} x="{n(tx)}" y="{n(ty)}" font-size="{n(size)}" text-anchor="{anchor}" font-family="{family}" fill="{state["Fill"]}" letter-spacing="{n(spacing)}" {length} xml:space="preserve">{escape(label)}</text>'
                 )
             else:
                 attrs = f'fill="{state[op]}"'

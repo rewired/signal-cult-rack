@@ -8,6 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from drawing import drawing, n
+from fonts import Fonts, PanelText
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -19,7 +20,7 @@ DRIFT = "all edit play bank key form".split()
 RATIOS = dict(wide=9 / 16, classic=3 / 4, square=1, tall=4 / 3, portrait=16 / 9, label=0)
 
 
-def plate(lines, mode):
+def plate(lines, mode, text):
     h = 104 * RATIOS[mode]
     top = 56 + h if h else 46
     for i, line in enumerate(lines):
@@ -28,10 +29,10 @@ def plate(lines, mode):
         if line.startswith("RoundedRect 1 0 0 1 0 0 48 54.5 "):
             lines[i] = f"RoundedRect 1 0 0 1 0 0 48 {top + 8.5} 24 3 0"
     rotation = "" if 301 - top < 120 else " rotate(-90)"
-    size = 14 if not rotation else 21
+    family, size, offset = text.metrics("Oxanium-SemiBold", "RINGS", 14 if not rotation else 21, 16)
     return (
         f'<text transform="translate(60 {n((top + 301) / 2)}){rotation}" text-anchor="middle" '
-        f'dominant-baseline="central" fill="#252525" font-size="{size}" font-weight="bold" letter-spacing="1">RINGS</text>'
+        f'y="{n(offset)}" fill="#252525" font-size="{n(size)}" font-family="{family}" letter-spacing="1">RINGS</text>'
     )
 
 
@@ -72,12 +73,13 @@ def link_labels(offline):
     return label
 
 
-def extras(model, offline, dark):
+def extras(model, offline, dark, text):
     if model == "Receive":
+        family, size, offset = text.metrics("Nunito-Bold", "MUTE", 7.5, 16)
         ink = "#151515" if dark else "#eee"
         return (
             '<rect x="106" y="104" width="24" height="14" rx="3" fill="#20e6c1"/>'
-            '<text x="118" y="113" font-size="6" text-anchor="middle" fill="#151515">MUTE</text>'
+            f'<text x="118" y="{n(111 + offset)}" font-size="{n(size)}" font-family="{family}" text-anchor="middle" fill="#151515">MUTE</text>'
             + "".join(
                 f'<circle cx="118" cy="{y}" r="2.6" fill="{ink if offline else "#20e6c1"}"/>'
                 for y in (59, 135)
@@ -90,7 +92,7 @@ def extras(model, offline, dark):
     return ""
 
 
-def job(folder, file, theme, mode=""):
+def job(folder, file, theme, mode, fonts):
     export = json.loads(file.read_text("utf8"))
     model = export["model"]
     layout = rack_layout(export)
@@ -147,9 +149,12 @@ def job(folder, file, theme, mode=""):
         )
 
     lines = (folder / (file.stem[:-4] + theme + ".draw")).read_text().splitlines()
-    extra = plate(lines, mode) if model == "Plate8P" else extras(model, bool(mode), dark)
+    text = PanelText(fonts, model)
+    extra = (
+        plate(lines, mode, text) if model == "Plate8P" else extras(model, bool(mode), dark, text)
+    )
     label = link_labels(bool(mode)) if component == "link" else lambda s: s
-    content = drawing(lines, model, artwork, label)
+    content = drawing(lines, model, artwork, text, label)
     for child in export["widgetTree"]["children"]:
         if child["shown"] and "rack::componentlibrary::" in child["class"] and "paramId" in child:
             x, y = [
@@ -159,11 +164,12 @@ def job(folder, file, theme, mode=""):
                 extra += f'<rect x="{x - 6}" y="{y - 14}" width="12" height="28" fill="#111" stroke="#000"/><rect x="{x - 5}" y="{y - 4}" width="10" height="8" fill="#555"/>'
             else:
                 extra += f'<circle cx="{x}" cy="{y}" r="8.5" fill="#333" stroke="#090909"/>'
-    layout[theme] = dict(face=base, drawing=content + extra)
+    layout[theme] = dict(face=base, drawing=content + extra, fontFace=text.style())
     return dict(layout=layout, theme=theme, path=f"{dest}/panels/{name}-{theme}.svg")
 
 
-def main(folder):
+def main(folder, rack):
+    fonts = Fonts(folder, rack)
     files = sorted(folder.glob("*-dark.json"))
     models = {json.loads(f.read_text("utf8"))["model"] for f in files}
     assert models == {
@@ -181,7 +187,7 @@ def main(folder):
         )
         for theme in ("light", "dark"):
             for mode in modes:
-                jobs.append(job(folder, f, theme, mode))
+                jobs.append(job(folder, f, theme, mode, fonts))
     subprocess.run(
         ["node", HERE / "render.cjs"], cwd=ROOT, input=json.dumps(jobs).encode(), check=True
     )
@@ -196,10 +202,19 @@ def main(folder):
         root = ET.fromstring(svg)
         ids = [e.get("id") for e in root.iter() if e.get("id")]
         targets = set(re.findall(r'(?:url\(#|href="#)([^")]+)', svg))
-        if len(set(ids)) != len(ids) or targets - set(ids) or "data:image" in svg or "NaN" in svg:
+        for label in root.iter("{http://www.w3.org/2000/svg}text"):
+            for face in label.attrib["font-family"].split(","):
+                if not face or f"@font-face{{font-family:{face};" not in svg:
+                    raise ValueError(f"Missing embedded font {face} in {path}")
+        if (
+            len(set(ids)) != len(ids)
+            or targets - set(ids)
+            or "data:image" in svg
+            or "NaN" in re.sub(r"data:font/woff;base64,[A-Za-z0-9+/=]+", "", svg)
+        ):
             raise ValueError(f"Invalid SVG references in {path}")
     print(f"{len(models)} modules, {len(expected)} SVG files")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]))

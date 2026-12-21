@@ -6,16 +6,18 @@ The manuals use checked-in SVG files under each product's docs tree. Normal site
 
 ## Refreshing the drawings
 
-On Windows, start with a local combined build of the matching checkout. Set RACK_DIR to the Rack SDK, NODE_PATH to the workspace's tools/browser-testing/node_modules and BROWSER_EXE to the Chromium executable. Put MinGW g++, Python and Node on PATH. From the repository root run
+On Windows, start with a local combined build of the matching checkout. Set RACK_DIR to the Rack SDK, NODE_PATH to the workspace's tools/browser-testing/node_modules and BROWSER_EXE to the Chromium executable. Put MinGW g++, Python with fontTools and Node on PATH. From the repository root run
 
     python shared/kit/docs/tour_panels/record.py "D:/Program Files/VCV"
     python tools/local_manuals.py --check audio link video
 
 Use a development checkout with matching object files. The recorder accepts an optional second path to such a build. It links a separate test DLL and opens a Rack test window with a disposable user directory under build/tour-*. It never installs the test DLL. Keep the draw folder for iteration. To repeat just the browser export run
 
-    python shared/kit/docs/tour_panels/export.py build/tour-EXAMPLE/draw
+    python shared/kit/docs/tour_panels/export.py build/tour-EXAMPLE/draw "D:/Program Files/VCV"
 
-The host records widget geometry and the plugin's NanoVG calls in both themes. The exporter uses native faceplates, the kit's vector branding, label positions and measured text lengths. Chromium assembles the layers and socket graphics with panel.js. The browser uses its own sans-serif font. Screw angles and live readouts can vary between runs. Review diffs before committing regenerated files.
+The host records widget geometry and the plugin's NanoVG calls in both themes. The exporter uses native faceplates, the kit's vector branding, label positions and measured text lengths. Chromium assembles the layers and socket graphics with panel.js. The host also writes fonts.tsv next to the draw logs. Keep these files together because the numeric font handles depend on loading order.
+
+Each SVG embeds renamed WOFF subsets of the fonts used for its labels. Rack supplies DejaVu Sans, Nunito Bold, Share Tech Mono and DSEG7 Classic Mini Regular. The kit supplies Oxanium SemiBold. Each subset retains the original attribution and includes its licence in the font name table. The exporter converts FontStash ascender and descender metrics to SVG sizes and baselines. Screw angles and live readouts can vary between runs. Review diffs before committing regenerated files.
 
 Link example connections, readouts, switch caps and lights are illustrations. No partner session is required. Plate's aspect ratios use the same label geometry as the video hook. Its moving picture remains a separate clip. Other media, including lessons and patch examples, retain their own assets. SVG panel controls are illustrations under the tour markers. The Filter Cult lab has its own interactive controls.
 

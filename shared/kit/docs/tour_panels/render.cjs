@@ -18,11 +18,13 @@ async function render() {
       const svg = await page.evaluate(({layout,theme})=>{
         document.body.replaceChildren()
         const panel = SCPanel.mount(document.body,layout,{dark:theme==='dark'})
+        panel.svg.setAttribute('text-rendering','geometricPrecision')
+        panel.svg.removeAttribute('font-family')
         // Keep the module's signal rings above the socket ferrule.
         for (const ring of panel.svg.querySelectorAll('circle[stroke]')) {
           if (ring.getAttribute('cx')==='11.85' && ring.getAttribute('cy')==='11.85') panel.overlay.append(ring)
         }
-        return panel.serialize({scale:2})
+        return panel.serialize({scale:2,fontFace:layout[theme].fontFace})
       },job)
       save(job.path,svg)
       if (job.path.startsWith('link/')) link[path.basename(job.path)] = svg
@@ -37,7 +39,7 @@ async function render() {
       const cables = wires.map(([x,y,u,v,color])=>
         '<path d="M'+x+' '+y+' Q'+(u+x)/2+' '+((v+y)/2+12)+' '+u+' '+v+'" stroke="'+color+'" stroke-opacity=".6" stroke-width="5" fill="none"/>'+
         [ [x,y],[u,v] ].map(([a,b])=>'<circle cx="'+a+'" cy="'+b+'" r="8" fill="#171717" stroke="'+color+'" stroke-width="5"/>').join(''))
-      save('link/docs/panels/overview'+suffix,'<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="760" viewBox="0 0 570 380" font-family="Arial,sans-serif">'+panels.join('')+cables.join('')+'</svg>')
+      save('link/docs/panels/overview'+suffix,'<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="760" viewBox="0 0 570 380" text-rendering="geometricPrecision">'+panels.join('')+cables.join('')+'</svg>')
     }
   } finally { await browser.close() }
 }
