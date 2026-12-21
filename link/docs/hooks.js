@@ -1,7 +1,7 @@
 /* Link manual hooks: legacy #lan-de/#poly-de fragments + Disconnected warning overlays & status bars */
 (function () {
   function syncLegacyLangHash() {
-    if (['#start-de', '#lan-de', '#poly-de'].includes(location.hash)) {
+    if (['#start-de', '#lan-de', '#internet-de', '#poly-de'].includes(location.hash)) {
       const st = window.SCManual.getState();
       st.lang = 'de';
       history.replaceState(null, '', location.hash.replace(/-de$/, ''));

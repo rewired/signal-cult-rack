@@ -17,6 +17,16 @@ module.exports = async function linkExtraChecks({ page, targetUrl, assert }) {
     });
   }
 
+  for (const [hash, lang] of [['internet', 'en'], ['internet-de', 'de']]) {
+    await page.goto(targetUrl + '#' + hash);
+    await page.waitForFunction(lang => window.SCManual.getState().active?.id === 'internet' &&
+      window.SCManual.getState().lang === lang, lang);
+    const text = await page.locator('article').innerText();
+    assert.match(text, /TCP 53550/);
+    assert.match(text, /UDP 53549/);
+    assert.match(text, lang === 'de' ? /Gäste verbinden sich ausgehend/ : /Guests connect out/);
+  }
+
   // Check legacy #lan-de deep-link switches to German
   await page.goto(targetUrl + '#lan-de');
   await page.waitForFunction(() => window.SCManual.getState().active?.id === 'lan' && window.SCManual.getState().lang === 'de');
