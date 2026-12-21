@@ -72,28 +72,28 @@ jobs:
         run: |
           set -euo pipefail
           arch=$(uname -m)
-          mkdir -p evidence "$RUNNER_TEMP/unpacked"
+          mkdir -p syphon-evidence "$RUNNER_TEMP/unpacked"
           zstd -dc dist/*.vcvplugin | tar -xf - -C "$RUNNER_TEMP/unpacked"
           cd "$RUNNER_TEMP/unpacked/SignalCult"
           fw="video/dep/syphon-$arch/Syphon.framework/Versions/A/Syphon"
           lipo "$fw" -verify_arch "$arch"
           codesign --verify "$fw"
           otool -L plugin.dylib | grep -F '@rpath/Syphon.framework/Versions/A/Syphon'
-          otool -L "$fw" | tee "$GITHUB_WORKSPACE/evidence/syphon-libs.txt"
-          if grep -i 'Metal.*framework' "$GITHUB_WORKSPACE/evidence/syphon-libs.txt" || find . -iname '*.metallib' | grep .; then exit 1; fi
+          otool -L "$fw" | tee "$GITHUB_WORKSPACE/syphon-evidence/syphon-libs.txt"
+          if grep -i 'Metal.*framework' "$GITHUB_WORKSPACE/syphon-evidence/syphon-libs.txt" || find . -iname '*.metallib' | grep .; then exit 1; fi
           cd "$GITHUB_WORKSPACE/video"
           clang++ -arch "$arch" -std=c++17 -fobjc-arc -fblocks -F"dep/syphon-$arch" \
             -framework Cocoa -framework OpenGL -framework IOSurface -framework Syphon \
             -Wl,-rpath,"$RUNNER_TEMP/unpacked/SignalCult/video/dep/syphon-$arch" \
             src/sharing_syphon.mm tests/syphon_smoke.mm -o "$RUNNER_TEMP/syphon-smoke"
           result=0
-          "$RUNNER_TEMP/syphon-smoke" 2>&1 | tee ../evidence/syphon-smoke.txt || result=$?
+          "$RUNNER_TEMP/syphon-smoke" 2>&1 | tee ../syphon-evidence/syphon-smoke.txt || result=$?
           case $result in
             0) status='PASS pixel test' ;;
             2) status='SKIPPED OpenGL context or IOSurface unavailable' ;;
             *) exit "$result" ;;
           esac
-          echo "$arch $status" | tee -a ../evidence/syphon-smoke.txt "$GITHUB_STEP_SUMMARY"
+          echo "$arch $status" | tee -a ../syphon-evidence/syphon-smoke.txt "$GITHUB_STEP_SUMMARY"
       - name: Test the packaged plugin in Rack Free, including shutdown
         if: runner.os != 'Windows'
         uses: ./shared/.github/rack
@@ -105,7 +105,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rack-test-${{ matrix.arch }}
-          path: evidence/
+          path: |
+            evidence/
+            syphon-evidence/
           retention-days: 14
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
