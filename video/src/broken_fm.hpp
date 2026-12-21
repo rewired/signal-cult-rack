@@ -264,7 +264,17 @@ struct BrokenFm : ResettableEffect<PresetCvModule<brokenFmControls.size() + ADVA
 	}
 };
 
+#ifdef SC_CHAIN_PROFILE
+inline thread_local bool profilingFm = false;
+#endif
+
 struct BrokenFmState : EvaluationState {
+	VideoProgram prefix, seed, carrier, tapProgram, historyProgram, persistenceProgram, mixProgram;
+
+	static const VideoProgram& specialized(const RenderContext& context, VideoProgram& program, Pass pass) {
+		return program.initialize(fragmentSource, int(pass)) ? program : context.program;
+	}
+
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port < 2; }
 	BrokenFmAudioTexture audioTexture;
@@ -346,7 +356,7 @@ struct BrokenFmState : EvaluationState {
 			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
 			glViewport(0, 0, size.width, size.height);
 			const Texture tap = history[(historyHead + 7 - i) % 8].texture;
-			context.program.draw(Pass::FmHistoryTap, size, tap, draw.history, 0,
+			specialized(context, tapProgram, Pass::FmHistoryTap).draw(Pass::FmHistoryTap, size, tap, draw.history, 0,
 				draw.feedback[2] * (i + 1), draw.feedback[3] * (i + 1), 0.f, std::pow(decay, i) / total);
 			draw.history = target.texture;
 		}
@@ -370,8 +380,36 @@ struct BrokenFmState : EvaluationState {
 			return {};
 		glViewport(0, 0, atlas.width, atlas.height);
 		glBindFramebuffer(GL_FRAMEBUFFER, front->fbo);
-		context.program.draw(Pass::BrokenFmSeed, size, image, modulation, 0, 0.f, 0.f, angle, 0.f, {}, {}, &draw);
-		return runScanPrefix(context.program, front, back, wet);
+		specialized(context, seed, Pass::BrokenFmSeed).draw(Pass::BrokenFmSeed, size, image, modulation, 0, 0.f, 0.f, angle, 0.f, {}, {}, &draw);
+#ifdef SC_CHAIN_PROFILE
+		struct ProfileScan {
+			ProfileScan() { profilingFm = true; }
+			~ProfileScan() { profilingFm = false; }
+		} profile;
+#endif
+		// Exact integer reads from the R32F/RG32F atlas. Keep the two binary
+		// additions in their original order when paired scan is enabled.
+		static constexpr char scanSource[] = R"GLSL(#version 130
+uniform sampler2D image;
+uniform vec3 controls;
+uniform float extra;
+vec2 stepAt(ivec2 p, int stride) {
+	vec2 x = texelFetch(image, p, 0).rg;
+	if (p.x >= stride)
+		x += texelFetch(image, p - ivec2(stride, 0), 0).rg;
+	return x;
+}
+void main() {
+	ivec2 p = ivec2(gl_FragCoord.xy);
+	int stride = int(extra);
+	vec2 sum = stepAt(p, stride);
+	if (controls.x > 0. && p.x >= 2 * stride)
+		sum += stepAt(p - ivec2(2 * stride, 0), stride);
+	gl_FragColor = vec4(sum, 0., 1.);
+}
+)GLSL";
+		const auto& scan = GLEW_VERSION_3_0 && prefix.initialize(scanSource) ? prefix : context.program;
+		return runScanPrefix(scan, front, back, wet);
 	}
 
 	Frame renderNode(const RenderContext& context, int) override {
@@ -446,7 +484,7 @@ struct BrokenFmState : EvaluationState {
 		glViewport(0, 0, size.width, size.height);
 		const float frequency = effect->value(BrokenFm::FREQUENCY);
 		const float depth = effect->value(BrokenFm::PHASE_DEPTH);
-		context.program.draw(Pass::BrokenFm, size, image.texture, modulation.texture, fm, frequency, depth, angle,
+		specialized(context, carrier, Pass::BrokenFm).draw(Pass::BrokenFm, size, image.texture, modulation.texture, fm, frequency, depth, angle,
 			effect->value(BrokenFm::LINE_WIDTH), integral, audio, &draw);
 		if (draw.feedback[0] > 0.f) {
 			auto& write = history[historyHead];
@@ -459,7 +497,7 @@ struct BrokenFmState : EvaluationState {
 			}
 			glBindFramebuffer(GL_FRAMEBUFFER, write.fbo);
 			glViewport(0, 0, size.width, size.height);
-			context.program.draw(Pass::FmHistory, size, image.texture, modulation.texture, fm, frequency, depth, angle,
+			specialized(context, historyProgram, Pass::FmHistory).draw(Pass::FmHistory, size, image.texture, modulation.texture, fm, frequency, depth, angle,
 				std::pow(decay, frameDelta), integral, audio, &draw);
 			const int capacity = draw.routing[2] == 1 ? 8 : 2;
 			historyHead = (historyHead + 1) % capacity;
@@ -478,17 +516,24 @@ struct BrokenFmState : EvaluationState {
 			glViewport(0, 0, size.width, size.height);
 			const Texture prior = phosphorHead >= 0 ? phosphor[phosphorHead].texture : Texture{};
 			const float retention = static_cast<float>(std::exp2(-1000.0 * elapsed / persistence));
-			context.program.draw(Pass::FmPersistence, size, wet.texture, prior, 0, 0.f, 0.f, 0.f, retention);
+			specialized(context, persistenceProgram, Pass::FmPersistence).draw(Pass::FmPersistence, size, wet.texture, prior, 0, 0.f, 0.f, 0.f, retention);
 			phosphorHead = next;
 			if (mix == 1.f)
 				return {write.texture, nullptr};
 			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-			context.program.draw(Pass::FmMix, size, image.texture, write.texture, 0, 0.f, 0.f, 0.f, mix);
+			specialized(context, mixProgram, Pass::FmMix).draw(Pass::FmMix, size, image.texture, write.texture, 0, 0.f, 0.f, 0.f, mix);
 		}
 		return {target.texture, nullptr};
 	}
 
 	void releaseState() override {
+		prefix.release();
+		seed.release();
+		carrier.release();
+		tapProgram.release();
+		historyProgram.release();
+		persistenceProgram.release();
+		mixProgram.release();
 		audioTexture.release();
 		for (auto& target : history)
 			target.release();

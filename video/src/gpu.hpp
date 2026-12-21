@@ -172,6 +172,10 @@ extern const char* const vertexSource;
 extern const char* const fragmentSource;
 
 inline thread_local bool specialize=false, pairedScan=false;
+#ifdef SC_CHAIN_PROFILE
+static const char* profileFmPass(Pass pass);
+static void profileFmBoundary(const char* stage);
+#endif
 struct VideoProgram {
 	mutable std::array<std::unique_ptr<VideoProgram>,4> variants;
 	bool appleSoftware = false;
@@ -343,6 +347,13 @@ struct VideoProgram {
 			if(v->initialize(fragmentSource,int(pass)))
 				return v->draw(pass,dimensions,image,secondary,pattern,x,y,z,w,mask,fourth,pm,signal);
 		}
+#ifdef SC_CHAIN_PROFILE
+		struct Measure {
+			const char* stage;
+			~Measure() { if (stage) profileFmBoundary("end"); }
+		} measure{profileFmPass(pass)};
+		if (measure.stage) profileFmBoundary(measure.stage);
+#endif
 		++stats.passes;
 		glUseProgram(id);
 		if(pass==Pass::FieldOscillator && signal){

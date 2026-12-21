@@ -151,17 +151,16 @@ def summarize(path):
                 chains=" | ".join(f"{k} ({v}/{len(frames)})" for k,v in chains.most_common())), costs
 
 
-def rupture_costs(lines, count):
-    """Sum all Raster Rupture instances per frame, retaining zero-cost frames."""
+def stage_costs(lines, count, tag, names):
+    """Sum repeated draws and instances per frame, retaining inactive frames."""
     frames = []
-    names = ("surface", "effect", "display", "history")
     for line in lines:
         if line.startswith("FRAME "):
             frames.append(Counter())
-        elif line.startswith("RUPTURE "):
+        elif line.startswith(tag + " "):
             _, stage, ns = line.split()
             if not frames or stage not in names or int(ns) < 0:
-                raise ValueError("invalid Raster Rupture interval")
+                raise ValueError(f"invalid {tag} interval")
             frames[-1][stage] += int(ns)
     frames = frames[-count:]
     if not any(frames):
@@ -171,25 +170,38 @@ def rupture_costs(lines, count):
         yield dict(stage=stage, mean_ms=sum(ms) / count, median_ms=median(ms))
 
 
+def rupture_costs(lines, count):
+    return stage_costs(lines, count, "RUPTURE", ("surface", "effect", "display", "history"))
+
+
+def fm_costs(lines, count):
+    return stage_costs(lines, count, "BROKENFM", (
+        "fm.seed", "fm.prefix", "fm.render", "fm.tap", "fm.history", "fm.persistence", "fm.mix"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path, nargs="+")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
-    rows, detail, passes = [], [], []
+    rows, detail, passes, fm = [], [], [], []
     for folder in args.results:
         for path in sorted(folder.glob("*.vcv.txt")):
             row, costs = summarize(path)
             rows.append(row)
-            for timing in rupture_costs(path.read_text().splitlines(), row["frames"]):
+            lines = path.read_text().splitlines()
+            for timing in fm_costs(lines, row["frames"]):
+                fm.append(dict(patch=row["patch"], width=row["width"], **timing))
+            for timing in rupture_costs(lines, row["frames"]):
                 passes.append(dict(patch=row["patch"], width=row["width"], **timing))
             for model, ns in costs.most_common():
                 detail.append(dict(patch=row["patch"], width=row["width"], model=model,
                                    self_ms=ns/1e6/row["frames"]))
     if not rows:
         parser.error("no .vcv.txt traces")
-    for filename, data in [("chains.csv", rows), ("self.csv", detail), ("rupture.csv", passes)]:
+    for filename, data in [("chains.csv", rows), ("self.csv", detail),
+                           ("rupture.csv", passes), ("broken_fm.csv", fm)]:
         if not data:
             continue
         with (args.out/filename).open("w", newline="", encoding="utf-8") as file:

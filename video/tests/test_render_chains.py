@@ -1,6 +1,6 @@
 import unittest
 
-from render_chains import Request, analyze, rupture_costs
+from render_chains import Request, analyze, rupture_costs, fm_costs
 
 
 def node(parent, module, dest, port=0, draws=1, ns=10, output=0, width=64):
@@ -54,6 +54,16 @@ class RenderChains(unittest.TestCase):
         self.assertEqual(costs[1], dict(stage="effect", mean_ms=1.5, median_ms=1.5))
         self.assertEqual(costs[2]["mean_ms"], 0)
         self.assertEqual(list(rupture_costs(["FRAME 1 4000000"], 1)), [])
+
+    def test_fm_prefix_levels_and_idle_frames(self):
+        lines = ["FRAME 0 9000000", "BROKENFM fm.prefix 8000000", "FRAME 1 4000000",
+                 "BROKENFM fm.prefix 1200000", "BROKENFM fm.prefix 800000",
+                 "BROKENFM fm.render 500000", "FRAME 2 300000"]
+        costs = {r["stage"]: r["mean_ms"] for r in fm_costs(lines, 2)}
+        self.assertEqual(costs["fm.prefix"], 1.)
+        self.assertEqual(costs["fm.render"], .25)
+        self.assertEqual(costs["fm.history"], 0.)
+        self.assertEqual(list(rupture_costs(lines, 2)), [])
 
     def test_invalid_span(self):
         with self.assertRaises(ValueError):

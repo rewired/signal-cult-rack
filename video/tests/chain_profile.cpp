@@ -41,7 +41,7 @@ struct Trace {
 		for (size_t i = 1; i < stages.size(); ++i) {
 			auto prior = stages[i - 1];
 			if (std::strcmp(prior.first, "end") != 0)
-				out << "RUPTURE " << prior.first << " " << times[stages[i].second] - times[prior.second] << "\n";
+				out << (std::strncmp(prior.first, "fm.", 3) == 0 ? "BROKENFM " : "RUPTURE ") << prior.first << " " << times[stages[i].second] - times[prior.second] << "\n";
 		}
 		for (const auto& r : requests)
 			out << "NODE " << r.parent << " " << r.source.module << " " << r.source.port
@@ -56,6 +56,27 @@ static void profileRuptureStage(const char* stage) {
 	if (!activeTrace) return;
 	activeTrace->stages.emplace_back(stage, activeTrace->clock.used);
 	activeTrace->clock.stamp();
+}
+
+static void profileFmBoundary(const char* stage) {
+	profileRuptureStage(stage);
+}
+
+static const char* profileFmPass(Pass pass) {
+	if (!activeTrace) return nullptr;
+	switch (pass) {
+		case Pass::BrokenFmSeed: return "fm.seed";
+		case Pass::ScanPrefix:
+			// Field Oscillator uses the same scan program.
+			if (activeTrace->current < 0 || !profilingFm) return nullptr;
+			return "fm.prefix";
+		case Pass::BrokenFm: return "fm.render";
+		case Pass::FmHistoryTap: return "fm.tap";
+		case Pass::FmHistory: return "fm.history";
+		case Pass::FmPersistence: return "fm.persistence";
+		case Pass::FmMix: return "fm.mix";
+		default: return nullptr;
+	}
 }
 
 static Frame profileRender(VideoEvaluator* node, const RenderContext& context,

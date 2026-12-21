@@ -573,6 +573,34 @@ static void checkPattern(PortWidget* input,RenderContext& ctx,std::ostream& log)
 	log<<"PASS Pattern rings, stripes, grid, frequency, hue and signed speed"<<std::endl;
 }
 
+static void checkBrokenFm(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	using F = BrokenFm;
+	ChainFixture chain;
+	auto* source = chain.add("Pattern");
+	auto* modulation = chain.add("Pattern");
+	auto* fm = chain.add("BrokenFM");
+	auto& p = fm->module->params;
+	chain.connect(source, fm->getInput(F::VIDEO));
+	chain.connect(modulation, fm->getInput(F::MODULATION));
+	chain.connect(fm, input);
+	modulation->module->params[Pattern::SHAPE].setValue(2.f);
+	std::vector<std::vector<float>> stages;
+	auto live = compareChain(chain, input, ctx, 2, [&](int i) {
+		p[F::MODE].setValue(i != 10);
+		p[F::SOURCE].setValue(i % 5);
+		p[F::RENDER].setValue(i % 2);
+		p[F::ANGLE].setValue(i < 4 ? 0.f : i < 8 ? 90.f : -37.f);
+		p[F::FM_DEVIATION].setValue(i == 11 ? 0.f : i % 2 ? -7.f : 4.f);
+		p[F::FIRST_ADVANCED + FEEDBACK_AMOUNT].setValue(i < 2 ? 0.f : .51f);
+		p[F::FEEDBACK_MODEL].setValue(i < 7 ? 1.f : 2.f);
+		p[F::INJECTION].setValue(i < 3 ? 1.f : 2.f);
+		p[F::FIRST_ADVANCED + PERSISTENCE].setValue(i < 4 ? 0.f : 85.f);
+		p[F::MIX].setValue(i == 15 ? 0.f : i % 2 ? .65f : 1.f);
+	}, {{source->module->id, 0}}, true, 16, &stages);
+	check(live.front() != live[1] && live.back() == stages.back(), "Broken FM wet/dry");
+	log << "PASS Broken FM live and replay, rotated scans, feedback, persistence and dry mix" << std::endl;
+}
+
 static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	using R = RasterRupture;
 	ChainFixture chain;
@@ -896,6 +924,7 @@ static void checkLiveCable(std::ostream& log){
 	checkBlendKey(input,ctx,log);
 	checkImageChain(input,ctx,log,false);
 	checkImageChain(input,ctx,log,true);
+	checkBrokenFm(input,ctx,log);
 	checkRuptureHistory(input,ctx,log);
 	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);
