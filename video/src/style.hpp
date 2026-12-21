@@ -19,16 +19,21 @@ inline NVGcolor brandRed(bool onGlass = false) {
 }
 
 struct StyledModule : sc::ModuleBase {
+	// Signal changes on the engine side. Only the UI captures cable topology.
+	inline static std::atomic<uint64_t> graphRevision{1};
+	int64_t replayId = -1;
+	int64_t graphId() const { return replayId >= 0 ? replayId : id; }
+	void routingChanged() { ++*takeRevision; ++graphRevision; }
 	// The Recorder checks these tokens on the engine thread before using any
 	// captured port pointers. Rack removes modules between processing blocks.
 	std::shared_ptr<std::atomic<uint64_t>> takeRevision = std::make_shared<std::atomic<uint64_t>>(0);
-	void onRemove(const RemoveEvent& e) override { ++*takeRevision; sc::ModuleBase::onRemove(e); }
+	void onRemove(const RemoveEvent& e) override { routingChanged(); sc::ModuleBase::onRemove(e); }
 	void onPortChange(const PortChangeEvent& e) override {
-		if(e.type==engine::Port::INPUT) ++*takeRevision;
+		if(e.type==engine::Port::INPUT) routingChanged();
 		sc::ModuleBase::onPortChange(e);
 	}
-	void onBypass(const BypassEvent& e) override { ++*takeRevision; sc::ModuleBase::onBypass(e); }
-	void onUnBypass(const UnBypassEvent& e) override { ++*takeRevision; sc::ModuleBase::onUnBypass(e); }
+	void onBypass(const BypassEvent& e) override { routingChanged(); sc::ModuleBase::onBypass(e); }
+	void onUnBypass(const UnBypassEvent& e) override { routingChanged(); sc::ModuleBase::onUnBypass(e); }
 
 	json_t* dataToJson() override { return json_object(); }
 	void dataFromJson(json_t*) override {}
@@ -411,11 +416,6 @@ enum class VideoKind { Channel = 1, Mask, Distance, Image, Vector };
 
 struct VideoNode;
 struct VideoPort : SignalPort {
-	std::weak_ptr<int> lifetime;
-	VideoNode* sourceNode=nullptr;
-	bool cachedEmpty=false;
-	uint64_t revision=0;
-	int sourceId=0;
 	VideoKind kind = VideoKind::Image;
 	VideoHoverPreview* hoverPreview = nullptr;
 

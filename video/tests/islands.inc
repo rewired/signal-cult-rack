@@ -12,7 +12,7 @@
 	TestSource image;
 	ctx.format.size={9,5};
 	requireTile(image.targets[0].resize({9,5}),"mask allocation");
-	links[node->getInput(I::MASK)]={&image,0};
+	links.connect(node->module, I::MASK, &image, 0);
 	auto loadMask=[&](int left,int right,bool join) {
 		std::vector<float> data(9*5*4);
 		for (int y=0;y<5;++y) for (int x=0;x<9;++x) {
@@ -63,8 +63,8 @@
 		std::unique_ptr<VideoNode> history(makePanel("TimeField"));
 		TestSource rampVideo;
 		requireTile(rampVideo.targets[0].resize({9,5}),"time source");
-		links[history->getInput(0)]={&rampVideo,0};
-		links[history->getInput(1)]={node.get(),I::RANDOM_MAP};
+		links.connect(history->module, 0, &rampVideo, 0);
+		links.connect(history->module, 1, node.get(), I::RANDOM_MAP);
 		std::vector<float> delayed;
 		for (int frame=0;frame<20;++frame) {
 			std::vector<float> red(9*5*4,1);
@@ -77,8 +77,8 @@
 		float a=delayed[4*(9*2+2)], b=delayed[4*(9*2+6)];
 		log << "Time Field values " << a << " " << b << " maps " << randomA << " " << randomB << std::endl;
 		requireTile(std::abs(a-b)>.005f && std::abs(a-delayed[4*(9*2+1)])<.002f,"region time offsets");
-		links.erase(history->getInput(0));
-		links.erase(history->getInput(1));
+		links.disconnect(history->module, 0);
+		links.disconnect(history->module, 1);
 	}
 
 	m->params[I::MIN_AREA].setValue(1);
@@ -96,7 +96,7 @@
 	log << "Islands eight maps, tracking, merge, split, reset and diagonal checks passed" << std::endl;
 	links.clear();
 	std::unique_ptr<VideoNode> growth(makePanel("ReactionDiffusion"));
-	links[node->getInput(I::MASK)]={growth.get(),0};
+	links.connect(node->module, I::MASK, growth.get(), 0);
 	m->params[I::INVERT].setValue(0);
 	m->params[I::MIN_AREA].setValue(12);
 	m->params[I::SIZE_GAIN].setValue(75);

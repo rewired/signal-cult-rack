@@ -1,6 +1,7 @@
 // Build only via the build/vector-probe.dll target. Drive native panels in a private Rack profile.
 #define SC_VECTOR_PROBE
 #include "../src/plugin.cpp"
+#include "test_routes.hpp"
 #include <fstream>
 #include <stdexcept>
 
@@ -174,14 +175,17 @@ void MonitorPanel::checkVectors() {
 			const auto mask = pixelsOf(render->render(ctx,1));
 			for (size_t i=0;i<mask.size();i+=4)
 				requireVector(mask[i]==data[i+3] && mask[i+3]==255,"Coverage mismatch");
-			OfflineLinks links{{array->getInput(6),{shape,0}}, {transform->getInput(6),{array,0}},
-				{render->getInput(4),{transform,0}}, {getInput(0),{render,0}}};
+			TestRoutes links;
+			links.connect(array->module, 6, shape, 0);
+			links.connect(transform->module, 6, array, 0);
+			links.connect(render->module, 4, transform, 0);
+			links.connect(module, 0, render, 0);
 			ctx.offline = &links;
 			shape->cache = {};
 			ctx.time++;
 			const auto replay = preview->readSource(ctx);
 			requireVector(replay.version!=live.version && pixelsOf(replay)==data,"Offline mismatch");
-			links[transform->getInput(6)]={text,0};
+			links.connect(transform->module, 6, text, 0);
 			auto original=writer->doc;
 			auto edit=original;
 			edit.text="Undo this";
@@ -254,21 +258,21 @@ void MonitorPanel::checkVectors() {
 			requireVector(text->render(ctx,0).scene && writer->doc.font=="missing","Fallback identity");
 			writer->set(original);
 			log<<"Text holes, mask, grouping, mapping, restore, variation and fallback OK"<<std::endl;
-			links[transform->getInput(6)]={array,0};
-			links.erase(array->getInput(6));
+			links.connect(transform->module, 6, array, 0);
+			links.disconnect(array->module, 6);
 			ctx.time++;
 			requireVector(preview->readSource(ctx).error,"Unplugged input retained scene");
-			links[array->getInput(6)]={shape,0};
+			links.connect(array->module, 6, shape, 0);
 			ctx.time++;
 			requireVector(pixelsOf(preview->readSource(ctx))==data,"Reconnect mismatch");
-			links[getInput(0)]={shape,0};
+			links.connect(module, 0, shape, 0);
 			ctx.time++;
 			requireVector(preview->readSource(ctx).error,"VEC reached Monitor");
-			links[getInput(0)]={render,0};
-			links[array->getInput(6)]={transform,0};
+			links.connect(module, 0, render, 0);
+			links.connect(array->module, 6, transform, 0);
 			ctx.time++;
 			requireVector(preview->readSource(ctx).error,"Loop accepted");
-			links[array->getInput(6)]={shape,0};
+			links.connect(array->module, 6, shape, 0);
 			ctx.time++;
 			ctx.format.master=99;
 			ctx.format.size={640,480};

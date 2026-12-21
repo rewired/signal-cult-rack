@@ -51,7 +51,7 @@
 	requireTile(evolved != readPixels(rd->render(ctx,R::B)),"missed trigger");
 	gate(R::HOLD,0);
 	log << "Reaction reset, 24/60 fps, shared outputs, freeze and injection passed" << std::endl;
-	links[flow->getInput(F::IMAGE)] = {&src,0};
+	links.connect(flow->module, F::IMAGE, &src, 0);
 	for (int mode=0;mode<=8;++mode) {
 		f->params[F::MODE].setValue(mode);
 		ctx.time++;
@@ -66,25 +66,25 @@
 	}
 	log << "All field modes and outputs passed" << std::endl;
 	f->params[F::MODE].setValue(0);
-	links[tiles->getInput(t->VECTOR_MAP)] = {flow.get(),0};
+	links.connect(tiles->module, t->VECTOR_MAP, flow.get(), 0);
 	t->params[t->COLS].setValue(32);
 	t->params[t->ROWS].setValue(18);
 	ctx.time++;
 	saveFrame(tiles->render(ctx,0),"vortex");
-	links[rd->getInput(R::FLOW)] = {flow.get(),0};
+	links.connect(rd->module, R::FLOW, flow.get(), 0);
 	for(int i=0;i<80;i++) {
 		ctx.time+=.1;
 		rd->render(ctx,0);
 	}
 	saveFrame(rd->render(ctx,0),"advected");
-	links.erase(rd->getInput(R::FLOW));
+	links.disconnect(rd->module, R::FLOW);
 	pulse(R::RESET);
 	for(int i=0;i<100;i++) {
 		ctx.time+=.1;
 		rd->render(ctx,0);
 		if(i==10 || i==30 || i==99) saveFrame(rd->render(ctx,0),"growth"+std::to_string(i));
 	}
-	links[flow->getInput(F::IMAGE)] = {rd.get(),R::GROWTH};
+	links.connect(flow->module, F::IMAGE, rd.get(), R::GROWTH);
 	f->params[F::MODE].setValue(6);
 	ctx.time++;
 	saveFrame(tiles->render(ctx,0),"contour");
@@ -106,13 +106,13 @@
 		saveFrame(rd->render(ctx,0),recipe.name);
 	}
 	log << "Seven reaction recipes passed" << std::endl;
-	links[rd->getInput(R::INITIAL)] = {&src,0};
-	links[rd->getInput(R::MASK)] = {&src,0};
+	links.connect(rd->module, R::INITIAL, &src, 0);
+	links.connect(rd->module, R::MASK, &src, 0);
 	pulse(R::RESET);
 	ctx.time++;
 	auto seeded = readPixels(rd->render(ctx,R::B));
 	requireTile(seeded[0]==0 && seeded[639*4]>.5f,"image seeding");
-	links[rd->getInput(R::INK)] = {&src,0};
+	links.connect(rd->module, R::INK, &src, 0);
 	pulse(R::TRIGGER);
 	ctx.time += .05;
 	r->params[R::CELLS].setValue(128);

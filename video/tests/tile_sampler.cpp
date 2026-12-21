@@ -1,5 +1,6 @@
 // Build this translation unit instead of plugin.cpp for the isolated Rack test host.
 #include "../src/plugin.cpp"
+#include "test_routes.hpp"
 #include <fstream>
 
 namespace video {
@@ -68,7 +69,7 @@ void testMaps(std::ostream& log) {
 	VideoProgram shader;
 	requireTile(shader.initialize(), "program init");
 	RenderContext ctx(shader, 0.);
-	OfflineLinks links;
+	TestRoutes links;
 	ctx.offline = &links;
 	ctx.format.master = 0;
 	ctx.format.size = {256,64};
@@ -77,7 +78,7 @@ void testMaps(std::ostream& log) {
 	float ramp[] = {0,0,0,1, .3,.3,.3,1, .6,.6,.6,1, 1,1,1,1};
 	glBindTexture(GL_TEXTURE_2D,src.targets[0].texture.id);
 	glTexSubImage2D(GL_TEXTURE_2D,0,0,0,4,1,GL_RGBA,GL_FLOAT,ramp);
-	links[quant->getInput(0)] = {&src,0};
+	links.connect(quant->module, 0, &src, 0);
 	for (int n : {2,3,4,6,8,64}) {
 		q->params[0].setValue(n);
 		ctx.time++;
@@ -111,9 +112,9 @@ void testMaps(std::ostream& log) {
 	q->params[0].setValue(4);
 	t->params[0].setValue(4);
 	t->params[1].setValue(1);
-	links[tiles->getInput(t->ROTATE_MAP)] = {quant.get(),0};
+	links.connect(tiles->module, t->ROTATE_MAP, quant.get(), 0);
 	for (bool scale : {false,true}) {
-		if (scale) links[tiles->getInput(t->SCALE_MAP)] = {quant.get(),1};
+		if (scale) links.connect(tiles->module, t->SCALE_MAP, quant.get(), 1);
 		ctx.time++;
 		auto data = readPixels(tiles->render(ctx,0));
 		int previous = 0;
@@ -131,7 +132,7 @@ void testMaps(std::ostream& log) {
 			previous=count;
 		}
 	}
-	links[quant->getInput(0)] = {noise.get(),0};
+	links.connect(quant->module, 0, noise.get(), 0);
 	ctx.format.size = {1280,720};
 	t->params[0].setValue(16); t->params[1].setValue(9);
 	ctx.time++;

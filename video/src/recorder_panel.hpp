@@ -276,10 +276,11 @@ inline Frame offlinePreview(PortWidget* input) {
 	for(auto* w:rack->getModules()) {
 		auto* panel=dynamic_cast<RecorderPanel*>(w);
 		if(!panel || !panel->exporting || !panel->settings.monitor) continue;
-		for(auto* a:rack->getCablesOnPort(input))
-			for(auto* b:rack->getCablesOnPort(panel->getInput(Recorder::IMAGE)))
-				if(a->isComplete() && b->isComplete() && a->outputPort==b->outputPort)
-					return panel->exporting->preview;
+		const auto& graph=LiveRoutes::current().graph;
+		auto* monitor=graph.source({input->module->id,input->portId});
+		auto* recording=graph.source({panel->module->id,Recorder::IMAGE});
+		if(monitor && recording && *monitor==*recording)
+			return panel->exporting->preview;
 	}
 	return {};
 }

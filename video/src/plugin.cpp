@@ -2,6 +2,8 @@
 #include "../vector/include/scv/vector.hpp"
 
 #include "gpu.hpp"
+#include "graph_snapshot.hpp"
+#include <set>
 
 #include <atomic>
 #include <limits>
@@ -160,9 +162,14 @@ struct Frame {
 };
 
 struct VideoNode;
-using OfflineLinks = std::map<PortWidget*,std::pair<VideoNode*,int>>;
+// Detached panels still own evaluation state until the family migrates.
+// Their owning export outlives every read. Only stable IDs enter the graph.
+struct ReplayRoutes {
+	GraphSnapshot graph;
+	std::map<int64_t, VideoNode*> nodes;
+};
 struct RenderContext {
-	const OfflineLinks* offline = nullptr;
+	const ReplayRoutes* offline = nullptr;
 	VideoProgram& program;
 	ProjectFormat format;
 	double time;
@@ -264,7 +271,6 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched =
 struct VideoNode : Panel {
 	GpuMeter meter;
 	uint64_t targetBytes=0;
-	std::shared_ptr<int> lifetime=std::make_shared<int>();
 	std::vector<PortWidget*> inputsById;
 	PortWidget* getInput(int id){
 		if(id<0)return nullptr;
@@ -355,64 +361,73 @@ struct VideoNode : Panel {
 #ifdef SC_PERF_TEST
 static size_t videoCableScans=0;
 #endif
-static Frame readSignal(PortWidget* input, const RenderContext& context, bool* patched) {
-	if (patched)
-		*patched = false;
-	if (!input || !input->module)
-		return {};
-	if (context.offline) {
-		auto it = context.offline->find(input);
-		if (it == context.offline->end()) return {};
-		if (patched) *patched = true;
-		return it->second.first->render(context,it->second.second);
-	}
-	auto* jack=dynamic_cast<VideoPort*>(input);
-	auto* dest=dynamic_cast<StyledModule*>(input->module);
-	const uint64_t revision=dest?dest->takeRevision->load():0;
-	if(jack && dest && jack->revision==revision){
-		if(jack->cachedEmpty)return {};
-		if(!jack->lifetime.expired()){
-			if(patched)*patched=true;
-			return jack->sourceNode->render(context,jack->sourceId);
-		}
-	}
-	if(jack){
-		jack->lifetime.reset();
-		jack->cachedEmpty=false;
-	}
-	bool connected=false;
+// Rack capture adapter. Rebuild once per structural revision, including
+// disconnected inputs. Non-video cables become sample lanes in a take.
+struct LiveRoutes {
+	GraphSnapshot graph;
+	std::set<GraphInput> lanes;
+	std::set<GraphInput> invalid;
+
+	static const LiveRoutes& current() {
+		static thread_local LiveRoutes routes;
+		static thread_local app::RackWidget* owner = nullptr;
+		static thread_local uint64_t captured = 0;
+		auto* rack = APP->scene->rack;
+		const auto revision = StyledModule::graphRevision.load();
+		if (owner == rack && captured == revision)
+			return routes;
 #ifdef SC_PERF_TEST
-	++videoCableScans;
+		++videoCableScans;
 #endif
-	bool mismatched = false;
-	for (CableWidget* cable : APP->scene->rack->getCablesOnPort(input)) {
-		if (!cable->isComplete() || cable->inputPort != input)
-			continue;
-		connected=true;
-		if (patched)
-			*patched = true;
-		auto* output = dynamic_cast<VideoPort*>(cable->outputPort);
-		if (output) {
-			auto* node = output->getAncestorOfType<VideoNode>();
-			if (node && node->module){
-				if(jack && dest){
-					jack->lifetime=node->lifetime;
-					jack->revision=revision;
-					jack->sourceNode=node;
-					jack->sourceId=output->portId;
-				}
-				return node->render(context, output->portId);
-			}
+		LiveRoutes next;
+		for (auto* cable : rack->getCompleteCables()) {
+			auto* in = cable->inputPort;
+			if (!dynamic_cast<StyledModule*>(in->module))
+				continue;
+			GraphInput input{in->module->id, in->portId};
+			auto* out = dynamic_cast<VideoPort*>(cable->outputPort);
+			if (!out)
+				next.lanes.insert(input);
+			else if (!out->module || !out->getAncestorOfType<VideoNode>() ||
+				!next.graph.connect(input, {out->module->id, out->portId}))
+				next.invalid.insert(input);
 		}
-		else
-			mismatched = true;
+		routes = std::move(next);
+		owner = rack;
+		captured = revision;
+		return routes;
 	}
-	// A complete cable with an unsupported source must still report patched.
-	if(jack && dest && !connected){
-		jack->revision=revision;
-		jack->cachedEmpty=true;
+};
+
+static VideoNode* liveNode(int64_t id) {
+	return dynamic_cast<VideoNode*>(APP->scene->rack->getModule(id));
+}
+
+static Frame readGraphInput(GraphInput key, const RenderContext& context, bool* patched) {
+	if (patched) *patched = false;
+	const auto* replay = context.offline;
+	const auto* live = replay ? nullptr : &LiveRoutes::current();
+	const auto& graph = replay ? replay->graph : live->graph;
+	const auto* output = graph.source(key);
+	if (live && (live->lanes.count(key) || live->invalid.count(key))) {
+		if (patched) *patched = true;
+		return {{}, "Connect a video output to this port"};
 	}
-	return mismatched ? Frame{{}, "Connect a video output to this port"} : Frame{};
+	if (!output) return {};
+	if (patched) *patched = true;
+	auto* node = replay ? replay->nodes.at(output->module) : liveNode(output->module);
+	if (!node) return {{}, "Video source unavailable"};
+	return node->render(context, output->port);
+}
+
+// Legacy panel adapter. The routing lookup itself only needs the endpoint.
+static Frame readSignal(PortWidget* input, const RenderContext& context, bool* patched) {
+	auto* dest = input ? dynamic_cast<StyledModule*>(input->module) : nullptr;
+	if (!dest) {
+		if (patched) *patched = false;
+		return {};
+	}
+	return readGraphInput({dest->graphId(), input->portId}, context, patched);
 }
 
 Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) {

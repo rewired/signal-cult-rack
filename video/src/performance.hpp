@@ -89,19 +89,21 @@ struct Snapshot {
 	std::vector<MediaTrack> media;
 	ParamGroups params;
 	std::vector<engine::Input*> inputs;
-	std::map<VideoNode*,int> ids;
+	std::map<int64_t,int> ids;
 	json_t* nodes=json_array();
 	json_t* wires=json_array();
 	json_t* lanes=json_array();
 
-	int visit(VideoNode* node) {
-		auto it=ids.find(node);
+	int visit(const LiveRoutes& routes, int64_t moduleId) {
+		auto it=ids.find(moduleId);
 		if(it!=ids.end()) return it->second;
+		auto* node=liveNode(moduleId);
+		check(node && node->module,"Unsupported video source");
 		auto* m=dynamic_cast<StyledModule*>(node->module);
 		check(m && !m->isBypassed(),"Unbypass video modules");
 		check(m->model->slug!="TakeLab","Unsupported take source");
 		int id=int(ids.size());
-		ids[node]=id;
+		ids[moduleId]=id;
 		guards.emplace_back(m);
 		json_array_append_new(nodes,m->toJson());
 		if(auto* source=dynamic_cast<Media*>(m)) {
@@ -117,18 +119,14 @@ struct Snapshot {
 		}
 		params.add(m->params);
 		for(auto* input:node->getInputs()) {
-			for(auto* cable:APP->scene->rack->getCablesOnPort(input)) {
-				if(!cable->isComplete() || cable->inputPort!=input) continue;
-				auto* output=cable->outputPort;
-				if(dynamic_cast<VideoPort*>(output)) {
-					auto* src=output->getAncestorOfType<VideoNode>();
-					check(src && src->module,"Unsupported video source");
-					int source=visit(src);
-					json_array_append_new(wires,json_pack("[iiii]",id,input->portId,source,output->portId));
-				} else {
-					inputs.push_back(&m->inputs.at(input->portId));
-					json_array_append_new(lanes,json_pack("[ii]",id,input->portId));
-				}
+			const GraphInput key{moduleId,input->portId};
+			check(!routes.invalid.count(key),"Unsupported video source");
+			if(auto* output=routes.graph.source(key)) {
+				const TakeWire wire{id,key.port,visit(routes,output->module),output->port};
+				json_array_append_new(wires,json_pack("[iiii]",wire.destination,wire.input,wire.source,wire.output));
+			} else if(routes.lanes.count(key)) {
+				inputs.push_back(&m->inputs.at(key.port));
+				json_array_append_new(lanes,json_pack("[ii]",id,key.port));
 			}
 		}
 		return id;
@@ -138,16 +136,14 @@ struct Snapshot {
 		json_object_set_new(root.get(),"wires",wires);
 		json_object_set_new(root.get(),"lanes",lanes);
 		guards.emplace_back(recorder);
-		for(auto* cable:APP->scene->rack->getCablesOnPort(input)) {
-			if(!cable->isComplete() || cable->inputPort!=input) continue;
-			auto* output=dynamic_cast<VideoPort*>(cable->outputPort);
-			auto* node=output?output->getAncestorOfType<VideoNode>():nullptr;
-			check(node && node->module && output->kind != VideoKind::Vector,"Connect a video source");
-			visit(node);
-			json_object_set_new(root.get(),"output",json_integer(output->portId));
-			break;
-		}
-		check(!ids.empty(),"Connect video to Recorder");
+		const auto& routes=LiveRoutes::current();
+		const GraphInput key{recorder->id,input->portId};
+		auto* source=routes.graph.source(key);
+		auto* node=source?liveNode(source->module):nullptr;
+		auto* output=node?dynamic_cast<VideoPort*>(node->getOutput(source->port)):nullptr;
+		check(output && output->kind!=VideoKind::Vector,"Connect a video source");
+		visit(routes,source->module);
+		json_object_set_new(root.get(),"output",json_integer(source->port));
 		check(rate>0 && fps.numerator>0 && fps.denominator>0,"Invalid clock");
 		json_object_set_new(root.get(),"clock",json_pack("[iii]",rate,fps.numerator,fps.denominator));
 		json_object_set_new(root.get(),"fit",json_integer(int(currentProjectFormat().fit)));
@@ -331,7 +327,7 @@ struct Export {
 	std::vector<std::unique_ptr<VideoNode,Detached>> nodes;
 	std::vector<engine::Param*> params;
 	std::vector<engine::Input*> inputs;
-	OfflineLinks links;
+	ReplayRoutes links;
 	std::vector<std::unique_ptr<MediaReplay>> media;
 	ProjectFormat project;
 	int rate=0, output=0;
@@ -378,6 +374,7 @@ struct Export {
 		check(json_is_array(models)&&json_array_size(models)>0,"Empty take graph");
 		size_t i;
 		json_t* j;
+		std::vector<int64_t> ids;
 		json_array_foreach(models,i,j) {
 			const char* name=json_string_value(json_object_get(j,"model"));
 			auto* model=name?pluginInstance->getModel(name):nullptr;
@@ -392,26 +389,34 @@ struct Export {
 			}
 			m->fromJson(j);
 			m->id=-1;
+			auto* savedId=json_object_get(j,"id");
+			check(json_is_integer(savedId) && json_integer_value(savedId)>=0,"Invalid take module ID");
+			ids.push_back(json_integer_value(savedId));
 			for(auto& p:m->params) params.push_back(&p);
 			std::unique_ptr<ModuleWidget,Detached> widget(model->createModuleWidget(m.release()));
 			auto* node=dynamic_cast<VideoNode*>(widget.get());
 			check(node,"Expected a video node");
 			nodes.emplace_back(node);
 			widget.release();
+			auto* module=dynamic_cast<StyledModule*>(node->module);
+			check(module && links.nodes.emplace(ids.back(),node).second,"Invalid or duplicate take module ID");
+			module->replayId=ids.back();
 			if(auto* panel=dynamic_cast<MediaPanel*>(node))
 				media.emplace_back(std::make_unique<MediaReplay>(*panel,source.get()));
 		}
 		output=int(json_integer_value(json_object_get(root,"output")));
 		check(output>=0 && output<int(nodes[0]->module->outputs.size()),"Invalid take output");
 		auto* wires=json_object_get(root,"wires");
+		check(json_is_array(wires),"Missing take wires");
 		json_array_foreach(wires,i,j) {
-			auto& dest=nodes.at(number(j,0));
-			int input=number(j,1),source=number(j,2),port=number(j,3);
-			auto& src=nodes.at(source);
-			auto* jack=dest->getInput(input);
-			check(jack && dynamic_cast<VideoPort*>(src->getOutput(port)),"Invalid video link");
-			links[jack]={src.get(),port};
-			dest->module->inputs.at(input).channels=1;
+			check(json_array_size(j)==4,"Invalid take wire");
+			const TakeWire wire{number(j,0),number(j,1),number(j,2),number(j,3)};
+			check(links.graph.connectWire(wire,ids),"Invalid or duplicate take wire");
+			auto& dest=nodes.at(wire.destination);
+			auto& src=nodes.at(wire.source);
+			check(size_t(wire.input)<dest->module->inputs.size() && size_t(wire.output)<src->module->outputs.size()
+				&& dest->getInput(wire.input) && dynamic_cast<VideoPort*>(src->getOutput(wire.output)),"Invalid video link");
+			dest->module->inputs[wire.input].channels=1;
 		}
 		auto* lanes=json_object_get(root,"lanes");
 		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0))->module->inputs.at(number(j,1)));

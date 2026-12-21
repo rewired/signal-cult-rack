@@ -17,7 +17,7 @@
 	ctx.time++;
 	auto flat = pass(M::NORMAL_OUT);
 	requireTile(closeEnough(flat[0],.5f) && closeEnough(flat[1],.5f) && closeEnough(flat[2],1),"flat normal");
-	links[relief->getInput(M::HEIGHT_MAP)] = {&src,0};
+	links.connect(relief->module, M::HEIGHT_MAP, &src, 0);
 	m->params[M::HEIGHT].setValue(120);
 	ctx.time++;
 	auto up = pass(M::NORMAL_OUT);
@@ -33,7 +33,7 @@
 		glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1,1,GL_RGBA,GL_FLOAT,c);
 		ctx.time++;
 	};
-	links[relief->getInput(M::NORMAL_MAP)] = {&surface,0};
+	links.connect(relief->module, M::NORMAL_MAP, &surface, 0);
 	upload(1,.5,.5,1);
 	m->params[M::AZIMUTH].setValue(0);
 	m->params[M::ELEVATION].setValue(0);
@@ -46,13 +46,13 @@
 	requireTile(closeEnough(pass(M::DIFFUSE_OUT)[0],1),"positive Y");
 	upload(.5,.5,1,1);
 	m->params[M::ELEVATION].setValue(60);
-	links[relief->getInput(M::ROUGH_MAP)] = {&src,0};
+	links.connect(relief->module, M::ROUGH_MAP, &src, 0);
 	auto spec = pass(M::SPECULAR_OUT);
 	requireTile(spec[12]>spec[0]+.1f,"roughness highlights");
-	links.erase(relief->getInput(M::NORMAL_MAP));
+	links.disconnect(relief->module, M::NORMAL_MAP);
 	m->params[M::HEIGHT].setValue(0);
-	links[relief->getInput(M::COLOR_MAP)] = {&surface,0};
-	links[relief->getInput(M::MASK)] = {&src,0};
+	links.connect(relief->module, M::COLOR_MAP, &surface, 0);
+	links.connect(relief->module, M::MASK, &src, 0);
 	upload(.2,.3,.4,.6);
 	auto result=pass(M::OUT), diffuse=pass(M::DIFFUSE_OUT), shade=pass(M::SHADE);
 #pragma pop_macro("OUT")
@@ -61,7 +61,7 @@
 	requireTile(closeEnough(diffuse[12]+.12f,shade[12]) && closeEnough(result[12],.2f*shade[12]+spec[12]),"lighting passes");
 	links.clear();
 	ctx.format.size={640,360};
-	links[relief->getInput(M::HEIGHT_MAP)]={growth.get(),0};
+	links.connect(relief->module, M::HEIGHT_MAP, growth.get(), 0);
 	m->params[M::HEIGHT].setValue(18);
 	m->params[M::AZIMUTH].setValue(135);
 	m->params[M::ELEVATION].setValue(38);

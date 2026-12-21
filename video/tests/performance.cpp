@@ -2,6 +2,7 @@
 #define SC_PERF_TEST
 #include "../src/media_ffmpeg.hpp"
 #include "../src/plugin.cpp"
+#include "test_routes.hpp"
 
 namespace video {
 using performance::check;
@@ -73,8 +74,8 @@ static void checkGraph(std::ostream& log){
 			dynamic_cast<VideoNode*>(model->createModuleWidget(model->createModule())));
 	};
 	auto source=make("Pattern"), grade=make("Grade"), grid=make("GridRot");
-	OfflineLinks links;
-	links[grade->getInput(0)]={source.get(),0};
+	TestRoutes links;
+	links.connect(grade->module, 0, source.get(), 0);
 	RenderContext ctx{shader,1.};
 	ctx.offline=&links;
 	ctx.format.master=0;
@@ -94,8 +95,8 @@ static void checkGraph(std::ostream& log){
 	quarter->module->params[FastBlur::QUALITY].setValue(0);
 	half->module->params[FastBlur::QUALITY].setValue(1);
 	for(auto* node:{quarter.get(),half.get(),filterA.get()})
-		links[node->getInput(0)]={source.get(),0};
-	links[filterB->getInput(0)]={other.get(),0};
+		links.connect(node->module, 0, source.get(), 0);
+	links.connect(filterB->module, 0, other.get(), 0);
 	auto renderBranches=[&]{
 		ctx.time+=1.;
 		ctx.format.size={64,32};
@@ -171,6 +172,40 @@ static void checkLiveCable(std::ostream& log){
 	check(readVideo(input,ctx,&patched).texture.id && patched,"empty cache survived reconnect");
 	scans=videoCableScans;
 	check(readVideo(input,ctx,&patched).texture.id && patched && scans==videoCableScans,"source rescanned");
+	// Replace the upstream module in the same patch. The previous graph must
+	// remain readable even when its live source no longer exists.
+	rack->clearCablesOnPort(input);
+	auto* model=pluginInstance->getModel("ColorSource");
+	auto* color=static_cast<ColorSource*>(model->createModule());
+	APP->engine->addModule(color);
+	auto* panel=model->createModuleWidget(color);
+	rack->addModule(panel);
+	auto* wire=new CableWidget;
+	wire->inputPort=input;
+	wire->outputPort=panel->getOutput(0);
+	wire->updateCable();
+	rack->addCable(wire);
+	const GraphInput key{input->module->id,input->portId};
+	const GraphOutput expected{color->id,0};
+	const auto captured=LiveRoutes::current().graph;
+	check(captured.source(key) && *captured.source(key)==expected,"wrong replacement ID");
+	performance::Guard beforeBypass(color);
+	APP->engine->bypassModule(color,true);
+	ctx.time+=.1;
+	check(beforeBypass.changed() && !readVideo(input,ctx,&patched).texture.id && patched,"bypassed source");
+	performance::Guard beforeResume(color);
+	APP->engine->bypassModule(color,false);
+	ctx.time+=.1;
+	check(beforeResume.changed() && readVideo(input,ctx,&patched).texture.id && patched,"resume source");
+	performance::Guard beforeRemoval(color);
+	panel->disconnect();
+	rack->removeModule(panel);
+	delete panel;
+	ctx.time+=.1;
+	check(beforeRemoval.changed() && !liveNode(expected.module),"deleted module still bound");
+	check(!readVideo(input,ctx,&patched).texture.id && !patched,"deleted source retained");
+	check(*captured.source(key)==expected,"saved graph lost deleted endpoint");
+	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
 	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
 }
 
