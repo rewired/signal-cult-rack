@@ -39,8 +39,8 @@
       ]
     }
   ],
-  "pluginUrl": "https://github.com/rewired/signal-cult-audio-vcv",
-  "sourceUrl": "https://github.com/rewired/signal-cult-audio-vcv",
+  "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
+  "sourceUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
   "changelogUrl": "https://github.com/rewired/signal-cult-audio-vcv/blob/main/CHANGELOG.md",
   "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
 }

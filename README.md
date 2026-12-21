@@ -43,7 +43,7 @@ This checks DLL registration only. Before release, load the package in a clean R
 
 ## Local manuals
 
-Install Git LFS, Python 3.10+ with Pillow, FFmpeg, a GNU C++20 compiler, Node.js, Playwright and a Chromium browser. From the root run the following locally. Use NODE_PATH and BROWSER_EXE for nonstandard installations.
+Install Git LFS, Python 3.10+ with Pillow, FFmpeg, a GNU C++20 compiler, Node.js, Playwright and a Chromium browser. From the root run the following locally. Set NODE_PATH for an external Playwright installation. Set BROWSER_EXE to the Chrome or Edge executable when using playwright-core.
 
 ~~~sh
 git lfs pull

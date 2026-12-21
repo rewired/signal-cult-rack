@@ -12,7 +12,7 @@
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This repository maintains the Video source and manual. Standalone builds are for development only.
+**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This directory contains the Video source and manual. Standalone builds are for development only.
 
 Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.
 
@@ -108,9 +108,9 @@ The plugin package appears in `dist/`. To rebuild the offline manual and the exa
 
 The offline build writes the patches ZIP with the visual manual and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition.
 
-The [shared manual engine](shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) reads `docs/manual.json`. Edit `docs/prepare.py` for Rack captures and media, and `docs/hooks.js` for tutorials. Run `node shared/kit/docs/check_manual.cjs --site _site --offline "Signal Cult - Visual Manual.html" --extra docs/check-extra.cjs` with Playwright installed to test the panels, image comparisons, lessons and downloads.
+The [shared manual engine](../shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) reads `docs/manual.json`. Edit `docs/prepare.py` for Rack captures and media, and `docs/hooks.js` for tutorials. Run `node ../shared/kit/docs/check_manual.cjs --site _site --offline "Signal Cult - Visual Manual.html" --extra docs/check-extra.cjs` with Playwright installed to test the panels, image comparisons, lessons and downloads.
 
-For the web version, run `python -X utf8 docs/build.py --site _site` with a fresh output directory. GitHub Actions publishes the manual to GitHub Pages when its sources change on `main`.
+For the web version, run `python -X utf8 docs/build.py --site _site` with a fresh output directory. Build manuals locally. Publishing is a separate step.
 
 ## License
 

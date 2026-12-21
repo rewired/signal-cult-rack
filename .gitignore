@@ -10,3 +10,4 @@ plugin.dylib
 __pycache__/
 .staged.json
 check.dll
+/*/res/brand/Signal-Cult.txt

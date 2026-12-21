@@ -4,9 +4,9 @@
   "version": "2.0.42",
   "license": "GPL-3.0-or-later",
   "brand": "Signal Cult",
-  "pluginUrl": "https://github.com/rewired/signal-cult-vst3-vcv",
+  "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/patchport",
   "manualUrl": "https://rewired.github.io/signal-cult-vst3-vcv/",
-  "sourceUrl": "https://github.com/rewired/signal-cult-vst3-vcv",
+  "sourceUrl": "https://github.com/rewired/signal-cult-rack/tree/main/patchport",
   "author": "Signal Cult",
   "modules": [
     {

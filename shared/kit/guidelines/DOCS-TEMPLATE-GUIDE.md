@@ -166,7 +166,7 @@ Every plugin manual builds **both** outputs from the exact same `docs/manual.jso
 2. **Offline Single-File HTML (`--offline <Manual>.html [--compact]`):**
    - Base64-inlines all required fonts, SVGs, captures, and media so the file works with **zero network access** and zero external file dependencies.
    - Use `--compact` for media-heavy manuals (WebP images, compact VP9/Opus video/audio) to keep downloads fast.
-   - Packaged at the root of each project's Patches ZIP alongside `shared/kit/docs/signal cult.vcvm` (preserving lowercase filename) and, for Audio/Video, `shared/kit/docs/migration.html` copied as `Signal Cult Migration.html`.
+   - Packaged at the root of each project's Patches ZIP alongside `shared/kit/docs/signal cult.vcvm` (preserving lowercase filename).
    - Multi-manual hubs (Audio) use `crossLinks` (`@@LINK:key@@`) so links rewrite automatically for `--site`, ZIP-offline, and versioned standalone release HTML downloads.
 
 ---

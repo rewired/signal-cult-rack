@@ -1,4 +1,7 @@
 """Build the portable Drift and Filter Cult manuals from local Rack captures and shared/kit."""
+import os
+if os.getenv("GITHUB_ACTIONS"):
+    raise SystemExit("Build manuals locally with tools/local_manuals.py")
 from pathlib import Path
 import argparse, hashlib, json, shutil, subprocess, sys, tempfile, zipfile
 

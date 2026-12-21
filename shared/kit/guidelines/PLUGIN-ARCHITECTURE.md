@@ -72,5 +72,5 @@ All CV-modulatable parameters follow the Signal Cult combined CV knob design (`s
 ## 6. Code Formatting & CI Gate
 
 - Copy or symlink `shared/kit/.clang-format` (LLVM style, 4 spaces, 110 columns) in every plugin repository.
-- Every plugin repository **MUST** run `.github/workflows/plugin.yml` targeting VCV Rack SDK 2.6.6 (`win-x64`) with `submodules: true`, building `make`, `make dist`, and all automated C++ unit/regression tests.
+- The monorepo **MUST** run the root plugin and Patchport workflows targeting VCV Rack SDK 2.6.6 (`win-x64`) with `submodules: true`, building `make`, `make dist`, and all automated C++ unit/regression tests.
 - Every change to `kit/cpp/` **MUST** pass `make -C shared/kit/cpp/tests test` under both C++17 and GNU++20 before pushing.
