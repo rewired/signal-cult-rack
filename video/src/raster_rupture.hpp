@@ -404,7 +404,7 @@ struct RasterRuptureState : EvaluationState {
 	bool accepts(int port) const { return port == Effect::VIDEO || port == Effect::MASK || port == Effect::INK_COLOR; }
 	RuptureProgram surface, effect, display;
 	RenderTarget material;
-	RenderTarget paper;
+	OptionalCacheTarget paper;
 	float paperAngle = 0.f, paperSeed = 0.f;
 	bool stablePaper = false;
 	Size previousSize;
@@ -476,10 +476,11 @@ struct RasterRuptureState : EvaluationState {
 		// operations and the two history buffers still advance every frame.
 		const float angle = values[Effect::DIRECTION] + values[ruptureEffectCount + 2 * 6 + 1];
 		const float seed = values[Effect::SEED];
-		const bool reuse = !pointwise::useReference && stablePaper && angle == paperAngle && seed == paperSeed;
+		const bool reuse = !pointwise::useReference && values[Effect::DAMAGE] != 0.f
+			&& stablePaper && angle == paperAngle && seed == paperSeed;
 		if (!reuse || size != paper.texture.size) {
 			paper.release();
-			if (reuse && values[Effect::DAMAGE] != 0.f) {
+			if (reuse) {
 				const bool ready = paper.resize(size, GL_RG32F);
 				surface.bind(RuptureProgram::SOURCE, source.texture);
 				if (ready) {

@@ -712,6 +712,60 @@ static void checkRupturePaper(PortWidget* input, RenderContext& ctx, std::ostrea
 	log << "PASS Raster Rupture paper, angle, seed and route changes live/replay" << std::endl;
 }
 
+static void checkCacheBudget(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	const auto initial = CacheReservation::allocated();
+	const auto available = CacheReservation::limit - initial;
+	constexpr uint64_t gridBytes = 192 * 64 * 16;
+	check(available >= gridBytes, "cache test needs space for one seed grid");
+	{
+		CacheReservation pressure;
+		if (available > gridBytes)
+			check(pressure.acquire(available - gridBytes), "reserve cache headroom");
+		OptionalCacheTarget grid, paper;
+		check(grid.resize({192,64}, GL_RGBA32F), "exact cache fit");
+		auto id = grid.texture.id;
+		check(grid.resize({192,64}, GL_RGBA32F) && grid.texture.id == id, "reuse under pressure");
+		check(CacheReservation::allocated() == CacheReservation::limit, "grid charge");
+		check(!paper.resize({64,32}, GL_RG32F) && !paper.texture.id, "full cache admitted paper");
+		grid.release();
+		check(paper.resize({64,32}, GL_RG32F), "cache did not recover");
+		check(CacheReservation::allocated() == initial + available - gridBytes + 64 * 32 * 8, "paper charge");
+		check(!paper.resize({3840,2160}, GL_RG32F) && !paper.texture.id, "stale cache after resize");
+		check(grid.resize({192,64}, GL_RGBA32F), "resize leaked reservation");
+	}
+	check(CacheReservation::allocated() == initial, "cache destruction leaked reservation");
+
+	struct Restore {
+		bool prior = pointwise::useReference;
+		~Restore() { pointwise::useReference = prior; }
+	} restore;
+	auto run = [&](bool reference) {
+		pointwise::useReference = reference;
+		ChainFixture chain;
+		auto* noise = chain.add("Noise");
+		auto* effect = chain.add("RasterRupture");
+		chain.connect(noise, effect->getInput(RasterRupture::VIDEO));
+		chain.connect(effect, input);
+		return compareChain(chain, input, ctx, 1, [&](int i) {
+			noise->module->params[Noise::TYPE].setValue(i < 8 ? 3 : 8);
+			noise->module->params[7].setValue(i < 5 ? 13.f : 57.f);
+			auto& p = effect->module->params;
+			p[RasterRupture::DIRECTION].setValue(i < 9 ? -15.f : 45.f);
+			p[RasterRupture::DAMAGE].setValue(i == 12 ? 0.f : .8f);
+		}, {{noise->module->id, 0}}, true, 16);
+	};
+	auto baseline = run(true);
+	check(baseline == run(false), "shared caches changed pixels");
+	{
+		CacheReservation pressure;
+		check(pressure.acquire(available), "fill cache budget");
+		check(baseline == run(false), "full cache fallback changed pixels");
+	}
+	check(baseline == run(false), "cache recovery changed pixels");
+	check(CacheReservation::allocated() == initial, "graph leaked cache bytes");
+	log << "PASS Noise / Raster Rupture direct, cached, full and recovered live/replay" << std::endl;
+}
+
 static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	ChainFixture chain;
 	auto* source = chain.add("Pattern");
@@ -1000,6 +1054,7 @@ static void checkLiveCable(std::ostream& log){
 	checkBrokenFm(input,ctx,log);
 	checkRuptureHistory(input,ctx,log);
 	checkRupturePaper(input,ctx,log);
+	checkCacheBudget(input,ctx,log);
 	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);
 	checkToneChain(input,ctx,log);

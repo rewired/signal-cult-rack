@@ -699,7 +699,7 @@ struct VideoGeneratorState : SynthState<Generator> {
 	static constexpr int outputCount = Generator::outputLabels.size();
 	std::array<Texture, Generator::INPUT_COUNT> inputs{};
 	SignalDraw drawSettings;
-	RenderTarget seedGrid;
+	OptionalCacheTarget seedGrid;
 	std::array<float, 3> gridKey{};
 	Frame status;
 	double preparedAt = std::numeric_limits<double>::quiet_NaN();

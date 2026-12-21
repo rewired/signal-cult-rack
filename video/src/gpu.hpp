@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cache_budget.hpp"
 #include "resolution.hpp"
 #include "gpu_transfer.hpp"
 #include <tuple>
@@ -38,6 +39,16 @@ struct RenderTarget {
 		texture = {};
 	}
 
+	static unsigned bytesPerPixel(GLint format) {
+		switch (format) {
+			case GL_R8: return 1;
+			case GL_R16: return 2;
+			case GL_RGBA8: case GL_RG16: case GL_RG16F: case GL_R32F: return 4;
+			case GL_RGBA32F: return 16;
+			default: return 8;
+		}
+	}
+
 	bool resize(Size size, GLint format = GL_RGBA16F) {
 		if (texture.size == size && internalFormat == format)
 			return true;
@@ -64,11 +75,40 @@ struct RenderTarget {
 		}
 		texture.size = size;
 		internalFormat = format;
-		bytes=uint64_t(size.width)*size.height*(format==GL_R8?1:format==GL_R16?2:(format==GL_RGBA8 || format==GL_RG16 || format==GL_RG16F || format==GL_R32F)?4:format==GL_RGBA32F?16:8);
+		bytes = uint64_t(size.width) * size.height * bytesPerPixel(format);
 		charged=shared?nullptr:TargetAccounting::current;
 		if(charged)*charged+=bytes;
 		stats.bytes+=bytes; ++stats.allocations;
 		return true;
+	}
+};
+
+// Do not expose a path to resize the underlying target without a reservation.
+class OptionalCacheTarget : private RenderTarget {
+	CacheReservation reservation;
+
+public:
+	using RenderTarget::texture;
+	using RenderTarget::fbo;
+
+	~OptionalCacheTarget() { release(); }
+
+	void release() {
+		RenderTarget::release();
+		reservation.release();
+	}
+
+	bool resize(Size size, GLint format) {
+		if (texture.id && texture.size == size && internalFormat == format) return true;
+		release();
+		if (size.width < 1 || size.height < 1) return false;
+		const uint64_t pixels = uint64_t(size.width) * size.height;
+		const unsigned stride = bytesPerPixel(format);
+		if (pixels > CacheReservation::limit / stride || !reservation.acquire(pixels * stride))
+			return false;
+		if (RenderTarget::resize(size, format)) return true;
+		reservation.release();
+		return false;
 	}
 };
 
