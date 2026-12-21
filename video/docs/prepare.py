@@ -9,6 +9,7 @@ def prepare(config, *, site, project_root):
  if str(docs) not in sys.path:
   sys.path.insert(0,str(docs))
  from navigation import add_navigation, check_navigation
+ from composition_patch import load_composition
  captures = config.get('captureSource')
  if site:
   (site/'assets').mkdir(parents=True,exist_ok=True)
@@ -268,7 +269,7 @@ def prepare(config, *, site, project_root):
   db[slug]['demoPoster']=uri(docs/'scope'/(file+'.png'))
  def musicVideo(folder,title,youtube):
   directory=docs/folder
-  return dict(patch=json.loads((directory/(title+'.vcv')).read_text(encoding='utf-8')),
+  return dict(patch=load_composition(directory/(title+'.vcv')),
               youtube=youtube,start=0 if site else START[folder],trailer=0 if site else LENGTH,
               clip=uri(directory/'score.webm','video/webm'),
               parts=[uri(directory/f'part{i}.jpg','image/jpeg') for i in range(1,9)])

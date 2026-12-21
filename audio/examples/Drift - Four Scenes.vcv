@@ -8945,10 +8945,10 @@
         "labels": [
           {
             "moduleId": 1,
-            "x": 606.1,
-            "y": 14.0,
-            "width": 67.8,
-            "size": 15.0,
+            "x": 351.0,
+            "y": 1.0,
+            "width": 48.0,
+            "size": 11.0,
             "text": "Melody",
             "color": "#ffae88",
             "fontColor": "#121216",
