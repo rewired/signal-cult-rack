@@ -10,7 +10,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
 const root = path.resolve('_site')
-const base = 'https://rewired.github.io/signal-cult-audio-vcv/'
+const base = process.env.SC_PAGES_URL || 'https://rewired.github.io/signal-cult-audio-vcv/'
 ;(async () => {
  const browser = await chromium.launch({executablePath:process.env.BROWSER_EXE})
  try {
@@ -18,9 +18,14 @@ const base = 'https://rewired.github.io/signal-cult-audio-vcv/'
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.setDefaultTimeout(5000)
+  page.setDefaultNavigationTimeout(30000)
   await page.route('**/*', route => {
    const url = route.request().url()
-   if (!url.startsWith(base)) return route.abort()
+   if (!url.startsWith(base)) {
+    errors.push(url)
+    return route.abort()
+   }
+   if (process.env.SC_PAGES_URL) return route.continue()
    const name = decodeURIComponent(url.slice(base.length))
    const file = path.resolve(root, !name || name.endsWith('/') ? name+'index.html' : name)
    if (!file.startsWith(root+path.sep) || !fs.existsSync(file)) {

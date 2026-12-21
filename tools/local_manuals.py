@@ -14,15 +14,19 @@ def run(cwd, *args):
     subprocess.run(args, cwd=cwd, check=True)
 
 
-def build(name, check):
+def build(name, check, web=True, offline=True, combined=False):
     path = ROOT / name
     python = [sys.executable, "-X", "utf8"]
     if name == "shared":
-        run(path, *python, "build_site.py", "--site", "_site", "--sync-root")
+        if web:
+            run(path, *python, "build_site.py", "--site", "_site", "--sync-root",
+                *(["--combined"] if combined else []))
         return
     if name == "audio":
-        run(path, *python, "docs/build.py", "--site", "_site")
-        run(path, *python, "docs/build.py", "--manuals-only")
+        if web:
+            run(path, *python, "docs/build.py", "--site", "_site")
+        if offline:
+            run(path, *python, "docs/build.py", "--manuals-only")
         if check:
             run(path, "node", "docs/check-site.cjs")
             for chapter, file in [("drift", "Drift.html"), ("filtercult", "FilterCult.html")]:
@@ -31,11 +35,13 @@ def build(name, check):
     file = {"link": "Signal Cult Link.html", "video": "Signal Cult - Visual Manual.html",
             "patchport": "Patchport.html"}[name]
     if name == "video":
-        run(path, *python, "docs/build.py", "--site", "_site")
-        run(path, *python, "docs/build.py", "--preview", file)
+        if web:
+            run(path, *python, "docs/build.py", "--site", "_site")
+        if offline:
+            run(path, *python, "docs/build.py", "--preview", file)
     else:
         run(path, *python, KIT / "build_manual.py", "--config", "docs/manual.json",
-            "--site", "_site", "--offline", file)
+            *(["--site", "_site"] if web else []), *(["--offline", file] if offline else []))
     if check:
         extra = ["--min-img-height", "760"] if name == "patchport" else []
         run(path, "node", KIT / "check_manual.cjs", "--site", "_site", "--offline", file,
@@ -47,9 +53,15 @@ if __name__ == "__main__":
         sys.exit("Manuals are local-only.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Run local Playwright QA after building")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--web-only", action="store_true")
+    modes.add_argument("--offline-only", action="store_true")
+    parser.add_argument("--combined", action="store_true", help="Omit the separate Link redirect")
     parser.add_argument("products", nargs="*", default=["shared", "audio", "video", "link", "patchport"])
     args = parser.parse_args()
+    if args.check and (args.web_only or args.offline_only):
+        parser.error("--check requires both formats")
     for product in args.products:
         if product not in ("shared", "audio", "video", "link", "patchport"):
             parser.error("Unknown product " + product)
-        build(product, args.check)
+        build(product, args.check, not args.offline_only, not args.web_only, args.combined)

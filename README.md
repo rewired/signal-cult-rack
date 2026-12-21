@@ -52,6 +52,8 @@ python3 tools/local_manuals.py --check
 
 Pass one or more names to limit the run, for example `python3 tools/local_manuals.py --check link patchport`. Each product writes its own _site and offline HTML. The shared target builds the landing page. GitHub Actions only tests software. Existing public URLs and historical downloads remain available. No website is published by these commands.
 
+For the [combined local Pages preview and deployment simulation](tools/PAGES.md), run `python tools/pages.py build`, then `python tools/pages.py preview`. Use `python tools/pages.py check` and `python tools/pages.py publish --dry-run` to verify the complete static payload.
+
 ## Source and distribution
 
 Use one branch per change, including the shared kit and affected components. Only Ableton Link and its external dependencies need recursive submodule checkout. Build the combined package from this directory. For the independent host follow [Patchport build instructions](patchport/README.md) from patchport/. Keep vX.Y.Z tags for SignalCultRack and patchport-vX.Y.Z for Patchport. Select releases by product and tag. See [NOTICES.md](NOTICES.md) and [LICENSE](LICENSE).

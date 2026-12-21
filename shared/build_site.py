@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import html
 import json
 import re
@@ -52,7 +53,7 @@ def copy_identity(target: Path) -> None:
     shutil.copy2(KIT / "assets/brand/grey-plate.webp", target / "grey-plate.webp")
 
 
-def build(site_dir: Path | None, sync_root: bool) -> None:
+def build(site_dir: Path | None, sync_root: bool, combined=False) -> None:
     products = json.loads((KIT / "docs" / "products.json").read_text("utf-8"))
     index_html = render_index(products)
     combined_css = render_css()
@@ -77,19 +78,22 @@ def build(site_dir: Path | None, sync_root: bool) -> None:
         for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, site_dir / "assets" / brand_file)
         copy_identity(site_dir / "assets")
-        if (ROOT / "link").exists():
+        if not combined and (ROOT / "link").exists():
             shutil.copytree(ROOT / "link", site_dir / "link")
         print(f"Built landing page site -> {site_dir}")
 
 
 def main() -> int:
+    if os.getenv("GITHUB_ACTIONS"):
+        raise SystemExit("Local builds only")
     ap = argparse.ArgumentParser()
     ap.add_argument("--site", help="Build clean Pages artifact directory (excludes kit/)")
     ap.add_argument("--sync-root", action="store_true", help="Also refresh root index.html and site.css")
+    ap.add_argument("--combined", action="store_true", help="Reserve link/ for the Link manual")
     args = ap.parse_args()
     if not args.site and not args.sync_root:
         args.sync_root = True
-    build(Path(args.site).resolve() if args.site else None, args.sync_root)
+    build(Path(args.site).resolve() if args.site else None, args.sync_root, args.combined)
     return 0
 
 

@@ -140,6 +140,11 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
   for (const width of args.viewports) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
+    page.on('console', msg => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    if (!isOfflineFile) await page.route(/^https?:/, route =>
+      route.request().url().startsWith(targetUrl) ? route.continue() : route.abort());
     page.on('pageerror', err => errors.push('pageerror: ' + err.message));
     page.on('request', req => {
       const u = req.url();
@@ -163,7 +168,7 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
     await page.evaluate(() => document.fonts.ready);
 
     // Check Signal Cult landing page back-link is present and visible (in header on both desktop & mobile)
-    const homeHref = 'https://rewired.github.io/signal-cult-vcv/';
+    const homeHref = (!isOfflineFile && process.env.SC_PAGES_HOME) || 'https://rewired.github.io/signal-cult-vcv/';
     const headerHome = page.locator(`header a[href="${homeHref}"]`);
     assert.ok((await headerHome.count()) >= 1, `${label} missing header back-link to ${homeHref}`);
     assert.ok(await headerHome.first().isVisible(), `${label} header back-link not visible at ${width}px`);
@@ -185,7 +190,8 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
         await verifyLayout(page, label + ' #' + id + (lang ? '/' + lang : ''), width);
         for (const url of files) {
           assert.ok(!isOfflineFile, context + ' must embed ' + url);
-          const filename = path.resolve(args.site, '.' + decodeURIComponent(new URL(url).pathname));
+          assert.ok(url.startsWith(targetUrl), context + ' invalid URL ' + url);
+          const filename = path.resolve(args.site, decodeURIComponent(new URL(url).pathname.slice(new URL(targetUrl).pathname.length)));
           assert.ok(filename.startsWith(path.resolve(args.site) + path.sep), context + ' invalid file ' + url);
           const stat = fs.statSync(filename, {throwIfNoEntry:false});
           assert.ok(stat && stat.isFile() && stat.size > 0, context + ' missing or empty ' + url);
@@ -319,8 +325,8 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
   try {
     const extraFn = args.extra ? require(path.resolve(args.extra)) : null;
     if (args.site) {
-      staticSrv = await startStaticServer(path.resolve(args.site));
-      await verifyTarget(browser, `SITE(${args.site})`, staticSrv.url, false, args, extraFn);
+      if (!process.env.SC_PAGES_URL) staticSrv = await startStaticServer(path.resolve(args.site));
+      await verifyTarget(browser, `SITE(${args.site})`, process.env.SC_PAGES_URL || staticSrv.url, false, args, extraFn);
     }
     if (args.offline) {
       const url = pathToFileURL(path.resolve(args.offline)).href;
