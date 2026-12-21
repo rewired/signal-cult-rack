@@ -445,6 +445,11 @@ static VideoNode* liveNode(int64_t id) {
 	return dynamic_cast<VideoNode*>(APP->scene->rack->getModule(id));
 }
 
+#ifdef SC_CHAIN_PROFILE
+static ProjectFormat chainProfileFormat;
+static Frame profileRender(VideoEvaluator*, const RenderContext&, GraphOutput, GraphInput);
+#endif
+
 static Frame readGraphInput(GraphInput key, const RenderContext& context, bool* patched) {
 	if (patched) *patched = false;
 	const auto* replay = context.offline;
@@ -459,7 +464,11 @@ static Frame readGraphInput(GraphInput key, const RenderContext& context, bool* 
 	if (patched) *patched = true;
 	auto* node = replay ? replay->nodes.at(output->module) : liveNode(output->module);
 	if (!node) return {{}, "Video source unavailable"};
+#ifdef SC_CHAIN_PROFILE
+	return profileRender(node, context, *output, key);
+#else
 	return node->render(context, output->port);
+#endif
 }
 
 // Legacy panel adapter. The routing lookup itself only needs the endpoint.

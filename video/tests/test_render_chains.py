@@ -1,0 +1,56 @@
+import unittest
+
+from render_chains import Request, analyze
+
+
+def node(parent, module, dest, port=0, draws=1, ns=10, output=0, width=64):
+    return Request(parent, module, output, dest, port, width, 32, draws, ns)
+
+
+class RenderChains(unittest.TestCase):
+    def setUp(self):
+        self.models = {1: "Pattern", 2: "Grade", 3: "Blend", 4: "Noise"}
+
+    def test_linear(self):
+        nodes = [node(-1, 3, 0, draws=3, ns=60), node(0, 2, 3, draws=2, ns=35), node(1, 1, 2)]
+        own, groups, edges = analyze(nodes, self.models, 80)
+        self.assertEqual(own, [25, 25, 10])
+        self.assertEqual(dict(groups), {0: [0, 1, 2]})
+        self.assertEqual(edges, {1: 0, 2: 1})
+
+    def test_two_inputs_count_join_once(self):
+        nodes = [node(-1, 3, 0, draws=3, ns=50), node(0, 1, 3), node(0, 4, 3, 1)]
+        own, groups, _ = analyze(nodes, self.models, 70)
+        self.assertEqual(sum(own[i] for i in groups[0]), 50)
+
+    def test_shared_outlet_including_cached_read(self):
+        nodes = [node(-1, 2, 0, draws=2, ns=40), node(0, 1, 2), node(-1, 1, 0, draws=0)]
+        self.assertFalse(analyze(nodes, self.models, 70)[2])
+        nodes[-1].output = 1
+        self.assertEqual(analyze(nodes, self.models, 70)[2], {1: 0})
+
+    def test_boundaries(self):
+        for model, port in [("FieldOscillator", 6), ("FieldOscillator", 2),
+                            ("ColorRamp", 4), ("SdfBoolean", 0), ("Transform", 0),
+                            ("Feedback", 0), ("Mesh", 0), ("BlendPlus", 0)]:
+            nodes = [node(-1, 2, 0, draws=2, ns=40), node(0, 1, 2, port)]
+            self.assertFalse(analyze(nodes, {**self.models, 2: model}, 50)[2], model)
+        for draws, width in [(0, 64), (2, 64), (1, 128)]:
+            nodes = [node(-1, 2, 0, draws=draws+1, ns=40), node(0, 1, 2, draws=draws, width=width)]
+            self.assertFalse(analyze(nodes, self.models, 50)[2])
+
+    def test_shared_preparation_across_oscillator_outputs(self):
+        nodes = [node(-1, 3, 0, draws=3, ns=50), node(0, 2, 3, draws=2, ns=25),
+                 node(1, 1, 2), node(-1, 2, 0, output=1)]
+        models = {**self.models, 2: "FieldOscillator"}
+        self.assertEqual(analyze(nodes, models, 70)[2], {1: 0})
+        nodes[2].port = 2
+        self.assertFalse(analyze(nodes, models, 70)[2])
+
+    def test_invalid_span(self):
+        with self.assertRaises(ValueError):
+            analyze([node(-1, 2, 0), node(0, 1, 2, ns=20)], self.models, 30)
+
+
+if __name__ == "__main__":
+    unittest.main()

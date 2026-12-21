@@ -78,6 +78,9 @@ void main() {
 		if (!start("videoQuantizer", fullscreenVertex, fragment, target, source.texture.size,
 				pointwise::useReference ? GL_RGBA16F : pointwise::format<pointwise::Quantize>()))
 			return {{}, "Video Quantizer shader or target unavailable"};
+#ifdef SC_CHAIN_PROFILE
+		++stats.passes; // This shader bypasses VideoProgram::draw.
+#endif
 		bindMap("image", 0, source.texture);
 		if (pointwise::useReference) {
 			glUniform1i(location("mode"), output);

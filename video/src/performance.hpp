@@ -546,7 +546,12 @@ struct Export {
 		double now=double(frame)/format.rate.fps();
 		RenderContext ctx{shader,now};
 		ctx.offline=&links; ctx.format=project; ctx.time=now;
+#ifdef SC_CHAIN_PROFILE
+		auto image = profileRender(nodes.front().renderer(), ctx,
+			{static_cast<StyledModule*>(nodes.front().module())->graphId(), output}, {-1, -1});
+#else
 		auto image=nodes.front().renderer()->render(ctx,output);
+#endif
 		if(image.error) throw std::runtime_error(image.error);
 		check(image.texture.id && image.texture.size==format.size,"Invalid rendered frame");
 		preview=image;
