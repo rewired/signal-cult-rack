@@ -1,5 +1,5 @@
 #pragma once
-#include "image_operations.hpp"
+#include "image_operations_gl.hpp"
 
 namespace video {
 
@@ -133,35 +133,6 @@ struct ImageEffect : ResettableEffect<CvModule<effectSpec<pass>().controlCount>>
 	}
 };
 
-namespace pointwise {
-
-static_assert(int(BlendMode::HardLight) + 1 == blendModeLabels.size());
-
-#ifdef SC_PERF_TEST
-// Select only between independent graphs, before the first cached evaluation.
-inline thread_local bool useReference = false;
-#else
-inline constexpr bool useReference = false;
-#endif
-
-inline void draw(const VideoProgram& program, Texture source, Grade op) {
-	program.draw(Pass::Grade, source.size, source, {}, int(op.invert),
-		op.monochrome, op.hueTurns, op.saturation, op.contrast);
-}
-
-inline void draw(const VideoProgram& program, Texture source, Key op) {
-	program.draw(Pass::Key, source.size, source, {}, 0,
-		op.threshold, op.softness, float(op.invert));
-}
-
-inline void draw(const VideoProgram& program, Texture a, Texture b, Texture mask, Blend op) {
-	const Size canvas = a.size;
-	if (op.swap) std::swap(a, b);
-	program.draw(Pass::Blend, canvas, a, b, int(op.mode), op.mix, 0.f, 0.f, 0.f, mask);
-}
-
-} // namespace pointwise
-
 template <Pass pass>
 struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	using Effect = ImageEffect<pass>;
@@ -231,8 +202,7 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 		};
 		const Frame failed{{}, "Could not allocate the video frame"};
 		auto dispatch = [&](auto op, auto... textures) {
-			constexpr auto storage = decltype(op)::storage;
-			if (!prepare(storage == pointwise::Storage::UNorm16 ? GL_RGBA16 : GL_RGBA16F))
+			if (!prepare(pointwise::format<decltype(op)>()))
 				return false;
 			pointwise::draw(context.program, textures..., op);
 			return true;

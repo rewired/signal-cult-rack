@@ -48,6 +48,11 @@ struct ChannelSplitEvaluator final : CachedVideoEvaluator<4> {
 			return source;
 		const Size size = source.texture.size;
 		auto& target = targets[output];
+		if (!pointwise::useReference) {
+			pointwise::ChannelSplit op{pointwise::Space(module.space()), pointwise::Component(output)};
+			return pointwise::render(context.program, target, size, op,
+				"Could not allocate the channel texture", source.texture);
+		}
 		if (!target.resize(size, GL_RGBA16))
 			return {{}, "Could not allocate the channel texture"};
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
@@ -79,6 +84,11 @@ struct ChannelJoinEvaluator final : CachedVideoEvaluator<1> {
 		}
 		if (size.width == 0)
 			return {};
+		if (!pointwise::useReference) {
+			pointwise::ChannelJoin op{pointwise::Space(module.space())};
+			return pointwise::render(context.program, target, size, op,
+				"Could not allocate the RGBA texture", channels);
+		}
 		if (!target.resize(size, GL_RGBA16))
 			return {{}, "Could not allocate the RGBA texture"};
 		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);

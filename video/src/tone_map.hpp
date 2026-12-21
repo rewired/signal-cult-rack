@@ -99,8 +99,6 @@ inline float curveValue(const TonePoints<1>& points, float x) {
 	return clamp(start + t * (m0 + t * (3.f * slope - 2.f * m0 - m1 + t * (m0 + m1 - 2.f * slope))), 0.f, 1.f);
 }
 
-enum class RampInterpolation { Linear, Smooth, Constant };
-
 template <size_t channels>
 std::array<float, channels> rampValue(const TonePoints<channels>& points, float x, RampInterpolation mode) {
 	if (points.size() == 1)
@@ -355,7 +353,10 @@ struct CurvesEvaluator final : ToneEvaluator {
 			return curves.evaluate(x);
 		}))
 			return {{}, "Could not allocate curve lookup"};
-		return applyTone(context, source, Pass::Curves, 0, mix);
+		if (pointwise::useReference)
+			return applyTone(context, source, Pass::Curves, 0, mix);
+		return pointwise::render(context.program, target, source.texture.size, pointwise::Curves{mix},
+			"Could not allocate mapped video frame", source.texture, table.texture);
 	}
 };
 
@@ -374,22 +375,37 @@ struct ColorRampEvaluator final : ToneEvaluator {
 		if (!source.texture.id || ramp.isBypassed() || mix == 0.f)
 			return source;
 		const float offset = ramp.cv[ColorRamp::OFFSET].value(ramp.getParam(ColorRamp::OFFSET).getValue());
-		SignalDraw mapping;
-		mapping.options[0] = ramp.getParam(ColorRamp::REVERSE).getValue() >= .5f;
+		const bool reverse = ramp.getParam(ColorRamp::REVERSE).getValue() >= .5f;
+		const auto size = source.texture.size;
+		const int mode = ramp.source();
 		if (ramp.paletteMode()) {
-			const Size size = source.texture.size;
+			const float hue = ramp.cv[ColorRamp::PALETTE_HUE_CV_INDEX].value(ramp.getParam(ColorRamp::HUE).getValue());
+			const float contrast = ramp.cv[ColorRamp::PALETTE_CONTRAST_CV_INDEX].value(ramp.getParam(ColorRamp::CONTRAST).getValue());
+			if (!pointwise::useReference) {
+				pointwise::Palette op{pointwise::RampSource(mode), hue, contrast, mix, offset, reverse};
+				return pointwise::render(context.program, target, size, op,
+					"Could not allocate palette output", source.texture);
+			}
 			if (!target.resize(size, GL_RGBA16F))
 				return {{}, "Could not allocate palette output"};
 			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
 			glViewport(0, 0, size.width, size.height);
-			const float hue = ramp.cv[ColorRamp::PALETTE_HUE_CV_INDEX].value(ramp.getParam(ColorRamp::HUE).getValue());
-			const float contrast = ramp.cv[ColorRamp::PALETTE_CONTRAST_CV_INDEX].value(ramp.getParam(ColorRamp::CONTRAST).getValue());
-			context.program.draw(Pass::Palette, size, source.texture, {}, ramp.source(), hue, contrast, mix, offset, {}, {}, nullptr, &mapping);
+			SignalDraw mapping;
+			mapping.options[0] = reverse;
+			context.program.draw(Pass::Palette, size, source.texture, {}, mode, hue, contrast, mix, offset, {}, {}, nullptr, &mapping);
 			return {target.texture};
 		}
 		if (!updateStops(context))
 			return {{}, "Could not allocate ramp lookup"};
-		return applyTone(context, source, Pass::ColorRamp, ramp.source(), mix, offset, static_cast<int>(ramp.interpolation()), &mapping);
+		const auto interpolation = ramp.interpolation();
+		if (!pointwise::useReference) {
+			pointwise::ColorRamp op{pointwise::RampSource(mode), interpolation, mix, offset, reverse};
+			return pointwise::render(context.program, target, size, op,
+				"Could not allocate mapped video frame", source.texture, table.texture);
+		}
+		SignalDraw mapping;
+		mapping.options[0] = reverse;
+		return applyTone(context, source, Pass::ColorRamp, mode, mix, offset, int(interpolation), &mapping);
 	}
 
 	bool updateStops(const RenderContext& context) {

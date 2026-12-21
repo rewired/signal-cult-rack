@@ -122,12 +122,17 @@ struct ColorSourceEvaluator final : VideoEvaluator {
 		const Size size = context.format.canvas(source.resolution());
 		const auto color = source.color();
 		const bool changed = size != target.texture.size || color != lastColor;
-		if (!target.resize(size, GL_RGBA16))
+		const auto format = pointwise::useReference ? GL_RGBA16 : pointwise::format<pointwise::ColorSource>();
+		if (!target.resize(size, format))
 			return {{}, "Could not allocate color frame"};
 		if (changed) {
 			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-			glClearColor(color[0], color[1], color[2], color[3]);
-			glClear(GL_COLOR_BUFFER_BIT);
+			if (pointwise::useReference) {
+				glClearColor(color[0], color[1], color[2], color[3]);
+				glClear(GL_COLOR_BUFFER_BIT);
+			} else {
+				pointwise::clear({color[0], color[1], color[2], color[3]});
+			}
 			lastColor = color;
 			version=contentVersion();
 		}
