@@ -10,7 +10,7 @@
       "id": 1,
       "plugin": "SignalCult",
       "model": "Monitor",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [],
       "pos": [
         0,
@@ -21,7 +21,7 @@
       "id": 2,
       "plugin": "SignalCult",
       "model": "Pattern",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [
         {
           "id": 0,
@@ -61,7 +61,7 @@
       "id": 3,
       "plugin": "SignalCult",
       "model": "ChannelSplit",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [],
       "pos": [
         40,
@@ -72,7 +72,7 @@
       "id": 4,
       "plugin": "SignalCult",
       "model": "VideoToSignal",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [
         {
           "id": 0,
@@ -120,7 +120,7 @@
       "id": 6,
       "plugin": "SignalCult",
       "model": "SignalToVideo",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [
         {
           "id": 0,
@@ -160,7 +160,7 @@
       "id": 7,
       "plugin": "SignalCult",
       "model": "ChannelJoin",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [],
       "pos": [
         28,
@@ -171,7 +171,7 @@
       "id": 8,
       "plugin": "SignalCult",
       "model": "Grade",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [
         {
           "id": 0,

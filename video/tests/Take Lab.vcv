@@ -45,7 +45,7 @@
     {
       "plugin": "SignalCult",
       "model": "Pattern",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [
         {
           "id": 0,
@@ -85,7 +85,7 @@
     {
       "plugin": "SignalCult",
       "model": "Feedback",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [
         {
           "id": 0,
@@ -113,7 +113,7 @@
     {
       "plugin": "SignalCult",
       "model": "TakeLab",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [
         {
           "id": 0,
@@ -137,7 +137,7 @@
     {
       "plugin": "SignalCult",
       "model": "Monitor",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "params": [],
       "id": 4,
       "pos": [

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.2
+
+On macOS builds without Syphon, Video Send and Video Receive show a stop sign and a direct link to the relevant manual chapter. GitHub macOS packages continue to include Syphon.
+
 ## 2.1.1 · Video sharing
 
 Video Send and Video Receive now support PipeWire on Linux and Syphon in native macOS builds for Intel and Apple Silicon. Linux uses linear DMA-BUF on compatible EGL systems and shared memory on GLX or when a peer requires it. Windows continues to use Spout. Builds without a sharing backend preserve the sender name and flip setting. All 52 module IDs are unchanged. Existing patches need no migration.
