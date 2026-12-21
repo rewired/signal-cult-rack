@@ -1,0 +1,4 @@
+62,81|Shape|Choose Circle, Rectangle or Triangle. A connected CV can switch between the three steps. Set Influence on the outer ring.
+62,115|Radius|Set the half-height from 0.005 to 1. At 1, the shape spans the picture height.
+62,149|Aspect|Scale the width by 0.1 to 4. At 1, a circle stays round in portrait and landscape.
+149,306|VEC output|Send the centered outline to Array, Vector Transform or Vector Render. A Monitor needs a rasterized image.

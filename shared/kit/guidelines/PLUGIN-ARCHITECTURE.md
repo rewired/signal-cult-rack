@@ -60,6 +60,26 @@ All CV-modulatable parameters follow the Signal Cult combined CV knob design (`s
 
 ---
 
+### Optional attribute controls
+
+Use one panel-local `sc::ui::AttributeSwitch` and share its layer across all eligible rows.
+Use `sc::ui::addAttributeKnobPair` to extend the native pair with a separate signed Amount
+parameter (−1 to +1, default zero). Keep the center and both ring targets aligned. Preserve
+CV visuals and native history. ATTR shows the attribute span in shared pink without a mono dot.
+Place `AttributeCaption` below the fixed label for the CV readout, assignment diamond and source picker.
+Switching layers must never change processing, automation or saved state.
+
+Use `bindAttribute` with stable keys and module-relative accessors. Save `attributeToJson` under
+the module's stable parameter key and restore with `attributeFromJson`. Version 1 stores source,
+mode and bipolar flag. Rack stores Amount. Keep unknown source IDs on disconnect. Resolve against
+the current provider schema outside process() and publish the resolved state safely.
+
+Evaluate normalized Base plus the signed CV contribution before clamping. Supply that same raw
+offset to the span preview. For normalized sample u and signed amount a, Add contributes a × u
+(bipolar a × (u − 0.5)). Modulate CV contributes CV offset × a × u (bipolar uses 2u − 1).
+Clamp once at the end. Missing sources contribute zero. Providers own data normalization and
+thread synchronization. Dynamic hosts retain their existing callbacks until explicitly integrated.
+
 ## 5. Canonical State & JSON Schema
 
 - **Screw angles:** Inherit from `sc::ModuleBase`. Angles are stored in radians `[0, 2π]` under top-level `"screwAngles"` and restored only when `savedId == id` (so duplicated or pasted modules receive fresh screw orientations). Do **not** save `"screws"` or degree-based `"angles"`.

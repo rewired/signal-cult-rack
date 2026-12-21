@@ -1,0 +1,8 @@
+{
+    "slug": "SignalCultKitTest",
+    "name": "Signal Cult Kit Test",
+    "version": "2.1.0",
+    "author": "Signal Cult",
+    "license": "GPL-3.0-or-later",
+    "modules": [{"slug":"Probe","name":"Attribute Probe","tags":["Utility"]}]
+}

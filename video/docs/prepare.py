@@ -176,6 +176,7 @@ def prepare(config, *, site, project_root):
  # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
  streams={}
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),
+                   ('VectorShape',180),('VectorArray',180),('VectorTransform',180),('VectorRender',180),
                    ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
   panels=[docs/'live'/f'{key}-{theme}.png' for theme in ('light','dark')]
   for panel in panels:
@@ -204,7 +205,8 @@ def prepare(config, *, site, project_root):
   ('Scatter','Spatial',['TileSampler']),
   ('Pixelate','Processing',['VideoQuantizer','Relief']),
   ('GridRot','Live video',['VideoSend','VideoReceive','Splice']),
-  ('Splice','Organization',['Plate'])
+  ('Splice','Organization',['Plate']),
+  ('Plate','Vector',['VectorShape','VectorArray','VectorTransform','VectorRender'])
  ]:
   index=chapters.index(after)+1
   chapters[index:index]=slugs

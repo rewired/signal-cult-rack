@@ -20,6 +20,40 @@ bool approx(float a, float b, float eps = 1e-4f) {
     return std::fabs(a - b) <= eps;
 }
 
+void testAttributes() {
+    using namespace sc;
+    AttributeMapping mapping{"index", MappingMode::Add, true};
+    const auto a = resolveAttribute(mapping, {{"random", "Random"}, {"index", "Index"}});
+    assert(a.column == 1);
+    for (int i = 0; i < 5; ++i)
+        assert(approx(a.evaluate(.5f, 0.f, i * .25f, .5f), .25f + i * .125f));
+    assert(approx(a.evaluate(.5f, .1f, 1.f, -.5f), .35f));
+    assert(approx(a.evaluate(.9f, .4f, 0.f, 1.f), .8f));
+    assert(approx(a.evaluate(.5f, .1f, NAN, 1.f), .6f));
+    assert(approx(resolveAttribute(mapping, {}).evaluate(.5f, .1f, 1.f, 1.f), .6f));
+    assert(mapping.source == "index");
+    mapping.mode = MappingMode::Modulate;
+    const auto m = resolveAttribute(mapping, {{"index", "Reordered"}});
+    assert(m.column == 0);
+    assert(approx(m.evaluate(.5f, .2f, 0.f, 1.f), .5f));
+    assert(approx(m.evaluate(.5f, .2f, 1.f, 1.f), .9f));
+    assert(approx(m.evaluate(.5f, .2f, 1.f, 0.f), .7f));
+    assert(approx(m.evaluate(.5f, 0.f, 1.f, 1.f), .5f));
+    mapping.bipolar = false;
+    const auto uni = resolveAttribute(mapping, {{"index", "Index"}});
+    assert(approx(uni.evaluate(.5f, .2f, 0.f, 1.f), .7f));
+    assert(approx(uni.evaluate(.5f, .4f, 2.f, 2.f), 1.f));
+    assert(approx(uni.evaluate(.5f, -.4f, 1.f, 1.f), 0.f));
+#ifdef SC_TEST_JSON
+    auto* data = attributeToJson(mapping);
+    assert(attributeFromJson(data) == mapping);
+    json_object_set_new(data, "version", json_integer(2));
+    assert(attributeFromJson(data) == AttributeMapping{});
+    json_decref(data);
+    assert(attributeFromJson(nullptr) == AttributeMapping{});
+#endif
+}
+
 void testPalette() {
     assert(sc::kAccentColors.size() == 6);
     assert(sc::findAccentIndexById("red") == 0);
@@ -126,6 +160,15 @@ void testLayoutGrid() {
     sc::ui::addCvKnobPair(*panel, rack::math::Vec(30.f, 66.f), mod, 0, 1,
                           [] { return sc::ui::CvKnobVisualState{}; },
                           []() -> const sc::AccentSpec& { return sc::kAccentColors[4]; });
+    auto* layerSwitch = new sc::ui::AttributeSwitch;
+    auto binding = sc::ui::bindAttribute(layerSwitch->layer, mod,
+        [](sc::ModuleBase*) { return sc::AttributeMapping{}; },
+        [](sc::ModuleBase*, const sc::AttributeMapping&) {},
+        [](sc::ModuleBase*) { return std::vector<sc::AttributeDescriptor>{{"index", "Index"}}; });
+    sc::ui::addAttributeKnobPair(*panel, {30.f, 96.f}, mod, 2, 3, 4, binding,
+        [] { return sc::ui::CvKnobVisualState{}; },
+        []() -> const sc::AccentSpec& { return sc::kSignalCultRed; }, [] { return 0.f; });
+    panel->addChild(new sc::ui::AttributeCaption(binding, [] { return "0%"; }, [] { return 0.f; }));
     auto* dyn = new sc::ui::DynamicCvKnob;
     auto* btn = new sc::ui::PanelButton;
     auto* pill = new sc::ui::PillToggle;
@@ -147,6 +190,7 @@ void testLayoutGrid() {
 } // namespace
 
 int main() {
+    testAttributes();
     testPalette();
     testSchmittGate();
     testCvModulation();

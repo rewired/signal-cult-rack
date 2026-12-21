@@ -538,6 +538,42 @@
       ]
     },
     {
+      "slug": "VectorShape",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorShape",
+      "name": "Shape",
+      "description": "Generate a vector circle, rectangle or triangle",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "VectorArray",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorArray",
+      "name": "Array",
+      "description": "Instance a vector scene on a grid, line or ring",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "VectorTransform",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorTransform",
+      "name": "Vector Transform",
+      "description": "Shift, rotate, scale and skew vector objects with CV and attributes",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "VectorRender",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorRender",
+      "name": "Vector Render",
+      "description": "Rasterize vector objects to RGBA video and a coverage mask",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
       "slug": "Plate8P",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
       "name": "Plate 8P",
