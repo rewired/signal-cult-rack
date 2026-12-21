@@ -2,19 +2,34 @@
 
 [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Link manual](https://rewired.github.io/signal-cult-link-vcv/)
 
-Use one Rack instance and one desktop bridge on each computer. The host plays too. Each guest exchanges signals directly with the host. Guests cannot see one another.
+## Start a session
 
-1. In Rack, use SESSION, SEND and RECEIVE. Copy the generated session key from the SESSION context menu. Share it privately with trusted players. Guests should save their previous key privately before replacing it with the host key. Leave Custom passphrase empty.
-2. Select localhost (127.0.0.1) and switch SESSION to LOC ON on both machines.
-3. Open Signal Cult Link on the host. Choose Host, paste the key and click Start session. Wait for Listening. The default listener uses all IPv4 interfaces on TCP 53550.
-4. Guests choose Join, enter the reachable host IP or DNS name, paste the same key and click Join session. On a LAN use the host LAN address. Over the internet the host needs an accessible TCP port, typically a router forward and firewall permission for this app. Carrier-grade NAT can prevent inbound access. Leave Rack discovery local.
-5. Check TX and RX. These count open outbound and inbound bridge streams, not musicians or active cables. Patch a slow LFO into SEND, select the remote bank in RECEIVE and check the output on a scope. Repeat in reverse. Click Stop session or Disconnect to close the bridge. Close the window to clear the key field. Restart the bridge after changing SESSION settings or restarting Rack.
+1. Run one Rack instance and one desktop bridge per computer. In SESSION select localhost (127.0.0.1) and switch to **LOC ON**. Copy the generated session key. Guests should save their previous key privately before replacing it with the key shared by the host. Leave Custom passphrase empty.
+2. **WebRTC** is the default. Choose Host, enter the trusted signaling URL, the private host token and the Rack key. Click Start session. Once Listening appears, send guests the URL and Rack key privately. Never share the host token. Guests choose Join with the same URL and Rack key. A sleeping server may take a minute to start. If a guest arrives before the host, retry Join.
+3. **Direct TCP** works independently. Select Direct TCP on both computers. Hosts listen on all IPv4 interfaces on TCP 53550. For an Internet connection behind IPv4 NAT, forward just that TCP port to the host and permit it for the bridge. Guests enter the host address or DNS name, optionally with a port. No guest forwarding is required.
+4. Check TX and RX. They count open streams, not musicians or active cables. Send a slow LFO through SEND and select the remote bank in RECEIVE. Check on a scope, then swap roles. Guests exchange signals with the host only.
+5. Stop or disconnect in the app. Close the window to clear the key fields. Restart the bridge after changing SESSION settings or restarting Rack.
 
-The separate sc-link.exe command-line utility accepts sc-link host, sc-link host 127.0.0.1:53550 and sc-link join HOST[:port]. Keys are read from the prompt or standard input.
+Never forward UDP 53549 or the dynamic TCP ports used by Rack. With WebRTC, neither player needs router forwarding. Both need outbound WSS and UDP. This build supports TURN over UDP only. It cannot guarantee connectivity on networks that block UDP. Direct TCP is an explicit choice, never an automatic fallback.
 
-## Scope
+## Free signaling test
 
-Experimental build for trusted private sessions. The bridge verifies the shared key before forwarding Rack's SCL2 streams. Everyone with the key has the same access. Use a fresh generated key for the group. The bridge has no user accounts or individual revocation. TCP delays can affect timing. No Ableton Link clock sync, audio or video transport.
+There is no bundled public service. The operator can create one [Render Free web service](https://render.com/docs/free) with the Blueprint at link/internet/render.yaml on feature/link-internet. Set the Blueprint path explicitly. Use one instance because waiting hosts are held in memory. The Blueprint disables automatic redeploys. The service uses Render’s PORT and TLS termination. No database or domain is needed. Copy SC_HOST_TOKEN from the private environment settings and use the service URL with wss:// in place of https://. Never paste the host token into an untrusted service.
+
+The default uses STUN for direct connections only. A network that requires relaying needs one of these options:
+
+- For [Cloudflare Realtime TURN](https://developers.cloudflare.com/realtime/turn/generate-credentials/), set TURN_KEY_ID and TURN_KEY_API_TOKEN on the signaling service and redeploy. Only the server holds these credentials. Each peer receives temporary credentials valid for two hours. Rejoin to obtain fresh credentials. Check the provider's shared free allowance and billing before enabling relaying.
+- For coturn set SC_TURN_ADDR to the public hostname and port, e.g. turn.example.org:3478, and SC_TURN_SECRET to a separate random shared secret of at least 32 characters. Use coturn REST authentication with the same secret, a realm, quotas, restrictions on local/private peer addresses and a bounded UDP relay range. Temporary credentials last one hour. Never reuse the host token.
+
+For a VPS, build with the command in render.yaml. Run sc-signal as an unprivileged user with a random SC_HOST_TOKEN of at least 32 characters. Leave PORT unset so the listener stays on 127.0.0.1:8787. Reverse proxy WSS on TCP 443 to this listener. Set SC_STUN_ADDR to stun.cloudflare.com:3478 for STUN only. If running coturn locally, also permit its configured UDP listener and relay range on the VPS. Do not expose port 8787 or use plaintext WebSockets remotely.
+
+## Protocol and limits
+
+The broker matches a waiting host to a guest via a room identifier derived from the generated Rack key. It sees network metadata, including candidate addresses, and forwards authenticated session descriptions. It never needs the Rack key or Rack signal payloads. Treat the signaling service as trusted. Use a fresh generated key for each private group. The broker limits concurrent sockets but has no per-user revocation, billing controls or abuse monitoring. Restrict access and monitor usage before wider deployment.
+
+Two reliable ordered WebRTC DataChannels carry the existing encrypted SCL2 streams. The host can serve up to eight guests, subject to Rack limits. No Ableton Link clock sync, audio or video transport. No guaranteed latency.
+
+The CLI supports sc-link host, sc-link host 127.0.0.1:53550, sc-link join HOST[:port], sc-link rtc-host wss://SERVER and sc-link rtc-join wss://SERVER. Set SC_HOST_TOKEN in the host environment for rtc-host. The CLI reads Rack keys from the prompt or standard input.
 
 ## Desktop test builds
 
@@ -33,4 +48,4 @@ Run cargo build --release --locked. The Windows binaries are SignalCultLink.exe 
 
 ## Later ideas
 
-Consider WebRTC and TURN for hosts without an accessible port, a measured jitter buffer and scheduled transport, then optional audio monitoring, talkback, video preview and browser controls.
+Consider a measured jitter buffer, scheduled transport, optional monitoring, talkback, video preview and browser controls.

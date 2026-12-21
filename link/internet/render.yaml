@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: signal-cult-link
+    runtime: rust
+    plan: free
+    region: frankfurt
+    branch: feature/link-internet
+    rootDir: link/internet
+    autoDeployTrigger: "off"
+    buildCommand: cargo build --locked --release --no-default-features --features cloudflare --bin sc-signal
+    startCommand: ./target/release/sc-signal
+    envVars:
+      - key: SC_HOST_TOKEN
+        generateValue: true
+      - key: SC_STUN_ADDR
+        value: stun.cloudflare.com:3478

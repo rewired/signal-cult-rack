@@ -33,6 +33,21 @@ async fn main() -> io::Result<()> {
 
 async fn run(args: Vec<String>) -> io::Result<()> {
     let (hosting, addr) = match args.as_slice() {
+        #[cfg(feature = "desktop")]
+        [mode, url] if mode == "rtc-host" => {
+            let token =
+                env::var("SC_HOST_TOKEN").map_err(|_| io::Error::other("Set SC_HOST_TOKEN"))?;
+            if !url.starts_with("wss://") && !url.starts_with("ws://") {
+                return Err(io::Error::other("Expected WebSocket URL"));
+            }
+            (true, format!("{url}#{token}"))
+        }
+        #[cfg(feature = "desktop")]
+        [mode, url]
+            if mode == "rtc-join" && (url.starts_with("wss://") || url.starts_with("ws://")) =>
+        {
+            (false, url.clone())
+        }
         [mode] if mode == "host" => (true, "0.0.0.0:53550".to_string()),
         [mode, a] if mode == "host" => (true, a.clone()),
         [mode, a] if mode == "join" && !a.is_empty() => (
@@ -44,7 +59,9 @@ async fn run(args: Vec<String>) -> io::Result<()> {
             },
         ),
         _ => {
-            eprintln!("sc-link host [bind-address:port]\nsc-link join HOST[:port]");
+            eprintln!(
+                "sc-link host [bind-address:port]\nsc-link join HOST[:port]\nsc-link rtc-host wss://SERVER\nsc-link rtc-join wss://SERVER"
+            );
             return Ok(());
         }
     };

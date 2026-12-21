@@ -33,7 +33,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libjansson-dev libssl-dev xvfb xauth
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libjansson-dev libssl-dev xvfb xauth coturn
       - name: Build desktop and CLI
         run: cargo build --release --locked
       - name: Verify native window and Rust IPC
@@ -57,6 +57,21 @@ jobs:
         run: bash check.sh
       - if: runner.os == 'Windows'
         run: cargo test --locked --release --lib
+      - name: Exercise both streams through a local TURN relay
+        if: runner.os == 'Linux'
+        run: |
+          turnserver -n --no-cli --no-tls --no-dtls --no-tcp --no-tcp-relay --allow-loopback-peers \
+            --listening-ip=127.0.0.1 --relay-ip=127.0.0.1 --listening-port=34790 \
+            --min-port=49170 --max-port=49200 --realm=local.test --use-auth-secret \
+            --static-auth-secret=test-only-secret-for-local-rtc-relay --pidfile=target/turn.pid >target/turn.log 2>&1 &
+          turn=$!
+          trap 'kill "$turn" 2>/dev/null || true' EXIT
+          sleep 1
+          kill -0 "$turn" || { tail -40 target/turn.log; exit 1; }
+          SC_TEST_TURN=127.0.0.1:34790 SC_TEST_PROBE="$PWD/target/probe" cargo test --release --locked --lib rack_interop -- --ignored --nocapture
+      - name: Build standalone signaling service
+        if: runner.os == 'Linux'
+        run: cargo build --release --locked --no-default-features --features cloudflare --bin sc-signal
       - name: Package test build
         run: |
           mkdir -p target/dist

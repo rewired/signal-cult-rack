@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let events = EventLoopBuilder::<Message>::with_user_event().build();
     let window = WindowBuilder::new()
         .with_title("Signal Cult Link")
-        .with_inner_size(LogicalSize::new(560., 670.))
+        .with_inner_size(LogicalSize::new(560., 706.))
         .with_min_inner_size(LogicalSize::new(400., 480.))
         .build(&events)?;
     let proxy = events.create_proxy();
@@ -108,7 +108,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 } else if !busy && req["action"] == "start" {
                     let hosting = req["host"] == true;
                     let addr = req["address"].as_str().unwrap_or("").trim();
-                    let addr = if hosting {
+                    let addr = if req["rtc"] == true {
+                        if !addr.starts_with("wss://") && !addr.starts_with("ws://127.0.0.1:") {
+                            update(json!(["done", "Use a secure wss:// signaling URL."]));
+                            return;
+                        }
+                        if hosting {
+                            format!("{}#{}", addr, req["token"].as_str().unwrap_or_default())
+                        } else {
+                            addr.to_owned()
+                        }
+                    } else if hosting {
                         "0.0.0.0:53550".into()
                     } else if addr.contains(':') {
                         addr.to_owned()
@@ -146,6 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Status::Finding => json!(["finding"]),
                 Status::Listening => json!(["hosting"]),
                 Status::Dialing => json!(["joining"]),
+                Status::WebRtcError(reason) => json!(["warning", reason]),
                 Status::Retry => json!(["retry"]),
                 Status::Stream(rx, on) => json!(["stream", rx, on]),
             }),
