@@ -188,6 +188,36 @@ struct RenderContext {
 };
 
 
+// Live VideoNode already caches each outlet. Detached evaluators need the
+// same per-output guarantees when a graph fans out or loops back on itself.
+template<int Outputs>
+struct CachedVideoEvaluator : VideoEvaluator {
+	struct Outlet {
+		bool rendering = false;
+		double lastTime = std::numeric_limits<double>::quiet_NaN();
+		Frame frame;
+	};
+	std::array<Outlet, Outputs> outlets;
+
+	bool providesVideoOutput(int port) const final { return port >= 0 && port < Outputs; }
+	Frame render(const RenderContext& context, int output) final {
+		if (!providesVideoOutput(output)) return {};
+		auto& outlet = outlets[output];
+		if (outlet.rendering) return {{}, "Cable loop. Use Feedback for frame history."};
+		if (context.offline && outlet.lastTime == context.time) return outlet.frame;
+		outlet.rendering = true;
+		struct Finish { bool& active; ~Finish() { active = false; } } finish{outlet.rendering};
+		auto result = evaluate(context, output);
+		if (context.offline) {
+			outlet.lastTime = context.time;
+			outlet.frame = result;
+		}
+		return result;
+	}
+
+	virtual Frame evaluate(const RenderContext& context, int output) = 0;
+};
+
 struct FrameStats {
 	std::array<double,240> intervals{};
 	size_t count=0;

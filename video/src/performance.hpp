@@ -409,6 +409,10 @@ struct Export {
 			auto& node=nodes.emplace_back();
 			if(auto* color=dynamic_cast<ColorSource*>(module))
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
+			else if(auto* split=dynamic_cast<ChannelSplit*>(module))
+				node.evaluator=std::make_unique<ChannelSplitEvaluator>(*split);
+			else if(auto* join=dynamic_cast<ChannelJoin*>(module))
+				node.evaluator=std::make_unique<ChannelJoinEvaluator>(*join);
 			else if(auto* curves=dynamic_cast<Curves*>(module))
 				node.evaluator=std::make_unique<CurvesEvaluator>(*curves);
 			else if(auto* ramp=dynamic_cast<ColorRamp*>(module))

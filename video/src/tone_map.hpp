@@ -298,29 +298,8 @@ struct ColorRamp : ResettableEffect<CvModule<4>> {
 	}
 };
 
-// One output per tone evaluator. Replay has no VideoNode to guard recursive
-// reads or share a completed frame between consumers of the same output.
-struct ToneEvaluator : VideoEvaluator {
+struct ToneEvaluator : CachedVideoEvaluator<1> {
 	RenderTarget table, target;
-	bool rendering = false;
-	double lastTime = std::numeric_limits<double>::quiet_NaN();
-	Frame cached;
-
-	Frame render(const RenderContext& context, int output) final {
-		if (output != 0) return {};
-		if (rendering) return {{}, "Cable loop. Use Feedback for frame history."};
-		if (context.offline && lastTime == context.time) return cached;
-		rendering = true;
-		struct Finish { bool& active; ~Finish() { active = false; } } finish{rendering};
-		auto result = evaluate(context);
-		if (context.offline) {
-			lastTime = context.time;
-			cached = result;
-		}
-		return result;
-	}
-
-	virtual Frame evaluate(const RenderContext& context) = 0;
 
 	Frame applyTone(const RenderContext& context, const Frame& source, Pass pass, int mode, float mix, float offset = 0.f,
 		float option = 0.f, const SignalDraw* signal = nullptr) {
@@ -367,7 +346,7 @@ struct CurvesEvaluator final : ToneEvaluator {
 		return true;
 	}
 
-	Frame evaluate(const RenderContext& context) override {
+	Frame evaluate(const RenderContext& context, int) override {
 		const Frame source = readVideo(GraphInput{curves.graphId(), Curves::VIDEO}, context);
 		const float mix = curves.cv[0].value(curves.getParam(Curves::MIX).getValue());
 		if (!source.texture.id || curves.isBypassed() || mix == 0.f)
@@ -389,7 +368,7 @@ struct ColorRampEvaluator final : ToneEvaluator {
 			(port >= ColorRamp::FIRST_STOP_COLOR && port < ColorRamp::FIRST_STOP_COLOR + tonePointLimit);
 	}
 
-	Frame evaluate(const RenderContext& context) override {
+	Frame evaluate(const RenderContext& context, int) override {
 		const Frame source = readVideo(GraphInput{ramp.graphId(), ColorRamp::VIDEO}, context);
 		const float mix = ramp.cv[ColorRamp::MIX].value(ramp.getParam(ColorRamp::MIX).getValue());
 		if (!source.texture.id || ramp.isBypassed() || mix == 0.f)

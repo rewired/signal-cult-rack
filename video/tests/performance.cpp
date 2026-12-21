@@ -142,30 +142,123 @@ static void checkGraph(std::ostream& log){
 	log<<"PASS target accounting, static invalidation, Grid Rot storage"<<std::endl;
 }
 
-static void checkToneChain(PortWidget* input, RenderContext& ctx, std::ostream& log) {
-	auto* rack=APP->scene->rack;
-	auto add=[&](const char* slug){
+// Live modules are deleted before opening the take. Keep only IDs and pixels.
+struct ChainFixture {
+	std::vector<ModuleWidget*> panels;
+	ModuleWidget* add(const char* slug){
 		auto* model=pluginInstance->getModel(slug);
 		auto* module=model->createModule();
 		APP->engine->addModule(module);
 		auto* panel=model->createModuleWidget(module);
-		rack->addModule(panel);
+		APP->scene->rack->addModule(panel);
+		panels.push_back(panel);
 		return panel;
-	};
-	auto connect=[&](ModuleWidget* src,PortWidget* dest){
+	}
+	void connect(ModuleWidget* src,PortWidget* dest,int output=0){
 		auto* cable=new CableWidget;
 		cable->inputPort=dest;
-		cable->outputPort=src->getOutput(0);
+		cable->outputPort=src->getOutput(output);
 		cable->updateCable();
-		rack->addCable(cable);
+		APP->scene->rack->addCable(cable);
+	}
+	void clear(){
+		while(!panels.empty()){
+			auto* panel=panels.back();
+			panels.pop_back();
+			panel->disconnect();
+			APP->scene->rack->removeModule(panel);
+			delete panel;
+		}
+	}
+	~ChainFixture(){clear();}
+};
+
+template<typename Configure>
+static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidget* input,
+	RenderContext& ctx,size_t wires,Configure configure,std::vector<GraphOutput> probes={}){
+	const auto nodeCount=chain.panels.size();
+	const auto base=asset::user("chain-"+std::to_string(rack::random::u64()));
+	const performance::fs::path file=base+".sctake", movie=base+".mkv";
+	RecordingFormat fmt;
+	fmt.size={64,32};
+	fmt.bits=10;
+	fmt.codec=RecordingCodec::Ffv1;
+	ctx.format.master=0;
+	ctx.format.size=fmt.size;
+	auto pixels=[&](Frame image){
+		check(!image.error && image.texture.id && image.texture.size==fmt.size,"chain frame");
+		std::vector<float> data(size_t(fmt.size.width)*fmt.size.height*4);
+		glBindTexture(GL_TEXTURE_2D,image.texture.id);
+		glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_FLOAT,data.data());
+		check(glGetError()==GL_NO_ERROR,"chain readback");
+		return data;
 	};
-	auto* source=add("ColorSource");
-	auto* curvePanel=add("Curves");
-	auto* rampPanel=add("ColorRamp");
-	connect(source,curvePanel->getInput(Curves::VIDEO));
-	connect(curvePanel,rampPanel->getInput(ColorRamp::VIDEO));
-	connect(source,rampPanel->getInput(ColorRamp::FIRST_STOP_COLOR));
-	connect(rampPanel,input);
+	std::vector<std::vector<float>> live;
+	std::vector<std::vector<float>> intermediate;
+	{
+		performance::Capture take;
+		take.start(static_cast<Monitor*>(input->module),input,file,{24},file.parent_path());
+		check(take.rate==48000 && json_array_size(take.graph->wires)==wires,"chain capture graph");
+		for(int frame=0;frame<8;++frame){
+			configure(frame);
+			for(int sample=0;sample<2000;++sample){
+				Module::ProcessArgs args{48000.f,1.f/48000,frame*2000+sample};
+				for(auto* panel:chain.panels)panel->module->process(args);
+				take.push(args,0,0);
+				if(sample)continue;
+				ctx.time=frame/24.;
+				auto image=readVideo(input,ctx);
+				live.push_back(pixels(image));
+				for(auto probe:probes)
+					intermediate.push_back(pixels(liveNode(probe.module)->render(ctx,probe.port)));
+				check(readVideo(input,ctx).texture.id==image.texture.id,"chain repeated request");
+			}
+		}
+		take.stop();
+		take.join();
+		check(take.state==performance::Capture::State::Saved,"chain capture");
+	}
+	chain.clear();
+	{
+		performance::Export replay(file,movie,fmt);
+		check(replay.nodes.size()==nodeCount,"chain node count");
+		for(auto& node:replay.nodes)check(!node.panel,"chain replay created a panel");
+		while(true){
+			auto index=replay.frame;
+			if(replay.next())break;
+			if(index==replay.frame){std::this_thread::yield();continue;}
+			check(pixels(replay.preview)==live.at(index),"chain live/replay mismatch");
+			// Match Export::next exactly. A constant divisor can be rounded
+			// differently from the take rate under fast-math.
+			const double now=double(index)/replay.format.rate.fps();
+			RenderContext offline{replay.shader,now};
+			offline.time=now;
+			offline.format=replay.project;
+			offline.offline=&replay.links;
+			const auto passes=stats.passes;
+			for(size_t i=0;i<probes.size();++i){
+				auto probe=probes[i];
+				auto image=replay.links.nodes.at(probe.module)->render(offline,probe.port);
+				check(pixels(image)==intermediate.at(index*probes.size()+i),"channel live/replay mismatch");
+			}
+			check(stats.passes==passes,"repeated channel read rendered another pass");
+		}
+		check(replay.frame==live.size(),"chain frame count");
+	}
+	performance::fs::remove(file);
+	performance::fs::remove(movie);
+	return live;
+}
+
+static void checkToneChain(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	ChainFixture chain;
+	auto* source=chain.add("ColorSource");
+	auto* curvePanel=chain.add("Curves");
+	auto* rampPanel=chain.add("ColorRamp");
+	chain.connect(source,curvePanel->getInput(Curves::VIDEO));
+	chain.connect(curvePanel,rampPanel->getInput(ColorRamp::VIDEO));
+	chain.connect(source,rampPanel->getInput(ColorRamp::FIRST_STOP_COLOR));
+	chain.connect(rampPanel,input);
 	auto& color=*static_cast<ColorSource*>(source->module);
 	auto& curves=*static_cast<Curves*>(curvePanel->module);
 	auto& ramp=*static_cast<ColorRamp*>(rampPanel->module);
@@ -177,73 +270,96 @@ static void checkToneChain(PortWidget* input, RenderContext& ctx, std::ostream& 
 	color.params[ColorSource::GREEN].setValue(.4f);
 	color.params[ColorSource::BLUE].setValue(.7f);
 	color.params[ColorSource::ALPHA].setValue(.75f);
-	const auto base=asset::user("tone-"+std::to_string(rack::random::u64()));
-	const performance::fs::path file=base+".sctake", movie=base+".mkv";
-	RecordingFormat fmt;
-	fmt.size={64,32};
-	fmt.bits=10;
-	fmt.codec=RecordingCodec::Ffv1;
-	ctx.format.master=0;
-	ctx.format.size=fmt.size;
-	auto pixels=[&](Frame image){
-		check(!image.error && image.texture.id && image.texture.size==fmt.size,"tone frame");
-		std::vector<float> data(size_t(fmt.size.width)*fmt.size.height*4);
-		glBindTexture(GL_TEXTURE_2D,image.texture.id);
-		glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_FLOAT,data.data());
-		check(glGetError()==GL_NO_ERROR,"tone readback");
-		return data;
-	};
-	std::vector<std::vector<float>> live;
-	{
-		performance::Capture take;
-		take.start(static_cast<Monitor*>(input->module),input,file,{24},file.parent_path());
-		check(take.rate==48000 && json_array_size(take.graph->wires)==3,"tone capture graph");
-		// Isolate each pass before combining them. Exercise both target formats.
-		for(int frame=0;frame<8;++frame){
-			curves.params[Curves::MIX].setValue(frame==0 || frame==2 ? 0.f : 1.f);
-			ramp.params[ColorRamp::MIX].setValue(frame<2 ? 0.f : 1.f);
-			ramp.params[ColorRamp::INTERPOLATION].setValue(frame==4 ? 1.f : frame==5 ? 2.f : 0.f);
-			ramp.params[ColorRamp::TRANSFER].setValue(frame==6 ? 1.f : 0.f);
-			if(frame==7)color.params[ColorSource::RED].setValue(.9f);
-			for(int sample=0;sample<2000;++sample){
-				Module::ProcessArgs args{48000.f,1.f/48000,frame*2000+sample};
-				color.process(args);
-				curves.process(args);
-				ramp.process(args);
-				take.push(args,0,0);
-				if(sample)continue;
-				ctx.time=frame/24.;
-				auto image=readVideo(input,ctx);
-				live.push_back(pixels(image));
-				check(readVideo(input,ctx).texture.id==image.texture.id,"tone repeated request");
-			}
-		}
-		take.stop();
-		take.join();
-		check(take.state==performance::Capture::State::Saved,"tone capture");
-		check(live[0][0]<.21f && live[1][0]>.79f,"Curves inversion missing");
-		check(live[2]!=live[0] && live[3]!=live[1] && live[3]!=live[2],"tone stage skipped");
-	}
-	for(auto* panel:{rampPanel,curvePanel,source}){
-		panel->disconnect();
-		rack->removeModule(panel);
-		delete panel;
-	}
-	{
-		performance::Export replay(file,movie,fmt);
-		check(replay.nodes.size()==3,"tone node count");
-		for(auto& node:replay.nodes)check(!node.panel,"tone replay created a panel");
-		while(true){
-			auto index=replay.frame;
-			if(replay.next())break;
-			if(index==replay.frame){std::this_thread::yield();continue;}
-			check(pixels(replay.preview)==live.at(index),"tone live/replay mismatch");
-		}
-		check(replay.frame==live.size(),"tone frame count");
-	}
-	performance::fs::remove(file);
-	performance::fs::remove(movie);
+	auto live=compareChain(chain,input,ctx,3,[&](int frame){
+		curves.params[Curves::MIX].setValue(frame==0 || frame==2 ? 0.f : 1.f);
+		ramp.params[ColorRamp::MIX].setValue(frame<2 ? 0.f : 1.f);
+		ramp.params[ColorRamp::INTERPOLATION].setValue(frame==4 ? 1.f : frame==5 ? 2.f : 0.f);
+		ramp.params[ColorRamp::TRANSFER].setValue(frame==6 ? 1.f : 0.f);
+		if(frame==7)color.params[ColorSource::RED].setValue(.9f);
+	});
+	check(live[0][0]<.21f && live[1][0]>.79f,"Curves inversion missing");
+	check(live[2]!=live[0] && live[3]!=live[1] && live[3]!=live[2],"chain stage skipped");
 	log<<"PASS Color Source -> Curves -> Color Ramp, eight live/replay frames"<<std::endl;
+}
+
+static void checkChannelPrecision(RenderContext& ctx,std::ostream& log){
+	// A normalized 16-bit intermediate must clamp 1.25 to 1 before HSV Join.
+	struct FloatSource final : VideoEvaluator {
+		RenderTarget target;
+		Frame render(const RenderContext&,int) override { return {target.texture}; }
+	} source;
+	check(source.target.resize({1,1},GL_RGBA16F),"float channel fixture");
+	const float rgba[]={1.25f,1.f,1.f,1.f};
+	glBindTexture(GL_TEXTURE_2D,source.target.texture.id);
+	glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1,1,GL_RGBA,GL_FLOAT,rgba);
+	ChannelSplit split;
+	ChannelJoin join;
+	split.replayId=1;
+	join.replayId=2;
+	join.params[ChannelModule::SPACE].setValue(2.f);
+	ChannelSplitEvaluator splitter(split);
+	ChannelJoinEvaluator joiner(join);
+	ReplayRoutes routes;
+	routes.nodes={{0,&source},{1,&splitter},{2,&joiner}};
+	check(routes.graph.connect({1,0},{0,0}),"float source route");
+	for(int i=0;i<4;++i)check(routes.graph.connect({2,i},{1,i}),"channel route");
+	RenderContext offline{ctx.program,0.};
+	offline.offline=&routes;
+	offline.time=0.;
+	auto image=joiner.render(offline,0);
+	check(image.texture.id && image.texture.size==Size{1,1},"HSV Join frame");
+	glBindTexture(GL_TEXTURE_2D,image.texture.id);
+	std::array<GLushort,4> pixel{};
+	glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,pixel.data());
+	check(glGetError()==GL_NO_ERROR && pixel==std::array<GLushort,4>{65535,0,0,65535},"RGBA Split to HSV Join precision");
+	routes.graph.disconnect({1,0});
+	offline.time+=1.;
+	check(!joiner.render(offline,0).texture.id,"disconnected channel retained");
+	check(routes.graph.connect({1,0},{2,0}),"channel loop fixture");
+	offline.time+=1.;
+	check(joiner.render(offline,0).error,"channel loop accepted");
+	log<<"PASS normalized 16-bit Split to HSV Join, disconnect and cycle"<<std::endl;
+}
+
+static void checkChannelChain(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	ChainFixture chain;
+	auto* source=chain.add("ColorSource");
+	auto* split=chain.add("ChannelSplit");
+	auto* join=chain.add("ChannelJoin");
+	auto* curvePanel=chain.add("Curves");
+	chain.connect(source,split->getInput(0));
+	std::vector<GraphOutput> probes;
+	for(int channel=0;channel<4;++channel){
+		chain.connect(split,join->getInput(channel),channel);
+		probes.push_back({split->module->id,channel});
+	}
+	probes.push_back({join->module->id,0});
+	chain.connect(join,curvePanel->getInput(Curves::VIDEO));
+	chain.connect(curvePanel,input);
+	auto& color=*static_cast<ColorSource*>(source->module);
+	auto& curves=*static_cast<Curves*>(curvePanel->module);
+	curves.curves[0]={{0.f,{1.f}},{1.f,{0.f}}};
+	++curves.revision;
+	// Exact 16-bit fractions with four distinct components, including alpha.
+	color.params[ColorSource::RED].setValue(.2f);
+	color.params[ColorSource::GREEN].setValue(.4f);
+	color.params[ColorSource::BLUE].setValue(.8f);
+	color.params[ColorSource::ALPHA].setValue(.6f);
+	auto live=compareChain(chain,input,ctx,6,[&](int frame){
+		int space=frame>=4 && frame<=6 ? frame-3 : 0;
+		split->module->params[ChannelModule::SPACE].setValue(space);
+		join->module->params[ChannelModule::SPACE].setValue(space);
+		curves.params[Curves::MIX].setValue(frame==0 ? 0.f : frame==2 ? .5f : 1.f);
+		if(frame==3)color.params[ColorSource::ALPHA].setValue(0.f);
+		if(frame==4)color.params[ColorSource::ALPHA].setValue(1.f);
+		if(frame==7)color.params[ColorSource::RED].setValue(.9f);
+	},probes);
+	const float expected[]={.2f,.4f,.8f,.6f};
+	for(int c=0;c<4;++c)
+		check(std::abs(live[0][c]-expected[c])<.5f/65535,"RGBA round trip");
+	check(live[1][0]>.79f && live[1][2]<.21f && live[1][3]==live[0][3],"channel inversion");
+	check(std::abs(live[2][0]-.5f)<.001f && live[3][3]==0.f && live[7][0]<.11f,"channel automation");
+	log<<"PASS Color Source -> Split -> Join -> Curves, eight frames and 40 intermediate images"<<std::endl;
 }
 
 static void checkLiveCable(std::ostream& log){
@@ -367,6 +483,8 @@ static void checkLiveCable(std::ostream& log){
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
 	checkToneChain(input,ctx,log);
+	checkChannelChain(input,ctx,log);
+	checkChannelPrecision(ctx,log);
 	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
 }
 
