@@ -2,7 +2,7 @@
 
 These rules are **mandatory** for all Signal Cult VCV Rack plugins (`SignalCultAudio`, `SignalCultVideo`, `SignalCultLink`, `Patchport`, and any future Signal Cult plugins).
 
-The shared C++17 foundation lives in [`rewired/signal-cult-vcv`](https://github.com/rewired/signal-cult-vcv) under `kit/` and is consumed by every plugin repository as a Git submodule at `shared/` (`SC_KIT_DIR = shared/kit`).
+The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../shared/kit from component Makefiles.
 
 ---
 
@@ -73,4 +73,4 @@ All CV-modulatable parameters follow the Signal Cult combined CV knob design (`s
 
 - Copy or symlink `shared/kit/.clang-format` (LLVM style, 4 spaces, 110 columns) in every plugin repository.
 - Every plugin repository **MUST** run `.github/workflows/plugin.yml` targeting VCV Rack SDK 2.6.6 (`win-x64`) with `submodules: true`, building `make`, `make dist`, and all automated C++ unit/regression tests.
-- Every change to `kit/cpp/` **MUST** pass `make -C kit/cpp/tests test` under both C++17 and GNU++20 before pushing.
+- Every change to `kit/cpp/` **MUST** pass `make -C shared/kit/cpp/tests test` under both C++17 and GNU++20 before pushing.

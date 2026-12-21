@@ -1,4 +1,4 @@
-SC_KIT_DIR ?= shared/kit
+SC_KIT_DIR ?= ../shared/kit
 SOURCES += src/plugin.cpp src/drift/plugin.cpp src/filtercult/plugin.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17

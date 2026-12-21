@@ -12,7 +12,7 @@ $Sdk=(Resolve-Path -LiteralPath $Sdk).Path
 if($Reference){$Reference=(Resolve-Path -LiteralPath $Reference).Path}
 Set-Location "$PSScriptRoot/.."
 New-Item -ItemType Directory -Force build | Out-Null
-$flags=@('-std=c++17','-Ishared/kit/cpp/include','-march=nehalem','-D_USE_MATH_DEFINES','-O2',"-I$sdk/include","-I$sdk/dep/include")
+$flags=@('-std=c++17','-I../shared/kit/cpp/include','-march=nehalem','-D_USE_MATH_DEFINES','-O2',"-I$sdk/include","-I$sdk/dep/include")
 g++ @flags tests/take_host.cpp "-L$sdk" -lRack -lopengl32 -o build/perf_host.exe
 if($LASTEXITCODE){throw 'Host build failed'}
 $spoutSources = Get-ChildItem -Path vendor/spout/gl/*.cpp | Where-Object Name -ne 'SpoutSender.cpp' | ForEach-Object FullName

@@ -2,20 +2,25 @@ name: Build Patchport (Windows x64)
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
+    tags: ['patchport-v*']
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
 jobs:
   build-win-x64:
     runs-on: windows-latest
     defaults:
       run:
+        working-directory: patchport
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
+          persist-credentials: false
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
@@ -30,8 +35,8 @@ jobs:
       - name: Build plugin, worker, dist package, and regression binary
         run: |
           make -j4 RACK_DIR="$(pwd)/.deps/Rack-SDK" VST3_SDK_DIR="$(pwd)/.deps/vst3sdk" dist build/patchport-regression.exe
-          python shared/kit/check_licenses.py dist/*.vcvplugin
+          python ../shared/kit/check_licenses.py dist/*.vcvplugin
       - uses: actions/upload-artifact@v4
         with:
           name: patchport-win-x64
-          path: dist/*.vcvplugin
+          path: patchport/dist/*.vcvplugin

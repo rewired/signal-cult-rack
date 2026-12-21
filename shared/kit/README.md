@@ -14,23 +14,9 @@ Shared C++17 plugin foundation, brand assets, unified visual manual template eng
   - [Online Documentation & Website Template Guidelines](guidelines/DOCS-TEMPLATE-GUIDE.md)
   - [Shared Kit Governance & Workflow](guidelines/GOVERNANCE.md)
 
-## Quick Integration in a Plugin Repo
+## Integration
 
-1. Add `rewired/signal-cult-vcv` as a submodule at `shared/`:
-   ```bash
-   git submodule add https://github.com/rewired/signal-cult-vcv.git shared
-   ```
-2. In your plugin `Makefile` (before `include $(RACK_DIR)/plugin.mk`):
-   ```makefile
-   SC_KIT_DIR ?= shared/kit
-   include $(SC_KIT_DIR)/mk/signal-cult.mk
-   ```
-3. In C++: `#include <sc/ui.hpp>`
-4. Build & verify your manual:
-   ```bash
-   python3 shared/kit/docs/build_manual.py --config docs/manual.json --site _site --offline Manual.html
-   node shared/kit/docs/check_manual.cjs --site _site --offline Manual.html
-   ```
+Use the in-tree shared/kit from the root and ../shared/kit from components. Include its mk/signal-cult.mk before the Rack SDK plugin.mk and include <sc/ui.hpp>. Run python tools/local_manuals.py --check locally from the root.
 
 ## Licensing
 

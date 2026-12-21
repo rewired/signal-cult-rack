@@ -6,7 +6,7 @@ from build_manual import write_site_asset
 
 def prepare(config, *, site, project_root):
     root = project_root
-    kit = root / 'shared/kit'
+    kit = root / '../shared/kit'
     docs = root / 'docs/drift'
     examples = root / 'examples'
     media = docs / 'media'
@@ -25,7 +25,7 @@ def prepare(config, *, site, project_root):
         return json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
 
-    manifest = json.loads(read(root / 'plugin.json'))
+    manifest = json.loads(read(root.parent / 'plugin.json'))
     config['version'] = manifest['version']
     song = 'Drift - Blacker Vespers'
     tech = 'Drift - Druckkammer'

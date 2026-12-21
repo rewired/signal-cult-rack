@@ -1,5 +1,5 @@
 SOURCES += src/settings.cpp src/crypto.cpp src/clock.cpp src/network.cpp src/plugin.cpp
-SC_KIT_DIR ?= shared/kit
+SC_KIT_DIR ?= ../shared/kit
 FLAGS += -Idep/link/include -Idep/link/modules/asio-standalone/include
 EXTRA_CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-fast-math
 # Keep tracked submodules out of the SDK's cleandep directory.
@@ -63,7 +63,7 @@ include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 ASIO_HEADER := dep/link/modules/asio-standalone/include/asio.hpp
 $(ASIO_HEADER):
-	git submodule update --init --recursive dep/link
+	git -C .. submodule update --init --recursive link/dep/link
 	test -s $@
 dep: $(ASIO_HEADER)
 build/src/clock.cpp.o: | $(ASIO_HEADER)

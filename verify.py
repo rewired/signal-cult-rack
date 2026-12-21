@@ -37,6 +37,8 @@ def patch(raw, name):
 def package(path):
     data = subprocess.check_output(['zstd', '-dc', str(path)])
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
+        require(all(f.name.startswith('SignalCultRack/') for f in tar if f.isfile()), 'Foreign package root')
+        require(not any('patchport' in f.name.lower() or 'vst-worker' in f.name.lower() or 'vst3sdk' in f.name.lower() for f in tar), 'Patchport files in SignalCultRack')
         files = {f.name.removeprefix('SignalCultRack/'): f for f in tar if f.isfile()}
         def required(name):
             require(name in files and files[name].size > 0, f'Missing {name}')

@@ -10,7 +10,7 @@ from build_manual import write_site_asset
 
 
 def prepare(config, *, site, project_root):
-    config['version'] = json.loads((project_root / 'plugin.json').read_bytes())['version']
+    config['version'] = json.loads((project_root.parent / 'plugin.json').read_bytes())['version']
     cwd = Path.cwd()
     try:
         if site:
@@ -63,7 +63,7 @@ def render(site):
 
     assets = {
         'INSTALL': read('docs/install.html'),
-        'PALETTE': uri(Path('shared/kit/docs/signal cult.vcvm').read_bytes(), 'application/json', 'signal cult.vcvm'),
+        'PALETTE': uri(Path('../shared/kit/docs/signal cult.vcvm').read_bytes(), 'application/json', 'signal cult.vcvm'),
         'DATA': json.dumps(rows),
         'CURVES': json.dumps(curves),
         'CLIPS': json.dumps(clips),

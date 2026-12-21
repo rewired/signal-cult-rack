@@ -83,6 +83,8 @@ def write_site_asset(site_dir: Path, data: bytes, stem_hint: str, ext: str) -> s
 
 
 def load_version(project_root: Path, cfg: dict) -> str:
+    if project_root.name in ("audio", "video", "link") and (project_root.parent / "plugin.json").exists():
+        return json.loads((project_root.parent / "plugin.json").read_text("utf-8"))["version"]
     if "version" in cfg and cfg["version"]:
         return str(cfg["version"])
     pj = project_root / "plugin.json"

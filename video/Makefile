@@ -1,5 +1,5 @@
 RACK_DIR ?= .deps/Rack-SDK
-SC_KIT_DIR ?= shared/kit
+SC_KIT_DIR ?= ../shared/kit
 
 include $(RACK_DIR)/arch.mk
 

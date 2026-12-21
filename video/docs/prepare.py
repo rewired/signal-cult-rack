@@ -70,6 +70,7 @@ def prepare(config, *, site, project_root):
  for patch in volume.glob('*.vcv'):
   ex[patch.stem]=json.loads(patch.read_text(encoding='utf-8'))
  meta=json.loads((root/'plugin.json').read_text(encoding='utf-8'))
+ meta['version']=json.loads((root.parent/'plugin.json').read_text('utf-8'))['version']
  for patch in ex.values():
   for module in patch['modules']:
    if module['plugin']=='SignalCultRack': module['version']=meta['version']
@@ -284,7 +285,7 @@ def prepare(config, *, site, project_root):
   check_public_patch(patch)
  lab['trace']=json.loads((docs/'labyrinth'/'trace.json').read_text(encoding='utf-8'))
  assert len(lab['trace'])==3638 and all(len(row)==9 for row in lab['trace'])
- kit=root/'shared'/'kit'
+ kit=root/'../shared'/'kit'
 
  config['assets']={f'{key}-{theme}':f'live/{key}-{theme}.png'
                    for key in chapters for theme in ('light','dark')}

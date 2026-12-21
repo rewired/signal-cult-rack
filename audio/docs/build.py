@@ -12,7 +12,7 @@ if site:
     site.mkdir(exist_ok=True, parents=True)
 
 root = Path(__file__).resolve().parents[1]
-kit = args.kit.resolve() if args.kit else root / 'shared' / 'kit'
+kit = args.kit.resolve() if args.kit else root / '../shared' / 'kit'
 docs = root / 'docs' / 'drift'
 examples = root / 'examples'
 
@@ -21,7 +21,7 @@ def read(path):
     return path.read_text(encoding='utf8')
 
 
-manifest = json.loads(read(root / 'plugin.json'))
+manifest = json.loads(read(root.parent / 'plugin.json'))
 
 
 def with_intro(page):

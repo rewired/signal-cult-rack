@@ -1,0 +1,30 @@
+name: Signal Cult Kit CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cpp-tests:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc make unzip curl
+      - name: Download Rack SDK 2.6.6
+        run: |
+          curl -fSL https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip -o Rack-SDK.zip
+          unzip -q Rack-SDK.zip
+      - name: Compile and run C++17 & GNU++20 kit tests
+        run: make -C shared/kit/cpp/tests RACK_DIR="$(pwd)/Rack-SDK" test

@@ -11,7 +11,12 @@ ifeq ($(origin MAC_SDK_FLAGS), undefined)
 override MAC_SDK_FLAGS := -mmacosx-version-min=11.0
 endif
 FLAGS += -I$(SC_KIT_DIR)/cpp/include
+ifeq ($(SC_KIT_DIR),shared/kit)
 DISTRIBUTABLES += $(SC_KIT_DIR)/assets/brand/Signal-Cult.txt
+else
+SC_BRAND_NOTICE := res/brand/Signal-Cult.txt
+DISTRIBUTABLES += $(SC_BRAND_NOTICE)
+endif
 
 SC_BRAND_FILES := Oxanium-SemiBold.ttf signal-cult-dark.svg signal-cult-light.svg signal-cult-favicon-dark.svg signal-cult-favicon-light.svg
 SC_BRAND_TARGETS := $(addprefix res/brand/,$(SC_BRAND_FILES))
@@ -21,10 +26,10 @@ res/brand/%: $(SC_KIT_DIR)/assets/brand/%
 	cp -f $< $@
 
 .PHONY: sc-sync-brand sc-check-kit
-sc-sync-brand: $(SC_BRAND_TARGETS)
+sc-sync-brand: $(SC_BRAND_TARGETS) $(SC_BRAND_NOTICE)
 
 sc-check-kit:
-	@test -f $(SC_KIT_DIR)/cpp/include/sc/ui.hpp || (echo "Missing signal-cult-kit submodule. Run: git submodule update --init --recursive" >&2; exit 1)
+	@test -f $(SC_KIT_DIR)/cpp/include/sc/ui.hpp || (echo "Missing shared/kit in the Signal Cult checkout" >&2; exit 1)
 
 all: sc-check-kit sc-sync-brand
 dist: sc-check-kit sc-sync-brand

@@ -1,6 +1,6 @@
 RACK_DIR ?= .deps/Rack-SDK
 VST3_SDK_DIR ?= .deps/vst3sdk
-SC_KIT_DIR ?= shared/kit
+SC_KIT_DIR ?= ../shared/kit
 
 SOURCES += src/plugin.cpp
 DISTRIBUTABLES += res licenses vst-worker.exe LICENSE LICENSE-vst3-sdk.txt NOTICE.md

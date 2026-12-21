@@ -1,0 +1,55 @@
+"""Build and check manuals locally from the monorepo. Never deploy."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+KIT = ROOT / "shared/kit/docs"
+
+
+def run(cwd, *args):
+    print(cwd.name, *args, flush=True)
+    subprocess.run(args, cwd=cwd, check=True)
+
+
+def build(name, check):
+    path = ROOT / name
+    python = [sys.executable, "-X", "utf8"]
+    if name == "shared":
+        run(path, *python, "build_site.py", "--site", "_site", "--sync-root")
+        return
+    if name == "audio":
+        run(path, *python, "docs/build.py", "--site", "_site")
+        run(path, *python, "docs/build.py", "--manuals-only")
+        if check:
+            run(path, "node", "docs/check-site.cjs")
+            for chapter, file in [("drift", "Drift.html"), ("filtercult", "FilterCult.html")]:
+                run(path, "node", KIT / "check_manual.cjs", "--site", "_site/" + chapter, "--offline", file)
+        return
+    file = {"link": "Signal Cult Link.html", "video": "Signal Cult - Visual Manual.html",
+            "patchport": "Patchport.html"}[name]
+    if name == "video":
+        run(path, *python, "docs/build.py", "--site", "_site")
+        run(path, *python, "docs/build.py", "--preview", file)
+    else:
+        run(path, *python, KIT / "build_manual.py", "--config", "docs/manual.json",
+            "--site", "_site", "--offline", file)
+    if check:
+        extra = ["--min-img-height", "760"] if name == "patchport" else []
+        run(path, "node", KIT / "check_manual.cjs", "--site", "_site", "--offline", file,
+            "--extra", "docs/check-extra.cjs", *extra)
+
+
+if __name__ == "__main__":
+    if os.environ.get("GITHUB_ACTIONS"):
+        sys.exit("Manuals are local-only.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Run local Playwright QA after building")
+    parser.add_argument("products", nargs="*", default=["shared", "audio", "video", "link", "patchport"])
+    args = parser.parse_args()
+    for product in args.products:
+        if product not in ("shared", "audio", "video", "link", "patchport"):
+            parser.error("Unknown product " + product)
+        build(product, args.check)

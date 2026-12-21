@@ -10,12 +10,13 @@ parser.add_argument('--preview',type=Path,help='Build just the offline HTML for 
 args=parser.parse_args()
 if args.preview and args.site:parser.error('Choose either --preview or --site')
 import sys
-kit=root/'shared'/'kit'
+kit=root/'../shared'/'kit'
 brand=kit/'assets'/'brand'
 sys.path.insert(0,str(kit/'docs'))
 import build_manual
 
 meta=json.loads((root/'plugin.json').read_text('utf-8'))
+meta['version']=json.loads((root.parent/'plugin.json').read_text('utf-8'))['version']
 config=json.loads((docs/'manual.json').read_text('utf-8'))
 config['captureSource']=args.captures
 if not args.site and not args.preview:

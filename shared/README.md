@@ -14,7 +14,7 @@ Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. U
 
 ## About this repository
 
-This repository hosts both the shared Signal Cult landing page and the shared **`kit/`** foundation consumed as a Git submodule (`shared/`) by all Signal Cult VCV Rack plugins:
+This directory contains the landing page and the common kit for the following products.
 
 - **`kit/cpp/include/sc/`** — Shared C++17 (and GNU++20-clean) UI, CV knob, panel brand, screw, and `Plate` headers.
 - **`kit/docs/`** — Shared visual manual template engine (`build_manual.py`, `shell.in.html`, `tokens.css`, `manual.css`, `manual.js`, `check_manual.cjs`) and central product registry (`products.json`).

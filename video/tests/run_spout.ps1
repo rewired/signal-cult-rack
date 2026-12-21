@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][string]$Sdk,[Parameter(Mandatory)][string]$Package,[string]$Rack='D:/Program Files/VCV')
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/spout_fixture.ps1"
 Set-Location "$PSScriptRoot/.."
 New-Item -ItemType Directory -Force build | Out-Null
 g++ -std=c++17 -march=nehalem -D_USE_MATH_DEFINES "-I$Sdk/include" "-I$Sdk/dep/include" "-L$Sdk" tests/spout_host.cpp -lRack -lopengl32 -o build/spout_host.exe

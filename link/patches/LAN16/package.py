@@ -15,4 +15,4 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.write(here / name, name)
     for name in ("LICENSE", "NOTICES.md", "Signal Cult Link.html"):
         archive.write(root / name, name)
-subprocess.run([sys.executable, "shared/kit/check_licenses.py", str(out)], cwd=root, check=True)
+subprocess.run([sys.executable, "../shared/kit/check_licenses.py", str(out)], cwd=root, check=True)

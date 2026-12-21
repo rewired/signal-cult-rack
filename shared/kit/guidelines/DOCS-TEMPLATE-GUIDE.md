@@ -162,7 +162,7 @@ Every plugin manual builds **both** outputs from the exact same `docs/manual.jso
    - Outputs lightweight `index.html` + content-hashed external files in `_site/assets/` + `.nojekyll`.
    - **MUST NOT** commit generated `docs/index.html` files to `main`.
    - **MUST NOT** publish multi-megabyte base64 single-file HTMLs to GitHub Pages.
-   - Deployed uniformly via `.github/workflows/manual.yml` (`actions/upload-pages-artifact@v4` → `actions/deploy-pages@v4`) with `submodules: true`.
+   - Build and verify locally with python tools/local_manuals.py --check. Keep GitHub manual generation disabled.
 2. **Offline Single-File HTML (`--offline <Manual>.html [--compact]`):**
    - Base64-inlines all required fonts, SVGs, captures, and media so the file works with **zero network access** and zero external file dependencies.
    - Use `--compact` for media-heavy manuals (WebP images, compact VP9/Opus video/audio) to keep downloads fast.

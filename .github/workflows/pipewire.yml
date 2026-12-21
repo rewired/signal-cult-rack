@@ -1,15 +1,18 @@
 name: PipeWire transport
 on:
   push:
-    branches: [research/syphon-linux]
+    paths: ['video/**/*pipewire*', '.github/workflows/pipewire.yml']
   pull_request:
-    paths: ['src/*pipewire*', 'tests/*pipewire*', '.github/workflows/pipewire.yml']
+    paths: ['video/**/*pipewire*', '.github/workflows/pipewire.yml']
 permissions:
   contents: read
 jobs:
   transfer:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: video
     steps:
       - uses: actions/checkout@v6
         with:
