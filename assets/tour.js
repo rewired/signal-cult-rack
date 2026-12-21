@@ -217,17 +217,21 @@ let model,started=false;
 function downloadModel(priority){
   return model??=fetch('assets/3d/filtercult.glb',{priority}).then(readModel);
 }
+function hasWebGL(){
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
+  return gl&&!gl.isContextLost();
+}
 function warmModel(){
   const connection=navigator.connection;
   if(started||reduced.matches||document.hidden||connection?.saveData||
      ['slow-2g','2g'].includes(connection?.effectiveType)||
-     tour.getBoundingClientRect().bottom<=0)return;
+     tour.getBoundingClientRect().bottom<=0||tour.classList.contains('offline')||!hasWebGL())return;
   downloadModel('low').catch(()=>{model=null});
 }
 async function start(){
   if(reduced.matches)return;
   try{
-    if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return fallback();
+    if(!hasWebGL())return fallback();
     canvas.addEventListener('webglcontextlost',()=>fallback());
     tour.classList.remove('offline');
     layout();
@@ -236,7 +240,7 @@ async function start(){
     started=true;
     pending(true);
     downloadModel('auto').catch(()=>{model=null});
-    const {build}=await import('./3d/engine.js?v=8');
+    const {build}=await import('./3d/engine.js?v=9');
     await build({pending,loadModel:()=>downloadModel('auto').finally(()=>{model=null}),stops,canvas,small,pause,ease,clamp,fallback,
       get active(){return active},get position(){return position}});
   }catch(error){fallback(error)}
