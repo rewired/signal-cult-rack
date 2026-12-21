@@ -1,0 +1,17 @@
+Jolin Eurorack 3D CAD Library
+https://jolin.tech/componentslibrary
+
+Copyright (c) Jolin di Federico Intrisano (https://jolin.tech)
+
+The 3D models in this folder (GLB and STEP files) are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+You are free to use, copy, modify and distribute these files, including for
+commercial purposes, as long as appropriate credit is given.
+
+Please credit as:
+  Jolin Eurorack 3D CAD Library - https://jolin.tech - CC BY 4.0
+
+This license covers only the component models of this library. It does not
+cover Jolin module models, the Nomad Builder, logos or any other Jolin file.
