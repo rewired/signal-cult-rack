@@ -44,7 +44,7 @@ struct SpoutProbe : widget::Widget {
 	std::string returnName = "SC QA return " + std::to_string(GetCurrentProcessId());
 
 	app::ModuleWidget* add(const char* slug, const char* name, int x) {
-		auto* model = plugin::getModel("SignalCultVideo", slug);
+		auto* model = plugin::getModel("SignalCult", slug);
 		auto* m = model->createModule();
 		auto* data = json_pack("{s:s}", "sender", name);
 		m->dataFromJson(data);

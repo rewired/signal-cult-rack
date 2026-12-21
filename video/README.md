@@ -12,7 +12,7 @@
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This directory contains the Video source and manual. Standalone builds are for development only.
+**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCult`). Install the combined package once. This directory contains the Video source and manual. Standalone builds are for development only.
 
 Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.
 
@@ -62,7 +62,7 @@ Wait for Media to show the source before recording. Keep each original file unch
 
 ## Make your first image
 
-1. Choose the combined `SignalCultRack` build matching your Rack platform and architecture.
+1. Choose the combined `SignalCult` build matching your Rack platform and architecture.
 2. In Rack, choose **Help → Open user folder** and quit Rack. Copy the packed `.vcvplugin` to the matching `plugins-<platform>-<architecture>` folder, restart Rack and search for **Signal Cult**.
 3. Add **Pattern** and **Monitor**. Select **Rings** in Pattern and connect **OUT** to Monitor **IN**. Red rings mark video ports. Turn **Speed** through zero to reverse the motion.
 

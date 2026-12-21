@@ -5,11 +5,11 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 demo = json.loads((root / 'docs/vespers/Blacker Vespers.vcv').read_text(encoding="utf8"))
 base = {m['model']:m for m in demo['modules']}
-version = json.loads((root/'plugin.json').read_text())['version']
+version = json.loads((root.parent/'plugin.json').read_text())['version']
 patch = dict(version=demo['version'], zoom=-.4, gridOffset=[-5,-.2], modules=[], cables=[])
 def module(i, name, x, *values):
     m = base.get(name,{}).copy() if name in ('AudioInterface2','CableColourKey','Goto','Glue') else dict(
-        plugin='SignalCultVideo',model=name,version=version,params=[dict(id=j,value=v) for j,v in enumerate(values)])
+        plugin='SignalCult',model=name,version=version,params=[dict(id=j,value=v) for j,v in enumerate(values)])
     m.update(id=i,pos=[x,0])
     patch['modules'].append(m)
     return m

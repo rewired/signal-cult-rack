@@ -190,7 +190,7 @@ void render(Graph& graph,Take& take,Size size,const fs::path& output) {
 	std::cout<<"process_s="<<process<<" draw_pack_read_s="<<draw<<" pipe_s="<<pipe<<" finish_s="<<elapsed(end)<<std::endl;
 }
 
-extern "C" int graphJob(const char* patch,const char* mode,const char* folder) try {
+extern "C" __declspec(dllexport) int graphJob(const char* patch,const char* mode,const char* folder) try {
 	auto start=Clock::now();
 	std::cout<<std::fixed<<std::setprecision(4)<<"GPU "<<glGetString(GL_RENDERER)<<std::endl;
 	while(glGetError()!=GL_NO_ERROR) {}

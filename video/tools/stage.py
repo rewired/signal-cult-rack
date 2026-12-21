@@ -17,7 +17,7 @@ patterns = [
     ".gitignore", ".gitattributes", "Makefile", "plugin.json", "README.md", "README.de.md", "HANDBUCH.de.md", "CHANGELOG.md", "LICENSE",
     "NOTICES.md", "licenses/*.txt", "vendor/spout/*.h", "vendor/spout/gl/*", "res/SC-Live.png", "docs/Tape Loop.vcv", "docs/live/*.png", "docs/live/Plate-*.webm", "docs/live/*.txt", "docs/media/*.txt", "docs/media/*.png", "tests/media*.inc", "tests/media_reverse.cpp", "tests/run_spout.ps1", "tests/spout_host.cpp", "src/*.hpp", "src/*.cpp", "src/*.mm", "tools/build_syphon.sh", "tools/pipewire_headers.sh", "tests/pipewire_smoke.cpp", "tests/run_pipewire.sh", "tests/syphon_smoke.mm", "tests/VideoSharing.md", "res/**/*.svg",
     "shared/kit/LICENSE", "shared/kit/mk/*.mk", "shared/kit/cpp/include/**/*.hpp", "shared/kit/assets/brand/*", "shared/kit/assets/manual-icons/*",
-    "shared/kit/docs/*.css", "shared/kit/docs/*.js", "shared/kit/docs/*.py", "shared/kit/docs/products.json", "shared/kit/docs/shell.in.html", "shared/kit/docs/check_manual.cjs", "shared/kit/docs/check_content.cjs", "shared/kit/docs/migration.html", "shared/kit/docs/signal cult.vcvm",
+    "shared/kit/docs/*.css", "shared/kit/docs/*.js", "shared/kit/docs/*.py", "shared/kit/docs/products.json", "shared/kit/docs/shell.in.html", "shared/kit/docs/check_manual.cjs", "shared/kit/docs/check_content.cjs", "shared/kit/docs/signal cult.vcvm",
     "tests/relief.inc", "tests/islands.inc", "tests/island_labels.cpp", "res/**/*.json", "res/**/*.frag", "*.vcv",
     "docs/build.py", "docs/navigation.py", "docs/video_compact.py", "docs/START HERE.txt", "docs/check-extra.cjs", "docs/Molten Tide.md", "docs/Cellular Current.md",
     "docs/labyrinth/*.vcv", "docs/labyrinth/*.jpg", "docs/labyrinth/score.webm",

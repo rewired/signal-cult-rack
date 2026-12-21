@@ -23,7 +23,7 @@ Die Übereinstimmung gilt für den Take-Lab-Ausgang. Der normale Live-Monitor oh
 
 ## Wiederholen
 
-Mit MinGW g++ im Suchpfad und Rack SDK 2.6.6 beide Varianten bauen. Der Windows-Testhost erwartet die bestehende lokale Rack-Installation und die beiden Hilfsplugins im Benutzerprofil. Der Prüfer benötigt Python und NumPy.
+Mit MinGW g++, MSYS2 Make, cygpath und Python ab 3.9 im Suchpfad und Rack SDK 2.6.6 beide Varianten bauen. Der Windows-Testhost erwartet die bestehende lokale Rack-Installation und die beiden Hilfsplugins im Benutzerprofil. Der Prüfer benötigt Python und NumPy.
 
 ```powershell
 ./tests/build_take.ps1 -Sdk $sdk -Test

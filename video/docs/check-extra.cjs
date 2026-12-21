@@ -141,7 +141,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   }
   await visit('Pattern')
   const example = await save(page.locator('button[onclick="download(current)"]'))
-  assert.ok(JSON.parse(example).modules.some(m=>m.plugin==='SignalCultRack' && m.model==='Pattern'))
+  assert.ok(JSON.parse(example).modules.some(m=>m.plugin==='SignalCult' && m.model==='Pattern'))
   assert.match(example.toString(), /"zoom"\s*:\s*-?\d+\.\d+/)
   await visit('Blend')
   await page.locator('.samples button').first().click()

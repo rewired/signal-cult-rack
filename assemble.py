@@ -11,7 +11,7 @@ MANIFEST = ROOT / 'plugin.json'
 
 def manifest():
     result = json.loads(MANIFEST.read_text('utf8'))
-    result.update(slug='SignalCultRack', name='Signal Cult', brand='Signal Cult',
+    result.update(slug='SignalCult', name='Signal Cult', brand='Signal Cult',
                   author='Signal Cult', license='GPL-3.0-or-later', modules=[])
     seen = set()
     for part in PARTS:

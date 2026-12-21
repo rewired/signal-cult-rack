@@ -43,9 +43,9 @@
       }
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCult",
       "model": "Pattern",
-      "version": "2.0.9.2",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -83,9 +83,9 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCult",
       "model": "Feedback",
-      "version": "2.0.9.2",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -111,9 +111,9 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCult",
       "model": "TakeLab",
-      "version": "2.0.9.2",
+      "version": "2.1.0",
       "params": [
         {
           "id": 0,
@@ -135,9 +135,9 @@
       ]
     },
     {
-      "plugin": "SignalCultVideo",
+      "plugin": "SignalCult",
       "model": "Monitor",
-      "version": "2.0.9.2",
+      "version": "2.1.0",
       "params": [],
       "id": 4,
       "pos": [

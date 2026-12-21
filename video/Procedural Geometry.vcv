@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Noise",
       "version": "2.1.0",
       "pos": [
@@ -32,7 +32,7 @@
     },
     {
       "id": 2,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "DistanceField",
       "version": "2.1.0",
       "pos": [
@@ -60,7 +60,7 @@
     },
     {
       "id": 3,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "version": "2.1.0",
       "pos": [

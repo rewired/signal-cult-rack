@@ -14,7 +14,7 @@ Upgrade both computers together. The polyphonic signal format and SCLD v3 discov
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This directory contains the Link source and manual. Standalone builds are for development only.
+**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCult`). Install the combined package once. This directory contains the Link source and manual. Standalone builds are for development only.
 
 Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.
 

@@ -44,7 +44,7 @@
     },
     {
       "id": 4,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "ReactionDiffusion",
       "version": "2.1.0",
       "pos": [
@@ -116,7 +116,7 @@
     },
     {
       "id": 16,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "FastBlur",
       "version": "2.1.0",
       "pos": [
@@ -152,7 +152,7 @@
     },
     {
       "id": 6,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "ColorRamp",
       "version": "2.1.0",
       "pos": [
@@ -229,7 +229,7 @@
     },
     {
       "id": 12,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Noise",
       "version": "2.1.0",
       "pos": [
@@ -561,7 +561,7 @@
     },
     {
       "id": 7,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Relief",
       "version": "2.1.0",
       "pos": [
@@ -971,7 +971,7 @@
     },
     {
       "id": 8,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "version": "2.1.0",
       "pos": [
@@ -982,7 +982,7 @@
     },
     {
       "id": 1,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Drift",
       "version": "2.1.0",
       "pos": [
@@ -1006,7 +1006,7 @@
     },
     {
       "id": 13,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "version": "2.1.0",
       "pos": [

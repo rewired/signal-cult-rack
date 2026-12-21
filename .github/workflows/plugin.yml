@@ -102,7 +102,7 @@ jobs:
         uses: ./shared/.github/rack
         with:
           arch: ${{ matrix.arch }}
-          slug: SignalCultRack
+          slug: SignalCult
       - name: Save Rack test evidence
         if: always() && runner.os != 'Windows'
         uses: actions/upload-artifact@v4
@@ -113,6 +113,6 @@ jobs:
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
-          name: SignalCultRack-${{ matrix.arch }}
+          name: SignalCult-${{ matrix.arch }}
           path: dist/*.vcvplugin
           if-no-files-found: error

@@ -71,7 +71,7 @@ int main(int argc, char** argv) {
     // No RtAudio driver is registered. Clear any master ID persisted in the patch.
     test->engine->setMasterModule(nullptr);
     glfwMakeContextCurrent(test->window->win);
-    auto* sc = plugin::getPlugin("SignalCultVideo");
+    auto* sc = plugin::getPlugin("SignalCult");
     auto job = sc ? reinterpret_cast<GraphJob>(GetProcAddress(sc->handle,"graphJob")) : nullptr;
     bool passed = job && test->engine->getModuleIds().size()==std::stoul(argv[6])
         && test->engine->getNumCables()==std::stoul(argv[7])

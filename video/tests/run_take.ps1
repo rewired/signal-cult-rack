@@ -3,11 +3,11 @@ $ErrorActionPreference="Stop"
 Set-Location "$PSScriptRoot/.."
 $dir=Join-Path (Get-Location) ("build/qa-"+$Mode+"-"+[Guid]::NewGuid().ToString("N").Substring(0,8))
 $plugins="$dir/plugins"
-$sc="$plugins/SignalCultVideo"
+$sc="$plugins/SignalCult"
 New-Item -ItemType Directory -Path $sc | Out-Null
 $binary=if($Mode -eq "manual"){"build/TakeLab-plugin.dll"}else{"build/take.dll"}
 Copy-Item -LiteralPath $binary -Destination "$sc/plugin.dll"
-Copy-Item -LiteralPath plugin.json,res -Destination $sc -Recurse
+Copy-Item -LiteralPath ../plugin.json,../res -Destination $sc -Recurse
 $manifest=Get-Content -LiteralPath "$sc/plugin.json" -Raw | ConvertFrom-Json
 $manifest.modules+=@([pscustomobject]@{slug='TakeLab';name='Take Lab';tags=@('Visual')})
 $manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$sc/plugin.json" -Encoding utf8

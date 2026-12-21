@@ -10,7 +10,7 @@ Video export uses ffmpeg. For clips and animated GIFs, install both ffmpeg and f
 Official FFmpeg downloads: https://ffmpeg.org/download.html
 Windows builds linked by FFmpeg: https://www.gyan.dev/ffmpeg/builds/
 
-Use the combined Signal Cult plugin (SignalCultRack). Keep the previous beta plugins and originals for older projects. This package contains examples for the new plugin only.
+Use the combined Signal Cult plugin (SignalCult). Keep the previous beta plugins and originals for older projects. This package contains examples for the new plugin only.
 
 To apply the Signal Cult palette, enable loading colors and key mappings in Inklen Cable Colour Key and load "signal cult.vcvm" from its preset menu. This changes the global Rack palette.
 

@@ -188,7 +188,7 @@ int main(int argc,char** argv){
  const char* names[]={"Session","Send","Receive"};
  int x=0;
  for(int i=0;i<3;i++) {
-    auto* model=plugin::getModel("SignalCultLink",names[i]);
+    auto* model=plugin::getModel("SignalCult",names[i]);
     if(!model)return 3;
     auto* m=model->createModule();
     auto* data=m->dataToJson();

@@ -21,25 +21,26 @@ require({'Plate4P', 'Plate8P', 'Plate2P'} <= models, 'Plate IDs')
 require(json.loads((ROOT / 'plugin.json').read_text('utf8')) == expected, 'Stale manifest')
 
 
-def patch(raw, name):
+def patch(raw, name, *, allowed=models):
     modules = json.loads(raw)['modules']
     count = 0
     for m in modules:
         slug = m['plugin']
-        require(slug not in {'SignalCult', 'DriftLab', 'SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'},
+        require(slug not in {'SignalCultRack', 'DriftLab', 'SignalCultAudio', 'SignalCultVideo', 'SignalCultLink'},
                 f'{name} has retired plugin {slug}')
         if slug == expected['slug']:
-            require(m['model'] in models, f'{name} has unknown model {m["model"]}')
+            require(m['model'] in allowed, f'{name} has unknown model {m["model"]}')
             count += 1
     return count
 
 
 def package(path):
+    require(path.name.startswith(f"{expected['slug']}-{expected['version']}-"), 'Wrong package name')
     data = subprocess.check_output(['zstd', '-dc', str(path)])
     with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-        require(all(f.name.startswith('SignalCultRack/') for f in tar if f.isfile()), 'Foreign package root')
-        require(not any('patchport' in f.name.lower() or 'vst-worker' in f.name.lower() or 'vst3sdk' in f.name.lower() for f in tar), 'Patchport files in SignalCultRack')
-        files = {f.name.removeprefix('SignalCultRack/'): f for f in tar if f.isfile()}
+        require(all(f.name.startswith('SignalCult/') for f in tar if f.isfile()), 'Foreign package root')
+        require(not any('patchport' in f.name.lower() or 'vst-worker' in f.name.lower() or 'vst3sdk' in f.name.lower() for f in tar), 'Patchport files in SignalCult')
+        files = {f.name.removeprefix('SignalCult/'): f for f in tar if f.isfile()}
         def required(name):
             require(name in files and files[name].size > 0, f'Missing {name}')
             return tar.extractfile(files[name]).read()
@@ -75,6 +76,8 @@ args = parser.parse_args()
 samples = [*ROOT.glob('audio/examples/**/*.vcv'), *ROOT.glob('audio/docs/**/*.vcv'), ROOT / 'audio/tests/wired.vcv',
            *ROOT.glob('video/*.vcv'), *ROOT.glob('video/docs/**/*.vcv'), *ROOT.glob('link/patches/**/*.vcv')]
 print(len(samples), 'source patches,', sum(patch(p.read_bytes(), p) for p in samples), 'references')
+lab = ROOT / 'video/tests/Take Lab.vcv'
+require(patch(lab.read_bytes(), lab, allowed=models | {'TakeLab'}) == 4, 'Take Lab fixture')
 for archive in args.archives:
     if archive.suffix == '.zip':
         with zipfile.ZipFile(archive) as z:

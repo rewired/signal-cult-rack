@@ -19,7 +19,7 @@ int main(int argc,char** argv) {
     ctx->engine=new engine::Engine;
     ctx->engine->setSampleRate(48000);
     for(auto slug:{"Session","Send","Receive"}) {
-        auto model=plugin::getModel("SignalCultLink",slug);
+        auto model=plugin::getModel("SignalCult",slug);
         if(!model) return 2;
         auto m=model->createModule();
         if(std::string(slug)=="Session") {

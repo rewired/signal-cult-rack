@@ -7,7 +7,7 @@ g++ -std=c++17 -march=nehalem -D_USE_MATH_DEFINES "-I$Sdk/include" "-I$Sdk/dep/i
 if($LASTEXITCODE){throw 'Spout test host build failed'}
 $env:Path="$Rack;$env:Path"
 $dir=Join-Path (Get-Location) ("build/spout-qa-"+[Guid]::NewGuid().ToString("N").Substring(0,8))
-$sc="$dir/plugins/SignalCultVideo"
+$sc="$dir/plugins/SignalCult"
 New-Item -ItemType Directory -Path $sc | Out-Null
 zstd -q -d $Package -o "$dir/plugin.tar"
 if($LASTEXITCODE){throw 'Decompression failed'}

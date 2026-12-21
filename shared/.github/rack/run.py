@@ -58,14 +58,14 @@ def packages():
     if TARGET:
         manifest = json.loads((WORK / 'plugin.json').read_text())
         slug, version = manifest['slug'], manifest['version']
-        if slug not in ('SignalCultAudio', 'SignalCultVideo', 'SignalCultLink', 'SignalCultRack'):
+        if slug not in ('SignalCultAudio', 'SignalCultVideo', 'SignalCultLink', 'SignalCult'):
             raise ValueError(slug)
         if TARGET.name != f'{slug}-{version}-{ARCH}.vcvplugin':
             raise ValueError(TARGET)
         shutil.copyfile(TARGET, PLUGINS / TARGET.name)
         result[slug] = version
 
-    if 'SignalCultRack' in result:
+    if 'SignalCult' in result:
         os.environ['SC_TEST_COMBINED'] = '1'
     else:
         for line in (HERE / 'packages.sha256').read_text().splitlines():

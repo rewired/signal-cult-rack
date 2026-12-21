@@ -2,7 +2,7 @@
 
 [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Development plan](PLAN.md)
 
-**Design proposal 0.1.** Score is a proposed module inside SignalCultRack. All controls, syntax, limits and protocols below are design targets. The [P3 lab](P3.md) and [P4 Studio](P4.md) implement a subset under the model ID `Score`. See [research notes](PROVENANCE.md) for implementation boundaries. The first instrument should be useful with an ordinary polyphonic synth, even in a patch with no Drift or Video.
+**Design proposal 0.1.** Score is a proposed module inside SignalCult. All controls, syntax, limits and protocols below are design targets. The [P3 lab](P3.md) and [P4 Studio](P4.md) implement a subset under the model ID `Score`. See [research notes](PROVENANCE.md) for implementation boundaries. The first instrument should be useful with an ordinary polyphonic synth, even in a patch with no Drift or Video.
 
 ## 1. Play a chord and hear the next decision
 

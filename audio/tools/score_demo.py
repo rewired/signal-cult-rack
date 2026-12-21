@@ -14,7 +14,7 @@ def build(personal=False, studio=False):
 
     def add(module, x, y):
         module["pos"] = [x, y]
-        if module["plugin"] == "SignalCultRack":
+        if module["plugin"] == "SignalCult":
             module["version"] = VERSION
         modules.append(module)
         return module
@@ -42,7 +42,7 @@ def build(personal=False, studio=False):
         if studio and i == 103:
             program = '(score "Image"\n  (let opacity (clamp bus))\n  (out poly 1 in)\n  (out cv 1 opacity))'
             data = dict(schema=2, program=program, settings=[0, -1, 1984, 3, 101], take=[0, 48000, []])
-        add(dict(plugin="SignalCultRack", model="Score", id=i, data=data,
+        add(dict(plugin="SignalCult", model="Score", id=i, data=data,
                  params=[dict(id=0, value=0), dict(id=1, value=0)]), x, y)
 
     add(template(video, "Monitor"), 30, 0)

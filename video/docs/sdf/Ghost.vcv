@@ -7,7 +7,7 @@
   ],
   "modules": [
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "FormatMaster",
       "id": 1,
       "version": "2.1.0",
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Media",
       "version": "2.1.0",
       "pos": [
@@ -46,7 +46,7 @@
       "params": []
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "DistanceTransform",
       "version": "2.1.0",
       "pos": [
@@ -62,7 +62,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "DistanceField",
       "version": "2.1.0",
       "pos": [
@@ -94,7 +94,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "SdfBoolean",
       "version": "2.1.0",
       "pos": [
@@ -114,7 +114,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "ColorRamp",
       "version": "2.1.0",
       "pos": [
@@ -164,7 +164,7 @@
       }
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "version": "2.1.0",
       "pos": [

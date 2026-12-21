@@ -143,11 +143,12 @@ void testLayoutGrid() {
     assert(sc::ui::isSignalCultPlatePlugin("SignalCultVideo"));
     assert(sc::ui::isSignalCultPlatePlugin("SignalCultLink"));
     assert(!sc::ui::isSignalCultPlatePlugin("Fundamental"));
-    assert(std::string(sc::ui::plateBadge("SignalCultRack", "Plate4P")) == "4P");
-    assert(std::string(sc::ui::plateBadge("SignalCultRack", "Plate8P")) == "8P");
-    assert(std::string(sc::ui::plateBadge("SignalCultRack", "Plate2P")) == "2P");
-    assert(!sc::ui::plateBadge("SignalCultRack", "Plate"));
-    assert(!sc::ui::plateBadge("SignalCultRack", "Monitor"));
+    assert(std::string(sc::ui::plateBadge("SignalCult", "Plate4P")) == "4P");
+    assert(std::string(sc::ui::plateBadge("SignalCult", "Plate8P")) == "8P");
+    assert(std::string(sc::ui::plateBadge("SignalCult", "Plate2P")) == "2P");
+    assert(!sc::ui::plateBadge("SignalCultRack", "Plate4P"));
+    assert(!sc::ui::plateBadge("SignalCult", "Plate"));
+    assert(!sc::ui::plateBadge("SignalCult", "Monitor"));
     assert(!sc::ui::plateBadge("Fundamental", "Plate4P"));
 }
 

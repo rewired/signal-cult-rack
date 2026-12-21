@@ -43,7 +43,7 @@
       }
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Pattern",
       "version": "2.1.0",
       "params": [
@@ -158,7 +158,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Splice",
       "version": "2.1.0",
       "params": [],
@@ -169,7 +169,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Feedback",
       "version": "2.1.0",
       "params": [
@@ -197,7 +197,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "version": "2.1.0",
       "id": 120,
@@ -550,7 +550,7 @@
     {
       "id": 1,
       "model": "Drift",
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "version": "2.1.0",
       "pos": [
         4,

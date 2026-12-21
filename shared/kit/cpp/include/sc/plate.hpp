@@ -68,7 +68,7 @@ inline const char* platePluginBadge(const std::string& slug) {
 // A combined plugin identifies the collection by model. Standalone development
 // builds still identify it by plugin. A null result means this is not a Plate.
 inline const char* plateBadge(const std::string& plugin, const std::string& model) {
-    if (plugin == "SignalCultRack") {
+    if (plugin == "SignalCult") {
         if (model == "Plate4P") return "4P";
         if (model == "Plate8P") return "8P";
         if (model == "Plate2P") return "2P";

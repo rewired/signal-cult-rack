@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 6843638657015206,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "DistanceField",
       "version": "2.1.0",
       "params": [
@@ -1087,7 +1087,7 @@
     },
     {
       "id": 855653446267111,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "version": "2.1.0",
       "params": [],
@@ -1106,7 +1106,7 @@
     },
     {
       "id": 3083252059781219,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Noise",
       "version": "2.1.0",
       "params": [
@@ -1499,7 +1499,7 @@
     },
     {
       "id": 1320047229971121,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Blend",
       "version": "2.1.0",
       "params": [
@@ -1545,7 +1545,7 @@
     },
     {
       "id": 6736029841867681,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Noise",
       "version": "2.1.0",
       "params": [
@@ -1938,7 +1938,7 @@
     },
     {
       "id": 769704483448582,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "version": "2.1.0",
       "params": [],
@@ -1957,7 +1957,7 @@
     },
     {
       "id": 3311082313362815,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "CrtSim",
       "version": "2.1.0",
       "params": [
@@ -2558,7 +2558,7 @@
     },
     {
       "id": 8777421105495908,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "FormatMaster",
       "version": "2.1.0",
       "params": [
@@ -2595,7 +2595,7 @@
     },
     {
       "id": 8512754429681762,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Feedback",
       "version": "2.1.0",
       "params": [
@@ -2651,7 +2651,7 @@
     },
     {
       "id": 3653560809017088,
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Pixelate",
       "version": "2.1.0",
       "params": [

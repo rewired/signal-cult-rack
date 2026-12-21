@@ -81,7 +81,7 @@ void graph() {
     g.nodes[2] = {Invert, 6, 0};
     g.cv = 6;
     assert(!p.compile(g));
-    r = {};
+    r = Runtime{};
     for (int i = 0; i < 10; ++i)
         assert(r.step(p, {}).value == float(i % 2));
     g.nodes[4] = {Chance, 1, 50};

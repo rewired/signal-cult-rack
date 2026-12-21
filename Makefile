@@ -41,3 +41,20 @@ clean-products:
 	$(MAKE) -C audio $(SUBARGS) clean
 	$(MAKE) -C video $(SUBARGS) clean
 	$(MAKE) -C link $(SUBARGS) clean
+
+# Windows-only test hosts replace the Video registration unit, keeping the
+# combined manifest, resources and all other objects identical to the plugin.
+ifdef ARCH_WIN
+PROBES := take TakeLab-plugin graph qaVideo
+PROBE_DLLS := $(addprefix video/build/,$(addsuffix .dll,$(PROBES)))
+video/build/take.dll: PROBE_FLAGS = -DSC_TAKE_LAB -DSC_TAKE_TEST
+video/build/TakeLab-plugin.dll: PROBE_FLAGS = -DSC_TAKE_LAB
+video/build/take.dll video/build/TakeLab-plugin.dll: PROBE_SOURCE = video/src/plugin.cpp
+video/build/graph.dll: PROBE_SOURCE = video/tools/graph_plugin.cpp
+video/build/qaVideo.dll: PROBE_SOURCE = video/tests/performance.cpp
+.PHONY: $(PROBE_DLLS)
+$(PROBE_DLLS): build/src/plugin.cpp.o package-assets
+	$(CXX) $(CXXFLAGS) -O1 -g0 -DSC_COMBINED $(PROBE_FLAGS) -c $(PROBE_SOURCE) -o $@.o
+	sed 's|^video/build/src/combined.cpp.o|$@.o|' video/build/component.rsp > $@.rsp
+	$(CXX) -o $@ $< $(subst @video/build/component.rsp,@$@.rsp,$(LDFLAGS))
+endif

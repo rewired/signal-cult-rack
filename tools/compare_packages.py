@@ -21,7 +21,7 @@ def inventory(path):
 
 def packages(folder):
     result = {}
-    for file in folder.rglob("SignalCultRack-*.vcvplugin"):
+    for file in folder.rglob("SignalCult-*.vcvplugin"):
         if file.name in result:
             raise ValueError(f"Multiple packages named {file.name}")
         result[file.name] = file
@@ -38,9 +38,9 @@ def compare(original, candidate):
             raise ValueError(f"{name} changed files {a.keys() ^ b.keys()}")
         changed = sorted(key for key in a if a[key] != b[key])
         print(name, len(a), "files, different hashes", changed)
-        binaries = {"SignalCultRack/plugin." + ext for ext in ("dll", "dylib", "so")}
+        binaries = {"SignalCult/plugin." + ext for ext in ("dll", "dylib", "so")}
         for arch in ("arm64", "x86_64"):
-            binaries.add(f"SignalCultRack/video/dep/syphon-{arch}/Syphon.framework/Versions/A/Syphon")
+            binaries.add(f"SignalCult/video/dep/syphon-{arch}/Syphon.framework/Versions/A/Syphon")
         if set(changed) - binaries:
             raise ValueError(f"{name} differs outside the compiled binaries")
 

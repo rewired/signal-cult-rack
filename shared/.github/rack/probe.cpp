@@ -45,7 +45,7 @@ using Panel = app::ModuleWidget;
 Panel* add(std::string plugin, std::string slug, int& x, int row) {
     if (std::getenv("SC_TEST_COMBINED") &&
         (plugin == "SignalCultAudio" || plugin == "SignalCultVideo" || plugin == "SignalCultLink"))
-        plugin = "SignalCultRack";
+        plugin = "SignalCult";
     auto* model = plugin::getModel(plugin, slug);
     if (!model) throw Exception("Missing model %s", slug.c_str());
     auto* module = model->createModule();

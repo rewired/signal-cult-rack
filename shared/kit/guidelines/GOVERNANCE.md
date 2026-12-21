@@ -10,7 +10,7 @@ Develop in rewired/signal-cult-rack. The root manifest controls the combined pac
 | --- | --- |
 | Surface/accent palettes (`sc/palette.hpp`), brand headers/footers, procedural screws, `ThemeFramebuffer`, `OutputPort`, `PanelBase` | DSP engines (Drift sequencer, Filter Cult models, Video GPU shaders, Link networking, VST3 worker IPC) |
 | Combined CV knob renderer (`drawCvKnob`), `CvKnobPair`, `DynamicCvKnob`, shared buttons/toggles/glass, unified `Plate` | Domain-specific widgets (Video `VideoPort` & `DigitalCableLayer`, Patchport `CvConnectionStrip`, Filter Cult curve display) |
-| Brand fonts/SVGs (`Oxanium-SemiBold.ttf`, `signal-cult-*.svg`), `signal cult.vcvm`, `migration.html`, `.clang-format` | Module-specific panel SVGs (`res/*.svg`), plugin manifests (`plugin.json`), module captures (`docs/captures/`) |
+| Brand fonts/SVGs (`Oxanium-SemiBold.ttf`, `signal-cult-*.svg`), `signal cult.vcvm`, `.clang-format` | Module-specific panel SVGs (`res/*.svg`), plugin manifests (`plugin.json`), module captures (`docs/captures/`) |
 | Visual manual engine (`shell.in.html`, `manual.css`, `manual.js`, `tokens.css`, `build_manual.py`, `compact.py`, `check_manual.cjs`), `products.json` | Plugin manual content (`docs/manual.json`), interactive lab hooks (`docs/hooks.js`), custom `prepare.py`, `docs/check-extra.cjs` |
 
 **Rule of thumb:** If two or more Signal Cult plugins need the same widget, utility, CSS pattern, or QA check, extract it into `kit/` instead of duplicating it.
@@ -22,6 +22,8 @@ Develop in rewired/signal-cult-rack. The root manifest controls the combined pac
 Edit shared/kit and its consumers on one branch. Test both products for UI changes. Pin only external dependencies. Keep website and manual generation on the local workstation. Run python tools/local_manuals.py --check from the repository root.
 
 ## 3. Beta Breaking-Change Policy
+
+Use `SignalCult` for the combined plugin. An early Video beta used the same ID. Keep old installations in separate profiles and never infer compatibility from that ID alone. Preserve personal files and settings. Do not add aliases or automatic converters.
 
 During beta, schema and parameter unifications (such as moving to canonical `"screwAngles"`, `"accent"`, and native `CvKnobPair` Influence parameters) are preferred over long-lived compatibility hacks.
 

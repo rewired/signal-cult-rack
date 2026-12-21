@@ -40,6 +40,7 @@ for folder in [capture,*replays]:
     saved=json.loads((folder/'autosave/patch.json').read_text())
     mods={m['id']:m for m in saved['modules']}
     assert len(mods)==8
+    assert all(mods[i]['plugin'] == 'SignalCult' for i in (1, 2, 3, 4))
     assert {m['id']:m['pos'] for m in patch['modules']}=={i:m['pos'] for i,m in mods.items()}
     assert not mods[5].get('data',{}).get('audio',{}).get('deviceName')
     assert [j['moduleIds'] for j in mods[6]['data']['jumpPoints']]==[[3],[],[],[],[2],[],[],[],[],[]]

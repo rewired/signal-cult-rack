@@ -2,7 +2,7 @@
 
 [Signal Cult für VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Ausführliches Konzept und Sprachentwurf](SCORE.md) · [Entwicklungsplan und Testmatrix](PLAN.md)
 
-**Konzeptstand 0.1.** Score ist als eigenständiges Modul im gemeinsamen Plugin SignalCultRack geplant. Die englischen Dokumente enthalten die technische Spezifikation und die Abnahmekriterien. Dieser Einstieg beschreibt die Idee aus Sicht einer Performance. Das [P4-Studio](P4.md) ergänzt den [P3-Prototyp](P3.md) um einen frei verkabelbaren Graphen, Code und Piano Roll. Öffne im obersten Score **Open Studio**. Das Beispiel Night Study startet mit **Run**. Die folgenden Abschnitte beschreiben auch spätere Ausbaustufen. Siehe die [Recherche zu Herkunft und Schutzrechten](PROVENANCE.md).
+**Konzeptstand 0.1.** Score ist als eigenständiges Modul im gemeinsamen Plugin SignalCult geplant. Die englischen Dokumente enthalten die technische Spezifikation und die Abnahmekriterien. Dieser Einstieg beschreibt die Idee aus Sicht einer Performance. Das [P4-Studio](P4.md) ergänzt den [P3-Prototyp](P3.md) um einen frei verkabelbaren Graphen, Code und Piano Roll. Öffne im obersten Score **Open Studio**. Das Beispiel Night Study startet mit **Run**. Die folgenden Abschnitte beschreiben auch spätere Ausbaustufen. Siehe die [Recherche zu Herkunft und Schutzrechten](PROVENANCE.md).
 
 ## Ein Akkord, drei Scores
 

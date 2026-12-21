@@ -15,7 +15,7 @@ int main(int argc, char** argv) {
     auto init = reinterpret_cast<void (*)(rack::plugin::Plugin*)>(GetProcAddress(handle, "init"));
     if (!init) return 3;
     rack::plugin::Plugin plugin;
-    plugin.slug = "SignalCultRack";
+    plugin.slug = "SignalCult";
     init(&plugin);
     std::set<std::string> expected(argv + 2, argv + argc);
     for (auto* model : plugin.models) {

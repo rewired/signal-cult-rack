@@ -8,18 +8,18 @@ $plugins=Join-Path $profile 'plugins'
 $source=Join-Path $dir 'graph.vcv'
 if($Patch){
     if(Test-Path -LiteralPath $dir){throw 'Use a new job folder for capture'}
-    New-Item -ItemType Directory -Path "$plugins/SignalCultVideo" | Out-Null
+    New-Item -ItemType Directory -Path "$plugins/SignalCult" | Out-Null
     Copy-Item -LiteralPath $Patch -Destination $source
-    Copy-Item -LiteralPath "$root/plugin.json","$root/res" -Destination "$plugins/SignalCultVideo" -Recurse
+    Copy-Item -LiteralPath "$root/../plugin.json","$root/../res" -Destination "$plugins/SignalCult" -Recurse
     $models=(Get-Content -LiteralPath $source -Raw | ConvertFrom-Json).modules
     foreach($name in ($models.plugin | Sort-Object -Unique)){
-        if($name -in "Core","SignalCultVideo"){continue}
+        if($name -in "Core","SignalCult"){continue}
         if($name -notmatch '^[A-Za-z0-9_-]+$'){throw 'Invalid plugin name'}
         Copy-Item -LiteralPath "$env:LOCALAPPDATA/Rack2/plugins-win-x64/$name" -Destination $plugins -Recurse
     }
 }
 $models=(Get-Content -LiteralPath $source -Raw | ConvertFrom-Json).modules
-Copy-Item -LiteralPath "$root/build/graph.dll" -Destination "$plugins/SignalCultVideo/plugin.dll" -Force
+Copy-Item -LiteralPath "$root/build/graph.dll" -Destination "$plugins/SignalCult/plugin.dll" -Force
 $wireCount=(Get-Content -LiteralPath $source -Raw | ConvertFrom-Json).cables.Count
 $env:SC_DURATION=$Seconds.ToString([Globalization.CultureInfo]::InvariantCulture)
 $env:Path="$Rack;$env:Path"

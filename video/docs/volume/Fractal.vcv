@@ -7,7 +7,7 @@
   ],
   "modules": [
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "FormatMaster",
       "id": 1,
       "version": "2.1.0",
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Fractal",
       "id": 103,
       "version": "2.1.0",
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "model": "Monitor",
       "id": 104,
       "version": "2.1.0",

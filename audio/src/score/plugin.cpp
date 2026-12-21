@@ -80,6 +80,8 @@ struct Score : sc::ModuleBase {
     Take kept, loop, latest;
     Recorder recorder;
     Player player;
+    // GCC 13 fails to lower repeated aggregate temporaries for this array-heavy type.
+    static constexpr Runtime initialRuntime{};
     Runtime runtime;
     Edit edit;
     std::string warning, draft;
@@ -126,7 +128,7 @@ struct Score : sc::ModuleBase {
         live = {};
         for (auto& g : gates)
             g.reset();
-        runtime = {};
+        runtime = initialRuntime;
         recorder.reset();
         player = {};
         running = false;
@@ -346,7 +348,7 @@ struct Score : sc::ModuleBase {
             if (c->edit.mode != active.edit.mode || c->edit.source != active.edit.source)
                 clear();
             else
-                runtime = {};
+                runtime = initialRuntime;
             active = *c;
         }
         if (auto t = playback.receive()) {

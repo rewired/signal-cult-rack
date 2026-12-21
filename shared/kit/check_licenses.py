@@ -29,15 +29,15 @@ def check(path):
     if plugin or slug != "SignalCultLink":
         require("Oxanium-OFL.txt", "The Oxanium Project Authors", "SIL OPEN FONT LICENSE")
         require("Signal-Cult.txt", "GPL-3.0-or-later", "signal-cult-favicon-light.svg")
-    if slug == "SignalCultAudio":
+    if slug == "SignalCultAudio" or (plugin and slug == "SignalCult"):
         require("OxoSynth2.txt", "Francois Chabloz", "Permission is hereby granted")
         require("hash-prospector.txt", "public domain")
         require("GCC-Runtime-Exception.txt", "GCC RUNTIME LIBRARY EXCEPTION")
-    elif slug == "SignalCultVideo":
+    if slug == "SignalCultVideo" or (plugin and slug == "SignalCult"):
         for name in ("Spout", "SpoutGL", "ANGLE", "Coin3D", "openFrameworks", "NanoSVG"):
             require(name + ".txt")
         require("ANGLE.txt", "2002-2010", "Redistributions in binary form")
-    elif slug == "SignalCultLink" and plugin:
+    if slug in ("SignalCultLink", "SignalCult") and plugin:
         require("LICENSE.md", "Ableton AG")
         require("GNU-GPL-v2.0.md", "GNU General Public License", "Version 2, June 1991")
         require("COPYING", "Kohlhoff")

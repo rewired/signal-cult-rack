@@ -7,7 +7,7 @@ def load_composition(path):
     patch = json.loads(path.read_bytes())
     modules = patch['modules']
     targets = {m['id']: m['model'] for m in modules
-               if m['plugin'] == 'SignalCultRack' and m['model'] in ('Drift', 'Recorder')}
+               if m['plugin'] == 'SignalCult' and m['model'] in ('Drift', 'Recorder')}
     glue, = [m for m in modules if m['plugin'] == 'Stoermelder-P1' and m['model'] == 'Glue']
     for label in glue['data']['labels']:
         model = targets.pop(label['moduleId'], None)

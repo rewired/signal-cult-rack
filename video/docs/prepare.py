@@ -46,7 +46,7 @@ def prepare(config, *, site, project_root):
  def cable_color(source,port,target,inlet):
   model=source['model']
   dest=target['model']
-  if source['plugin']=='SignalCultRack':
+  if source['plugin']=='SignalCult':
    if model=='VectorScope' and port>=2:return CV
    if model=='Media' and port in (1,2,3):return AUDIO
    if model=='VideoToSignal':return (CV,AUDIO,TIMING)[port]
@@ -61,9 +61,6 @@ def prepare(config, *, site, project_root):
   if model=='LFO':return CV
   raise ValueError(f'No cable color for {model} output {port}')
  for slug,patch in ex.items():
-  # Original Rack captures use the pre-migration plugin ID.
-  for module in patch['modules']:
-   if module['plugin'] in ('SignalCult','SignalCultVideo'): module['plugin']='SignalCultRack'
   nodes={m['id']:m for m in patch['modules']}
   for c in patch['cables']:
    c['color']=cable_color(nodes[c['outputModuleId']],c['outputId'],nodes[c['inputModuleId']],c['inputId'])
@@ -76,7 +73,7 @@ def prepare(config, *, site, project_root):
  meta['version']=json.loads((root.parent/'plugin.json').read_text('utf-8'))['version']
  for patch in ex.values():
   for module in patch['modules']:
-   if module['plugin']=='SignalCultRack': module['version']=meta['version']
+   if module['plugin']=='SignalCult': module['version']=meta['version']
  mods={m['slug']:m['name'] for m in meta['modules']}
  db={}
  for line in (docs/'chapters.txt').read_text(encoding='utf-8').splitlines():

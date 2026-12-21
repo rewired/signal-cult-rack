@@ -1,6 +1,6 @@
 # LAN16 · Test in beide Richtungen mit Rack 2.6.6 für Windows x64
 
-[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · Installiere dieselbe SignalCultRack-Version auf beiden Rechnern.
+[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · Installiere dieselbe SignalCult-Version auf beiden Rechnern.
 
 
 

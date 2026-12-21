@@ -9,7 +9,7 @@
     {
       "id": 1,
       "model": "Drift",
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "version": "2.1.0",
       "pos": [
         0,
@@ -13655,7 +13655,7 @@
     {
       "id": 2,
       "model": "Drift",
-      "plugin": "SignalCultRack",
+      "plugin": "SignalCult",
       "version": "2.1.0",
       "pos": [
         0,

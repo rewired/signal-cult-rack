@@ -1,6 +1,6 @@
 # LAN16 · Two-way test for Rack 2.6.6
 
-[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · Install the same combined SignalCultRack build on both computers.
+[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · Install the same combined SignalCult build on both computers.
 
 
 

@@ -2,7 +2,7 @@
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
-**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This directory contains the Audio source and manual. Standalone builds are for development only.
+**Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCult`). Install the combined package once. This directory contains the Audio source and manual. Standalone builds are for development only.
 
 Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.
 
@@ -28,7 +28,7 @@ Follow eight notes from left to right. The second voice enters two beats later, 
 
 ## Install Signal Cult
 
-1. Choose the combined `SignalCultRack` build matching your Rack platform and architecture.
+1. Choose the combined `SignalCult` build matching your Rack platform and architecture.
 2. In Rack, choose **Help → Open user folder** and quit Rack. Copy the packed `.vcvplugin` to the matching `plugins-<platform>-<architecture>` folder, restart Rack and search for **Signal Cult**.
 3. Right-click a module and choose **Manual**. For offline use, save both Audio HTML files in the same folder.
 

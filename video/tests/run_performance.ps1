@@ -15,18 +15,17 @@ New-Item -ItemType Directory -Force build | Out-Null
 $flags=@('-std=c++17','-I../shared/kit/cpp/include','-march=nehalem','-D_USE_MATH_DEFINES','-O2',"-I$sdk/include","-I$sdk/dep/include")
 g++ @flags tests/take_host.cpp "-L$sdk" -lRack -lopengl32 -o build/perf_host.exe
 if($LASTEXITCODE){throw 'Host build failed'}
-$spoutSources = Get-ChildItem -Path vendor/spout/gl/*.cpp | Where-Object Name -ne 'SpoutSender.cpp' | ForEach-Object FullName
-g++ @flags -shared -static-libstdc++ tests/performance.cpp src/media_decode.cpp src/media_ffmpeg.cpp src/shaders.cpp src/sharing_spout.cpp @spoutSources "-L$sdk" -ld3d11 -ldxgi -lgdi32 -lcomctl32 -lversion -lwinmm -luser32 -lshell32 -ladvapi32 -lshlwapi -lpsapi -lRack -lopengl32 -lole32 -lwindowscodecs -lmfplat -lmfreadwrite -lmfuuid -luuid -o build/qaVideo.dll
+make -C .. -j3 "RACK_DIR=$(cygpath -au $Sdk)" "video/build/qaVideo.dll"
 if($LASTEXITCODE){throw 'Plugin build failed'}
 $env:Path="$Rack;$env:Path"
 $env:SC_UHD=if($Mode -eq '4k'){'1'}else{$null}
 $env:SC_ALPHA=if($Mode -eq 'alpha'){'1'}else{$null}
 $dir=Join-Path (Get-Location) ("build/bench-qaVideo-"+[Guid]::NewGuid().ToString("N").Substring(0,6))
 $plugins="$dir/plugins"
-$sc="$plugins/SignalCultVideo"
+$sc="$plugins/SignalCult"
 New-Item -ItemType Directory -Path $sc | Out-Null
 Copy-Item build/qaVideo.dll "$sc/plugin.dll"
-Copy-Item plugin.json,res -Destination $sc -Recurse
+Copy-Item ../plugin.json,../res -Destination $sc -Recurse
 foreach($name in 'Inklen-CableColourKey','Stoermelder-P1') {Copy-Item -LiteralPath "$env:LOCALAPPDATA/Rack2/plugins-win-x64/$name" -Destination $plugins -Recurse}
 Copy-Item -LiteralPath $Take -Destination "$dir/fixture.sctake"
 @{sampleRate=48000.0;threadCount=2;frameRateLimit=60.0;autoCheckUpdates=$false;showTipsOnLaunch=$false;windowSize=@(1280,720)} | ConvertTo-Json | Set-Content "$dir/settings.json"

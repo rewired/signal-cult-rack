@@ -2,7 +2,7 @@
 
 [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
 
-SignalCultVideo owns the modules. SignalCultRack owns distribution. The
+SignalCultVideo owns the modules. SignalCult owns distribution. The
 vector/ library builds and tests as C++17 without Rack, NanoVG, OpenGL or a font backend.
 The Rack adapter evaluates shared mappings and rasterizes primitives and shaped text.
 

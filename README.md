@@ -2,7 +2,7 @@
 
 [All manuals and downloads](https://rewired.github.io/signal-cult-vcv/) · [Audio](https://rewired.github.io/signal-cult-audio-vcv/) · [Video](https://rewired.github.io/signal-cult-video-vcv/) · [Link](https://rewired.github.io/signal-cult-link-vcv/)
 
-Audio, Video and Link ship together as SignalCultRack. Each has a directory with its own code, examples and manual. The root plugin.json controls the package version and model inventory. Patchport builds independently in [patchport/](patchport/) with its own worker, version and GitHub releases.
+Audio, Video and Link ship together as SignalCult. Each has a directory with its own code, examples and manual. The root plugin.json controls the package version and model inventory. Patchport builds independently in [patchport/](patchport/) with its own worker, version and GitHub releases.
 
 | Work | Directory |
 |---|---|
@@ -15,7 +15,9 @@ Audio, Video and Link ship together as SignalCultRack. Each has a directory with
 
 ## Breaking beta change
 
-Install one `SignalCultRack` package for your Rack platform. Use the examples produced from the matching component commits. Older personal patches, presets and takes may require rebuilding. Keep backups and an earlier setup for those projects. Avoid saving patches with missing modules over the originals. The three plates use `Plate4P`, `Plate8P` and `Plate2P`.
+Install one `SignalCult` package for your Rack platform. The combined plugin ID changes from `SignalCultRack` to `SignalCult`. Model IDs stay the same. Use the examples and manuals from the same build.
+
+An early Video beta also used `SignalCult`. Keep that installation in a separate Rack profile. Rack can match the old ID and model name even when the saved state is incompatible. Do not run the old Video migration tool on new files. There are no aliases or automatic conversions. Open older work in its original environment and rebuild it in a new file with the current modules. Record new takes for offline replay. Older personal patches, presets and takes may require rebuilding. Keep backups and an earlier setup for those projects. Avoid saving patches with missing modules over the originals. The three plates use `Plate4P`, `Plate8P` and `Plate2P`.
 
 ## Build
 
@@ -32,11 +34,13 @@ python3 verify.py dist/*.vcvplugin
 
 The root manifest is required before Make starts. After changing a component manifest, run `python3 assemble.py manifest` and review the diff. Component manifests supply model metadata for development. Build manuals locally as described below. Pass the three resulting example ZIPs to `verify.py` alongside the package to check the actual downloads.
 
+For instrumented Windows tests, run the PowerShell scripts in `video/tests` and `video/tools` with MinGW, MSYS2 Make, cygpath and Python 3.9+ on PATH. The Take Lab, graph and performance targets link the combined plugin with a test-only Video registration unit. Use a fresh test profile for each job. Never package these DLLs.
+
 For a Windows registration check, put the matching Rack installation on PATH and compile the test against the SDK. Run from a MinGW64 shell after building the package.
 
 ```sh
 g++ -std=c++17 -I"$RACK_DIR/include" -I"$RACK_DIR/dep/include" tests/registry.cpp -L"$RACK_DIR" -lRack -o build/registry.exe
-build/registry.exe "$(cygpath -aw dist/SignalCultRack/plugin.dll)" $(jq -r '.modules[].slug' plugin.json | tr -d '\r')
+build/registry.exe "$(cygpath -aw dist/SignalCult/plugin.dll)" $(jq -r '.modules[].slug' plugin.json | tr -d '\r')
 ```
 
 This checks DLL registration only. Before release, load the package in a clean Rack profile, test every example with the required third-party modules, and verify panel rendering, transport, Plate navigation, GLUE labels, GOTO shortcuts, LAN communication and save/reload on the target systems.
@@ -56,4 +60,4 @@ For the [combined local Pages preview and deployment simulation](tools/PAGES.md)
 
 ## Source and distribution
 
-Use one branch per change, including the shared kit and affected components. Only Ableton Link and its external dependencies need recursive submodule checkout. Build the combined package from this directory. For the independent host follow [Patchport build instructions](patchport/README.md) from patchport/. Keep vX.Y.Z tags for SignalCultRack and patchport-vX.Y.Z for Patchport. Select releases by product and tag. See [NOTICES.md](NOTICES.md) and [LICENSE](LICENSE).
+Use one branch per change, including the shared kit and affected components. Only Ableton Link and its external dependencies need recursive submodule checkout. Build the combined package from this directory. For the independent host follow [Patchport build instructions](patchport/README.md) from patchport/. Keep vX.Y.Z tags for SignalCult and patchport-vX.Y.Z for Patchport. Select releases by product and tag. See [NOTICES.md](NOTICES.md) and [LICENSE](LICENSE).

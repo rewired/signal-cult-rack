@@ -456,7 +456,7 @@ view.innerHTML=`<div class="eyebrow">Signal Cult Video · VCV Rack 2</div>
 <summary>Install Signal Cult · Audio, Video and Link</summary>
 <ol>
 <li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
-<li>Use one <b>SignalCultRack</b> package for all three collections. Choose the build matching your Rack architecture. Extract any download ZIP and leave the .vcvplugin file packed.</li>
+<li>Use one <b>SignalCult</b> package for all three collections. Choose the build matching your Rack architecture. Extract any download ZIP and leave the .vcvplugin file packed.</li>
 <li>Choose <b>Help → Open user folder</b> in Rack and quit Rack. Copy the file to <code>plugins-win-x64</code> on Windows, <code>plugins-lin-x64</code> on Linux, <code>plugins-mac-x64</code> for Intel Rack or <code>plugins-mac-arm64</code> for Apple Silicon Rack.</li>
 <li>Restart Rack and search for <b>Signal Cult</b>. Use the examples supplied with this build. Keep previous plugins and original files for older projects.</li>
 </ol>
@@ -568,7 +568,7 @@ function exampleJumps(patch){
 }
 function libraryLinks(patch){
  const modules=new Map()
- for(const a of patch.modules)if(!['Core','SignalCultRack'].includes(a.plugin))modules.set(a.plugin+'/'+a.model,a)
+ for(const a of patch.modules)if(!['Core','SignalCult'].includes(a.plugin))modules.set(a.plugin+'/'+a.model,a)
  return modules.size?exampleJumps(patch)+'<p class="quicklinks"><b>VCV Library</b>'+Array.from(modules.values(),a=>libraryLink(a)).join('')+'</p>':''
 }
 function route(m,currentModule=current){
@@ -576,7 +576,7 @@ let modules=m.patch.modules
 function jack(c,type){
 let a=modules.find(a=>a.id===c[type+'ModuleId']),k=a.model,id=(type==='output'?'O':'I')+c[type+'Id']
 if(a.plugin==='Core'&&k==='AudioInterface2')return '<div><strong>VCV Audio 2</strong><small>To device · '+(c.inputId+1)+'</small></div>'
-if(a.plugin!=='SignalCultRack'){
+if(a.plugin!=='SignalCult'){
  const socket=k==='Pulses'?(c.outputId===10?'RUN gate':'RST gate'):
  k==='Logic'?(type==='input'?(c.inputId?'B':'A'):(c.outputId===0?'NOT A':'AND')):
  k==='CVMap'?'Display mode · input 1':
