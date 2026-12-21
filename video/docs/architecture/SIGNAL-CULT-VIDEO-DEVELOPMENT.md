@@ -16,11 +16,15 @@ Apply these rules only to the behavior and interfaces a change touches. Existing
 | Frame snapshot | Effective controls, CV, timed events, external inputs and project time | Each evaluation instant |
 | Render state | Images, feedback history, simulation state and temporary resources | As the playback session advances |
 
-**First, separate routing.** New or migrated graph connections MUST identify both endpoints by stable module ID and port ID, with explicit input and output roles. Rack adapters may inspect widgets during capture. Stored connections MUST remain usable after the panels disappear. Resolve live and recorded connections through the same lookup. Replace widget-keyed offline links as each path migrates.
+**A. Separate routing.** New or migrated graph connections MUST identify both endpoints by stable module ID and port ID, with explicit input and output roles. New routing code MUST confine `PortWidget*` access to the capture adapter. Reuse the take's `wires` records. Map snapshot-local node indices to stable identities when capturing or loading the graph. Resolve live and recorded connections through the same lookup. Stored connections MUST remain usable after the panels disappear.
+
+A take combines a graph snapshot with a timed sequence of inputs for frame evaluation. Use one logical model across capture, replay and tests. Retain the existing sample-level lane and parameter changes and reconstruct the frame snapshot at the requested sample. Preserve intervening events. Avoid a second serialization format or one sample per video frame.
 
 Publish a coherent graph revision. On reconnect, bypass or deletion, pending evaluations MUST finish safely against their original state or be invalidated before accessing stale objects. Diagnose same-frame cycles. Model feedback as a read from previous state.
 
-**Then separate evaluation.** New evaluation logic MUST work without constructing a panel. Move state and execution out of existing panels as those responsibilities change. A widget-free OpenGL test still needs a graphics context. Routing tests can run without one.
+**B. Separate evaluation.** New modules MUST keep render state outside the panel. New evaluation logic MUST work without constructing a panel. Migrate by family, starting with Channels, Tone, Blend+ and Color Source. Leave Media, Sharing and Islands until later. A widget-free OpenGL test still needs a graphics context. Routing tests can run without one.
+
+**Acceptance.** Each migrated family MUST have a live versus take replay comparison test. Decoupling is complete when take export runs without calling `createModuleWidget` and all 20 example patches have matching live and replay frames for identical captured inputs. Document and justify any tolerance for comparisons across execution environments. Track unsupported outputs as open cases.
 
 Keep structural migration separate from algorithm, timing and precision changes. With identical inputs, initial state, GPU, driver and format, a routing-only refactor MUST preserve output pixels exactly. Compare captured frames before and after the change, including take replay.
 
@@ -41,7 +45,9 @@ Use a known input and observable result to explain the behavior being changed. A
 
 ## 4. Measure before experimenting with shader fusion
 
-Fusion is optional. Its evaluation is independent of graph migration and ordinary feature work. Theia and libplacebo are design references. Do not introduce libplacebo as a dependency.
+Fusion is optional. Profiling gates only the fusion experiment. Both migration steps and ordinary feature work may proceed in parallel with it. Theia and libplacebo are design references. Do not introduce libplacebo as a dependency.
+
+The initial desktop reference is an NVIDIA GeForce RTX 2070 at 1920 × 1080 and 24 project frames per second. Keep integrated GPU results separate and identify the specific device before testing. Do not extrapolate between devices.
 
 1. **Profile the baseline.** Use existing GPU timestamps across the 20 example patches, identifying omissions. Count only adjacent, compatible pointwise passes. Sum their exclusive GPU time without double-counting upstream work. Report the share per patch and the median across patches. Separate preview, 1080p live playback and 4K export. Record hardware, driver, rate, workload and duration.
 2. **Decide whether to prototype.** The suggested starting threshold is a median eligible share of 20% of GPU frame time on the target workload. Below it, defer fusion. Choose the workload, target device and success threshold before running the experiment. Include an integrated GPU when available and flag missing coverage.
