@@ -1,0 +1,195 @@
+{
+  "plugin": "SignalCult",
+  "model": "FilterCult",
+  "width": 450.0,
+  "height": 380.0,
+  "ports": [
+    {
+      "type": "input",
+      "id": 0,
+      "name": "Type CV",
+      "x": 103.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 1,
+      "name": "Cutoff (1 V/oct)",
+      "x": 149.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 2,
+      "name": "Resonance CV",
+      "x": 195.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 3,
+      "name": "Drive CV",
+      "x": 241.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 4,
+      "name": "Shape CV",
+      "x": 287.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 5,
+      "name": "Detail CV",
+      "x": 333.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 6,
+      "name": "Mix CV",
+      "x": 379.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 10,
+      "name": "Polyphonic pitch (1 V/oct, C4 at default cutoff)",
+      "x": 25.0,
+      "y": 282.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 9,
+      "name": "Gate / pluck / freeze",
+      "x": 25.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 7,
+      "name": "Left / mono",
+      "x": 60.0,
+      "y": 282.0,
+      "width": 23.7
+    },
+    {
+      "type": "output",
+      "id": 0,
+      "name": "Left",
+      "x": 424.0,
+      "y": 282.0,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 8,
+      "name": "Right",
+      "x": 60.0,
+      "y": 337.0,
+      "width": 23.7
+    },
+    {
+      "type": "output",
+      "id": 1,
+      "name": "Right",
+      "x": 424.0,
+      "y": 337.0,
+      "width": 23.7
+    }
+  ],
+  "knobs": [
+    {
+      "id": 0,
+      "name": "Type",
+      "x": 103.0,
+      "y": 282.0,
+      "min": 0.0,
+      "max": 70.0,
+      "default": 7.0
+    },
+    {
+      "id": 1,
+      "name": "Nominal cutoff",
+      "x": 149.0,
+      "y": 282.0,
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.6
+    },
+    {
+      "id": 2,
+      "name": "Resonance",
+      "x": 195.0,
+      "y": 282.0,
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.22
+    },
+    {
+      "id": 3,
+      "name": "Drive",
+      "x": 241.0,
+      "y": 282.0,
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.0
+    },
+    {
+      "id": 4,
+      "name": "Shape (inactive)",
+      "x": 287.0,
+      "y": 282.0,
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5
+    },
+    {
+      "id": 5,
+      "name": "Detail (inactive)",
+      "x": 333.0,
+      "y": 282.0,
+      "min": 0.0,
+      "max": 1.0,
+      "default": 0.5
+    },
+    {
+      "id": 6,
+      "name": "Mix",
+      "x": 379.0,
+      "y": 282.0,
+      "min": 0.0,
+      "max": 1.0,
+      "default": 1.0
+    }
+  ],
+  "screws": [
+    [
+      7.5,
+      7.5
+    ],
+    [
+      442.5,
+      7.5
+    ],
+    [
+      7.5,
+      372.5
+    ],
+    [
+      442.5,
+      372.5
+    ]
+  ]
+}

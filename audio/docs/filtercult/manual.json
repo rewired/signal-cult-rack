@@ -121,7 +121,9 @@
     }
   ],
   "hooksJs": [
+    "../../../shared/kit/docs/panel.js",
     "hooks.js",
+    "panel.js",
     "guide.js"
   ],
   "assets": {

@@ -9,7 +9,26 @@ using namespace cult;
 
 #include "response.hpp"
 
+namespace panelPrint {
+struct Ink { const char* role; float a = 1.f; };
+Ink ink() { return {"panel"}; }
+Ink rgb(int) { return {"output"}; }
+namespace settings { constexpr bool preferDarkPanels = true; }
+
+void write(std::ostream& out, int mode) {
+    auto label = [mode](std::ostream& stream, float x, float y, std::string_view text, Ink color, float size) {
+        stream << mode << '\t' << x << '\t' << y << '\t' << size << '\t' << color.role
+               << '\t' << color.a << '\t' << text << '\n';
+    };
+    auto& g = out;
+    #include "../../build/panel-print.inc"
+}
+}
+
 int main(){
+    std::ofstream print("build/panel-print.tsv");
+    for (int i = 0; i < ModeCount; ++i)
+        panelPrint::write(print, i);
     std::ofstream curves("build/curves.txt");
     std::ofstream out("build/clips.pcm",std::ios::binary);
     std::ofstream table("build/labels.tsv");

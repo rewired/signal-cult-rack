@@ -62,7 +62,7 @@ const extras=[
 'Spread controls resonance spacing. Balance weights the branches.',
 'SHAPE blends between lower and upper sidebands. Shift sets the frequency offset.']
 const groups=[...new Set(rows.map(r=>r[1]))]
-let sound
+let sound, labPanel
 let mode=7, dryMode=false
 
 function playClip(){
@@ -75,6 +75,7 @@ function playClip(){
 function choose(i){
  mode=(Number(i)+71)%71
  const [,g,title,a,b]=rows.find(r=>+r[0]===mode)
+ labPanel.select(mode,title)
  $('#response').setAttribute('aria-label','Response curve for '+title+' from 20 Hz to 20 kHz')
  $('#trace').setAttribute('d','M'+curves[mode].map((db,x)=>(20+x)+','+(32-db/50).toFixed(2)).join(' L'))
  $('#family').value=g
@@ -95,6 +96,7 @@ pages.find(p=>p.id==='lab').searchItems=rows.map(([m,g,title,a,b])=>({
 }))
 SCManual.registerPageHook('lab',({path})=>{
  sound=$('#sound')
+ labPanel=filterPanel(choose)
  sound.volume=.45
  $('#dry').onclick=()=>{dryMode=true;playClip()}
  $('#wet').onclick=()=>{dryMode=false;playClip()}

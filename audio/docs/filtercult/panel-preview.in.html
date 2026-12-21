@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Cult · Filter Cult SVG</title>
+<style>
+@font-face{font-family:Ox;src:url(data:font/ttf;base64,@@FONT@@);font-weight:600}
+*{box-sizing:border-box}
+body{--a:#20e6c1;background:#101012;color:#f3f3f0;margin:0;font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,880px);padding:22px 16px;margin:auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+a{color:var(--a);text-decoration:none;font-weight:600}
+small,footer,details{color:#b4b4bb;font-size:13px}
+h1{font:600 24px Ox,sans-serif;margin:12px 0}
+select,button{background:#242429;color:inherit;font:inherit;border:1px solid #47474f;padding:7px 10px;border-radius:6px;max-width:100%}
+button,summary{cursor:pointer}
+#filter-panel{margin:16px auto;box-shadow:0 12px 35px #0006}
+[role=slider]:focus-visible{outline:1px solid var(--a)}
+details{margin-top:16px;white-space:pre-wrap}
+</style>
+<main>
+<header><a href="https://rewired.github.io/signal-cult-vcv/">Signal Cult for VCV Rack</a><small>Panel preview · @@VERSION@@</small></header>
+<nav><h1>Filter Cult</h1><select id="models" aria-label="Filter type"></select>
+<button id="panel-theme">Light panel</button><button id="save">Save SVG</button></nav>
+<div id="filter-panel"></div>
+@@RESPONSE@@
+<footer><span>Drag a knob vertically. Double-click to restore its default.</span><output id="panel-value"></output></footer>
+<small>The trace shows the reference response for the selected type. The other knobs are visual only.</small>
+<details><summary>Artwork and font credits</summary>@@NOTICES@@</details>
+</main>
+<script>
+@@KIT@@
+@@PANEL@@
+const names=@@NAMES@@,curves=@@CURVES@@
+const models=document.getElementById('models')
+const panel=filterPanel(choose)
+names.forEach((name,i)=>models.add(new Option(String(i+1).padStart(2,'0')+'  '+name,i)))
+function choose(i) {
+  models.value=i
+  panel.select(i,names[i])
+  document.getElementById('trace').setAttribute('d','M'+curves[i].map((db,x)=>(20+x)+','+(32-db/50).toFixed(2)).join(' L'))
+}
+models.onchange=()=>choose(Number(models.value))
+choose(7)
+document.getElementById('save').onclick=()=>{
+  const xml=panel.serialize({
+    fontFace:document.styleSheets[0].cssRules[0].cssText,
+    notices:document.querySelector('details').textContent
+  })
+  const link=document.createElement('a')
+  link.download='FilterCult-'+(Number(models.value)+1)+'.svg'
+  link.href=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+</script>
+</html>
