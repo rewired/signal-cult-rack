@@ -266,44 +266,6 @@ struct CvModule : StyledModule {
 };
 
 template <size_t count>
-struct PresetCvModule : CvModule<count> {
-	void setPresetControl(int param, float value, int control) {
-		if (!this->cv[control].locked.load(std::memory_order_relaxed))
-			this->getParamQuantity(param)->setValue(value);
-	}
-
-	json_t* dataToJson() override {
-		auto* root = CvModule<count>::dataToJson();
-		auto* locks = json_array();
-		for (size_t i = 0; i < count; ++i) {
-			if (this->cv[i].locked.load(std::memory_order_relaxed))
-				json_array_append_new(locks, json_integer(i));
-		}
-		json_object_set_new(root, "presetLocks", locks);
-		return root;
-	}
-
-	void clearLocks() {
-		for (auto& control : this->cv)
-			control.locked.store(false, std::memory_order_relaxed);
-	}
-
-	void dataFromJson(json_t* root) override {
-		CvModule<count>::dataFromJson(root);
-		clearLocks();
-		const auto* locks = json_object_get(root, "presetLocks");
-		for (size_t i = 0; i < json_array_size(locks); ++i) {
-			auto* value = json_array_get(locks, i);
-			const auto index = json_integer_value(value);
-			if (json_is_integer(value) && index >= 0 && static_cast<size_t>(index) < count)
-				this->cv[index].locked.store(true, std::memory_order_relaxed);
-		}
-	}
-
-	void onReset(const Module::ResetEvent& event) override {
-		Module::onReset(event);
-		clearLocks();
-	}
-};
+struct PresetCvModule : sc::PresetCvModule<CvModule<count>> {};
 
 } // namespace video

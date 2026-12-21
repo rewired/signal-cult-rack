@@ -95,3 +95,13 @@ test-typography: | sc-sync-brand
 test-typography: build/src/typography.cpp.o build/src/harfbuzz.cpp.o $(filter build/vendor/libtess2/% build/vendor/SheenBidi/%,$(OBJECTS))
 	$(CXX) -std=c++17 tests/typography.cpp $^ $(if $(ARCH_WIN),-ldwrite) $(if $(ARCH_MAC),-framework CoreText -framework CoreFoundation) -o build/typography-test
 	./build/typography-test
+
+# Interactive desktop required. Put the Rack runtime directory on PATH.
+ifdef ARCH_WIN
+.PHONY: test-preview-window
+test-preview-window: | sc-sync-brand
+	mkdir -p build
+	$(CXX) -std=c++17 -D_USE_MATH_DEFINES -I$(SC_KIT_DIR)/cpp/include -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include \
+		tests/preview_window.cpp src/shaders.cpp -L$(RACK_DIR) -lRack -lopengl32 -o build/preview-check.exe
+	./build/preview-check.exe
+endif

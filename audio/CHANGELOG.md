@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.3
+
+Drift and FilterCult now use shared controls for the base value and CV influence.
+
 ## 2.1.2
 
 Drift now shows the full seed number in the tooltip. When the panel shows a queued seed with a leading `>`, the tooltip lists both the active seed and the next seed. The timing of seed changes is unchanged.

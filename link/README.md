@@ -1,4 +1,4 @@
-# Signal Cult Link · 2.1.2
+# Signal Cult Link · 2.1.3
 
 [First connection with panel pictures](https://rewired.github.io/signal-cult-link-vcv/#start) · [Erste Verbindung mit Bildern](https://rewired.github.io/signal-cult-link-vcv/#start-de)
 

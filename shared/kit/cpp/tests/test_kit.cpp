@@ -122,6 +122,15 @@ void testCvModulation() {
     assert(approx(r4.liveNorm, 0.5f));
 
     // Angle sweep: 0 -> 135 deg (0.375 * 2pi), 1 -> 405 deg (1.125 * 2pi)
+    const sc::ui::CvKnobGeometry standard;
+    for (float v : {0.f, .5f, 1.f})
+        assert(approx(standard.angle(v), sc::ui::cvKnobAngle(v)));
+    sc::ui::CvKnobGeometry custom;
+    custom.startAngle = -4.08f;
+    custom.sweep = 5.02f;
+    assert(approx(custom.angle(-.1f), -4.08f));
+    assert(approx(custom.angle(.5f), -1.57f));
+    assert(approx(custom.angle(1.1f), .94f));
     assert(approx(sc::ui::cvKnobAngle(0.f), sc::kFullRotation * 0.375f));
     assert(approx(sc::ui::cvKnobAngle(1.f), sc::kFullRotation * 1.125f));
 }

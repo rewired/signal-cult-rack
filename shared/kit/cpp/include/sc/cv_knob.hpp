@@ -69,7 +69,49 @@ struct CvKnobGeometry {
     float arcWidth = 2.8f;
     float dotRadius = 2.7f;
     float glowRadius = 6.5f;
+    float startAngle = kFullRotation * kCvSweepStartFrac;
+    float sweep = kFullRotation * kCvSweepRangeFrac;
+    float hitRadius = 0.f;
+
+    float angle(float value) const {
+        return startAngle + sweep * rack::math::clamp(value, 0.f, 1.f);
+    }
 };
+
+// Use the caller's sweep for both marks. The live CV overlay draws last.
+inline void drawEncoder(NVGcontext* vg, float center, float radius, float trackRadius, float phase,
+                        bool active = true, bool showBase = true) {
+    nvgSave(vg);
+    nvgTranslate(vg, center, center);
+    const auto disc = [&](float r, NVGcolor top, NVGcolor bottom) {
+        nvgBeginPath(vg);
+        nvgCircle(vg, 0.f, 0.f, r);
+        nvgFillPaint(vg, nvgLinearGradient(vg, -.55f * r, -.83f * r, .55f * r, .83f * r, top, bottom));
+        nvgFill(vg);
+    };
+
+    // Fixed studio light on the anodized skirt, cut bevel and graphite face.
+    disc(radius, rgbHex(0x282a2d), rgbHex(0x070709));
+    disc(.89f * radius, active ? rgbHex(0xc3c5c8) : gray(85), rgbHex(0x252629));
+    disc(.82f * radius, rgbHex(0x484b50), rgbHex(0x1e2024));
+
+    nvgRotate(vg, phase);
+    const NVGcolor porcelain = rgbHex(0xfafaf8);
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, .34f * radius, -.08f * radius, .48f * radius, .16f * radius, .04f * radius);
+    nvgFillColor(vg, active && showBase ? porcelain : gray(145));
+    nvgFill(vg);
+    if (active && showBase) {
+        nvgBeginPath(vg);
+        nvgCircle(vg, trackRadius, 0.f, .115f * radius);
+        nvgStrokeWidth(vg, .14f * radius);
+        nvgStrokeColor(vg, gray(18));
+        nvgStroke(vg);
+        nvgFillColor(vg, porcelain);
+        nvgFill(vg);
+    }
+    nvgRestore(vg);
+}
 
 // Shared Signal Cult CV knob NanoVG renderer (styleguide/LEGENDE.md).
 inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobVisualState& state,
@@ -77,7 +119,7 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
     const float center = geom.size * .5f;
     const auto arc = [&](float low, float high, float width, NVGcolor ink) {
         nvgBeginPath(vg);
-        nvgArc(vg, center, center, geom.ringRadius, cvKnobAngle(low), cvKnobAngle(high), NVG_CW);
+        nvgArc(vg, center, center, geom.ringRadius, geom.angle(low), geom.angle(high), NVG_CW);
         nvgStrokeWidth(vg, width);
         nvgStrokeColor(vg, ink);
         nvgStroke(vg);
@@ -103,30 +145,12 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
             geom.arcWidth, rangeInk);
     }
 
-    // Center knob body
-    nvgBeginPath(vg);
-    nvgCircle(vg, center, center, geom.knobRadius);
-    nvgFillColor(vg, panelGray(state.active ? 60 : 115, state.active ? 42 : 34, dark));
-    nvgFill(vg);
-    nvgStrokeColor(vg, panelGray(state.active ? 34 : 92, state.active ? 101 : 60, dark));
-    nvgStrokeWidth(vg, 1.f);
-    nvgStroke(vg);
-
-    // Pointer showing base value
-    const float phase = cvKnobAngle(rack::math::clamp(state.baseNorm, 0.f, 1.f));
-    const float innerR = geom.knobRadius * (3.f / 9.f);
-    const float outerR = geom.knobRadius * (7.f / 9.f);
-    nvgBeginPath(vg);
-    nvgMoveTo(vg, center + innerR * std::cos(phase), center + innerR * std::sin(phase));
-    nvgLineTo(vg, center + outerR * std::cos(phase), center + outerR * std::sin(phase));
-    nvgStrokeWidth(vg, 1.5f);
-    nvgStrokeColor(vg, panelGray(state.active && state.modulated ? 242 : 154,
-                                 state.active && state.modulated ? 238 : 135, dark));
-    nvgStroke(vg);
+    const float phase = geom.angle(state.baseNorm);
+    drawEncoder(vg, center, geom.knobRadius, geom.ringRadius, phase, state.active, state.modulated);
 
     // Live dot(s) with radial glow when CV is connected
     auto drawDot = [&](float valueNorm, float radialOffset) {
-        const float live = cvKnobAngle(rack::math::clamp(valueNorm, 0.f, 1.f));
+        const float live = geom.angle(valueNorm);
         const float r = geom.ringRadius + radialOffset;
         const float x = center + r * std::cos(live);
         const float y = center + r * std::sin(live);
@@ -160,17 +184,38 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
         }
     }
 
-    // Optional lock badge (e.g., Video LockableCvKnob)
+    // Locked controls show an accent ring and padlock.
     if (state.locked) {
-        const float bx = geom.size - 5.f;
-        const float by = 5.f;
+        const auto ink = accentColor(accent, dark);
+        const auto icon = panelGray(244, 20, dark);
+        nvgSave(vg);
+        nvgScale(vg, geom.size / 30.f, geom.size / 30.f);
         nvgBeginPath(vg);
-        nvgCircle(vg, bx, by, 3.6f);
-        nvgFillColor(vg, accentColor(accent, dark));
-        nvgFill(vg);
-        nvgStrokeWidth(vg, 1.f);
-        nvgStrokeColor(vg, gray(20));
+        nvgCircle(vg, 15.f, 15.f, 12.5f);
+        nvgStrokeColor(vg, ink);
+        nvgStrokeWidth(vg, 3.2f);
         nvgStroke(vg);
+
+        nvgSave(vg);
+        nvgTranslate(vg, 23.5f, 6.5f);
+        nvgBeginPath(vg);
+        nvgCircle(vg, 0.f, 0.f, 6.2f);
+        nvgFillColor(vg, ink);
+        nvgFill(vg);
+        nvgStrokeColor(vg, panelGray(225, 25, dark));
+        nvgStrokeWidth(vg, 1.f);
+        nvgStroke(vg);
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, -2.35f, -4.25f, 4.7f, 6.f, 2.15f);
+        nvgStrokeColor(vg, icon);
+        nvgStrokeWidth(vg, 1.3f);
+        nvgStroke(vg);
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, -3.8f, -.85f, 7.6f, 5.f, .85f);
+        nvgFillColor(vg, icon);
+        nvgFill(vg);
+        nvgRestore(vg);
+        nvgRestore(vg);
     }
 
     nvgRestore(vg);
@@ -186,6 +231,25 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
 
 struct InfluenceRingKnob : rack::app::Knob {
     std::function<bool()> visibleFn;
+
+    // A gesture clears modulation without changing the module's startup defaults.
+    void onDoubleClick(const DoubleClickEvent& e) override {
+        auto* q = getParamQuantity();
+        if (!q || !q->resetEnabled)
+            return;
+        e.consume(this);
+        const float before = q->getValue();
+        if (before == 0.f)
+            return;
+        q->setImmediateValue(0.f);
+        auto* change = new rack::history::ParamChange;
+        change->name = "clear CV Influence";
+        change->moduleId = module->id;
+        change->paramId = paramId;
+        change->oldValue = before;
+        change->newValue = q->getValue();
+        APP->history->push(change);
+    }
 
     void step() override {
         if (visibleFn)
@@ -239,13 +303,14 @@ struct CvKnobPairHandle {
     BaseCenterKnob* center = nullptr;
 };
 
+template <class Ring = InfluenceRingKnob, class Center = BaseCenterKnob>
 inline CvKnobPairHandle addCvKnobPair(rack::app::ModuleWidget& panel, rack::math::Vec centerPos,
                                       rack::engine::Module* module, int baseParamId, int influenceParamId,
                                       std::function<CvKnobVisualState()> stateFn,
                                       std::function<const AccentSpec&()> accentFn,
                                       const CvKnobGeometry& geom = {},
                                       std::function<void(rack::ui::Menu*)> extraMenuFn = nullptr) {
-    auto* ring = rack::createParamCentered<InfluenceRingKnob>(centerPos, module, influenceParamId);
+    auto* ring = rack::createParamCentered<Ring>(centerPos, module, influenceParamId);
     ring->geom = geom;
     ring->box.size = rack::math::Vec(geom.size, geom.size);
     ring->box.pos = centerPos.minus(ring->box.size.div(2.f));
@@ -254,8 +319,8 @@ inline CvKnobPairHandle addCvKnobPair(rack::app::ModuleWidget& panel, rack::math
     ring->contextMenuFn = extraMenuFn;
     panel.addParam(ring);
 
-    const float innerDiameter = (geom.knobRadius + 1.f) * 2.f;
-    auto* center = rack::createParamCentered<BaseCenterKnob>(centerPos, module, baseParamId);
+    const float innerDiameter = (geom.hitRadius > 0.f ? geom.hitRadius : geom.knobRadius + 1.f) * 2.f;
+    auto* center = rack::createParamCentered<Center>(centerPos, module, baseParamId);
     center->box.size = rack::math::Vec(innerDiameter, innerDiameter);
     center->box.pos = centerPos.minus(center->box.size.div(2.f));
     center->contextMenuFn = std::move(extraMenuFn);

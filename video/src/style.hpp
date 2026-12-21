@@ -103,6 +103,38 @@ struct Section : widget::TransparentWidget {
 struct CvParamWidget : app::Knob {
 	CvControl* modulation = nullptr;
 
+	struct DepthChange : history::ModuleAction {
+		int paramId = -1;
+		float before = 1.f;
+		float after = 1.f;
+
+		void apply(float value) {
+			auto* panel = APP->scene->rack->getModule(moduleId);
+			auto* knob = panel ? dynamic_cast<CvParamWidget*>(panel->getParam(paramId)) : nullptr;
+			if (knob && knob->modulation)
+				knob->modulation->depth.store(value, std::memory_order_relaxed);
+		}
+		void undo() override { apply(before); }
+		void redo() override { apply(after); }
+	};
+
+	void pushDepthUndo(float before, float after) {
+		if (!module || before == after || !APP || !APP->history)
+			return;
+		auto* action = new DepthChange;
+		action->name = "adjust CV Influence";
+		action->moduleId = module->id;
+		action->paramId = paramId;
+		action->before = before;
+		action->after = after;
+		APP->history->push(action);
+	}
+
+	void clearInfluence() {
+		if (modulation)
+			pushDepthUndo(modulation->depth.exchange(0.f, std::memory_order_relaxed), 0.f);
+	}
+
 	void showCvSettings() {
 		if (auto* quantity = getParamQuantity())
 			openCvSettings(*modulation, quantity->getLabel());
@@ -123,7 +155,7 @@ struct CvParamWidget : app::Knob {
 		menu->addChild(createMenuItem("CV modulation\u2026", cvSettingsShortcut, [this] { showCvSettings(); }));
 		const float depth = modulation->depth.load(std::memory_order_relaxed);
 		menu->addChild(createMenuLabel(string::f("CV depth %+.0f%%", depth * 100.f)));
-		menu->addChild(createMenuItem("Reset CV depth", "", [this] { modulation->depth.store(1.f); }));
+		menu->addChild(createMenuItem("Clear Influence", "", [this] { clearInfluence(); }));
 	}
 };
 
@@ -135,33 +167,6 @@ struct CvKnob : CvParamWidget {
 	float depthBefore = 1.f;
 	float dragDistance = 0.f;
 
-	struct DepthChange : history::ModuleAction {
-		int paramId = -1;
-		float before = 1.f;
-		float after = 1.f;
-
-		void apply(float value) {
-			auto* panel = APP->scene->rack->getModule(moduleId);
-			auto* knob = panel ? dynamic_cast<CvKnob*>(panel->getParam(paramId)) : nullptr;
-			if (knob && knob->modulation)
-				knob->modulation->depth.store(value, std::memory_order_relaxed);
-		}
-		void undo() override { apply(before); }
-		void redo() override { apply(after); }
-	};
-
-	void pushDepthUndo(float before, float after) {
-		if (!module || before == after || !APP || !APP->history)
-			return;
-		auto* action = new DepthChange;
-		action->name = "adjust CV Influence";
-		action->moduleId = module->id;
-		action->paramId = paramId;
-		action->before = before;
-		action->after = after;
-		APP->history->push(action);
-	}
-
 	CvKnob() { box.size = Vec(30, 30); }
 
 	void onButton(const ButtonEvent& event) override {
@@ -172,8 +177,7 @@ struct CvKnob : CvParamWidget {
 
 	void onDoubleClick(const DoubleClickEvent& event) override {
 		if (depthDrag && modulation) {
-			const float before = modulation->depth.exchange(0.f, std::memory_order_relaxed);
-			pushDepthUndo(before, 0.f);
+			clearInfluence();
 			event.consume(this);
 			return;
 		}
@@ -254,126 +258,10 @@ struct CvKnob : CvParamWidget {
 	}
 };
 
-struct LockableCvKnob : CvKnob {
-	static constexpr const char* lockShortcut = "Shift+Right-click";
-
-	struct LockChange : history::ModuleAction {
-		int paramId = -1;
-		bool locked = false;
-
-		void set(bool value) {
-			auto* panel = APP->scene->rack->getModule(moduleId);
-			auto* knob = panel ? dynamic_cast<LockableCvKnob*>(panel->getParam(paramId)) : nullptr;
-			if (knob && knob->modulation)
-				knob->modulation->locked.store(value, std::memory_order_relaxed);
-		}
-
-		void undo() override { set(!locked); }
-		void redo() override { set(locked); }
-	};
-
-	bool isLocked() const {
-		return modulation && modulation->locked.load(std::memory_order_relaxed);
-	}
-
-	void toggleLock() {
-		const bool lock = !isLocked();
-		modulation->locked.store(lock, std::memory_order_relaxed);
-		auto* change = new LockChange;
-		change->name = lock ? "lock parameter against presets and CV" : "unlock parameter";
-		change->moduleId = module->id;
-		change->paramId = paramId;
-		change->locked = lock;
-		APP->history->push(change);
-	}
-
-	void onButton(const ButtonEvent& event) override {
-		if (modulation && event.button == GLFW_MOUSE_BUTTON_RIGHT && event.action == GLFW_PRESS
-			&& (event.mods & RACK_MOD_MASK) == RACK_MOD_SHIFT) {
-			toggleLock();
-			event.consume(nullptr);
-			return;
-		}
-		if (isLocked()) {
-			if (event.button == GLFW_MOUSE_BUTTON_RIGHT && event.action == GLFW_PRESS) {
-				auto* menu = createMenu();
-				if (auto* quantity = getParamQuantity())
-					menu->addChild(createMenuLabel(quantity->getLabel() + ": " + quantity->getDisplayValueString() + quantity->getUnit()));
-				menu->addChild(createMenuLabel("LOCKED"));
-				menu->addChild(createMenuItem("Unlock parameter", lockShortcut, [this] { toggleLock(); }));
-			}
-			event.consume(nullptr);
-			return;
-		}
-		CvKnob::onButton(event);
-	}
-
-	void onDoubleClick(const DoubleClickEvent& event) override {
-		if (isLocked())
-			event.consume(nullptr);
-		else
-			CvKnob::onDoubleClick(event);
-	}
-
-	void onHoverScroll(const HoverScrollEvent& event) override {
-		if (isLocked())
-			event.consume(nullptr);
-		else
-			CvKnob::onHoverScroll(event);
-	}
-
-	void onDragMove(const DragMoveEvent& event) override {
-		if (!isLocked())
-			CvKnob::onDragMove(event);
-	}
-
-	void onAction(const ActionEvent& event) override {
-		if (!isLocked())
-			CvKnob::onAction(event);
-	}
-
-	void appendContextMenu(ui::Menu* menu) override {
-		CvKnob::appendContextMenu(menu);
-		if (modulation) {
-			menu->addChild(createCheckMenuItem("Lock against presets and CV", lockShortcut,
-				[this] { return isLocked(); },
-				[this] { toggleLock(); }));
-		}
-	}
-
-	void draw(const DrawArgs& args) override {
-		CvKnob::draw(args);
-		if (!isLocked())
-			return;
-		auto* vg = args.vg;
-		const auto ink = brandRed();
-		const auto icon = themed(0xf4f3ef, 0x141414);
-		nvgBeginPath(vg);
-		nvgCircle(vg, 15.f, 15.f, 12.5f);
-		nvgStrokeColor(vg, ink);
-		nvgStrokeWidth(vg, 3.2f);
-		nvgStroke(vg);
-
-		nvgSave(vg);
-		nvgTranslate(vg, 23.5f, 6.5f);
-		nvgBeginPath(vg);
-		nvgCircle(vg, 0.f, 0.f, 6.2f);
-		nvgFillColor(vg, ink);
-		nvgFill(vg);
-		nvgStrokeColor(vg, themed(0xe1e1e0, 0x19191a));
-		nvgStrokeWidth(vg, 1.f);
-		nvgStroke(vg);
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, -2.35f, -4.25f, 4.7f, 6.f, 2.15f);
-		nvgStrokeColor(vg, icon);
-		nvgStrokeWidth(vg, 1.3f);
-		nvgStroke(vg);
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, -3.8f, -.85f, 7.6f, 5.f, .85f);
-		nvgFillColor(vg, icon);
-		nvgFill(vg);
-		nvgRestore(vg);
-	}
+struct LockableCvKnob : sc::ui::LockableCvKnob<CvKnob> {
+    std::atomic<bool>* presetLock() const override {
+        return modulation ? &modulation->locked : nullptr;
+    }
 };
 
 struct SignalPort : PJ301MPort {

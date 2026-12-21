@@ -10,7 +10,7 @@
       "id": 1,
       "plugin": "SignalCult",
       "model": "VectorScope",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "pos": [
         0,
         0
@@ -34,7 +34,7 @@
       "id": 2,
       "plugin": "SignalCult",
       "model": "BucketRot",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "pos": [
         36,
         0
@@ -44,7 +44,7 @@
       "id": 3,
       "plugin": "SignalCult",
       "model": "Monitor",
-      "version": "2.1.2",
+      "version": "2.1.3",
       "pos": [
         84,
         0

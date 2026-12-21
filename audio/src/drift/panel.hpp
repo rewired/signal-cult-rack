@@ -168,40 +168,32 @@ struct RegisterField : app::Knob {
         label(g, 21, 25, open ? "Open" : registerName(upper ? hi : lo), color, 12, NVG_ALIGN_CENTER, true);
     }
 };
-struct Dial : app::Knob {
+struct DialCenter : sc::ui::BaseCenterKnob {
     int c = 0;
-    bool depth = false;
-    Dial() {
-        smooth = false;
-        box.size = {32, 32};
-    }
+    DialCenter() { smooth = false; }
     void step() override {
         if (module)
-            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
-        Knob::step();
+            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c);
+        BaseCenterKnob::step();
     }
+    // Preserve the circular split on the original Drift control.
     void onHover(const HoverEvent& e) override {
-        if (module && !APP->event->getDraggedWidget()) {
-            depth = e.pos.minus(Vec(16, 16)).norm() > 10;
-            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
-        }
-        Knob::onHover(e);
+        if (e.pos.minus(Vec(10, 10)).norm() <= 10)
+            BaseCenterKnob::onHover(e);
     }
     void onButton(const ButtonEvent& e) override {
-        if (module && e.action == GLFW_PRESS) {
-            depth = e.pos.minus(Vec(16, 16)).norm() > 10;
-            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
-        }
-        Knob::onButton(e);
+        if (e.pos.minus(Vec(10, 10)).norm() <= 10)
+            BaseCenterKnob::onButton(e);
     }
-    void onDragEnd(const DragEndEvent& e) override {
-        Knob::onDragEnd(e);
-        depth = false;
-    }
-    void onLeave(const LeaveEvent& e) override {
-        Knob::onLeave(e);
-        if (!APP->event->getDraggedWidget())
-            depth = false;
+};
+
+struct Dial : sc::ui::InfluenceRingKnob {
+    int c = 0;
+    Dial() { smooth = false; }
+    void step() override {
+        if (module)
+            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), Count + c);
+        InfluenceRingKnob::step();
     }
     void draw(const DrawArgs& args) override {
         auto g = args.vg;
@@ -213,38 +205,18 @@ struct Dial : app::Knob {
         int d = m ? m->val(trackParamId(t, Count + c)) : 100;
         int live = active ? m->view[t].live[c].load() : x;
         float base = float(x - s.lo) / (s.hi - s.lo);
-        auto angle = [](float u) { return -4.08f + clamp(u, 0.f, 1.f) * 5.02f; };
-        auto arc = [&](float a, float b, NVGcolor col) {
-            if (b - a < .001f)
-                return;
-            nvgBeginPath(g);
-            nvgArc(g, 16, 16, 13, angle(a), angle(b), NVG_CW);
-            nvgStrokeColor(g, col);
-            nvgStrokeWidth(g, 3);
-            nvgStroke(g);
-        };
-        auto color = accent(m);
-        arc(0, 1,
-            nvgLerpRGBA(rgb(settings::preferDarkPanels ? 0x303030 : 0x777777), color, active ? .14f : 0));
-        if (active || depth) {
-            float amount = d * .01f;
-            float lo = s.lo < 0 ? -std::abs(amount) * .5f : std::min(amount, 0.f);
-            float hi = s.lo < 0 ? std::abs(amount) * .5f : std::max(amount, 0.f);
-            arc(std::max(0.f, base + lo), std::min(1.f, base + hi), nvgLerpRGBA(color, rgb(0), .18f));
-        }
-        circle(g, 16, 16, 10, rgb(0x080808));
-        circle(g, 16, 15.5, 9, rgb(0x414143));
-        nvgSave(g);
-        nvgTranslate(g, 16, 16);
-        nvgRotate(g, angle(base));
-        rect(g, 1, -1, 8, 2, rgb(0xffffff), 1);
-        nvgRestore(g);
-        if (active) {
-            float a = angle(float(live - s.lo) / (s.hi - s.lo)), u = 16 + 13 * cosf(a), v = 16 + 13 * sinf(a);
-            circle(g, u, v, 5, nvgTransRGBA(color, settings::preferDarkPanels ? 65 : 32));
-            circle(g, u, v, 2.7, rgb(0x10100e));
-            circle(g, u, v, 2, nvgLerpRGBA(accent(m, true), rgb(0xffffff), .32f));
-        }
+        const bool depth = APP->event->getHoveredWidget() == this || APP->event->getDraggedWidget() == this;
+        const auto color = accent(m);
+        const float amount = d * .01f;
+        const float lo = s.lo < 0 ? -std::abs(amount) * .5f : std::min(amount, 0.f);
+        const float hi = s.lo < 0 ? std::abs(amount) * .5f : std::max(amount, 0.f);
+        sc::ui::CvKnobVisualState state;
+        state.baseNorm = base;
+        state.liveNorm = float(live - s.lo) / (s.hi - s.lo);
+        state.cvConnected = active;
+        state.spanLow = std::max(0.f, base + lo);
+        state.spanHigh = std::min(1.f, base + hi);
+        sc::ui::drawCvKnob(g, geom, state, settings::preferDarkPanels, sc::kAccentColors[m ? m->val(Color) : 4]);
         label(g, 34, 10, panelNames[c], ink(), parameterLabelSize, NVG_ALIGN_LEFT);
         label(g, 34, 23, depth ? "CV " + std::to_string(d) : std::to_string(live),
               active || depth ? color : ink(), 11, NVG_ALIGN_LEFT, true);
@@ -489,9 +461,11 @@ struct DriftWidget : ModuleWidget {
         for (int t = 0; t < 8; t++) {
             float y = 66 + 38 * t;
             addInput(createInputCentered<sc::ui::InputPort>({91, y}, m, 5 + t));
-            auto dial = createParamCentered<panel::Dial>({122, y}, m, trackParamId(0, t));
-            dial->c = t;
-            addParam(dial);
+            constexpr sc::ui::CvKnobGeometry geometry{32, 13, 10, 3, 3, 2, 5, -4.08f, 5.02f, 10};
+            auto pair = sc::ui::addCvKnobPair<panel::Dial, panel::DialCenter>(
+                *this, {122, y}, m, trackParamId(0, t), trackParamId(0, Count + t), {}, {}, geometry);
+            static_cast<panel::Dial*>(pair.ring)->c = t;
+            static_cast<panel::DialCenter*>(pair.center)->c = t;
             auto lane = new panel::Lane;
             lane->m = m;
             lane->t = t;

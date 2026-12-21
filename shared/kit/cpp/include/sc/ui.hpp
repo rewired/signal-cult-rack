@@ -8,3 +8,4 @@
 #include "module.hpp"
 #include "palette.hpp"
 #include "plate.hpp"
+#include "preset_lock.hpp"

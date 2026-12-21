@@ -74,27 +74,17 @@ struct BrowseButton:widget::OpaqueWidget {
         label(g,36,10.5,"change type",color,11,NVG_ALIGN_CENTER,true);
     }
 };
-struct Dial:app::Knob {
+struct Dial:sc::ui::BaseCenterKnob {
     void onAction(const ActionEvent&) override {
         if(paramId==TYPE)openBrowser(static_cast<FilterCult*>(module));
     }
-    Dial(){box.size={27,27}; minAngle=-sweep;maxAngle=sweep;}
-    void draw(const DrawArgs& args) override {
-        auto g=args.vg;
-        float v=module?getParamQuantity()->getScaledValue():defaults[paramId]/(paramId==TYPE?ModeCount-1:1);
-        circle(g,13.5,14.6,13,rgb(0,90));
-        circle(g,13.5,13.5,13,rgb(0x101011));
-        circle(g,13.5,13,11.9,rgb(0x555559));
-        circle(g,13.5,13.8,11.3,rgb(0x29292c));
-        line(g,13.5+4*sin(angle(v)),13.5-4*cos(angle(v)),13.5+11.8*sin(angle(v)),13.5-11.8*cos(angle(v)),rgb(0xfafaf8),2.1);
-    }
+    Dial(){minAngle=-sweep;maxAngle=sweep;}
 };
-struct Ring:app::Knob {
+struct Ring:sc::ui::InfluenceRingKnob {
     // Hit-test the rendered sectors, including radially staggered points.
     struct Target {Vec center; float radius; int sector,parts,ch;};
     std::array<Target,16> targets{};
     int targetCount=0,lastHit=-1,doubleHit=-1;
-    Ring(){box.size={44,44};forceLinear=true;}
     void onButton(const ButtonEvent& e) override {
         auto m=static_cast<FilterCult*>(module);
         if(m&&m->voices.load()>1&&e.action==GLFW_PRESS){
@@ -126,7 +116,7 @@ struct Ring:app::Knob {
         if(m&&m->voices.load()>1&&doubleHit>=0){
             m->visualSolo(doubleHit);
             e.consume(this);
-        }else Knob::onDoubleClick(e);
+        }else InfluenceRingKnob::onDoubleClick(e);
     }
     void draw(const DrawArgs& args) override {
         auto m=static_cast<FilterCult*>(module);
@@ -136,18 +126,17 @@ struct Ring:app::Knob {
         bool cv=m&&m->inputs[i].isConnected();
         bool pitch=m&&i==CUT&&m->inputs[NOTE].isConnected();
         auto col=accent(m);
-        auto arc=[&](float lo,float hi,NVGcolor c){
-            nvgBeginPath(g);nvgArc(g,22,22,18,angle(lo)-M_PI_2,angle(hi)-M_PI_2,NVG_CW);
-            nvgStrokeWidth(g,3.3);nvgStrokeColor(g,c);nvgStroke(g);
-        };
-        arc(0,1,nvgLerpRGBA(rgb(settings::preferDarkPanels?0x303030:0x777777),col,cv?.14f:0));
+        const float span=i==TYPE?ModeCount-1:1;
+        const float depth=cv?m->params[paramId].getValue():0.f;
+        sc::ui::CvKnobVisualState state;
+        state.baseNorm=(m?m->params[i].getValue():defaults[i])/span;
+        state.cvConnected=cv;
+        state.spanLow=std::max(0.f,state.baseNorm-std::abs(depth));
+        state.spanHigh=std::min(1.f,state.baseNorm+std::abs(depth));
+        state.hideLiveDot=true; // Draw selectable voice sectors above the base mark.
+        sc::ui::drawCvKnob(g,geom,state,settings::preferDarkPanels,sc::kAccentColors[accentIndex(m)]);
         if(!cv&&!pitch)return;
-        float span=i==TYPE?ModeCount-1:1;
-        if(cv){
-            float base=m->params[i].getValue()/span, depth=m->params[paramId].getValue();
-            if(depth!=0)arc(std::max(0.f,base-fabsf(depth)),std::min(1.f,base+fabsf(depth)),nvgLerpRGBA(col,rgb(0),.18));
-            label(g,22,38,depth<0?"-":"+",col,8);
-        }
+        if(cv)label(g,22,40,depth<0?"-":"+",col,8);
         int count=m->voices.load(std::memory_order_acquire);
         int selected=m->selected.load();
         bool sum=count>1&&selected<0;
@@ -247,10 +236,10 @@ struct FilterWidget:ModuleWidget {
         auto units=createWidget<UnitsButton>({325,49});units->m=m;addChild(units);
         for(int i=0;i<COUNT;i++){
             float x=103+i*46;
-            addParam(createParamCentered<Ring>({x,282},m,COUNT+i));
-            auto dial=createParamCentered<Dial>({x,282},m,i);
-            if(i==TYPE){dial->snap=true;dial->smooth=false;}
-            addParam(dial);
+            constexpr sc::ui::CvKnobGeometry geometry{44,18,13,3.3f,3.3f,2.1f,5.f,
+                                                      -sweep-sc::kFullRotation/4,2*sweep,13.5f};
+            auto pair=sc::ui::addCvKnobPair<Ring,Dial>(*this,{x,282},m,i,COUNT+i,{},{},geometry);
+            if(i==TYPE){pair.center->snap=true;pair.center->smooth=false;}
             addInput(createInputCentered<sc::ui::InputPort>({x,337},m,i));
         }
         addInput(createInputCentered<sc::ui::InputPort>({25,282},m,NOTE));

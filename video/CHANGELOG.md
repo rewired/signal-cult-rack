@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.3
+
+The preview window supports aspect-preserving resizing and double-click fullscreen. Escape returns to windowed mode or closes a windowed preview. Video controls use the shared CV and preset lock widgets.
+
 ## 2.1.2
 
 On macOS builds without Syphon, Video Send and Video Receive show a stop sign and a direct link to the relevant manual chapter. GitHub macOS packages continue to include Syphon.

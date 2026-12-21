@@ -13,6 +13,7 @@ using namespace rack;
 
 #include "style.hpp"
 #include "project_format.hpp"
+#include "monitor_window.hpp"
 #include "video_fader.hpp"
 #ifdef SC_TAKE_LAB
 #include "take.hpp"
@@ -130,13 +131,6 @@ struct Feedback : ResettableEffect<CvModule<3>> {
 			tap.push(args, {value(MIX), value(ROTATE), value(ZOOM), mixMode(), effectReset.revision.load()});
 		}
 #endif
-	}
-};
-
-struct Monitor : StyledModule {
-	Monitor() {
-		config(0, 1, 0, 0);
-		configInput(0, "Video");
 	}
 };
 
@@ -1086,246 +1080,6 @@ struct FullscreenPreview : widget::OpaqueWidget {
 	}
 };
 
-struct PixelPreviewWindow {
-	GLFWwindow* handle = nullptr;
-	Size canvas;
-
-	NVGcontext* overlay = nullptr;
-	int font = -1;
-	enum Hit { None, Title, Minimize, Close };
-	Hit pressed = None;
-	double anchorX = 0, anchorY = 0;
-
-	struct Bar {
-		int width, height;
-		int buttonWidth;
-		Hit hit(double x, double y) const {
-			if (x < 0 || x >= width || y < 0 || y >= height)
-				return None;
-			if (x >= width - buttonWidth)
-				return Close;
-			if (x >= width - 2 * buttonWidth)
-				return Minimize;
-			return Title;
-		}
-	};
-
-	Bar bar() const {
-		int width, height;
-		glfwGetWindowSize(handle, &width, &height);
-		float scaleX, scaleY;
-		glfwGetWindowContentScale(handle, &scaleX, &scaleY);
-		return {width, std::min(height, int(32 * scaleY)), std::min(width / 3, int(42 * scaleX))};
-	}
-
-	void mouseButton(int action, double x, double y) {
-		const Hit hit = bar().hit(x, y);
-		if (action == GLFW_PRESS) {
-			pressed = hit;
-			anchorX = x;
-			anchorY = y;
-			return;
-		}
-		const Hit previous = pressed;
-		pressed = None;
-		if (previous == hit && hit == Close)
-			glfwSetWindowShouldClose(handle, GLFW_TRUE);
-		else if (previous == hit && hit == Minimize)
-			glfwIconifyWindow(handle);
-	}
-
-	void drawBar(int pixelWidth, int pixelHeight) {
-		double x, y;
-		glfwGetCursorPos(handle, &x, &y);
-		const Bar layout = bar();
-		Hit hover = layout.hit(x, y);
-		if (pressed == Title) {
-			int left, top;
-			glfwGetWindowPos(handle, &left, &top);
-			if (x != anchorX || y != anchorY)
-				glfwSetWindowPos(handle, left + int(std::round(x - anchorX)), top + int(std::round(y - anchorY)));
-			hover = Title;
-		}
-		else if (hover == None || !glfwGetWindowAttrib(handle, GLFW_HOVERED))
-			return;
-
-		if (!overlay) {
-			overlay = nvgCreateGL2(NVG_ANTIALIAS);
-			if (!overlay)
-				return;
-			const auto path = asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf");
-			font = nvgCreateFont(overlay, "title", path.c_str());
-		}
-		int width, height;
-		glfwGetWindowSize(handle, &width, &height);
-		glViewport(0, 0, pixelWidth, pixelHeight);
-		nvgBeginFrame(overlay, width, height, float(pixelWidth) / width);
-		const float h = layout.height, w = layout.buttonWidth;
-		const float titleWidth = width - 2 * w;
-		const auto fill = [&](float left, float span, NVGcolor color) {
-			nvgBeginPath(overlay);
-			nvgRect(overlay, left, 0, span, h);
-			nvgFillColor(overlay, color);
-			nvgFill(overlay);
-		};
-		fill(0, width, nvgRGBA(22, 22, 24, 226));
-		fill(0, std::min(titleWidth, h * .12f), brandRed());
-		if (hover == Close)
-			fill(width - w, w, brandRed());
-		else if (hover == Minimize)
-			fill(titleWidth, w, nvgRGB(70, 70, 72));
-		const auto white = nvgRGB(250, 250, 250);
-		if (font >= 0) {
-			nvgFontFaceId(overlay, font);
-			nvgFontSize(overlay, h * .43f);
-			nvgTextAlign(overlay, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-			const auto size = string::f("%d × %d", canvas.width, canvas.height);
-			const auto title = "SIGNAL CULT MONITOR    " + size;
-			const float available = titleWidth - h * .8f;
-			const auto& label = nvgTextBounds(overlay, 0, 0, title.c_str(), nullptr, nullptr) <= available ? title : size;
-			if (nvgTextBounds(overlay, 0, 0, label.c_str(), nullptr, nullptr) <= available) {
-				nvgFillColor(overlay, white);
-				nvgText(overlay, h * .4f, h * .5f, label.c_str(), nullptr);
-			}
-		}
-		const float r = std::min(w, h) * .16f;
-		const float cx = width - w / 2, cy = h / 2;
-		nvgBeginPath(overlay);
-		nvgMoveTo(overlay, cx - w - r, cy);
-		nvgLineTo(overlay, cx - w + r, cy);
-		nvgMoveTo(overlay, cx - r, cy - r);
-		nvgLineTo(overlay, cx + r, cy + r);
-		nvgMoveTo(overlay, cx - r, cy + r);
-		nvgLineTo(overlay, cx + r, cy - r);
-		nvgStrokeColor(overlay, white);
-		nvgStrokeWidth(overlay, std::max(1.f, h * .05f));
-		nvgStroke(overlay);
-		nvgEndFrame(overlay);
-		glDisable(GL_BLEND);
-	}
-
-	~PixelPreviewWindow() { close(); }
-
-	void close() {
-		pressed = None;
-		if (overlay) {
-			auto* previous = glfwGetCurrentContext();
-			glfwMakeContextCurrent(handle);
-			nvgDeleteGL2(overlay);
-			overlay = nullptr;
-			glfwMakeContextCurrent(previous);
-		}
-		if (handle)
-			glfwDestroyWindow(handle);
-		handle = nullptr;
-		canvas = {};
-	}
-
-	bool open(GLFWwindow* main, Size initial) {
-		glfwDefaultWindowHints();
-		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-		glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-		glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
-		glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_FALSE);
-		handle = glfwCreateWindow(initial.width, initial.height, "Signal Cult Monitor", nullptr, main);
-		glfwDefaultWindowHints();
-		if (!handle)
-			return false;
-
-		glfwSetWindowUserPointer(handle, this);
-		glfwSetMouseButtonCallback(handle, [](GLFWwindow* window, int button, int action, int) {
-			if (button != GLFW_MOUSE_BUTTON_LEFT)
-				return;
-			double x, y;
-			glfwGetCursorPos(window, &x, &y);
-			static_cast<PixelPreviewWindow*>(glfwGetWindowUserPointer(window))->mouseButton(action, x, y);
-		});
-		glfwSetKeyCallback(handle, [](GLFWwindow* window, int key, int, int action, int) {
-			if (key == GLFW_KEY_ESCAPE && action == GLFW_PRESS)
-				glfwSetWindowShouldClose(window, GLFW_TRUE);
-		});
-		int x = 0, y = 0;
-		glfwGetWindowPos(main, &x, &y);
-		glfwSetWindowPos(handle, x + 36, y + 44);
-		setCanvas(initial);
-		glfwMakeContextCurrent(handle);
-		glfwSwapInterval(0);
-		glfwMakeContextCurrent(main);
-		glfwShowWindow(handle);
-		return true;
-	}
-
-	void setCanvas(Size size) {
-		if (canvas != size) {
-			canvas = size;
-			const auto title = string::f("Signal Cult Monitor - %d x %d", canvas.width, canvas.height);
-			glfwSetWindowTitle(handle, title.c_str());
-		}
-		int logicalWidth = 0, logicalHeight = 0, pixelsWide = 0, pixelsHigh = 0;
-		glfwGetWindowSize(handle, &logicalWidth, &logicalHeight);
-		glfwGetFramebufferSize(handle, &pixelsWide, &pixelsHigh);
-		if (pixelsWide < 1 || pixelsHigh < 1)
-			return;
-		const int width = std::max(1, static_cast<int>(std::lround(double(logicalWidth) * canvas.width / pixelsWide)));
-		const int height = std::max(1, static_cast<int>(std::lround(double(logicalHeight) * canvas.height / pixelsHigh)));
-		if (width != logicalWidth || height != logicalHeight)
-			glfwSetWindowSize(handle, width, height);
-	}
-
-	void present(GLFWwindow* main, VideoProgram& program, Texture texture) {
-		if (glfwGetWindowAttrib(handle, GLFW_ICONIFIED))
-			return;
-		int width = 0, height = 0;
-		glfwGetFramebufferSize(handle, &width, &height);
-		if (!width || !height)
-			return;
-
-		// The framebuffer belongs to the preview window. The video texture is
-		// shared with Rack and must finish its reads before Rack can reuse it.
-		const bool fences = glFenceSync && glWaitSync && glDeleteSync;
-		GLsync ready = nullptr;
-		if (texture.id) {
-			if (fences)
-				ready = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-			if (ready)
-				glFlush();
-			else
-				glFinish();
-		}
-		glfwMakeContextCurrent(handle);
-		if (ready) {
-			glWaitSync(ready, 0, GL_TIMEOUT_IGNORED);
-			glDeleteSync(ready);
-		}
-		glViewport(0, 0, width, height);
-		glClearColor(0.f, 0.f, 0.f, 1.f);
-		glClear(GL_COLOR_BUFFER_BIT);
-		if (texture.id) {
-			const double scale = std::min(double(canvas.width) / texture.size.width, double(canvas.height) / texture.size.height);
-			const int fittedWidth = std::min(canvas.width, std::max(1, static_cast<int>(std::lround(texture.size.width * scale))));
-			const int fittedHeight = std::min(canvas.height, std::max(1, static_cast<int>(std::lround(texture.size.height * scale))));
-			glViewport((width - fittedWidth) / 2, (height - fittedHeight) / 2, fittedWidth, fittedHeight);
-			program.draw(Pass::Preview, texture.size, texture);
-		}
-		GLsync done = nullptr;
-		if (texture.id) {
-			if (fences)
-				done = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-			if (done)
-				glFlush();
-			else
-				glFinish();
-		}
-		drawBar(width, height);
-		glfwSwapBuffers(handle);
-		glfwMakeContextCurrent(main);
-		if (done) {
-			glWaitSync(done, 0, GL_TIMEOUT_IGNORED);
-			glDeleteSync(done);
-		}
-	}
-};
-
 struct MonitorPanel : Panel, VideoConsumer {
 	bool samplesOnly(int port,const GraphSnapshot&) const override {
 		return module && !module->isBypassed() && port==0;
@@ -1391,10 +1145,11 @@ struct MonitorPanel : Panel, VideoConsumer {
 		const Size canvas = context.format.canvas(source);
 		if (requestWindow) {
 			requestWindow = false;
-			windowFailed = !detached.open(main, canvas);
+			windowFailed = !detached.open(main, canvas, static_cast<Monitor*>(module)->windowSettings);
 		}
 		if (detached.handle) {
-			detached.setCanvas(canvas);
+			detached.update(canvas);
+			static_cast<Monitor*>(module)->windowSettings = detached.settings;
 			detached.present(main, preview->program, frame.texture);
 		}
 	}
@@ -1417,7 +1172,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 	void appendContextMenu(ui::Menu* menu) override {
 		Panel::appendContextMenu(menu);
 		menu->addChild(createMenuItem("Fullscreen preview", "", [this] { openFullscreen(); }));
-		menu->addChild(createMenuItem("Open 1:1 preview window", "", [this] { openWindow(); }));
+		menu->addChild(createMenuItem("Open preview window", "", [this] { openWindow(); }));
 	}
 
 	void draw(const DrawArgs& args) override {
