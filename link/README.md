@@ -1,5 +1,9 @@
 # Signal Cult Link · 2.1.0
 
+[First connection with panel pictures](https://rewired.github.io/signal-cult-link-vcv/#start) · [Erste Verbindung mit Bildern](https://rewired.github.io/signal-cult-link-vcv/#start-de)
+
+Link creates a session key automatically on first use. Two Rack instances using the same profile already share it. For two computers, right-click SESSION on A and choose **Session key → Copy session key**. Transfer the key privately and copy it to B’s clipboard. On B choose **Session key → Paste session key** to replace B’s key. Leave **Custom passphrase** blank. No key generator is required.
+
 **Rack 2** · [Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
 
 [Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip) · [English instructions](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
@@ -17,7 +21,7 @@ Use the example patches from this revision. Earlier personal patches, presets an
 **[Signal Cult](https://rewired.github.io/signal-cult-vcv/)** · [Visual manual](https://rewired.github.io/signal-cult-link-vcv/) · [Quick start](https://rewired.github.io/signal-cult-link-vcv/#start)
 
 The combined build targets Rack 2.6.6. Use the LAN16 pair from this revision on both computers.
-Close Rack, place the .vcvplugin in %LOCALAPPDATA%/Rack2/plugins-win-x64
+Choose **Help → Open user folder** in Rack. Close Rack, place the packed `.vcvplugin` file in the folder matching your Rack build (`plugins-win-x64`, `plugins-lin-x64`, `plugins-mac-x64` or `plugins-mac-arm64`)
 and reopen Rack. Signal exchange uses end-to-end encrypted, mutually
 authenticated sessions (SCL2) and binds to `127.0.0.1` by default until you
 explicitly choose a private LAN interface.
@@ -37,10 +41,10 @@ For chords, use separate V/OCT and GATE cables in the same voice order. CV and p
 [Light theme](docs/light.png) · [Disconnected source](docs/offline.png)
 
 - [SESSION](https://rewired.github.io/signal-cult-link-vcv/#session) (14 HP) — Click `LOC OFF` / `LAN OFF` to connect. When active, the header shows `LOC ON`, `LAN ON` or `LOCKED` and opens quick lock and disconnect actions. Click the display to rename the artist. The sixteen segments track the current beat, grouped into four bars. `LINK` shows `OFF` by default until Ableton Link LAN sync is enabled, or counts other Link peers when enabled. `RX` counts authenticated, encrypted remote artist connections. Choose Link accent from the SESSION context menu to set all three panels.
-- [SEND](https://rewired.github.io/signal-cult-link-vcv/#send) (12 HP) — Click the header display to name the bank. Click a row to
+- [SEND](https://rewired.github.io/signal-cult-link-vcv/#send) (12 HP) — Each of the eight inputs accepts up to 16 voices. Click the header display to name the bank. Click a row to
   edit its name or signal type. Mono inputs display volts, gate state
   or trigger activity. A short flash holds a trigger visible for 120 ms.
-- [RECEIVE](https://rewired.github.io/signal-cult-link-vcv/#receive) (12 HP) — Click a row to select artist, SEND and channel. ALL 8
+- [RECEIVE](https://rewired.github.io/signal-cult-link-vcv/#receive) (12 HP) — Each of the eight outputs follows the source polyphony. Click a row to select artist, SEND and channel. ALL 8
   assigns a complete bank. Hover for full names. M locally forces one output
   to zero volts until MUTE is clicked again. Other listeners keep receiving.
   Muting a pitch signal sets pitch to 0 V and does not silence the oscillator.
@@ -50,7 +54,7 @@ For chords, use separate V/OCT and GATE cables in the same voice order. CV and p
 ## Try it
 
 Use one SESSION in each Rack instance. On first run, Signal Cult Link generates
-a 100-bit random Session Key and saves it with Windows user-scoped DPAPI in `%LOCALAPPDATA%/Rack2/SignalCultLink-security.json`
+a 100-bit random Session Key. Storage uses DPAPI on Windows, Keychain on macOS and the Secret Service via libsecret on Linux
 (never inside `.vcv` patches). By default it binds only to `127.0.0.1` so local
 Rack instances connect securely without opening any LAN port.
 
@@ -65,13 +69,13 @@ To jam across a private LAN:
 
 ### Key handling and trust
 
-Use the generated key and share it privately. Copy puts plaintext on the Windows clipboard. Clear clipboard history after use. DPAPI binds the stored key to your Windows user profile. Programs running as that user can still read it. The interface and Link preference remain readable. The first launch migrates the earlier version 2 settings file in place. If recovery fails, the plugin stays disconnected and preserves the file. Close Rack, keep a private copy of that file, then move it out of the profile before restarting to create a fresh key.
+Use the generated key and share it privately. Copy puts plaintext on the system clipboard. Clear clipboard history after use. The stored key is associated with your user account. Programs running as that user can still read it. The interface and Link preference remain readable. The first launch migrates the earlier version 2 settings file in place. If recovery fails, the plugin stays disconnected and preserves the file. Close Rack, keep a private copy of that file, then move it out of the profile before restarting to create a fresh key.
 
 All room members share one secret. Artist IDs are saved in patches and do not establish personal identity. Lock and Revoke apply only to artist IDs on this instance. Lists survive reconnects until reset or plugin unload. At 64 blocked IDs the session stays locked until you reset the lists. To remove someone from a room, disconnect everyone, generate a fresh key and share it only with remaining participants. Ableton Link is independent of the key, lock, peer filter and selected adapter.
 
 ### Identity and migration
 
-Each SESSION and SEND stores a random CSPRNG identifier (`BCryptGenRandom`). RECEIVE saves artist ID,
+Each SESSION and SEND stores a random identifier. RECEIVE saves artist ID,
 SEND ID and channel index, along with names for offline display. Renaming or
 reordering sources leaves routes intact. Duplicating a SEND in one patch
 creates a fresh ID. Deleting a SEND and creating a new one with the same name
@@ -83,7 +87,7 @@ connecting. A second connection claiming the same identity is ignored.
 
 ## Security model and network limits
 
-- **End-to-end encryption & mutual authentication (`SCL2`)**: All SEND/RECEIVE traffic runs over a dedicated length-framed TCP binary protocol using Windows CNG (`bcrypt.dll`, zero external runtime DLLs). Each connection performs an ephemeral **ECDH P-256** key exchange authenticated with a **PBKDF2-HMAC-SHA256** (100,000 iterations) room key derived from the Session Key, followed by **AES-256-GCM** encrypted frames with per-direction keys, monotonic 64-bit sequence nonces, and associated data binding.
+- **End-to-end encryption & mutual authentication (`SCL2`)**: All SEND/RECEIVE traffic runs over a dedicated length-framed TCP binary protocol using Windows CNG on Windows and OpenSSL libcrypto on macOS and Linux. Each connection performs an ephemeral **ECDH P-256** key exchange authenticated with a **PBKDF2-HMAC-SHA256** (100,000 iterations) room key derived from the Session Key, followed by **AES-256-GCM** encrypted frames with per-direction keys, monotonic 64-bit sequence nonces, and associated data binding.
 - **Dedicated binary transport**: Unencrypted HTTP, OSCQuery and WebSocket endpoints have been removed. Unauthenticated probes and browser CSWSH attempts fail `ClientHello` MAC verification on the first 133 bytes and are disconnected with zero bytes returned.
 - **Authenticated, interface-scoped discovery (`SCLD`)**: Discovery beacons (`239.255.77.77:53549`, TTL 1) are bound strictly to the chosen interface (`127.0.0.1` by default, or one selected private IPv4 adapter) and signed with HMAC-SHA256 using the room key. Unauthenticated or cross-subnet beacons are silently dropped without sending replies.
 - **Session locking & peer revocation**: Enabling **Lock session** freezes membership to currently approved artists (allowing existing peers to reconnect while rejecting all new peers, even with the key). Individual peers can be revoked and disconnected immediately from **SESSION → Approved peers**.
