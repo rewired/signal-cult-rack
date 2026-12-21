@@ -104,6 +104,14 @@ float evolvingSignalField(vec2 p,float evolution,int seed){
  float variance=sqrt((1.-w)*(1.-w)+w*w);
  return clamp(.5+(mix(a,b,w)-.5)/variance,0.,1.);
 }
+// These grain coordinates always use floor(y). The upper row of
+// the bilinear field has zero weight, so only two hashes are needed.
+float lineNoise(vec2 p,int seed){
+ ivec2 i=ivec2(floor(p));
+ float f=fract(p.x);
+ f=f*f*(3.-2.*f);
+ return mix(signalRandom(i,seed),signalRandom(i+ivec2(1,0),seed),f);
+}
 vec3 receptionNoise(vec2 p,float rasterBand){
  float t=time*noiseSpeed;int field=int(floor(t*50.));
  float aspect=resolution.x/resolution.y;
@@ -113,8 +121,8 @@ vec3 receptionNoise(vec2 p,float rasterBand){
  float y=p.y*rows;
  float lineOffset=signalRandom(ivec2(0,int(floor(y))),field)*47.;
  vec2 grains=vec2(x+lineOffset,floor(y));
- float fine=signalField(grains,field);
- float thread=signalField(vec2(grains.x*.31+19.,grains.y),field+71);
+ float fine=lineNoise(grains,field);
+ float thread=lineNoise(vec2(grains.x*.31+19.,grains.y),field+71);
  float grain=mix(fine,thread,.32);
  // Independent cluster clock evolves shape and density, even with grain speed zero.
  float clumpTime=time*noiseClumpSpeed;
@@ -127,7 +135,7 @@ vec3 receptionNoise(vec2 p,float rasterBand){
  float gain=envelope*(1.+noiseBands*(bars*2.4-.45));
  float snow=smoothstep(.22,.9,grain)*gain*(.65+.6*rowGain);
  // Rare short impulses interrupt the band-limited grains.
- float impulse=pow(signalField(vec2(grains.x*.53,grains.y),field+313),12.);
+ float impulse=pow(lineNoise(vec2(grains.x*.53,grains.y),field+313),12.);
  snow+=impulse*(.3+noiseClump)*gain;
  snow+=rasterBand*(.12+.65*grain);
  // Ten distinct signal structures; IDs are stable in exported presets.
@@ -140,14 +148,14 @@ vec3 receptionNoise(vec2 p,float rasterBand){
   float n=signalField(vec2(x*.24,y*.28),field+617);
   snow=smoothstep(.28,.72,n)*gain;
  }else if(kind==3){
-  float n=signalField(vec2(grains.x*.085,grains.y),field+631);
-  float breaks=signalField(vec2(grains.x*.7,grains.y),field+641);
+  float n=lineNoise(vec2(grains.x*.085,grains.y),field+631);
+  float breaks=lineNoise(vec2(grains.x*.7,grains.y),field+641);
   snow=smoothstep(.45,.74,n)*(.3+.7*breaks)*gain*1.4;
  }else if(kind==4){
-  float n=signalField(vec2(grains.x*.7,grains.y),field+653);
+  float n=lineNoise(vec2(grains.x*.7,grains.y),field+653);
   snow=smoothstep(.82,.98,n)*2.8*gain+fine*.025;
  }else if(kind==5){
-  float n=signalField(vec2(grains.x*.055,grains.y),field+677);
+  float n=lineNoise(vec2(grains.x*.055,grains.y),field+677);
   float dropout=smoothstep(.68,.83,n)*clamp(gain,0.,1.);
   float edge=smoothstep(.6,.68,n)*(1.-smoothstep(.68,.77,n));
   // R is the dropout mask, G a narrow bright fringe; applied to the source below.
@@ -172,7 +180,7 @@ vec3 receptionNoise(vec2 p,float rasterBand){
   float density=smoothstep(.27,.76,islands);
   snow=(.06+density*1.65)*smoothstep(.3,.85,grain)*gain;
  }
- float chroma=signalField(vec2(x*.43,floor(y)),field+509)-.5;
+ float chroma=lineNoise(vec2(x*.43,floor(y)),field+509)-.5;
  return max(vec3(0),vec3(snow)+noiseChroma*chroma*vec3(.32,-.08,-.26));
 }
 vec3 phosphorColor(float channel){
@@ -283,11 +291,10 @@ vec3 rotateHue(vec3 c,float angle){
  vec3 crossTerm=vec3(k*(c.b-c.g),k*(c.r-c.b),k*(c.g-c.r));
  return c*co+crossTerm*si+vec3(k*dot(vec3(k),c)*(1.-co));
 }
-vec3 processedSignal(vec2 p){
- if(chromaBleed==0.&&chromaDelay==0.&&lumaSharpness==0.&&chromaSharpness==0.&&hueDrift==0.)return sampleLinear(p);
+vec3 processedSignal(vec2 p,vec3 center){
+ if(chromaBleed==0.&&chromaDelay==0.&&lumaSharpness==0.&&chromaSharpness==0.&&hueDrift==0.)return center;
  vec2 sharpStep=vec2((1.+chromaBleed*10.)/resolution.x,0.);
- vec3 center=sampleLinear(p);
- vec3 delayed=sampleLinear(p-vec2(chromaDelay/resolution.x,0.));
+ vec3 delayed=chromaDelay==0.?center:sampleLinear(p-vec2(chromaDelay/resolution.x,0.));
  vec3 left=sampleLinear(p-sharpStep),right=sampleLinear(p+sharpStep);
  float yc=dot(center,vec3(.2126,.7152,.0722));
  float yd=dot(delayed,vec3(.2126,.7152,.0722));
@@ -304,9 +311,9 @@ vec3 highlightOnly(vec3 c){
  float gate=smoothstep(bloomThreshold-bloomKnee,bloomThreshold+bloomKnee,l);
  return c*gate*max(l-bloomThreshold+bloomKnee,0.)/max(l+bloomKnee,.0001);
 }
-vec3 glowScale(vec2 p,float radius){
+vec3 glowScale(vec2 p,float radius,vec3 centerHighlight){
  vec2 x=vec2(radius/resolution.x,0.),y=vec2(0.,radius/resolution.y);
- vec3 g=highlightOnly(sampleLinear(p))*4.;
+ vec3 g=centerHighlight*4.;
  g+=(highlightOnly(sampleLinear(p+x))+highlightOnly(sampleLinear(p-x))+highlightOnly(sampleLinear(p+y))+highlightOnly(sampleLinear(p-y)))*2.;
  return g/12.;
 }
@@ -321,7 +328,7 @@ vec3 tintColor(){
 void main(){
  vec2 p=uv;
  vec4 dry=texture(source,uv);
- if(bypass>.5||(tubeEnabled<.5&&(pixelEnabled<.5||pixelMix<=0.))||(split>0.&&uv.x<split)){color=texture(source,p);return;}
+ if(bypass>.5||(tubeEnabled<.5&&(pixelEnabled<.5||pixelMix<=0.))||(split>0.&&uv.x<split)){color=dry;return;}
  if(tubeEnabled<.5){vec4 processed=vec4(pow(max(sampleLinear(p),vec3(0)),vec3(1./2.2)),1);color=vec4(mix(dry.rgb,processed.rgb,outputMix),dry.a);return;}
  float effectiveCurve=ignoreCurvature>.5?0.:curve;
  vec2 q=p*2.-1.;q*=1.+effectiveCurve*dot(q,q);p=q*.5+.5;
@@ -341,7 +348,11 @@ void main(){
  float band=pow(max(0.,1.-abs(p.y-fract(time*.11))/.035),2.)*tracking;
  p.x+=((hash(vec2(row,tick))-.5)*jitter+band*sin(row*2.+time*20.)*35.)/resolution.x;
  vec2 offset=vec2(convergence/resolution.x,0);
- vec3 c=vec3(processedSignal(p+offset).r,processedSignal(p).g,processedSignal(p-offset).b);
+ // The unshifted tap also feeds the center of all three glow kernels.
+ vec3 center=sampleLinear(p);
+ vec3 c=processedSignal(p,center);
+ if(convergence!=0.)
+  c=vec3(processedSignal(p+offset,sampleLinear(p+offset)).r,c.g,processedSignal(p-offset,sampleLinear(p-offset)).b);
  // Reception noise enters before beam, mask and glass, not as a final overlay.
  if(noise>0.){
   vec3 snow=receptionNoise(p,band);
@@ -356,14 +367,19 @@ void main(){
  float phase=fract(surfaceUV.y*lines)-.5;
  c*=mix(1.,exp(-phase*phase/(beam*beam*.18)),scan);
  c*=mix(vec3(1),phosphorMask(surfacePixel),mask);
- vec3 glowNear=glowScale(p,bloomRadius);
- vec3 glowMid=glowScale(p,bloomRadius*2.75);
- vec3 glowFar=glowScale(p,bloomRadius*7.);
- vec3 glow=mix(glowNear,mix(glowMid,glowFar,.45),bloomSpread);
- float glowLuma=dot(glow,vec3(.2126,.7152,.0722));
- glow=mix(glow,vec3(glowLuma),highlightDiffusion);
- c+=glow*bloom*.72*(int(noiseType)==4?1.:1.-noise);
- c+=vec3(glowLuma*tubeGlow*(.18+.35*(1.-smoothstep(.05,1.25,dot(q,q)))));
+ if(bloom!=0.||tubeGlow!=0.){
+  vec3 centerHighlight=highlightOnly(center);
+  vec3 glow=glowScale(p,bloomRadius,centerHighlight);
+  if(bloomSpread!=0.){
+   vec3 glowMid=glowScale(p,bloomRadius*2.75,centerHighlight);
+   vec3 glowFar=glowScale(p,bloomRadius*7.,centerHighlight);
+   glow=mix(glow,mix(glowMid,glowFar,.45),bloomSpread);
+  }
+  float glowLuma=dot(glow,vec3(.2126,.7152,.0722));
+  glow=mix(glow,vec3(glowLuma),highlightDiffusion);
+  c+=glow*bloom*.72*(int(noiseType)==4?1.:1.-noise);
+  c+=vec3(glowLuma*tubeGlow*(.18+.35*(1.-smoothstep(.05,1.25,dot(q,q)))));
+ }
  if(monochrome>0.){
   float weightedLuma=dot(c,vec3(.2126,.7152,.0722));
   float averageLuma=(c.r+c.g+c.b)/3.;

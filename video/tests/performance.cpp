@@ -785,6 +785,44 @@ static void checkCacheBudget(PortWidget* input, RenderContext& ctx, std::ostream
 	log << "PASS Noise / Raster Rupture direct, cached, full and recovered live/replay" << std::endl;
 }
 
+static std::vector<std::vector<float>> crtFrames(PortWidget* input, RenderContext& ctx, int frames) {
+	using P = CrtParam;
+	ChainFixture chain;
+	auto* source = chain.add("Pattern");
+	auto* display = chain.add("CrtSim");
+	chain.connect(source, display->getInput(CrtSim::videoInput));
+	chain.connect(display, input);
+	auto set = [&](P param, float value) {
+		display->module->params[crtIndex(param)].setValue(value);
+	};
+	return compareChain(chain, input, ctx, 1, [&](int i) {
+		source->module->params[Pattern::FREQUENCY].setValue(3.2f + i * .12f);
+		set(P::maskType, i % 12);
+		set(P::noiseType, i % 10);
+		set(P::noise, i % 4 ? .35f : 0.f);
+		set(P::pixelEnabled, i % 3 != 0);
+		set(P::pixelMix, i % 4 < 2 ? 0.f : .75f);
+		set(P::pixelPattern, (i / 2) % 8);
+		set(P::pixelPalette, i % 7);
+		set(P::convergence, i % 3 ? .8f : 0.f);
+		set(P::chromaBleed, i % 2 ? .18f : 0.f);
+		set(P::chromaDelay, i % 5 ? 0.f : 1.f);
+		set(P::bloom, i % 4 ? .38f : 0.f);
+		set(P::bloomSpread, i % 2 ? .55f : 0.f);
+		set(P::tubeGlow, i % 3 ? 0.f : .12f);
+		set(P::monochrome, i % 3 ? 0.f : .6f);
+		set(P::split, i % 5 ? 0.f : .33f);
+		set(P::tubeEnabled, i % 7 != 2);
+		set(P::outputMix, i == 11 ? 0.f : .92f);
+	}, {}, false, frames);
+}
+
+static void checkCrtSim(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	auto live = crtFrames(input, ctx, 24);
+	check(live.front() != live.back(), "static CRT SIM output");
+	log << "PASS CRT SIM pixel grid switches, bloom, masks and noise live/replay" << std::endl;
+}
+
 static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	ChainFixture chain;
 	auto* source = chain.add("Pattern");
@@ -1074,6 +1112,7 @@ static void checkLiveCable(std::ostream& log){
 	checkRuptureHistory(input,ctx,log);
 	checkRupturePaper(input,ctx,log);
 	checkCacheBudget(input,ctx,log);
+	checkCrtSim(input,ctx,log);
 	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);
 	checkToneChain(input,ctx,log);
