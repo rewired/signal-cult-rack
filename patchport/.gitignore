@@ -1,0 +1,9 @@
+/build/
+/dep/
+/dist/
+/plugin.dll
+/.deps/
+/vst-worker.exe
+/_site/
+/Patchport.html
+/res/brand/

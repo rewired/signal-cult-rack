@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<meta name="description" content="@@DESCRIPTION@@">
+<link rel="icon" href="@@FAVICON@@">
+<style>
+@@WEB_STYLES@@
+@@TOKENS_CSS@@
+:root{--a:@@ACCENT@@;--a-text:@@ACCENT_TEXT@@;--a-tint:@@ACCENT_TINT@@;--a-ring:@@ACCENT_RING@@}
+@@MANUAL_CSS@@
+@@CUSTOM_CSS@@
+</style>
+</head>
+<body>
+@@ICON_SPRITE@@
+<aside id="side">
+  <button id="close" type="button">@@ICON:close@@ Close</button>
+  <a class="brand" href="#@@HOME_PAGE@@">
+    <img src="@@LOGO@@" width="29" height="44" alt="">
+    <span>@@BRAND_TITLE@@<small>@@BRAND_SUBTITLE@@</small></span>
+  </a>
+  <div class="sc-search">@@ICON:search@@<input type="search" id="search" placeholder="Search the manual…" aria-label="Search the manual"></div>
+  <div id="results" aria-live="polite"></div>
+  <nav aria-label="Manual chapters"></nav>
+  <div class="side-foot">
+    <a href="@@HOME_URL@@">@@ICON:arrow_back@@ Signal Cult</a>
+    @@SIBLING_LINKS@@
+    <p>@@PRODUCT_LABEL@@ · @@VERSION@@<br>@@PLATFORM_LABEL@@</p>
+    <a href="#credits">Credits &amp; licenses</a>
+  </div>
+</aside>
+<main>
+  <header>
+    <button id="menu" type="button">@@ICON:menu@@ Contents</button>
+    <div class="header-links">
+      <a href="@@HOME_URL@@">@@ICON:arrow_back@@ Signal Cult</a>
+      @@HEADER_EXTRA_LINKS@@
+      <a class="repo" href="@@REPO_URL@@">GitHub @@ICON:open_in_new@@</a>
+      <a href="@@RELEASES_URL@@">@@ICON:download@@ Downloads</a>
+    </div>
+  </header>
+  <article id="content"></article>
+  <footer></footer>
+</main>
+<dialog aria-label="Enlarged Rack panel">
+  <div class="row">
+    <button id="scale" type="button">@@ICON:zoom_in@@ Zoom in</button>
+    <button id="dismiss" type="button">@@ICON:close@@ Close</button>
+  </div>
+  <div id="large"></div>
+</dialog>
+<template id="credits">@@CREDITS_HTML@@</template>
+<script>
+window.SC_MANUAL_CONFIG = @@CONFIG_JSON@@;
+window.SC_MANUAL_ASSETS = @@ASSETS_JSON@@;
+</script>
+<script>
+@@RACK_JSON_JS@@
+</script>
+<script>
+@@MANUAL_JS@@
+</script>
+<script>
+@@CUSTOM_JS@@
+</script>
+<script>
+window.SCManual.boot();
+</script>
+</body>
+</html>

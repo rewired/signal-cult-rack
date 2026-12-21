@@ -1,0 +1,46 @@
+{
+  "slug": "Patchport",
+  "name": "Patchport",
+  "version": "2.0.42",
+  "license": "GPL-3.0-or-later",
+  "brand": "Signal Cult",
+  "pluginUrl": "https://github.com/rewired/signal-cult-vst3-vcv",
+  "manualUrl": "https://rewired.github.io/signal-cult-vst3-vcv/",
+  "sourceUrl": "https://github.com/rewired/signal-cult-vst3-vcv",
+  "author": "Signal Cult",
+  "modules": [
+    {
+      "slug": "PluginHost",
+      "name": "Patchport",
+      "description": "Isolated stereo VST3 host with polyphonic CV note input",
+      "tags": [
+        "Utility"
+      ]
+    },
+    {
+      "slug": "CVSidecar",
+      "name": "Patchport CV In",
+      "description": "Eight CV inputs for Patchport",
+      "tags": [
+        "Expander"
+      ]
+    },
+    {
+      "slug": "AudioOut",
+      "name": "Patchport Audio Out",
+      "description": "Eight assignable L/R pairs for additional VST3 audio buses",
+      "tags": [
+        "Expander"
+      ]
+    },
+    {
+      "slug": "TriggerNotes",
+      "name": "Patchport Trigger Notes",
+      "description": "Converts polyphonic triggers to per-channel notes and polyphonic gates",
+      "tags": [
+        "Polyphonic",
+        "Utility"
+      ]
+    }
+  ]
+}

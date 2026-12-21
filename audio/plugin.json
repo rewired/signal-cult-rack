@@ -1,0 +1,46 @@
+{
+  "slug": "SignalCultAudio",
+  "name": "Signal Cult Audio",
+  "brand": "Signal Cult Audio",
+  "version": "2.1.0",
+  "license": "GPL-3.0-or-later",
+  "author": "Signal Cult",
+  "modules": [
+    {
+      "slug": "Drift",
+      "name": "Drift",
+      "description": "Eight melodic tracks with call and response, chord progressions, scene chains and step editing",
+      "tags": [
+        "Sequencer",
+        "Random",
+        "Polyphonic",
+        "Clock"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/drift/#all"
+    },
+    {
+      "slug": "FilterCult",
+      "name": "Filter Cult",
+      "description": "Polyphonic stereo filter with 71 models, modulation rings and a spectrum analyzer",
+      "tags": [
+        "Filter",
+        "Polyphonic",
+        "Visual"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"
+    },
+    {
+      "slug": "Plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/#plate",
+      "name": "Plate",
+      "description": "4 HP editable row label with row selection and navigation",
+      "tags": [
+        "Blank"
+      ]
+    }
+  ],
+  "pluginUrl": "https://github.com/rewired/signal-cult-audio-vcv",
+  "sourceUrl": "https://github.com/rewired/signal-cult-audio-vcv",
+  "changelogUrl": "https://github.com/rewired/signal-cult-audio-vcv/blob/main/CHANGELOG.md",
+  "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
+}

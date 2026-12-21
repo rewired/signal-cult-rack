@@ -1,0 +1,126 @@
+name: Native Rack packages
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: lin-x64
+            sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
+          - runner: macos-15-intel
+            arch: mac-x64
+            sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
+          - runner: macos-15
+            arch: mac-arm64
+            sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq
+          if [[ -d dep/link ]]; then
+            sudo apt-get install -y libjansson-dev libsecret-1-0 gnome-keyring dbus-x11
+          fi
+      - name: Configure macOS tools
+        if: runner.os == 'macOS'
+        run: |
+          for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
+          if [[ -d dep/link ]]; then
+            brew list jansson >/dev/null 2>&1 || brew install jansson
+            echo "TEST_JANSSON=$(brew --prefix jansson)/lib/libjansson.a" >> "$GITHUB_ENV"
+          fi
+      - name: Verify Rack SDK, build and test
+        id: build
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.arch }}
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://vcvrack.com/downloads/Rack-SDK-2.6.6-$ARCHIVE.zip" -o sdk.zip
+          echo "$SHA256  sdk.zip" | shasum -a 256 -c -
+          unzip -q sdk.zip
+          export RACK_DIR="$PWD/Rack-SDK"
+          if [[ -d dep/link ]]; then git submodule update --init --recursive dep/link; fi
+          # Run VCV's exact plugin target with native tools on the matching OS.
+          # The driver cleans the build tree after copying the archive.
+          driver="$RUNNER_TEMP/rack-plugin.mk"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/VCVRack/rack-plugin-toolchain/11597815877b01427962c62792d9cf522f6c208e/Makefile -o "$driver"
+          echo "a4ade58679b4dbd2710ae0f81b24c2a4f90182b3cb12b8fc80a692e6ca707a1a  $driver" | shasum -a 256 -c -
+          signing=()
+          if [[ $RUNNER_OS == macOS ]]; then
+            signing=(OTOOL=otool INSTALL_NAME_TOOL=install_name_tool 'CODESIGN=codesign -f -s -')
+          fi
+          make -j3 -f "$driver" "plugin-build-$ARCHIVE" PLUGIN_DIR="$PWD" \
+            PLUGIN_BUILD_DIR="$RUNNER_TEMP/built" RACK_DIR="$RACK_DIR" \
+            CC=cc CXX=c++ STRIP=strip NM=nm OBJCOPY=objcopy \
+            "${signing[@]}"
+          mkdir -p dist build
+          cp "$RUNNER_TEMP"/built/*.vcvplugin dist/
+          if [[ -d dep/link && $RUNNER_OS == Linux ]]; then
+            dbus-run-session -- bash -ec 'echo ci | gnome-keyring-daemon --unlock --components=secrets; make test-native'
+          else
+            make test-native
+          fi
+          slug=$(jq -r .slug plugin.json)
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          package="dist/$slug-$(jq -r .version plugin.json)-$ARCHIVE.vcvplugin"
+          if test -f shared/kit/check_licenses.py; then python3 shared/kit/check_licenses.py "$package"; fi
+          mkdir unpacked
+          zstd -dc "$package" | tar -xf - -C unpacked
+          cmp plugin.json "unpacked/$slug/plugin.json"
+          if [[ $ARCHIVE == lin-* ]]; then
+            file "unpacked/$slug/plugin.so" | grep 'x86-64'
+            binary="unpacked/$slug/plugin.so"
+            export LD_LIBRARY_PATH="$RACK_DIR"
+            ldd "$binary"
+          else
+            binary="unpacked/$slug/plugin.dylib"
+            export DYLD_LIBRARY_PATH="$RACK_DIR"
+            lipo "$binary" -verify_arch "$(uname -m)"
+            codesign --verify "$binary"
+            otool -L "$binary"
+            if otool -L "$binary" | grep -E '/(opt/homebrew|usr/local|Users)/'; then exit 1; fi
+          fi
+          # Force relocation of all symbols before publishing the archive.
+          python - "$binary" <<'PY'
+          import ctypes, os, sys
+          plugin = ctypes.CDLL(os.path.abspath(sys.argv[1]), mode=os.RTLD_NOW)
+          print("Rack init entry point:", plugin.init)
+          PY
+      - name: Run packaged plugin in Rack Free
+        uses: ./shared/.github/rack
+        with:
+          arch: ${{ matrix.arch }}
+          slug: ${{ steps.build.outputs.slug }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rack-test-${{ matrix.arch }}
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rack-${{ matrix.arch }}
+          path: dist/*.vcvplugin
+          if-no-files-found: error
+          retention-days: 14

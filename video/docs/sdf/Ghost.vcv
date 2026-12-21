@@ -1,0 +1,430 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.47,
+  "gridOffset": [
+    -1,
+    0
+  ],
+  "modules": [
+    {
+      "plugin": "SignalCultRack",
+      "model": "FormatMaster",
+      "id": 1,
+      "version": "2.1.0",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 15
+        },
+        {
+          "id": 1,
+          "value": 480
+        },
+        {
+          "id": 2,
+          "value": 270
+        },
+        {
+          "id": 3,
+          "value": 3
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCultRack",
+      "model": "Media",
+      "version": "2.1.0",
+      "pos": [
+        19,
+        0
+      ],
+      "id": 11,
+      "params": []
+    },
+    {
+      "plugin": "SignalCultRack",
+      "model": "DistanceTransform",
+      "version": "2.1.0",
+      "pos": [
+        36,
+        0
+      ],
+      "id": 12,
+      "params": [
+        {
+          "id": 1,
+          "value": 55
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCultRack",
+      "model": "DistanceField",
+      "version": "2.1.0",
+      "pos": [
+        61,
+        0
+      ],
+      "id": 13,
+      "params": [
+        {
+          "id": 21,
+          "value": 4
+        },
+        {
+          "id": 3,
+          "value": 5
+        },
+        {
+          "id": 0,
+          "value": 0.22
+        },
+        {
+          "id": 7,
+          "value": 0.135
+        },
+        {
+          "id": 5,
+          "value": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCultRack",
+      "model": "SdfBoolean",
+      "version": "2.1.0",
+      "pos": [
+        134,
+        0
+      ],
+      "id": 14,
+      "params": [
+        {
+          "id": 23,
+          "value": 3
+        },
+        {
+          "id": 8,
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "plugin": "SignalCultRack",
+      "model": "ColorRamp",
+      "version": "2.1.0",
+      "pos": [
+        0,
+        1
+      ],
+      "id": 15,
+      "params": [],
+      "data": {
+        "stops": [
+          [
+            0,
+            0.02,
+            0.1,
+            0.7,
+            1
+          ],
+          [
+            0.44,
+            0.1,
+            0.88,
+            1,
+            1
+          ],
+          [
+            0.5,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            0.57,
+            0.94,
+            0.04,
+            0.32,
+            1
+          ],
+          [
+            1,
+            0.035,
+            0.01,
+            0.09,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "plugin": "SignalCultRack",
+      "model": "Monitor",
+      "version": "2.1.0",
+      "pos": [
+        25,
+        1
+      ],
+      "id": 16,
+      "params": []
+    },
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "version": "2.0.3",
+      "pos": [
+        -10,
+        0
+      ],
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#8b4ade",
+          "#343438",
+          "#bf702e",
+          "#d1d1d5"
+        ]
+      }
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "version": "2.7.0",
+      "pos": [
+        -6,
+        0
+      ],
+      "params": [],
+      "data": {
+        "centerModule": 1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "jumpPoints": [
+          {
+            "moduleId": 16,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": 14,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          }
+        ]
+      }
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "version": "2.7.0",
+      "pos": [
+        -3,
+        0
+      ],
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 1,
+            "text": "Canvas",
+            "x": 99.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 11,
+            "text": "Media",
+            "x": 89.0,
+            "y": 1.0,
+            "width": 62.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 12,
+            "text": "Distance",
+            "x": 134.0,
+            "y": 1.0,
+            "width": 92.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 13,
+            "text": "Shape",
+            "x": 509.0,
+            "y": 1.0,
+            "width": 62.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 14,
+            "text": "Combine",
+            "x": 229.0,
+            "y": 1.0,
+            "width": 82.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 15,
+            "text": "Palette",
+            "x": 139.0,
+            "y": 1.0,
+            "width": 82.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 16,
+            "text": "Result",
+            "x": 144.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          }
+        ],
+        "skewLabels": false,
+        "cableLabels": []
+      }
+    }
+  ],
+  "cables": [
+    {
+      "id": 80,
+      "outputModuleId": 11,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 0,
+      "color": "#343438"
+    },
+    {
+      "id": 81,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 14,
+      "inputId": 0,
+      "color": "#bf702e"
+    },
+    {
+      "id": 82,
+      "outputModuleId": 13,
+      "outputId": 3,
+      "inputModuleId": 14,
+      "inputId": 1,
+      "color": "#bf702e"
+    },
+    {
+      "id": 83,
+      "outputModuleId": 14,
+      "outputId": 3,
+      "inputModuleId": 15,
+      "inputId": 0,
+      "color": "#bf702e"
+    },
+    {
+      "id": 84,
+      "outputModuleId": 15,
+      "outputId": 0,
+      "inputModuleId": 16,
+      "inputId": 0,
+      "color": "#8b4ade"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "releasesUrl": "https://rewired.github.io/signal-cult-vcv/",
+  "outsideMarkers": true,
+  "product": "video",
+  "title": "Signal Cult Video · Visual manual",
+  "productLabel": "Video",
+  "brandTitle": "video",
+  "titleSuffix": "Signal Cult Video",
+  "homePage": "start",
+  "hooksCss": [
+    "hooks.css"
+  ],
+  "hooksJs": [
+    "hooks.js"
+  ],
+  "notices": [
+    "LICENSE",
+    "NOTICES.md",
+    "licenses/NanoSVG.txt",
+    "licenses/ANGLE.txt",
+    "licenses/Coin3D.txt",
+    "licenses/openFrameworks.txt",
+    "licenses/Spout.txt",
+    "licenses/SpoutGL.txt",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt"
+  ],
+  "creditsIntro": "<p>Rack Component Library graphics © 2016–2023 <a href=\"https://vcvrack.com/\">VCV</a> · <a href=\"https://creativecommons.org/licenses/by-nc/4.0/\">CC BY-NC 4.0</a>. Signal Cult adds port rings and numbered annotations.</p>\n<p>Signal Cult Video © 2026 rewired-vfx and contributors. Original code, graphics, guide text and technical patch setups use the <a href=\"https://github.com/rewired/signal-cult-video-vcv/blob/main/LICENSE\">GPL-3.0-or-later</a> license below. Third-party material retains its own terms. No separate reuse rights to the films are granted.</p>\n<p>“Blacker Vespers”, “Druckkammer” and “The Architecture of Silence” · Music and sound recordings © 2026 Signal Cult. The software license excludes these compositions and recordings, including the musical sequences in the patches and the soundtracks in the videos. You may play, study and experiment with the examples. Anyone, including the VCV Library, may distribute complete, unmodified official example packages free of charge with all notices intact. Separate publication, sampling and commercial use of the supplied music and recordings require permission.</p>\n<p><a href=\"https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE.md\">Rack and component credits</a> · Core designs © 2016–2023 VCV, <a href=\"https://creativecommons.org/licenses/by-nc-nd/4.0/\">CC BY-NC-ND 4.0</a>. This independent plugin is distributed free of charge.</p>",
+  "headerLinks": [
+    {
+      "label": "Audio modules ↗",
+      "href": "https://rewired.github.io/signal-cult-audio-vcv/"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "YouTube ↗",
+      "href": "https://www.youtube.com/@Signal-Cult"
+    }
+  ],
+  "pages": [
+    {
+      "id": "start",
+      "name": "Quick start & CV",
+      "title": "Create music videos inside VCV Rack."
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg and ffprobe",
+      "bodyFile": "guides/ffmpeg.html",
+      "group": "Guides"
+    },
+    {
+      "id": "mp4",
+      "name": "From performance to MP4",
+      "bodyFile": "guides/mp4.html"
+    }
+  ],
+  "prepareContent": "prepare.py"
+}

@@ -1,0 +1,462 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.67,
+  "gridOffset": [
+    -2,
+    0
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "plugin": "SignalCultRack",
+      "model": "Pattern",
+      "version": "2.1.0",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 1,
+          "value": 4
+        },
+        {
+          "id": 3,
+          "value": 0.08
+        },
+        {
+          "id": 4,
+          "value": 15
+        },
+        {
+          "id": 5,
+          "value": 640
+        },
+        {
+          "id": 6,
+          "value": 360
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "plugin": "SignalCultRack",
+      "model": "Pattern",
+      "version": "2.1.0",
+      "pos": [
+        0,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 1
+        },
+        {
+          "id": 1,
+          "value": 7
+        },
+        {
+          "id": 3,
+          "value": 0.62
+        },
+        {
+          "id": 4,
+          "value": 15
+        },
+        {
+          "id": 5,
+          "value": 640
+        },
+        {
+          "id": 6,
+          "value": 360
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "plugin": "SignalCultRack",
+      "model": "BlendPlus",
+      "version": "2.1.0",
+      "pos": [
+        16,
+        0
+      ],
+      "params": [
+        {
+          "id": 1,
+          "value": 0.65
+        },
+        {
+          "id": 10,
+          "value": 3
+        },
+        {
+          "id": 34,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "plugin": "SignalCultRack",
+      "model": "Monitor",
+      "version": "2.1.0",
+      "pos": [
+        88,
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "plugin": "SignalCultRack",
+      "model": "Monitor",
+      "version": "2.1.0",
+      "pos": [
+        88,
+        1
+      ]
+    },
+    {
+      "id": 6,
+      "plugin": "SignalCultRack",
+      "model": "Monitor",
+      "version": "2.1.0",
+      "pos": [
+        56,
+        1
+      ]
+    },
+    {
+      "id": 7,
+      "plugin": "SignalCultRack",
+      "model": "Grade",
+      "version": "2.1.0",
+      "pos": [
+        16,
+        1
+      ],
+      "params": [
+        {
+          "id": 4,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "plugin": "SignalCultRack",
+      "model": "Grade",
+      "version": "2.1.0",
+      "pos": [
+        28,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "version": "2.0.3",
+      "pos": [
+        -10,
+        0
+      ],
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#8b4ade",
+          "#343438",
+          "#bf702e",
+          "#d1d1d5"
+        ]
+      }
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "version": "2.7.0",
+      "pos": [
+        -6,
+        0
+      ],
+      "params": [],
+      "data": {
+        "centerModule": 1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "jumpPoints": [
+          {
+            "moduleId": 4,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": 3,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          }
+        ]
+      }
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "version": "2.7.0",
+      "pos": [
+        -3,
+        0
+      ],
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 1,
+            "text": "Pattern A",
+            "x": 24.0,
+            "y": 1.0,
+            "width": 102.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 2,
+            "text": "Pattern B",
+            "x": 24.0,
+            "y": 1.0,
+            "width": 102.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 3,
+            "text": "Layer mix",
+            "x": 489.0,
+            "y": 1.0,
+            "width": 102.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 4,
+            "text": "Result",
+            "x": 144.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 5,
+            "text": "Layer 1",
+            "x": 139.0,
+            "y": 1.0,
+            "width": 82.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 6,
+            "text": "Layer 4",
+            "x": 139.0,
+            "y": 1.0,
+            "width": 82.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 7,
+            "text": "Grade A",
+            "x": 49.0,
+            "y": 1.0,
+            "width": 82.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 8,
+            "text": "Grade B",
+            "x": 49.0,
+            "y": 1.0,
+            "width": 82.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          }
+        ],
+        "skewLabels": false,
+        "cableLabels": []
+      }
+    }
+  ],
+  "cables": [
+    {
+      "id": 1,
+      "outputModuleId": 1,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 2,
+      "outputModuleId": 2,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 2,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 3,
+      "outputModuleId": 3,
+      "outputId": 0,
+      "inputModuleId": 4,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 4,
+      "outputModuleId": 3,
+      "outputId": 1,
+      "inputModuleId": 5,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 5,
+      "outputModuleId": 3,
+      "outputId": 4,
+      "inputModuleId": 6,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 6,
+      "outputModuleId": 3,
+      "outputId": 12,
+      "inputModuleId": 7,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 7,
+      "outputModuleId": 7,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 29,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 8,
+      "outputModuleId": 3,
+      "outputId": 19,
+      "inputModuleId": 8,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 9,
+      "outputModuleId": 8,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 36,
+      "color": "#8b4ade"
+    }
+  ]
+}

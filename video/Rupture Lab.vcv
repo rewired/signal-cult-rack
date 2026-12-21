@@ -1,0 +1,294 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.53,
+  "gridOffset": [
+    -2,
+    0
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "plugin": "SignalCultRack",
+      "model": "VectorScope",
+      "version": "2.1.0",
+      "pos": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "plugin": "SignalCultRack",
+      "model": "InterferenceField",
+      "version": "2.1.0",
+      "pos": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "plugin": "SignalCultRack",
+      "model": "RasterRupture",
+      "version": "2.1.0",
+      "pos": [
+        36,
+        0
+      ]
+    },
+    {
+      "id": 4,
+      "plugin": "SignalCultRack",
+      "model": "Monitor",
+      "version": "2.1.0",
+      "pos": [
+        96,
+        0
+      ]
+    },
+    {
+      "id": 5,
+      "plugin": "SignalCultRack",
+      "model": "ColorSource",
+      "version": "2.1.0",
+      "pos": [
+        36,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.25
+        },
+        {
+          "id": 1,
+          "value": 0.82
+        },
+        {
+          "id": 2,
+          "value": 0.9
+        },
+        {
+          "id": 3,
+          "value": 0.85
+        }
+      ]
+    },
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "version": "2.0.3",
+      "pos": [
+        -10,
+        0
+      ],
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#8b4ade",
+          "#343438",
+          "#bf702e",
+          "#d1d1d5"
+        ]
+      }
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "version": "2.7.0",
+      "pos": [
+        -6,
+        0
+      ],
+      "params": [],
+      "data": {
+        "centerModule": 1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "jumpPoints": [
+          {
+            "moduleId": 4,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": 3,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.35
+          }
+        ]
+      }
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "version": "2.7.0",
+      "pos": [
+        -3,
+        0
+      ],
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 1,
+            "text": "Trace",
+            "x": 239.0,
+            "y": 1.0,
+            "width": 62.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 2,
+            "text": "Interference",
+            "x": 204.0,
+            "y": 1.0,
+            "width": 132.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 3,
+            "text": "Rupture",
+            "x": 409.0,
+            "y": 1.0,
+            "width": 82.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 4,
+            "text": "Result",
+            "x": 144.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 5,
+            "text": "Color",
+            "x": 149.0,
+            "y": 1.0,
+            "width": 62.0,
+            "size": 15.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "color": "#7afcff",
+            "fontColor": "#121216",
+            "opacity": 1.0,
+            "font": 0
+          }
+        ],
+        "skewLabels": false,
+        "cableLabels": []
+      }
+    }
+  ],
+  "cables": [
+    {
+      "id": 1,
+      "outputModuleId": 1,
+      "outputId": 1,
+      "inputModuleId": 3,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 2,
+      "outputModuleId": 2,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 1,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 3,
+      "outputModuleId": 3,
+      "outputId": 0,
+      "inputModuleId": 4,
+      "inputId": 0,
+      "color": "#8b4ade"
+    },
+    {
+      "id": 4,
+      "outputModuleId": 5,
+      "outputId": 0,
+      "inputModuleId": 3,
+      "inputId": 50,
+      "color": "#8b4ade"
+    }
+  ]
+}

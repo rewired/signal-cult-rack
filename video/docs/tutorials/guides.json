@@ -1,0 +1,348 @@
+[
+  [
+    "palette",
+    "Paint with voltage",
+    "ColorRamp",
+    "Turn a grayscale field into a live palette. Learn to change the color of a band independently of where it appears.",
+    [
+      [
+        "radius",
+        "Radial input"
+      ],
+      [
+        "stored",
+        "Stored stops"
+      ],
+      [
+        "output",
+        "Both color inputs connected"
+      ]
+    ],
+    [
+      [
+        "Read the image as a lookup table",
+        "Open the patch and unplug the two numbered color inputs on Color Ramp. Keep Coordinates RAD connected to IN. Black samples the left stop, white samples the right one. The center stays dark and the orange band returns."
+      ],
+      [
+        "Patch two independent colors",
+        "Connect the left Color Source to socket 2 and the right one to 3. Turn down GREEN on the cyan source. The band turns blue while the outer red region keeps its color. Unplug 2 to recover the saved orange without editing the graph."
+      ],
+      [
+        "Move just the middle stop",
+        "Drag stop 2 from 48% toward 25%. The ring contracts. For hands-free control, select MOD STOP 2 and patch a slow 3–7 V triangle into POS. The band travels between 30% and 70% of the ramp."
+      ],
+      [
+        "Compare position and offset",
+        "Remove POS and return stop 2 to 48%. Sweep RAMP OFFSET between −32% and +32% as in the clip. This shifts the entire lookup. Try REVERSE to swap the center and rim."
+      ]
+    ],
+    "If the graph color seems stuck, disconnect its numbered color cable. A patched color overrides the saved stop."
+  ],
+  [
+    "stencil",
+    "Mask a moving effect",
+    "Pixelate",
+    "Use an image to control the mix at every pixel. Keep the rings sharp outside a moving stencil without adding another mixer.",
+    [
+      [
+        "demoRef",
+        "Pattern · clean input"
+      ],
+      [
+        "star",
+        "Distance Field · KEY"
+      ],
+      [
+        "output",
+        "Pixelate · masked mix"
+      ]
+    ],
+    [
+      [
+        "Inspect the stencil",
+        "Follow Distance Field KEY to FLD A on Pixelate. Hover over KEY. The white star marks the area that will become a mosaic. Black leaves the source untouched."
+      ],
+      [
+        "Build the mosaic",
+        "Disconnect FLD A and set MIX to 100%. Choose Rectangle, set BLOCK X to 22 px and BLOCK Y to 9 px, then set ROTATE to 25°. The whole frame should now break into tilted blocks."
+      ],
+      [
+        "Turn brightness into mix",
+        "Reconnect KEY. Ctrl-right-click MIX and open Video field. Choose A, luminance, Replace and 100% depth. Set offset to zero and limits to 0% and 100%. White now calls for full mix even if the knob is at zero."
+      ],
+      [
+        "Soften only the transition",
+        "Raise SOFT on Distance Field. Gray pixels along the boundary now blend the two versions. Invert the field on MIX to protect the star and pixelate its surroundings."
+      ]
+    ],
+    "If the entire frame changes together, check that the mask reaches FLD A and that the route is assigned to MIX. A route on BLOCK X changes block size."
+  ],
+  [
+    "refraction",
+    "Bend a grid like glass",
+    "Warp",
+    "Use the direction of a silhouette’s edge to bend a moving grid. Two grayscale pictures provide the horizontal and vertical parts of the displacement.",
+    [
+      [
+        "nx",
+        "NX · horizontal direction"
+      ],
+      [
+        "ny",
+        "NY · vertical direction"
+      ],
+      [
+        "output",
+        "Vector warp · both axes"
+      ]
+    ],
+    [
+      [
+        "Establish a straight reference",
+        "In Warp, turn MIX down to zero. Follow Pattern OUT to IN and check that the grid lines are straight. Set MIX back to 100% and choose Vector."
+      ],
+      [
+        "Derive a pair of maps",
+        "Send the rotating star’s KEY into Distance Transform. Start with RANGE at 95 px. The NX and NY images encode direction. Middle gray means no displacement on that axis."
+      ],
+      [
+        "Separate the axes",
+        "Connect NX to MAP X and NY to MAP Y. Start with both amounts at zero. Raise X to 8.5% and watch the vertical grid lines bend sideways. Raise Y to 8.5% to bend the horizontal lines as well."
+      ],
+      [
+        "Separate shape from color",
+        "Reduce dispersion from 22% to zero. The bending remains while the colored fringes disappear. Replace the star with a circle, then try a high-contrast logo in Media."
+      ]
+    ],
+    "If moving an axis changes the wrong lines, trace NX to MAP X and NY to MAP Y. Sharp seams can occur where two edges are equally close."
+  ],
+  [
+    "buses",
+    "Mix two video buses",
+    "BlendPlus",
+    "Build an independent effects path for each group. Send one group to a separate destination while the master continues to show the other.",
+    [
+      [
+        "groupA",
+        "A · graded rings"
+      ],
+      [
+        "groupB",
+        "B · pixelated star"
+      ],
+      [
+        "output",
+        "MSTR · combined picture"
+      ]
+    ],
+    [
+      [
+        "Trace the two layers",
+        "Follow Pattern to layer 1 and the colored Noise output to layer 2. The star’s KEY goes to MASK 2. Set layer 1 to A and layer 2 to B. Enable MSTR on both groups."
+      ],
+      [
+        "Process one bus at a time",
+        "Follow group A SEND through Grade and back to A RTN. Move HUE and watch only the rings change. Follow B SEND through Pixelate to B RTN. Raise BLOCK X and watch the second monitor."
+      ],
+      [
+        "Take B off the master",
+        "Switch off MSTR on group B. The star disappears from the right monitor but remains on the middle one. You can now record B separately. Compare this with muting B, which also removes the picture at its group output."
+      ],
+      [
+        "Move the effect before the mask",
+        "Restore B and its MSTR switch. Move both Pixelate cables from the group insert to layer 2 SEND and RTN. Inspect the star tips. The layer insert processes the cells before masking, so the outline stays clean."
+      ]
+    ],
+    "If group A disappears behind a solid image, check for an opaque layer routed straight to MSTR. Direct layers are drawn over the groups."
+  ],
+  [
+    "echoes",
+    "Process the echoes",
+    "Feedback",
+    "Use the mushroom patch to put Pixelate inside a feedback loop. Each new frame arrives clean while the echoes pass through the effect again and again.",
+    [
+      [
+        "tube",
+        "CRT SIM · live input"
+      ],
+      [
+        "demoRef",
+        "Internal history"
+      ],
+      [
+        "output",
+        "Pixelate in the return"
+      ]
+    ],
+    [
+      [
+        "Trace the live image",
+        "Two Noise sources feed Blend. The mushroom on the lower monitor selects between them. Blend goes through CRT SIM to Feedback IN. Lower MIX to zero to see this fresh input on the output monitor."
+      ],
+      [
+        "Expose the history",
+        "Unplug RTN and raise MIX to about 71%. Start with 10.74° rotation and 1.06× zoom. Look at the colored edges around the cap. Each previous frame turns and expands before it rejoins the picture."
+      ],
+      [
+        "Insert Pixelate",
+        "Patch Feedback SEND to Pixelate IN, then Pixelate OUT to Feedback RTN. SEND supplies the previous output. Increase BLOCK X slowly. The trail breaks into blocks while the live texture continues to move underneath."
+      ],
+      [
+        "Keep the echoes inside the cap and stem",
+        "Branch the mushroom KEY into Feedback MASK while keeping it connected to Blend. Only the white region now accumulates history. Try a short RESET pulse to see the picture build from the live input again."
+      ]
+    ],
+    "If Rack reports a loop, check the source feeding Pixelate. Use Feedback SEND for the return path and leave OUT connected to the monitor."
+  ],
+  [
+    "time-scan",
+    "Scan through time",
+    "TimeField",
+    "Make opposite color trails from one LFO and two frame histories. This patch requires VCV LFO from the Fundamental plugin. For slower machines, set Format Master to 480 × 270 at 24 fps.",
+    [
+      [
+        "upper",
+        "Upper scan · red +1, green −1"
+      ],
+      [
+        "lower",
+        "Lower scan · reversed offsets"
+      ],
+      [
+        "output",
+        "Blend · Lighten"
+      ]
+    ],
+    [
+      [
+        "Isolate the upper scan",
+        "Open the patch and select Normal on Blend. Set MIX to zero to isolate the upper row. Follow the LFO triangle to SPEED and sawtooth to HUE. Both rows share these cables. The lower Pattern inverts both CV routes."
+      ],
+      [
+        "Read different ages across the frame",
+        "Keep HISTORY at 16, angle near 146.5° and INTERP at 100%. Let the history fill. Lower DEPTH to zero, then restore it to 100%. Watch the bands separate as different positions begin reading different moments."
+      ],
+      [
+        "Pull the colors apart",
+        "Move Blend MIX to 100% to isolate the lower row. Set its RED and BLUE offsets to zero. Restore RED to −1 and BLUE to +1. The fringes return because those channels now read different ages."
+      ],
+      [
+        "Combine the two scans",
+        "Switch Blend to Lighten at 100%. The brighter value wins independently in each color channel. Reduce FEEDBACK on both Time Fields from about 52% to zero and watch older trails fade out."
+      ]
+    ],
+    "If the image appears frozen, check both Pattern outputs first. Keep the final Monitor connected and allow a moment for both histories to refill."
+  ],
+  [
+    "vector-scope",
+    "Draw with sound",
+    "VectorScope",
+    "Use the same audio in several views to separate pitch, phase and shape. Start with the internal oscillators, then plug in audio to compare it with the clips.",
+    [],
+    [
+      [
+        "Start with a figure",
+        "Open the patch. GLOW already feeds Monitor. Choose XY, leave X and Y empty and try frequencies of 3 and 2. Change X to 4 and count the loops."
+      ],
+      [
+        "Compare stereo channels",
+        "Feed the same sine into X and Y. Look for a diagonal in XY. Invert one copy to reverse the slope. Switch to Stereo to see the two signals rise in opposite directions."
+      ],
+      [
+        "Hold a waveform",
+        "Choose Waveform. Feed a 100 Hz sine into X, set TIME to 10 ms and choose Rising at 0 V. Double TIME to see two cycles."
+      ],
+      [
+        "Bend the time axis",
+        "Keep the cables in place. Compare Radial with Spiral, then select Ribbon and raise FILL. For the last mode, unplug all three inputs and open the drum tutorial."
+      ]
+    ],
+    "If the waveform drifts, move TRIG LVL inside the signal range. A long TRAIL can obscure the change between modes."
+  ],
+  [
+    "drum-visuals",
+    "Animate a drum beat",
+    "VectorScope",
+    "Hear the beat that draws the rings and twists the flower. The patch uses Signal Cult, Vult Modules Free and VCV Fundamental. Start with your volume low and select your output device in Audio 2.",
+    [],
+    [
+      [
+        "Start the beat",
+        "Choose your device in Audio 2 and leave X, Y and Z empty. Shift+1 jumps to RUN and RST beside the monitor. Press RUN to select Drums. Hold RST to pause the beat and release it to restart. Shift+3 jumps to the drum voices and Shift+4 to the drum bus. Vector Scope generates a 120 BPM rhythm. Its three envelope outputs trigger Trummor, Trummor FM and Trummor 2 while driving the visuals."
+      ],
+      [
+        "Follow the audio",
+        "The three voices feed channels 1, 2 and 3 of VCA Mix. Its mono mix feeds both channels of Audio 2. Lower one channel at a time. The corresponding shape keeps moving because the envelopes split before the mixer."
+      ],
+      [
+        "Make the kick expand",
+        "Follow X ENV to A SIZE XY on Distance Field. Keep the axes linked. Reduce CV depth to keep the flower inside the frame."
+      ],
+      [
+        "Twist on the snare",
+        "Follow Y ENV to TWIST. Set its depth to zero, then bring it back slowly. The flower should still pulse while the twist disappears."
+      ],
+      [
+        "Light the hats",
+        "Z ENV controls MIX on Blend. Noise enters B and the colored rings enter A. Lower MIX modulation depth until the noise just catches the hats."
+      ],
+      [
+        "Use your own tracks",
+        "Connect kick to X, snare to Y and hi-hat to Z. The first cable disables the entire test beat. Use separate drum outputs so each envelope follows one instrument."
+      ]
+    ],
+    "If the visuals move in silence, check that all three Vult voices loaded and Audio 2 has an active device. If a single cable is connected to X, Y or Z, unplug it to restore the internal beat."
+  ],
+  [
+    "scan-row",
+    "Turn rings into waves",
+    "VideoToSignal",
+    "Turn moving rings into audio and use Vector Scope to see what the scanner reads.",
+    [],
+    [
+      [
+        "Choose a cut",
+        "Select Scan row. Set the row to 34% and watch the rings on the source monitor. Each bright band along that line makes a peak."
+      ],
+      [
+        "Draw one cycle",
+        "Send AUDIO to Vector Scope X and select Waveform. At 55 Hz, set TIME to 18.18 ms. Double it to see two copies."
+      ],
+      [
+        "Separate color from pitch",
+        "Connect CV to HUE. Move CV Position from 63% toward the center. The sampled brightness changes color while the audio rate stays fixed."
+      ],
+      [
+        "Reshape the wave",
+        "Move the row toward the top edge, then back through the center. Compare the spacing of the peaks."
+      ]
+    ],
+    "If the trace is flat, check that the row crosses both dark and light areas."
+  ],
+  [
+    "raster-blue",
+    "Invert the blue channel",
+    "SignalToVideo",
+    "Send blue through a Rack voltage processor and rebuild the image. This patch needs VCV Fundamental 8vert.",
+    [],
+    [
+      [
+        "Separate blue",
+        "Connect Pattern to Split. Route red, green and alpha straight to Join. Send blue to Video to Signal in Raster mode."
+      ],
+      [
+        "Invert the samples",
+        "Set the first 8vert channel to −1. Route the scanner’s bipolar AUDIO through that channel to SIGNAL. Select Raster and ±5 V on the receiver."
+      ],
+      [
+        "Align the pixels",
+        "Send SYNC directly between the converters. Match their raster dimensions. Set the receiver delay to one sample for the extra module in the signal path."
+      ],
+      [
+        "Compare the monitors",
+        "Feed the recovered image into Join B. Sweep 8vert from −1 through zero to +1. At zero, blue is constant at mid-gray. At +1 its original polarity returns."
+      ]
+    ],
+    "If the blue edge sits beside the other colors, check SYNC and the one-sample delay."
+  ]
+]

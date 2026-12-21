@@ -1,0 +1,4 @@
+52,109|VIDEO IN · To Theia|Patch a purple video output here. The bridge sends the picture to an empty Theia Source on its right as 1280 × 720 RGB.
+123,112|SOURCE → · LIVE|LIVE means Source is updating. If you see SOURCE BUSY, choose Clear in Source to release the selected file. Save a copy of the patch first.
+123,250|← OUTPUT · LINKED|Place Theia Output immediately to the left. LINKED confirms the bridge found that module. NO IMAGE means the display is unreadable. Check the picture on Output.
+52,271|VIDEO OUT · From Theia|Patch this purple jack to Monitor, an effect or Video Send for Spout. The return works even with VIDEO IN empty. A disconnected source can leave the last frame on screen.

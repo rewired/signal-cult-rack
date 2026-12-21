@@ -1,0 +1,316 @@
+// Isolated Rack host only. Compile this TU in place of plugin.cpp.
+#define SC_PERF_TEST
+#include "../src/media_ffmpeg.hpp"
+#include "../src/plugin.cpp"
+
+namespace video {
+using performance::check;
+
+static void checkPasses(std::ostream& log){
+	VideoProgram shader,second;
+	check(shader.initialize() && second.initialize() && shader.id==second.id,"program sharing");
+	second.release();
+	check(glIsProgram(shader.id),"premature shader deletion");
+	Size size{257,13};
+	RenderTarget input,out;
+	check(input.resize(size,GL_RGBA16) && out.resize(size,GL_RGBA16),"pass target");
+	glViewport(0,0,size.width,size.height);
+	glBindFramebuffer(GL_FRAMEBUFFER,input.fbo);
+	shader.draw(Pass::Pattern,size,{},{},0,7,.21f,.31f);
+	glBindFramebuffer(GL_FRAMEBUFFER,out.fbo);
+	for(auto pass:{Pass::Preview,Pass::Blend,Pass::Grade}){
+		auto draw=[&](bool enabled){
+			specialize=enabled;
+			shader.draw(pass,size,input.texture,input.texture,0,.4f,.3f,.6f,.2f);
+			std::vector<uint16_t> result(size.width*size.height*4);
+			glReadPixels(0,0,size.width,size.height,GL_RGBA,GL_UNSIGNED_SHORT,result.data());
+			return result;
+		};
+		auto reference=draw(false);
+		check(reference==draw(true),"specialized shader mismatch");
+	}
+	for(auto& variant:shader.variants)check(variant && variant->id,"variant fallback");
+	specialize=false;
+	LiveRead live;
+	std::array<float,257> row{},expected{};
+	glReadPixels(0,0,257,1,GL_RED,GL_FLOAT,expected.data());
+	check(!live.read({257,1},GL_RED,GL_FLOAT,row.data(),sizeof(row),true),"PBO fallback");
+	glFinish();
+	check(live.read({257,1},GL_RED,GL_FLOAT,row.data(),sizeof(row),true) && row==expected,"PBO pixels");
+	for(bool sum:{false,true}){
+		auto scan=[&](bool pair){
+			RenderTarget a,b;
+			check(a.resize(size,GL_RG32F)&&b.resize(size,GL_RG32F),"scan target");
+			glBindFramebuffer(GL_FRAMEBUFFER,a.fbo);
+			shader.draw(Pass::Pattern,size,{},{},1,5,.3f,.2f);
+			pairedScan=pair;
+			auto texture=runScanPrefix(shader,&a,&b,sum);
+			glBindTexture(GL_TEXTURE_2D,texture.id);
+			std::vector<float> result(size.width*size.height*2);
+			glGetTexImage(GL_TEXTURE_2D,0,GL_RG,GL_FLOAT,result.data());
+			return result;
+		};
+		auto reference=scan(false);
+		check(reference==scan(true),"paired scan mismatch");
+	}
+	pairedScan=false;
+	GpuMeter parent,child;
+	for(int i=0;i<2;i++){
+		{GpuMeter::Scope outer(&parent);GpuMeter::Scope inner(&child);}
+		glFinish();
+	}
+	check(parent.self>=0 && parent.self<=parent.ms && child.self>=0,"GPU timing");
+	check(glGetError()==GL_NO_ERROR,"GL state");
+	log<<"PASS cache, variants, scan, PBO, GPU timing"<<std::endl;
+}
+
+static void checkGraph(std::ostream& log){
+	VideoProgram shader;
+	check(shader.initialize(),"graph shader");
+	auto make=[](const char* slug){
+		auto* model=pluginInstance->getModel(slug);
+		return std::unique_ptr<VideoNode,performance::Export::Detached>(
+			dynamic_cast<VideoNode*>(model->createModuleWidget(model->createModule())));
+	};
+	auto source=make("Pattern"), grade=make("Grade"), grid=make("GridRot");
+	OfflineLinks links;
+	links[grade->getInput(0)]={source.get(),0};
+	RenderContext ctx{shader,1.};
+	ctx.offline=&links;
+	ctx.format.master=0;
+	ctx.format.size={64,32};
+	auto a=grade->render(ctx,0);
+	check(a.texture.id && a.version && grade->targetBytes==64*32*8,"target accounting");
+	ctx.time+=1.;
+	auto b=grade->render(ctx,0);
+	check(b.version==a.version,"static grade cache");
+	static_cast<Pattern*>(source->module)->framePhase.store(.25f,std::memory_order_relaxed);
+	ctx.time+=1.;
+	auto c=grade->render(ctx,0);
+	check(c.version && c.version!=b.version,"stale grade cache");
+	// Both branches use the same program, but different scratch dimensions.
+	auto other=make("Pattern"), quarter=make("FastBlur"), half=make("FastBlur");
+	auto filterA=make("Filter"), filterB=make("Filter");
+	quarter->module->params[FastBlur::QUALITY].setValue(0);
+	half->module->params[FastBlur::QUALITY].setValue(1);
+	for(auto* node:{quarter.get(),half.get(),filterA.get()})
+		links[node->getInput(0)]={source.get(),0};
+	links[filterB->getInput(0)]={other.get(),0};
+	auto renderBranches=[&]{
+		ctx.time+=1.;
+		ctx.format.size={64,32};
+		for(auto* node:{quarter.get(),half.get(),filterA.get()})
+			check(node->render(ctx,0).texture.size==ctx.format.size,"branch A output");
+		ctx.format.size={96,48};
+		check(filterB->render(ctx,0).texture.size==ctx.format.size,"branch B output");
+	};
+	renderBranches();
+	auto before=stats.allocations;
+	for(int i=0;i<30;i++)renderBranches();
+	log<<"Mixed blur/filter allocations over 30 frames: "<<stats.allocations-before<<std::endl;
+	check(stats.allocations==before,"scratch allocation churn");
+	// Two equal-size nodes should hold one allocation until the last release.
+	{
+		auto initial=stats.bytes;
+		ScratchTarget one,two,otherSide;
+		auto* t=one.get({37,23},0);
+		check(t && two.get({37,23},0)==t && otherSide.get({37,23},1)!=t,"scratch sharing");
+		one.release();
+		check(glIsTexture(t->texture.id),"premature scratch deletion");
+		two.release();
+		otherSide.release();
+		check(stats.bytes==initial,"scratch retained after final release");
+	}
+	for(auto slug:{"Scatter","VectorScope"}){
+		auto first=make(slug),second=make(slug);
+		auto init=[](VideoNode* node){
+			if(auto* scatter=dynamic_cast<ScatterPanel*>(node))return scatter->initialize();
+			return static_cast<VectorScopePanel*>(node)->initialize();
+		};
+		auto linksBefore=stats.links;
+		check(init(first.get()) && init(second.get()) && stats.links<=linksBefore+1,"duplicate shader link");
+	}
+	auto* g=static_cast<GridRotPanel*>(grid.get());
+	check(g->initShader(),"Grid Rot initialization");
+	for(int depth:{2,32,1,32,2,1,2}){
+		check(g->remember(c.texture,depth,true),"history allocation");
+		check(g->layers==depth && g->count==(depth==1?0:1),"stale history");
+	}
+	for(int j=0;j<31;j++)check(g->remember(c.texture,1,true),"history release");
+	check(g->capacity==1 && glGetError()==GL_NO_ERROR,"idle history");
+	log<<"PASS target accounting, static invalidation, Grid Rot storage"<<std::endl;
+}
+
+static void checkLiveCable(std::ostream& log){
+	// Rewire only the isolated test host's copy of Format Master.vcv.
+	auto* rack=APP->scene->rack;
+	PortWidget* input=nullptr;
+	for(auto* panel:rack->getModules())
+		if(dynamic_cast<MonitorPanel*>(panel))input=panel->getInput(0);
+	check(input,"test Monitor missing");
+	auto* cable=rack->getTopCable(input);
+	check(cable && cable->isComplete(),"test cable missing");
+	auto* output=cable->outputPort;
+	VideoProgram shader;
+	check(shader.initialize(),"cable shader");
+	RenderContext ctx{shader,APP->window->getFrameTime()};
+	bool patched=false;
+	check(readVideo(input,ctx,&patched).texture.id && patched,"live source missing");
+	rack->clearCablesOnPort(input);
+	auto scans=videoCableScans;
+	for(int i=0;i<30;i++){
+		ctx.time+=.1;
+		check(!readVideo(input,ctx,&patched).texture.id && !patched,"stale cable after disconnect");
+	}
+	check(videoCableScans==scans+1,"empty port rescanned");
+	auto* replacement=new CableWidget;
+	replacement->inputPort=input;
+	replacement->outputPort=output;
+	replacement->updateCable();
+	rack->addCable(replacement);
+	check(readVideo(input,ctx,&patched).texture.id && patched,"empty cache survived reconnect");
+	scans=videoCableScans;
+	check(readVideo(input,ctx,&patched).texture.id && patched && scans==videoCableScans,"source rescanned");
+	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
+}
+
+static void checkAutomation(std::ostream& log){
+	performance::ParamGroups groups;
+	std::vector<engine::Param> a(7),b(4);
+	groups.add(a);groups.add(b);
+	std::vector<float> last(groups.count);
+	for(int sample=0;sample<32;++sample){
+		a[2].setValue(sample==7);
+		a[6].setValue(sample==7);
+		b[3].setValue(sample==7);
+		std::vector<unsigned> seen;
+		groups.changes(last.data(),!sample,[&](unsigned j,float value){
+			check(value==(sample==7?1.f:0.f),"sample value");
+			seen.push_back(j);
+		});
+		if(!sample)check(seen.size()==11,"initial params");
+		else if(sample==7 || sample==8)check(seen==std::vector<unsigned>{2,6,10},"single sample automation");
+		else check(seen.empty(),"redundant automation");
+	}
+	log<<"PASS sample-accurate automation"<<std::endl;
+}
+static void checkMedia(std::ostream& log){
+	MediaPlanes planes;
+	RenderTarget target;
+	for(int bits:{8,10}){
+		std::string error;
+		FfmpegDecoder decoder([]{return false;});
+		auto path=asset::user("colors"+std::to_string(bits)+".mkv");
+		if(!decoder.open(std::filesystem::u8path(path),error,false,true))throw std::runtime_error(error);
+		auto first=decoder.next(error);
+		check(first.pixels && first.pixels->planar(),"native YUV decode");
+		auto pixels=first.pixels;
+		check(pixels->bytes.size()==64*32*3/2*(bits==10?2:1),"plane length");
+		check(planes.upload(target,*pixels),"YUV conversion");
+		std::array<unsigned char,64*32*4> rgb{};
+		glReadPixels(0,0,64,32,GL_RGBA,GL_UNSIGNED_BYTE,rgb.data());
+		auto top=&rgb[64*28*4],bottom=&rgb[64*4*4];
+		check(top[0]>250 && top[1]<4 && top[2]<4 && bottom[0]<4 && bottom[1]<4 && bottom[2]>250,"YUV color / orientation");
+		if(bits==10){
+			MediaPixels packed;
+			packed.size=pixels->size;
+			packed.format=MediaPixels::P010;
+			packed.bytes.resize(packed.byteCount());
+			auto* src=reinterpret_cast<const uint16_t*>(pixels->bytes.data());
+			auto* dst=reinterpret_cast<uint16_t*>(packed.bytes.data());
+			constexpr size_t n=64*32;
+			for(size_t i=0;i<n;++i)dst[i]=src[i]<<6;
+			for(size_t i=0;i<n/4;++i){
+				dst[n+2*i]=src[n+i]<<6;
+				dst[n+2*i+1]=src[n+n/4+i]<<6;
+			}
+			check(planes.upload(target,packed),"P010 upload");
+			decltype(rgb) result{};
+			glReadPixels(0,0,64,32,GL_RGBA,GL_UNSIGNED_BYTE,result.data());
+			check(rgb==result,"P010 conversion or chroma order");
+		}
+		auto copy=pixels->bytes;
+		for(int j=0;j<5;j++)check(bool(decoder.next(error).pixels),"decode buffer reuse");
+		check(copy==pixels->bytes,"retained frame changed");
+		auto pool=std::make_shared<DecoderUpload>();
+		MediaUpload transfers;
+		FfmpegDecoder rgbDecoder([]{return false;},pool);
+		check(rgbDecoder.open(std::filesystem::u8path(path),error,false),"RGB open");
+		auto reference=rgbDecoder.next(error).pixels;
+		check(bool(reference),"RGB fixture");
+		transfers.prepare(pool,reference->byteCount());
+		auto frame=std::async(std::launch::async,[&]{return rgbDecoder.next(error).pixels;}).get();
+		check(frame && frame->mapped && frame->unpack,"mapped pipe output");
+		check(!std::memcmp(frame->mapped,reference->bytes.data(),reference->byteCount()),"mapped RGB data");
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER,frame->unpack);
+		glBindTexture(GL_TEXTURE_2D,target.texture.id);
+		glTexSubImage2D(GL_TEXTURE_2D,0,0,0,64,32,GL_RGB,bits==8?GL_UNSIGNED_BYTE:GL_UNSIGNED_SHORT,nullptr);
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER,0);
+		transfers.submitted(*frame);
+		check(transfers.flights[0].pin==frame,"missing GPU pin");
+		transfers.release();
+		check(!frame->unpack && frame->bytes==reference->bytes,"retained mapped frame");
+		auto misses=decoderMisses.load();
+		std::vector<ClipFrame> retained;
+		for(int j=0;j<6;++j){
+			retained.push_back(rgbDecoder.next(error));
+			check(bool(retained.back().pixels),"pool fixture");
+		}
+		check(decoderMisses.load()==misses+1,"pool overflow accounting");
+	}
+	auto pool=std::make_shared<DecoderUpload>();
+	MediaUpload transfers;
+	FfmpegDecoder high([]{return false;},pool);
+	std::string error;
+	check(high.open(std::filesystem::u8path(asset::user("high.mkv")),error,false),"high depth open");
+	transfers.prepare(pool,1920*1080*6);
+	auto hd=std::async(std::launch::async,[&]{return high.next(error).pixels;}).get();
+	check(hd && hd->mapped && hd->format==MediaPixels::RGB16,"HD mapped RGB48");
+	transfers.release();
+	check(hd->bytes.size()==1920*1080*6,"opaque RGB48");
+	log<<"PASS mapped RGB, HD RGB48, retained buffers and overflow"<<std::endl;
+	check(glGetError()==GL_NO_ERROR,"YUV GL state");
+	log<<"PASS native BT.709 8/10 bit, direction and retained frames"<<std::endl;
+}
+
+void runPerformanceTests(){
+	static bool once=false;
+	if(once)return;
+	once=true;
+	ScopedGlState state;
+	glDisable(GL_DITHER);
+	std::ofstream log(std::filesystem::u8path(asset::user("perf.txt")));
+	try{
+		log<<glGetString(GL_RENDERER)<<std::endl;
+		RecordingFormat fmt;
+		fmt.size=std::getenv("SC_UHD")?Size{3840,2160}:Size{1920,1080};
+		fmt.bits=10;
+		fmt.codec=RecordingCodec::Ffv1;
+		if(std::getenv("SC_ALPHA")){
+			fmt.size={320,180};
+			fmt.bits=12;
+			fmt.codec=RecordingCodec::Ffv1Alpha;
+		}
+		{
+			performance::Export job(asset::user("fixture.sctake"),asset::user("render.mkv"),fmt);
+			check(bool(job.packer),"GPU packer fallback");
+			while(!job.next())if(job.queue.blocked)std::this_thread::yield();
+			check(job.queue.mappedReads==job.queue.submitted && job.queue.mappedReads,"worker readback");
+			log<<"frames "<<job.frame<<" seconds "<<millisSince(job.start)/1000.<<std::endl;
+		}
+		checkPasses(log);
+		checkAutomation(log);
+		checkMedia(log);
+		checkGraph(log);
+		checkLiveCable(log);
+		{
+			performance::Export cancel(asset::user("fixture.sctake"),asset::user("cancel.mkv"),fmt);
+			cancel.next();
+			cancel.next();
+		}
+		check(!system::exists(asset::user("cancel.mkv")),"cancel published partial video");
+		log<<"PASS cancellation"<<std::endl;
+	}catch(const std::exception& e){log<<"FAIL "<<e.what()<<std::endl;}
+	APP->window->close();
+}
+} // namespace video

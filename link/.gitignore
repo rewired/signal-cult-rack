@@ -1,0 +1,11 @@
+build/
+dist/
+*.dll
+*.log
+*.exe
+dep/mongoose/
+_site/
+Signal Cult Link.html
+res/brand/
+/.rack-deps/
+/OpenSSL-license.txt

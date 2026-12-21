@@ -1,0 +1,2918 @@
+{
+  "version": "2.6.6",
+  "zoom": -0.55,
+  "gridOffset": [
+    -2,
+    -0.12
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "model": "Drift",
+      "plugin": "SignalCultRack",
+      "version": "2.1.0",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0
+        },
+        {
+          "id": 2,
+          "value": 0
+        },
+        {
+          "id": 5,
+          "value": 64
+        },
+        {
+          "id": 6,
+          "value": 2
+        },
+        {
+          "id": 7,
+          "value": 9
+        },
+        {
+          "id": 12,
+          "value": 0
+        },
+        {
+          "id": 16,
+          "value": 100
+        },
+        {
+          "id": 19,
+          "value": 78
+        },
+        {
+          "id": 24,
+          "value": 34
+        },
+        {
+          "id": 25,
+          "value": 16
+        },
+        {
+          "id": 26,
+          "value": 8
+        },
+        {
+          "id": 28,
+          "value": 0
+        },
+        {
+          "id": 44,
+          "value": 100
+        },
+        {
+          "id": 47,
+          "value": 76
+        },
+        {
+          "id": 52,
+          "value": 35
+        },
+        {
+          "id": 53,
+          "value": 16
+        },
+        {
+          "id": 54,
+          "value": 8
+        },
+        {
+          "id": 56,
+          "value": 0
+        },
+        {
+          "id": 72,
+          "value": 100
+        },
+        {
+          "id": 75,
+          "value": 80
+        },
+        {
+          "id": 80,
+          "value": 36
+        },
+        {
+          "id": 81,
+          "value": 16
+        },
+        {
+          "id": 82,
+          "value": 8
+        },
+        {
+          "id": 84,
+          "value": 0
+        },
+        {
+          "id": 100,
+          "value": 100
+        },
+        {
+          "id": 103,
+          "value": 16
+        },
+        {
+          "id": 108,
+          "value": 37
+        },
+        {
+          "id": 109,
+          "value": 64
+        },
+        {
+          "id": 110,
+          "value": 13
+        },
+        {
+          "id": 112,
+          "value": 0
+        },
+        {
+          "id": 128,
+          "value": 100
+        },
+        {
+          "id": 131,
+          "value": 47
+        },
+        {
+          "id": 136,
+          "value": 38
+        },
+        {
+          "id": 137,
+          "value": 64
+        },
+        {
+          "id": 138,
+          "value": 13
+        },
+        {
+          "id": 140,
+          "value": 0
+        },
+        {
+          "id": 156,
+          "value": 100
+        },
+        {
+          "id": 159,
+          "value": 22
+        },
+        {
+          "id": 164,
+          "value": 39
+        },
+        {
+          "id": 165,
+          "value": 8
+        },
+        {
+          "id": 166,
+          "value": 13
+        },
+        {
+          "id": 168,
+          "value": 1
+        },
+        {
+          "id": 200,
+          "value": 1
+        },
+        {
+          "id": 228,
+          "value": 1
+        },
+        {
+          "id": 248,
+          "value": 0
+        },
+        {
+          "id": 256,
+          "value": 0
+        },
+        {
+          "id": 264,
+          "value": 0
+        },
+        {
+          "id": 272,
+          "value": 0
+        },
+        {
+          "id": 280,
+          "value": 0
+        },
+        {
+          "id": 288,
+          "value": 0
+        },
+        {
+          "id": 307,
+          "value": 5
+        },
+        {
+          "id": 308,
+          "value": 1
+        },
+        {
+          "id": 309,
+          "value": 1
+        },
+        {
+          "id": 318,
+          "value": 2
+        },
+        {
+          "id": 319,
+          "value": 2
+        },
+        {
+          "id": 320,
+          "value": 2
+        },
+        {
+          "id": 321,
+          "value": 2
+        },
+        {
+          "id": 322,
+          "value": 2
+        },
+        {
+          "id": 323,
+          "value": 2
+        },
+        {
+          "id": 324,
+          "value": 2
+        },
+        {
+          "id": 325,
+          "value": 2
+        },
+        {
+          "id": 326,
+          "value": 1
+        },
+        {
+          "id": 327,
+          "value": 6
+        },
+        {
+          "id": 328,
+          "value": 4
+        },
+        {
+          "id": 329,
+          "value": 5
+        },
+        {
+          "id": 330,
+          "value": 1
+        },
+        {
+          "id": 331,
+          "value": 6
+        },
+        {
+          "id": 332,
+          "value": 4
+        },
+        {
+          "id": 333,
+          "value": 5
+        },
+        {
+          "id": 339,
+          "value": 4
+        }
+      ],
+      "data": {
+        "steps": [
+          [
+            104,
+            104,
+            100,
+            100,
+            109,
+            109,
+            99,
+            99,
+            104,
+            104,
+            100,
+            100,
+            109,
+            109,
+            99,
+            99,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            119,
+            119,
+            119,
+            119,
+            121,
+            121,
+            118,
+            118,
+            119,
+            118,
+            119,
+            119,
+            121,
+            121,
+            118,
+            118,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            123,
+            123,
+            128,
+            128,
+            124,
+            124,
+            128,
+            127,
+            123,
+            123,
+            128,
+            128,
+            124,
+            124,
+            128,
+            127,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            116,
+            1,
+            1,
+            128,
+            1,
+            1,
+            116,
+            1,
+            112,
+            1,
+            1,
+            124,
+            1,
+            1,
+            112,
+            1,
+            121,
+            1,
+            1,
+            133,
+            1,
+            1,
+            121,
+            1,
+            111,
+            1,
+            1,
+            123,
+            1,
+            1,
+            111,
+            1,
+            116,
+            1,
+            1,
+            128,
+            1,
+            1,
+            116,
+            1,
+            112,
+            1,
+            1,
+            124,
+            1,
+            1,
+            112,
+            1,
+            121,
+            1,
+            1,
+            133,
+            1,
+            1,
+            121,
+            1,
+            111,
+            1,
+            1,
+            123,
+            1,
+            1,
+            111,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            1,
+            1,
+            135,
+            142,
+            143,
+            1,
+            142,
+            1,
+            140,
+            1,
+            1,
+            1,
+            135,
+            1,
+            131,
+            1,
+            1,
+            133,
+            135,
+            136,
+            1,
+            135,
+            1,
+            133,
+            130,
+            1,
+            1,
+            1,
+            139,
+            1,
+            1,
+            1,
+            1,
+            1,
+            135,
+            142,
+            143,
+            1,
+            147,
+            1,
+            148,
+            1,
+            147,
+            1,
+            143,
+            1,
+            140,
+            1,
+            1,
+            1,
+            136,
+            135,
+            133,
+            1,
+            131,
+            1,
+            130,
+            1,
+            140,
+            139,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "model": "AudioInterface2",
+      "plugin": "Core",
+      "version": "2.6.6",
+      "pos": [
+        118,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        50,
+        0
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        59,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.48
+        },
+        {
+          "id": 1,
+          "value": 0.71
+        },
+        {
+          "id": 2,
+          "value": 0.67
+        },
+        {
+          "id": 3,
+          "value": 0.59
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        75,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.7
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "model": "VCF",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        68,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.399
+        },
+        {
+          "id": 2,
+          "value": 0.15
+        },
+        {
+          "id": 3,
+          "value": 0.13
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        81,
+        0
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": -0.048
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        90,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.76
+        },
+        {
+          "id": 1,
+          "value": 0.74
+        },
+        {
+          "id": 2,
+          "value": 0.72
+        },
+        {
+          "id": 3,
+          "value": 0.77
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        99,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.53
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        105,
+        0
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0.052
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        114,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.79
+        },
+        {
+          "id": 1,
+          "value": 0.7
+        },
+        {
+          "id": 2,
+          "value": 0.76
+        },
+        {
+          "id": 3,
+          "value": 0.78
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        123,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.5
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        0,
+        1
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        9,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.26
+        },
+        {
+          "id": 1,
+          "value": 0.57
+        },
+        {
+          "id": 2,
+          "value": 0.16
+        },
+        {
+          "id": 3,
+          "value": 0.53
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        25,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.33
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "model": "VCF",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        18,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.505
+        },
+        {
+          "id": 2,
+          "value": 0.36
+        },
+        {
+          "id": 3,
+          "value": 0.225
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        28,
+        1
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0.014
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        37,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.45
+        },
+        {
+          "id": 1,
+          "value": 0.68
+        },
+        {
+          "id": 2,
+          "value": 0.38
+        },
+        {
+          "id": 3,
+          "value": 0.69
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        46,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.39
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        49,
+        1
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        58,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.23
+        },
+        {
+          "id": 1,
+          "value": 0.57
+        },
+        {
+          "id": 2,
+          "value": 0.1
+        },
+        {
+          "id": 3,
+          "value": 0.65
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        67,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.21
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "model": "VCMixer",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        70,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.69
+        },
+        {
+          "id": 1,
+          "value": 1
+        },
+        {
+          "id": 2,
+          "value": 1
+        },
+        {
+          "id": 3,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "model": "Delay",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        88,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.7117581349478641
+        },
+        {
+          "id": 1,
+          "value": 0.37
+        },
+        {
+          "id": 2,
+          "value": 0.398
+        },
+        {
+          "id": 3,
+          "value": 0.295
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "model": "VCMixer",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        79,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.69
+        },
+        {
+          "id": 1,
+          "value": 1
+        },
+        {
+          "id": 2,
+          "value": 1
+        },
+        {
+          "id": 3,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "model": "Delay",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        97,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.6677353201839438
+        },
+        {
+          "id": 1,
+          "value": 0.37
+        },
+        {
+          "id": 2,
+          "value": 0.398
+        },
+        {
+          "id": 3,
+          "value": 0.295
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "model": "Plateau",
+      "plugin": "Valley",
+      "version": "2.4.5",
+      "pos": [
+        106,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.76
+        },
+        {
+          "id": 1,
+          "value": 0.35
+        },
+        {
+          "id": 2,
+          "value": 0.038
+        },
+        {
+          "id": 3,
+          "value": 5.95
+        },
+        {
+          "id": 4,
+          "value": 8.65
+        },
+        {
+          "id": 5,
+          "value": 0.67
+        },
+        {
+          "id": 6,
+          "value": 9
+        },
+        {
+          "id": 7,
+          "value": 0.685
+        },
+        {
+          "id": 8,
+          "value": 8.3
+        },
+        {
+          "id": 9,
+          "value": 6.5
+        },
+        {
+          "id": 10,
+          "value": 0.13
+        },
+        {
+          "id": 11,
+          "value": 0.5
+        },
+        {
+          "id": 12,
+          "value": 2.4
+        }
+      ]
+    },
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "version": "2.0.3",
+      "pos": [
+        -14,
+        0
+      ],
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#8b4ade",
+          "#343438",
+          "#bf702e",
+          "#d1d1d5"
+        ]
+      }
+    },
+    {
+      "id": 601,
+      "plugin": "MindMeldModular",
+      "model": "PatchMaster",
+      "version": "2.5.1",
+      "params": [
+        {
+          "value": 0.0,
+          "id": 0
+        },
+        {
+          "value": 0.0,
+          "id": 1
+        },
+        {
+          "value": 0.0,
+          "id": 2
+        },
+        {
+          "value": 0.0,
+          "id": 3
+        },
+        {
+          "value": 0.0,
+          "id": 4
+        },
+        {
+          "value": 0.0,
+          "id": 5
+        },
+        {
+          "value": 0.0,
+          "id": 6
+        },
+        {
+          "value": 0.0,
+          "id": 7
+        }
+      ],
+      "data": {
+        "miscSettings": 65793,
+        "miscSettings2": 1,
+        "tileInfos": [
+          197,
+          196,
+          51,
+          51,
+          51,
+          51,
+          51,
+          51,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155
+        ],
+        "tileNames": [
+          "RUN",
+          "RST",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "DRIFT",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name"
+        ],
+        "maps": [
+          {
+            "moduleId": 1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": 1,
+            "paramId": 2,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          }
+        ],
+        "radioLits": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tileOrders": [
+          8,
+          0,
+          1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "tileSettings": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "pos": [
+        -10,
+        0
+      ]
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "version": "2.7.0",
+      "pos": [
+        129,
+        1
+      ],
+      "params": [],
+      "data": {
+        "centerModule": 1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "jumpPoints": [
+          {
+            "moduleId": 601,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          }
+        ]
+      }
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "version": "2.7.0",
+      "pos": [
+        132,
+        1
+      ],
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 1,
+            "x": 606.1,
+            "y": 14.0,
+            "width": 67.8,
+            "size": 15.0,
+            "text": "Melody",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 8,
+            "x": 1.5,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 14.2,
+            "text": "Out 1/2",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 10,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Osc 1",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 11,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Env 1",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 12,
+            "x": 7.2,
+            "y": 1.0,
+            "width": 30.6,
+            "size": 15.0,
+            "text": "A1",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 13,
+            "x": 9.3,
+            "y": 1.0,
+            "width": 86.4,
+            "size": 15.0,
+            "text": "Filter 1",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 14,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Osc 2",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 15,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Env 2",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 16,
+            "x": 7.2,
+            "y": 1.0,
+            "width": 30.6,
+            "size": 15.0,
+            "text": "A2",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 18,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Osc 3",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 19,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Env 3",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 20,
+            "x": 7.2,
+            "y": 1.0,
+            "width": 30.6,
+            "size": 15.0,
+            "text": "A3",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 22,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Osc 4",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 23,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Env 4",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 24,
+            "x": 7.2,
+            "y": 1.0,
+            "width": 30.6,
+            "size": 15.0,
+            "text": "A4",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 25,
+            "x": 9.3,
+            "y": 1.0,
+            "width": 86.4,
+            "size": 15.0,
+            "text": "Filter 2",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 26,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Osc 5",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 27,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Env 5",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 28,
+            "x": 7.2,
+            "y": 1.0,
+            "width": 30.6,
+            "size": 15.0,
+            "text": "A5",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 30,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Osc 6",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 31,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Env 6",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 32,
+            "x": 7.2,
+            "y": 1.0,
+            "width": 30.6,
+            "size": 15.0,
+            "text": "A6",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 40,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Mix L",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 42,
+            "x": 28.95,
+            "y": 1.0,
+            "width": 77.1,
+            "size": 15.0,
+            "text": "Delay L",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 41,
+            "x": 38.25,
+            "y": 1.0,
+            "width": 58.5,
+            "size": 15.0,
+            "text": "Mix R",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 43,
+            "x": 28.95,
+            "y": 1.0,
+            "width": 77.1,
+            "size": 15.0,
+            "text": "Delay R",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 44,
+            "x": 56.1,
+            "y": 1.0,
+            "width": 67.8,
+            "size": 15.0,
+            "text": "Reverb",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          }
+        ],
+        "skewLabels": false,
+        "cableLabels": []
+      }
+    }
+  ],
+  "cables": [
+    {
+      "id": 1,
+      "outputModuleId": 1,
+      "outputId": 0,
+      "inputModuleId": 10,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 2,
+      "outputModuleId": 1,
+      "outputId": 1,
+      "inputModuleId": 11,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 3,
+      "outputModuleId": 11,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 4,
+      "outputModuleId": 10,
+      "outputId": 2,
+      "inputModuleId": 13,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 5,
+      "outputModuleId": 11,
+      "outputId": 0,
+      "inputModuleId": 13,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 6,
+      "outputModuleId": 13,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 7,
+      "outputModuleId": 1,
+      "outputId": 4,
+      "inputModuleId": 14,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 8,
+      "outputModuleId": 1,
+      "outputId": 5,
+      "inputModuleId": 15,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 9,
+      "outputModuleId": 15,
+      "outputId": 0,
+      "inputModuleId": 16,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 10,
+      "outputModuleId": 14,
+      "outputId": 1,
+      "inputModuleId": 16,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 11,
+      "outputModuleId": 1,
+      "outputId": 8,
+      "inputModuleId": 18,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 12,
+      "outputModuleId": 1,
+      "outputId": 9,
+      "inputModuleId": 19,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 13,
+      "outputModuleId": 19,
+      "outputId": 0,
+      "inputModuleId": 20,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 14,
+      "outputModuleId": 18,
+      "outputId": 1,
+      "inputModuleId": 20,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 15,
+      "outputModuleId": 1,
+      "outputId": 12,
+      "inputModuleId": 22,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 16,
+      "outputModuleId": 1,
+      "outputId": 13,
+      "inputModuleId": 23,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 17,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 24,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 18,
+      "outputModuleId": 22,
+      "outputId": 2,
+      "inputModuleId": 25,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 19,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 25,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 20,
+      "outputModuleId": 25,
+      "outputId": 0,
+      "inputModuleId": 24,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 21,
+      "outputModuleId": 1,
+      "outputId": 16,
+      "inputModuleId": 26,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 22,
+      "outputModuleId": 1,
+      "outputId": 17,
+      "inputModuleId": 27,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 23,
+      "outputModuleId": 27,
+      "outputId": 0,
+      "inputModuleId": 28,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 24,
+      "outputModuleId": 26,
+      "outputId": 1,
+      "inputModuleId": 28,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 25,
+      "outputModuleId": 1,
+      "outputId": 20,
+      "inputModuleId": 30,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 26,
+      "outputModuleId": 1,
+      "outputId": 21,
+      "inputModuleId": 31,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 27,
+      "outputModuleId": 31,
+      "outputId": 0,
+      "inputModuleId": 32,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 28,
+      "outputModuleId": 30,
+      "outputId": 0,
+      "inputModuleId": 32,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 29,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 30,
+      "outputModuleId": 16,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 31,
+      "outputModuleId": 24,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 32,
+      "outputModuleId": 28,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 33,
+      "outputModuleId": 40,
+      "outputId": 0,
+      "inputModuleId": 42,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 34,
+      "outputModuleId": 42,
+      "outputId": 0,
+      "inputModuleId": 44,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 35,
+      "outputModuleId": 44,
+      "outputId": 0,
+      "inputModuleId": 8,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 36,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 37,
+      "outputModuleId": 20,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 38,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 39,
+      "outputModuleId": 28,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 40,
+      "outputModuleId": 41,
+      "outputId": 0,
+      "inputModuleId": 43,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 41,
+      "outputModuleId": 43,
+      "outputId": 0,
+      "inputModuleId": 44,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 42,
+      "outputModuleId": 44,
+      "outputId": 1,
+      "inputModuleId": 8,
+      "inputId": 1,
+      "color": "#f3374b"
+    }
+  ]
+}

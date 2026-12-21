@@ -1,0 +1,507 @@
+{
+  "slug": "SignalCultVideo",
+  "name": "Signal Cult Video",
+  "version": "2.1.0",
+  "license": "GPL-3.0-or-later",
+  "brand": "Signal Cult Video",
+  "author": "Signal Cult",
+  "pluginUrl": "https://github.com/rewired/signal-cult-video-vcv",
+  "changelogUrl": "https://github.com/rewired/signal-cult-video-vcv/blob/main/CHANGELOG.md",
+  "sourceUrl": "https://github.com/rewired/signal-cult-video-vcv",
+  "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
+  "modules": [
+    {
+      "slug": "FormatMaster",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FormatMaster",
+      "name": "Format Master",
+      "description": "Project folder, preview, offline output, recording controls, media sizing and clip clock",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "Splice",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Splice",
+      "name": "Theia Bridge",
+      "description": "Experimental live RGB bridge tested with Theia 2.0.0 and 2.1.0. Place Output on the left and Source on the right.",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "VideoSend",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoSend",
+      "name": "Video Send",
+      "description": "Share live video via Spout on Windows, Syphon on macOS or PipeWire on Linux",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "VideoReceive",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoReceive",
+      "name": "Video Receive",
+      "description": "Receive live video via Spout on Windows, Syphon on macOS or PipeWire on Linux",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "Pattern",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Pattern",
+      "name": "Pattern",
+      "description": "GPU video pattern generator",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "ColorSource",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ColorSource",
+      "name": "Color Source",
+      "description": "Solid 16-bit RGBA video from RGB, CIELAB, HSV or HSL with per-channel CV and alpha",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "DistanceTransform",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#DistanceTransform",
+      "name": "Distance Transform",
+      "description": "Convert luminance or alpha into a distance field, edges and surface normals",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "TimeField",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#TimeField",
+      "name": "Time Field",
+      "description": "Time-map delay, slit scan, RGB offsets, freeze and feedback",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Filter",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Filter",
+      "name": "Filter",
+      "description": "Gaussian blur, sharpen, Sobel, high pass, emboss and median filtering",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Composite",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Composite",
+      "name": "Composite",
+      "description": "PAL and NTSC composite video simulation with chroma delay and signal interference",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Warp",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Warp",
+      "name": "Warp",
+      "description": "Ten displacement modes with vector maps, contour flow and chromatic dispersion",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Feedback",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Feedback",
+      "name": "Feedback",
+      "description": "Rotating video feedback with decay",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Monitor",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Monitor",
+      "name": "Monitor",
+      "description": "Aspect-correct video preview",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Blend",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Blend",
+      "name": "Blend",
+      "description": "Compact A/B fader with eleven blend modes, mix CV and a luminance mask",
+      "tags": [
+        "Visual",
+        "Mixer"
+      ]
+    },
+    {
+      "slug": "BlendPlus",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#BlendPlus",
+      "name": "Blend+",
+      "description": "Eight-layer RGBA mixer with two group buses, layer and group inserts, direct outputs and opacity CV",
+      "tags": [
+        "Visual",
+        "Mixer"
+      ]
+    },
+    {
+      "slug": "Key",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Key",
+      "name": "Key",
+      "description": "Create a soft luminance mask",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Transform",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Transform",
+      "name": "Transform",
+      "description": "Rotate, zoom, shift and mirror a video frame",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Scatter",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Scatter",
+      "name": "Scatter",
+      "description": "Repeat an RGBA image from a regular grid to random placement with variable size and rotation",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "TileSampler",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#TileSampler",
+      "name": "Tile Sampler",
+      "description": "Repeat a source on a grid with per-tile scale, rotation, density, color, mask and flow maps",
+      "tags": ["Visual", "Effect"]
+    },
+    {
+      "slug": "VideoQuantizer",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoQuantizer",
+      "name": "Video Quantizer",
+      "description": "Quantize RGB, luminance or a single channel into 2 to 64 levels with three output ranges",
+      "tags": ["Visual", "Effect"]
+    },
+    {
+      "slug": "ReactionDiffusion",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ReactionDiffusion",
+      "name": "Reaction Diffusion",
+      "description": "Grow Gray-Scott patterns with image seeds, triggered injection, masks and vector advection",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "FlowField",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FlowField",
+      "name": "Flow Field",
+      "description": "Generate animated vector fields or derive directions from image gradients, contours and angle maps",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "Islands",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Islands",
+      "name": "Islands",
+      "description": "Track connected mask regions and generate IDs, random values, colors, area, centroids, local UV, gradients and edges",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "Relief",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Relief",
+      "name": "Relief",
+      "description": "Light height maps or RGB normals with separate diffuse, specular and shading passes",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "Media",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Media",
+      "name": "Media",
+      "description": "Play video, GIF, raster and SVG files with CV transport, stereo audio and up to eight polyphonic audio channels",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Fractal",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Fractal",
+      "name": "Fractal",
+      "description": "Explore ten raymarched fractals with CV camera motion and seven render passes",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "DistanceField3D",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#DistanceField3D",
+      "name": "Distance Field 3D",
+      "description": "Combine two 3D primitives with Boolean operations, smooth blends and extrusion",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "FastBlur",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FastBlur",
+      "name": "Fast Blur",
+      "description": "Variable-radius GPU blur with independent axes, rotation and a wet mask",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Pixelate",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Pixelate",
+      "name": "Pixelate",
+      "description": "Square or rectangular mosaic with rotated grid, scroll and alpha-aware sampling",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Recorder",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Recorder",
+      "name": "Recorder",
+      "description": "Capture performance takes and render video offline using Format Master settings",
+      "tags": [
+        "Visual",
+        "Recording"
+      ]
+    },
+    {
+      "slug": "ChannelSplit",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ChannelSplit",
+      "name": "Split",
+      "description": "Split video into RGB, CIELAB, HSV or HSL plus alpha",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "ChannelJoin",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ChannelJoin",
+      "name": "Join",
+      "description": "Combine RGB, CIELAB, HSV or HSL plus alpha into one video signal",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "VideoToSignal",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoToSignal",
+      "name": "Video to Signal",
+      "description": "Scan video to output CV, audio or a synchronized pixel stream",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "SignalToVideo",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#SignalToVideo",
+      "name": "Signal to Video",
+      "description": "Turn CV and audio into grayscale video or reconstruct a pixel stream",
+      "tags": [
+        "Visual",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "Grade",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Grade",
+      "name": "Grade",
+      "description": "Black and white, hue, saturation, contrast and inversion with CV",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Curves",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Curves",
+      "name": "Curves",
+      "description": "Shape-preserving RGB, red, green, blue and alpha curves with mix CV",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "ColorRamp",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ColorRamp",
+      "name": "Color Ramp",
+      "description": "Map video levels to editable RGBA stops or a procedural cosine palette",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "BrokenFM",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#BrokenFM",
+      "name": "Broken FM",
+      "description": "Spatial PM and FM with carrier instability, signal feedback and phosphor afterglow",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Coordinates",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Coordinates",
+      "name": "Coordinates",
+      "description": "Cartesian, polar, logarithmic and kaleidoscopic coordinates with perspective and tiling",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "TransferFunction",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#TransferFunction",
+      "name": "Transfer Function",
+      "description": "RGB transfer functions, editable curves, quantization and live output histogram",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "FieldOscillator",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FieldOscillator",
+      "name": "Field Oscillator",
+      "description": "Morph waves, audio and image wavetables with detuned voices, RGB phases and video modulation",
+      "tags": [
+        "Visual",
+        "Oscillator"
+      ]
+    },
+    {
+      "slug": "ColorSynth",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ColorSynth",
+      "name": "Color Synth",
+      "description": "Route video or RGBA into HSV, HSL, RGB or Lab with per-channel shaping and alpha output",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "DistanceField",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#DistanceField",
+      "name": "Distance Field",
+      "description": "Morph and combine 37 shapes with signed distance, contours and asymmetric feathering",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "SdfBoolean",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#SdfBoolean",
+      "name": "SDF Boolean",
+      "description": "Combine four signed distance fields, fit their contour and transform the result",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "Noise",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Noise",
+      "name": "Noise",
+      "description": "21 textures including simplex, curl and Gabor with loopable motion, domain warp and tiling",
+      "tags": [
+        "Visual",
+        "Noise"
+      ]
+    },
+    {
+      "slug": "VectorScope",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorScope",
+      "name": "Vector Scope",
+      "description": "Polyphonic XYZ scope with internal oscillators, 3D rotation and phosphor trails",
+      "tags": [
+        "Visual",
+        "Oscillator"
+      ]
+    },
+    {
+      "slug": "InterferenceField",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#InterferenceField",
+      "name": "Interference Field",
+      "description": "Combine two wave fields with phase offsets, interference and beat output",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "RasterRupture",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#RasterRupture",
+      "name": "Raster Rupture",
+      "description": "Directional raster damage, toner, Xerox memory and nine independent video-mask routes",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "GridRot",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#GridRot",
+      "name": "Grid Rot",
+      "description": "Cell damage, moving clusters, fracture, infection and 13 spatial and temporal operators",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "BucketRot",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#BucketRot",
+      "name": "Bucket Rot",
+      "description": "64-stage clocked video delay with packet damage, independent waves and feedback",
+      "tags": [
+        "Visual",
+        "Delay",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "CrtSim",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#CrtSim",
+      "name": "CRT SIM",
+      "description": "Independent CRT and pixel stages with phosphor masks, analog signal damage and 26 factory looks",
+      "tags": [
+        "Visual",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
+      "name": "Plate",
+      "description": "8 HP row label with adaptive video preview and fullscreen view",
+      "tags": [
+        "Blank",
+        "Visual"
+      ]
+    }
+  ]
+}

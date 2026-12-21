@@ -1,0 +1,72 @@
+RACK_DIR ?= .deps/Rack-SDK
+SC_KIT_DIR ?= shared/kit
+
+include $(RACK_DIR)/arch.mk
+
+SOURCES += src/plugin.cpp
+SOURCES += src/media_decode.cpp
+SOURCES += src/media_ffmpeg.cpp src/shaders.cpp
+DISTRIBUTABLES += res licenses LICENSE NOTICES.md
+EXTRA_CXXFLAGS += -std=c++17
+ifdef ARCH_WIN
+SOURCES += src/sharing_spout.cpp $(filter-out vendor/spout/gl/SpoutSender.cpp,$(wildcard vendor/spout/gl/*.cpp))
+EXTRA_LDFLAGS += -ld3d11 -ldxgi -lgdi32 -lcomctl32 -lversion -lwinmm -luser32 -lshell32 -ladvapi32 -lshlwapi -lpsapi
+EXTRA_LDFLAGS += -lopengl32 -lole32 -lwindowscodecs -lmfplat -lmfreadwrite -lmfuuid -luuid
+endif
+
+ifdef ARCH_LIN
+PIPEWIRE ?= 1
+ifeq ($(PIPEWIRE),1)
+SOURCES += src/sharing_pipewire.cpp
+EXTRA_CXXFLAGS += -DSC_PIPEWIRE
+EXTRA_LDFLAGS += -ldl
+DEPS += dep/pipewire/.ready
+dep/pipewire/.ready: tools/pipewire_headers.sh
+	bash $<
+build/src/sharing_pipewire.cpp.o: dep/pipewire/.ready
+build/src/sharing_pipewire.cpp.o: CXXFLAGS += -isystem dep/pipewire/usr/include -isystem dep/pipewire/usr/include/pipewire-0.3 -isystem dep/pipewire/usr/include/spa-0.2 $(shell pkg-config --cflags libpipewire-0.3 2>/dev/null)
+endif
+endif
+
+ifdef ARCH_MAC
+# Native builds use Xcode. Keep Linux-hosted Rack cross builds dependency-free.
+SYPHON ?= $(if $(filter Darwin,$(shell uname -s)),1,0)
+ifeq ($(SYPHON),1)
+SYPHON_ARCH := $(if $(ARCH_ARM64),arm64,x86_64)
+SYPHON_DIR := dep/syphon-$(SYPHON_ARCH)
+SYPHON_LIB := $(SYPHON_DIR)/Syphon.framework/Versions/A
+DEPS += $(SYPHON_DIR)/.ready
+SOURCES += src/sharing_syphon.mm
+EXTRA_CXXFLAGS += -DSC_SYPHON
+EXTRA_LDFLAGS += -F$(SYPHON_DIR) -framework Cocoa -framework OpenGL -framework Syphon -Wl,-rpath,@loader_path/$(SYPHON_DIR)
+DISTRIBUTABLES += $(SYPHON_LIB)/Syphon $(SYPHON_LIB)/Resources $(SYPHON_LIB)/_CodeSignature $(SYPHON_DIR)/Syphon-License.txt
+$(SYPHON_DIR)/.ready: tools/build_syphon.sh
+	bash $< $(SYPHON_ARCH)
+	touch $@
+build/src/sharing_syphon.mm.o: $(SYPHON_DIR)/.ready
+build/src/sharing_syphon.mm.o: CXXFLAGS += -fobjc-arc -fblocks -F$(SYPHON_DIR)
+
+.PHONY: test-syphon
+build/syphon-smoke: $(SYPHON_DIR)/.ready src/sharing_syphon.mm tests/syphon_smoke.mm src/video_sharing.hpp
+	mkdir -p build
+	xcrun clang++ -arch $(SYPHON_ARCH) -std=c++17 -fobjc-arc -fblocks -F$(SYPHON_DIR) \
+		-framework Cocoa -framework OpenGL -framework IOSurface -framework Syphon -Wl,-rpath,@loader_path/../$(SYPHON_DIR) \
+		src/sharing_syphon.mm tests/syphon_smoke.mm -o build/syphon-smoke
+test-native: check-syphon
+.PHONY: check-syphon
+check-syphon: build/syphon-smoke
+	@./build/syphon-smoke || { result=$$?; if [ "$$result" = 2 ]; then echo "Syphon pixel test skipped (OpenGL IOSurface import unavailable)"; else exit $$result; fi; }
+test-syphon: build/syphon-smoke
+	./build/syphon-smoke
+endif
+endif
+
+include $(SC_KIT_DIR)/mk/signal-cult.mk
+include $(RACK_DIR)/plugin.mk
+
+.PHONY: test-native
+test-native:
+	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
+	./build/resolution
+	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test
+	./build/process-test

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manual icons · Signal Cult</title>
+<link rel="stylesheet" href="../../docs/tokens.css">
+<style>
+@font-face{font-family:Ox;src:url(../brand/Oxanium-SemiBold.ttf)}
+body{background:var(--sc-bg);color:var(--sc-ink);font:16px var(--sc-font-body);max-width:1080px;margin:auto;padding:28px 4%}
+a{color:inherit}header,section,label,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header a{margin-right:auto;display:flex;align-items:center;gap:12px;text-decoration:none;font:20px Ox}
+h1{font:36px Ox;margin:24px 0 4px}p,small,code{color:var(--sc-muted)}
+p{margin:0 0 24px}section{margin:20px 0 10px}
+h2{font:18px Ox;margin:0}section:after{content:"";flex:1;height:1px;background:var(--sc-line)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+label{background:var(--sc-panel);padding:16px 10px;cursor:pointer;gap:8px;flex-wrap:nowrap;border:1px solid transparent}
+label:hover,label:focus-within{border-color:var(--sc-audio)}
+input{accent-color:var(--sc-audio);margin-left:auto;width:16px;height:16px}
+i{width:var(--size,32px);height:var(--size,32px);display:block;filter:brightness(0) invert(96%);background:center/contain no-repeat}
+b{width:40px;display:grid;place-items:center;flex:none}
+code{display:block;font:13px var(--sc-font-mono);margin-top:4px}
+button,select{background:var(--sc-plate);border:1px solid var(--sc-line-strong);color:inherit;padding:8px;font:inherit;cursor:pointer}
+output{color:var(--sc-audio)}footer{margin-top:24px}
+@media(min-width:981px){.grid:has(>label:nth-child(5)){grid-template-columns:repeat(5,1fr)}}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:530px){label{flex-direction:column;text-align:center;position:relative;font-size:14px;padding:12px 2px}input{position:absolute;right:5px;top:5px}code{font-size:12px}h1{font-size:28px}}
+</style>
+<header><a href="https://rewired.github.io/signal-cult-vcv/"><img src="../brand/signal-cult-dark.svg" height="38" alt="">Signal Cult</a>
+<output></output><select aria-label="Preview size"><option>20px</option><option>24px</option><option selected>32px</option><option>40px</option></select>
+<button id="save">Export selection</button></header>
+<h1>Manual icons</h1>
+<p>Material Symbols Sharp &nbsp; / &nbsp; Fill 0 · Weight 400 · Grade 0 · Optical size 40</p>
+<main></main>
+<footer><button id="reset">Select all</button><small>Google Material Symbols · <a href="LICENSE">Apache 2.0</a> · Converted to static SVG</small></footer>
+<script>
+const groups = [
+ ['Navigation','menu Contents','search Search','close Close','language Language'],
+ ['Navigation chevrons','chevron_left Previous chapter','chevron_right Next chapter','expand_less Collapse','expand_more Expand'],
+ ['Directional arrows','arrow_back Left','arrow_forward Right','arrow_upward Up','arrow_downward Down'],
+ ['Links & files','open_in_new External link','download Download','content_copy Copy','tune Parameters'],
+ ['Panel & markers','dark_mode Dark panel','light_mode Light panel','visibility Show markers','visibility_off Hide markers'],
+ ['Inspection','my_location Locate on panel','open_in_full Enlarge','zoom_in Zoom in','fit_screen Fit to window'],
+ ['Instructions & previews','info Information','warning Warning','report Stop here','graphic_eq Audio preview'],
+ ['Player','play_arrow Play','repeat Loop','pause Pause','stop Stop','restart_alt Reset'],
+ ['Signal Cult Link · Network','lan Local network','sensors Peer discovery','key Session key','sync Playback sync'],
+ ['Signal Cult Link · Connection & signals','link Connected','link_off Disconnected','send Send','move_to_inbox Receive']
+]
+const main = document.querySelector('main')
+for (const [heading,...items] of groups) {
+ const section = document.createElement('section')
+ section.innerHTML = '<h2>'+heading+'</h2>'
+ const grid = document.createElement('div')
+ grid.className = 'grid'
+ for (const item of items) {
+  const [name,...title] = item.split(' ')
+  const label = document.createElement('label')
+  label.innerHTML = '<b><i style="background-image:url('+name+'.svg)"></i></b><span>'+title.join(' ')+'<code>'+name+'</code></span><input type="checkbox" value="'+name+'">'
+  label.querySelector('input').defaultChecked = true
+  grid.append(label)
+ }
+ main.append(section,grid)
+}
+const selected = () => Array.from(main.querySelectorAll(':checked'), el => el.value)
+function update(){ document.querySelector('output').textContent = selected().length+' / '+main.querySelectorAll('input').length+' selected' }
+main.onchange = update
+update()
+document.querySelector('select').onchange = e => document.body.style.setProperty('--size',e.target.value)
+document.querySelector('#reset').onclick = () => {
+ for (const el of main.querySelectorAll('input')) el.checked = el.defaultChecked
+ update()
+}
+document.querySelector('#save').onclick = () => {
+ const a = document.createElement('a')
+ a.download = 'signal-cult-icons.txt'
+ a.href = 'data:text/plain;charset=utf-8,'+encodeURIComponent(selected().join('\n'))
+ a.click()
+}
+</script>
+</html>

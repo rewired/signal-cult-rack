@@ -1,0 +1,6 @@
+* text=auto
+Makefile text eol=lf
+*.cpp text eol=lf
+*.hpp text eol=lf
+*.ttf binary
+LICENSE-vst3-sdk.txt -text -whitespace

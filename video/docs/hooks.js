@@ -1,0 +1,920 @@
+const db=@@DATA@@, keys=@@CHAPTERS@@, $=s=>document.querySelector(s), view=document.createElement('div'), no=i=>String(i+1).padStart(2,'0'), E=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const scope=@@SCOPE@@
+const tutorials=@@TUTORIALS@@,tutorialImages=@@TUTORIALIMAGES@@
+const lessonPatch=id=>id==='drum-visuals'?scope.patch:db[tutorials[id].key].patch
+const score=@@SCORE@@
+const pressure=@@PRESSURE@@
+const labyrinth=@@LABDATA@@
+@@LABSCRIPT@@
+const lessonIds=['sdf',...Object.keys(tutorials),'blacker','druckkammer','labyrinth']
+const lessonTitle=id=>id==='labyrinth'?'Fly through a fractal':id==='sdf'?'SDF Workshop':id==='druckkammer'?'Make mushrooms dance':id==='blacker'?'Sequence a music video':tutorials[id].title
+const lessonIndex={labyrinth:'tutorials fly through a fractal the architecture of silence drum modulation camera labyrinth menger sponge mandelbulb drift formula one math ray marching clock groove',druckkammer:'tutorials make mushrooms dance techno druckkammer arcade fly agaric spots drums drift distance field sector pixelate scatter feedback split join',blacker:'tutorials sequence a music video blacker vespers drift clock kick snare chords harmony pitch vector scope warp color source arrangement distance field sdf noise blend color ramp feedback',sdf:'tutorials sdf workshop signed distance field ghost bloom tiles orbit mask svg'}
+for(const [id,t] of Object.entries(tutorials)){
+ const modules=lessonPatch(id).modules.map(n=>db[n.model]?.name||n.model)
+ lessonIndex[id]=['tutorials',t.title,t.lead,modules.join(' '),t.steps.flat().join(' '),t.tip].join(' ').toLowerCase()
+}
+const streams=@@STREAMS@@
+const panels={...db,...streams}
+const keywords={
+ TimeField:'tidal memory',Islands:'tidal memory connected components segmentation flood fill region tracking centroid time map',
+ FormatMaster:'performance statistics GPU profiling frame p95 p99 targets decode uploaded fps skipped pipe ms/frame prefetch specialize preview paired FM scan',
+ Plate:'preview aspect ratio landscape square portrait RINGS 16:9 4:3 1:1 3:4 9:16',Splice:'experimental windows tape loop',VideoSend:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',VideoReceive:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',
+ Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
+ TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
+}
+const searchIndex=Object.fromEntries(keys.map(k=>{
+ const m=panels[k]
+ return [k,[k,m.name,m.group,m.lead,keywords[k],...(m.examples||[]).map(e=>e[0]),...m.pins.flat(),...Object.values(m.ref||{}).map(r=>r[2])].join(' ').toLowerCase()]
+}))
+function chapterHeading(i){
+ return `${no(i)} / ${keys.length} &nbsp; · &nbsp; ${E(panels[keys[i]].group)}`
+}
+function theiaGuide(){
+ document.title='Theia and Spout · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Theia · Windows</div><h1>Record a Theia patch in OBS Studio</h1>
+ <div class="note"><b>Experimental</b> · Save a copy first. The bridge can freeze the picture or crash Rack.</div>
+ <p class="lead">On Windows, use Theia Bridge to send the picture from Theia Output to a Spout application. Theia 2.0.0 and 2.1.0 work without a custom build.</p>
+ <h2>Send the live picture from Rack</h2>
+ <ol><li>Place <a href="#Splice">Theia Bridge</a> immediately to the right of Theia Output. Leave VIDEO IN empty for a one-way feed.</li>
+ <li>Patch VIDEO OUT to IN on <a href="#VideoSend">Video Send</a>. To include Signal Cult effects, patch the last effect’s output to IN instead. Check the preview and look for <b>Sending</b>.</li>
+ <li>Select the name shown under Sending in your Spout application. To check inside Rack, select that name in <a href="#VideoReceive">Video Receive</a> and patch OUT to <a href="#Monitor">Monitor</a>.</li></ol>
+ <p>Change the gain on a Theia Proc feeding Output. The same change should appear in the receiver. The bridge carries live RGB. Route audio separately.</p>
+ <h2>Record in OBS Studio</h2>
+ <p>OBS records the live performance. You can skip <a href="#Recorder">Recorder</a> and Render take because a take cannot reproduce the live Theia picture.</p>
+ <ol>
+ <li>Install the <a href="https://github.com/Off-World-Live/obs-spout2-plugin/releases">Spout2 plugin for OBS Studio</a> for your OBS version, then restart OBS.</li>
+ <li>In your OBS scene, choose <b>Sources → + → Spout2 Capture</b>. In the source properties, select the sender name shown under <b>Sending</b> in Video Send. Check that the OBS preview follows changes in Rack.</li>
+ <li>Spout carries video only. Play a few notes in Rack and check the meters in the OBS <b>Audio Mixer</b>. If they stay still, add an audio source for Rack’s stereo mix, such as your audio interface’s loopback input if available.</li>
+ <li>Click <b>Start Recording</b> in OBS, run the patch for ten seconds, then click <b>Stop Recording</b>. Open <b>File → Show Recordings</b> and play the clip to check the picture and sound before recording a full performance.</li>
+ </ol>
+ <details><summary>Alternative without the bridge</summary><p>An external app could capture the separate Theia Output window and publish it over Spout. This workaround is untested and can add latency.</p></details>
+ <h2>Signal Cult → Theia</h2>
+ <p>Theia Source loads images and video files. It cannot subscribe to <a href="#VideoSend">Video Send</a>. For live video in either direction inside Rack, see <a href="#Splice">Theia Bridge and the Tape Loop patch</a>.</p>`
+}
+function tidalMemory(){
+ return `<h2>Tidal Memory · One kick, many delays</h2>
+  <a class="cta" download="Tidal Memory.vcv" href="data:application/json;base64,@@TIDAL@@">Download Tidal Memory.vcv ↓</a>
+  <p>Select your stereo device in Audio 2, lower the volume and focus the rack. Press <b>Shift+1</b> and click <b>RUN</b>. At 120 BPM each kick feeds <a href="#ReactionDiffusion">Reaction Diffusion</a> and lifts the surface in <a href="#Relief">Relief</a>. Watch the highlights rise together while colors change at different times.</p>
+  <p><a href="#Islands">Islands</a> sends RAND to the MAP input of <a href="#TimeField">Time Field</a>. Each island samples a different point in the last 20 frames. On <b>Shift+7</b>, turn DEPTH from +100% to zero to bring the colors back onto the beat. Restore +100% and compare the original colors on Shift+0 with the lit result on Shift+1.</p>
+  <details><summary>Rack shortcuts and reset</summary><p>Use Shift with 1 Result and RUN/RST, 2 Pulse 120, 3 Kick, 4 Bus, 5 Lagoon, 6 Archipelago, 7 Echo, 8 Facets, 9 Prism or 0 Atlas. Stop with RUN, tap RST to clear tracking and delay, then start again.</p></details>
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
+}
+function moltenTide(){
+ return `<h2>Molten Tide · Light the beat</h2>
+  <a class="cta" download="Molten Tide.vcv" href="data:application/json;base64,@@MOLTEN@@">Download Molten Tide.vcv ↓</a>
+  <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick feeds Reaction Diffusion and raises the copper ridges in Relief. Compare the raw growth on Shift+0 with the lit surface on Shift+1.</p>
+  <p>Press Shift+6 and drag the HEIGHT ring below zero. Watch each hit push the surface inward. The light sweeps out and back in eight seconds, or four bars at 120 BPM. If you change tempo, set the LFO frequency in Hz to BPM divided by 960.</p>
+  <details><summary>GOTO shortcuts</summary><p>Hold Shift and press 1 for Result and RUN/RST, 2 for Pulse 120, 3 for Kick, 4 for Bus, 5 for Culture, 6 for Emboss, 7 for Orbit, 8 for Oxide, 9 for Patina or 0 for Height. Stop with RUN and tap RST to reseed the pattern.</p></details>
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
+}
+function streamGuide(k){
+ if(k==='Islands'){
+  const m=streams[k]
+  document.title='Islands · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Islands</h1>
+  <p class="lead">Turn a mask into separate regions. Give each one a color, a delay or its own coordinate system. All eight outputs share one analysis of the current frame.</p>
+  <template data-panel></template>
+  <h2>Find the islands</h2>
+  <p>Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to MASK and COLOR to <a href="#Monitor">Monitor</a>. Start with THRESHOLD at 50%, MIN AREA at 4 and TRACK on. Raise THRESHOLD until neighboring shapes separate. Watch the region counter and compare COLOR with EDGE. Each knob has a CV input on its left. Drag the center for the base value and the ring for signed Influence.</p>
+  <h2>Give each region its own delay</h2>
+  <p>Connect an animated <a href="#Pattern">Pattern</a> to <a href="#TimeField">Time Field</a> IN and Islands RAND to its MAP. Set HISTORY to 32 frames, TIME to zero and DEPTH to +100%. Send Time Field OUT to Monitor and allow the history to fill. The moving picture should now jump between different moments at the island boundaries. Change SEED to redistribute those delays.</p>
+  ${tidalMemory()}
+  <h2>Eight maps from one frame</h2>
+  <p>Each output uses opaque black outside the selected regions. All maps use 16-bit normalized channels at canvas resolution. Analysis runs on a smaller grid when ROWS or the width limit requires it. For these examples, SPREAD is 180° and SIZE GAIN is 75×.</p>
+  <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="Islands ${E(name)} map of the same growth pattern"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>
+  <h2>How tracking works</h2>
+  <p>TRACK compares the last two analyzed masks. The largest shared area gets first choice, and an ID can be assigned only once. When a region splits, the part with the greatest overlap keeps its ID. On a merge, the old region contributing the most cells usually wins. Equal overlaps use scan order and then the lower internal ID. A region that moves without any overlap gets a new ID.</p>
+  <p>Tracking starts fresh when loading a patch, changing grid dimensions or resetting. Bypass passes MASK through and clears tracking when rendered. The display reports the last requested frame. Analysis reads the thresholded grid back to the CPU. Lower ROWS if large masks slow down playback.</p>`
+  return
+ }
+ if(k==='Relief'){
+  const m=streams[k]
+  document.title='Relief · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Relief</h1>
+  <p class="lead">Light a moving height map or an RGB normal map. Follow the red point on the compass as you move the light. The surface stays in place while the highlights travel.</p>
+  <template data-panel></template>
+  ${tidalMemory()}
+  ${moltenTide()}
+  <h2>Light a growing surface</h2>
+  <p>Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to HGT and Relief OUT to <a href="#Monitor">Monitor</a>. Leave NORM open. Set HEIGHT to 18 and sweep AZIMUTH from 0° to 180°. Look for highlights moving to the opposite side of the ridges. Turn HEIGHT below zero to make the ridges look engraved.</p>
+  <p>For color, split the same growth signal through <a href="#ColorRamp">Color Ramp</a> into COLOR. Patch <a href="#Noise">Noise</a> into RGH and compare SPEC with OUT. Drag the center of each knob for its base value and the ring for signed CV Influence. Try a slow LFO on AZIMUTH or a kick envelope on HEIGHT with Add to knob enabled.</p>
+  <h2>Compare the five outputs</h2>
+  <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="${E(name)} from the same Reaction Diffusion frame"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>
+  <p>For a second light, connect NORM to NORM on another Relief. Use the same COLOR source and change the second azimuth. You can also feed <a href="#DistanceField3D">Distance Field 3D</a> NORM into Relief. Those normals use world axes. HGT and HEIGHT are inactive whenever NORM is connected.</p>
+  <p>Bypass passes COLOR through, falling back to HGT. Without either input, bypass has no picture. Relief shades a surface without displacing pixels or casting shadows.</p>`
+  return
+ }
+ if(k==='ReactionDiffusion'||k==='FlowField'){
+  const reaction=k==='ReactionDiffusion',m=streams[k]
+  document.title=m.name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${m.name}</h1>
+  <p class="lead">${reaction?'Grow a living pattern from a few spots or a video mask. Two simulated chemicals spread and react on a grid.':'Create a direction and strength at every pixel. Generate a field from scratch or follow the contours of a picture.'}</p>
+  <template data-panel></template>
+  ${reaction?`<h2>Grow a labyrinth</h2>
+  <p>Patch OUT to <a href="#Monitor">Monitor</a>. Choose Labyrinth from LOOKS and watch the spots stretch into branching paths over several seconds. Click HOLD, press INJECT and release HOLD. The new spots grow into the old pattern. Compare EDGE with OUT.</p>
+  <p>Connect <a href="#FlowField">Flow Field</a> FLOW to FLOW. Choose Vortex, then move DRIFT slowly through zero to reverse the current. For rhythmic growth, patch a kick trigger into the jack beside INJECT. Connect <a href="#Key">Key</a> to INK to stamp a shape on each hit.</p>
+  <h2>Compare seven starting points</h2><p>LOOKS changes FEED, KILL and both diffusion rates, then reseeds. These examples use the internal seeds and no flow. A patch stores the controls. To reproduce a starting frame, send RESET at the start of playback. The simulation runs when a downstream module requests frames. After a long gap it advances at most a quarter second per frame.</p>`:
+  `<h2>Turn a grid into a vortex</h2>
+  <p>Connect FLOW to FLOW on <a href="#TileSampler">Tile Sampler</a> and its OUT to <a href="#Monitor">Monitor</a>. Leave SRC open to use the wedges. Choose Vortex and set RATE to 0.1 Hz. The entire field turns once every ten seconds. Set RATE back to zero and pulse RST.</p>
+  <p>For quarter turns, disconnect FLOW. Patch ANGLE through <a href="#VideoQuantizer">Video Quantizer</a> with four steps and route LOW to ROT. Set TURN to 360° and ANGLE to 0° on Tile Sampler. Use MAG to control SCL if you want to hide stationary cells.</p>
+  <h2>Trace a growing image</h2><p>Restore the direct FLOW cable and unplug ROT. Patch <a href="#ReactionDiffusion">Reaction Diffusion</a> OUT to IN and choose Contour. Wedges now follow the edges of the growing pattern. This mode reads brightness differences within one frame. It does not estimate motion between frames. Use a second Flow Field for advection to avoid a cable loop.</p>`}
+  ${reaction?tidalMemory()+moltenTide():''}
+  <h2>Cellular Current · Follow the kick</h2>
+  <a class="cta" download="Cellular Current.vcv" href="data:application/json;base64,@@CELLULAR@@">Download Cellular Current.vcv ↓</a>
+  <p>Select a stereo device in Audio 2. Press Shift+1 and click RUN beside Result. Each kick injects fresh material into Bloom and makes the tiles swell. Watch the raw growth on Shift+0, then return to Shift+1 to see the triangles follow its contours.</p>
+  <p>Undertow sends a vortex into Bloom. Trace reads the contours and sends MAG to SCL. ANGLE passes through Compass to ROT. Press Shift+7 and switch STEPS from 8 to 4 to hear the same beat while the triangles turn in 90° steps. Size and color remain continuous.</p>
+  <details><summary>GOTO shortcuts</summary><p>Hold Shift and press 1 for Result and RUN/RST, 2 for Pulse 120, 3 for Kick, 4 for Bus, 5 for Bloom, 6 for Shoal, 7 for Compass, 8 for Undertow, 9 for Trace or 0 for Culture. Stop with RUN, then tap RST to start fresh.</p></details>
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>
+  <div class="samples">${m.examples.map(([name,url])=>`<figure><img src="${url}" alt="${E(name)} in Rack"><figcaption>${E(name)}</figcaption></figure>`).join('')}</div>`
+  return
+ }
+ if(k==='TileSampler'||k==='VideoQuantizer'){
+  const tile=k==='TileSampler'
+  document.title=streams[k].name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
+  <p class="lead">${tile?'Build a grid of video copies. Six maps control the appearance and position-independent orientation of each copy.':'Turn smooth changes into distinct levels. Process an RGB picture, brightness or one channel and choose the output range you need.'}</p>
+  <template data-panel></template>
+  ${tile?`<h2>Try quarter turns</h2><p>Leave SRC and FLOW open. Connect grayscale <a href="#Noise">Noise</a> to <a href="#VideoQuantizer">Video Quantizer</a> IN. Set STEPS to 4, patch LOW to ROT and connect OUT to <a href="#Monitor">Monitor</a>. At ANGLE 0° and TURN 360°, the wedges point right, up, left or down. Increase GAIN on the quantizer if only two directions appear.</p>
+  <p>Patch HIGH to SCL and set SCALE to 100%. The wedges now have four sizes.</p>`:
+  `<h2>Try a moving threshold</h2><p>Patch <a href="#Media">Media</a> or <a href="#Noise">Noise</a> into IN. Select LUMA, set STEPS to 2 and connect FULL to <a href="#Monitor">Monitor</a>. Move OFFSET to grow and shrink the white areas. Raise STEPS to 4 and compare LOW, HIGH and FULL. Only FULL contains both black and white when the source spans the entire range.</p>
+  <p>For the next experiment, follow the <a href="#TileSampler">Tile Sampler exercise</a> to connect LOW to ROT and HIGH to SCL.</p>`}
+  <h2>Quarter Turn · Try STEPS = 8</h2>
+  <a class="cta" download="Quarter Turn.vcv" href="data:application/json;base64,@@QUARTER@@">Download Quarter Turn.vcv ↓</a>
+  <p>Choose your stereo output in Audio 2. Press Shift+1, then RUN beside the monitor. Every kick advances the pattern at 120 BPM. Press Shift+7 to find STEPS. Use Shift+2 for tempo, Shift+3 for the kick, Shift+4 for level, Shift+5 for the phase sequence, Shift+6 for Tile Sampler and Shift+8 for Noise.</p>
+  <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/SEQ3">SEQ 3</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>
+  <p>For color, patch FULL through <a href="#ColorRamp">Color Ramp</a> to RGB on Tile Sampler. Choose a multicolor gradient with linear interpolation. The Quarter Turn demo already has all three connections in place.</p>
+  <p><strong>Change STEPS from 4 to 8 on Video Quantizer.</strong> Watch for diagonal wedges. With TURN at 360°, the angle now advances in 45° steps instead of 90°. HIGH gives eight sizes from 12.5% to 100%, and FULL picks eight shades along the gradient, including new colors between the original stops.</p>
+  <p>Switch back to 4 and compare the same pattern. To see the angles more clearly, turn SCALE down to 0%. All wedges return to the same size while rotation and color still follow Noise.</p>`
+  return
+ }
+ if(k==='Plate'){
+  document.title='Plate 8P · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · 8 HP</div><h1>Plate 8P</h1>
+  <p class="lead">Label a row and monitor its video. Switch formats to see how Plate fits the picture and turns the row name.</p>
+  <div class="quicklinks plate-formats"><span id="plate-format" aria-live="polite"></span><button type="button" id="plate-play"></button></div>
+  <template data-panel></template>
+  <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
+  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Plate 2P, Plate 4P and Plate 8P in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
+  return
+ }
+ if(k==='Splice'){
+  document.title='Theia Bridge · Signal Cult'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Windows</div><h1>Theia Bridge</h1>
+  <div class="note"><h3>Experimental · Save a copy first</h3><p>This bridge relies on the way Theia and NanoVG draw images. A Rack or Theia update can freeze the picture, show a black frame or crash Rack. Tested with the unmodified VCV Library builds of Theia 2.0.0 and 2.1.0 and Rack 2.6.6 on Windows x64.</p></div>
+  <h2>Live preview only</h2>
+  <p><a href="#Recorder">Recorder</a> cannot capture or render video from Theia Bridge, even through an effect or mixer. A saved take cannot recreate the live Theia picture. To <a href="#mp4">export a video</a>, connect a Signal Cult video source directly to Recorder, leave the bridge out of that signal path and record a new take.</p>
+  <template data-panel></template>
+  <p class="quicklinks"><a href="#theia">Record a Theia patch live in OBS Studio via Spout ↗</a></p>
+  <h2>One bridge, two directions</h2><p>Place Theia Output on the left, the 14 HP Bridge in the middle and an empty Theia Source on the right. Keep them in one row with at most 1 HP between neighbors. Each direction also works alone.</p>
+  <p><b>VIDEO IN → Source</b> sends live RGB at 1280 × 720. LIVE means the bridge is updating Source. A file you selected takes priority. Choose Clear in the Source menu to resume.</p>
+  <p><b>Output → VIDEO OUT</b> returns the Theia picture to Signal Cult. LINKED means the bridge found Output. Use the purple jack on the bridge. Patch VIDEO OUT to <a href="#VideoSend">Video Send</a> to share the picture over Spout.</p>
+  <h3>Checking a connection</h3>
+  <p>The bridge tries each direction independently, including on untested versions. NO SOURCE or NO OUTPUT means the matching neighbor is missing or unavailable. Check the row and spacing first.</p>
+  <p>NO PATH means the bridge cannot identify the Source file setting. LOAD FAILED or NO TEXTURE means it could not access the live image. NO IMAGE means the bridge found Output but could not read its display. Check that Output shows a picture and VIDEO OUT feeds an active receiver. If the problem persists, try a tested version.</p>
+  <p>There is no alpha channel or guaranteed frame lock. Disconnecting can leave the last frame visible. Source can save an absolute path to the SC-Live.png placeholder. After moving a patch, clear Source if it reports SOURCE BUSY.</p>
+  <h2>Tape Loop</h2><p>Flashing images. Turn down the volume first. Choose your device in Audio 2. RUN starts the score at 92 BPM. To restart, switch RUN off and tap RST. Change Pulse rings to Grid and turn ZOOM on Live input. Contrast processes blue, B R G reorders the channels and Trails adds feedback. Turn MIX down to see the direct return.</p>
+  <p>Shift+1 · Result and RUN/RST<br>Shift+5 · Pulse rings<br>Shift+6 · Two-way (Bridge)<br>Shift+7 · Pulse score</p>
+  <p>Install <a href="https://library.vcvrack.com/Theia/Image">Source</a>, <a href="https://library.vcvrack.com/Theia/Proc">Proc</a>, <a href="https://library.vcvrack.com/Theia/Color">Color</a> and <a href="https://library.vcvrack.com/Theia/Output">Output</a> from Theia. Also required are <a href="https://rewired.github.io/signal-cult-vcv/">Signal Cult Audio (Drift)</a>, <a href="https://library.vcvrack.com/Fundamental/VCO">VCO</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Fundamental/Pulses">Pulses</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a> and <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>.</p>
+  <a class="cta" download="Tape Loop.vcv" href="data:application/json;base64,@@TAPE@@">Download Tape Loop ↓</a>`
+  return
+ }
+ const send=k==='VideoSend'
+ document.title=streams[k].name+' · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))} · Live video</div><h1>${streams[k].name}</h1>
+ <p class="lead">${send?'Share a live picture with other applications via Spout, Syphon or PipeWire on this computer.':'Use a live Spout, Syphon or PipeWire sender as a video source in Rack.'}</p>
+ <template data-panel></template>
+ ${send?`<h2>Publish a picture</h2><ol><li>Patch the purple output of <a href="#Pattern">Pattern</a> or your final effect into IN.</li><li>Click the sender name, type a unique name and press Enter.</li><li>Select the name shown under Sending in your receiving application. The stream uses the input resolution and continues when the module scrolls out of view. Bypass or unplug IN to stop sharing.</li></ol>`:
+ `<h2>Choose a source</h2><ol><li>Start a Spout, Syphon or PipeWire sender on this computer.</li><li>Click Active sender and select a name to keep the connection tied to that source. Rack saves your choice. If the sender exits, the module waits for it to return.</li><li>Patch OUT to <a href="#Monitor">Monitor</a> or a video effect. The received resolution follows the sender.</li></ol>`}
+ <h2>Check the connection</h2><p>Try <a href="#Pattern">Pattern</a> → <a href="#VideoSend">Video Send</a> and <a href="#VideoReceive">Video Receive</a> → <a href="#Monitor">Monitor</a>. Select the same name on both sides. Check the preview and dimensions. If the picture is upside down, right-click one module and select Flip vertically.</p>
+ <p>Windows uses Spout. Native macOS builds include Syphon for Intel and Apple Silicon. On macOS and Linux, Active sender chooses the first available server and keeps it until disconnection. Use distinct names. Builds without a sharing backend keep your settings and show Sharing unavailable. The stream carries live video with alpha. Route audio separately. For repeatable offline renders, record the source first.</p>
+ <h2>PipeWire on Linux</h2><p>Start PipeWire and a session manager such as WirePlumber. Choose a video source that offers packed BGRA. <b>DMA-BUF</b> shares a linear buffer on compatible EGL contexts. <b>SHM</b> transfers the same pixels through shared memory, including on GLX. <b>Waiting</b> means there is no negotiated stream yet. <b>Offline</b> means the daemon is unavailable. <b>No PipeWire</b> means the runtime library is missing. Both modules retry a disconnected session.</p>
+ <p class="quicklinks"><a href="#theia">Using Spout with Theia ↗</a></p>`
+}
+function download(k){
+ if(k==='DrumKit')SCManual.download('Drum Visuals-Audio.vcv',Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)))
+ else SCManual.download('Signal Cult - '+db[k].name+'.vcv',db[k].patch)
+}
+let current
+db.BlendPlus.gallery=db.Blend.gallery
+const lessons=@@WORKSHOP@@
+function tutorial(id){
+ const t=tutorials[id],k=t.key,m=db[k],drums=id==='drum-visuals',patch=lessonPatch(id)
+ const images={...tutorialImages,upper:m.gallery?.[1]?.images[0],lower:m.gallery?.[3]?.images[0]}
+ document.title=t.title+' · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Tutorials · ${lessonIds.indexOf(id)+1} / ${lessonIds.length}</div>
+ <div class="row"><h1>${E(t.title)}</h1><button class="cta" onclick="download('${drums?'DrumKit':k}')">Download ${drums?'Drum Visuals with audio':E(m.name)} patch ↓</button></div>
+ <p class="lead">${E(t.lead)}</p>${libraryLinks(patch)}
+ ${drums?'<div class="scopeGrid">'+scopeCard('Kit','Drums · audio','Play one clip at a time. Both use the same mix.')+scopeCard('BloomKit','Distance Field × Noise','The same three envelopes drive size, twist and noise.')+'</div>':k==='VectorScope'?scopeGallery(false):motion(k,m)+converterViews(k)}
+ ${t.stages.length?`<h2>Follow the signal</h2>
+ <div class="steps">${t.stages.map(([image,caption])=>`<figure><img src="${m[image]||images[image]}" alt="${E(caption)}"><figcaption>${E(caption)}</figcaption></figure>`).join('')}</div>`:''}
+ ${m.wiring?'<figure><img loading="lazy" src="'+m.wiring+'" alt="Time Field patch with two rows feeding Blend"></figure>':''}
+ <h2>Try it in Rack</h2>
+ <div class="twos">${t.steps.map(([title,copy],i)=>`<div class="note"><h3>${no(i)} · ${E(title)}</h3><p>${E(copy)}</p>${id==='echoes'&&i===3?'<figure><img src="'+images.mushroom+'" alt="Mushroom mask"><figcaption>KEY · white admits feedback</figcaption></figure>':''}</div>`).join('')}</div>
+ <div class="issue"><b>Check your patch</b>${E(t.tip)}</div>
+ <details><summary>Patch by cable · ${patch.cables.length} connections</summary>${route({patch},k)}</details>
+ <p><a class="accent" href="#${k}">Explore the ${E(m.name)} panel and controls ↗</a></p>`
+}
+function chapter(film,time,content,card=false){
+ const style=card?' class="card" style="text-align:left"':''
+ if(film.trailer)return `<a${style} href="https://youtu.be/${film.youtube}?t=${Math.floor(time)}" target="_blank" rel="noopener" onclick="this.closest('main')?.querySelector('video')?.pause()">${content}</a>`
+ return `<button${style} onclick="seekScore(${time})">${content}</button>`
+}
+function performancePlayer(film,poster,title,duration){
+ const hosted=!film.trailer && ['http:','https:'].includes(location.protocol)
+ return `<figure class="motion">
+ <video id="scorePlayer" controls playsinline preload="metadata" poster="${film.parts[poster]}" aria-label="${E(title)} music video">
+ <source src="${film.clip}" type="video/webm">
+ </video>
+ <figcaption>${E(title)} · ${film.trailer?`${film.trailer} s trailer · full video ${duration}`:duration} · 24 fps · stereo. Recorded directly from the Rack patch.<br>Music and recording © 2026 Signal Cult. See Credits &amp; licenses for music permissions.</figcaption>
+ <div class="quicklinks">
+ <a id="watchScore" data-film="${film.youtube}" href="https://youtu.be/${film.youtube}" target="_blank" rel="noopener" onclick="document.querySelector('#scorePlayer')?.pause()">Watch on YouTube ↗</a>
+ ${hosted?'<button id="switchScore" onclick="switchScore()">Use YouTube player</button>':''}
+ </div></figure>`
+}
+function switchScore(){
+ const video=$('#scorePlayer'), frame=$('#youtubeScore'), toggle=$('#switchScore')
+ if(frame){
+  frame.remove()
+  video.style.display=''
+  toggle.textContent='Use YouTube player'
+  return
+ }
+ video.pause()
+ const embed=document.createElement('iframe')
+ embed.id='youtubeScore'
+ embed.title=video.getAttribute('aria-label')
+ embed.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
+ embed.referrerPolicy='strict-origin-when-cross-origin'
+ video.style.display='none'
+ video.after(embed)
+ toggle.textContent='Use local player'
+ seekScore(video.currentTime)
+}
+function seekScore(time){
+ const player=$('#scorePlayer'), link=$('#watchScore'), embed=$('#youtubeScore')
+ const seconds=Math.floor(time)
+ link.href='https://youtu.be/'+link.dataset.film+(seconds?'?t='+seconds:'')
+ link.textContent=seconds?'Watch on YouTube at '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' ↗':'Watch on YouTube ↗'
+ player.currentTime=time
+ if(embed)embed.src='https://www.youtube-nocookie.com/embed/'+link.dataset.film+'?autoplay=1&start='+seconds
+ else player.play().catch(()=>{})
+ ;(embed||player).scrollIntoView({block:'center'})
+}
+function performanceNavigation({patch}){
+ const find=model=>patch.modules.find(m=>m.model===model).data
+ const names=new Map(find('Glue').labels.map(l=>[l.moduleId,l.text]))
+ names.set(patch.modules.find(m=>m.model==='Monitor').id,'Monitor & RUN')
+ const jumps=find('Goto').jumpPoints.map((point,i)=>`<div><kbd>Shift + ${(i+1)%10}</kbd> · ${names.get(point.moduleId)}</div>`)
+ return `<h2>Play the patch</h2>
+ <p>Install Signal Cult Video, Drift and the modules linked below. MindMeld PatchMaster controls playback. Stoermelder PackOne supplies GLUE for labels and GOTO for navigation. Audio 2 opens without a selected device. Select your own stereo output and start at low volume.</p>
+ <p>Move the pointer over the rack and press <b>Shift + 1</b>. Tap RST below RUN to cue the first bar. Press RUN once to start Melody, Drums and Visual score together. Press it again to stop. The shortcuts move your view without changing the music.</p>
+ <div class="twos jump-map"><div class="note"><h3>Transport & rhythm</h3>${jumps.slice(0,5).join('')}</div><div class="note"><h3>Picture</h3>${jumps.slice(5).join('')}</div></div>
+ <p>Peach labels mark the instruments and audio mix. Yellow marks the reset button, visual sequencer and envelopes. Cyan marks the image layers and effects.</p>`
+}
+function recordPerformance(){
+ return `<h2>Record your performance</h2>
+ <p>Find <a href="#Recorder">Recorder</a> beside Monitor. Both receive the final Blend output. The stereo mix also feeds Audio 2 directly. Channels 1 and 2 of VCV 8vert lower the recording level before L / MONO and R. Adjust them together to preserve the stereo balance.</p>
+ <p>Format Master sets 1920 × 1080 at 24 fps. With RUN off, tap RST. Check for a green project LED in Format Master, press REC / STOP, then press RUN. At the end, press REC / STOP again, stop RUN and tap RST. In Format Master choose MP4 with HEVC NVENC and Save and render before recording. If your GPU lacks a compatible encoder, choose HEVC (CPU) or MKV with FFV1.</p>`
+}
+const audioProject="https://github.com/rewired/signal-cult-audio-vcv"
+const driftRequirement=`<div class="quicklinks">
+<b>Required for the patch</b>
+<a href="${audioProject}" target="_blank" rel="noopener">Signal Cult Audio · Drift ↗</a>
+<a href="${audioProject}/releases" target="_blank" rel="noopener">Download Drift ↗</a>
+</div>`
+function druckkammer(){
+ const beat=60/130,bar=beat*4
+ const scenes=[
+ ['Intro','The red cap grows against four rotating paths. Watch the white spots when the offbeat hats start.'],
+ ['Groove','The mushroom steps sideways. Each kick opens the two sector blades.'],
+ ['Build','Twelve mushrooms fill the screen. Every fourth bar cuts back to one.'],
+ ['Pressure','The blades turn as the mushroom shifts across them. Watch the background twist against the steady kick.'],
+ ['Break','The blades retreat. The cap grows through a longer trail. Watch its edges during the snare roll.'],
+ ['Drop','The large cap and the jaws return. The low tom scatters the small mushrooms in bars 88 and 96.'],
+ ['Peak','The grid alternates with the solo mushroom. The ride brightens the foreground on three beats out of four.'],
+ ['Exit','The grid dissolves into a shrinking cap. The hats keep the spots moving after the kick stops.']]
+ const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+ document.title='Druckkammer · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Tutorials · Druckkammer · 130 BPM · 128 bars</div>
+ <div class="row"><h1>Make mushrooms dance</h1><a class="cta" download="Druckkammer.vcv" id="scoreDownload">Download the full Rack patch ↓</a></div>
+ ${driftRequirement}
+ <p class="lead">Build a fly agaric from distance fields and play its white spots with a hi-hat. The Brandenburg Gate lights up behind the cap as two rotating sectors snap to the kick. A third Drift cuts between a single sprite and a grid of twelve.</p>
+ <div class="issue"><b>Before you press Play</b>This video contains rhythmic flicker, moving geometric patterns and quick cuts. Playback starts only when you press Play or choose a scene.</div>
+ ${performancePlayer(pressure,1,'Druckkammer','3:56')}
+ <div class="quicklinks">${[[4,'First hats'],[16,'Watch the spots'],[78,'Snare roll'],[80,'Drop'],[96,'Peak']].map(([n,name])=>chapter(pressure,n*bar,`${name} ↗`)).join('')}</div>
+ <h2>Follow the eight scenes</h2><p>${pressure.trailer?'Scene cards and cue links open the full video on YouTube at that point. The trailer and stills work offline':'Select a frame to play its section'}. At 130 BPM each group of 16 bars lasts just under 30 seconds. Use the clock from the music to keep the picture in time.</p>
+ <div class="tiles">${scenes.map(([name,copy],i)=>chapter(pressure,bar*i*16,`<img src="${pressure.parts[i]}" alt=""><div><span class="eyebrow">${clock(i*16*bar)} · Bars ${16*i+1}–${16*i+16}</span><h3>${name}</h3><p>${copy}</p></div>`,true)).join('')}</div>
+ ${performanceNavigation(pressure)}
+ ${libraryLinks(pressure.patch)}
+ ${recordPerformance()}
+ <h2>Build the mushroom</h2>
+ <div class="twos">${[
+ ['Cut the cap','Press Shift + 6 to find Cap. Set shape A to Sector at 64% size and an angle close to 180°. Send DIST to Color Ramp. Put orange inside the contour and deep red at its edge. Keep KEY free for the mask.'],
+ ['Add the stem','Just below Cap, use Stem with Trapezoid rotated 180°. Unlink the axes. Try 27% across and 51% high. Map KEY to warm cream, then lay the red cap over the stem using the cap KEY as the Blend mask.'],
+ ['Play the spots','Select Blob in Spot shape below Stem. Feed KEY to Spots (Shift + 7). Set 128 copies, 13 columns, 8.2% scatter, 85% size and 39% size variation. Seed 29 keeps the same freckles from beat to beat. Try a different seed to move them.'],
+ ['Tint and pulse','Patch the red ramp to Blend A, an ivory Color Source to B and the scattered spots to MASK. The next Blend clips the cap to its silhouette. Send GATE 3 from Drums through Hat env to A SIZE XY on the Blob. Ctrl + right-click the knob and set direct 0–10 V, 17% depth and −19.5% offset.'],
+ ['Snap the jaws','Press Shift + 8 for Jaws. Set both shapes to Sector. Turn them +90° and −90°, separate them horizontally and choose Union. Send Kick env to both ANGLE inputs. They sweep from about 74° to 144°. Rotate the combined field with Visual score track 4.'],
+ ['Cut to the grid','Split the pixelated picture into two paths. Transform moves a single sprite. Grid (Shift + 0) makes twelve copies in four columns. On each path, patch R, G and B from Split to Join and leave alpha open. This fills transparent regions with opaque black before the cut.']
+ ].map(([name,body],i)=>`<div class="note"><h3>${no(i)} · ${name}</h3><p>${body}</p></div>`).join('')}</div>
+ <h2>Put the Brandenburg Gate behind the cap</h2>
+ <p>Press Shift + 9 for Gate. Watch scene 04. Follow the cyan outline up from the six columns to the four horses on the roof. To inspect the silhouette alone, connect KEY from Gate to a second Monitor.</p>
+ <div class="twos">
+ <div class="note"><h3>01 · Open five passages</h3><p>In Shafts and Bases, unlink X and Y on the Square shapes. Stretch one into a shaft and a second into its capital. Set REPEAT X to 8. Repeat the two blocks of the base at the same spacing. Union their DIST outputs, then intersect the row with a centered box to keep the middle six columns.</p></div>
+ <div class="note"><h3>02 · Stack the roof</h3><p>Facade combines the cropped columns with the roof and steps. Set B to Intersection and C and D to Union. Narrow the raised center block in Roof to see where the Quadriga sits.</p></div>
+ <div class="note"><h3>03 · Suggest the Quadriga</h3><p>The bottom two rows pair four elongated circles with smaller heads. The two outer horses lean away from the central standard. Follow DIST into Quadriga and Gate. Disconnect the standard and the heads to see how little detail is needed at this scale.</p></div>
+ <div class="note"><h3>04 · Light the facade</h3><p>Run the final DIST through Color Ramp. Put pale turquoise near 50% to trace the edges and dark blue inside. Feed KEY to the Blend mask. Visual score track 3 raises the Screen mix as the sectors grow. Compare the bright gate in scene 04 with the dark break in scene 05.</p></div>
+ </div>
+ <h2>Patch the six drum gates</h2><p>Read the ADSRs from left to right beside Visual score (Shift + 5). Change one release at a time. The music keeps playing when you disconnect a visual envelope.</p>
+ ${[['Kick','Both sector angles'],['Snare','Pixelate · block width'],['Offbeat hat','White spots · blob size'],['Metal','Background · twist'],['Low tom','Scatter · grid to random'],['Noise ride','Last Screen blend · mix']].map(([name,target],i)=>`<div class="cable"><strong>Gate ${i+1} · ${name}</strong><span>→</span><span>${target}</span></div>`).join('')}
+ <h2>Write your own cuts</h2><p>Visual score runs eight 64-step scenes at ×1. One step lasts one beat. Edit velocity on an active step to change its 0–10 V output. Tracks 1–4 control mushroom zoom, horizontal travel, jaw scale with gate lighting and jaw rotation. Tracks 5–8 control the grid cut, polar repeats, background brightness and feedback.</p>
+ <div class="issue"><b>Try a one-bar cut</b>In scene 03 set track 5 velocities to 1% for steps 1–4 and 98% for steps 5–8. The first bar shows a single mushroom. The next bar fills the screen. For less flicker, lower the depth of the final Screen mix and the Pixelate width.</div>
+ <p class="quicklinks">${['DistanceField','SdfBoolean','ColorRamp','Blend','Pixelate','Transform','Scatter','Feedback'].map(k=>`<a href="#${k}">${db[k].name} ↗</a>`).join('')}</p>`
+ $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(rackJSON(pressure.patch))
+}
+function vespers(){
+ const scenes=[
+ ['Intro','The ring starts nearly closed. Watch for the first bass note and kick in bar 5.'],
+ ['Verse','Five petals emerge. The snare twists the center on beat three.'],
+ ['Build','Watch the image fold into a kaleidoscope and open again. Short chord pulses rotate the folds.'],
+ ['Chorus','Eight petals pulse on all four beats. Listen for the bass half a beat later and watch its ripple travel across the rings.'],
+ ['Break','The kick drops out. Three small circles recede while the feedback trails linger.'],
+ ['Return','The bass moves alone for two bars. The center pulses again when the kit returns.'],
+ ['Finale','The lead draws a widening trace across nine satellites. Follow the cuts back to the flower and the two-beat drum rest in bar 56.'],
+ ['Outro','The outer rings shrink. The last kick and low D land together in bar 63.']]
+ document.title='Blacker Vespers · Signal Cult'
+ view.innerHTML=`<div class="eyebrow">Tutorials · Blacker Vespers · 64 BPM · 64 bars</div>
+ <div class="row"><h1>Sequence a music video</h1><a class="cta" download="Blacker Vespers.vcv" href="#" id="scoreDownload">Download the full Rack patch ↓</a></div>
+ ${driftRequirement}
+ <p class="lead">Play the palette with the chords. The two pad voices color the background and rings, the bass sends ripples across the frame and the lead draws a moving line. A third Drift switches the entire composition between two views.</p>
+ ${performancePlayer(score,3,'Blacker Vespers','4:00')}
+ <div class="quicklinks">${[[15,'First bass'],[157.5,'Drums return'],[208.125,'Two-beat rest'],[232.5,'Last kick']].map(([time,name])=>chapter(score,time,`${name} ↗`)).join('')}</div>
+ <h2>Follow the eight scenes</h2><p>${score.trailer?'Scene cards and cue links open the full video on YouTube at that point. The trailer and stills work offline':'Select a frame to play its section'}. At 64 BPM, eight bars of 4/4 take exactly 30 seconds.</p>
+ <div class="tiles">${scenes.map(([name,copy],i)=>chapter(score,30*i,`<img src="${score.parts[i]}" alt=""><div><span class="eyebrow">${Math.floor(i/2)}:${i%2?'30':'00'} · Bars ${8*i+1}–${8*i+8}</span><h3>${name}</h3><p>${copy}</p></div>`,true)).join('')}</div>
+ ${performanceNavigation(score)}
+ ${libraryLinks(score.patch)}
+ ${recordPerformance()}
+ <h2>Try it in Rack</h2>
+ <div class="twos">${[
+ ['Share one clock','Melody sends its clock to Drums and Visual score. Jump between Shift + 2 and Shift + 5 to compare the playheads. Stop with RUN and tap RST before another take.'],
+ ['Write a bar of light','On Visual score (Shift + 5), select track 8. Each step lasts one bar at ×¼. Change the velocity of a single step and watch the final Blend fade between the dark background and the composite. Keep the note active so its velocity reaches the output.'],
+ ['Build the center','Press Shift + 6 for Center flower. A flower morphs into a circle. Track 1 sets the petal count, track 2 sets MORPH and track 3 sets RINGS. Lower MORPH to reveal the petals.'],
+ ['Set the orbit','Satellites (Shift + 7) repeats a circle around the center. Track 4 changes POLAR and track 5 scales the circle. Lower track 5 to pull the outer rings back from the central flower.'],
+ ['Color the interference','Blend the two RINGS outputs with Difference. Multiply by ridged Noise and screen a little of the same texture back in. The lower pad envelope controls the Multiply mix. Follow the textured field into Palette (Shift + 8). The four patched stops move through different hues with the chord voicing.'],
+ ['Choose what lingers','Track 7 controls the previous-frame mix in Feedback. Lower its velocity in the break to shorten the trails. Restore it and compare the edges as the satellites contract.']
+ ].map(([name,body],i)=>`<div class="note"><h3>${no(i)} · ${name}</h3><p>${body}</p></div>`).join('')}</div>
+ <h2>Play the colors with the chords</h2>
+ <p>Jump to the verse at 0:30. Listen for D minor, B♭, G minor and A major. Each chord lasts two bars. The colors follow the actual pitches, so changing a voicing can change the palette even if the chord name stays the same.</p>
+ <div class="twos"><div class="note"><h3>Expand the pitch range</h3><p>Find the two VCV Mix modules labeled A and B beside Ridged noise. On A, connect three copies of V/OCT 2 and three copies of V/OCT 3 from Melody. On B, connect V/OCT 3 to all six inputs. Each mixer sums the voltages so small pitch intervals give visible hue changes.</p></div>
+ <div class="note"><h3>Choose four moving stops</h3><p>Set the four Color Sources to HSV and use bipolar ±5 V on HUE. The first sum controls stops 2 and 5. The second controls stops 3 and 6. Stop 6 runs in reverse. Disconnect stop 3 to compare the live background with its stored color. The endpoints stay fixed.</p></div></div>
+ <h2>Follow the instruments</h2>
+ <div class="twos"><div class="note"><h3>Bass · Ripple</h3><p>The bass envelope opens X displacement on Bass ripple. V/OCT 1 sets ripple phase. Lower the displacement depth to keep more of the original rings. The high bell envelope adds color separation.</p></div>
+ <div class="note"><h3>Lead trace · Shift + 9</h3><p>V/OCT 5 sets the horizontal frequency in XY mode. The lead envelope controls both radius and Screen mix. The bell envelope brightens the line. Set the Screen mix depth to zero and reduce its offset to isolate the rings.</p></div>
+ <div class="note"><h3>Kaleidoscope · Shift + 0</h3><p>Coordinates sends X and Y to Vector warp in Vector mode. The fourth voice’s envelope turns the mirrored sectors. On Visual score (Shift + 5), raise track 6 velocity to hear the same notes against the folded picture, then lower it to return to the flower.</p></div>
+ <div class="note"><h3>Upper pad · Zoom</h3><p>Voice 7 opens the final Transform zoom during the chorus and finale. Compare 1:30 with 2:00. The same geometry fills the frame and then pulls away as the sustained voice releases.</p></div></div>
+ <h2>Give each drum one job</h2><p>Each gate from Drums also feeds an ADSR. Follow the five envelopes from left to right. Shorten RELEASE on Kick env to make the flower snap back faster.</p>
+ ${[['Kick','Center · A SIZE XY'],['Snare','Center · TWIST'],['Hi-hat','Screen Blend · MIX'],['Metal','Feedback · ROTATION'],['Tom','Outer circles · A ROTATE']].map(([name,target],i)=>`<div class="cable"><strong>Gate ${i+1} · ${name}</strong><span>→</span><span>${target}</span></div>`).join('')}
+ <div class="issue"><b>Check your patch</b>If the picture stutters, lower Format Master to 1280 × 720 or 640 × 360. Leave Drift at 64 BPM. Reset restarts the arrangement. The rotating fields and feedback can still differ between performances.</div>
+ <p class="quicklinks">${['DistanceField','Noise','Blend','ColorSource','ColorRamp','VectorScope','Coordinates','Warp','Transform','Feedback'].map(k=>`<a href="#${k}">${db[k].name} ↗</a>`).join('')}</p>`
+ $('#scoreDownload').href='data:application/octet-stream;charset=utf-8,'+encodeURIComponent(rackJSON(score.patch))
+}
+function workshop(){
+ document.title='SDF Workshop · Signal Cult'
+ const card=(key,title,copy)=>`<article><h2>${title}</h2><div class="preview"><figure class="motion"><video controls loop muted playsinline preload="none" aria-label="${title}" poster="${lessons[key].poster}" src="${lessons[key].clip}"></video><figcaption>480 × 270 · @@PREVIEW_FPS@@ fps · 3 seconds</figcaption></figure><div>${copy}<button class="cta" onclick="downloadLesson('${key}')">Download ${key}.vcv ↓</button></div></div></article>`
+ view.innerHTML=`<div class="eyebrow">Tutorials · Four patches</div><h1>SDF Workshop</h1>
+ <p class="lead">A mask tells you which pixels are inside. A signed distance field also tells you how far each pixel lies from the edge. That extra information lets you grow an outline, carve a moving hole or color the space around a shape.</p>
+ <p>Start with a silhouette in <a class="accent" href="#Media">Media</a> or build your own with <a class="accent" href="#DistanceField">Distance Field</a>. Each of its two shapes has 37 starting forms, independent transforms and CV. Combine the two, then send DIST into <a class="accent" href="#SdfBoolean">SDF Boolean</a> to keep building.</p>
+ ${libraryLinks(lessons.Ghost.patch)}
+ <p>Shift+6 selects Combine in Ghost and Shape in Bloom, Orbit and Tiles. Shift+1 returns to Result in all four patches.</p>
+ <h2>Import a black-and-white image</h2>
+ <div class="steps">${[['Mask','1 · Media OUT','White subject on black'],['Dist','2 · Distance Transform DIST','Dark inside, 50% gray at the edge, light outside'],['Cut','3 · SDF Boolean KEY','A rotating star cuts the silhouette']].map(([key,title,caption])=>'<figure><img src="'+lessons[key]+'" alt="'+caption+'"><figcaption><b>'+title+'</b><br>'+caption+'</figcaption></figure>').join('')}</div>
+ <p>Open Ghost.vcv, then load <a class="accent" download="Ghost.svg" href="${lessons.svg}">Ghost.svg ↓</a> in Media. You can also load your own PNG. The patch leaves the file path empty so it works on another machine.</p>
+ <p>Patch Media OUT to <a class="accent" href="#DistanceTransform">Distance Transform</a> IN. Use Luma at 50% for white on black, Inverted luma for black on white, or Alpha for a transparent background. Adjust THRESHOLD to move the boundary. RANGE sets how far the field extends in pixels on either side. The result follows the image resolution.</p>
+ ${card('Ghost','01 · Cut a glowing ghost','<p>Send the imported DIST to A and the spinning star’s DIST to B. Select Subtract. Feed the resulting DIST into Color Ramp. The white stop at 50% traces both the outline and the new hole.</p><p>Try switching B to Union. Move the star beyond the edge and watch the silhouette grow.</p>')}
+ ${card('Bloom','02 · Twist a flower into a vortex','<p>Choose Flower with eight petals. TWIST bends the petals as they move away from the center. SPIN turns the flower. Use RINGS to drive <a class="accent" href="#ColorRamp">Color Ramp</a>.</p><p>Set TWIST to zero, then sweep it through negative values to reverse the curl.</p>')}
+ ${card('Tiles','03 · Make a moving stencil','<p>Subtract a circle from a six-sided polygon. Repeat it five times horizontally and three vertically. Send KEY into the <a class="accent" href="#Blend">Blend</a> mask to reveal moving stripes over colored noise.</p><p>Raise B SIZE until the circle breaks through the sides. One control changes every tile.</p>')}
+ ${card('Orbit','04 · Counter-rotate a gear and a star','<p>Cut a five-point star out of a nine-tooth gear. Set the two SPIN controls to opposite signs. GRAD feeds Color Ramp, so the bevel catches a different color from the flat face.</p><p>Stop B SPIN to hold the hole still while the teeth turn. Try a wider BEVEL.</p>')}
+ <footer class="row"><a href="#DistanceField">Distance Field</a><a href="#DistanceTransform">Distance Transform</a><a href="#SdfBoolean">SDF Boolean</a></footer>`
+}
+function downloadLesson(key){SCManual.download(key+'.vcv',lessons[key].patch)}
+function digitalCables(){
+const kinds=[
+ ['#d1d1d5','Channel','One component from Split or the alpha output of Color Synth.'],
+ ['#343438','Mask','A mask input or a KEY output from Distance Field or SDF Boolean.'],
+ ['#bf702e','Signed distance','A DIST output or an operand on SDF Boolean.'],
+ ['#8b4ade','Image','A full picture, coordinates or video feedback.']
+]
+return `<h2>Digital video cables</h2>
+<p>Right-click the active <a class="accent" href="#FormatMaster">Format Master</a> and choose <b>Digital video cables</b>. This option is on by default. Switch it off to see the original Rack colors. The patch remembers the setting.</p>
+<p>Follow the black center line and count the white bands at either end. Both sleeves show the same number. Only cables between two Signal Cult video sockets get these markings.</p>
+<div class="twos">${kinds.map(([color,name,description],i)=>`<div class="note">
+<svg width="100%" height="40" viewBox="0 0 220 40" aria-hidden="true">
+<path d="M10 15 Q110 38 210 15" stroke="${i===1?'#97979d':'#0a0a0c'}" fill="none" stroke-width="14"/>
+<path d="M10 15 Q110 38 210 15" stroke="${color}" fill="none" stroke-width="12"/>
+<path d="M10 15 Q110 38 210 15" stroke="black" fill="none" stroke-width="4"/>
+${[0,1].map(side=>`<g transform="translate(${side?210:10} 15) scale(${side?-1:1} 1) rotate(12)">
+<rect x="-7" y="-10" width="32" height="20" rx="3" fill="#080809" stroke="#828287"/>
+<path d="M-6 0H24" stroke="${color}" stroke-width="4"/>
+${Array.from({length:i+1},(_,j)=>`<path d="M${9+6*(j-i/2)} -7v14" stroke="white" stroke-width="2.6"/>`).join('')}</g>`).join('')}</svg>
+<h3>${i+1} ${i?'bands':'band'} · ${name}</h3>${description}</div>`).join('')}</div>
+<p>The output usually sets the markings. A picture patched into MASK gets two bands. A cable into A, B, C or D on SDF Boolean gets three. Changing the Rack palette leaves the markings intact.</p>`
+}
+function home(){
+view.innerHTML=`<div class="eyebrow">Signal Cult Video · VCV Rack 2</div>
+<h1>Create music videos inside VCV Rack.</h1>
+<p class="lead">Build a picture with virtual synthesizer modules. Connect a drum hit to a camera or use a melody to change colors. One Rack patch can generate both the music and the moving image.</p>
+<p>See it in your browser. Open the fractal tutorial, select a scene and scrub through the footage to see how each kick moves the camera. The video contains flashing images.</p>
+<div class="begin"><a href="#labyrinth">Explore the fractal video →</a><a href="#rings">First Rack patch →</a></div>
+<details class="setup">
+<summary>Install Signal Cult · Audio, Video and Link</summary>
+<ol>
+<li>Install <a href="https://vcvrack.com/Rack">VCV Rack 2</a>. The free edition works.</li>
+<li>Use one <b>SignalCultRack</b> package for all three collections. Choose the build matching your Rack architecture. Extract any download ZIP and leave the .vcvplugin file packed.</li>
+<li>Choose <b>Help → Open user folder</b> in Rack and quit Rack. Copy the file to <code>plugins-win-x64</code> on Windows, <code>plugins-lin-x64</code> on Linux, <code>plugins-mac-x64</code> for Intel Rack or <code>plugins-mac-arm64</code> for Apple Silicon Rack.</li>
+<li>Restart Rack and search for <b>Signal Cult</b>. Use the examples supplied with this build. Keep previous plugins and original files for older projects.</li>
+</ol>
+</details>
+<div class="note"><h3>macOS · Apple Software Renderer</h3><p>When Rack uses Apple’s software renderer, Signal Cult uses a temporary workaround to reduce shader compilation delays. The first picture may still take time to appear. Hardware-accelerated rendering is unaffected.</p></div>
+<h2 id="rings">Make moving rings</h2>
+<p>Start with an empty Rack patch. Add the three modules below and connect one cable. This exercise uses the Video modules in Signal Cult.</p>
+<div class="hero"><img src="@@INTRO@@" alt="The first patch in Rack with the cable key, GOTO, GLUE, Format Master, Pattern and Monitor. A purple video cable with four white bands connects Pattern OUT to Monitor IN."></div>
+<div class="steps"><div><a class="eyebrow" href="#FormatMaster">01 · Format Master ↗</a><h3>Set the canvas</h3>Under Preview, choose Free, enter 480 × 270 and select 24 fps. A red project LED is fine for preview. Choose a folder before recording. Leave both sockets empty. The master works across the patch.</div><div><a class="eyebrow" href="#Pattern">02 · Pattern ↗</a><h3>Generate rings</h3>Choose Rings. Set Frequency to 6 and Speed to 0.18 Hz. The red ring around OUT marks a video connection.</div><div><a class="eyebrow" href="#Monitor">03 · Monitor ↗</a><h3>See the result</h3>Drag from Pattern OUT to Monitor IN. Stop Speed at zero, then try a negative value. The rings reverse direction.</div></div>
+<div class="row"><button class="cta" onclick="download('Pattern')">Download first patch ↓</button><p>Prefer a ready-made patch? For its labels, shortcuts and cable key, also install the modules listed below. Choose File → Open in Rack and select the .vcv file.</p></div>
+${libraryLinks(db.Pattern.patch)}
+<h2>Explore the finished videos</h2>
+<div class="quicklinks" id="musicTutorials">
+<b>Music video tutorials</b>
+<a href="#labyrinth">Fly through a fractal ↗</a>
+<a href="#blacker">Blacker Vespers ↗</a>
+<a href="#druckkammer">Druckkammer ↗</a>
+</div>
+${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="musicVideos">
+<b>Watch on YouTube</b>
+<a href="https://youtu.be/${labyrinth.youtube}" target="_blank" rel="noopener">The Architecture of Silence ↗</a>
+<a href="https://youtu.be/${score.youtube}" target="_blank" rel="noopener">Blacker Vespers ↗</a>
+<span><a href="https://youtu.be/${pressure.youtube}" target="_blank" rel="noopener">Druckkammer ↗</a> (flashing images)</span>
+</div>`:''}
+<p>Live connections · <a href="#VideoSend">Spout send</a> · <a href="#VideoReceive">Spout receive</a> · <a href="#Splice">Theia Bridge (experimental)</a></p>
+${digitalCables()}
+<h2>Rack cable colors</h2>
+<p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–8 for video. If Rack keeps your own colors, enable loading colors and key mappings in Inklen, then load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> via the module’s preset menu. This changes the Rack palette.</p>
+<div class="quicklinks"><span><span style="color:#f3374b">●</span> 1 · Red · Audio</span>
+<span><span style="color:#ffb437">●</span> 2 · Yellow · V/oct pitch</span>
+<span><span style="color:#00b56e">●</span> 3 · Green · Modulation and envelopes</span>
+<span><span style="color:#3695ef">●</span> 4 · Blue · Clock, gates, triggers and reset</span>
+<span><span style="color:#8b4ade">●</span> 5 · Purple · Video</span>
+<span><span style="color:#343438;-webkit-text-stroke:1px #999">●</span> 6 · Charcoal · Masks and keys</span>
+<span><span style="color:#bf702e">●</span> 7 · Burnt orange · Signed distance</span>
+<span><span style="color:#d1d1d5">●</span> 8 · Light gray · Individual channels and alpha</span></div>
+<p>The numbers above are keyboard shortcuts. For example, press 5 for purple when you patch an image. The four white bands on the sleeve identify the image signal.</p>
+<h2>Two shortcuts on the knob</h2><div class="twos"><div class="note" id="locks"><h3>Shift + right-click · Lock a knob</h3>
+<p>On CRT SIM, Broken FM, Raster Rupture, Grid Rot and Bucket Rot, hold Shift and right-click the knob center. A padlock, red ring and red label confirm the lock. The knob holds its saved base value even with CV connected. Dragging, double-click reset and this module’s own preset changes leave it alone.</p>
+<p>Repeat the gesture or right-click and choose <b>Unlock parameter</b>. Rack saves locks in the patch. A full module reset clears them.</p>
+<p><b>Try it in CRT SIM</b> · Lock MASK TYPE and switch between two factory looks. The phosphor mask stays selected. Enable CRT to see it. Pitch and brightness can still change.</p></div>
+<div class="note" id="cv"><h3>Ctrl + right-click · CV modulation</h3>
+<p>Hold Ctrl (Command on macOS) and right-click an unlocked CV knob or fader. You can also choose <b>CV modulation…</b> from its right-click menu.</p>
+<p><b>CV sets value</b> maps 0–10 V or ±5 V across the parameter. For a bipolar LFO choose ±5 V, 100% depth and zero offset. <b>Add to knob</b> adds a scaled voltage to the base. This mode uses the incoming voltage directly, regardless of the unipolar or bipolar selection. With a cable connected, zero depth in direct mode gives the midpoint, while zero depth in additive mode keeps the base. Offset still applies in both modes.</p>
+<p><b>Depth</b> controls the sweep. At 50% in direct mode, the sweep covers 25–75%. <b>Offset</b> shifts that range. <b>Inverted</b> reverses it. Watch the arc for the range and the dot for the live value.</p></div></div>
+<h2>Read the panel</h2><div class="twos"><figure><div class="cvpic"><img data-fill-crop alt="Frequency CV menu at 50 percent depth, plus ten percent offset and bipolar range" src="@@CV@@"></div><figcaption>Ctrl-right-click a CV knob or fader to open the modulation menu.</figcaption></figure><div class="note"><span class="eyebrow">Worked example · Pattern</span><h3>Limit the sweep</h3><p>Connect an LFO with a −5 V to +5 V output. Select CV sets value and ±5 V. Use 50% depth and +10% offset.</p><p>Frequency spans 1 to 48. With these settings the LFO sweeps from about 17.5 to 41 cycles. Invert the direction to make the pattern spread out as voltage rises.</p><p>For a sweep around the knob position, select Add to knob and start with a small depth.</p></div></div><div class="twos">
+<div class="note"><h3>Picture or voltage?</h3>Red rings mark video. The light socket group marks outputs in the dark theme. Plain jacks carry CV, audio or triggers. A picture can be a mask, color source or displacement field. Hover over a video output with Rack tooltips enabled for a preview.</div>
+
+
+<div class="note"><h3>Read the indicator</h3>The bright arc or fader segment shows the reachable range. The dot shows the live value. A dimmed Blend+ handle marks the stored value under direct CV. Drag the ring or fader track to change depth.</div>
+
+<div class="note"><h3>Follow the picture</h3>Start with Monitor on the source. Move it one stage at a time until the fault appears. For alpha, place a bright layer behind the result. For trails, use Feedback. A cable returning to its own upstream source can create a loop error.</div></div>
+<div class="note" id="fields"><b>FIELD · spatial modulation</b><p>Patch up to four images into FLD A–D. Ctrl-right-click a supported knob and open Video field. Select a source A–D for this knob, then luminance, red, green, blue or alpha. Raise depth from zero. Add offsets the knob value. Multiply scales it. For these modes Bipolar makes middle gray neutral. Unipolar starts at black. Replace blends from the knob to the full black-to-white parameter range and ignores polarity. Invert flips the input. Offset shifts the result and MIN / MAX limit it. Rack CV sets the base value first. One source per knob. Other knobs can use different images. Disconnecting the selected source restores the base value. <a href="#Coordinates">Compare four routes</a>.</p></div>
+<h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='labyrinth'?labyrinth.parts[0]:id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>Choose a visual result</h2><p>These are stills from the included patches. Open a card for the panel tour and exact cable list.</p><div class="tiles">`+keys.filter(k=>db[k]?.output).map(k=>'<a class="card" href="#'+k+'"><img loading="lazy" alt="'+db[k].name+' rendered example" src="'+db[k].output+'"><div><span class="eyebrow">'+E(db[k].group)+'</span><h3>'+db[k].name+' ↗</h3></div></a>').join('')+'</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>'
+}
+function locate(id){
+ const [x,y,name]=db[current].ref[id]
+ const ring=$('#content .spot-ring')
+ if(x<0 || !ring)return
+ if(SCManual.getState().pins)$('[data-action="pins"]').click()
+ ring.style.left=x/panels[current].size[0]*100+'%'
+ ring.style.top=y/380*100+'%'
+ ring.hidden=false
+ ring.title=name
+ ring.scrollIntoView({block:'center',inline:'center'})
+}
+function reference(q=''){
+let m=db[current],html='',paired=new Set(Object.values(m.cv)),filter=$('#refmode').value
+for(let [kind,title] of [['P','Controls'],['I','Other inputs'],['O','Outputs']]){
+let rows=''
+for(let [id,r] of Object.entries(m.ref)){
+if(id[0]!==kind||paired.has(id))continue
+let cv=m.cv[id],jack=cv?m.ref[cv]:null
+if(filter==='cv'&&!cv||filter==='manual'&&(cv||kind!=='P')||filter==='ports'&&kind==='P')continue
+let [x,y,name,min,max,base,def,...labels]=r
+if(![name,jack?.[2]||'',...labels].join(' ').toLowerCase().includes(q.toLowerCase()))continue
+let summary=id[0]=='P'?((labels.length?labels.join(' · '):'Rack range '+min+' to '+max)+'  /  Default '+def):''
+if(name=='RASTER SIZE')summary='32 × 18 · 64 × 36 · 96 × 54 · 48 × 36 · 64 × 48 · 32 × 32 · 64 × 64 · 36 × 64 / Default 64 × 36'
+if(name==='RESOLUTION PRESET'||name==='LEVEL RESOLUTION')summary='Aspect and pixel presets or Free (1–4096 px per side) / Default 1280 × 720'
+if(name=='MODULATION STOP')summary='Stop 1 to 16, left to right / Default 1'
+rows+='<div class="entry"><button '+(x>=0?'onclick="locate(\''+id+'\')"':'disabled')+'><b>'+({P:'CONTROL',I:'IN',O:'OUT'}[id[0]])+'</b>'+E(name)+(x>=0?' ⌖':'')+'<small>'+E(summary)+'</small></button>'
+if(kind==='P')rows+=cv?'<button class="badge" title="'+E(jack[2])+'" aria-label="Locate '+E(jack[2])+'" onclick="locate(\''+cv+'\')">'+(jack[2].includes('V/oct')?'V/OCT':'CV IN')+' ⌖</button>':'<span class="absent">NO CV</span>'
+rows+='</div>'
+}
+if(rows)html+='<h3>'+title+'</h3>'+rows
+}
+$('.ref').innerHTML=html||'No match'
+}
+const libraryNames={
+ 'Stoermelder-P1/Glue':'PackOne GLUE','Stoermelder-P1/Goto':'PackOne GOTO',
+ 'Inklen-CableColourKey/CableColourKey':'Inklen Cable Colour Key',
+ 'Valley/Plateau':'Valley Plateau','Fundamental/Mixer':'VCV Mix','Fundamental/ADSR':'VCV ADSR EG','Fundamental/Pulses':'VCV Pulses','Fundamental/VCA-1':'VCV VCA','Fundamental/VCO':'VCV VCO','Fundamental/VCF':'VCV VCF','Fundamental/Delay':'VCV Delay',
+ 'VultModulesFree/Trummor':'Vult Trummor','VultModulesFree/TrummorFM':'Vult Trummor FM','VultModulesFree/Trummor2':'Vult Trummor 2',
+ 'Fundamental/VCMixer':'VCV VCA Mix','Fundamental/8vert':'VCV 8vert','Fundamental/LFO':'VCV LFO'
+}
+function libraryLink(module,socket){
+ const key=module.plugin+'/'+module.model
+ return '<a class="accent" href="https://library.vcvrack.com/'+key+'" target="_blank" rel="noopener noreferrer"><strong>'+E(libraryNames[key]||module.model)+' ↗</strong>'+(socket?'<small>'+E(socket)+'</small>':'')+'</a>'
+}
+function exampleJumps(patch){
+ const points=patch.modules.find(m=>m.model==='Goto')?.data.jumpPoints
+ if(!points || patch.modules.some(m=>m.model==='PatchMaster'))return ''
+ const labels=patch.modules.find(m=>m.model==='Glue').data.labels
+ const jumps=points.map(({moduleId},i)=>{
+  const label=labels.find(l=>l.moduleId===moduleId)
+  return label?'<kbd>Shift+'+((i+1)%10)+'</kbd> '+E(label.text):''
+ }).filter(Boolean)
+ return '<p>Move the pointer over the rack. Use GOTO to jump to the GLUE labels. '+jumps.join(' · ')+'</p>'
+}
+function libraryLinks(patch){
+ const modules=new Map()
+ for(const a of patch.modules)if(!['Core','SignalCultRack'].includes(a.plugin))modules.set(a.plugin+'/'+a.model,a)
+ return modules.size?exampleJumps(patch)+'<p class="quicklinks"><b>VCV Library</b>'+Array.from(modules.values(),a=>libraryLink(a)).join('')+'</p>':''
+}
+function route(m,currentModule=current){
+let modules=m.patch.modules
+function jack(c,type){
+let a=modules.find(a=>a.id===c[type+'ModuleId']),k=a.model,id=(type==='output'?'O':'I')+c[type+'Id']
+if(a.plugin==='Core'&&k==='AudioInterface2')return '<div><strong>VCV Audio 2</strong><small>To device · '+(c.inputId+1)+'</small></div>'
+if(a.plugin!=='SignalCultRack'){
+ const socket=k==='Pulses'?(c.outputId===10?'RUN gate':'RST gate'):
+ k==='Logic'?(type==='input'?(c.inputId?'B':'A'):(c.outputId===0?'NOT A':'AND')):
+ k==='CVMap'?'Display mode · input 1':
+ k==='VCMixer'?(type==='input'?'Channel '+c.inputId:'Mix out'):
+ k==='8vert'?'Channel 1 · '+type+' · −1×':
+ k==='LFO'?(id==='O1'?'TRI · Triangle':'SAW · Sawtooth'):
+ type==='input'?'Trigger':'Audio out'
+ return libraryLink(a,socket)
+}
+let row=currentModule==='TimeField'&&['TimeField','Pattern'].includes(k)?(a.pos[1]?'Lower · ':'Upper · '):''
+if(!row){
+ const peers=modules.filter(n=>n.model===k).sort((a,b)=>a.pos[0]-b.pos[0])
+ if(currentModule==='Feedback'&&k==='Monitor')row=a.pos[1]?'Mask · ':'Result · '
+ else if(currentModule==='BlendPlus'&&k==='Monitor')row=['A · ','B · ','MSTR · '][peers.indexOf(a)]
+ else if(peers.length>1)row=(peers.indexOf(a)+1)+' · '
+}
+return '<a href="#'+k+'"><strong>'+row+db[k].name+'</strong><small>'+E(db[k].ref[id][2])+'</small></a>'
+}
+return m.patch.cables.map(c=>'<div class="cable">'+jack(c,'output')+'<span>→</span>'+jack(c,'input')+'</div>').join('')
+}
+const presetSource='@@SOURCE@@'
+function previewPreset(n){
+ const [caption,src]=db[current].looks[n]
+ SCManual.openGallery({src,caption,original:presetSource,label:'Compare input and preset',note:'Left · Original / Right · Preset'})
+}
+function findPreset(q){
+ let count=0
+ document.querySelectorAll('.factory .samples button').forEach(el=>{
+ el.hidden=!el.textContent.toLowerCase().includes(q.trim().toLowerCase())
+ if(!el.hidden)count++
+ })
+ $('.factory .matches').textContent=count+' / '+db[current].looks.length
+}
+function factory(m){
+ if(!m.looks)return ''
+ return `<section class="factory gallery"><h2>Factory presets</h2>
+ <div class="sources"><figure><img alt="Blue rings over colored cells" src="${presetSource}"><figcaption>Shared input · Pattern and Procedural Noise</figcaption></figure>
+ <div><h3>Compare ${m.looks.length} looks</h3><p>Every preset receives this same still image with no external modulation. History starts empty. Frames are sampled at 24 fps after ${current==='BucketRot'?'4.5 seconds to fill the delay':'0.625 seconds'}. ${current==='BrokenFM'?'Some presets look identical in a still. Their differences can depend on movement, audio or modulation.':''}</p><p>Select any thumbnail and drag the divider to compare it with the original.</p></div></div>
+ <div class="row"><input type="search" aria-label="Filter presets" placeholder="Find a preset" oninput="findPreset(this.value)"><span class="matches label">${m.looks.length} / ${m.looks.length}</span></div>
+ <div class="samples">${m.looks.map(([name,url],j)=>'<button onclick="previewPreset('+j+')"><img loading="lazy" alt="" src="'+url+'"><b>'+E(name)+'</b></button>').join('')}</div>
+ </section>`
+}
+function scopeCard(file,title,body,still=false){
+ const pic=file==='ScanRow'?db.VideoToSignal.demoPoster:file==='RasterOut'?db.SignalToVideo.demoPoster:scope[file+'.png']
+ const sound=file==='Kit'||file==='BloomKit'
+ return '<figure>'+(still?'<img loading="lazy" alt="'+title+'" src="'+pic+'">':'<video controls '+(sound?'':'muted ')+'loop playsinline preload="none" aria-label="'+title+'" poster="'+pic+'" src="'+scope[file+'.webm']+'"></video>')+'<figcaption><strong>'+title+'</strong>'+body+'</figcaption></figure>'
+}
+function converterViews(k){
+ if(k==='VideoToSignal')return '<div class="scopeGrid">'+scopeCard('RowBefore','Source · Pattern','Follow a horizontal line 34% down the image. Each light band produces a peak. The probe samples one point at 63% across.',true)+scopeCard('ScanRow','Receiver · Waveform','AUDIO drives X. CV drives HUE. Set TIME to 18.18 ms, then double it to see twice as many cycles.',true)+'</div>'
+ if(k==='SignalToVideo')return '<div class="scopeGrid">'+scopeCard('RasterBefore','Source · RGB','Split the original rings. Send only blue to the raster scanner.',true)+scopeCard('RasterGray','Processed blue','Use the bipolar AUDIO output. VCV 8vert inverts the voltage around zero. Send SYNC directly and delay it by one sample at the receiver.',true)+scopeCard('RasterOut','Result · Join','Patch the reconstructed image to B. Connect R, G and alpha directly from Split. Compare the colored bands and their edges.',true)+'</div>'
+ return ''
+}
+function scopeGallery(includePatch=true){
+ const items=[
+ ['XY','X moves the beam horizontally and Y moves it vertically. Compare the loops with XYZ.'],
+ ['XYZ','Tilt the figure to see Z shift the crossings in depth.'],
+ ['Waveform','Read X from left to right. Change TIME to fit more cycles and EDGE to hold a crossing.'],
+ ['Stereo','Compare the upper X and lower Y traces against the same time axis.'],
+ ['Radial','Time runs around a circle. Peaks push the outline outward.'],
+ ['Spiral','Follow successive turns from the center to the rim to compare cycles.'],
+ ['Ribbon','Look for changes in the width of the band. Raise FILL for a denser surface.'],
+ ['Drums','Send kick to X, snare to Y and hi-hat to Z. Each hit animates a separate ring.']]
+ return '<h2>Eight ways to see a signal</h2><p>The first seven clips use the same test signals at 160, 240 and 80 Hz with a 25 ms window. Each loop lasts four seconds at @@PREVIEW_FPS@@ fps. Press Play on Drums to hear the beat.</p><div class="scopeGrid">'+items.map(([name,body],i)=>scopeCard(i===7?'Kit':'Scope'+i,name,body)).join('')+'</div>'+(includePatch?'<h2>Drum visuals · two views of one beat</h2><p><a class="accent" href="#drum-visuals">Open the audio tutorial ↗</a> · Leave X, Y and Z empty. The 120 BPM rhythm drives both the image and three Vult drum voices. Install the linked modules, choose your device in Audio 2 and press Shift+1 to find RUN and RST. Press RUN to start.</p>'+libraryLinks(scope.patch)+'<div class="scopeGrid">'+scopeCard('BloomKit','Distance Field × Noise','Kick expands the flower. Snare twists its petals. Each hat brings a flash of noise through Blend.')+'<div><h3>Follow the envelopes</h3><p>Patch X ENV to A SIZE XY and Y ENV to TWIST. Run RINGS through Color Ramp into Blend A. Feed Noise into B and connect Z ENV to MIX CV. Choose Screen to let the noise brighten the petals.</p><p>Disconnect Z ENV and lower MIX to isolate the flower. Reconnect it and reduce CV depth for quieter hats.</p><button class="cta" onclick="download(\'DrumKit\')">Download Drum Visuals with audio ↓</button></div></div>':'')
+}
+function motion(k,m){
+ const source=db[m.demoSource||k],url=source.demoClip||source.clip||source.studies?.[0].clip
+ const pair=k==='Grade'||k==='ChannelSplit'
+ const notes={
+  Media:'Two Noise sources meet inside a mushroom mask. CRT SIM feeds Feedback, with Pixelate in the return path. Download this sample and load it into the empty Media patch.',
+  FormatMaster:'Pattern at 480 × 270 and 24 fps. The master sets the canvas for the whole patch.',
+  Recorder:'This is the input to the recorder. Recording stays off when you open the patch.',
+  Monitor:'The rings move outward or inward as you change the sign of SPEED on Pattern.',
+  ColorRamp:'Sweep RAMP OFFSET between −32% and +32%. The two color inputs stay fixed.',
+  Coordinates:'Sweep the horizontal offset between −33% and +33%. Track the dark center of the radial output.',
+  TransferFunction:'Sweep AMOUNT from 7 to 1 and back. Count the bands as they disappear and return.',
+  FieldOscillator:'Move PHASE through one cycle to push the rings across the radial ramp.',
+  ColorSynth:'Sweep PHASE on the upstream Field Oscillator through one cycle. The RGB stripes move together.',
+  Fractal:'One orbit around a Mandelbulb. The example patch moves more slowly.',
+  DistanceField3D:'A cylinder cuts through a box. Look for the inside wall as the opening turns away.',
+  FastBlur:'This radius sweep uses a centered kernel from 0 to 40 px and back. The patch starts at 16 px with an angled kernel.',
+  Filter:'For motion, set Pattern SPEED to 0.33 Hz. Watch Sobel trace the moving edges.',
+  SdfBoolean:'Sweep A POS X on the lower Distance Field from −28% to +28%. The cap slides over the fixed stem before the union.',
+  ChannelSplit:'Left · blue channel. Right · red channel. Both show the same instant.',
+  Grade:'Left · original rings. Right · hue rotated by 135°.',
+  VideoToSignal:'A horizontal cut through the moving rings becomes a waveform. The brightness at the probe controls the trace color.',
+  SignalToVideo:'Only blue passes through VCV 8vert. Compare the rebuilt image with the source below.',
+  Feedback:'Mushroom · Pixelate processes the previous frame on each pass. The fresh CRT SIM picture enters the loop separately.',
+  BrokenFM:'Follow the bends in the scan lines as the Voronoi cells move.',
+  GridRot:'Look for blocks that hold an earlier frame while the rings keep moving.',
+  BucketRot:'Follow the edges of the rings as the delay shifts successive rows.',
+  CrtSim:'Watch the trace fade as the moving beam draws the next curve.',
+  TimeField:'Two linear scans · Lighten'
+ }
+ return `<figure class="motion${pair?' pair':''}"><video aria-label="${E(m.name)} example" controls loop muted playsinline preload="metadata" ${m.demoPoster?'poster="'+m.demoPoster+'"':''} src="${url}"></video><figcaption><span class="label">▶ ${E(m.name)} · ${k==='TimeField'?8:['VideoToSignal','SignalToVideo'].includes(k)?4:3} seconds · @@PREVIEW_FPS@@ fps</span>${E(notes[k]||'')}${k==='Media'?' <a class="accent" href="'+url+'" download="Signal Cult - Mushroom.webm">Download Mushroom.webm ↓</a>':''}</figcaption></figure>`
+}
+function volumeStudies(m){
+ if(!m.studies)return ''
+ const fractal=current==='Fractal'
+ const tips=fractal?[
+ 'Change POWER for more lobes. Raise ITER for finer ridges.',
+ 'FOLD sets the reflecting planes. RADIUS controls the inner sphere inversion.',
+ 'SCALE changes the spacing of the repeating square tunnels.',
+ 'Try SCALE at 3 and turn PHASE to skew the smaller tetrahedra.',
+ 'Sweep JULIA X slowly. MUTATE blends the seed back toward the sample position.',
+ 'JULIA W changes the scalar part of the four-dimensional seed.',
+ 'Reduce FOLD to pack more repeating cells into the sphere.',
+ 'Change SCALE in small steps and watch the openings split.',
+ 'PHASE rotates the folds before the next reflection.',
+ 'This box-fold variation reflects only X and Y. Try a low camera pitch.'
+ ]:[
+ 'Match the three dimensions for a sphere or stretch one for an ellipsoid.',
+ 'Use EXPAND to soften the outside corners of a box.',
+ 'Stretch TUBE Y to thicken the ring vertically.',
+ 'A useful cutter. Rotate it around X or Z to drill through another solid.',
+ 'Change HEIGHT to lengthen the rounded ends along with the body.',
+ 'Use a negative Y position to lower the base.',
+ 'Compare its eight flat faces with a sphere using NORM.',
+ 'Six side faces meet a flat top and bottom.',
+ 'Cut off the apex with B set to Box and A minus B.',
+ 'Interlock two links by rotating B around Y and shifting it up.',
+ 'Union several arms with one primitive. Try SHELL for hollow arms.',
+ 'Reduce EXTRUDE for a thin badge or increase it to make a column.',
+ 'Add a small outer offset with EXPAND to round the edge.',
+ 'Rotate around Z and combine with a box to create a roof.',
+ 'A periodic surface clipped to a sphere. EXPAND changes the thickness of the walls.'
+ ]
+ return `<section class="gallery"><h2>${fractal?'Ten fractal families':'Fifteen solid shapes'}</h2>
+ <p>Play a three-second orbit to inspect each surface. The camera makes one turn while pitch and palette phase vary. ${fractal?'Distance is adjusted for framing. Controls depend on the formula.':'Each clip isolates A. The example patch below combines two shapes.'}</p>
+ <div class="volumeClips">${m.studies.map((s,i)=>`<figure><video controls loop muted playsinline preload="none" poster="${s.poster}" src="${s.clip}" aria-label="${E(s.name)} orbit"></video><figcaption><b>${E(s.name)}</b><br>${E(tips[i])}</figcaption></figure>`).join('')}</div>
+ ${fractal?`<h2>Ride through the labyrinth</h2>
+ <p>Select Menger Sponge and Labyrinth. Set YAW, PITCH and ROLL to zero. Set FOV to 76° and RATE to 0.02 Hz. The camera follows a closed route through 24 junctions. It looks ahead and carries its orientation through vertical shafts. DISTANCE adjusts corridor width. Keep TARGET offsets small to stay clear of walls.</p>
+ <div class="motion"><video controls loop muted playsinline preload="none" poster="${m.labyrinth.poster}" src="${m.labyrinth.clip}" aria-label="Labyrinth"></video><p>The Architecture of Silence · 12 seconds · @@PREVIEW_FPS@@ fps. Two slow LFOs steer the view. The voices change the lighting. For a sixteen-bar circuit at 76 BPM set RATE to 0.01979 Hz.</p></div>`:''}
+ <h2>Control the approach</h2>
+ <p>Set RATE to 0.05 Hz for a 20-second round trip. Send a trigger to RESET to start at the wide view. Both paths ease into the turn. The clips below run a full cycle in three seconds.</p>
+ <div class="volumeClips">${db.Fractal.paths.map((s,i)=>`<figure><video controls loop muted playsinline preload="none" poster="${s.poster}" src="${s.clip}" aria-label="${s.name}"></video><figcaption><b>${i?'Fly through · move the camera':'Zoom · change the lens'}</b><br>${i?'Try Fractal’s Menger Sponge with YAW 3°, PITCH 0°, FOV 64°, DISTANCE 3.6 and TARGET Z −0.28. Aim through the central opening. The camera samples the route at 96 points and spends more time close to surfaces. A solid can fill the frame if it blocks the path.':'Frame a detail with TARGET and FOV. The camera stays put as magnification doubles from 1× to 2×, 4× and 8×. Each doubling takes about the same time. Watch the outline for the absence of parallax.'}</figcaption></figure>`).join('')}</div></section>`
+}
+
+
+function gallery(m){
+ if(!m.gallery)return ''
+ if(['TimeField','Filter','Composite','Coordinates','Feedback','SdfBoolean'].includes(current)){
+ const [title,description,caption]={
+ Feedback:['Mask comparison','Follow the same moving grid over 32 frames. Compare the outer edge of the circle with the unmasked image. Each run uses 90% mix, 3.15° rotation and 1.015× zoom.','Separate mask test · moving grid inside a circular feedback mask'],
+ SdfBoolean:['Compare eight operations','Every image uses a circle on A and a square on B. Morph is halfway between them. The smooth operations use 22% smoothing. Compare the joint where the outlines meet.'],
+ TimeField:['Two paths through time','One VCV LFO sends TRI to both SPEED inputs and SAW to both HUE inputs. The lower Pattern inverts both modulations. The two Time Fields scan 16 frames at 146.52° with 52.3% feedback. Blend uses Lighten to keep the brighter value in each color channel.','Two linear scans · Lighten'],
+ Filter:['Filter kernels','Compare seven kernels at a radius of 3 pixels using the same rings as input.','Directional blur rotating at a radius of 20 pixels'],
+ Composite:['Carrier comparison','Both systems process identical rings. The final example exaggerates chroma delay, leakage and jitter.','PAL with increased leakage, drift and jitter'],
+ Coordinates:['Four independent fields','Connect X, Y, radial distance and angle to Pixelate FLD A, B, C and D. Keep the same rings at IN. On BLOCK X choose Add, unipolar and 10% depth. Change only Source to compare the four maps.','']
+ }[current]
+ return `<section class="gallery"><h2>${title}</h2><p>${description}</p>${m.clip&&current!=='TimeField'?'<figure><video controls loop muted playsinline preload="none" style="width:100%;max-width:640px" poster="'+(current==='Feedback'?m.gallery[0].images[0]:m.output)+'" src="'+m.clip+'"></video><figcaption>'+caption+' · WebM VP9 · @@PREVIEW_FPS@@ fps · '+(current==='Feedback'?'3':'2')+' seconds</figcaption></figure>':''}${current==='TimeField'?'<h3>Follow each row</h3><p>Compare the four pictures at the same instant. The upper path offsets red by +1 and green by −1. The lower path offsets red by −1 and blue by +1.</p>':''}<div class="samples">${m.gallery.map((g,i)=>(current==='TimeField'&&i===4?'<div style="grid-column:1/-1"><h3>Compare scan shapes</h3><p>These separate tests use one frozen buffer of 16 frames. The last example shifts red and blue in opposite directions.</p></div>':'')+'<button onclick="enlarge('+i+')"><img alt="'+E(g.name)+'" src="'+g.images[0]+'"><b>'+E(g.name)+'</b></button>').join('')}</div>
+ </section>`
+ }
+ if(current==='Warp'||current==='DistanceTransform'){
+ const warp=current==='Warp'
+ const notes=warp?['Brightness shifts the image along ANGLE.','Two maps drive X and Y.','Red and green split the axes.','Push away from the center.','Rotate around the center.','Oscillate with distance.','Magnify or compress.','Move across contours.','Move along contours.','Resample the field at each step.']:['Mid-gray marks the boundary.','Distance toward the interior.','Distance into the background.','Highlight the threshold crossing.','Horizontal outward direction.','Vertical outward direction.']
+ return `<section class="gallery"><h2>${warp?'Warp modes':'Distance outputs'}</h2><p>${warp?'The same Pattern rings, Voronoi COLOR and grayscale maps drive this gallery. Both amounts are 18%, with Clamp borders and full wet mix.':'All six outputs use the same six-point star at a range of 64 pixels.'} Select an image to enlarge it.</p><div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="'+E(g.name)+'" src="'+g.images[0]+'"><b>'+E(g.name)+'</b><small>'+notes[i]+'</small></button>').join('')}</div>
+ </section>`
+ }
+ if(current==='Pixelate'||current==='TransferFunction'){
+ return `<section class="gallery"><h2>${current==='Pixelate'?'Block geometry':'Transfer functions'}</h2><p>${current==='Pixelate'?'The last example drives block width with a horizontal ramp at 25% bipolar depth.':'The same input and amount are used throughout. Curve starts with a straight line.'}</p><div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b></button>').join('')}</div>
+ </section>`
+ }
+ if(current==='Blend'||current==='BlendPlus'){
+ const hints=['Fades from A toward B.','Adds channel values and clips highlights.','Darkens the base. White in B leaves A unchanged.','Brightens the base. Black in B leaves A unchanged.','Uses A to decide which channels lighten or darken.','Gently changes contrast according to B.','Keeps the lower value in each channel.','Keeps the higher value in each channel.','Shows absolute differences between channels.','Softens differences around the midtones.','Uses B to decide which channels lighten or darken.']
+ return `<section class="gallery"><h2>Blend modes</h2><p>${current==='Blend'?'Patch A and B as shown. Set MIX to 75%.':'For this separate comparison, use source A on Layer 1 at 100% in Normal mode. Use B on Layer 2 at 75% and change its mode. Route both to MSTR at 100%.'} Both sources are opaque. Leave MASK disconnected. Select a result to enlarge it.</p>
+ <div class="sources"><figure><img src="${db.Pattern.output}" alt="Blue rings"><figcaption>A · Pattern / Rings</figcaption></figure><figure><img src="${db.Blend.second}" alt="Multicolored Voronoi cells"><figcaption>B · Procedural Noise / Voronoi / COLOR</figcaption></figure></div>
+ <div class="samples">${m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b><small>'+hints[i]+'</small></button>').join('')}</div>
+ </section>`
+ }
+ const hints=["SIZE controls the diameter.", "ASPECT stretches the diagonals.", "ROUND softens corners.", "SIDES sets edge count.", "POINTS sets tip count.", "PETALS sets petal count.", "Try SHELL for an outline.", "Raise EXPONENT for a boxier profile.", "Try ASPECT and ROTATE.", "Use EXPAND to thicken it.", "TURNS sets winding count.", "TEETH sets tooth count.", "STROKE sets thickness and ANGLE sets sweep.", "Set ANGLE to 180° for a semicircle.", "STROKE sets band thickness.", "CORNER rounds the edges. HEIGHT sets the proportions.", "Points 1–3 are vertices.", "TOP and BOTTOM set the two widths.", "START and END position the line. STROKE sets thickness.", "START W and END W set the taper.", "FREQ, AMP and STROKE control the wave.", "OVERLAP opens the lens.", "CUT X moves the hole. CUT RAD sizes it.", "TAPER changes the profile.", "STROKE controls thickness and RADIUS sets the arc.", "RADIUS sets width.", "START and END set direction. SHAFT and HEAD set proportions.", "STROKE sets thickness.", "DOT RAD sets the dot size.", "CTRL bends the line between START and END.", "Move the three centers. RADIUS sizes them and BLEND joins them.", "SYMMETRY sets repetition. POWER and EXPONENT shape the lobes.", "PETALS sets count. PETAL sets reach and CORE fills the center.", "LOBES sets count, ORBIT sets reach and STROKE sets thickness.", "TIP X and TIP Y move the tip.", "LOBES, AMOUNT and PHASE vary the ripples.", "ROUND softens the tips. INNER opens the valleys."]
+ const noise=current==='Noise',ports=noise?['OUT','COLOR']:['KEY','GRAD','RINGS','DIST']
+ return '<section class="gallery"><div class="row"><h2>'+(noise?'Noise types':'Shape library')+'</h2><div class="outputs" role="group" aria-label="Preview output">'+ports.map((p,j)=>'<button aria-pressed="'+(j===0)+'" onclick="outputView(this,'+j+')">'+p+'</button>').join('')+'</div></div><p>'+(noise?'Compare the grayscale field with its color output. FREQ 8, OCTAVES 4, SEED 0, RATE 0 Hz, DISTORT 0.':'Compare the filled mask, gradient and repeating contours. SIZE 78%, SOFT 6%, shape count 5 where applicable, RINGS 6.')+' Select an image to enlarge it.</p><div class="samples">'+m.gallery.map((g,i)=>'<button onclick="enlarge('+i+')"><img alt="" src="'+g.images[0]+'"><b>'+E(g.name)+'</b>'+(noise?'':'<small>'+hints[i]+'</small>')+'</button>').join('')+'</div></section>'
+}
+function outputView(b,j){
+ for(const el of b.parentNode.children)el.setAttribute('aria-pressed',el===b)
+ document.querySelectorAll('.samples img').forEach((el,i)=>el.src=db[current].gallery[i].images[j])
+}
+function enlarge(i){
+ const item=db[current].gallery[i]
+ const variant=$('.outputs [aria-pressed=true]')?.textContent||(['Blend','BlendPlus'].includes(current)?'75%':'Preview')
+ SCManual.openGallery({src:document.querySelectorAll('.samples img')[i].src,caption:item.name+' · '+variant})
+}
+function renderChapter(){
+if(current==="theia"){theiaGuide();return}
+if(Object.hasOwn(streams,current)){streamGuide(current);return}
+if(lessonIds.includes(current)){if(current==='sdf')workshop();else if(current==='blacker')vespers();else if(current==='druckkammer')druckkammer();else if(current==='labyrinth')labTutorial();else tutorial(current);return}
+if(current==='start'){home();return}
+let k=current,i=keys.indexOf(k),m=db[k]
+let before=m.demoRef?(k==='DistanceTransform'?'DistanceField':'Pattern'):['Feedback','Warp','Blend','BlendPlus','ChannelSplit','ChannelJoin','Transform','Grade','Key','Curves','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'Pattern':['Scatter','CrtSim'].includes(k)?'VectorScope':null
+const referenceImage=m.demoRef||db[before]?.output
+const left=k==='Feedback'?'Internal feedback':db[before]?.name
+const right=k==='Feedback'?'Pixelate in the return path':m.name
+let result=before&&referenceImage&&m.output?`<figure>${SCManual.comparison({src:m.output,alt:right,original:referenceImage,originalAlt:'Reference '+left,label:'Compare reference with processed image'})}<figcaption>Drag across the picture · ${E(left)} on the left, ${E(right)} on the right.</figcaption></figure>`:m.output?'<figure><img alt="Output from the '+m.name+' example patch" src="'+m.output+'"><figcaption>Example preview · 480 × 270 · Live settings can differ from the default panel above.</figcaption></figure>':''
+if(m.groupA)result='<div class="steps"><figure><img alt="Recolored rings" src="'+m.groupA+'"><figcaption>A · Grade</figcaption></figure><figure><img alt="Pixelated star" src="'+m.groupB+'"><figcaption>B · Pixelate</figcaption></figure><figure><img alt="Star over rings" src="'+m.output+'"><figcaption>MSTR · A + B</figcaption></figure></div>'
+if(m.blueChannel)result='<div class="twos"><figure><img alt="Red channel" src="'+m.output+'"><figcaption>Red · right monitor</figcaption></figure><figure><img alt="Blue channel" src="'+m.blueChannel+'"><figcaption>Blue · left monitor</figcaption></figure></div>'
+view.innerHTML=`<div class="eyebrow">${chapterHeading(i)}</div><div class="row"><h1>${m.name}</h1><button class="cta" onclick="download(current)">Example patch ↓</button></div><p class="lead">${k==='Composite'?E(m.lead).replaceAll('CRT SIM','<a class="accent" href="#CrtSim">CRT SIM</a>'):E(m.lead)}</p>
+<p class="quicklinks">${['Fractal','FastBlur','Warp','Blend','Recorder'].includes(k)?'<a href="#labyrinth">Fly through a fractal ↗</a>':''}${Object.entries(tutorials).filter(([,t])=>t.key===k).map(([id,t])=>`<a href="#${id}">Tutorial · ${E(t.title)} ↗</a>`).join('')}${['DistanceField','DistanceTransform','SdfBoolean','Media','Warp','ColorRamp','Blend'].includes(k)?'<a href="#sdf">SDF Workshop · 4 patches ↗</a>':''}<button onclick="document.getElementById('example').scrollIntoView()">Watch the demo ↓</button>
+${['CrtSim','BrokenFM','RasterRupture','GridRot','BucketRot'].includes(k)?'<a href="#locks">Parameter locks ↗</a>':''}
+${['Media','FormatMaster','Recorder'].includes(k)?'<a href="#ffmpeg">FFmpeg and ffprobe ↗</a>':''}
+${['FormatMaster','Recorder'].includes(k)?'<a href="#mp4">From performance to MP4 ↗</a>':''}
+${Object.keys(m.cv).length?'<a href="#cv">CV modulation ↗</a>':''}</p>
+<template data-panel></template>
+${k==='FormatMaster'?`<details class="setup"><summary>GPU profiling and playback statistics</summary>
+<p>Right-click Format Master, enable profiling, let the patch play and reopen the menu. The readings update about once a second.</p>
+<p><b>GPU work.</b> Panel times measure each module’s own GPU work. The second value includes upstream inputs. Frame p95 and p99 show the slow end of recent live frame intervals. Targets estimates allocated render textures in MiB.</p>
+<p><b>Media decoding.</b> Decode counts direct uploads, pooled requests and extra allocations across the session. Each Media row identifies the current RGB, 420 or P010 path. Decoded fps counts completed reads, including prefetch. Uploaded fps counts new primary pictures sent to the GPU. Skipped/s counts pictures published between uploads. Pipe ms/frame measures average read time including waits.</p>
+<p><b>Comparing performance.</b> Graph fps can stay high while the same picture repeats. Compare Specialize Preview, Blend and Grade or Paired FM scan one at a time. These switches apply across the session and can affect export. Leave them off for the standard shader path.</p></details>`+digitalCables()+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the center line, turn off Animate cable directions in Clarity.</div>':''}
+${Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))?'<div class="note"><a class="accent" href="#fields">Video field guide ↗</a> · <b>Available controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${k==='VectorScope'?scopeGallery():''}${volumeStudies(m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
+
+
+${k==='TimeField'?tidalMemory():''}
+<h2>Patch by cable</h2>${k==='TimeField'?'<figure><img style="width:100%" src="'+m.wiring+'" alt="Two rows of Pattern and Time Field connected to Blend and Monitor, modulated by a single VCV LFO"><figcaption>Requires VCV LFO from the Fundamental plugin. If playback slows down, set Format Master to Free at 480 × 270. Keep 24 fps.</figcaption></figure>':''}<p>${k==='TimeField'?'The example uses Format Master at 1920 × 1080 and 24 fps.':k==='SdfBoolean'?'The example follows the input format.':'The example uses Format Master at 480 × 270 and 24 fps.'} ${k=='Media'?'Load a local file after opening the patch.':k=='Recorder'?'Choose your folder before starting. Recording is off when the patch opens.':'Select a module name to open its guide.'}</p>
+${k==='ChannelJoin'?'<figure><img style="width:100%" src="'+m.channelPatch+'" alt="Pattern connected to Split, four channel cables crossing into Join and the result on Monitor"><figcaption>Follow the light gray cables from Split to Join. Each has one white band. Red and blue cross in this example. The purple output from Join carries the complete image and has four bands.</figcaption></figure>':''}
+${route(m)}<div class="issue"><b>${E(m.help[0])}</b>${E(m.help[1])}</div>
+${gallery(m)}${factory(m)}
+<details><summary>Controls &amp; sockets · ${Object.keys(m.ref).length-Object.keys(m.cv).length} entries</summary><p>Select a name marked ⌖ to locate the control, or its CV IN badge to locate the matching jack. NO CV means there is no dedicated CV input. Some controls appear only in another mode or menu. Rack ranges are internal parameter values. The displayed value can use different units. A CV badge identifies the input paired with the control. On stepped parameters the result is rounded.</p>
+<label>Show <select id="refmode" onchange="reference($('#filter').value)"><option value="all">All entries</option><option value="cv">Controls with CV</option><option value="manual">Controls without CV</option><option value="ports">Other inputs and outputs</option></select></label>
+<input type="search" placeholder="Find a name, socket or mode" id="filter" aria-label="Filter this module" oninput="reference(this.value)"><div class="ref"></div></details>
+`
+reference()
+}
+
+// Keep the original chapter IDs and deep links. The kit owns the panel tour.
+view.className='video-content'
+const pages=SC_MANUAL_CONFIG.pages
+// Insert the panel tours after Quick start, before the standalone guides.
+const guides=pages.splice(1)
+// Bounds in the 270 × 380 Rack panel. Keep both rails clear of the readouts.
+const formatFields=[
+ [10,48,249,26],[11,93,149,26],[164,93,95,26],
+ [11,138,149,26],[164,138,95,26],[11,167,176,26],[191,167,68,26],
+ [11,196,149,26],[164,196,95,26],[11,225,248,26],
+ [10,286,73,55],[11,254,248,25]
+]
+SCManual.registerStateHook(({page,state,reason})=>{
+ if(page?.id!=='FormatMaster'||reason!=='select')return
+ const [x,y,w,h]=formatFields[state.point]
+ for(const marks of document.querySelectorAll('.rail-wrap .marks')){
+  let frame=marks.querySelector('.format-field')
+  if(!frame){
+   frame=document.createElement('span')
+   frame.className='format-field'
+   marks.append(frame)
+  }
+  frame.style.cssText='left:'+100*x/page.w+'%;top:'+100*y/page.h+'%;width:'+100*w/page.w+'%;height:'+100*h/page.h+'%'
+ }
+})
+// A display is a field, not a knob. Keep its text inside the selection border.
+// Keys are one-based panel tour numbers. Coordinates use Rack panel pixels.
+const displayBounds={
+ Media:{1:[12,60,216,25]},
+ Monitor:{2:[116,294,111,25],3:[237,294,111,25]},
+ Recorder:{1:[12,56,156,111],2:[12,178,156,25],4:[49,234,86,26]},
+ VideoSend:{2:[12,60,156,25],3:[12,96,156,157]},
+ VideoReceive:{1:[12,60,156,25],2:[12,96,156,157]},
+ SignalToVideo:{1:[12,60,102,25],2:[126,60,102,25]},
+ ChannelJoin:{1:[12,253,96,25]},
+ ReactionDiffusion:{23:[151,303,58,24]},
+ TileSampler:{13:[99,241,162,25]},
+ FlowField:{13:[104,241,152,25]},
+ Warp:{4:[12,224,165,25],10:[183,224,165,25]},
+ TimeField:{5:[12,229,165,25]},
+ Composite:{1:[12,229,336,25]},
+ Curves:{1:[12,51,160,25]},
+}
+function tourPoints(id,m){
+ if(id==='FormatMaster')return {pinMode:'rail',points:m.pins.map((pt,i)=>{
+  const [x,y,w,h]=formatFields[i]
+  return [x+w/2<m.size[0]/2?x:x+w,y+h/2,pt[2],pt[3]]
+ })}
+ const bounds=displayBounds[id]
+ if(!bounds)return {points:m.pins}
+ return {pinMode:'rect',points:m.pins.map((pt,i)=>bounds[i+1]?[...bounds[i+1],...pt.slice(2)]:pt)}
+}
+for(const [i,id] of keys.entries()){
+ const m=panels[id]
+ pages.push({id,name:m.name,group:panels[keys[i-1]]?.group===m.group?'':m.group,
+  image:id,w:m.size[0],h:380,
+  // Keep the two columns of knobs together and align the jack row below them.
+  markerEdges:['ReactionDiffusion','FlowField','TileSampler','Islands','Relief'].includes(id)
+   ? m.pins.map(([x,y])=>y>=300?'bottom':x<m.size[0]/2?'left':'right') : undefined,
+  ...tourPoints(id,m),states:m.states,keywords:searchIndex[id],minPanelWidth:Math.round(m.size[0]*0.9)})
+}
+pages.push(...guides,{id:'theia',keywords:'windows window capture video send video receive obs studio spout2 recording',name:'Theia and Spout'})
+for(const id of lessonIds)pages.push({id,name:lessonTitle(id),keywords:lessonIndex[id],group:id==='sdf'?'Tutorials':''})
+SCManual.registerStateHook(({reason})=>{
+ if(reason!=='select')return
+ const plate=$('#content .plate')
+ if(!plate || plate.scrollWidth<=plate.clientWidth)return
+ const pin=plate.querySelector('.target.active, .pin.active')
+ if(!pin)return
+ const box=pin.getBoundingClientRect(),area=plate.getBoundingClientRect()
+ if(box.left<area.left||box.right>area.right)plate.scrollLeft+=box.left-area.left+(box.width-area.width)/2
+})
+// Keep the real Rack still as the fallback. Only the preview rectangle moves.
+let playPlate = !matchMedia('(prefers-reduced-motion: reduce)').matches
+function updatePlate(state) {
+ const format=state.active.states.find(item=>item.id===state.variant)
+ const {id,width,height}=format
+ const h=width ? Math.min(185,104*height/width) : 0
+ const top=h ? 56+h : 46
+ const horizontal=301-top<120
+ const label=$('#plate-format'),button=$('#plate-play')
+ label.textContent=width ? width+' × '+height+' · '+(horizontal?'Horizontal':'Vertical')+' label' : 'No input · Full-height label'
+ button.hidden=!width
+ button.textContent=playPlate?'Pause preview':'Play preview'
+ button.onclick=()=>{
+  playPlate=!playPlate
+  button.textContent=playPlate?'Pause preview':'Play preview'
+  document.querySelectorAll('.plate-loop').forEach(v=>playPlate?v.play().catch(()=>{}):v.pause())
+ }
+ for(const fig of document.querySelectorAll('.figure')){
+  const pins=fig.querySelectorAll('.marks .target')
+  const positions=[[24,h?48+h/2:68],[horizontal?26:24,(top+301)/2],[82,291],[87,334]]
+  pins.forEach((pin,i)=>{
+   pin.style.left=100*positions[i][0]/120+'%'
+   pin.style.top=100*positions[i][1]/380+'%'
+  })
+  let clip=fig.querySelector('.plate-loop')
+  if(clip?.dataset.format===id)continue
+  if(clip){clip.pause();clip.remove()}
+  if(!width)continue
+  clip=document.createElement('video')
+  clip.className='plate-loop'
+  clip.dataset.format=id
+  clip.setAttribute('aria-label','Pattern rings in the '+format.label+' Plate preview')
+  clip.muted=true
+  clip.loop=true
+  clip.playsInline=true
+  clip.style.height=100*h/380+'%'
+  clip.src=state.assets['Plate-clip-'+id]
+  clip.onplaying=()=>{clip.hidden=false}
+  clip.hidden=true
+  fig.querySelector('.marks').before(clip)
+  if(playPlate)clip.play().catch(()=>{})
+ }
+}
+SCManual.registerStateHook(({page,state,reason})=>{
+ if(page?.id!=='Plate'||!['page','variant','zoom'].includes(reason))return
+ updatePlate(state)
+ if(reason==='zoom')$('body > dialog').addEventListener('close',()=>{
+  const clip=$('#large .plate-loop')
+  if(clip){clip.pause();clip.remove()}
+ },{once:true})
+})
+const anchors=['locks','cv','fields','rings']
+for(const id of anchors)pages.push({id,name:'Quick start & CV',hiddenInNav:true})
+for(const p of pages.filter(p=>!p.body))SCManual.registerPageHook(p.id,()=>{
+ current=anchors.includes(p.id)?'start':p.id
+ const article=$('#content')
+ if(p.id==='FormatMaster'){
+  const tour=article.querySelector('.tour')
+  tour.classList.add('format-tour')
+ }
+ article.append(view)
+ renderChapter()
+ const heading=view.querySelector('h1')
+ if(heading){article.querySelector('h1').innerHTML=heading.innerHTML;heading.remove()}
+ view.querySelector(':scope > .eyebrow')?.remove()
+ const slot=view.querySelector('[data-panel]')
+ if(slot){
+  const intro=document.createElement('div')
+  intro.className='video-content'
+  while(view.firstChild!==slot)intro.append(view.firstChild)
+  slot.remove()
+  article.querySelector('.tools').before(intro)
+ }
+ if(anchors.includes(p.id))requestAnimationFrame(()=>document.getElementById(p.id)?.scrollIntoView())
+})

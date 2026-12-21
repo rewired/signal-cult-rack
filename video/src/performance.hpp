@@ -1,0 +1,519 @@
+#pragma once
+#include <chrono>
+#if defined(__SSE__) || defined(_M_X64)
+#include <xmmintrin.h>
+#endif
+#include <filesystem>
+#include <fstream>
+#include <thread>
+#include <stdexcept>
+#include <map>
+#include "frame_rate.hpp"
+
+namespace video::performance {
+namespace fs=std::filesystem;
+using Json=std::unique_ptr<json_t,decltype(&json_decref)>;
+constexpr uint64_t magic=0x33564b544353ull;
+constexpr uint64_t seed=14695981039346656037ull;
+inline void check(bool ok,const char* why) { if(!ok) throw std::runtime_error(why); }
+inline void digest(uint64_t& hash,const void* bytes,size_t length) {
+	auto p=static_cast<const unsigned char*>(bytes);
+	while(length--) hash=(hash^*p++)*1099511628211ull;
+}
+// Inspect only the bounded header for the idle recorder display. Export
+// separately validates the graph, sample stream and checksum.
+inline FrameRate takeRate(const fs::path& file) {
+	std::ifstream f(file,std::ios::binary);
+	uint64_t tag=0,length=0;
+	f.read(reinterpret_cast<char*>(&tag),8);
+	f.read(reinterpret_cast<char*>(&length),8);
+	if(!f || tag!=magic || !length || length>64*1024*1024) return {0};
+	std::string data(size_t(length),' ');
+	if(!f.read(data.data(),length)) return {0};
+	Json root(json_loadb(data.data(),length,0,nullptr),json_decref);
+	auto* clock=json_object_get(root.get(),"clock");
+	int n=int(json_integer_value(json_array_get(clock,1)));
+	int d=int(json_integer_value(json_array_get(clock,2)));
+	if(d<=0 || d>1001 || n<d || n>60*d) return {0};
+	return {n,d};
+}
+struct Guard {
+	std::shared_ptr<std::atomic<uint64_t>> token;
+	uint64_t version;
+	explicit Guard(StyledModule* m):token(m->takeRevision),version(token->load()) {}
+	bool changed() const { return version!=token->load(std::memory_order_relaxed); }
+};
+
+} // namespace video::performance
+#include "take_media.hpp"
+namespace video::performance {
+
+// Module parameter arrays are stable for the lifetime of the take. Compare
+// four values per pass, including on samples between video frames.
+struct ParamGroups {
+	struct Group { engine::Param* data; size_t count; };
+	std::vector<Group> groups;
+	size_t count=0;
+	void add(std::vector<engine::Param>& params){
+		if(!params.empty())groups.push_back({params.data(),params.size()});
+		count+=params.size();
+	}
+	template<class Emit>
+	void changes(float* last,bool first,Emit emit) const {
+		uint32_t index=0;
+		for(auto group:groups){
+			auto* data=group.data;
+			size_t j=0;
+#if defined(__SSE__) || defined(_M_X64)
+			for(;j+4<=group.count;j+=4,index+=4){
+				auto values=_mm_setr_ps(data[j].getValue(),data[j+1].getValue(),data[j+2].getValue(),data[j+3].getValue());
+				int mask=first?15:_mm_movemask_ps(_mm_cmpneq_ps(values,_mm_loadu_ps(last+index)));
+				if(!mask)continue;
+				_mm_storeu_ps(last+index,values);
+				for(int lane=0;lane<4;++lane)
+					if(mask&(1<<lane))emit(index+lane,last[index+lane]);
+			}
+#endif
+			for(;j<group.count;++j,++index){
+				float value=data[j].getValue();
+				if(first || value!=last[index])emit(index,last[index]=value);
+			}
+		}
+	}
+};
+
+// Only the UI traverses Rack widgets. The engine gets stable, pre-indexed inputs.
+struct Snapshot {
+	Json root{json_object(),json_decref};
+	std::vector<Guard> guards;
+	std::vector<MediaTrack> media;
+	ParamGroups params;
+	std::vector<engine::Input*> inputs;
+	std::map<VideoNode*,int> ids;
+	json_t* nodes=json_array();
+	json_t* wires=json_array();
+	json_t* lanes=json_array();
+
+	int visit(VideoNode* node) {
+		auto it=ids.find(node);
+		if(it!=ids.end()) return it->second;
+		auto* m=dynamic_cast<StyledModule*>(node->module);
+		check(m && !m->isBypassed(),"Unbypass video modules");
+		check(m->model->slug!="TakeLab","Unsupported take source");
+		int id=int(ids.size());
+		ids[node]=id;
+		guards.emplace_back(m);
+		json_array_append_new(nodes,m->toJson());
+		if(auto* source=dynamic_cast<Media*>(m)) {
+			auto state=source->player.snapshot();
+			check(state.frame && state.error.empty() && state.timeline->valid,"Load Media before recording");
+			auto* data=json_object_get(json_array_get(nodes,id),"data");
+			json_object_set_new(data,"takeSource",json_string(mediaStamp(state.path).c_str()));
+			json_object_set_new(data,"takeVideo",json_boolean(state.video));
+			json_object_set_new(data,"takeFfmpeg",json_boolean(state.ffmpeg));
+			if(state.frame->planar())json_object_set_new(data,"take420",json_true());
+			media.push_back({state.timeline,{}});
+			state.timeline->read(media.back().selected);
+		}
+		params.add(m->params);
+		for(auto* input:node->getInputs()) {
+			for(auto* cable:APP->scene->rack->getCablesOnPort(input)) {
+				if(!cable->isComplete() || cable->inputPort!=input) continue;
+				auto* output=cable->outputPort;
+				if(dynamic_cast<VideoPort*>(output)) {
+					auto* src=output->getAncestorOfType<VideoNode>();
+					check(src && src->module,"Unsupported video source");
+					int source=visit(src);
+					json_array_append_new(wires,json_pack("[iiii]",id,input->portId,source,output->portId));
+				} else {
+					inputs.push_back(&m->inputs.at(input->portId));
+					json_array_append_new(lanes,json_pack("[ii]",id,input->portId));
+				}
+			}
+		}
+		return id;
+	}
+	Snapshot(StyledModule* recorder,PortWidget* input,int rate,FrameRate fps) {
+		json_object_set_new(root.get(),"nodes",nodes);
+		json_object_set_new(root.get(),"wires",wires);
+		json_object_set_new(root.get(),"lanes",lanes);
+		guards.emplace_back(recorder);
+		for(auto* cable:APP->scene->rack->getCablesOnPort(input)) {
+			if(!cable->isComplete() || cable->inputPort!=input) continue;
+			auto* output=dynamic_cast<VideoPort*>(cable->outputPort);
+			auto* node=output?output->getAncestorOfType<VideoNode>():nullptr;
+			check(node && node->module,"Connect a video source");
+			visit(node);
+			json_object_set_new(root.get(),"output",json_integer(output->portId));
+			break;
+		}
+		check(!ids.empty(),"Connect video to Recorder");
+		check(rate>0 && fps.numerator>0 && fps.denominator>0,"Invalid clock");
+		json_object_set_new(root.get(),"clock",json_pack("[iii]",rate,fps.numerator,fps.denominator));
+		json_object_set_new(root.get(),"fit",json_integer(int(currentProjectFormat().fit)));
+	}
+};
+
+struct Capture {
+	enum class State { Idle, Armed, Recording, Saving, Saved, Error };
+	std::atomic<State> state{State::Idle};
+	std::atomic<bool> producing{false};
+	std::atomic<uint64_t> count{0};
+	std::atomic<const char*> error{nullptr};
+	std::thread writer;
+	std::unique_ptr<Snapshot> graph;
+	std::vector<float> last;
+	struct Lane { uint8_t channels=255; float v[16]; };
+	std::vector<Lane> lanes;
+	int rate=0;
+	int64_t expected=0;
+	uint64_t mediaFrame=0,nextMediaSample=0,scale=0,numerator=0;
+	fs::path path;
+	// Single engine producer, single disk consumer. All memory allocated before arming.
+	static constexpr size_t capacity=16*1024*1024;
+	std::vector<unsigned char> ring, scratch;
+	std::atomic<uint64_t> head{0},tail{0};
+
+	~Capture() { stop(); join(); }
+	void join() { if(writer.joinable()) writer.join(); }
+	bool busy() const { auto s=state.load(); return s==State::Armed || s==State::Recording || s==State::Saving; }
+	void stop() {
+		auto running=state.load();
+		while((running==State::Armed || running==State::Recording) &&
+			!state.compare_exchange_weak(running,State::Saving)) {}
+	}
+	void fail(const char* msg) { error.store(msg); stop(); }
+
+	void start(StyledModule* rec,PortWidget* input,const fs::path& dest,FrameRate fps,const fs::path& workDir,bool armed=false) {
+		check(!busy(),"Already capturing");
+		join();
+		rate=int(APP->engine->getSampleRate());
+		graph=std::make_unique<Snapshot>(rec,input,rate,fps);
+		path=dest;
+		auto temp=workDir/path.filename(); temp+=".part";
+		check(!fs::exists(path)&&!fs::exists(temp),"Take already exists");
+		std::ofstream out(temp,std::ios::binary);
+		check(bool(out),"Cannot create take");
+		std::unique_ptr<char,decltype(&std::free)> json(json_dumps(graph->root.get(),JSON_COMPACT),std::free);
+		check(bool(json),"Graph serialization failed");
+		const uint64_t length=std::strlen(json.get());
+		uint64_t hash=seed;
+		digest(hash,json.get(),length);
+		out.write(reinterpret_cast<const char*>(&magic),8);
+		out.write(reinterpret_cast<const char*>(&length),8);
+		out.write(json.get(),length);
+		check(bool(out),"Cannot write graph");
+		mediaFrame=nextMediaSample=0;
+		scale=uint64_t(rate)*fps.denominator;
+		numerator=fps.numerator;
+		scratch.resize(16+graph->media.size()*sizeof(MediaSelection)+graph->inputs.size()*69+graph->params.count*8);
+		check(scratch.size()<capacity,"Graph too large");
+		ring.resize(capacity);
+		last.resize(graph->params.count);
+		lanes.assign(graph->inputs.size(),Lane{});
+		head=0; tail=0; count=0; error=nullptr;
+		state=armed?State::Armed:State::Recording;
+		try {
+			writer=std::thread([this,temp,hash,out=std::move(out)]() mutable {
+				for(;;) {
+					auto current=state.load();
+					bool done=current!=State::Recording && current!=State::Armed && !producing.load();
+					auto r=tail.load();
+					size_t offset=r%capacity;
+					size_t n=std::min<size_t>(head.load()-r,capacity-offset);
+					if(!n) {
+						if(done) break;
+						std::this_thread::sleep_for(std::chrono::milliseconds(2));
+						continue;
+					}
+					if(!out.write(reinterpret_cast<const char*>(ring.data()+offset),n)) {
+						fail("Take disk write failed");
+						while(producing.load()) std::this_thread::yield();
+						break;
+					}
+					digest(hash,ring.data()+offset,n);
+					tail.store(r+n);
+				}
+				uint64_t total=count.load();
+				if(!total && !error.load()) {
+					out.close();
+					std::error_code ec;
+					fs::remove(temp,ec);
+					state=State::Idle;
+					return;
+				}
+				digest(hash,&total,8);
+				out.write(reinterpret_cast<const char*>(&total),8);
+				out.write(reinterpret_cast<const char*>(&hash),8);
+				out.close();
+				std::error_code ec;
+				if(!out) error="Cannot finish take";
+				// A clock or routing change ends the take at the last complete
+				// sample. Publish that prefix only if every disk write succeeded.
+				if(total && out) {
+					fs::rename(temp,path,ec);
+					if(ec) error="Cannot save take";
+				}
+				state=total && out && !ec ? State::Saved : State::Error;
+			});
+		} catch(...) { state=State::Idle; throw; }
+	}
+
+	void push(const Module::ProcessArgs& args,float left,float right) {
+		if(state.load()!=State::Recording) return;
+		producing.store(true);
+		struct Exit { std::atomic<bool>& flag; ~Exit(){flag.store(false);} } release{producing};
+		if(state.load()!=State::Recording) return;
+		auto i=count.load(std::memory_order_relaxed);
+		if(args.sampleRate!=rate || (i && expected!=args.frame)) return fail("Audio clock changed");
+		expected=args.frame+1;
+		for(const auto& guard:graph->guards) if(guard.changed()) return fail("Graph changed");
+		auto* begin=scratch.data();
+		auto* p=begin+16;
+		uint32_t n=0,k=0;
+		for(uint32_t j=0;j<lanes.size();++j) {
+			auto& l=lanes[j];
+			auto* port=graph->inputs[j];
+			uint8_t channels=port->getChannels();
+			const size_t size=channels*sizeof(float);
+			if(channels==l.channels && !std::memcmp(port->voltages,l.v,size)) continue;
+			l.channels=channels;
+			std::memcpy(l.v,port->voltages,size);
+			std::memcpy(p,&j,4); p+=4; *p++=channels;
+			std::memcpy(p,l.v,size); p+=size; ++n;
+		}
+		graph->params.changes(last.data(),!i,[&](uint32_t j,float v){
+			std::memcpy(p,&j,4); std::memcpy(p+4,&v,4); p+=8; ++k;
+		});
+		// Match Export::next's integer frame clock, including fractional rates.
+		if(!graph->media.empty() && i==nextMediaSample) {
+			for(auto& track:graph->media) {
+				if(!track.timeline->valid.load()) return fail("Media changed");
+				track.timeline->read(track.selected);
+				std::memcpy(p,&track.selected,sizeof(track.selected));
+				p+=sizeof(track.selected);
+			}
+			nextMediaSample=++mediaFrame*scale/numerator;
+		}
+		std::memcpy(begin,&left,4); std::memcpy(begin+4,&right,4);
+		std::memcpy(begin+8,&n,4); std::memcpy(begin+12,&k,4);
+		auto w=head.load(std::memory_order_relaxed);
+		size_t bytes=p-begin, offset=w%capacity;
+		if(w-tail.load()+bytes>capacity) return fail("Take buffer full");
+		size_t first=std::min(bytes,capacity-offset);
+		std::memcpy(ring.data()+offset,begin,first);
+		std::memcpy(ring.data(),begin+first,bytes-first);
+		count.store(i+1);
+		head.store(w+bytes);
+	}
+};
+
+
+} // namespace video::performance
+#include "export_queue.hpp"
+namespace video::performance {
+// Playback owns its widgets outside the live Rack engine.
+struct Export {
+	std::ifstream stream;
+	std::array<unsigned char,65536> buffer{};
+	size_t pos=0,limit=0;
+	uint64_t remaining=0,total=0,storedHash=0,hash=seed;
+	uint64_t processed=0,frame=0,frames=0;
+	// Rack normally removes the widget's module from the live engine when
+	// destroying the widget. Our private clones were never registered there.
+	struct Detached {
+		void operator()(ModuleWidget* widget) const {
+			std::unique_ptr<Module> owner(widget->module);
+			widget->module=nullptr;
+			delete widget;
+		}
+	};
+	std::vector<std::unique_ptr<VideoNode,Detached>> nodes;
+	std::vector<engine::Param*> params;
+	std::vector<engine::Input*> inputs;
+	OfflineLinks links;
+	std::vector<std::unique_ptr<MediaReplay>> media;
+	ProjectFormat project;
+	int rate=0, output=0;
+	VideoProgram shader;
+	Frame preview;
+	RenderTarget packed;
+	RecordingFormat format;
+	ExportQueue queue;
+	std::shared_ptr<LinkedProgram> packer;
+	std::vector<float> audio;
+	fs::path destination;
+	std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
+
+	void read(void* data,size_t n) {
+		auto* dst=static_cast<unsigned char*>(data);
+		while(n) {
+			if(pos==limit) {
+				limit=size_t(std::min<uint64_t>(remaining,buffer.size()));
+				check(limit && stream.read(reinterpret_cast<char*>(buffer.data()),limit),"Truncated take");
+				remaining-=limit; pos=0;
+				digest(hash,buffer.data(),limit);
+			}
+			size_t chunk=std::min(n,limit-pos);
+			std::memcpy(dst,buffer.data()+pos,chunk);
+			pos+=chunk; dst+=chunk; n-=chunk;
+		}
+	}
+	template<typename T> T get() { T v; read(&v,sizeof v); return v; }
+	static int number(json_t* array,int index) {
+		auto* j=json_array_get(array,index);
+		check(json_is_integer(j)&&json_integer_value(j)>=0&&json_integer_value(j)<=INT_MAX,"Invalid graph index");
+		return int(json_integer_value(j));
+	}
+	void loadGraph(json_t* root) {
+		auto* clock=json_object_get(root,"clock");
+		rate=number(clock,0);
+		project.rate={number(clock,1),number(clock,2)};
+		check(rate>0 && rate<=1000000 && project.rate.denominator>0 && project.rate.denominator<=1001
+			&& project.rate.fps()>=1 && project.rate.fps()<=60,"Invalid take clock");
+		auto* models=json_object_get(root,"nodes");
+		project.fit=MediaFit(json_integer_value(json_object_get(root,"fit")));
+		project.master=0;
+		project.size=format.size;
+		check(json_is_array(models)&&json_array_size(models)>0,"Empty take graph");
+		size_t i;
+		json_t* j;
+		json_array_foreach(models,i,j) {
+			const char* name=json_string_value(json_object_get(j,"model"));
+			auto* model=name?pluginInstance->getModel(name):nullptr;
+			check(model && model->slug!="TakeLab" && model->slug!="Recorder","Unknown take module");
+			std::unique_ptr<Module> m(model->createModule());
+			// Keep the path out of Media::dataFromJson to suppress asynchronous playback.
+			auto* data=json_object_get(j,"data");
+			Json source(nullptr,json_decref);
+			if(model->slug=="Media") {
+				source.reset(json_copy(data));
+				json_object_del(data,"path");
+			}
+			m->fromJson(j);
+			m->id=-1;
+			for(auto& p:m->params) params.push_back(&p);
+			std::unique_ptr<ModuleWidget,Detached> widget(model->createModuleWidget(m.release()));
+			auto* node=dynamic_cast<VideoNode*>(widget.get());
+			check(node,"Expected a video node");
+			nodes.emplace_back(node);
+			widget.release();
+			if(auto* panel=dynamic_cast<MediaPanel*>(node))
+				media.emplace_back(std::make_unique<MediaReplay>(*panel,source.get()));
+		}
+		output=int(json_integer_value(json_object_get(root,"output")));
+		check(output>=0 && output<int(nodes[0]->module->outputs.size()),"Invalid take output");
+		auto* wires=json_object_get(root,"wires");
+		json_array_foreach(wires,i,j) {
+			auto& dest=nodes.at(number(j,0));
+			int input=number(j,1),source=number(j,2),port=number(j,3);
+			auto& src=nodes.at(source);
+			auto* jack=dest->getInput(input);
+			check(jack && dynamic_cast<VideoPort*>(src->getOutput(port)),"Invalid video link");
+			links[jack]={src.get(),port};
+			dest->module->inputs.at(input).channels=1;
+		}
+		auto* lanes=json_object_get(root,"lanes");
+		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0))->module->inputs.at(number(j,1)));
+	}
+	Export(const fs::path& file,const fs::path& dest,RecordingFormat fmt):format(fmt),destination(dest) {
+		stream.open(file,std::ios::binary);
+		check(bool(stream),"Cannot open take");
+		uint64_t tag=0,length=0;
+		stream.read(reinterpret_cast<char*>(&tag),8);
+		stream.read(reinterpret_cast<char*>(&length),8);
+		check(tag==magic && length>0 && length<=64*1024*1024,"Unsupported take file");
+		std::string json(size_t(length),' ');
+		check(bool(stream.read(json.data(),length)),"Missing graph");
+		digest(hash,json.data(),length);
+		stream.seekg(-16,std::ios::end);
+		auto end=stream.tellg();
+		stream.read(reinterpret_cast<char*>(&total),8);
+		stream.read(reinterpret_cast<char*>(&storedHash),8);
+		check(stream && end>std::streamoff(length+16),"Missing take data");
+		remaining=uint64_t(end)-length-16;
+		check(total && total<=remaining/16,"Invalid sample count");
+		stream.seekg(length+16);
+		Json root(json_loadb(json.data(),length,0,nullptr),json_decref);
+		loadGraph(root.get());
+		format.rate=project.rate;
+		format.sampleRate=rate;
+		format.gpuPlanes=format.codec==RecordingCodec::HevcNvenc;
+		const uint64_t scale=uint64_t(rate)*format.rate.denominator;
+		frames=1+(total*format.rate.numerator-1)/scale;
+		const int channels=recordsAlpha(format.codec)?4:3;
+		const Size planeSize{format.size.width/4,format.size.height*channels};
+		if(format.gpuPlanes)
+			check(packed.resize(planeSize,GL_RGBA16),"Cannot allocate planes");
+		else if(GLEW_VERSION_3_0 && format.size.width%4==0 && packed.resize(planeSize,GL_RGBA16)){
+			packer=LinkedProgram::acquire("GBRA",linkPacker);
+			if(!packer->id)packer.reset();
+		}
+		check(shader.initialize(),"Shader failed");
+		bool planar=format.gpuPlanes || packer;
+		queue.open(dest.u8string(),format,size_t(format.size.width)*format.size.height*(planar?channels:4),planar);
+	}
+	void sample() {
+		audio.push_back(get<float>());
+		audio.push_back(get<float>());
+		auto lanes=get<uint32_t>(), changes=get<uint32_t>();
+		if(lanes>inputs.size() || changes>params.size()) throw std::runtime_error("Invalid take row");
+		for(uint32_t j=0;j<lanes;++j) {
+			auto* port=inputs.at(get<uint32_t>());
+			auto count=get<uint8_t>();
+			check(count<=16,"Invalid channel count");
+			port->channels=count;
+			std::fill_n(port->voltages,16,0.f);
+			read(port->voltages,count*sizeof(float));
+		}
+		for(uint32_t j=0;j<changes;++j) {
+			auto* p=params.at(get<uint32_t>());
+			p->setValue(get<float>());
+		}
+		Module::ProcessArgs args{float(rate),1.f/rate,int64_t(processed)};
+		for(auto& node:nodes) node->module->process(args);
+		++processed;
+	}
+	bool next() {
+		if(queue.poll(frame==frames))return true;
+		if(queue.blocked)return false;
+		const uint64_t index=frame*uint64_t(rate)*format.rate.denominator/format.rate.numerator;
+		audio.clear();
+		while(processed<=index) sample();
+		for(auto& track:media) track->select(get<MediaSelection>());
+		double now=double(frame)/format.rate.fps();
+		RenderContext ctx{shader,now};
+		ctx.offline=&links; ctx.format=project; ctx.time=now;
+		auto image=nodes.front()->render(ctx,output);
+		if(image.error) throw std::runtime_error(image.error);
+		check(image.texture.id && image.texture.size==format.size,"Invalid rendered frame");
+		preview=image;
+		++frame;
+		if(frame==frames){
+			while(processed<total) sample();
+			digest(hash,&total,8);
+			check(!remaining && pos==limit && hash==storedHash,"Take checksum failed");
+		}
+		if(format.gpuPlanes || packer) {
+			auto size=packed.texture.size;
+			glBindFramebuffer(GL_FRAMEBUFFER,packed.fbo);
+			glViewport(0,0,size.width,size.height);
+			if(packer){
+				auto id=packer->id;
+				glUseProgram(id);
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D,image.texture.id);
+				glUniform1i(glGetUniformLocation(id,"height"),format.size.height);
+				glUniform1i(glGetUniformLocation(id,"maximum"),(1<<format.bits)-1);
+				glUniform1i(glGetUniformLocation(id,"alpha"),recordsAlpha(format.codec));
+				glRectf(-1,-1,1,1);
+			}else shader.draw(Pass::NvencPlanes,format.size,image.texture);
+			queue.push(audio,[&](void* ptr){glReadPixels(0,0,size.width,size.height,GL_RGBA,GL_UNSIGNED_SHORT,ptr);});
+		} else {
+			glBindTexture(GL_TEXTURE_2D,image.texture.id);
+			queue.push(audio,[&](void* ptr){glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,ptr);});
+		}
+		return false;
+	}
+};
+} // namespace video::performance

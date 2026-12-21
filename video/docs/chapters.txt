@@ -1,0 +1,404 @@
+#Project & playback
+@FormatMaster|Manage project storage, preview, offline video output and recording behavior for all Recorders.
+135,61|Project folder|Choose the base folder here. Green means the current patch folders are writable. Red means the path is missing or unavailable. Open the menu to reveal the folder or select an earlier take.
+72,106|Preview canvas|Select a preset or enter a Free size such as 640 × 360. Right-click and choose Half-size live canvas to halve both dimensions temporarily. This affects live feedback and Video to Signal. Offline output keeps its selected size.
+210,106|Preview cadence|Project frame rate sets the preview cadence from 12 to 60 fps. The default is 30 fps. At 15 fps the preview can run more slowly than a 24 fps output.
+72,151|Output size|Select 1080p or 4K UHD. You can export the same take at both sizes.
+210,151|Take frame rate|Select the output cadence before recording. Takes keep their own rate when loaded again.
+66,180|Codec and container|Choose MP4 with HEVC on the CPU or NVIDIA NVENC. MKV offers lossless FFV1, MOV offers ProRes and WebM uses VP9. Select an option marked + Alpha for transparency.
+224,180|Bit depth|CPU HEVC and FFV1 support 10 or 12 bits. NVENC and ProRes use 10-bit input. VP9 with alpha uses 8 bits. Fixed modes lock the display.
+70,209|After stop|Save take only waits for Render take. Save and render starts an export as soon as the take is successfully finalized. Right-click Format Master to show the export on monitors connected to the same output.
+210,209|Record control|Manual accepts a button or trigger. Arm for RUN gate waits for a rising gate after you press REC / STOP. The falling edge ends capture.
+135,238|Media sizing|Fit keeps the whole image. Fill crops, Stretch changes proportions and Pixel 1:1 centers native pixels. Media can override this choice.
+I0|Shared transport|Send pulses to CLOCK to synchronize Media clips. RESET restarts clock phase. Both inputs trigger at 1 V and rearm at 0.1 V or less. A local Media clock overrides the project clock. Connect a RUN gate directly to Recorder for recording control.
+130,266|Active master|“Active in this patch” identifies the master that controls all Recorders. Bypassing or removing it can transfer control to another master. Right-click for digital cables and GPU profiling.
+!Make a portrait project|Open the patch at 480 × 270 and 24 fps. Change the canvas to 9:16 at 720 × 1280. Watch Pattern redraw at the new aspect ratio. Add Media and compare Fit with Fill.
+?A second master seems inactive|The active, unbypassed master with the lowest Rack module ID wins. Check the status display and bypass the other master.
+@Media|Play a local clip with stereo or multichannel audio, hold a still, or scan a trimmed section with a voltage. WebM files tagged with VP9 alpha use the libvpx decoder to preserve transparency.
+120,72|Load the source|Choose a file. Rack saves the path and transport state. Native BT.709 4:2:0 is on by default for tagged 8 or 10-bit limited-range video with even dimensions and left-sited chroma, including ping-pong previews. Untagged, alpha, rotated and HDR sources keep their usual decoder. Turn it off before recording for RGB interpolation. Existing takes keep their recorded path. Software decoder threads defaults to Auto. Try 4 or 6 if clips compete for CPU. Experimental D3D11VA uses P010 on compatible Windows systems for eligible 10-bit HEVC with Native enabled, outside ping-pong. A failed hardware start falls back to software. These choices reload the clip and are saved in the patch. Keep the source in place when reopening the patch. Animated GIF playback requires both ffmpeg and ffprobe. SVG paths render as a still, including when the SVG contains animation.
+I0|Play or pause|Click PLAY or send a rising edge to toggle playback. PLAY, LOOP and RESET trigger at 1 V and rearm at 0.1 V or less. Pausing holds the picture and silences audio.
+I1|Loop|Click LOOP or send a rising edge to toggle repetition. Right-click Media and enable Ping-pong loop to alternate IN → OUT → IN. For forward loops Media prepares the next IN frames while approaching OUT. Audio and clock continue to set the playback position. After a long stall free playback resets its time anchor. With LOOP off, free playback stops at OUT. PLAYHEAD always selects a position directly. With FFmpeg, ping-pong clips above 2,073,600 pixels use a smaller live preview (1280 × 720 for 4K UHD). Offline renders read the original frames.
+I2|Reset|Click RESET or send a rising edge to jump to IN. A connected playhead takes over again when its voltage changes.
+P3|Choose the interval|IN and OUT are percentages of the full clip. Set IN to 80% and OUT to 20% for reverse playback. Equal endpoints freeze the frame. Both trims accept CV. Drag the center vertically to set the base trim. Drag the ring vertically to set Influence from −100% to +100%. Negative values reverse the CV effect.
+P4|Set the end|OUT sets the other end of the clip. Lower it below IN to play both sound and picture backwards. Connect trim CV to move the boundary.
+I3|Scrub inside the trim|0 V selects IN and 10 V selects OUT. Values beyond these limits are clipped. PLAYHEAD takes priority over both clocks. A saw sweeps forward and jumps back. A triangle travels in both directions. Use a unipolar signal for a full sweep.
+I4|Force the playback rate|During free playback, CV FPS maps 0–10 V to 0–100 source frames per second in 0.1 fps steps. Voltages outside this range are clipped. Feed 4.8 V to play a 24 fps clip at double speed. Zero holds. Unplug CV FPS to restore the native rate. PLAYHEAD or a clock determines position when patched.
+I5|Lock to a beat|CLK overrides the project clock while connected. Send two rising edges at 1 V to establish the interval. Return to 0.1 V or less between pulses. If pulses stop, the clock holds just short of the next beat. Right-click for Pulses per clip and Frame hold or Frame blend. Hold skips or repeats frames. Blend interpolates between them. Pulses per clip sets one direction. With LOOP and Ping-pong loop enabled, 32 pulses take you to OUT and another 32 bring you back to IN.
+O1|L · Stereo left|Connect to Recorder L/MONO or a mixer. Mono appears on both jacks. Surround sources are mixed down to stereo. Full scale is ±5 V.
+O2|R · Stereo right|Connect to Recorder R to preserve the right channel. Recorder stays stereo. Without this cable it duplicates L/MONO.
+O3|POLY · Original channels|One Rack channel per decoded channel of the first audio track, up to eight, at ±5 V. Use VCV Split to process channels separately. Standard 7.1 uses front L, front R, center, LFE, back L, back R, side L and side R.
+O0|OUT · Video|Connect the red-ringed OUT to Monitor, an effect or Recorder VIDEO. This jack carries only the picture.
+!Check a stereo loop|Load a clip with audible stereo sound. Patch OUT to Monitor and L and R to a stereo mixer at low volume. Set IN to 25% and OUT to 75%. Enable LOOP and right-click to select Ping-pong loop. Feed CLK a 120 BPM beat and select four pulses per clip. Watch the playhead reverse every two seconds and listen for the clip audio to follow. The round trip takes four seconds.
+?The speed input seems ignored|Priority runs from PLAYHEAD to local CLOCK, project CLOCK and finally FPS CV. Disconnect higher-priority sources first. Seeking, clock and trim need a known clip duration.
+@Monitor|Inspect a video signal in Rack, at project pixel size, or on a full screen.
+I0|Connect a picture|Patch a red-ring output to IN. The display reports the incoming dimensions and megapixels. Transparent areas appear black here.
+145,306|Inspect at 1:1|Open the frameless preview. Its size follows the project or the incoming image when there is no master. Hover at the top to reveal the window controls.
+290,306|Present fullscreen|Use FULLSCREEN to fill the display while preserving the aspect ratio. Press Escape or click to return to the patch.
+!Check a transparent edge|Patch a rotated Transform into the monitor. Then route it through Blend+ over a bright CHAIN background. The newly visible background identifies transparent corners.
+?A preview looks softer than the file|Inspect fine details at 1:1. The small panel scales the picture down. A preview window does not change the recorded resolution.
+@Recorder|Capture a performance with stereo audio, then render it offline. Format Master holds all recording and export settings.
+90,68|Status|Check the output format and stop behavior here. During capture the display shows elapsed time and data size. Rendering shows frames, speed, elapsed time and estimated time left. “Theia preview only” means Recorder cannot capture or render video from Theia Bridge. Disconnect the bridge from the video path feeding Recorder and record a new take.
+90,191|Render take|Render the last or selected take. Cancel render keeps the source. Save and render starts automatically only after a clean stop.
+I1|Trigger or RUN gate|In Manual mode, one rising edge starts a take and the next stops it. Rise to 1 V and return to 0.1 V or less between pulses. In Arm for RUN gate mode, arm while low, then hold the gate high to record. A fall to 0.1 V or less stops recording.
+100,247|REC / STOP|Start and stop manually, or arm while RUN is low. Press again before RUN to disarm. Wait for Saved or Take saved before closing Rack.
+I0|Video|Connect a video chain. Wait for each Media source to load. Keep the originals in place for rendering. Recorder saves external CV and audio values. Feedback starts with empty buffers.
+I2|Stereo|Patch L / MONO for both channels or connect R for stereo. Each jack reads only channel 1 and clips beyond ±5 V. With only R patched, the left channel is silent.
+!Record a ten-second test|Install FFmpeg and restart Rack. Choose a project folder in Format Master. Set Output to 1080p, 24 fps and MP4 · HEVC (CPU). Choose Save and render. Press REC / STOP twice about ten seconds apart. Look in Videos for the finished MP4.
+?My new frame rate is ignored|Output FPS is fixed at capture. Change the frame rate before the next performance. You can change resolution, codec and bit depth for a new render of an existing take.
+#Generators
+@Fractal|Fly around a fractal or through its folds. Use the same camera and light across ten different families, then patch the surface data into other modules.
+110,250|Choose a formula|Start with Mandelbulb. POWER changes its symmetry. ITER sets the number of transformations at each sample. Increase it in small steps and compare the edge detail with the render time.
+P10|Move between seeds|MUTATE blends the current position with JULIA X, Y and Z. Julia Bulb starts at the constant seed and reverses the blend. Quaternion Julia also uses W. Different families use different controls. See the motion studies below.
+P26|Move the camera|RATE sets cycles per second. Zero holds the path. ORBIT moves around TARGET X, Y and Z. TURNTABLE spins the object. ZOOM moves from 1× to 8× and back. FLY THROUGH travels to the target and back, slowing down near surfaces. For a continuous ride choose LABYRINTH. Set YAW, PITCH and ROLL to zero, FOV to 76° and RATE to 0.02 Hz. DISTANCE adjusts passage width and TARGET offsets the camera locally. RESET restarts motion and palette phase.
+I2|Drive the surface|Send Noise OUT to DISP and raise DISPLACE slowly. Luma around 50% is neutral. This screen-space map changes the surface threshold along each ray. COLOR takes a video texture and BG fills empty space. FIELD A–D can vary controls per pixel.
+P40|Balance cost and detail|Quality scales both axes before the image returns to the project size. STEPS limits samples along a ray. PRECISION sets the hit tolerance in pixels. Raise the tolerance or lower the resolution if playback stutters.
+O4|Color the orbit|Send ORBIT to Color Ramp and MASK to Blend. ORBIT records how near the iterated point came to the central axis. ITER shows the fraction of iterations used. DEPTH is brighter toward the camera. NORM encodes XYZ in RGB and AO shows surface shading in creases.
+!Animate the folds|Start the patch and patch a slow bipolar LFO to POWER. Select ±5 V with Ctrl + right-click, reduce Depth to 15% and compare the moving silhouette with ITER. Try a negative RATE to reverse the orbit.
+?The image is empty|Return TARGET and EXPAND to zero. Set DISTANCE to 4.2 and FOV to 43°. Switch to Mandelbulb and lower MUTATE before changing the seed.
+@Pattern|Use a moving geometric picture to test a video path, a mask or a displacement input.
+P0|Choose the motif|Click the selector knob to cycle through Rings, Stripes and Grid, or drag through its stepped range. Its CV input switches shapes too.
+P1|Set the spacing|Higher Frequency fits more repetitions into the image. Start at six for wide, readable bands.
+P2|Animate the phase|Speed is measured in cycles per second. Zero holds the phase. Negative values reverse the motion. Hue changes the palette without altering the spacing. The size field shows Master when Format Master sets the canvas. Live 1/2 identifies the reduced preview size in megapixels. The offline output size stays unchanged.
+O0|Send the frame|OUT can feed several destinations. Patch one cable to Monitor and one to a processing module for comparison.
+!Make a stable test chart|Set Speed to zero and choose Grid. Increase Frequency until the lines are close. Use the same image to compare a clean monitor with a CRT SIM output.
+?The pattern keeps changing|A patched CV normally sets the parameter directly. Disconnect it or select Add to knob in the modulation menu.
+@ColorSource|Generate a solid RGBA image for a background, a ramp stop or a printing ink.
+85,306|Select a model|Choose RGBA, Lab + Alpha, HSV + Alpha or HSL + Alpha. Use the corresponding bank of controls. Alpha is shared across the four models.
+P0|Mix primaries|Set red, green and blue independently. The first source uses 2% red, 85% green and 100% blue. Patch the output into a numbered Color Ramp socket to replace one stop.
+P4|Separate lightness and tint|Lab runs from dark to light on L*. Set a* and b* to zero for neutral gray. Move a* toward red or green and b* toward yellow or blue.
+P11|Rotate a hue|Hue and saturation serve both cylindrical models. HSV uses Value. HSL uses Lightness, with pure saturated hues around 50% lightness.
+P3|Control coverage|Zero alpha makes the color transparent. Full alpha is opaque. For Raster Rupture ink, alpha determines how far the input replaces the stored ink.
+!Recolor a moving cell pattern|Two Color Sources drive stops 2 and 3 of Color Ramp. Change the first source from cyan to green. The intermediate bands change while the red centers stay red. Unplug the first source to reveal the stored orange stop.
+?Nothing changes when turning a knob|Check the active model. The RGB bank is independent of the Lab and hue banks. Also check the shared Alpha setting.
+@Coordinates|Generate reusable maps for position, scan phase and color. The four outputs share a movable origin.
+P0|Place the origin|X and Y offset move the center. Rotation turns the field about that point. Scale changes the area sampled by all four outputs.
+115,237|Choose space|Cartesian gives two straight ramps. Polar assigns radius to X and angle to Y. Log polar compresses the outside of the disc. Log Cartesian compresses both axes. Kaleidoscope folds the angle into mirrored sectors.
+P6|Fold sectors|Select Kaleidoscope. Raise SECTORS, then rotate slowly to move the seams across the screen.
+P7|Set perspective|TILT X and TILT Y compress one side and stretch the other. The denominator is limited near the horizon.
+381,237|Repeat or mirror|Choose Repeat for a jump at each boundary or Mirror for a continuous return. Set REPEAT X and Y independently. Clamp holds the edge.
+O2|Read the maps|RAD is distance from the origin. ANG wraps at the negative horizontal axis. Use them as phase or color signals.
+!Make a radial scan|Send RAD into Field Oscillator RAMP. Set its frequency to 6. Switch to Log polar and raise LOG to bunch more rings toward the center.
+?My repeated pattern is mostly white|Choose Repeat or Mirror. Clamp stops at white once a coordinate exceeds one.
+@DistanceField|Start with 37 shapes per side. Cut a spinning star through a gear, twist a flower into a vortex or tile the result across the frame. One field can drive a mask, a color gradient and a second Boolean operation at the same time.
+P21|Choose A and B|The panel shows Trapezoid and Sector. A new module starts with Circle and Square. Each shape changes its own knob labels, units and active controls. A dash means that the current shape ignores that input. The reference lists the two changing profile controls by slot.
+P51|Scale each shape|LINK A XY and LINK B XY start on. X drives both axes, including its CV. Unlink to set Y separately. Each size reaches 300%. Set A POS, ROTATE and SPIN without moving B. Both centers use the canvas as their reference.
+P47|Make a semicircle|Choose Sector for B, then set B ANGLE to 180°. Rotate the flat side with B ROTATE. For Arc, ANGLE controls the sweep and STROKE controls thickness.
+P23|Combine the shapes|Choose the operator below shape A. Morph sweeps from A to B. Union keeps both interiors, Intersection keeps the overlap and Subtract cuts B from A. XOR removes the shared area. SMOOTH sets the transition width in the three smooth modes.
+P26|Tile or fan out|REPEAT X and Y tile the space. Set POLAR to 7, select Drop and animate TWIST. SHEAR shifts opposite rows in opposite directions.
+P10|Draw an outline|SHELL at zero gives a filled mask. A positive width draws a band around the boundary. INNER and OUTER soften the sides independently. EXPAND moves the boundary. BEVEL shades its inside edge.
+P62|Fit the result|Fit Off keeps the original placement. Fit X centers the visible contour and fills the width. Fit Y fills the height. Both preserve proportions and can crop the other axis. Fit X&Y stretches the axes independently. Animated outlines can change the fit each frame.
+P54|Scale after fitting|SCALE at 50% halves the fitted size. Unlink OUT XY for separate axes. PIVOT moves the center for rotation and scaling. POS moves the entire result. These controls affect all four outputs.
+O3|Read signed distance|DIST places the contour at 50% gray. Inside is darker, outside brighter. Distances are approximate on stylized shapes. Feed DIST into SDF Boolean. Use KEY for Feedback MASK or Blend MASK.
+I0|Bend coordinates|Patch X or Y to replace that coordinate with brightness from another picture. Use FLD A–D for spatial modulation of individual knobs.
+!Spin a hollow star|A seven-point star rotates around a circular cutout. Increase B SIZE to thin the tips, then move B POS X to cut through one side. Switch Subtract to Union to fill the center.
+?Only A is visible|Morph starts at zero. Raise MORPH to reveal B or select Union. If an edge disappears, switch Fit off and check both positions before adjusting SCALE.
+@Noise|Build smooth, cellular, fractal, granular and periodic textures. Switch the gallery below between the monochrome and color outputs.
+121,237|Pick a family|Value and Gradient make smooth fields. Voronoi shows cell interiors or edges. Simplex uses a triangular lattice. Gabor layers oriented wave packets. Curl displays the magnitude of a rotating field on OUT and its components on COLOR.
+P1|Layer detail|OCTAVES controls fractal layers. LACUNARITY multiplies frequency, ROUGHNESS scales the next layer and GAIN affects Hybrid fBm and Multifractal. Billow folds the signal into cloud-like ridges.
+P14|Warp the domain|DOMAIN offsets both coordinates using internal noise. DETAIL SCALE changes its size. DISTORT also bends wave phase. WARP sets sensitivity to the external X and Y maps.
+P15|Loop motion|LOOP at zero runs freely. Set seconds for a closed animation path. RATE controls evolution and SCROLL adds travel. Keep external CV and warp inputs constant or synchronize them for a clean loop.
+391,237|Tile a texture|Tile XY blends translated copies across both axes. The extra samples cost more GPU time. Use periodic external modulation to keep the seam hidden.
+P7|Repeat a variation|Set SEED for reproducible random fields. PHASE offsets evolution. GABOR controls the frequency inside each Gabor packet.
+!Make moving grain|Choose Banded Noise, raise RATE and send OUT through Transfer Function. Use a short loop for a repeated tape texture.
+?My noise is static|Raise RATE or SCROLL. If both are zero the loop has no movement to repeat.
+@VectorScope|Draw oscillator figures or inspect up to sixteen simultaneous XYZ traces from Rack.
+P21|Select a display|Start with XYZ for the internal oscillators or Waveform for one audio signal. See the eight moving examples below.
+P22|Frame a cycle|TIME sets the visible history in milliseconds. Try 10 ms for one cycle of a 100 Hz sine. GAIN scales the signal.
+P25|Stabilize a sweep|Switch FREE to Rising or Falling. Set TRIG LVL inside the signal range. The scope looks for a crossing on X, or Y if X is empty. It runs freely when no complete sweep fits.
+P26|Shape the trace|Raise FILL to bring out the area under a waveform. SMOOTH softens rapid changes. Reduce it to see sharp transients.
+O2|Drive another module|X ENV, Y ENV and Z ENV each follow the largest absolute voltage across the corresponding input voices. A ±5 V peak reaches 10 V. Larger peaks are clipped. Patch them to size, rotation or mix. The exponential release time constants are 140, 95 and 50 ms respectively. With no axis patched, Drums supplies a 120 BPM test rhythm.
+P0|Tune the internal figure|The internal X and Y oscillators draw a parametric path. Z controls depth. PHASE and DRIFT offset X, while SIZE and ASPECT set the frame.
+I18|Connect signals|Each patched axis replaces its oscillator with a live audio trace. Feed ±5 V into X, Y and optionally Z. Mono signals are shared across polyphonic traces.
+P13|Rotate in depth|TILT X and TILT Y rotate the figure before projection. DEPTH controls perspective. ROTATE turns the projected image in the plane.
+P16|Keep trails|TRAIL sets the half-life in seconds. Zero clears the previous frame. LIGHT changes beam brightness and accepts FIELD modulation.
+O1|Color by time|TRACE is monochrome. GLOW sweeps hue along the trace and offsets successive voices. Adjust WIDTH and HALO to balance the core and its glow.
+!Inspect stereo phase|Connect left and right audio to X and Y. Matching channels draw a diagonal. Invert one for the opposite diagonal. A quarter-cycle offset between equal sine waves gives an ellipse.
+?The beam becomes a dot|Two constant external voltages describe a single position. Feed changing audio or unplug one axis.
+@InterferenceField|Build two independent wave fields, then combine their phases to reveal slower patterns.
+196,237|Choose wave geometry|Use the middle menus for A and B. Ring follows radius, Linear follows an axis, Spiral adds angular phase, Polygon follows a regular perimeter and Hyperbolic uses the distance difference between two foci.
+P0|Tune A and B|FREQ A and B are independent. DETUNE applies a relative change to B. PHASE A and PHASE move the two cycles independently. RATE A and B animate them.
+P1|Move the second center|DISTANCE sets separation. ORBIT moves the second center. The OFF X and OFF Y video inputs add local displacement with middle gray as neutral.
+P9|Split the spectrum|RGB offsets the red and blue phases of B around green. Rotate the fields independently. SIDES affects polygons and SPIRAL sets winding.
+460,237|Combine the waves|Multiply produces interference around middle gray. Add averages the fields. Subtract centers their difference on gray. The first menu switches between soft and sharp profiles.
+O3|Inspect the beat|A and B isolate each field. BEAT displays the difference phase, useful as a slowly changing mask even when individual rings are dense.
+!Make drifting bands|Set both shapes to Linear. Use 32 and 33 cycles, zero DETUNE and a small RATE B. Monitor BEAT and slowly raise the angle of B.
+?The image is uniform|Equal phases can cancel. Vary one frequency or rotate a linear field. Very high spatial frequencies fade toward gray to reduce aliasing.
+@FieldOscillator|Generate scan-locked waveforms, interpolate two wave shapes and scan images or a live audio buffer.
+P21|Morph two sources|Select A and B, then turn MORPH from zero to one. OUT includes shaping and voice controls. SINE, SQR and SAW expose the underlying phase separately.
+P9|Bend phase|SKEW moves the half-cycle point. BEND distorts phase sinusoidally. SHAPE sets pulse width or symmetry. SUB blends in a sine at half frequency.
+P13|Stack voices|Set VOICES from one to five. Increase DETUNE to spread their spatial frequencies. RED, GREEN and BLUE offset the phase of each output channel.
+I6|Read a wavetable|Choose Wavetable as A or B. Patch a picture into TABLE. Phase reads across the image and ROW selects vertical position. Use a stack of horizontal waveform rows for scanning.
+I25|Use audio|Choose Audio and feed a ±5 V carrier into AUDIO. Each cycle reads a snapshot of the latest 2,048 samples. Silence is centered on gray.
+I0|Control scan phase|RAMP replaces the spatial coordinate. SYNC restarts phase on an edge. FM changes local frequency, PM adds phase, AM scales brightness and MIX blends a second source. The lower left menu selects scan direction or LFO.
+!Color a radial wave|Connect Coordinates RAD to RAMP. Choose Sine and Triangle, then sweep MORPH. Raise RED phase slightly and add a third voice.
+?An oscillator source is black|Audio and Wavetable need a matching input. Check MORPH and the A and B selectors. Set AMP above zero.
+@ColorSynth|Route pictures or an RGBA Color Source into HSV, HSL, RGB or Lab. Each destination has its own curve, inversion and quantization.
+58,237|Choose the model|C1, C2 and C3 are hue, saturation and value or lightness in HSV and HSL. In RGB they represent red, green and blue. In Lab they represent normalized L*, a* and b*, with neutral chroma at 50%.
+I0|Use monochrome maps|Inputs 1, 2, 3 and A read brightness. With no patch the destination knob sets a constant. For a patched map, start at minimum for one sweep and turn up for more repeats or folds.
+I6|Route a color|Patch Color Source into COLOR. Use the four routing menus to select Red, Green, Blue or Alpha from that cable. Every destination can use the same source. A minus sign inverts the destination after shaping.
+P8|Shape each component|GAMMA 1 through A apply independent power curves. STEPS at one is continuous. Two makes a threshold and higher counts produce discrete levels.
+I5|Shift hue|H MOD adds a bipolar color shift. SHIFT moves the hue wheel and RANGE scales it. SPIN advances hue over time. GLITCH displaces selected bands.
+O2|Check coverage|ALPHA shows the matte. SYNTH gives the foreground at full opacity. OUT composites over BACK and preserves transparency where appropriate.
+!Route RGBA|Choose RGB. Patch Color Source into COLOR and assign Red, Green, Blue and Alpha in order. Swap Red and Blue in the routing menus and set STEPS 2 to four.
+?COLOR has no effect|The four routing menus start on the numbered map inputs. Select component names to read the COLOR cable.
+#Mixing
+@Blend|Combine two pictures with one fader and an optional grayscale mask.
+I0|Choose the base|Feed A with the image that should survive at zero mix. Feed B with the image you want to introduce.
+P2|Swap the inputs|SWAP lights red and exchanges the base and incoming pictures before blending. The mask, CV, fader and output size stay fixed. Toggle it with Overlay or Hard Light to see the difference in layer order.
+I2|Constrain the reveal|MASK multiplies RGB luminance by alpha. Opaque white gives the fader full range. Black or transparent pixels hold the base layer. Gray reduces the incoming layer progressively. A soft mask creates a feathered boundary.
+P0|Fade the result|Normal crossfades toward B. The other ten modes fade toward the blend calculation. Try Screen for luminous material or Difference to compare two similar images.
+I3|Automate the transition|Use the fader CV jack for a global fade and MASK for a spatial fade. Ctrl-right-click the fader to choose the voltage range and modulation depth.
+!Reveal texture inside a star|Connect Pattern to A, Voronoi to B and Distance Field to MASK. Set Mix to 100%. Change Normal to Multiply and compare how the rings remain visible inside the shape.
+?B disappears at full mix|Disconnect MASK first. If B returns, inspect the mask brightness. Then check B’s alpha and the effective CV value.
+
+@BlendPlus|Mix eight layers, process groups and route separate pictures to other effects or recorders.
+I0|Build the stack|IN and MASK form a pair for each layer. Layer 1 is behind 8 within a stack. CHAIN supplies a background and fixes the master dimensions. Otherwise the first visible source sets the size.
+P0|Ride opacity|The narrow menu selects one of eleven modes. The fader controls coverage. CV can take over directly. Red M mutes. Yellow S solos, with multiple solos allowed.
+O11|Patch an insert|Connect SEND to an effect and its output to RTN on the same strip. A layer insert comes before mask and fader. A group insert comes after its layers and before its group fader. Unplug RTN to restore the dry picture.
+P42|Route the buses|Select MSTR, A or B under each layer. Enable MSTR under a group to mix it in. Back to front, the order is CHAIN, group A, group B and directly assigned layers.
+O3|Use the direct feeds|D1–D8 retain source size, mask, fader and mute. Solo filters the master only. A soloed layer passing through a group return can bring the processed group through as one picture.
+O0|Check the output|A and B deliver the group mixes. MSTR sends the final composite. Turn on PREVIEW for eleven thumbnails and hover to enlarge them with Rack tooltips enabled.
+!Mix two processed groups|Watch the three monitors from left to right. Layer 1 goes to A through Grade. Layer 2 sends the masked cells to B through Pixelate. Mute A to isolate the rotating star, then restore A and mute B to see the rings. Turn off B’s MSTR button instead of muting it. The middle monitor keeps the star while the right monitor loses it.
+?An entire group is missing|Check the group destination, MSTR switch, mute and fader. Remove the return cable to isolate the insert. Clear solo on all layers and groups.
+
+#Masks & distance
+@Key|Convert brightness to a grayscale mask for a cutout or a wipe.
+P0|Choose a threshold|Key compares luminance times alpha with THRESHOLD. At zero softness, values at or above the threshold become white. A higher threshold leaves fewer selected pixels. Watch OUT directly while finding the boundary.
+P1|Set the transition|The transition extends half the softness setting on each side of the threshold. A narrow range gives a crisp edge. Widen it for gray transition pixels and a smoother blend.
+P2|Swap foreground and background|Invert exchanges black and white. It changes which regions let layer B through when connected to Blend MASK.
+!Fill bright rings with cells|Key turns the rings into a mask for Blend. Raise THRESHOLD from 20% to narrow the bands of colored noise. Switch INVERT on to fill the gaps instead.
+?The output looks like a black-and-white picture|That is the mask itself. Route it to MASK alongside the original source if you want to see the composited result.
+
+@DistanceTransform|Turn a black-and-white PNG, SVG logo or moving silhouette into a signed distance field (SDF). Use DIST to combine it with procedural shapes or NX and NY to bend another picture.
+I0|Choose a silhouette|Feed an image into IN. Choose Alpha for a transparent SVG or Luma for a light subject on black. Luma includes alpha. Red, Green and Blue isolate a channel. Inverted modes exchange inside and outside.
+P0|Locate the edge|THRESHOLD selects the boundary. Values at or above the threshold count as inside. The GPU estimates crossings between adjacent pixels and propagates nearest positions using jump flooding and one extra refinement pass.
+P1|Set the distance scale|RANGE is measured in source pixels. At 64 px, DIST reaches black 64 pixels inside and white 64 pixels outside. Increase it to stretch the gradient. IN and OUT isolate each side.
+P2|Move the contour|Positive OFFSET expands the distance threshold. Negative OFFSET erodes it. SOFTNESS widens the EDGE highlight. NX and NY still describe the original boundary.
+O0|Color the distance|DIST is 50% gray on the contour. Connect it to Color Ramp with a bright stop at the midpoint. Modulate OFFSET to sweep a highlight through the silhouette.
+O4|Refract another image|NX and NY encode outward directions around middle gray. Connect them to Warp MAP X and MAP Y in Vector mode. The direction may jump where several boundaries are equally close.
+!Trace a moving contour|The star enters as a binary mask. DIST sends the boundary to the white stop at 50% on Color Ramp. Reduce RANGE from 36 to 12 pixels to tighten both halos. Try OUTSIDE in place of DIST to see which side loses detail.
+?The gradient looks flat|Check that the selected channel crosses THRESHOLD. A fully opaque image has no internal alpha boundary. Try Luma. Distances are approximate and the first output requires multiple full-frame passes. All six share this work.
+
+@DistanceField3D|Sculpt two solids in three dimensions. Rotate the camera around their intersection and use the mask, normals or depth to control another video effect.
+100,250|Choose two solids|A only isolates the first object. Choose a second shape and switch to Union to see both. Each shape has independent X, Y and Z dimensions, position and rotation. The vertical axis is Y.
+P7|Cut a hole|Select Box for A and Cylinder for B. Set B POS X to zero, B HEIGHT to 1.55 and both other dimensions to 0.62. Choose A minus B. Rotate B around Z to tilt the bore.
+P46|Round the seam|SMOOTH softens unions, intersections and cuts. XOR keeps areas occupied by exactly one solid. Morph interpolates distances with MORPH. Increase SHELL to keep a thin wall around the surface.
+P21|Frame the subject|YAW, PITCH and ROLL set the view. DISTANCE sets the camera radius and FOV sets the lens angle. RATE drives the selected path. RESET restores the start of the path and the palette. Use a slow change in TWIST to wind the object around Y.
+P30|Shape the light|Turn AZIMUTH and ELEVATION to move highlights. ROUGH broadens them. AO darkens creases and FRESNEL accents the silhouette. Use a Color Source on COLOR, a video on BG or a grayscale map on DISP.
+O1|Use the render passes|DEPTH brightens nearby surfaces. NORM encodes world-space normals. MASK isolates the solid. ORBIT maps the hit position, ITER shows ray step cost and AO isolates creases. These images are projections. Use the built-in Boolean menu for 3D operations.
+!Look through the opening|The example subtracts a cylinder from a box. Tilt the cylinder with B ROT Z and change SMOOTH. Connect NORM to Monitor to see the inside walls as the camera moves.
+?A hole appears at the edge|When using strong bending or twist, increase STEPS. Return EXPAND and SHELL to zero and check the shape in A only mode.
+@SdfBoolean|Combine up to four DIST signals in order. Connect the resulting DIST to a second SDF Boolean for a longer chain.
+I0|Start with distance data|Connect Distance Field DIST to A and a second DIST to B. A middle-gray contour separates the dark interior from the light exterior. Format Master sets the canvas when present. Otherwise the first connected picture in A–D order sets its size. KEY has a different polarity and cannot replace DIST here.
+P23|Apply B, then C, then D|Each menu combines its input with the running result. The first connected input starts the field. Empty sockets are skipped. Try B Union followed by C Subtract to cut both shapes at once.
+P0|Choose the transition|B SMOOTH sets the width of the smooth union, subtraction or intersection. B MORPH fades between the two distance fields when Morph is selected. C and D have their own pairs of controls and CV inputs.
+P6|Finish the boundary|EXPAND adjusts the combined edge. SHELL makes an outline. SOFT, INNER and OUTER shape the opacity transition of KEY. BEVEL affects the inside gradient. RINGS sets the contour count.
+P27|Fit the visible contour|Fit X fills the width and Fit Y fills the height. Both keep the aspect ratio. Fit X&Y fills both dimensions independently. Fit Off leaves the original framing intact. Move a clipped source into view upstream before fitting.
+P13|Scale and position|SCALE acts after Fit. At 1920 × 1080, Fit X&Y and linked 50% scale give a 960 × 540 bounding box. Unlink the axes to stretch the result. Rotate around PIVOT and use POS to place it.
+O3|Chain another stage|Send DIST to another SDF Boolean, KEY to a mask input, GRAD to a color ramp or RINGS to a monitor. Keep intermediate stages on Fit Off when all sources should share the same coordinates.
+!Build a mushroom|The patch joins a trapezoid stem to a 180° sector cap. Choose Fit Y and 77% linked scale for a centered silhouette. Change B Union to Smooth union and raise B SMOOTH to round the joint.
+?The picture looks inverted|Check each source with a monitor. Inside a DIST shape is darker than middle gray. Connect KEY to the final display for a white silhouette on black.
+
+#Spatial
+@Transform|Reposition, rotate, resize and mirror a layer inside its existing frame.
+P0|Turn the image|Rotation runs from −180° to +180°. Check an asymmetric source so you can see which corner moves.
+P1|Change scale|1× is the original scale. Zoom out to expose transparent edges. Zoom in to fill the canvas after rotation.
+P2|Position the layer|X and Y shift the picture independently. Use separate CV sources for a two-axis path. Reduce depth to keep the image in view.
+P4|Reflect the axes|Mirror X exchanges left and right. Mirror Y exchanges top and bottom. Their axes rotate with the picture.
+!Make a tilted inset|Set 32° rotation, 0.73× zoom and 12% horizontal shift. Layer this over a solid color in Blend+. Move the base layer to confirm that the corners are transparent.
+?The mirrored result looks unchanged|Rings can be symmetric. Use a photo, off-center geometry or a readable title to test orientation.
+
+@Warp|Bend a video with one or two maps, spin its coordinates or follow the edges of a moving silhouette.
+I0|Start with an image|Feed a recognizable subject into IN. The patch uses a grid and normal maps from Distance Transform. Keep MIX at 100% to inspect the displacement.
+I1|Choose the driving signal|Directional uses MAP X brightness and AMOUNT X. Middle gray is neutral. Black and white sample opposite sides. RGB Vector reads red and green as horizontal and vertical offsets. Alpha attenuates the displacement.
+I15|Drive both axes|Vector and Flow use MAP X and MAP Y independently. Leave one unplugged for motion on a single axis. Patch NX and NY from Distance Transform for a glass-like distortion.
+86,237|Select a mode|Radial, Twist, Ripple and Lens work without maps. Adding MAP X scales and reverses the local effect around middle gray. Gradient follows brightness changes. Contour rotates that direction by a quarter turn.
+P0|Set the displacement|AMOUNT X and Y scale each axis. ANGLE rotates the resulting sampling direction. A positive offset samples farther along that direction, so the picture appears to move the opposite way.
+P5|Limit the region|Set CENTER X and Y in normalized frame coordinates. RADIUS is measured in frame heights. FALLOFF fades displacement inside the outer edge. At zero the cutoff is hard.
+P7|Animate waves|FREQ sets ripple cycles per frame height. One full PHASE sweep advances the pattern by one cycle. Patch a slow sawtooth LFO to PHASE.
+P9|Follow a flow map|STEPS divides the movement into 1–16 smaller samples of the vector field. More steps follow bends more closely and cost more GPU time.
+P10|Split the colors|DISPERSION samples red farther along the offset and blue closer to the original position. MIX blends with the source. RESET refreshes the render cache. There is no internal motion clock.
+266,237|Handle the edges|Clamp extends edge pixels. Repeat tiles the frame. Mirror folds it back. Transparent leaves empty space beyond the image.
+!Refract a grid around a star|Distance Transform derives horizontal and vertical normals from the rotating star. Both drive Vector mode. Set displacement Y to zero to isolate horizontal bending. Restore it to 8.5% and turn dispersion down to zero to remove the colored fringes.
+?The image does not move|Directional, RGB Vector, Gradient and Contour require MAP X. Vector and Flow need at least one map. Try Ripple without maps to check the source.
+
+@Scatter|Repeat an input across a transparent frame, from a regular array to a loose cloud.
+P0|Lay out copies|Count sets the population. Columns sets the grid width. Start with sixteen copies and four columns.
+P2|Move away from the grid|Zero scatter keeps the grid. Raising it progressively replaces ordered positions with seeded random ones.
+P3|Vary size and rotation|Size scales all copies. Size variation spreads their individual sizes. Rotation variation changes their orientation, with a different value for each copy.
+P6|Keep a repeatable arrangement|Hold Seed constant while animating the input. Change it for a new distribution. Opacity controls the coverage of the repeated pictures.
+!Scatter a moving emblem|Patch Vector Scope GLOW to IN. Start with 30% scatter and 35° rotation variation. Fade in a background through Blend+ CHAIN.
+?Copies are buried in rectangles|Check whether the source has opaque black around the subject. Make an alpha channel with Key and Join before scattering it.
+
+#Temporal
+@Feedback|Mix a live picture with the previous output. A mask selects where the trail appears, and an external insert processes each return.
+P0|Choose trail length|Low MIX favors the live picture. Higher values retain more history. Start at 70% with a moving input and increase gradually. The first frame after RESET contains only the live picture.
+P3|Choose the mix mode|The menu below ZOOM uses the same eleven modes as Blend. The live input is the base. The transformed history is the second layer. Normal fades between them, Screen builds light, Multiply darkens and Difference emphasizes change. MIX controls the strength.
+I6|Restrict feedback to a shape|Connect Distance Field KEY to MASK. White applies the full MIX setting. Black or transparent pixels show the live input. Gray attenuates feedback in proportion to luminance times alpha. Unplug MASK for full-frame feedback.
+O1|Send the previous frame|Patch SEND to Pixelate IN, then Pixelate OUT to RTN. SEND carries the previous output, including any earlier processing. Each pass applies the effect again. Keep the fresh source on IN.
+I5|Return an external effect|The returned image replaces the internal history before rotation and zoom. With RTN empty the internal loop works on its own. MASK stays in screen space while the history moves behind it.
+P1|Twist the history|A small ROTATION accumulates over time. Reverse its sign to change direction. At 1× ZOOM the previous size is preserved. Larger values expand old details and smaller values contract them.
+I4|Clear the loop|Send a rising trigger to discard the stored picture. Trigger once per bar to restart a buildup without changing the controls.
+!Put Pixelate inside the loop|Two Noise sources fill the mushroom and its background. Distance Field KEY drives the Blend mask. CRT SIM feeds Feedback IN. Follow SEND → Pixelate IN → Pixelate OUT → RTN. Increase the block width, then unplug RTN. The echoes keep moving, but the blocks disappear. Reconnect RTN and lower MIX to bring back the live image.
+?There is no trail|Check that IN is moving, MIX is above zero and RESET is not repeating. Remove MASK and RTN in turn. Use a white mask to confirm full strength. Dark areas in a DIST picture can suppress the very region you meant to select.
+
+@TimeField|Read different moments from a moving image at different places. In the example, two stripe patterns travel in opposite directions and their delayed color channels cross in a changing lattice.
+I0|Fill the history|Patch moving video into IN and keep OUT connected to a monitor or recorder. One sample enters per rendered frame while FREEZE is off. An empty buffer still takes its first frame when frozen. The counter shows how many slots are filled, capacity and stored resolution. RESET clears the history.
+P0|Choose the span|HISTORY selects 1–64 stored frames including the newest. The default is 16. The 256 MiB memory limit and the GPU texture dimensions can reduce this capacity. Choose Half or Quarter for longer history at lower detail. Changing storage resolution clears the buffer. Output dimensions stay unchanged.
+P1|Set the starting age|TIME at zero reads the newest frame. At one it reads the oldest available within HISTORY. DEPTH adds a signed scan. Set TIME to one and DEPTH to minus one to reverse the scan.
+I1|Paint time|MAP replaces the internal scan. Black selects the base time. White adds the full DEPTH. Use a moving gradient from Noise or DIST from Distance Field. Transparent pixels act like black.
+86,242|Choose the scan|Linear sweeps across the image at ANGLE. Radial grows from the center. Angular winds around it. CURVE redistributes the ages. Positive values keep more of the picture near the base time.
+P5|Blend between frames|INTERP at one blends adjacent ages. At zero it snaps to the nearest frame. Use a short history with interpolation off to reveal the individual slices.
+P6|Write a trail|FEEDBACK mixes the previous output into each new history slot. RED, GREEN and BLUE shift channel ages independently as fractions of the active span. MIX blends with the live input.
+P11|Stop writing|FREEZE holds the stored frames. Scan and color controls still work. Leave MIX at 100% to remove live input. At the default CV settings, FREEZE CV switches on at 5 V. Use a sustained 10 V gate to hold the buffer. RESET seeds a fresh buffer even when frozen.
+!Separate the two layers|On Blend, select Normal. Move MIX to 0% for the upper path, then to 100% for the lower one. Hold the fader there and change the lower Time Field RED and BLUE to zero. Watch the colored edges move. Restore RED to −1 and BLUE to +1, then switch Blend back to Lighten at 100%.
+?There is no delay|A still image has identical frames. Check the counter, lower TIME if all ages clip to the oldest slot and raise HISTORY above one.
+
+#Processing
+@Filter|Soften an image, recover local detail or turn its edges into a mask.
+I0|Start with detail|Patch a grid, rings or high contrast footage into IN. The example uses Sobel. Choose Gaussian blur for a soft background. RESET refreshes the output cache.
+175,182|Pick a kernel|Gaussian blur uses two passes. Sharpen adds the local difference to the original. High pass places that difference around middle gray. Sobel detects gradients. Emboss compares samples in opposite directions. Median selects the middle value of nine samples per channel. Directional blur uses one axis.
+P0|Set the sampling radius|RADIUS is in pixels. Start at one for fine edges. In Median it sets the spacing of the nine samples. Large blur radii use a bounded number of samples for predictable GPU cost.
+P1|Control strength|GAIN amplifies detail or edge contrast. In blur and median modes it fades from dry at zero to fully filtered at one. Use MIX for the final dry/wet blend.
+P2|Shape the kernel|ANGLE rotates Emboss and Directional blur. In Gaussian blur, Sharpen and High pass it rotates the two axes. ASPECT scales the second axis. Set it below one for an elongated footprint.
+P4|Reject weak edges|THRESH reduces the Sobel response before gain. Raise it to keep only strong transitions. For a grayscale mask, feed the result to Key.
+!Make a selective blur|Choose Gaussian blur. Patch a mask to FIELD A. Ctrl-right-click MIX and choose Video field, Replace and 100% depth. White gets blur and black stays sharp.
+?The angle appears inactive|For Gaussian blur set ASPECT away from one. Median and Sobel use a fixed grid.
+
+@FastBlur|Soften moving video with a small set of repeated GPU samples. Keep one area sharp with a mask or stretch the kernel along a single direction.
+P0|Set the spread|RADIUS is measured in source pixels. At zero the original image passes through. Start around 12 px with four passes, then raise the radius until small features merge.
+P1|Stretch the blur|ASPECT at zero spreads in both directions. At +100% it follows the X axis and at −100% it follows Y. ROTATE turns both axes. Try 35° with a horizontal blur.
+P3|Choose the cost|PASSES controls the number of sampling stages. Choose Quarter or Half for a softer, lower-cost working image. Full keeps small details. The output always returns to the source dimensions.
+I1|Keep the subject clear|Connect a grayscale image to MASK. White applies the blur, black keeps the original. MIX scales the result. For spatially changing radius, use FIELD A and assign it to RADIUS in the modulation menu.
+!Turn rings into streaks|The moving rings feed an angled blur. Take ASPECT to +100%, sweep ROTATE, then return ASPECT to zero to compare the soft halo.
+?The image shows multiple copies|Increase PASSES or reduce RADIUS. Full working resolution helps preserve very fine lines.
+@Pixelate|Break a picture into square or rectangular blocks. Grid coordinates follow the input resolution.
+P0|Set block size|BLOCK X sets width in pixels. Square also uses it for height. Choose Rectangle to control height independently with BLOCK Y. Use 1 px at zero rotation for the finest grid.
+90,200|Change sampling|Center reads the middle of each block. Average 4 and Average 16 sample an evenly spaced grid inside it. Colors are weighted by alpha to avoid fringes.
+P2|Place the grid|OFFSET X and Y shift by fractions of a block. ROTATE changes the grid angle. SCROLL advances vertically in grid coordinates. A trigger at RESET returns the scroll phase to zero.
+I9|Vary size across the frame|Patch Coordinates X into FIELD A. Ctrl-right-click BLOCK X, open Video field and raise DEPTH. Set MIN and MAX to keep block sizes within practical limits.
+P6|Mix the effect|MIX fades between the original and the mosaic. Modulate MIX with a mask to pixelate only selected areas.
+!Keep the rings sharp outside the star|A rotating star drives WET MIX through FLD A in Replace mode. Set GRID ROTATION to zero to straighten the blocks. Invert the field on WET MIX to swap the sharp and pixelated regions.
+?The grid looks stretched|Switch to Square or check the Y size. Independent modulation on X and Y can produce changing rectangular blocks.
+
+@Composite|Composite is CRT SIM’s little brother. A damn small one. It gives you PAL or NTSC color bleed, dot crawl and shaky scanlines. For the phosphor mask and screen glow, patch its RGBA output into CRT SIM.
+169,242|Select the color system|PAL alternates chroma phase by line and blends chroma from the preceding line. NTSC uses a different carrier spacing without that cancellation. This is a visual model, not a broadcast signal encoder.
+P0|Set bandwidth|LUMA BW controls brightness detail. CHROMA BW sets color detail. Lower the latter to spread color beyond hard contours. Pushing it high also exposes carrier structure.
+P2|Move color off the edges|DELAY shifts the color samples horizontally in pixels. PHASE rotates the demodulator and SAT scales the recovered color. Try saturated stripes to see the difference.
+P5|Animate the carrier|CRAWL controls phase motion over a four-frame cycle. At zero the carrier stays still. RESET restarts carrier motion and the noise sequence. The time base follows Format Master or defaults to 30 fps.
+P6|Cross the channels|X COLOR lets fine brightness detail leak into color. X LUMA lets the color carrier appear as a pattern in brightness. Start with one at zero to isolate the other.
+P8|Disturb sync|DRIFT bends successive rows smoothly. JITTER shifts each line independently. NOISE adds changing brightness grain. MIX returns to the original picture at zero.
+!Build a worn broadcast|Select NTSC, set DELAY to 10 px, PHASE to 55°, X COLOR to 1.4 and X LUMA to 1.6. Raise JITTER to 6 px. Feed OUT into CRT SIM to add the display stage.
+?Fine dots disappear|Check the output at 1:1. Scaling down averages the carrier. Use detailed, saturated footage and increase X LUMA.
+
+#Color & channels
+@Grade|Adjust the balance of a picture while preserving its alpha.
+P0|Desaturate|Black & White blends toward gray. Back it off before judging hue or saturation.
+P1|Rotate color|Hue shifts all colors in degrees. Sweep by 120° to move primaries into a new part of the spectrum.
+P2|Balance the image|Saturation at 1× preserves color intensity. Contrast at 1× preserves tonal spread. Raise either gradually to avoid losing distinctions.
+P4|Invert|Turn on Invert for a negative. Its CV input switches the state. Alpha remains unchanged.
+!Rotate the palette|Compare the original rings on the left with the graded rings on the right. Bring HUE from 135° back to zero, then reduce SATURATION to zero. Watch which bands stay bright.
+?Light areas lose detail|Reduce Contrast first. If only one component clips, use that channel’s curve in Curves for finer control.
+
+@TransferFunction|Shape brightness and color with analytic functions or a curve you draw. The histogram samples the processed result.
+115,237|Choose a function|Fold reflects input, Sine fold smooths the turns and Wrap starts over. Exponential darkens midtones, Logarithmic lifts them and Sigmoid increases contrast around the midpoint.
+P0|Set the response|AMOUNT sets drive or step count. Steps rounds to evenly spaced levels. Posterize uses equal-width bins. Quantize rounds to multiples of the selected interval. Solarize reverses highlights and Rectify folds around the midpoint.
+P3|Balance color|RED, GREEN and BLUE scale the inputs before BIAS. MIX restores the original image without changing the stored curve.
+265,140|Draw a curve|Choose Curve in the left menu. Select RGB for the shared curve or an individual channel on the right. Click to add, drag to move and right-click to remove an interior point. The shared curve runs before the three channel curves.
+441,140|Read the histogram|The 64 bins run from shadows to highlights. The display samples 80 × 45 pixels periodically and compresses bar heights to reveal small peaks. RESET refreshes the display.
+!Fold a radial gradient|Coordinates sends radial distance into Sine fold. Lower AMOUNT from 7 to 1 and count the color bands. Set all three gains to 1 to make the channels follow the same curve.
+?My drawing is ignored|Select Curve in the function menu. The channel selector chooses the curve to edit, while all four stored curves contribute to the output.
+
+@Curves|Remap brightness and individual channels with a smooth curve. The horizontal axis is input and the vertical axis is output.
+85,64|Choose a curve|RGB runs first on the three color channels. Red, Green and Blue then adjust each component separately. Alpha has its own curve.
+132,153|Edit points|Click inside the editor to add a point. Drag up to brighten that input level or down to darken it. Right-click an interior point to remove it. The interpolation avoids overshoot.
+P0|Compare the grade|Mix at zero shows the original image. Raise it to apply the curves. Patch CV here to animate the entire correction while preserving point positions.
+!Recover dark detail|In the example, a point at about 35% input is lifted to 80% output. Drag it toward the diagonal. Switch to Blue and lower only the midtones to warm the image.
+?Editing alpha makes little difference|View the layer above a colored background. An opaque source uses the rightmost alpha value, so moving a middle point alone may do nothing.
+@ColorRamp|Translate a grayscale value into a color. For a spatial gradient, feed a coordinate field into IN.
+52,64|Choose a mapping|Ramp uses editable stops. Palette uses a cosine palette with Hue and Contrast. Map selects luminance or one RGBA component as the lookup value.
+134,132|Edit the gradient|In Ramp mode, left-click empty space in the gradient to add a stop. Its initial color matches the gradient. Click a dot below the strip to select it. Drag to move it. Right-click removes a stop when more than two remain. Choose Linear for straight blends, Smooth for eased transitions or Constant for hard bands.
+51,178|Set the selected color|Click the left button below the gradient, labeled Stop 1 color or Stop 2 color, for example. The number follows the selected dot. Drag Red, Green, Blue and Alpha in the popup. For opaque orange try 100%, 40%, 0%, 100%. Mod stop selects the external modulation target separately.
+169,236|Reverse the mapping|REVERSE lights up when active. With OFFSET at zero, dark pixels now sample the right end and highlights the left. The editor keeps its original order, including all numbered color cables and POS CV assignments. In both Ramp and Palette modes the lookup flips after OFFSET.
+I3|Move stops with voltage|MOD STOP selects the target for a mono position CV. Zero volts is the left edge, ten volts the right. With a poly cable each channel addresses a successive stop.
+I5|Patch individual colors|Use sockets 1–16 for independent Color Sources. They follow the editor’s left-to-right order. A dedicated input overrides the shared COLOR input for that stop. Any video source contributes its center pixel.
+P1|Shift the lookup|Offset moves the sampling position across the whole ramp. Mix fades toward the result. Ramp opacity multiplies the incoming alpha.
+!Move the cyan band|Radial distance runs from the center outward. Two Color Sources override stops 2 and 3. Drag the middle stop toward the left to shrink the cyan ring. Toggle REVERSE to exchange the center and rim.
+?The editor seems frozen under CV|The editor shows stored values. Watch OUT to see the modulation. Check the stop order, then unplug the numbered color input to test the shared input.
+@ChannelSplit|Separate a color picture into four grayscale video streams. The fourth always carries alpha.
+I0|Start with an image|Connect a color source or clip to IN. Monitor one output at a time. A white pixel means a high component value.
+60,115|Choose the analysis space|RGBA exposes the primaries. Lab + Alpha interprets the input as sRGB with D65 white. L* spans 0 to 100 and neutral a* and b* sit around middle gray.
+O0|Inspect hue|In HSV or HSL, the first channel encodes a full hue turn from black to white. The second is saturation. The third is Value or Lightness. Gray has zero hue and saturation.
+O3|Keep transparency|Patch alpha through to Join even when you process only one color component. These are pictures. Video to Signal converts them into voltages.
+!Compare red and blue|The left monitor shows blue and the right shows red. Look for the same rings at different brightness levels. Switch Split to HSV and compare value on the left with hue on the right.
+?The hue picture has a seam|Hue wraps at one complete turn. A large grayscale jump at that boundary can represent nearly identical colors.
+@ChannelJoin|Rebuild RGBA from up to four grayscale pictures, using the brightness at each input.
+60,266|Match the space|Choose the same model as Split for reconstruction. The first connected input from the top determines output resolution.
+I0|Route components|Join reads the RGB luminance of each cable, ignoring its alpha. Wire the three grayscale components in order for a faithful reconstruction. In RGBA, an empty color channel is black. Exchange red and blue to remap the palette.
+I2|Build a neutral picture|Lab needs only L* for gray because missing a* and b* default to neutral. In HSV or HSL, patch only Value or Lightness for gray. Other missing color components default to zero.
+I3|Supply alpha|A free alpha jack gives full opacity. The alpha jack reads RGB luminance, so use the grayscale A output from Split to recover a source matte. Feed a key here to cut a layer out. Connect the original alpha to preserve existing transparency.
+!Swap two primaries|The example crosses Split blue into Join red and red into blue. Green and alpha go straight through. Restore the straight wiring, then process only one component with Curves.
+?Reconstruction looks wrong|Check the two color-space menus and cable order. Lab chroma encoded as black is different from the neutral value of an empty socket.
+#Signal conversion
+@VideoToSignal|Read a picture as a control voltage, a repeating audio waveform or a sequence of pixels.
+105,170|Choose a scan|Scan row reads a horizontal line. Raster sends a reduced whole frame, one Rack sample per pixel. The example uses Scan row. For smoother graphics, right-click and enable Async readback. The last completed image drives CV and audio while the GPU works. This can add one or more updates of latency. Keep the default direct mode for timing-sensitive feedback.
+P0|Choose a row|In Scan row, move from the top to the bottom. CV Position picks a point along that row. Both scan modes multiply RGB luminance by alpha before converting it to voltage. CV maps black to 0 V and opaque white to 10 V.
+O1|Listen to the row|The audio output repeats the row as a waveform around zero. A uniform row is silent. Audio Frequency defaults to 55 Hz. Use Add to knob at +100% depth for 1 V/oct pitch control. The mean is removed and the output is limited to ±5 V.
+O2|Synchronize raster|In Raster mode, SYNC sends a 10 V pulse at the start of each frame. In Scan row it stays at 0 V. Connect it to the receiver’s SYNC input and match the raster sizes. A scanner can also clock other scanners through their sync inputs.
+!Turn rings into a waveform|Watch both monitors. Move ROW from 34% toward the center. Count the peaks as the scan crosses more rings. Move the probe from 63% to change the beam hue independently of the waveform.
+?The CV moves but the audio is silent|In Scan row, monitor the source. Horizontal bands can be constant along a row. Rotate the source by 90 degrees or choose vertical stripes.
+@SignalToVideo|Convert one Rack channel into a flat gray field or reconstruct the output of a raster scanner.
+62,72|Choose Level or Raster|Level sets the entire frame from the current input. Raster assembles a picture from consecutive samples. Set the Level canvas independently when working without a project master.
+175,72|Match voltage range|For 0–10 V, 5 V is middle gray. For ±5 V, 0 V is middle gray. In Raster mode, choose 0–10 V for the scanner’s CV output and ±5 V for AUDIO. The receiver clips at black and white. An unplugged SIGNAL input gives black in both ranges.
+I0|Patch the signal path|Use a steady CV to test Level mode. In Raster mode insert an ordinary Rack processor between the scanner and SIGNAL. A gain control changes image brightness.
+I1|Align the first pixel|Send scanner sync directly. SYNC starts the raster on a rising edge at 1 V and rearms at 0.1 V or less. Without a sync cable the receiver runs continuously. Match raster sizes. Start with zero delay for a direct connection and add one sample per extra processing module, up to 64 samples. Account for any additional processing latency.
+!Invert the blue channel|The patch uses VCV Fundamental 8vert. Turn channel 1 from −1 to 0 to +1. Blue flips, settles at mid-gray, then returns to its original polarity at raster resolution. Red, green and alpha bypass the scanner.
+?The picture rolls or tears|Check sync and dimensions before adjusting delay. A fixed horizontal shift suggests a timing offset. Filters and effects with memory can smear neighboring pixels.
+#Signature effects
+@BrokenFM|Use image brightness or edges to modulate a carrier. The result can resemble engraving, a waveform display or unstable analog video.
+P0|Start with the carrier|Set frequency and scan angle while viewing Lines. Line width and softness control the stroke. Waveform changes how the carrier is drawn. Mix fades the complete effect.
+P1|Compare PM and FM|In PM, phase depth shifts the carrier at each location. In FM, deviation changes frequency accumulated along the scan. Use a simple gradient to see where the two diverge.
+I1|Separate picture and modulation|MOD IN lets another image drive the carrier. Choose luma, inverted luma, edges, local contrast or a combination. Gate and softness limit weak modulation.
+I8|Use a Rack oscillator|Choose Audio as the carrier or load 28 Audio Trace. Patch the first audio channel at ±5 V. Without a cable the internal demo signal supplies the carrier.
+P26|Disturb the scan|Raise instability, then introduce one source at a time. Phase jitter moves fine detail. Frequency drift changes spacing. X and Y drift shift the scan. Line jitter breaks row alignment.
+P36|Build persistence|Feedback decay controls survival. Displacement and angle move the returning image. Phosphor half-life adds afterglow. RESET clears feedback, glow and animation.
+!Bend the scan lines|The rings feed IN and Voronoi feeds MOD IN. Unplug MOD IN to see the stripes follow the rings instead. Reconnect it and lower PHASE DEPTH until the cell boundaries almost disappear.
+?A preset seems partly unchanged|Look for lock symbols, connected CV and front-panel overrides. Restore Color Mode, Feedback Model, Feedback Injection and Dropout Stage to Preset where applicable.
+@RasterRupture|Break a picture into torn bands, damaged print and drifting copies. A second image can steer individual stages.
+P0|Shape the break|Start with Tear and Band Density. Change direction to rotate the damage. Cross rupture adds another direction. Smear stretches source detail along the disturbance.
+P9|Find the paper and ink|Adjust Ink Threshold until the subject reads. Surface Damage, Dry Fiber, Micro Detail and Photo Detail change how much source texture survives.
+I50|Supply an ink color|Patch Color Source to the ink input. Full alpha replaces the stored ink. Reduce alpha to mix back toward the preset color. The panel’s red accent remains unchanged.
+P22|Age the copies|Xerox Strips selects the copied bands. Generations repeats the copying process. Misregister offsets copies and degeneration breaks them apart. Motion uses differences between source frames.
+I1|Route a mask|Feed a gradient into MASK and choose its channel. Nine routes have independent signed influence and angle. Separate feedback write from feedback read to change where history enters and where it appears.
+I2|Restart the damage|RESET clears the previous frame, feedback and animation. Keep Seed fixed while comparing looks. Use the view menu to inspect the mask before returning to the final image.
+!Keep the grid intact outside the tear|The star limits damage to a rotating region. Change the cyan Color Source to red and watch the ink inside the star. Unplug MASK to let the effect cover the whole grid.
+?The mask affects the wrong part|Check source, channel, inversion and the sign of each route. Inspect the mask view. Disconnect the mask to establish a clean reference.
+@CrtSim|Build a display in two stages. The pixel processor runs before the CRT simulation when both are enabled.
+P1|Compare with the source|Set Split near halfway to see the original on the left and the effect on the right. Mix sets the overall contribution. Return Split to zero to inspect the whole frame.
+P3|Choose the screen|Enable CRT. Choose a phosphor mask, then set pitch in pixels, raster lines and scanline strength. Check at 1:1 before committing to fine patterns.
+P17|Control bright spill|Set exposure and black level first. Threshold selects highlights, knee softens the transition and radius sets the halo size. Spread, diffusion and ambient glow address wider areas.
+P24|Age the signal|Chroma bleed softens color. Chroma delay shifts it horizontally. Add a little convergence error or monochrome tint before introducing drift, roll and tracking.
+P46|Choose noise deliberately|Noise type changes its structure. Amount controls visibility. Clustering, thread length and speed change the texture. Hold the seed to compare adjustments.
+P57|Reveal the pixel stage|Enable Pixel and raise Pixel Mix. Choose raster shape and palette. Cell size and aspect set geometry. Fill, edge softness and background emission shape the gaps.
+!Make a phosphor scope|Use the supplied Vector Scope patch. Reduce noise, increase bloom slightly and inspect the beam in Window 1:1. Try a monochrome green tint. The context menu includes 26 factory looks and JSON import and export.
+?The pixel controls look inactive|Enable the stage, raise Pixel Mix above zero and turn down Split. Temporarily disable CRT to see the pixel stage alone. RESET restarts animation.
+@BucketRot|Move pictures through 64 stages. Pick one stage to set the visual delay and disturb it with traveling waves.
+P3|Choose the clock|The internal rate is 1–30 transfers per second. A cable at CLOCK takes over. Each rising edge at 1 V advances the chain. Return to 0.1 V or less to rearm. At most eight transfers are processed per rendered picture. Extra external pulses in that interval are discarded.
+538,170|Read the matrix|A lit cell contains a picture. Click to choose TAP. Red marks the selected stage and an outline marks the trigger cursor. Upper bars show Ride strength, lower bars show Wave strength.
+P0|Budget the memory|Memory limits the longest stored edge to 320, 640 or 960 pixels. Changing this setting clears the chain. The output stays at the source resolution.
+P4|Recirculate an image|Feedback feeds the wet stage back into the chain. Amount mixes the selected result with the live picture. Damage adds tearing, color separation and tonal steps.
+P6|Move the disturbance|Ride stays with a traveling packet. Wave moves independently. Travel limits their lifetime. Every sets the number of transfers between triggers and Decay reduces strength each step. Area limits the affected square.
+365,252|Use the last stage|FINAL ONLY clears the chain when enabled. The last stage is 64 forward or 1 in reverse. Live mixing and feedback are bypassed. The output stays black until the first packet arrives.
+!Measure a delay|Start with Counterflow. Use 12 Hz and choose stage 16. After reset the first packet arrives in about 1.33 seconds. Try Packet Train, Wandering Wave and Sine Drift with TAP locked.
+?The matrix is moving but the output is black|Check FINAL ONLY. At 12 Hz the whole chain takes about 5.33 seconds to fill. If the cells are stationary, unplug a silent external clock.
+@GridRot|Place local faults in a moving lattice. Combine branching fractures, image-dependent targeting and weighted spatial or temporal operations.
+P0|Establish the grid|Grid multiplier scales an aspect-based lattice by 1–8. Width and Height count cells. A region wraps around the edges. The small map shows starting areas before deformation and infection.
+P4|Schedule drops|Random Drops supports up to 16 lanes. Life sets duration. Variation changes size, timing, gaps and strength. Cluster groups the origins around shared centers. Seed makes the placement repeatable.
+P11|Break the cells|Depth 0 leaves whole cells. Depths 1–3 allow 2×2, 4×4 or 8×8 subdivisions. Spread controls the probability of further splits. Choose Rect, Shards or Voronoi, then add jitter, skew or animated warp.
+P24|Grow and target|Infection spreads damage beyond each area. Set a nonzero radius, speed and amount. In Targeting, raise Bias to see the influence of Bright, Dark, Edges or Motion. Uniform restores even coverage.
+P41|Route the operators|Enable an operator and raise WGT above zero. WGT is its relative chance of selection. STR controls intensity. Zero total weight leaves the basic displacement, RGB split and crush. The angle below the bank belongs to Offset.
+P17|Use cell memory|Enable MEMORY. Set the desired Hold, Delay, Stutter, Reverse or Smear contribution. Enable its matching operator on the right, give it weight and adjust timing. The 32-frame RGBA16 store has a 192 MiB budget. Only stored frames shrink when needed.
+633,247|Inspect motion|Pause stops the route. Step advances one position, or one eighth of a second for drops. Grid overlays the cell boundaries. Reset restarts movement and clears stored frames.
+!Make motion trigger damage|Open the example and compare Random Drops with Motion Eater. Set Uniform low and Motion and Bias high. Freeze the source, then restart it. Try Time Mosaic on moving footage to see the memory operators.
+?The operator is lit but has no effect|Raise its weight and strength. For a time operator also enable Memory and raise the matching contribution. Check overall Amount and inspect the map. All 28 factory looks include their routing settings.
+

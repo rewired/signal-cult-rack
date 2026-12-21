@@ -1,0 +1,462 @@
+#pragma once
+
+#include "resolution.hpp"
+#include "gpu_transfer.hpp"
+#include <tuple>
+#include <cstring>
+
+namespace video {
+
+struct Texture {
+	GLuint id = 0;
+	Size size;
+};
+
+struct RenderTarget {
+	Texture texture;
+	GLuint fbo = 0;
+	GLint internalFormat = 0;
+	uint64_t bytes=0;
+	uint64_t* charged=nullptr;
+	bool shared=false;
+
+	~RenderTarget() { release(); }
+	RenderTarget() = default;
+	RenderTarget(const RenderTarget&) = delete;
+	RenderTarget& operator=(const RenderTarget&) = delete;
+
+	void release() {
+		if (fbo)
+			glDeleteFramebuffers(1, &fbo);
+		if (texture.id)
+			glDeleteTextures(1, &texture.id);
+		if(charged)*charged-=bytes;
+		charged=nullptr;
+		stats.bytes-=bytes; bytes=0;
+		fbo = 0;
+		internalFormat = 0;
+		texture = {};
+	}
+
+	bool resize(Size size, GLint format = GL_RGBA16F) {
+		if (texture.size == size && internalFormat == format)
+			return true;
+		release();
+		GLint limit = 0;
+		glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
+		if (size.width < 1 || size.height < 1 || size.width > limit || size.height > limit)
+			return false;
+
+		glActiveTexture(GL_TEXTURE0);
+		glGenTextures(1, &texture.id);
+		glBindTexture(GL_TEXTURE_2D, texture.id);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexImage2D(GL_TEXTURE_2D, 0, format, size.width, size.height, 0, GL_RGBA, GL_UNSIGNED_SHORT, nullptr);
+		glGenFramebuffers(1, &fbo);
+		glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture.id, 0);
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+			release();
+			return false;
+		}
+		texture.size = size;
+		internalFormat = format;
+		bytes=uint64_t(size.width)*size.height*(format==GL_R8?1:format==GL_R16?2:(format==GL_RGBA8 || format==GL_RG16 || format==GL_RG16F || format==GL_R32F)?4:format==GL_RGBA32F?16:8);
+		charged=shared?nullptr:TargetAccounting::current;
+		if(charged)*charged+=bytes;
+		stats.bytes+=bytes; ++stats.allocations;
+		return true;
+	}
+};
+
+// Nodes resolve all inputs before borrowing scratch space and never expose
+// scratch as an output. Equal sizes can share a target, but the two sides
+// of a ping-pong pass must be distinct. Only live nodes retain storage.
+class ScratchTarget {
+	using Key=std::tuple<GLFWwindow*,int,int,int,GLint>;
+	Key current{};
+	std::shared_ptr<RenderTarget> target;
+public:
+	void release(){target.reset();}
+
+	RenderTarget* get(Size size, int side, GLint format=GL_RGBA16F){
+		static thread_local std::map<Key,std::weak_ptr<RenderTarget>> pool;
+		const Key key{glfwGetCurrentContext(),size.width,size.height,side,format};
+		if(target && key==current)return target.get();
+		target.reset();
+		current=key;
+		auto found=pool.find(key);
+		if(found!=pool.end())target=found->second.lock();
+		if(!target){
+			for(auto it=pool.begin();it!=pool.end();){
+				if(it->second.expired())it=pool.erase(it);
+				else ++it;
+			}
+			auto fresh=std::make_shared<RenderTarget>();
+			fresh->shared=true;
+			if(!fresh->resize(size,format))return nullptr;
+			pool.emplace(key,fresh);
+			target=std::move(fresh);
+		}
+		return target.get();
+	}
+};
+
+// Rack and NanoVG share the context with the video passes.
+struct ScopedGlState {
+	GLint drawFramebuffer = 0;
+	GLint readFramebuffer = 0;
+	GLint program = 0;
+	GLint activeTexture = 0;
+
+	ScopedGlState() {
+		glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFramebuffer);
+		glGetIntegerv(GL_CURRENT_PROGRAM, &program);
+		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+		glPushAttrib(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_ENABLE_BIT
+			| GL_TEXTURE_BIT | GL_VIEWPORT_BIT | GL_SCISSOR_BIT);
+		glDisable(GL_BLEND);
+		glDisable(GL_DEPTH_TEST);
+		glDisable(GL_STENCIL_TEST);
+		glDisable(GL_SCISSOR_TEST);
+		glDisable(GL_CULL_FACE);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+	}
+
+	~ScopedGlState() {
+		glUseProgram(program);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
+		glPopAttrib();
+		glActiveTexture(activeTexture);
+	}
+};
+
+enum class Pass { Pattern, Warp, Feedback, Preview, Palette, Blend, Key, Transform, ChannelSplit, ChannelJoin, ReadRow = 11, Grade, ReadRaster, BrokenFm, BrokenFmSeed, ScanPrefix, Coordinates, TransferFunction, FieldOscillator, OscillatorScan, OscillatorClock, ColorSynth, DistanceField, Noise, FmHistory, FmHistoryTap, FmPersistence, FmMix, InterferenceField, BlendPlus, MediaResize, ScatterResolve, Curves, ColorRamp, ColorCenter, NvencPlanes, BucketMix, BucketDamage, ScopeTrail, Pixelate, DistanceTransform, TimeStore, TimeRead, Filter, Composite, SdfBoolean, SdfBounds, Volume, Resolve3D, FastBlur };
+
+struct BrokenFmDraw {
+	std::array<float, 4> modulation{1.f, 0.f, 2.5f, 4.f}; // Luma gain, bias, edges, local contrast
+	std::array<float, 4> phase{0.f, 1.f, 0.f, .1f}; // Carrier phase, gain, threshold, threshold softness
+	std::array<float, 4> carrier{.75f, .5f, .035f, 1.f}; // Line softness, pulse width, RGB offset, wet mix
+	std::array<float, 4> grade{0.f, 1.f, 1.f, 1.f}; // Black level, contrast, gamma, brightness
+	std::array<float, 3> waveform{2.f, 0.f, 0.f}; // Noise detail, seed, wavetable
+	std::array<float, 4> fm{0.f, 0.f, 1.f, 0.f}; // Scan atlas width, height, pixel step, deviation
+	std::array<float, 3> audio{0.f, 0.f, 0.f}; // Texture width, height, demo time
+	std::array<GLint, 4> modes{0, 0, 0, 0}; // Modulation source, render, carrier shape, color
+	std::array<float, 4> instability{0.f, 0.f, 0.f, 0.f}; // Time, amount, phase jitter, broadband noise
+	std::array<float, 4> drift{0.f, 0.f, 0.f, .22f}; // Frequency, horizontal, vertical, rate
+	std::array<float, 4> jitter{0.f, 2.f, 7.f, 0.f}; // Line jitter, scale, speed, time jitter
+	std::array<float, 3> cuts{0.f, 0.f, 0.f}; // Dropout, dropout angle, line tear
+	std::array<float, 4> feedback{0.f, 0.f, 0.f, 0.f}; // Amount, phase, x and y history displacement
+	std::array<GLint, 3> routing{1, 0, 0}; // Dropout stage, modulation injection, finite mode
+	Texture history;
+};
+
+struct SignalDraw {
+	Texture table,audioTable;
+	std::array<Texture,4> fields{};
+	std::array<GLint,53> source{};
+	std::array<std::array<float,4>,53> parameters{},routing{};
+	std::array<float, 4> controls{};
+	std::array<Texture, 3> auxiliary{};
+	std::array<float, 4> values{};
+	std::array<float, 4> details{};
+	std::array<GLint, 4> options{};
+};
+
+extern const char* const vertexSource;
+extern const char* const fragmentSource;
+
+inline thread_local bool specialize=false, pairedScan=false;
+struct VideoProgram {
+	mutable std::array<std::unique_ptr<VideoProgram>,4> variants;
+	bool appleSoftware = false;
+	bool central=false;
+	std::shared_ptr<LinkedProgram> owner;
+	GLint fieldUnits[4]{},fieldSource=-1,fieldEnabled=-1,fieldParams=-1,fieldWeights=-1,hasTable=-1,hasAudioTable=-1;
+	GLuint id = 0;
+	bool failed = false;
+	GLint mode = -1;
+	GLint shape = -1;
+	GLint hasImage = -1;
+	GLint hasSecondary = -1;
+	GLint hasMask = -1;
+	GLint hasFourth = -1;
+	GLint size = -1;
+	GLint controls = -1;
+	GLint extra = -1;
+	GLint pmTexel = -1;
+	GLint pmModes = -1;
+	GLint pmModulation = -1;
+	GLint pmPhase = -1;
+	GLint pmCarrier = -1;
+	GLint pmGrade = -1;
+	GLint pmWaveform = -1;
+	GLint pmFm = -1;
+	GLint pmAudio = -1;
+	GLint signalHasAux = -1;
+	GLint signalValues = -1;
+	GLint signalDetails = -1;
+	GLint signalOptions = -1;
+	GLint pmInstability = -1;
+	GLint pmDrift = -1;
+	GLint pmJitter = -1;
+	GLint pmCuts = -1;
+	GLint pmFeedback = -1;
+	GLint pmRouting = -1;
+	GLint pmHasHistory = -1;
+
+	~VideoProgram() { release(); }
+
+	void release() {
+		for(auto& v:variants)v.reset();
+		owner.reset();
+		id = 0;
+		failed = false;
+	}
+
+	static GLuint compile(GLenum type, const char* source) {
+		GLuint shader = glCreateShader(type);
+		glShaderSource(shader, 1, &source, nullptr);
+		glCompileShader(shader);
+		GLint ok = GL_FALSE;
+		glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
+		if (ok)
+			return shader;
+		char log[1024] = {};
+		glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
+		WARN("Signal Cult shader: %s", log);
+		glDeleteShader(shader);
+		return 0;
+	}
+
+	static GLuint link(const char* vertexCode, const char* fragmentCode) {
+		const GLuint vertex = compile(GL_VERTEX_SHADER, vertexCode);
+		const GLuint fragment = compile(GL_FRAGMENT_SHADER, fragmentCode);
+		GLuint program = 0;
+		if (vertex && fragment) {
+			program = glCreateProgram();
+			glAttachShader(program, vertex);
+			glAttachShader(program, fragment);
+			glLinkProgram(program);
+			GLint ok = GL_FALSE;
+			glGetProgramiv(program, GL_LINK_STATUS, &ok);
+			if (!ok) {
+				char log[1024] = {};
+				glGetProgramInfoLog(program, sizeof(log), nullptr, log);
+				WARN("Signal Cult shader program: %s", log);
+				glDeleteProgram(program);
+				program = 0;
+			}
+		}
+		if (vertex)
+			glDeleteShader(vertex);
+		if (fragment)
+			glDeleteShader(fragment);
+		return program;
+	}
+
+	bool initialize(const char* shaderSource=fragmentSource,int specialized=-1) {
+		if (id || failed)
+			return id != 0;
+
+		central=shaderSource==fragmentSource && specialized<0;
+#ifdef __APPLE__
+		// The software renderer can spend minutes compiling the entire pass tree.
+		// Detect it per GL context, leaving hardware rendering and the user toggle alone.
+		const auto* renderer = central ? reinterpret_cast<const char*>(glGetString(GL_RENDERER)) : nullptr;
+		appleSoftware = renderer && std::strstr(renderer, "Apple Software Renderer");
+#endif
+		auto key=std::to_string(reinterpret_cast<uintptr_t>(shaderSource))+"/"+std::to_string(specialized);
+		owner=LinkedProgram::acquire(key,[&]{
+			if(specialized<0)return link(vertexSource,shaderSource);
+			std::string code(shaderSource), uniform="uniform int mode;";
+			code.replace(code.find(uniform),uniform.size(),"const int mode="+std::to_string(specialized)+";");
+			return link(vertexSource,code.c_str());
+		});
+		id=owner->id;
+		failed = !id;
+		if (failed)
+			return false;
+
+		glUseProgram(id);
+		glUniform1i(glGetUniformLocation(id,"waveTable"),8);
+		glUniform1i(glGetUniformLocation(id,"audioTable"),9);
+		hasTable=glGetUniformLocation(id,"hasTable");
+		hasAudioTable=glGetUniformLocation(id,"hasAudioTable");
+		const char* labels[]={"fieldImage","fieldB","fieldC","fieldD"};
+		for(int j=0;j<4;j++)fieldUnits[j]=glGetUniformLocation(id,labels[j]);
+		fieldSource=glGetUniformLocation(id,"fieldSource[0]");
+		fieldEnabled=glGetUniformLocation(id,"fieldActive");
+		fieldParams=glGetUniformLocation(id,"fieldParams[0]");
+		fieldWeights=glGetUniformLocation(id,"fieldWeights[0]");
+		glUniform1i(glGetUniformLocation(id, "image"), 0);
+		glUniform1i(glGetUniformLocation(id, "secondary"), 1);
+		glUniform1i(glGetUniformLocation(id, "maskImage"), 2);
+		glUniform1i(glGetUniformLocation(id, "fourth"), 3);
+		glUniform1i(glGetUniformLocation(id, "fifth"), 4);
+		glUniform1i(glGetUniformLocation(id, "sixth"), 5);
+		glUniform1i(glGetUniformLocation(id, "seventh"), 6);
+		mode = glGetUniformLocation(id, "mode");
+		shape = glGetUniformLocation(id, "shape");
+		hasImage = glGetUniformLocation(id, "hasImage");
+		hasSecondary = glGetUniformLocation(id, "hasSecondary");
+		hasMask = glGetUniformLocation(id, "hasMask");
+		hasFourth = glGetUniformLocation(id, "hasFourth");
+		size = glGetUniformLocation(id, "size");
+		controls = glGetUniformLocation(id, "controls");
+		extra = glGetUniformLocation(id, "extra");
+		pmTexel = glGetUniformLocation(id, "pmTexel");
+		pmModes = glGetUniformLocation(id, "pmModes");
+		pmModulation = glGetUniformLocation(id, "pmModulation");
+		pmPhase = glGetUniformLocation(id, "pmPhase");
+		pmCarrier = glGetUniformLocation(id, "pmCarrier");
+		pmGrade = glGetUniformLocation(id, "pmGrade");
+		pmWaveform = glGetUniformLocation(id, "pmWaveform");
+		pmFm = glGetUniformLocation(id, "pmFm");
+		pmAudio = glGetUniformLocation(id, "pmAudio");
+		signalHasAux = glGetUniformLocation(id, "signalHasAux");
+		signalValues = glGetUniformLocation(id, "signalValues");
+		signalDetails = glGetUniformLocation(id, "signalDetails");
+		signalOptions = glGetUniformLocation(id, "signalOptions");
+		pmInstability = glGetUniformLocation(id, "pmInstability");
+		pmDrift = glGetUniformLocation(id, "pmDrift");
+		pmJitter = glGetUniformLocation(id, "pmJitter");
+		pmCuts = glGetUniformLocation(id, "pmCuts");
+		pmFeedback = glGetUniformLocation(id, "pmFeedback");
+		pmRouting = glGetUniformLocation(id, "pmRouting");
+		pmHasHistory = glGetUniformLocation(id, "pmHasHistory");
+		return true;
+	}
+
+	void draw(Pass pass, Size dimensions, Texture image = {}, Texture secondary = {},
+		int pattern = 0, float x = 0.f, float y = 0.f, float z = 0.f, float w = 0.f,
+		Texture mask = {}, Texture fourth = {}, const BrokenFmDraw* pm = nullptr, const SignalDraw* signal = nullptr) const {
+		const bool common = pass == Pass::Preview || pass == Pass::Blend || pass == Pass::Grade;
+		if (central && (((specialize || appleSoftware) && common) || (appleSoftware && pass == Pass::Pattern))) {
+			auto& v = variants[pass == Pass::Preview ? 0 : pass == Pass::Blend ? 1 : pass == Pass::Grade ? 2 : 3];
+			if(!v)v=std::make_unique<VideoProgram>();
+			if(v->initialize(fragmentSource,int(pass)))
+				return v->draw(pass,dimensions,image,secondary,pattern,x,y,z,w,mask,fourth,pm,signal);
+		}
+		++stats.passes;
+		glUseProgram(id);
+		if(pass==Pass::FieldOscillator && signal){
+			glActiveTexture(GL_TEXTURE8);glBindTexture(GL_TEXTURE_2D,signal->table.id);
+			glActiveTexture(GL_TEXTURE9);glBindTexture(GL_TEXTURE_2D,signal->audioTable.id);
+			glUniform1i(hasTable,signal->table.id!=0);
+			glUniform1i(hasAudioTable,signal->audioTable.id!=0);
+		}
+		GLint activeFields[4]{};
+		if(signal && (pass==Pass::Volume || pass==Pass::FastBlur || pass==Pass::Filter || pass==Pass::Composite || pass==Pass::TimeStore || pass==Pass::TimeRead ||
+			pass==Pass::Warp || pass==Pass::DistanceTransform || pass==Pass::Pixelate || pass==Pass::ScopeTrail || pass==Pass::Coordinates || pass==Pass::TransferFunction || pass==Pass::FieldOscillator ||
+			pass==Pass::ColorSynth || pass==Pass::DistanceField || pass==Pass::SdfBoolean || pass==Pass::Noise || pass==Pass::InterferenceField)){
+			for(int j=0;j<4;j++){
+				int unit=j?9+j:7;
+				glUniform1i(fieldUnits[j],unit);
+				if(signal->fields[j].id){
+					activeFields[j]=1;
+					glActiveTexture(GL_TEXTURE0+unit);
+					glBindTexture(GL_TEXTURE_2D,signal->fields[j].id);
+				}
+			}
+			glUniform1iv(fieldSource,53,signal->source.data());
+			glUniform4fv(fieldParams,53,signal->parameters[0].data());
+			glUniform4fv(fieldWeights,53,signal->routing[0].data());
+		}
+		glUniform4iv(fieldEnabled,1,activeFields);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, image.id);
+		glActiveTexture(GL_TEXTURE1);
+		glBindTexture(GL_TEXTURE_2D, secondary.id);
+		glActiveTexture(GL_TEXTURE2);
+		glBindTexture(GL_TEXTURE_2D, mask.id);
+		glActiveTexture(GL_TEXTURE3);
+		glBindTexture(GL_TEXTURE_2D, fourth.id);
+		glUniform1i(mode, static_cast<int>(pass));
+		glUniform1i(shape, pattern);
+		glUniform1i(hasImage, image.id != 0);
+		glUniform1i(hasSecondary, secondary.id != 0);
+		glUniform1i(hasMask, mask.id != 0);
+		glUniform1i(hasFourth, fourth.id != 0);
+		glUniform2f(size, dimensions.width, dimensions.height);
+		glUniform3f(controls, x, y, z);
+		glUniform1f(extra, w);
+		if (pm) {
+			const Size modulationSize = secondary.id ? secondary.size : image.size;
+			glUniform2f(pmTexel, 1.f / modulationSize.width, 1.f / modulationSize.height);
+			glUniform4iv(pmModes, 1, pm->modes.data());
+			glUniform4fv(pmModulation, 1, pm->modulation.data());
+			glUniform4fv(pmPhase, 1, pm->phase.data());
+			glUniform4fv(pmCarrier, 1, pm->carrier.data());
+			glUniform4fv(pmGrade, 1, pm->grade.data());
+			glUniform3fv(pmWaveform, 1, pm->waveform.data());
+			glUniform4fv(pmFm, 1, pm->fm.data());
+			glUniform3fv(pmAudio, 1, pm->audio.data());
+			glUniform4fv(pmInstability, 1, pm->instability.data());
+			glUniform4fv(pmDrift, 1, pm->drift.data());
+			glUniform4fv(pmJitter, 1, pm->jitter.data());
+			glUniform3fv(pmCuts, 1, pm->cuts.data());
+			glUniform4fv(pmFeedback, 1, pm->feedback.data());
+			glUniform3iv(pmRouting, 1, pm->routing.data());
+			glUniform1i(pmHasHistory, pm->history.id != 0);
+			glActiveTexture(GL_TEXTURE4);
+			glBindTexture(GL_TEXTURE_2D, pm->history.id);
+		}
+		if (signal) {
+			for (size_t i = 0; i < signal->auxiliary.size(); ++i) {
+				glActiveTexture(GL_TEXTURE4 + i);
+				glBindTexture(GL_TEXTURE_2D, signal->auxiliary[i].id);
+			}
+			glUniform3i(signalHasAux, signal->auxiliary[0].id != 0, signal->auxiliary[1].id != 0, signal->auxiliary[2].id != 0);
+			glUniform4fv(signalValues, 1, signal->values.data());
+			glUniform4fv(signalDetails, 1, signal->details.data());
+			glUniform4iv(signalOptions, 1, signal->options.data());
+		}
+		glBegin(GL_TRIANGLE_STRIP);
+		glVertex2f(-1.f, -1.f);
+		glVertex2f(1.f, -1.f);
+		glVertex2f(-1.f, 1.f);
+		glVertex2f(1.f, 1.f);
+		glEnd();
+	}
+};
+
+struct ScanField {
+	Size size;
+	float step = 1.f;
+};
+
+inline ScanField scanField(Size size, float angle, bool stable) {
+	const float cosine = std::abs(std::cos(angle));
+	const float sine = std::abs(std::sin(angle));
+	const float diagonal = std::hypot(static_cast<float>(size.width), static_cast<float>(size.height));
+	const float width = stable ? diagonal : cosine * size.width + sine * size.height;
+	const float height = stable ? diagonal : sine * size.width + cosine * size.height;
+	GLint limit = 0;
+	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
+	if (limit < 3)
+		return {};
+	constexpr float scanPixelBudget = 8.f * 1024.f * 1024.f;
+	const float step = std::max({1.f, std::sqrt(width * height / scanPixelBudget), std::max(width, height) / (limit - 2)});
+	return {{std::min(limit, static_cast<int>(std::ceil(width / step - .001f)) + 2),
+		std::min(limit, static_cast<int>(std::ceil(height / step - .001f)) + 2)}, step};
+}
+
+inline Texture runScanPrefix(const VideoProgram& program, RenderTarget* front, RenderTarget* back, bool sumBoth = false) {
+	const Size atlas = front->texture.size;
+	for (int offset = 1; offset < atlas.width; offset *= 2) {
+		glBindFramebuffer(GL_FRAMEBUFFER, back->fbo);
+		const bool pair=pairedScan && 2*offset<atlas.width;
+		program.draw(Pass::ScanPrefix, atlas, front->texture, {}, sumBoth, pair?1.f:0.f, 0.f, 0.f, offset);
+		if(pair)offset*=2;
+		std::swap(front, back);
+	}
+	return front->texture;
+}
+
+} // namespace video

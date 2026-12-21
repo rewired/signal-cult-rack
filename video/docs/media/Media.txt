@@ -1,0 +1,18 @@
+240	0	0	2
+P	0	-1	-1	MEDIA SIZING	0	4	0	Project default	Project default	Fit	Fill	Stretch	Pixel 1:1
+P	1	-1	-1	PULSES PER CLIP	0	5	0	1 pulse	1 pulse	2 pulses	4 pulses	8 pulses	16 pulses	32 pulses
+P	2	-1	-1	PLAYHEAD AND CLOCK INTERPOLATION	0	1	0	Frame hold	Frame hold	Frame blend
+P	3	172	209.875	TRIM IN	0	1	0	0%
+P	4	172	237.125	TRIM OUT	0	1	1	100%
+I	6	141	209.875	Trim in CV
+I	7	141	237.125	Trim out CV
+I	0	31	209.875	Play or pause trigger
+I	1	31	237.125	Toggle loop trigger
+I	2	31	264.375	Reset playhead to start
+I	3	26	306	Playhead position (0–10 V for 0–100%)
+I	4	56	306	Playback rate (0–10 V for 0–100 fps)
+I	5	86	306	Clip clock (overrides project clock)
+O	0	213	306	Video
+O	1	123	306	Audio left (stereo mix, ±5 V)
+O	2	153	306	Audio right (stereo mix, ±5 V)
+O	3	183	306	Audio channels 1–8 (up to 7.1, ±5 V)
