@@ -75,7 +75,8 @@ void main(){
  float mainGate=step(1.-tearAmount*(.48+movement*.35),event);
  float fineGate=step(.78+.18*(1.-tearAmount),fineEvent)*tearComplexity;
  float coarseGate=step(.9+.07*(1.-tearAmount),coarseEvent)*tearComplexity;
- float yWarp=tearSpace.y+(noise(vec2(floor(tearSpace.x*9.),coarseBand+19.))-.5)*.018*tearComplexity;
+ // Both lattice coordinates are integral, so interpolation selects the first hash.
+ float yWarp=tearSpace.y+(hash(vec2(floor(tearSpace.x*9.),coarseBand+19.))-.5)*.018*tearComplexity;
  float macroCell=floor(yWarp*max(5.,count*.12));
  float macroCenter=hash(vec2(macroCell+503.,floor(time*.7)));
  float macroWidth=mix(.12,.72,hash(vec2(macroCell+907.,seed+11.)));
@@ -108,19 +109,22 @@ void main(){
   float fi=float(i),decay=exp(-fi*mix(.24,.92,echoDecay)),direction=hash(vec2(echoBand,77.))>.5?1.:-1.;
   float perforation=step(.27+fi*.055,noise(vec2(smearSpace.x*520.-fi*13.,echoBand*.31)));
   float w=decay*perforation;
-  vec3 primaryEcho=textureLod(materialImage,displaced-smearAlong*direction*echoSpacing*fi,0.).rgb,secondaryEcho=crossAmount==0.?primaryEcho:textureLod(materialImage,displaced-smearAcross*direction*echoSpacing*fi,0.).rgb;
+  vec3 primaryEcho=textureLod(materialImage,displaced-smearAlong*direction*echoSpacing*fi,0.).rgb,secondaryEcho=crossGate==0.?primaryEcho:textureLod(materialImage,displaced-smearAcross*direction*echoSpacing*fi,0.).rgb;
   echoes+=mix(primaryEcho,secondaryEcho,crossAmount*crossGate)*w;echoWeight+=w;
  }
  source=max(source,echoes/max(echoWeight,1.)*echoGate*echoFragment*(.42+.5*tearComplexity));
 
  // Rupture-local dirt: clustered toner loss, pinholes and horizontal dry streaks.
- float coarseDirt=fiberNoise((surfaceSpace+vec2(offset*.17,0.))*vec2(5.5,115.));
- float fineDirt=fiberNoise((surfaceSpace+vec2(offset*.41,0.))*vec2(61.,1320.));
- float dust=hash(floor(gl_FragCoord.xy*vec2(.47,.83))+vec2(band,17.));
- float dryStreak=noise(vec2(surfaceSpace.x*21.+band*.13,surfaceSpace.y*1730.));
- float dirtField=coarseDirt*.48+fineDirt*.27+dust*.13+dryStreak*.12;
- float erosionWidth=mix(.13,.006,erosionHardness);
- float dirtKeep=smoothstep(.34-erosionWidth,.34+erosionWidth,dirtField);
+ float dirtKeep=1.;
+ if(glitchGrain!=0.){
+  float coarseDirt=fiberNoise((surfaceSpace+vec2(offset*.17,0.))*vec2(5.5,115.));
+  float fineDirt=fiberNoise((surfaceSpace+vec2(offset*.41,0.))*vec2(61.,1320.));
+  float dust=hash(floor(gl_FragCoord.xy*vec2(.47,.83))+vec2(band,17.));
+  float dryStreak=noise(vec2(surfaceSpace.x*21.+band*.13,surfaceSpace.y*1730.));
+  float dirtField=coarseDirt*.48+fineDirt*.27+dust*.13+dryStreak*.12;
+  float erosionWidth=mix(.13,.006,erosionHardness);
+  dirtKeep=smoothstep(.34-erosionWidth,.34+erosionWidth,dirtField);
+ }
  float ruptureMaterial=clamp(max(tearGate,echoGate*echoFragment)+routed(3,uv)*tearGate,0.,1.);
  source*=mix(1.,dirtKeep,glitchGrain*ruptureMaterial);
 
@@ -139,7 +143,7 @@ void main(){
  ink=mix(ink,photo,detailRecovery*.58);
  ink=clamp(ink+sourceEdge*detailRecovery*.28+(grit-.5)*surfaceDamage*microDetail*.15,0.,1.);
  float dryCut=smoothstep(.61,.93,paper+(grit-.5)*.18)*surfaceDamage*fiberAmount*routed(6,uv);
- float scratches=smoothstep(.73,.98,fiberNoise(surfaceSpace*vec2(2.2,760.)));
+ float scratches=surfaceDamage==0. || fiberAmount==0.?0.:smoothstep(.73,.98,fiberNoise(surfaceSpace*vec2(2.2,760.)));
  ink*=1.-clamp(dryCut*.72+scratches*surfaceDamage*fiberAmount*.42,0.,.92);
  vec4 inkSample=inkImageEnabled?clamp(texture(inkImage,uv),0.,1.):vec4(0.);
  vec3 printed=mix(source,mix(inkColor,inkSample.rgb,inkSample.a)*ink*mix(.68,1.06,paper),surfaceDamage*.18);
@@ -162,7 +166,7 @@ void main(){
   float fi=float(i);if(fi>xeroxGenerations)continue;
   float direction=hash(vec2(copyBand+fi*17.,seed+37.))>.5?1.:-1.;
   float registration=xeroxDrift*fi*direction+copyPhase*xeroxDrift*.24;
-  vec3 primaryGeneration=textureLod(previousFeedback,uv-feedbackAlong*registration,0.).rgb,secondaryGeneration=crossAmount==0.?primaryGeneration:textureLod(previousFeedback,uv-feedbackAcross*registration,0.).rgb;
+  vec3 primaryGeneration=textureLod(previousFeedback,uv-feedbackAlong*registration,0.).rgb,secondaryGeneration=crossGate==0.?primaryGeneration:textureLod(previousFeedback,uv-feedbackAcross*registration,0.).rgb;
   vec3 generation=mix(primaryGeneration,secondaryGeneration,crossAmount*crossGate);
   float generationGrain=hash(floor(gl_FragCoord.xy/vec2(1.+fi*.34,1.))+vec2(fi*61.,copyEpoch));
   float holes=step(mix(.08,.68,xeroxDecay)*fi/6.,generationGrain);
@@ -173,7 +177,7 @@ void main(){
  }
  memory=max(memory,copyMemory*copyGate*xeroxStrips);
  float deposit=clamp(.08+tearGate*.92+movement*.55,0.,1.)*routed(4,displaced)*mix(1.,dirtKeep,glitchGrain*.72);
- float memoryBreakup=mix(.58,1.,smoothstep(.3,.82,fiberNoise(feedbackSpace*vec2(11.,240.))));
+ float memoryBreakup=feedback==0.?1.:mix(.58,1.,smoothstep(.3,.82,fiberNoise(feedbackSpace*vec2(11.,240.))));
  float persistence=feedback*routed(5,uv)*deposit*memoryBreakup;
  vec3 temporal=max(printed,memory*persistence);
  if(style==4)temporal=mix(temporal,max(temporal,memory*.99),movement);

@@ -70,6 +70,14 @@ class RenderChains(unittest.TestCase):
         nodes[2].port = 2
         self.assertFalse(analyze(nodes, models, 70)[2])
 
+    def test_rupture_combined_and_separate_outputs(self):
+        lines = ["FRAME 0 1000", "RUPTURE displayHistory 300",
+                 "FRAME 1 1000", "RUPTURE display 200", "RUPTURE history 180"]
+        costs = {r["stage"]: r["mean_ms"] for r in rupture_costs(lines, 2)}
+        self.assertEqual(costs["displayHistory"], 150e-6)
+        self.assertEqual(costs["display"], 100e-6)
+        self.assertEqual(costs["history"], 90e-6)
+
     def test_rupture_instances_and_warmup(self):
         lines = ["FRAME 0 9000000", "RUPTURE effect 8000000", "FRAME 1 4000000",
                  "RUPTURE effect 1000000", "RUPTURE effect 2000000", "FRAME 2 300000"]

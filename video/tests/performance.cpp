@@ -646,7 +646,7 @@ static void checkBrokenFm(PortWidget* input, RenderContext& ctx, std::ostream& l
 	log << "PASS Broken FM live and replay, rotated scans, feedback, persistence and dry mix" << std::endl;
 }
 
-static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+static std::vector<std::vector<float>> ruptureHistoryFrames(PortWidget* input, RenderContext& ctx, bool vary) {
 	using R = RasterRupture;
 	ChainFixture chain;
 	auto* source = chain.add("Pattern");
@@ -673,6 +673,11 @@ static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostr
 		p[R::DIRECTION].setValue(-47.f + i * 3.f);
 		p[R::COPIES].setValue(1 + i % 6);
 		p[R::AMOUNT].setValue(i % 4 ? .8f : 1.f);
+		if (vary) {
+			p[7].setValue(i % 4 ? .91f : 0.f);  // Feedback
+			p[11].setValue(i % 5 ? .72f : 0.f); // Fiber
+			p[16].setValue(i % 2 ? .76f : 0.f); // Dirt
+		}
 		p[4].setValue(i % 3 ? 0.f : .75f);  // Cross
 		p[10].setValue(i % 4 ? .64f : 0.f); // Damage
 		p[14].setValue(i % 5 ? .72f : 0.f); // Echo
@@ -682,7 +687,21 @@ static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostr
 	// Source view writes a normalized 16-bit copy of a half-float input.
 	for (size_t j = 0; j < live[3].size(); ++j)
 		check(std::abs(live[3][j] - stages[3][j]) <= 1.f / 65535, "Raster Rupture source view");
-	log << "PASS Raster Rupture live and replay, 32 frames, five styles, mask and source views" << std::endl;
+	return live;
+}
+
+static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	struct Restore {
+		bool prior = pointwise::useReference;
+		~Restore() { pointwise::useReference = prior; }
+	} restore;
+	for (bool vary : {false, true}) {
+		pointwise::useReference = true;
+		auto separate = ruptureHistoryFrames(input, ctx, vary);
+		pointwise::useReference = false;
+		check(separate == ruptureHistoryFrames(input, ctx, vary), "Raster Rupture combined history mismatch");
+	}
+	log << "PASS Raster Rupture live and replay, separate and combined history, five styles and views" << std::endl;
 }
 
 static void checkRupturePaper(PortWidget* input, RenderContext& ctx, std::ostream& log) {

@@ -513,25 +513,40 @@ struct RasterRuptureState : EvaluationState {
 		effect.bind(RuptureProgram::FEEDBACK, feedback);
 		effect.bind(RuptureProgram::MATERIAL, material.texture);
 		RuptureProgram::quad();
-#ifdef SC_CHAIN_PROFILE
-		profileRuptureStage("display");
-#endif
 		const int view = rr->choice(Effect::VIEW);
 		setup(display);
-		// History already writes exactly the normalized source view. Keep
-		// rendering feedback even when the user monitors the source or mask.
+		// Both outputs use the same normalized format and sample the same source.
+		// Source view already returns the history target directly.
+		bool combined = false;
 		if (view != 2) {
 			glBindFramebuffer(GL_FRAMEBUFFER, targets[0].fbo);
+			const auto detachHistory = [] {
+				glDrawBuffer(GL_COLOR_ATTACHMENT0);
+				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, 0, 0);
+			};
+			if (!pointwise::useReference) {
+				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, targets[3].texture.id, 0);
+				const GLenum outputs[] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+				glDrawBuffers(2, outputs);
+				combined = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+				if (!combined) detachHistory();
+			}
+#ifdef SC_CHAIN_PROFILE
+			profileRuptureStage(combined ? "displayHistory" : "display");
+#endif
 			display.bind(RuptureProgram::RENDERED, written.texture);
 			glUniform1i(display.view, view);
 			RuptureProgram::quad();
+			if (combined) detachHistory();
 		}
+		if (!combined) {
 #ifdef SC_CHAIN_PROFILE
-		profileRuptureStage("history");
+			profileRuptureStage("history");
 #endif
-		glBindFramebuffer(GL_FRAMEBUFFER, targets[3].fbo);
-		glUniform1i(display.view, 2);
-		RuptureProgram::quad();
+			glBindFramebuffer(GL_FRAMEBUFFER, targets[3].fbo);
+			glUniform1i(display.view, 2);
+			RuptureProgram::quad();
+		}
 #ifdef SC_CHAIN_PROFILE
 		profileRuptureStage("end");
 #endif
