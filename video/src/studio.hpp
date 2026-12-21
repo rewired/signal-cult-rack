@@ -103,7 +103,7 @@ struct StudioState : SynthState<T> {
 		glViewport(0,0,size.width,size.height);
 		if constexpr(std::is_same_v<T,TimeField>){
 			auto& temp=this->targets[1];
-			auto map=readVideo(this->getInput(1),context);if(map.error)return map;
+			auto map=readSampledVideo(this->getInput(1),context);if(map.error)return map;
 			int shift=m.choice(T::SCALE);
 			Size small{std::max(1,size.width>>shift),std::max(1,size.height>>shift)};
 			if(!(tile==small)||!temp.texture.id){

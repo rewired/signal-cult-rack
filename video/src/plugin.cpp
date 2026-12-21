@@ -182,6 +182,8 @@ struct ReplayRoutes {
 };
 struct RenderContext {
 	const ReplayRoutes* offline = nullptr;
+	GraphInput samplerInput{-1,-1};
+	bool sampledOnly(GraphOutput output) const;
 	VideoProgram& program;
 	ProjectFormat format;
 	double time;
@@ -495,6 +497,19 @@ Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched) 
 
 static Frame readVideo(GraphInput input, const RenderContext& context, bool* patched = nullptr) {
 	return videoFrame(readGraphInput(input, context, patched));
+}
+
+bool RenderContext::sampledOnly(GraphOutput output) const {
+	if (samplerInput.port<0) return false;
+	const auto& graph = offline ? offline->graph : LiveRoutes::current().graph;
+	return graph.isExclusiveSource(samplerInput,output);
+}
+
+// Only for inputs consumed via texture sampling. Blits, raw readback and
+// bypass forwarding cannot rely on GL texture swizzles.
+static Frame readSampledVideo(GraphInput input, RenderContext context) {
+	context.samplerInput = input;
+	return readVideo(input, context);
 }
 
 struct Choice : ui::Button {

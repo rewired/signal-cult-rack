@@ -245,7 +245,16 @@ void main() {
 			ready=true;
 		}
 		auto& target=output<4 ? targets[output] : extra[output-4];
-		if (!start("islands",fullscreenVertex,fragment,target,canvas,GL_RGBA16))
+		const bool gray = output==M::ID_MAP || output==M::RANDOM_MAP || output==M::AREA_MAP
+			|| output==M::GRADIENT || output==M::EDGE;
+		// All readers share one cached outlet. A second cable may require raw RGBA.
+		const bool compact = gray && !pointwise::useReference && RenderTarget::supportsGraySampling()
+			&& context.sampledOnly({m.graphId(),output});
+		const bool configure = target.internalFormat!=GL_R16 || !(target.texture.size==canvas);
+		if (compact && start("islands",fullscreenVertex,fragment,target,canvas,GL_R16)) {
+			if (configure) target.sampleAsOpaqueGray();
+		}
+		else if (!start("islands",fullscreenVertex,fragment,target,canvas,GL_RGBA16))
 			return {{}, "Islands output unavailable"};
 		bindMap("image",0,indices.texture);
 		bindMap("lookup",1,table.texture);
@@ -264,8 +273,7 @@ void main() {
 		profileDrawBoundary("end");
 #endif
 		Frame result{target.texture,nullptr};
-		result.opaqueGray = output==M::ID_MAP || output==M::RANDOM_MAP || output==M::AREA_MAP
-			|| output==M::GRADIENT || output==M::EDGE;
+		result.opaqueGray = gray;
 		return result;
 	}
 };

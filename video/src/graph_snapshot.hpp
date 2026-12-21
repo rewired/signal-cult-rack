@@ -51,6 +51,14 @@ public:
 		return it == routes.end() ? nullptr : &it->second;
 	}
 
+	bool isExclusiveSource(GraphInput input, GraphOutput output) const {
+		const auto* selected = source(input);
+		if (!selected || !(*selected == output)) return false;
+		for (const auto& route : routes)
+			if (&route.second != selected && route.second == output) return false;
+		return true;
+	}
+
 	void disconnect(GraphInput input) { routes.erase(input); }
 };
 

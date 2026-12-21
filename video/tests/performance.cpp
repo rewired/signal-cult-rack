@@ -851,7 +851,27 @@ static void checkBlurStorage(RenderContext ctx, int outlet) {
 	auto* maps=liveNode(islands->module->id);
 	auto* filter=liveNode(blur->module->id);
 	auto map=maps->render(ctx,outlet);
-	check(map.texture.id && map.opaqueGray==(outlet==Islands::GRADIENT),"Islands channel contract");
+	const bool gray=outlet!=Islands::COLOR_MAP && outlet!=Islands::UV_MAP && outlet!=Islands::CENTER_MAP;
+	check(map.texture.id && map.opaqueGray==gray,"Islands channel contract");
+	auto checkStorage=[&](GLint expected) {
+		auto frame=maps->render(ctx,outlet);
+		check(frame.texture.id && !frame.error,"missing Islands map");
+		glBindTexture(GL_TEXTURE_2D,frame.texture.id);
+		GLint format=0;
+		glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_INTERNAL_FORMAT,&format);
+		check(format==expected,"unexpected Islands map storage");
+		if(RenderTarget::supportsGraySampling()){
+			GLint channels[4]={};
+			const GLenum components[]={GL_TEXTURE_SWIZZLE_R,GL_TEXTURE_SWIZZLE_G,GL_TEXTURE_SWIZZLE_B,GL_TEXTURE_SWIZZLE_A};
+			for (int i=0;i<4;++i)
+				glGetTexParameteriv(GL_TEXTURE_2D,components[i],&channels[i]);
+			const bool compact=format==GL_R16;
+			check(channels[0]==GL_RED && channels[1]==(compact?GL_RED:GL_GREEN)
+				&& channels[2]==(compact?GL_RED:GL_BLUE) && channels[3]==(compact?GL_ONE:GL_ALPHA),
+				"Islands texture swizzle");
+		}
+	};
+	checkStorage(GL_RGBA16);
 	const auto before=stats.bytes;
 	auto result=filter->render(ctx,0);
 	check(result.texture.id && result.texture.size==ctx.format.size,"full blur target");
@@ -859,6 +879,19 @@ static void checkBlurStorage(RenderContext ctx, int outlet) {
 	// plus the RGBA16F output. GL 3.3 guarantees the compact formats.
 	const uint64_t stride=map.opaqueGray && GLEW_VERSION_3_3 ? 2 : 8;
 	check(stats.bytes-before<=96*48*(8+stride),"excess full-resolution blur targets");
+	auto render=[&](GLint expected) {
+		ctx.time+=1.;
+		check(filter->render(ctx,0).texture.id,"missing blur result");
+		checkStorage(expected);
+	};
+	const GLint sampled=gray && RenderTarget::supportsGraySampling() ? GL_R16 : GL_RGBA16;
+	render(sampled);
+	APP->engine->bypassModule(blur->module,true);
+	render(GL_RGBA16);
+	APP->engine->bypassModule(blur->module,false);
+	auto* other=chain.add("FastBlur");
+	chain.connect(islands,other->getInput(0),outlet);
+	render(GL_RGBA16);
 }
 
 static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream& log) {
@@ -866,7 +899,7 @@ static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream
 		bool prior=pointwise::useReference;
 		~Restore() { pointwise::useReference=prior; }
 	} restore;
-	for (int outlet : {Islands::GRADIENT,Islands::COLOR_MAP}) {
+	for (int outlet=0;outlet<Islands::OUTPUTS;++outlet) {
 		pointwise::useReference=true;
 		auto reference=blurTargetFrames(input,ctx,outlet);
 		pointwise::useReference=false;

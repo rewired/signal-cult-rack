@@ -39,6 +39,17 @@ struct RenderTarget {
 		texture = {};
 	}
 
+	static bool supportsGraySampling() {
+		return GLEW_VERSION_3_3 || (GLEW_ARB_texture_swizzle && (GLEW_VERSION_3_0 || GLEW_ARB_texture_rg));
+	}
+
+	void sampleAsOpaqueGray() const {
+		const GLint channels[]={GL_RED,GL_RED,GL_RED,GL_ONE};
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D,texture.id);
+		glTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_SWIZZLE_RGBA,channels);
+	}
+
 	static unsigned bytesPerPixel(GLint format) {
 		switch (format) {
 			case GL_R8: return 1;
@@ -52,14 +63,17 @@ struct RenderTarget {
 	bool resize(Size size, GLint format = GL_RGBA16F) {
 		if (texture.size == size && internalFormat == format)
 			return true;
-		release();
+		// Reserve a distinct name before deleting the old texture. A nested
+		// GL_TEXTURE_BIT restore may otherwise apply its swizzle to the new one.
+		GLuint next = 0;
 		GLint limit = 0;
 		glGetIntegerv(GL_MAX_TEXTURE_SIZE, &limit);
-		if (size.width < 1 || size.height < 1 || size.width > limit || size.height > limit)
-			return false;
-
+		if (size.width > 0 && size.height > 0 && size.width <= limit && size.height <= limit)
+			glGenTextures(1, &next);
+		release();
+		if (!next) return false;
+		texture.id = next;
 		glActiveTexture(GL_TEXTURE0);
-		glGenTextures(1, &texture.id);
 		glBindTexture(GL_TEXTURE_2D, texture.id);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -140,11 +154,7 @@ public:
 			if(!fresh->resize(size,format))return nullptr;
 			// R16F scratch is reserved for opaque grayscale intermediates.
 			// Configure once, before publishing the shared target.
-			if (format==GL_R16F) {
-				const GLint channels[]={GL_RED,GL_RED,GL_RED,GL_ONE};
-				glBindTexture(GL_TEXTURE_2D,fresh->texture.id);
-				glTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_SWIZZLE_RGBA,channels);
-			}
+			if (format==GL_R16F) fresh->sampleAsOpaqueGray();
 			pool.emplace(key,fresh);
 			target=std::move(fresh);
 		}

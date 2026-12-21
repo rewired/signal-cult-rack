@@ -246,8 +246,10 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 	}
 
 	Frame evaluate(const RenderContext& context,int) override {
-		auto src=readVideo(GraphInput{m.graphId(),0},context);
-		if(!src.texture.id||m.isBypassed())return src;
+		const GraphInput image{m.graphId(),0};
+		if(m.isBypassed())return readVideo(image,context);
+		auto src=readSampledVideo(image,context);
+		if(!src.texture.id)return src;
 		auto mask=readVideo(GraphInput{m.graphId(),1},context);if(mask.error)return mask;
 		SignalDraw sig;
 		for(int i=0;i<4;++i){
@@ -265,7 +267,7 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 		// Count backwards so the resolve always reads a distinct scratch target.
 		const bool reuse = !pointwise::useReference && small==full;
 		const bool gray = !pointwise::useReference && src.opaqueGray
-			&& (GLEW_VERSION_3_3 || (GLEW_ARB_texture_swizzle && (GLEW_VERSION_3_0 || GLEW_ARB_texture_rg)));
+			&& RenderTarget::supportsGraySampling();
 		if (reuse || count==1) scratch[1].release();
 		if (!result.resize(full)) return {{},"Blur buffer allocation failed"};
 		Texture previous=src.texture;

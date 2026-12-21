@@ -101,7 +101,7 @@ void main() {
 			if (i==m.HEIGHT_MAP && maps[m.NORMAL_MAP].id) continue;
 			if ((i==m.COLOR_MAP || i==m.MASK) && output!=m.OUT) continue;
 			if (i==m.ROUGH_MAP && output!=m.OUT && output!=m.SPECULAR_OUT) continue;
-			auto frame = readVideo(getInput(i),context);
+			auto frame = readSampledVideo(getInput(i),context);
 			if (frame.error) return frame;
 			maps[i] = frame.texture;
 		}
