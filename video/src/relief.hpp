@@ -32,6 +32,9 @@ struct Relief : MapControls<8> {
 };
 
 struct ReliefState : MapState {
+	bool samplesOnly(int port) const override {
+		return port>=0 && port<Relief::MAPS && module && !module->isBypassed();
+	}
 	static constexpr int outputCount = Relief::OUTPUTS;
 	bool accepts(int port) const { return port < Relief::MAPS; }
 	RenderTarget shadeTarget;

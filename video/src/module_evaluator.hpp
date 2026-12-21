@@ -10,6 +10,7 @@ struct EvaluationState {
 	std::array<RenderTarget, 4> targets;
 	GraphInput getInput(int port) const { return {module->graphId(), port}; }
 	virtual ~EvaluationState() = default;
+	virtual bool samplesOnly(int) const { return false; }
 	virtual Frame renderNode(const RenderContext&, int) = 0;
 	virtual void resetVideo() {}
 	virtual void releaseState() {}
@@ -31,6 +32,7 @@ struct ModuleEvaluator final : CachedVideoEvaluator<State::outputCount> {
 		return m ? &m->effectReset : nullptr;
 	}
 	static const EffectReset* resetFor(...) { return nullptr; }
+	bool samplesOnly(int port) const override { return state.samplesOnly(port); }
 	bool acceptsVideoInput(int port) const override { return port >= 0 && state.accepts(port); }
 	Frame evaluate(const RenderContext& context, int output) override {
 		if (context.offline && reset) {
@@ -55,6 +57,7 @@ struct EvaluationPanel : Base {
 	Frame renderNode(const RenderContext& context, int output) override {
 		return evaluator.render(context, output);
 	}
+	bool samplesOnly(int port) const override { return evaluator.samplesOnly(port); }
 	void resetVideo() override { renderer.resetVideo(); }
 	void onContextDestroy(const widget::Widget::ContextDestroyEvent& event) override {
 		renderer.releaseState();

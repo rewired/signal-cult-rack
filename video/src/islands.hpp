@@ -247,7 +247,7 @@ void main() {
 		auto& target=output<4 ? targets[output] : extra[output-4];
 		const bool gray = output==M::ID_MAP || output==M::RANDOM_MAP || output==M::AREA_MAP
 			|| output==M::GRADIENT || output==M::EDGE;
-		// All readers share one cached outlet. A second cable may require raw RGBA.
+		// All readers share one cached outlet. One raw reader requires RGBA for everyone.
 		const bool compact = gray && !pointwise::useReference && RenderTarget::supportsGraySampling()
 			&& context.sampledOnly({m.graphId(),output});
 		const bool configure = target.internalFormat!=GL_R16 || !(target.texture.size==canvas);

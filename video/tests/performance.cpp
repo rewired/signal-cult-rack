@@ -891,7 +891,41 @@ static void checkBlurStorage(RenderContext ctx, int outlet) {
 	APP->engine->bypassModule(blur->module,false);
 	auto* other=chain.add("FastBlur");
 	chain.connect(islands,other->getInput(0),outlet);
+	render(sampled);
+	APP->engine->bypassModule(other->module,true);
 	render(GL_RGBA16);
+	APP->engine->bypassModule(other->module,false);
+	render(sampled);
+	auto* blend=chain.add("Blend");
+	chain.connect(islands,blend->getInput(ImageEffect<Pass::Blend>::mask),outlet);
+	render(GL_RGBA16);
+}
+
+// Both branches must share the same Islands outlet regardless of traversal order.
+// A third, non-opted-in consumer must force RGBA even when it renders last.
+static std::vector<std::vector<float>> islandFanoutFrames(PortWidget* input,RenderContext& ctx,
+		int outlet,bool reverse,bool mixed) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* islands=chain.add("Islands");
+	auto* blur=chain.add("FastBlur");
+	auto* relief=chain.add("Relief");
+	auto* blend=chain.add("Blend");
+	using B=ImageEffect<Pass::Blend>;
+	chain.connect(source,islands->getInput(Islands::MASK));
+	chain.connect(islands,blur->getInput(0),outlet);
+	chain.connect(islands,blur->getInput(1),outlet);
+	chain.connect(islands,relief->getInput(Relief::HEIGHT_MAP),outlet);
+	chain.connect(blur,blend->getInput(reverse ? B::secondary : B::image));
+	chain.connect(relief,blend->getInput(reverse ? B::image : B::secondary));
+	if(mixed)chain.connect(islands,blend->getInput(B::mask),outlet);
+	chain.connect(blend,input);
+	blur->module->params[FastBlur::QUALITY].setValue(2);
+	blend->module->params[0].setValue(.5f);
+	return compareChain(chain,input,ctx,mixed ? 7 : 6,[&](int i) {
+		source->module->params[Pattern::FREQUENCY].setValue(4.f+i);
+		islands->module->params[Islands::THRESHOLD].setValue(.35f+.1f*i);
+	}, {},false,2);
 }
 
 static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream& log) {
@@ -906,6 +940,14 @@ static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream
 		check(reference==blurTargetFrames(input,ctx,outlet),"Fast Blur target reuse changed pixels");
 		checkBlurStorage(ctx,outlet);
 	}
+	for(bool mixed : {false,true})for(bool reverse : {false,true}) {
+		pointwise::useReference=true;
+		auto reference=islandFanoutFrames(input,ctx,Islands::GRADIENT,reverse,mixed);
+		pointwise::useReference=false;
+		check(reference==islandFanoutFrames(input,ctx,Islands::GRADIENT,reverse,mixed),
+			"Islands fan-out changed pixels");
+	}
+	log<<"PASS Islands shared and mixed consumers in both orders live/replay"<<std::endl;
 	log<<"PASS Reaction Diffusion / Islands / Fast Blur, three scales and 1-8 passes live/replay"<<std::endl;
 }
 

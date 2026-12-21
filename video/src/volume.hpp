@@ -238,6 +238,10 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 	VideoProgram post;
 
 	explicit FastBlurEvaluator(FastBlur& module) : m(module) {}
+	static bool sampled(Module* module,int port) {
+		return module && !module->isBypassed() && (port==0 || port==1);
+	}
+	bool samplesOnly(int port) const override { return sampled(&m,port); }
 	bool acceptsVideoInput(int port) const override {
 		if (port >= 0 && port < FastBlur::INPUT_COUNT) return true;
 		for (int i=0; i<4; ++i)
@@ -250,7 +254,7 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 		if(m.isBypassed())return readVideo(image,context);
 		auto src=readSampledVideo(image,context);
 		if(!src.texture.id)return src;
-		auto mask=readVideo(GraphInput{m.graphId(),1},context);if(mask.error)return mask;
+		auto mask=readSampledVideo(GraphInput{m.graphId(),1},context);if(mask.error)return mask;
 		SignalDraw sig;
 		for(int i=0;i<4;++i){
 			auto field=readVideo(GraphInput{m.graphId(),m.fieldPort(i)},context);
@@ -293,6 +297,7 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 
 struct FastBlurPanel : VideoSynthPanel<FastBlur> {
 	std::unique_ptr<FastBlurEvaluator> evaluator;
+	bool samplesOnly(int port) const override { return FastBlurEvaluator::sampled(module,port); }
 
 	explicit FastBlurPanel(FastBlur* m):VideoSynthPanel(m,"Fast Blur",24,1,true){
 		controlBank(12,336,5);

@@ -77,6 +77,9 @@ struct Composite : StudioEffect<12,1> {
 
 template<class T>
 struct StudioState : SynthState<T> {
+	bool samplesOnly(int port) const override {
+		return std::is_same_v<T,TimeField> && port==1 && this->module && !this->module->isBypassed();
+	}
 	static constexpr int outputCount = 1;
 	ScratchTarget filterScratch;
 	double start=-1;

@@ -51,11 +51,12 @@ public:
 		return it == routes.end() ? nullptr : &it->second;
 	}
 
-	bool isExclusiveSource(GraphInput input, GraphOutput output) const {
+	template<class Accept>
+	bool allConsumersAccept(GraphInput input, GraphOutput output, Accept accept) const {
 		const auto* selected = source(input);
 		if (!selected || !(*selected == output)) return false;
 		for (const auto& route : routes)
-			if (&route.second != selected && route.second == output) return false;
+			if (route.second == output && !accept(route.first)) return false;
 		return true;
 	}
 

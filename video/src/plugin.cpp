@@ -170,6 +170,8 @@ namespace video {
 struct RenderContext;
 struct VideoEvaluator {
 	virtual ~VideoEvaluator() = default;
+	// Opt in per input only when no path can forward or copy raw texels.
+	virtual bool samplesOnly(int) const { return false; }
 	virtual bool acceptsVideoInput(int) const { return false; }
 	virtual bool providesVideoOutput(int port) const { return port == 0; }
 	virtual Frame render(const RenderContext& context, int output) = 0;
@@ -502,7 +504,14 @@ static Frame readVideo(GraphInput input, const RenderContext& context, bool* pat
 bool RenderContext::sampledOnly(GraphOutput output) const {
 	if (samplerInput.port<0) return false;
 	const auto& graph = offline ? offline->graph : LiveRoutes::current().graph;
-	return graph.isExclusiveSource(samplerInput,output);
+	return graph.allConsumersAccept(samplerInput,output,[&](GraphInput input) {
+		if (!offline) {
+			auto* node = liveNode(input.module);
+			return node && node->samplesOnly(input.port);
+		}
+		auto it = offline->nodes.find(input.module);
+		return it!=offline->nodes.end() && it->second && it->second->samplesOnly(input.port);
+	});
 }
 
 // Only for inputs consumed via texture sampling. Blits, raw readback and
