@@ -580,9 +580,43 @@ static void openResolutions(Source* pattern) {
 		[pattern] { editFreeSize(pattern); }));
 }
 
-struct PatternPanel : VideoNode {
+// The module advances phase at audio rate. Rendering only samples it and
+// owns the texture and content version for this playback session.
+struct PatternEvaluator final : CachedVideoEvaluator<1> {
+	Pattern& pattern;
+	RenderTarget target;
 	std::array<float,4> previous{};
 	uint64_t version=0;
+
+	explicit PatternEvaluator(Pattern& source) : pattern(source) {}
+
+	Frame evaluate(const RenderContext& context, int) override {
+		if (pattern.isBypassed())
+			return {};
+		const Size size = context.format.canvas(pattern.resolution());
+		std::array<float,4> values{
+			std::round(pattern.cv[Pattern::SHAPE].value(pattern.getParam(Pattern::SHAPE).getValue())),
+			pattern.cv[Pattern::FREQUENCY].value(pattern.getParam(Pattern::FREQUENCY).getValue()),
+			pattern.framePhase.load(std::memory_order_relaxed),
+			pattern.cv[Pattern::HUE].value(pattern.getParam(Pattern::HUE).getValue())};
+		if(version && values==previous && target.texture.size==size && target.texture.id){
+			++stats.reused;
+			return {target.texture,nullptr,version};
+		}
+		if (!target.resize(size))
+			return {{}, "Could not allocate the video frame"};
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		context.program.draw(Pass::Pattern,size,{},{},int(values[0]),values[1],values[2],values[3]);
+		previous=values;
+		version=contentVersion();
+		return {target.texture,nullptr,version};
+	}
+};
+
+struct PatternPanel : VideoNode {
+	std::unique_ptr<PatternEvaluator> evaluator;
+
 	PatternPanel(Pattern* pattern) : VideoNode(pattern, 10, "Pattern") {
 		controls(4);
 		auto* selector = cvRow(pattern, Pattern::SHAPE, Pattern::SHAPE_CV, pattern ? &pattern->cv[Pattern::SHAPE] : nullptr, 0, nullptr);
@@ -622,29 +656,15 @@ struct PatternPanel : VideoNode {
 			10.f, NVG_ALIGN_CENTER, panelInk(), "ShareTechMono-Regular.ttf");
 	}
 
-	Frame renderNode(const RenderContext& context, int) override {
-		auto* pattern = static_cast<Pattern*>(module);
-		if (pattern->isBypassed())
-			return {};
-		const Size size = context.format.canvas(pattern->resolution());
-		auto& target = targets[0];
-		std::array<float,4> values{
-			std::round(pattern->cv[Pattern::SHAPE].value(pattern->getParam(Pattern::SHAPE).getValue())),
-			pattern->cv[Pattern::FREQUENCY].value(pattern->getParam(Pattern::FREQUENCY).getValue()),
-			pattern->framePhase.load(std::memory_order_relaxed),
-			pattern->cv[Pattern::HUE].value(pattern->getParam(Pattern::HUE).getValue())};
-		if(version && values==previous && target.texture.size==size && target.texture.id){
-			++stats.reused;
-			return {target.texture,nullptr,version};
-		}
-		if (!target.resize(size))
-			return {{}, "Could not allocate the video frame"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
-		context.program.draw(Pass::Pattern,size,{},{},int(values[0]),values[1],values[2],values[3]);
-		previous=values;
-		version=contentVersion();
-		return {target.texture,nullptr,version};
+	Frame renderNode(const RenderContext& context, int output) override {
+		if (!evaluator)
+			evaluator = std::make_unique<PatternEvaluator>(*static_cast<Pattern*>(module));
+		return evaluator->render(context, output);
+	}
+
+	void onContextDestroy(const ContextDestroyEvent& event) override {
+		evaluator.reset();
+		VideoNode::onContextDestroy(event);
 	}
 };
 

@@ -448,6 +448,22 @@ static void checkBlendGraph(PortWidget* input,RenderContext& ctx,std::ostream& l
 
 #include "feedback.inc"
 
+static void checkPattern(PortWidget* input,RenderContext& ctx,std::ostream& log){
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	chain.connect(source,input);
+	auto& params=source->module->params;
+	auto live=compareChain(chain,input,ctx,0,[&](int frame){
+		params[Pattern::SHAPE].setValue(frame<2 ? 0.f : frame<4 ? 1.f : 2.f);
+		params[Pattern::SPEED].setValue(frame<4 ? 0.f : frame<6 ? .75f : -.5f);
+		if(frame==3)params[Pattern::FREQUENCY].setValue(5.f);
+		if(frame==7)params[Pattern::HUE].setValue(.65f);
+	});
+	check(live[0]==live[1] && live[1]!=live[2] && live[2]!=live[3],"static pattern controls");
+	check(live[4]!=live[5] && live[6]!=live[7],"pattern motion");
+	log<<"PASS Pattern rings, stripes, grid, frequency, hue and signed speed"<<std::endl;
+}
+
 static void checkLiveCable(std::ostream& log){
 	// Rewire only the isolated test host's copy of Format Master.vcv.
 	auto* rack=APP->scene->rack;
@@ -568,13 +584,18 @@ static void checkLiveCable(std::ostream& log){
 	performance::fs::remove(movie);
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
+	checkPattern(input,ctx,log);
 	checkToneChain(input,ctx,log);
 	checkChannelChain(input,ctx,log);
 	checkChannelPrecision(ctx,log);
 	checkBlendGraph(input,ctx,log,false);
 	checkBlendGraph(input,ctx,log,true);
+	const auto panels=performance::Export::panelCreations;
 	checkFeedbackTake(input,ctx,log,false);
+	check(performance::Export::panelCreations==panels,"Color Source feedback replay created panels");
 	checkFeedbackTake(input,ctx,log,true);
+	log<<"Feedback replay panel creations: "<<performance::Export::panelCreations-panels<<std::endl;
+	check(performance::Export::panelCreations==panels,"Pattern feedback replay panel count");
 	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
 }
 

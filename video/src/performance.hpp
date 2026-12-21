@@ -310,6 +310,10 @@ struct Capture {
 namespace video::performance {
 // Playback owns private modules and evaluators outside the live Rack engine.
 struct Export {
+#ifdef SC_PERF_TEST
+	// Count only replay fallbacks, excluding live panels created by test fixtures.
+	inline static thread_local size_t panelCreations = 0;
+#endif
 	std::ifstream stream;
 	std::array<unsigned char,65536> buffer{};
 	size_t pos=0,limit=0;
@@ -409,6 +413,8 @@ struct Export {
 			auto& node=nodes.emplace_back();
 			if(auto* color=dynamic_cast<ColorSource*>(module))
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
+			else if(auto* pattern=dynamic_cast<Pattern*>(module))
+				node.evaluator=std::make_unique<PatternEvaluator>(*pattern);
 			else if(auto* feedback=dynamic_cast<Feedback*>(module))
 				node.evaluator=std::make_unique<FeedbackEvaluator>(*feedback);
 			else if(auto* mixer=dynamic_cast<BlendPlus*>(module))
@@ -424,6 +430,9 @@ struct Export {
 			if(node.evaluator) {
 				node.owner=std::move(m);
 			} else {
+#ifdef SC_PERF_TEST
+				++panelCreations;
+#endif
 				std::unique_ptr<ModuleWidget,Detached> widget(model->createModuleWidget(m.release()));
 				auto* panel=dynamic_cast<VideoNode*>(widget.get());
 				check(panel,"Expected a video node");
