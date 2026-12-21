@@ -40,6 +40,7 @@ struct Trace {
 			glGetQueryObjectui64v(clock.queries[i], GL_QUERY_RESULT, &times[i]);
 		if (!std::is_sorted(times.begin(), times.end())) throw std::runtime_error("timestamp order");
 		out << "FRAME " << frame << " " << times.back() - times.front() << "\n";
+		out << "MEMORY " << stats.bytes << " " << CacheReservation::allocated() << "\n";
 		for (const auto& entry : cpu)
 			out << "CPU " << entry.first << " " << entry.second << "\n";
 		for (size_t i = 1; i < stages.size(); ++i) {
