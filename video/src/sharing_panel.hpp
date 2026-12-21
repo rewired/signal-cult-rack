@@ -139,6 +139,38 @@ struct SharingState : EvaluationState {
 	~SharingState() override { disconnect(); }
 };
 
+#if defined(ARCH_MAC) && !defined(SC_SYPHON)
+struct SyphonManualButton : ui::Button {
+	bool sending;
+	explicit SyphonManualButton(bool send) : sending(send) {}
+
+	void onAction(const ActionEvent&) override {
+		system::openBrowser(sending
+			? "https://rewired.github.io/signal-cult-vcv/video/#VideoSend"
+			: "https://rewired.github.io/signal-cult-vcv/video/#VideoReceive");
+	}
+
+	void draw(const DrawArgs& args) override {
+		auto* vg = args.vg;
+		const float x = box.size.x / 2.f;
+		nvgBeginPath(vg);
+		nvgCircle(vg, x, 48, 17);
+		nvgFillColor(vg, brandRed());
+		nvgFill(vg);
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, x - 11, 45, 22, 6, 1);
+		nvgFillColor(vg, rgb(0xffffff));
+		nvgFill(vg);
+		drawText(vg, Vec(x, 84), "Syphon off", 12, NVG_ALIGN_CENTER, rgb(0xffffff));
+		drawText(vg, Vec(x, 110), "Open manual", 11, NVG_ALIGN_CENTER, brandRed(true));
+		nvgBeginPath(vg);
+		nvgRect(vg, x - 34, 118, 68, 1);
+		nvgFillColor(vg, brandRed(true));
+		nvgFill(vg);
+	}
+};
+#endif
+
 template<bool sending>
 struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 	using Adapter = EvaluationPanel<VideoNode, SharingState<sending>>;
@@ -161,10 +193,16 @@ struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 		choice->open = [this] { if (link) selectSource(); };
 		this->addChild(choice);
 		this->addChild(new Section({Vec(this->inset, 96), Vec(156, 158)}, Section::Glass));
+#if defined(ARCH_MAC) && !defined(SC_SYPHON)
+		auto* help = new SyphonManualButton(sending);
+		help->box = math::Rect(Vec(this->inset, 96), Vec(156, 158));
+		this->addChild(help);
+#else
 		auto* preview = new Preview;
 		preview->box = math::Rect(Vec(16, 100), Vec(148, 83));
 		preview->source = [this](const RenderContext&) { return this->renderer.picture; };
 		this->addChild(preview);
+#endif
 	}
 
 	void selectSource() {
@@ -205,6 +243,7 @@ struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 			[this] { return link->flip; }, [this] { link->flip = !link->flip; }));
 	}
 
+#if !defined(ARCH_MAC) || defined(SC_SYPHON)
 	// Rack steps even off-screen widgets. Keep GPU work off the audio thread.
 	void step() override {
 		VideoNode::step();
@@ -226,6 +265,7 @@ struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 		if (this->renderer.picture.texture.id) line(2, sizeLabel(this->renderer.picture.texture.size));
 		nvgRestore(vg);
 	}
+#endif
 };
 
 } // namespace video

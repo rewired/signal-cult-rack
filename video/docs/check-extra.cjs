@@ -12,6 +12,11 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     const sharing = await page.innerText('article')
     for (const protocol of ['Spout', 'Syphon', 'PipeWire', 'DMA-BUF', 'SHM']) assert.ok(sharing.includes(protocol))
     assert.doesNotMatch(sharing, /Spout requires Windows/)
+    assert.match(sharing, /Syphon off/)
+    assert.match(sharing, /Open manual/)
+    for (const target of ['/releases/latest', '#build']) {
+      assert(await page.locator('article a[href="https://github.com/rewired/signal-cult-rack' + target + '"]').count())
+    }
   }
   // Similar names refer to different Rack selectors. Only canvas presets offer Free.
   for (const [module, field, choices] of [
