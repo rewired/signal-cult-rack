@@ -197,6 +197,48 @@ static void checkLiveCable(std::ostream& log){
 	APP->engine->bypassModule(color,false);
 	ctx.time+=.1;
 	check(beforeResume.changed() && readVideo(input,ctx,&patched).texture.id && patched,"resume source");
+	// Capture four actual project frames, then replay after destroying the
+	// live panel. Compare the full RGBA16 texture before encoder conversion.
+	const auto base=asset::user("color-"+std::to_string(rack::random::u64()));
+	const performance::fs::path takeFile=base+".sctake";
+	const performance::fs::path movie=base+".mkv";
+	RecordingFormat fmt;
+	fmt.size={64,32};
+	fmt.bits=10;
+	fmt.codec=RecordingCodec::Ffv1;
+	ctx.format.master=0;
+	ctx.format.size=fmt.size;
+	auto pixels=[&](Frame image){
+		check(image.texture.id && image.texture.size==fmt.size,"color frame size");
+		std::vector<GLushort> data(size_t(fmt.size.width)*fmt.size.height*4);
+		glBindTexture(GL_TEXTURE_2D,image.texture.id);
+		glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,data.data());
+		check(glGetError()==GL_NO_ERROR,"color readback");
+		return data;
+	};
+	std::vector<std::vector<GLushort>> live;
+	{
+		performance::Capture take;
+		take.start(static_cast<Monitor*>(input->module),input,takeFile,{24},takeFile.parent_path());
+		check(take.rate==48000,"color test requires 48 kHz");
+		for(int i=0;i<8000;++i){
+			Module::ProcessArgs args{48000.f,1.f/48000,i};
+			if(i%2000==0){
+				color->params[ColorSource::MODE].setValue(float(i/2000));
+				color->params[ColorSource::ALPHA].setValue(.25f+.25f*(i/2000));
+			}
+			color->process(args);
+			take.push(args,0,0);
+			if(i%2000==0){
+				ctx.time+=1./24.;
+				live.push_back(pixels(readVideo(input,ctx)));
+				check(std::abs(int(live.back()[3])-int(std::lround(65535.*.25*live.size())))<=1,"color alpha");
+			}
+		}
+		take.stop();
+		take.join();
+		check(take.state==performance::Capture::State::Saved,"color capture");
+	}
 	performance::Guard beforeRemoval(color);
 	panel->disconnect();
 	rack->removeModule(panel);
@@ -205,6 +247,20 @@ static void checkLiveCable(std::ostream& log){
 	check(beforeRemoval.changed() && !liveNode(expected.module),"deleted module still bound");
 	check(!readVideo(input,ctx,&patched).texture.id && !patched,"deleted source retained");
 	check(*captured.source(key)==expected,"saved graph lost deleted endpoint");
+	{
+		performance::Export replay(takeFile,movie,fmt);
+		check(replay.nodes.size()==1 && !replay.nodes.front().panel,"Color Source created a panel");
+		while(true){
+			auto index=replay.frame;
+			if(replay.next())break;
+			if(index==replay.frame){std::this_thread::yield();continue;}
+			check(pixels(replay.preview)==live.at(index),"Color Source live/replay mismatch");
+		}
+		check(replay.frame==live.size(),"color frame count");
+	}
+	performance::fs::remove(takeFile);
+	performance::fs::remove(movie);
+	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
 	log<<"PASS live cable disconnect, empty cache and reconnect"<<std::endl;
 }

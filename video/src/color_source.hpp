@@ -105,9 +105,38 @@ struct ColorSource : CvModule<11> {
 	}
 };
 
-struct ColorSourcePanel : VideoNode {
+// One instance per playback session. The source supplies the effective
+// controls for the current sample. No Rack widget is needed for evaluation.
+struct ColorSourceEvaluator final : VideoEvaluator {
+	ColorSource& source;
+	RenderTarget target;
 	uint64_t version=0;
 	std::array<float, 4> lastColor{};
+
+	explicit ColorSourceEvaluator(ColorSource& source) : source(source) {}
+
+	Frame render(const RenderContext& context, int output) override {
+		if (output != 0) return {};
+		if (source.isBypassed())
+			return {};
+		const Size size = context.format.canvas(source.resolution());
+		const auto color = source.color();
+		const bool changed = size != target.texture.size || color != lastColor;
+		if (!target.resize(size, GL_RGBA16))
+			return {{}, "Could not allocate color frame"};
+		if (changed) {
+			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+			glClearColor(color[0], color[1], color[2], color[3]);
+			glClear(GL_COLOR_BUFFER_BIT);
+			lastColor = color;
+			version=contentVersion();
+		}
+		return {target.texture,nullptr,version};
+	}
+};
+
+struct ColorSourcePanel : VideoNode {
+	std::unique_ptr<ColorSourceEvaluator> evaluator;
 
 	explicit ColorSourcePanel(ColorSource* source) : VideoNode(source, 24, "Color Source") {
 		const float column = columnPitch(2);
@@ -162,24 +191,15 @@ struct ColorSourcePanel : VideoNode {
 		nvgStroke(vg);
 	}
 
-	Frame renderNode(const RenderContext& context, int) override {
-		auto& source = *static_cast<ColorSource*>(module);
-		if (source.isBypassed())
-			return {};
-		const Size size = context.format.canvas(source.resolution());
-		const auto color = source.color();
-		auto& target = targets[0];
-		const bool changed = size != target.texture.size || color != lastColor;
-		if (!target.resize(size, GL_RGBA16))
-			return {{}, "Could not allocate color frame"};
-		if (changed) {
-			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-			glClearColor(color[0], color[1], color[2], color[3]);
-			glClear(GL_COLOR_BUFFER_BIT);
-			lastColor = color;
-			version=contentVersion();
-		}
-		return {target.texture,nullptr,version};
+	Frame renderNode(const RenderContext& context, int output) override {
+		if (!evaluator)
+			evaluator=std::make_unique<ColorSourceEvaluator>(*static_cast<ColorSource*>(module));
+		return evaluator->render(context, output);
+	}
+
+	void onContextDestroy(const ContextDestroyEvent& event) override {
+		evaluator.reset();
+		VideoNode::onContextDestroy(event);
 	}
 };
 

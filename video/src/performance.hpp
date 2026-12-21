@@ -308,7 +308,7 @@ struct Capture {
 } // namespace video::performance
 #include "export_queue.hpp"
 namespace video::performance {
-// Playback owns its widgets outside the live Rack engine.
+// Playback owns private modules and evaluators outside the live Rack engine.
 struct Export {
 	std::ifstream stream;
 	std::array<unsigned char,65536> buffer{};
@@ -324,7 +324,17 @@ struct Export {
 			delete widget;
 		}
 	};
-	std::vector<std::unique_ptr<VideoNode,Detached>> nodes;
+	// Migrated nodes own a module and evaluator. Legacy panels still own
+	// their modules and provide the same render interface during migration.
+	struct ReplayNode {
+		std::unique_ptr<Module> owner;
+		std::unique_ptr<VideoEvaluator> evaluator;
+		std::unique_ptr<VideoNode,Detached> panel;
+
+		Module* module() const { return panel ? panel->module : owner.get(); }
+		VideoEvaluator* renderer() const { return panel ? panel.get() : evaluator.get(); }
+	};
+	std::vector<ReplayNode> nodes;
 	std::vector<engine::Param*> params;
 	std::vector<engine::Input*> inputs;
 	ReplayRoutes links;
@@ -393,19 +403,26 @@ struct Export {
 			check(json_is_integer(savedId) && json_integer_value(savedId)>=0,"Invalid take module ID");
 			ids.push_back(json_integer_value(savedId));
 			for(auto& p:m->params) params.push_back(&p);
-			std::unique_ptr<ModuleWidget,Detached> widget(model->createModuleWidget(m.release()));
-			auto* node=dynamic_cast<VideoNode*>(widget.get());
-			check(node,"Expected a video node");
-			nodes.emplace_back(node);
-			widget.release();
-			auto* module=dynamic_cast<StyledModule*>(node->module);
-			check(module && links.nodes.emplace(ids.back(),node).second,"Invalid or duplicate take module ID");
+			auto* module=dynamic_cast<StyledModule*>(m.get());
+			check(module,"Expected a video module");
 			module->replayId=ids.back();
-			if(auto* panel=dynamic_cast<MediaPanel*>(node))
+			auto& node=nodes.emplace_back();
+			if(auto* color=dynamic_cast<ColorSource*>(module)) {
+				node.owner=std::move(m);
+				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
+			} else {
+				std::unique_ptr<ModuleWidget,Detached> widget(model->createModuleWidget(m.release()));
+				auto* panel=dynamic_cast<VideoNode*>(widget.get());
+				check(panel,"Expected a video node");
+				node.panel.reset(panel);
+				widget.release();
+			}
+			check(links.nodes.emplace(ids.back(),node.renderer()).second,"Duplicate take module ID");
+			if(auto* panel=dynamic_cast<MediaPanel*>(node.panel.get()))
 				media.emplace_back(std::make_unique<MediaReplay>(*panel,source.get()));
 		}
 		output=int(json_integer_value(json_object_get(root,"output")));
-		check(output>=0 && output<int(nodes[0]->module->outputs.size()),"Invalid take output");
+		check(output>=0 && output<int(nodes[0].module()->outputs.size()),"Invalid take output");
 		auto* wires=json_object_get(root,"wires");
 		check(json_is_array(wires),"Missing take wires");
 		json_array_foreach(wires,i,j) {
@@ -414,12 +431,13 @@ struct Export {
 			check(links.graph.connectWire(wire,ids),"Invalid or duplicate take wire");
 			auto& dest=nodes.at(wire.destination);
 			auto& src=nodes.at(wire.source);
-			check(size_t(wire.input)<dest->module->inputs.size() && size_t(wire.output)<src->module->outputs.size()
-				&& dest->getInput(wire.input) && dynamic_cast<VideoPort*>(src->getOutput(wire.output)),"Invalid video link");
-			dest->module->inputs[wire.input].channels=1;
+			check(size_t(wire.input)<dest.module()->inputs.size() && size_t(wire.output)<src.module()->outputs.size()
+				&& dest.panel && dest.panel->getInput(wire.input)
+				&& (!src.panel || dynamic_cast<VideoPort*>(src.panel->getOutput(wire.output))),"Invalid video link");
+			dest.module()->inputs[wire.input].channels=1;
 		}
 		auto* lanes=json_object_get(root,"lanes");
-		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0))->module->inputs.at(number(j,1)));
+		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0)).module()->inputs.at(number(j,1)));
 	}
 	Export(const fs::path& file,const fs::path& dest,RecordingFormat fmt):format(fmt),destination(dest) {
 		stream.open(file,std::ios::binary);
@@ -476,7 +494,7 @@ struct Export {
 			p->setValue(get<float>());
 		}
 		Module::ProcessArgs args{float(rate),1.f/rate,int64_t(processed)};
-		for(auto& node:nodes) node->module->process(args);
+		for(auto& node:nodes) node.module()->process(args);
 		++processed;
 	}
 	bool next() {
@@ -489,7 +507,7 @@ struct Export {
 		double now=double(frame)/format.rate.fps();
 		RenderContext ctx{shader,now};
 		ctx.offline=&links; ctx.format=project; ctx.time=now;
-		auto image=nodes.front()->render(ctx,output);
+		auto image=nodes.front().renderer()->render(ctx,output);
 		if(image.error) throw std::runtime_error(image.error);
 		check(image.texture.id && image.texture.size==format.size,"Invalid rendered frame");
 		preview=image;

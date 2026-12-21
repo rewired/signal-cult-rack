@@ -161,12 +161,16 @@ struct Frame {
 	std::shared_ptr<const scv::Scene> scene = nullptr;
 };
 
-struct VideoNode;
-// Detached panels still own evaluation state until the family migrates.
-// Their owning export outlives every read. Only stable IDs enter the graph.
+struct RenderContext;
+struct VideoEvaluator {
+	virtual ~VideoEvaluator() = default;
+	virtual Frame render(const RenderContext& context, int output) = 0;
+};
+
+// The export owns the evaluators. Only stable IDs enter the graph.
 struct ReplayRoutes {
 	GraphSnapshot graph;
-	std::map<int64_t, VideoNode*> nodes;
+	std::map<int64_t, VideoEvaluator*> nodes;
 };
 struct RenderContext {
 	const ReplayRoutes* offline = nullptr;
@@ -268,7 +272,7 @@ struct GpuMeter {
 struct VideoNode;
 Frame readVideo(PortWidget* input, const RenderContext& context, bool* patched = nullptr);
 
-struct VideoNode : Panel {
+struct VideoNode : Panel, VideoEvaluator {
 	GpuMeter meter;
 	uint64_t targetBytes=0;
 	std::vector<PortWidget*> inputsById;
@@ -301,7 +305,7 @@ struct VideoNode : Panel {
 	VideoNode(StyledModule* module, int hp, const std::string& name, const char* headerLogo = nullptr, int outputCount = 4)
 		: Panel(module, hp, name, headerLogo), outlets(outputCount) {}
 
-	Frame render(const RenderContext& context, int output) {
+	Frame render(const RenderContext& context, int output) override {
 		if (output < 0 || output >= static_cast<int>(outlets.size()))
 			return {};
 		// During a take, monitors and tooltips reuse the last captured result.
@@ -1254,10 +1258,10 @@ struct MonitorPanel : Panel {
 #include "islands.hpp"
 #include "reaction_diffusion.hpp"
 #include "media_panel.hpp"
-#include "recorder_panel.hpp"
 #include "channels.hpp"
-#include "format_master_panel.hpp"
 #include "color_source.hpp"
+#include "recorder_panel.hpp"
+#include "format_master_panel.hpp"
 #include "blend_plus.hpp"
 #include "video_to_signal.hpp"
 #include "signal_to_video.hpp"
