@@ -10,7 +10,7 @@
       "id": 1,
       "model": "Drift",
       "plugin": "SignalCult",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         0,
         0

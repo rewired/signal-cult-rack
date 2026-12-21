@@ -10,7 +10,7 @@
       "id": 1,
       "plugin": "SignalCult",
       "model": "Noise",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         0,
         0
@@ -34,7 +34,7 @@
       "id": 2,
       "plugin": "SignalCult",
       "model": "DistanceField",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         36,
         0
@@ -62,7 +62,7 @@
       "id": 3,
       "plugin": "SignalCult",
       "model": "Monitor",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         120,
         0

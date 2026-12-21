@@ -10,7 +10,7 @@
       "plugin": "SignalCult",
       "model": "FormatMaster",
       "id": 1,
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         0,
         0
@@ -37,7 +37,7 @@
     {
       "plugin": "SignalCult",
       "model": "DistanceField",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         19,
         0
@@ -97,7 +97,7 @@
     {
       "plugin": "SignalCult",
       "model": "ColorRamp",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         92,
         0
@@ -147,7 +147,7 @@
     {
       "plugin": "SignalCult",
       "model": "Monitor",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "pos": [
         117,
         0
