@@ -22,10 +22,12 @@ struct Trace {
 	GpuMeter clock;
 	std::vector<std::pair<const char*, size_t>> stages;
 	std::vector<Request> requests;
+	std::vector<std::pair<const char*, int64_t>> cpu;
 	int current = -1;
 	void begin() {
 		requests.clear();
 		stages.clear();
+		cpu.clear();
 		clock.used = 0;
 		clock.stamp();
 	}
@@ -38,6 +40,8 @@ struct Trace {
 			glGetQueryObjectui64v(clock.queries[i], GL_QUERY_RESULT, &times[i]);
 		if (!std::is_sorted(times.begin(), times.end())) throw std::runtime_error("timestamp order");
 		out << "FRAME " << frame << " " << times.back() - times.front() << "\n";
+		for (const auto& entry : cpu)
+			out << "CPU " << entry.first << " " << entry.second << "\n";
 		for (size_t i = 1; i < stages.size(); ++i) {
 			auto prior = stages[i - 1];
 			if (std::strcmp(prior.first, "end") != 0)
@@ -59,11 +63,16 @@ static void profileRuptureStage(const char* stage) {
 	activeTrace->clock.stamp();
 }
 
+static void profileCpuInterval(const char* stage, PerfClock::time_point start) {
+	if (activeTrace)
+		activeTrace->cpu.emplace_back(stage, std::chrono::duration_cast<std::chrono::nanoseconds>(PerfClock::now()-start).count());
+}
+
 static void profileDrawBoundary(const char* stage) {
 	profileRuptureStage(stage);
 }
 
-static const char* profileDrawPass(Pass pass) {
+static const char* profileDrawPass(Pass pass, int pattern) {
 	if (!activeTrace) return nullptr;
 	switch (pass) {
 		case Pass::BrokenFmSeed: return "fm.seed";
@@ -96,7 +105,8 @@ static const char* profileDrawPass(Pass pass) {
 		case Pass::OscillatorClock: return "gl.OscillatorClock";
 		case Pass::ColorSynth: return "gl.ColorSynth";
 		case Pass::DistanceField: return "gl.DistanceField";
-		case Pass::Noise: return "gl.Noise";
+		case Pass::Noise:
+			return pattern == 3 ? "gl.Voronoi" : pattern == 8 ? "gl.VoronoiEdges" : "gl.Noise";
 		case Pass::InterferenceField: return "gl.InterferenceField";
 		case Pass::BlendPlus: return "gl.BlendPlus";
 		case Pass::MediaResize: return "gl.MediaResize";
@@ -116,7 +126,7 @@ static const char* profileDrawPass(Pass pass) {
 		case Pass::Composite: return "gl.Composite";
 		case Pass::SdfBoolean: return "gl.SdfBoolean";
 		case Pass::SdfBounds: return "gl.SdfBounds";
-		case Pass::FastBlur: return "gl.FastBlur";
+		case Pass::FastBlur: return pattern < 0 ? "gl.BlurResolve" : "gl.FastBlur";
 		default: return nullptr;
 	}
 }

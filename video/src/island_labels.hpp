@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace video {
@@ -47,8 +48,20 @@ struct IslandLabels {
 		matches.clear();
 		votes.resize(capacity+1);
 		overflow = false;
+		// Skip empty spans, including runs already consumed by the flood fill.
+		auto nonzero = [](const uint8_t* data, int i, int end) {
+			while (end-i >= 8) {
+				uint64_t word;
+				std::memcpy(&word, data+i, sizeof(word));
+				if (word) break;
+				i += 8;
+			}
+			while (i<end && !data[i]) ++i;
+			return i;
+		};
 		for (int first=0; first<n; ++first) {
-			if (!mask[first]) continue;
+			first=nonzero(mask.data(),first,n);
+			if (first==n) break;
 			int x0=first%w, y0=first/w;
 			Region r{x0,y0,x0,y0};
 			queue.clear();
@@ -79,8 +92,8 @@ struct IslandLabels {
 					if (y<0 || y>=h) continue;
 					int x=std::max(0,run.left-int(diagonals));
 					while (x<limit) {
-						if (mask[y*w+x]) x=visit(x,y);
-						else ++x;
+						x=nonzero(mask.data()+y*w,x,limit);
+						if (x<limit) x=visit(x,y);
 					}
 				}
 			}

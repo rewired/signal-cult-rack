@@ -234,6 +234,23 @@ static void checkFieldOperations(PortWidget* input, RenderContext& ctx, std::ost
 			<< " outputs, " << actual.size() << " intermediate images" << std::endl;
 	};
 
+	compare("Voronoi and edges / Distance Field", [&](auto& stages) {
+		ChainFixture chain;
+		auto* noise = chain.add("Noise");
+		auto* field = chain.add("DistanceField");
+		chain.connect(noise, field->getInput(0), 1);
+		chain.connect(field, input);
+		return compareChain(chain, input, ctx, 1, [&](int i) {
+			noise->module->params[Noise::TYPE].setValue(i % 2 ? 8 : 3);
+			noise->module->params[Noise::TILE].setValue((i / 2) % 2);
+			noise->module->params[7].setValue(57 + i);
+			field->module->params[DistanceField::TYPE].setValue(i % 3 ? 17 : 13);
+			field->module->params[DistanceField::SECOND].setValue(i % 3 ? 13 : 17);
+			field->module->params[DistanceField::OP].setValue(i % 4);
+		}, {{noise->module->id, 0}, {noise->module->id, 1},
+			{field->module->id, 3}}, true, 12, &stages);
+	});
+
 	compare("Pattern / Transfer Function / Video Quantizer", [&](auto& stages) {
 		ChainFixture chain;
 		auto* pattern = chain.add("Pattern");

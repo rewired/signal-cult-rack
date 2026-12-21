@@ -229,11 +229,14 @@ inline bool specializePass(Pass pass) {
 
 inline thread_local bool specialize=false, pairedScan=false;
 #ifdef SC_CHAIN_PROFILE
-static const char* profileDrawPass(Pass pass);
+static const char* profileDrawPass(Pass pass, int pattern);
 static void profileDrawBoundary(const char* stage);
+static void profileCpuInterval(const char* stage, PerfClock::time_point start);
 #endif
 struct VideoProgram {
 	mutable std::map<Pass, std::unique_ptr<VideoProgram>> variants;
+	using ShapeKey = std::pair<int, std::array<GLint, 4>>;
+	mutable std::map<ShapeKey, std::unique_ptr<VideoProgram>> distanceShapes;
 	bool appleSoftware = false;
 	bool central=false;
 	std::shared_ptr<LinkedProgram> owner;
@@ -274,6 +277,7 @@ struct VideoProgram {
 
 	void release() {
 		variants.clear();
+		distanceShapes.clear();
 		owner.reset();
 		id = 0;
 		failed = false;
@@ -320,7 +324,7 @@ struct VideoProgram {
 		return program;
 	}
 
-	bool initialize(const char* shaderSource=fragmentSource,int specialized=-1) {
+	bool initialize(const char* shaderSource=fragmentSource,int specialized=-1, const ShapeKey* fixed=nullptr) {
 		if (id || failed)
 			return id != 0;
 
@@ -332,10 +336,26 @@ struct VideoProgram {
 		appleSoftware = renderer && std::strstr(renderer, "Apple Software Renderer");
 #endif
 		auto key=std::to_string(reinterpret_cast<uintptr_t>(shaderSource))+"/"+std::to_string(specialized);
+		std::string options;
+		if (fixed) {
+			for (auto value : fixed->second) {
+				if (!options.empty()) options += ",";
+				options += std::to_string(value);
+			}
+			key += "/" + std::to_string(fixed->first) + "/" + options;
+		}
 		owner=LinkedProgram::acquire(key,[&]{
 			if(specialized<0)return link(vertexSource,shaderSource);
 			std::string code(shaderSource), uniform="uniform int mode;";
 			code.replace(code.find(uniform),uniform.size(),"const int mode="+std::to_string(specialized)+";");
+			if (fixed) {
+				const std::string shapeDecl = "uniform int shape;";
+				const std::string optionsDecl = "uniform ivec4 signalOptions;";
+				if (code.find(shapeDecl) == std::string::npos || code.find(optionsDecl) == std::string::npos)
+					return GLuint(0);
+				code.replace(code.find(shapeDecl), shapeDecl.size(), "const int shape=" + std::to_string(fixed->first) + ";");
+				code.replace(code.find(optionsDecl), optionsDecl.size(), "const ivec4 signalOptions=ivec4(" + options + ");");
+			}
 			return link(vertexSource,code.c_str());
 		});
 		id=owner->id;
@@ -398,6 +418,18 @@ struct VideoProgram {
 		Texture mask = {}, Texture fourth = {}, const BrokenFmDraw* pm = nullptr, const SignalDraw* signal = nullptr) const {
 		const bool common = pass == Pass::Preview || pass == Pass::Blend || pass == Pass::Grade;
 		if (central && (specializePass(pass) || ((specialize || appleSoftware) && common) || (appleSoftware && pass == Pass::Pattern))) {
+			// Keep controls dynamic. Only specialize discrete shape and outlet choices.
+			if (signal && pass == Pass::DistanceField) {
+				auto& cache = distanceShapes;
+				const ShapeKey key{pattern, signal->options};
+				// Avoid compiling an unbounded set while switching shapes.
+				if (cache.size() < 4 || cache.count(key)) {
+					auto& variant = cache[key];
+					if (!variant) variant = std::make_unique<VideoProgram>();
+					if (variant->initialize(fragmentSource, int(pass), &key))
+						return variant->draw(pass,dimensions,image,secondary,pattern,x,y,z,w,mask,fourth,pm,signal);
+				}
+			}
 			auto& v = variants[pass];
 			if(!v)v=std::make_unique<VideoProgram>();
 			if(v->initialize(fragmentSource,int(pass)))
@@ -407,7 +439,7 @@ struct VideoProgram {
 		struct Measure {
 			const char* stage;
 			~Measure() { if (stage) profileDrawBoundary("end"); }
-		} measure{profileDrawPass(pass)};
+		} measure{profileDrawPass(pass, pattern)};
 		if (measure.stage) profileDrawBoundary(measure.stage);
 #endif
 		++stats.passes;

@@ -200,11 +200,27 @@ void main() {
 			glUniform1i(location("outlet"),-1);
 			glUniform1i(location("invertMask"),m.params[M::INVERT].getValue()>.5f);
 			glUniform1f(location("threshold"),m.value(M::THRESHOLD));
+#ifdef SC_CHAIN_PROFILE
+			profileDrawBoundary("gl.IslandMask");
+#endif
 			fullscreenQuad();
 			pixels.resize(grid.width*grid.height);
+#ifdef SC_CHAIN_PROFILE
+			// Timestamps can include the CPU stall. Record host time independently.
+			profileDrawBoundary("gl.IslandReadAndLabel");
+			auto startRead = PerfClock::now();
+#endif
 			glReadPixels(0,0,grid.width,grid.height,GL_RED,GL_UNSIGNED_BYTE,pixels.data());
+#ifdef SC_CHAIN_PROFILE
+			profileCpuInterval("IslandRead", startRead);
+			auto startLabels = PerfClock::now();
+#endif
 			analysis.analyze(pixels,grid.width,grid.height,int(m.value(M::MIN_AREA)),
 				m.params[M::DIAGONAL].getValue()>.5f,m.params[M::TRACK].getValue()>.5f);
+#ifdef SC_CHAIN_PROFILE
+			profileCpuInterval("IslandLabels", startLabels);
+			profileDrawBoundary("gl.IslandUpload");
+#endif
 			int rows=std::max(1,(int(analysis.regions.size())+255)/256);
 			if (!indices.resize(grid,GL_R16) || !table.resize({1024,rows},GL_RGBA32F))
 				return {{}, "Islands map allocation failed"};
@@ -219,6 +235,9 @@ void main() {
 			glTexSubImage2D(GL_TEXTURE_2D,0,0,0,grid.width,grid.height,GL_RED,GL_UNSIGNED_SHORT,analysis.labels.data());
 			glBindTexture(GL_TEXTURE_2D,table.texture.id);
 			glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1024,rows,GL_RGBA,GL_FLOAT,records.data());
+#ifdef SC_CHAIN_PROFILE
+			profileDrawBoundary("end");
+#endif
 			analyzedAt=context.time;
 			ready=true;
 		}
@@ -234,7 +253,13 @@ void main() {
 		glUniform1f(location("angle"),m.value(M::ANGLE)*.017453293f);
 		glUniform1f(location("spread"),m.value(M::SPREAD)*.017453293f);
 		glUniform1i(location("thickness"),int(m.value(M::WIDTH)));
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("gl.IslandMap");
+#endif
 		fullscreenQuad();
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("end");
+#endif
 		return {target.texture,nullptr};
 	}
 };

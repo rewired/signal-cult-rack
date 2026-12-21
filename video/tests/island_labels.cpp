@@ -39,6 +39,18 @@ int main() {
 		assert(r.sumX==22+6*diagonal && r.sumY==6+2*diagonal);
 		assert(model.labels[4]==1 && model.labels.back()==diagonal);
 	}
+	// Unaligned rows, short tails and nonzero values anywhere in a word.
+	for (int width = 7; width <= 25; ++width) {
+		for (int x = 0; x < width; ++x) {
+			mask.assign(width*3, 0);
+			std::fill(mask.begin(), mask.begin()+width, 255);
+			mask[width+x] = 128;
+			mask[2*width+x] = 1;
+			model.analyze(mask,width,3,1,false,false);
+			assert(model.regions.size()==1 && model.regions[0].area==width+2);
+			assert(model.labels[2*width+x]==1);
+		}
+	}
 	mask.assign(2048*1080,1);
 	model.analyze(mask,2048,1080,1,true,true);
 	assert(model.regions.size()==1 && model.regions[0].area==2048*1080);

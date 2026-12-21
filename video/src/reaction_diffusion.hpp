@@ -181,14 +181,26 @@ void main() {
 			glUniform1f(location("seed"),m.value(R::SEED)+(op == 1 ? index : 0));
 			glUniform1f(location("density"),m.value(R::DENSITY));
 			glUniform1f(location("amount"),m.value(R::INJECT));
+#ifdef SC_CHAIN_PROFILE
+			profileDrawBoundary(op == 2 ? "gl.ReactionStep" : "gl.ReactionSetup");
+#endif
 			fullscreenQuad();
+#ifdef SC_CHAIN_PROFILE
+			profileDrawBoundary("end");
+#endif
 			front = 1-front;
 			// Only the two grid attachments change between fixed steps.
 			if (repeats > 1) glActiveTexture(GL_TEXTURE0);
 			for (int i=1; i<repeats; ++i) {
 				glBindFramebuffer(GL_FRAMEBUFFER,state[1-front].fbo);
 				glBindTexture(GL_TEXTURE_2D,state[front].texture.id);
+#ifdef SC_CHAIN_PROFILE
+				profileDrawBoundary("gl.ReactionStep");
+#endif
 				fullscreenQuad();
+#ifdef SC_CHAIN_PROFILE
+				profileDrawBoundary("end");
+#endif
 				front = 1-front;
 			}
 			return true;
@@ -228,7 +240,13 @@ void main() {
 		glUniform2f(location("pixel"),1.f/grid.width,1.f/grid.height);
 		glUniform1f(location("gain"),m.value(R::LEVEL));
 		glUniform1f(location("edgeGain"),m.value(R::EDGE));
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("gl.ReactionMap");
+#endif
 		fullscreenQuad();
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("end");
+#endif
 		return {out.texture,nullptr};
 	}
 };

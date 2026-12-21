@@ -103,11 +103,12 @@ void main(){
  float echoCenter=hash(vec2(echoBand+1811.,seed+19.)),echoWidth=mix(.08,.43,hash(vec2(echoBand+1907.,seed+23.)));
  float echoFragment=1.-smoothstep(echoWidth,echoWidth+.025,abs(smearSpace.x-echoCenter));
  vec3 echoes=vec3(0.);float echoWeight=0.;
- for(int i=1;i<=7;i++){
+ // Inactive echoes contribute zero. Use explicit LOD under a per-pixel branch.
+ if(echoGate*echoFragment!=0.) for(int i=1;i<=7;i++){
   float fi=float(i),decay=exp(-fi*mix(.24,.92,echoDecay)),direction=hash(vec2(echoBand,77.))>.5?1.:-1.;
   float perforation=step(.27+fi*.055,noise(vec2(smearSpace.x*520.-fi*13.,echoBand*.31)));
   float w=decay*perforation;
-  vec3 primaryEcho=texture(materialImage,displaced-smearAlong*direction*echoSpacing*fi).rgb,secondaryEcho=crossAmount==0.?primaryEcho:texture(materialImage,displaced-smearAcross*direction*echoSpacing*fi).rgb;
+  vec3 primaryEcho=textureLod(materialImage,displaced-smearAlong*direction*echoSpacing*fi,0.).rgb,secondaryEcho=crossAmount==0.?primaryEcho:textureLod(materialImage,displaced-smearAcross*direction*echoSpacing*fi,0.).rgb;
   echoes+=mix(primaryEcho,secondaryEcho,crossAmount*crossGate)*w;echoWeight+=w;
  }
  source=max(source,echoes/max(echoWeight,1.)*echoGate*echoFragment*(.42+.5*tearComplexity));
@@ -156,11 +157,12 @@ void main(){
  float stripEdge=fract((feedbackSpace.y+copyWarp)*copyCount);
  copyGate*=smoothstep(0.,.08,stripEdge)*smoothstep(1.,.78,stripEdge);
  vec3 copyMemory=vec3(0.);float copyWeight=0.;
- for(int i=1;i<=6;i++){
+ // Keep the final max with zero even when the strip is inactive.
+ if(copyGate!=0.) for(int i=1;i<=6;i++){
   float fi=float(i);if(fi>xeroxGenerations)continue;
   float direction=hash(vec2(copyBand+fi*17.,seed+37.))>.5?1.:-1.;
   float registration=xeroxDrift*fi*direction+copyPhase*xeroxDrift*.24;
-  vec3 primaryGeneration=texture(previousFeedback,uv-feedbackAlong*registration).rgb,secondaryGeneration=crossAmount==0.?primaryGeneration:texture(previousFeedback,uv-feedbackAcross*registration).rgb;
+  vec3 primaryGeneration=textureLod(previousFeedback,uv-feedbackAlong*registration,0.).rgb,secondaryGeneration=crossAmount==0.?primaryGeneration:textureLod(previousFeedback,uv-feedbackAcross*registration,0.).rgb;
   vec3 generation=mix(primaryGeneration,secondaryGeneration,crossAmount*crossGate);
   float generationGrain=hash(floor(gl_FragCoord.xy/vec2(1.+fi*.34,1.))+vec2(fi*61.,copyEpoch));
   float holes=step(mix(.08,.68,xeroxDecay)*fi/6.,generationGrain);

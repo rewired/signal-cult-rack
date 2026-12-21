@@ -243,12 +243,18 @@ void main() {
 		glUniform2f(resolution, size.width, size.height);
 		for (int i = 0; i < crtControlCount; ++i)
 			glUniform1f(locations[i], crt->value(i));
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("gl.CrtSim");
+#endif
 		glBegin(GL_TRIANGLE_STRIP);
 		glVertex2f(-1.f, -1.f);
 		glVertex2f(1.f, -1.f);
 		glVertex2f(-1.f, 1.f);
 		glVertex2f(1.f, 1.f);
 		glEnd();
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("end");
+#endif
 		return {target.texture, nullptr};
 	}
 

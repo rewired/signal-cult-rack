@@ -129,7 +129,13 @@ void main() {
 		glUniform1f(location("intensity"),m.value(m.INTENSITY));
 		glUniform1f(location("ambient"),m.value(m.AMBIENT));
 		glUniform1i(location("outlet"),output);
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("gl.Relief");
+#endif
 		fullscreenQuad();
+#ifdef SC_CHAIN_PROFILE
+		profileDrawBoundary("end");
+#endif
 		return {target.texture,nullptr};
 	}
 };

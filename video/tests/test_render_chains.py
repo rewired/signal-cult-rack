@@ -1,6 +1,6 @@
 import unittest
 
-from render_chains import Request, analyze, rupture_costs, fm_costs, draw_costs
+from render_chains import Request, analyze, rupture_costs, fm_costs, draw_costs, cpu_costs
 
 
 def node(parent, module, dest, port=0, draws=1, ns=10, output=0, width=64):
@@ -17,6 +17,12 @@ class RenderChains(unittest.TestCase):
                  "DRAW gl.ScanPrefix 20", "FRAME 2 50", "DRAW gl.OscillatorClock 40"]
         costs = {r["stage"]: r["mean_ms"] for r in draw_costs(lines, 2)}
         self.assertEqual(costs, {"gl.ScanPrefix": 15e-6, "gl.OscillatorClock": 20e-6})
+
+    def test_island_host_intervals(self):
+        lines = ["FRAME 0 42", "CPU IslandRead 200", "CPU IslandLabels 700",
+                 "DRAW gl.IslandReadAndLabel 1000", "FRAME 1 50"]
+        self.assertEqual([r["mean_ms"] for r in cpu_costs(lines, 2)], [0.0001, 0.00035])
+        self.assertEqual([r["mean_ms"] for r in draw_costs(lines, 2)], [0.0005])
 
     def test_linear(self):
         nodes = [node(-1, 3, 0, draws=3, ns=60), node(0, 2, 3, draws=2, ns=35), node(1, 1, 2)]
