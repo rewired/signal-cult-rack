@@ -1,0 +1,534 @@
+#pragma once
+#include "core.hpp"
+#include <cctype>
+#include <sstream>
+#include <string>
+#include <vector>
+#include <stdexcept>
+
+namespace score {
+using std::string;
+constexpr int notesJack = ports, cvJack = ports + 1, blocks = ports + 2;
+constexpr const char* keyword[] = {"held",   "transpose", "chance",  "count", "divide",   "clamp",   "delay",
+                                   "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv"};
+constexpr const char* example = R"((score "Answer"
+  (meter 4 4)
+  (tempo 120)
+  (seed 1984)
+  (let theme (omn "q d4 mp e f4 a4 q c5 f -q"))
+  (let answer (transpose -12 (reverse theme)))
+  (out poly 1 answer)))";
+
+struct Position {
+    float x = 0, y = 0;
+    bool operator==(const Position& b) const { return x == b.x && y == b.y; }
+};
+struct Document {
+    Graph graph;
+    std::array<string, ports> ids{}, omn{};
+    std::array<Position, blocks> pos{};
+    int tempo = 120;
+    string title = "Untitled", comments, textCode;
+    Document() {
+        ids[0] = "in";
+        ids[bus] = "bus";
+        for (int i = 1; i <= slots; ++i)
+            ids[i] = "n" + std::to_string(i);
+        pos[0] = {0, 40};
+        pos[bus] = {0, 300};
+        pos[1] = {200, 40};
+        pos[2] = {400, 170};
+        pos[3] = {600, 170};
+        pos[4] = {400, 300};
+        pos[5] = {400, 40};
+        pos[6] = {600, 430};
+        pos[notesJack] = {600, 40};
+        pos[cvJack] = {600, 300};
+    }
+    bool present(int i) const { return i == 0 || i >= bus || graph.nodes[i - 1].op != Empty; }
+    void place(int id, Position desired) {
+        for (int pass = 0; pass < blocks; ++pass) {
+            bool occupied = false;
+            for (int i = 0; i < blocks; ++i)
+                if (i != id && present(i) && std::abs(desired.x - pos[i].x) < 170 &&
+                    std::abs(desired.y - pos[i].y) < 92)
+                    occupied = true;
+            if (!occupied)
+                break;
+            desired.y += 110;
+        }
+        pos[id] = desired;
+    }
+    int find(const string& s) const {
+        for (int i = 0; i < ports; ++i)
+            if (present(i) && ids[i] == s)
+                return i;
+        return -1;
+    }
+    int inputOf(int i) const {
+        if (i > blocks)
+            return graph.nodes[i - blocks - 1].aux;
+        if (i == notesJack)
+            return graph.notes;
+        if (i == cvJack)
+            return graph.cv;
+        return i > 0 && i < bus ? graph.nodes[i - 1].src : -1;
+    }
+    void wire(int i, int from) {
+        if (i > blocks)
+            graph.nodes[i - blocks - 1].aux = from;
+        else if (i == notesJack)
+            graph.notes = from;
+        else if (i == cvJack)
+            graph.cv = from;
+        else if (i > 0 && i < bus)
+            graph.nodes[i - 1].src = from;
+    }
+    void erase(int id) {
+        for (int i = 1; i < blocks; ++i)
+            if (inputOf(i) == id)
+                wire(i, -1);
+        for (auto& n : graph.nodes)
+            if (n.aux == id)
+                n.aux = -1;
+        graph.nodes[id - 1] = {};
+        omn[id].clear();
+    }
+    bool operator==(const Document& d) const {
+        return graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo &&
+               textCode == d.textCode && comments == d.comments && title == d.title;
+    }
+    string ref(int i) const { return i < 0 ? "none" : ids[i]; }
+    string print() const {
+        std::ostringstream s;
+        s << comments << "(score \"" << title << "\"\n  (meter 4 4)\n  (tempo " << tempo << ")\n  (seed "
+          << graph.seed << ")\n";
+        for (int i = 1; i <= slots; ++i)
+            if (present(i)) {
+                auto n = graph.nodes[i - 1];
+                s << "  (let " << ids[i] << " (" << keyword[n.op] << " ";
+                if (n.op == Omn)
+                    s << "\"" << omn[i] << "\"";
+                else {
+                    if (n.op == Transpose)
+                        s << n.arg << " ";
+                    s << ref(n.src);
+                    if (n.dual())
+                        s << " " << ref(n.aux);
+                    if (n.op == Chance || n.op == Divide)
+                        s << " " << n.arg;
+                }
+                s << "))\n";
+            }
+        s << "  (out poly 1 " << ref(graph.notes) << ")\n  (out cv 1 " << ref(graph.cv) << "))";
+        return s.str();
+    }
+};
+constexpr const char* dynamics[] = {"pp", "p", "mp", "mf", "f", "ff"};
+constexpr int velocities[] = {20, 35, 50, 65, 80, 100};
+inline int duration(const string& token) {
+    if (token.empty() || token.size() > 2 || (token.size() == 2 && token[1] != '.'))
+        return 0;
+    auto i = string("whqes").find(token[0]);
+    if (i == string::npos)
+        return 0;
+    int units = 32 >> i;
+    return token.size() == 1 ? units : units + units / 2;
+}
+inline string phrase(Plan& plan, int id, string text) {
+    if (text.size() > 8192)
+        return "Phrase too long";
+    if (text.size() > 1 && text.front() == '(' && text.back() == ')')
+        text = text.substr(1, text.size() - 2);
+    std::istringstream input(text);
+    Phrase& p = plan.phrases[id];
+    p.first = plan.used;
+    int len = 0, vel = 65;
+    bool waiting = false, played = false, marked = false;
+    string token;
+    while (input >> token) {
+        int dyn = -1;
+        for (int i = 0; i < 6; ++i)
+            if (token == dynamics[i])
+                dyn = i;
+        if (dyn >= 0 || token == "stacc") {
+            if (!played || waiting)
+                return "Unexpected " + token;
+            auto& e = plan.groups[plan.used - 1];
+            if (dyn >= 0) {
+                if (marked)
+                    return "Duplicate dynamic";
+                e.velocity = vel = velocities[dyn];
+                marked = true;
+            } else {
+                if (e.shortGate)
+                    return "Duplicate stacc";
+                e.shortGate = true;
+            }
+            continue;
+        }
+        bool rest = token.front() == '-';
+        int units = duration(rest ? token.substr(1) : token);
+        if (units && !rest) {
+            if (waiting)
+                return "Expected pitch before " + token;
+            len = units;
+            waiting = true;
+            continue;
+        }
+        if (plan.used == capacity)
+            return "More than 256 groups";
+        Group e;
+        if (rest) {
+            if (!units || waiting)
+                return "Invalid rest " + token;
+        } else {
+            if (!len)
+                return "Set a duration before " + token;
+            units = len;
+            for (size_t j = 0; j < token.size();) {
+                auto k = string("cdefgab").find(token[j++]);
+                if (k == string::npos || e.count >= voices)
+                    return "Invalid pitch or chord " + token;
+                int semi = std::array<int, 7>{0, 2, 4, 5, 7, 9, 11}[k];
+                if (j < token.size() && (token[j] == 's' || token[j] == 'b'))
+                    semi += token[j++] == 's' ? 1 : -1;
+                if (j == token.size() || token[j] < '0' || token[j] > '9')
+                    return "Missing octave in " + token;
+                e.pitch[e.count++] = semi + 12 * (token[j++] - '4');
+            }
+        }
+        e.velocity = vel;
+        e.end = p.span += units;
+        plan.groups[plan.used++] = e;
+        ++p.size;
+        played = !rest;
+        waiting = false;
+        marked = false;
+    }
+    if (!p.size || waiting)
+        return "Expected a complete OMN event";
+    return {};
+}
+inline string compileDocument(const Document& d, Plan& plan) {
+    if (auto error = plan.compile(d.graph))
+        return error;
+    if (d.tempo < 20 || d.tempo > 400)
+        return "Tempo must be 20 to 400 BPM";
+    plan.tempo = d.tempo;
+    for (int k = 0; k < plan.length; ++k) {
+        int id = plan.order[k];
+        Node n = d.graph.nodes[id - 1];
+        if (n.op == Reverse && n.src == 0)
+            return d.ids[id] + " needs an OMN phrase";
+        if (n.op == Omn) {
+            auto err = phrase(plan, id, d.omn[id]);
+            if (!err.empty())
+                return d.ids[id] + " / " + err;
+        } else if (n.src > 0 && (n.op == Reverse || n.op == Transpose || n.op == Held)) {
+            auto p = plan.phrases[n.src];
+            if (!p.size) {
+                if (n.op == Reverse)
+                    return d.ids[id] + " needs an OMN phrase";
+                continue;
+            }
+            if (n.op == Held || (n.op == Transpose && n.arg == 0)) {
+                plan.phrases[id] = p;
+                continue;
+            }
+            if (plan.used + p.size > capacity)
+                return "Compiled phrase limit (256 groups)";
+            plan.phrases[id] = {plan.used, p.size, p.span};
+            int end = 0;
+            for (int j = 0; j < p.size; ++j) {
+                int ix = p.first + (n.op == Reverse ? p.size - 1 - j : j);
+                auto e = plan.groups[ix];
+                end += e.end - (ix == p.first ? 0 : plan.groups[ix - 1].end);
+                e.end = end;
+                if (n.op == Transpose)
+                    for (int v = 0; v < e.count; ++v) {
+                        int pitch = e.pitch[v] + n.arg;
+                        if (std::abs(pitch) > 120)
+                            return d.ids[id] + " outside pitch range";
+                        e.pitch[v] = pitch;
+                    }
+                plan.groups[plan.used++] = e;
+            }
+        }
+    }
+    return {};
+}
+inline string exportOmn(const Plan& plan, int id) {
+    if (id <= 0 || id >= bus || !plan.phrases[id].size)
+        return {};
+    auto p = plan.phrases[id];
+    int last = 0;
+    std::ostringstream s;
+    for (int j = 0; j < p.size; ++j) {
+        auto e = plan.groups[p.first + j];
+        if (j)
+            s << " ";
+        if (!e.count)
+            s << "-";
+        for (auto t : {"w", "h", "q", "e", "s", "w.", "h.", "q.", "e.", "s."})
+            if (duration(t) == e.end - last)
+                s << t;
+        last = e.end;
+        if (!e.count)
+            continue;
+        s << " ";
+        for (int k = 0; k < e.count; ++k) {
+            int note = e.pitch[k] + 48;
+            if (note < 0 || note >= 120)
+                return {};
+            s
+                << std::array<const char*, 12>{"c",  "cs", "d",  "ds", "e",  "f",
+                                               "fs", "g",  "gs", "a",  "as", "b"}[note % 12]
+                << note / 12;
+        }
+        for (int k = 0; k < 6; ++k)
+            if (e.velocity == velocities[k])
+                s << " " << dynamics[k];
+        if (e.shortGate)
+            s << " stacc";
+    }
+    return s.str();
+}
+
+struct Reader {
+    struct Token {
+        string word;
+        int line = 1;
+        bool quoted = false;
+    };
+    std::vector<Token> tokens;
+    int line = 1;
+    size_t cursor = 0;
+    Document d;
+    const Document& previous;
+    std::array<string, blocks> refs{}, aux{};
+    std::array<int, blocks> lines{};
+    bool assigned[blocks]{};
+    explicit Reader(const Document& old) : previous(old) {
+        d.graph.nodes.fill(Node{});
+        d.graph.notes = d.graph.cv = -1;
+        d.pos = old.pos;
+    }
+    [[noreturn]] void error(string msg) const {
+        throw std::runtime_error("Line " + std::to_string(line) + " / " + msg);
+    }
+    void tokenize(const string& s) {
+        if (s.size() > 32768)
+            error("Maximum 32 KB");
+        for (size_t i = 0; i < s.size();) {
+            if (std::isspace((unsigned char)s[i])) {
+                if (s[i++] == '\n')
+                    ++line;
+                continue;
+            }
+            if (s.compare(i, 2, "//") == 0) {
+                auto end = s.find('\n', i);
+                d.comments += s.substr(i, end - i) + "\n";
+                i = end;
+                continue;
+            }
+            if (s[i] == '"') {
+                auto end = s.find_first_of("\"\n", i + 1);
+                if (end == string::npos || s[end] != '"')
+                    error("Close the string on this line");
+                tokens.push_back({s.substr(i + 1, end - i - 1), line, true});
+                i = end + 1;
+            } else if (s[i] == '(' || s[i] == ')')
+                tokens.push_back({s.substr(i++, 1), line});
+            else {
+                auto end = s.find_first_of("()\" \t\r\n", i);
+                if (end == i)
+                    error("Invalid whitespace");
+                tokens.push_back({s.substr(i, end - i), line});
+                i = end;
+            }
+        }
+    }
+    string pop(bool quote = false) {
+        if (cursor == tokens.size())
+            error("Unexpected end of score");
+        auto& t = tokens[cursor++];
+        line = t.line;
+        if (t.quoted != quote)
+            error(quote ? "Expected quoted text" : "Unexpected string");
+        return t.word;
+    }
+    bool next(const string& s) const {
+        return cursor < tokens.size() && !tokens[cursor].quoted && tokens[cursor].word == s;
+    }
+    void expect(string s) {
+        if (pop() != s)
+            error("Expected " + s);
+    }
+    int integer() {
+        string s = pop();
+        size_t i = s.front() == '-' ? 1 : 0;
+        if (i == s.size() || s.size() > 9 || s.find_first_not_of("0123456789", i) != string::npos)
+            error("Expected integer");
+        return std::stoi(s);
+    }
+    int allocate(const string& name) {
+        if (name.empty() || name.size() > 32 || !std::isalpha((unsigned char)name[0]) ||
+            name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") !=
+                string::npos)
+            error("Invalid node name " + name);
+        if (d.find(name) >= 0 || name == "none")
+            error("Duplicate or reserved name " + name);
+        int id = previous.find(name);
+        if (id <= 0 || id >= bus || assigned[id]) {
+            id = 1;
+            while (id <= slots && (assigned[id] || reserved[id]))
+                ++id;
+            if (id > slots)
+                error("Maximum 24 nodes");
+            d.pos[id] = {190.f + ((id - 1) % 4) * 190, 40.f + ((id - 1) / 4) * 115};
+        }
+        assigned[id] = true;
+        lines[id] = line;
+        d.ids[id] = name;
+        return id;
+    }
+    bool reserved[ports]{};
+    string expression(string name = {}) {
+        if (name.empty() && !next("("))
+            return pop();
+        expect("(");
+        auto op = pop();
+        int k = 0;
+        while (k < OpCount && keyword[k] != op)
+            ++k;
+        if (k == OpCount)
+            error("Unknown operation " + op);
+        if (name.empty()) {
+            int i = 1;
+            do {
+                name = "auto" + std::to_string(i++);
+            } while (d.find(name) >= 0);
+        }
+        int id = allocate(name);
+        Node& n = d.graph.nodes[id - 1];
+        n.op = k;
+        if (k == Omn)
+            d.omn[id] = pop(true);
+        else {
+            if (k == Transpose)
+                n.arg = integer();
+            refs[id] = expression();
+            if (n.dual())
+                aux[id] = expression();
+            if (k == Divide || k == Chance)
+                n.arg = integer();
+        }
+        expect(")");
+        return name;
+    }
+    Document read(const string& s) {
+        tokenize(s);
+        for (size_t i = 0; i + 1 < tokens.size(); ++i)
+            if (tokens[i].word == "let") {
+                int id = previous.find(tokens[i + 1].word);
+                if (id > 0 && id < bus)
+                    reserved[id] = true;
+            }
+        expect("(");
+        expect("score");
+        d.title = pop(true);
+        while (next("(")) {
+            pop();
+            auto key = pop();
+            if (key == "let")
+                expression(pop());
+            else if (key == "out") {
+                auto target = pop();
+                int id = target == "poly" ? notesJack : target == "cv" ? cvJack : -1;
+                if (id < 0 || integer() != 1)
+                    error("Use poly 1 or cv 1");
+                if (assigned[id])
+                    error("Duplicate output");
+                assigned[id] = true;
+                lines[id] = line;
+                refs[id] = expression();
+            } else if (key == "seed")
+                d.graph.seed = integer();
+            else if (key == "tempo")
+                d.tempo = integer();
+            else if (key == "meter") {
+                expect("4");
+                expect("4");
+            } else
+                error("Unknown declaration " + key);
+            expect(")");
+        }
+        expect(")");
+        if (cursor != tokens.size())
+            error("Unexpected trailing text");
+        for (int i = 1; i < blocks; ++i)
+            if (!refs[i].empty()) {
+                line = lines[i];
+                int from = d.find(refs[i]);
+                if (from == -1 && refs[i] != "none")
+                    error("Unknown source " + refs[i]);
+                d.wire(i, from);
+                if (!aux[i].empty()) {
+                    int b = d.find(aux[i]);
+                    if (b < 0 && aux[i] != "none")
+                        error("Unknown source " + aux[i]);
+                    d.wire(i + blocks, b);
+                }
+            }
+        for (int i = 1; i <= slots; ++i)
+            if (d.present(i)) {
+                auto n = d.graph.nodes[i - 1];
+                line = lines[i];
+                if (n.src >= 0 && d.graph.type(n.src) != n.input())
+                    error("Port type mismatch at " + d.ids[i]);
+                if (n.op == Divide && n.arg <= 0)
+                    error("Divisor must be positive");
+            }
+        Plan p;
+        auto msg = compileDocument(d, p);
+        if (!msg.empty()) {
+            for (int i = 1; i <= slots; ++i)
+                if (msg.find(d.ids[i] + " ") == 0)
+                    line = lines[i];
+            error(msg);
+        }
+        // Lay out new definitions in dependency order. Existing names keep their positions.
+        int depth[ports]{}, rows[ports]{};
+        bool fresh = true;
+        for (int i = 1; i <= slots; ++i)
+            if (d.present(i) && previous.find(d.ids[i]) > 0)
+                fresh = false;
+        if (fresh) {
+            d.pos[0] = {0, 170};
+            d.pos[bus] = {0, 300};
+            d.pos[notesJack] = {600, 40};
+            d.pos[cvJack] = {600, 300};
+        }
+        for (int i = 1; i <= slots; ++i)
+            if (d.present(i) && previous.find(d.ids[i]) < 0)
+                d.pos[i] = {-10000.f, -10000.f};
+        for (int k = 0; k < p.length; ++k) {
+            int id = p.order[k];
+            auto n = d.graph.nodes[id - 1];
+            int col = n.src < 0 ? 0 : depth[n.src] + 1;
+            if (n.aux >= 0)
+                col = std::max(col, depth[n.aux] + 1);
+            depth[id] = col;
+            if (previous.find(d.ids[id]) < 0) {
+                if (n.type() == Value && fresh)
+                    rows[col] = std::max(rows[col], 2);
+                int row = rows[col]++;
+                d.place(id, {col * 200.f, 40.f + row * 130.f});
+            }
+        }
+        d.textCode = s;
+        return d;
+    }
+};
+} // namespace score

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "sampleRate": 48000,
+  "bpm": 120,
+  "noteFields": ["laneOneBased", "startSample", "endSampleExclusive", "semitonesFromC4", "velocityVolts"],
+  "cases": [
+    {
+      "name": "D-F-A",
+      "notes": [[1,0,48000,2,8], [2,0,12000,5,5], [3,0,24000,9,7]],
+      "heldAtSample": [[0,3], [12000,2], [24000,1], [48000,0]],
+      "valueAtSample": [[0,1.0], [12000,0.6666666667], [24000,0.3333333333], [48000,0.0]]
+    },
+    {
+      "name": "Independent unisons",
+      "notes": [[1,0,24000,0,8], [2,0,12000,0,5]],
+      "heldAtSample": [[0,2], [12000,1], [24000,0]]
+    },
+    {
+      "name": "Answer",
+      "milestone": "P4",
+      "omn": "q d4 mp e f4 a4 q c5 f -q",
+      "spanSamples": 96000,
+      "notes": [[1,0,24000,2,5], [1,24000,36000,5,5], [1,36000,48000,9,5], [1,48000,72000,12,8]],
+      "reverseDownOctave": [[1,24000,48000,0,8], [1,48000,60000,-3,5], [1,60000,72000,-7,5], [1,72000,96000,-10,5]]
+    },
+    {
+      "name": "Reject automatic truncation",
+      "milestone": "P5",
+      "simultaneousVoices": 9,
+      "availableDriftTracks": 8,
+      "strictSend": "reject",
+      "expectedWrites": 0
+    }
+  ]
+}

@@ -3,7 +3,8 @@ SC_KIT_DIR ?= ../shared/kit
 
 include $(RACK_DIR)/arch.mk
 
-SOURCES += src/plugin.cpp src/typography.cpp src/harfbuzz.cpp
+SOURCES += src/plugin.cpp src/typography.cpp src/harfbuzz.cpp src/glb.cpp
+build/src/glb.cpp.o: CXXFLAGS += -fno-unsafe-math-optimizations -Wno-unused-function
 SOURCES += $(wildcard vendor/libtess2/Source/*.c) vendor/SheenBidi/Source/SheenBidi.c
 build/vendor/libtess2/Source/%.c.o: CFLAGS += -Ivendor/libtess2/Include -fno-unsafe-math-optimizations
 build/vendor/SheenBidi/Source/SheenBidi.c.o: CFLAGS += -Ivendor/SheenBidi/Headers -DSB_CONFIG_UNITY

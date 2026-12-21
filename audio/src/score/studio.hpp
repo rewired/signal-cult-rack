@@ -1,0 +1,747 @@
+struct Paint {
+    NVGcontext* vg;
+    NVGcolor paper = sc::surfacePalette(true).displayGlass, ink = sc::surfacePalette(true).panelInk,
+             muted = sc::surfacePalette(true).mutedInk, card = sc::surfacePalette(true).panelTop,
+             rule = sc::surfacePalette(true).divider, accent = sc::displayAccent(4),
+             note = sc::displayAccent(3);
+    void rect(float x, float y, float w, float h, NVGcolor color, float radius = 4) {
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, x, y, w, h, radius);
+        nvgFillColor(vg, color);
+        nvgFill(vg);
+    }
+    void label(float x, float y, const string& text, NVGcolor c, float size = 13) {
+        nvgFontSize(vg, size);
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+        nvgFillColor(vg, c);
+        nvgText(vg, x, y, text.c_str(), nullptr);
+    }
+    void cable(Vec from, Vec to, NVGcolor c) {
+        float reach = std::max(45.f, std::abs(from.x - to.x) * .46f);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, from.x, from.y);
+        if (to.x <= from.x && std::abs(to.y - from.y) > 82) {
+            float mid = (from.y + to.y) / 2 - 12;
+            nvgBezierTo(vg, from.x + 38, from.y, from.x + 38, mid, from.x, mid);
+            nvgLineTo(vg, to.x, mid);
+            nvgBezierTo(vg, to.x - 38, mid, to.x - 38, to.y, to.x, to.y);
+        } else
+            nvgBezierTo(vg, from.x + reach, from.y, to.x - reach, to.y, to.x, to.y);
+        nvgStrokeWidth(vg, 2.7f);
+        nvgStrokeColor(vg, c);
+        nvgStroke(vg);
+    }
+    void jack(Vec pt, NVGcolor c) {
+        rect(pt.x - 8, pt.y - 8, 16, 16, c, 8);
+        rect(pt.x - 5, pt.y - 5, 10, 10, paper, 5);
+    }
+};
+struct CodeField : ui::TextField {
+    std::function<void()> changed, apply;
+    float sx = 0, sy = 0;
+    int previous = -1;
+    string highlight;
+    CodeField() { multiline = true; }
+    void onChange(const ChangeEvent&) override {
+        if (changed)
+            changed();
+    }
+    void onSelectKey(const SelectKeyEvent& e) override {
+        if (e.key == GLFW_KEY_ESCAPE) {
+            APP->event->setSelectedWidget(nullptr);
+            e.consume(this);
+            return;
+        }
+        if (e.key == GLFW_KEY_ENTER && (e.mods & RACK_MOD_CTRL)) {
+            e.consume(this);
+            if (e.action == GLFW_PRESS)
+                apply();
+            return;
+        }
+        TextField::onSelectKey(e);
+    }
+    int getTextPosition(Vec p) override {
+        int line = std::max(0, int((p.y + sy - 6) / 20));
+        size_t start = 0;
+        while (line--) {
+            auto end = text.find('\n', start);
+            if (end == string::npos)
+                return int(text.size());
+            start = end + 1;
+        }
+        int col = std::max(0, int((p.x + sx - 37) / 8));
+        return int(std::min({start + col, text.size(), text.find('\n', start)}));
+    }
+    void onHoverScroll(const HoverScrollEvent& e) override {
+        e.consume(this);
+        sy = std::clamp(
+            sy - e.scrollDelta.y * 32, 0.f,
+            std::max(0.f, float(40 + 20 * std::count(text.begin(), text.end(), '\n')) - box.size.y));
+        sx = std::max(0.f, sx - e.scrollDelta.x * 32);
+    }
+    void draw(const DrawArgs& args) override {
+        auto vg = args.vg;
+        Paint p{vg};
+        nvgSave(vg);
+        nvgIntersectScissor(vg, 0, 0, box.size.x, box.size.y);
+        p.rect(0, 0, box.size.x, box.size.y, p.paper);
+        auto font = APP->window->loadFont(sc::ui::monoFontPath());
+        nvgFontFaceId(vg, font ? font->handle : APP->window->uiFont->handle);
+        bool focused = APP->event->getSelectedWidget() == this;
+        if (cursor != previous) {
+            previous = cursor;
+            auto pre = text.substr(0, std::max(0, cursor));
+            float y = 20 * std::count(pre.begin(), pre.end(), '\n'),
+                  x = 8 * (pre.size() - (pre.rfind('\n') + 1));
+            sy = std::max(0.f, std::max(y + 30 - box.size.y, std::min(sy, y)));
+            sx = std::max(0.f, std::max(x + 60 - box.size.x, std::min(sx, x)));
+        }
+        int start = 0;
+        for (int line = 1; start <= int(text.size()); ++line) {
+            float y = 16 + (line - 1) * 20 - sy;
+            if (y > box.size.y + 12)
+                break;
+            int end = int(std::min(text.find('\n', start), text.size()));
+            if (y >= -10) {
+                if (!highlight.empty()) {
+                    auto hit = text.find(highlight, start);
+                    if (hit < size_t(end))
+                        p.rect(0, y - 9, box.size.x, 19, p.card, 2);
+                }
+                p.label(6, y, std::to_string(line), p.muted, 11);
+                int l = std::max(start, std::min(cursor, selection)),
+                    r = std::min(end, std::max(cursor, selection));
+                float x = 41 - sx;
+                if (r > l)
+                    p.rect(std::max(38.f, x + 8 * (l - start)), y - 9,
+                           std::max(0.f, x + 8 * (r - start) - std::max(38.f, x + 8 * (l - start))), 19,
+                           p.rule, 0);
+                bool literal = false, comment = false;
+                for (int i = start; i < end; ++i) {
+                    if (text[i] == '"')
+                        literal = !literal;
+                    if (!literal && text.compare(i, 2, "//") == 0)
+                        comment = true;
+                    float left = x + 8 * (i - start);
+                    if (left >= 38 && left < box.size.x)
+                        p.label(left, y, text.substr(i, 1),
+                                comment                            ? p.muted
+                                : literal || text[i] == '"'        ? p.note
+                                : text[i] == '(' || text[i] == ')' ? p.accent
+                                                                   : p.ink,
+                                14);
+                }
+                if (focused && cursor >= start && cursor <= end)
+                    p.rect(x + 8 * (cursor - start), y - 8, 1.4f, 17, p.accent, 0);
+            }
+            start = end + 1;
+        }
+        nvgRestore(vg);
+    }
+};
+struct Studio : widget::OpaqueWidget {
+    int64_t id;
+    CodeField* field = new CodeField;
+    Edit doc;
+    Plan preview;
+    unsigned revision = ~0u;
+    int adding = -1;
+    int view = 1, selected = -1, drag = -1, wireFrom = -1, wireTo = -1;
+    Vec pan, mouse, down;
+    float zoom = 1, left = 158, right = 0, bottom = 0;
+    bool panning = false, fitPending = true, loading = false;
+    string message;
+    struct Button {
+        Rect hit;
+        string text;
+        int cmd;
+        bool hot;
+    };
+    std::vector<Button> buttons;
+    enum Command {
+        PatchView,
+        SplitView,
+        CodeView,
+        Fit,
+        Undo,
+        Redo,
+        Run,
+        Close,
+        Apply,
+        Revert,
+        Answer,
+        Import,
+        Export,
+        Remove,
+        Less,
+        More,
+        EditText,
+        Add = 100
+    };
+    explicit Studio(int64_t moduleId) : id(moduleId) {
+        addChild(field);
+        field->changed = [this] { saveDraft(); };
+        field->apply = [this] { applyCode(); };
+    }
+    Score* target() { return sc::findModule<Score>(id); }
+    string program() const { return doc.textCode.empty() ? doc.print() : doc.textCode; }
+    void saveDraft() {
+        if (loading)
+            return;
+        if (auto m = target()) {
+            m->pending = field->text != program();
+            m->draft = m->pending ? field->text : "";
+            message.clear();
+        }
+    }
+    void setText(const string& s) {
+        loading = true;
+        field->setText(s);
+        field->cursor = field->selection = 0;
+        field->sx = field->sy = 0;
+        field->previous = -1;
+        loading = false;
+    }
+    void sync() {
+        auto m = target();
+        if (!m) {
+            requestDelete();
+            return;
+        }
+        if (revision == m->revision)
+            return;
+        revision = m->revision;
+        doc = m->edit;
+        compileDocument(doc, preview);
+        if (selected >= 0 && !doc.present(selected))
+            selected = -1;
+        setText(m->pending ? m->draft : program());
+    }
+    bool commit(Edit next, bool layoutOnly = false) {
+        auto m = target();
+        if (!m)
+            return false;
+        if (m->pending && !layoutOnly) {
+            message = "Apply or revert the code draft first";
+            return false;
+        }
+        if (!layoutOnly)
+            next.textCode.clear();
+        change(id, next);
+        message = m->warning;
+        sync();
+        return message.empty();
+    }
+    void applyCode() {
+        auto m = target();
+        if (!m)
+            return;
+        try {
+            Edit next = doc;
+            static_cast<Document&>(next) = Reader(doc).read(field->text);
+            m->pending = false;
+            m->draft.clear();
+            change(id, next);
+            sync();
+            message = m->warning;
+            if (message.empty())
+                fitPending = true;
+        } catch (const std::exception& e) {
+            message = e.what();
+            m->pending = true;
+            m->draft = field->text;
+        }
+    }
+    Vec origin(int i) const { return pan.plus(Vec(doc.pos[i].x, doc.pos[i].y).mult(zoom)); }
+    Vec socket(int i, bool output) const {
+        if (i > blocks)
+            return origin(i - blocks).plus(Vec(0, 59).mult(zoom));
+        bool dual = i > 0 && i < bus && doc.graph.nodes[i - 1].dual();
+        return origin(i).plus(Vec(output ? 150 : 0, !output && dual ? 26 : 49).mult(zoom));
+    }
+    bool hasInput(int i) const {
+        return i >= ports || (i > 0 && i < bus && doc.graph.nodes[i - 1].op != Omn);
+    }
+    Type type(int i) const { return i == notesJack ? Poly : i == cvJack ? Value : doc.graph.type(i); }
+    int jackAt(Vec p, bool out) const {
+        if (!out)
+            for (int i = slots; i >= 1; --i)
+                if (doc.graph.nodes[i - 1].dual() &&
+                    socket(i + blocks, false).minus(p).norm() < std::max(5.f, 11 * zoom))
+                    return i + blocks;
+        for (int i = blocks - 1; i >= 0; --i)
+            if (doc.present(i) && (out ? i < ports : hasInput(i)) &&
+                socket(i, out).minus(p).norm() < std::max(5.f, 11 * zoom))
+                return i;
+        return -1;
+    }
+    void fit() {
+        float x0 = 1e6, y0 = 1e6, x1 = -1e6, y1 = -1e6;
+        for (int i = 0; i < blocks; ++i)
+            if (doc.present(i)) {
+                auto p = doc.pos[i];
+                x0 = std::min(x0, p.x);
+                y0 = std::min(y0, p.y);
+                x1 = std::max(x1, p.x + 150);
+                y1 = std::max(y1, p.y + 74);
+            }
+        zoom = std::clamp(std::min((right - left - 46) / (x1 - x0), (bottom - 110) / (y1 - y0)), .18f, 1.35f);
+        pan = {(left + right - zoom * (x1 + x0)) * .5f, (bottom + 60 - zoom * (y1 + y0)) * .5f};
+    }
+    void step() override {
+        auto size = parent->box.size.div(getAbsoluteZoom());
+        if (!size.equals(box.size))
+            fitPending = true;
+        box.size = size;
+        sync();
+        if (view == 1 && box.size.x < 920)
+            view = 0;
+        right = view == 0 ? box.size.x : view == 1 ? box.size.x - std::min(460.f, box.size.x * .4f) : 0;
+        bottom = box.size.y - 154;
+        field->box = {{right + 10, 100}, {box.size.x - right - 20, std::max(50.f, bottom - 110)}};
+        field->setVisible(view != 0);
+        if (fitPending && view != 2) {
+            fit();
+            fitPending = false;
+        }
+        field->highlight = selected > 0 && selected < bus ? "(let " + doc.ids[selected] + " " : "";
+        OpaqueWidget::step();
+    }
+    void addNode(int op, Vec point, string phraseText = {}) {
+        int i = 1;
+        while (i <= slots && doc.present(i))
+            ++i;
+        if (i > slots) {
+            message = "24 nodes in use";
+            return;
+        }
+        Edit next = doc;
+        next.ids[i] = "n" + std::to_string(i);
+        while (doc.find(next.ids[i]) != -1)
+            next.ids[i] += "x";
+        next.graph.nodes[i - 1] = {op, -1, op == Chance ? 75 : op == Divide ? 3 : op == Transpose ? -12 : 0};
+        if (op == Omn && phraseText.size() > 8192) {
+            message = "Maximum 8192 OMN characters";
+            return;
+        }
+        if (op == Omn)
+            next.omn[i] = phraseText.empty() ? "q d4 mp e f4 a4 q c5 f -q" : phraseText;
+        Vec pos = point.minus(pan).div(zoom);
+        next.place(i, {pos.x - 75, pos.y - 35});
+        if (commit(next)) {
+            selected = i;
+            if (origin(i).y > bottom - 60)
+                fitPending = true;
+        }
+    }
+    void action(int command) {
+        auto m = target();
+        if (!m)
+            return;
+        if (command <= CodeView) {
+            view = command;
+            fitPending = true;
+            return;
+        }
+        if (command >= Add) {
+            addNode(command - Add, {(left + right) / 2, (bottom + 60) / 2});
+            return;
+        }
+        switch (command) {
+        case Close:
+            requestDelete();
+            break;
+        case Fit:
+            fit();
+            break;
+        case Undo:
+        case Redo:
+            if (m->pending) {
+                message = "Apply or revert draft before Rack undo";
+                break;
+            }
+            if (command == Undo && APP->history->canUndo())
+                APP->history->undo();
+            if (command == Redo && APP->history->canRedo())
+                APP->history->redo();
+            sync();
+            break;
+        case Run:
+            if (doc.mode == Follow || m->inputs[Score::RunIn].isConnected()) {
+                message = "Start the transport owner";
+                break;
+            }
+            m->getParamQuantity(Score::Run)->setValue(m->params[Score::Run].getValue() < .5f ? 1.f : 0.f);
+            break;
+        case Apply:
+            applyCode();
+            break;
+        case Revert:
+            setText(program());
+            saveDraft();
+            break;
+        case Answer:
+            if (m->pending) {
+                message = "Apply or revert the draft first";
+                break;
+            }
+            setText(example);
+            saveDraft();
+            break;
+        case EditText: {
+            view = box.size.x < 920 ? 2 : 1;
+            if (selected > 0 && selected < bus && !m->pending) {
+                auto at = field->text.find("(let " + doc.ids[selected] + " ");
+                if (at != string::npos) {
+                    field->cursor = int(at);
+                    field->selection = int(std::min(field->text.find('\n', at), field->text.size()));
+                }
+            }
+            APP->event->setSelectedWidget(field);
+            break;
+        }
+        case Remove:
+            if (selected > 0 && selected < bus) {
+                Edit next = doc;
+                next.erase(selected);
+                commit(next);
+            }
+            break;
+        case Less:
+        case More:
+            if (selected > 0 && selected < bus) {
+                auto next = doc;
+                auto& n = next.graph.nodes[selected - 1];
+                n.arg = std::clamp(n.arg + (command == More ? 1 : -1) * (n.op == Chance ? 5 : 1),
+                                   n.op == Divide   ? 1
+                                   : n.op == Chance ? 0
+                                                    : -48,
+                                   100);
+                commit(next);
+            }
+            break;
+        case Import: {
+            auto t = glfwGetClipboardString(APP->window->win);
+            if (!t) {
+                message = "Copy a flat OMN phrase first";
+                break;
+            }
+            addNode(Omn, {(left + right) / 2, (bottom + 60) / 2}, t);
+            break;
+        }
+        case Export: {
+            int i = selected > 0 && selected < bus ? selected : doc.graph.notes;
+            auto s = exportOmn(preview, i);
+            if (s.empty()) {
+                message = "Select a finite OMN phrase within octaves 0 to 9";
+                break;
+            }
+            glfwSetClipboardString(APP->window->win, s.c_str());
+            message = "OMN copied";
+            break;
+        }
+        }
+    }
+    void onButton(const ButtonEvent& e) override {
+        OpaqueWidget::onButton(e);
+        if (e.action != GLFW_PRESS || e.getTarget() == field)
+            return;
+        mouse = down = e.pos;
+        for (auto b : buttons)
+            if (b.hit.contains(mouse)) {
+                if (e.button == GLFW_MOUSE_BUTTON_LEFT) {
+                    if (b.cmd >= Add)
+                        adding = b.cmd - Add;
+                    else
+                        action(b.cmd);
+                }
+                return;
+            }
+        if (mouse.y < 60 || mouse.y > bottom || mouse.x < left || mouse.x > right)
+            return;
+        int in = jackAt(mouse, false), out = jackAt(mouse, true);
+        if (e.button == GLFW_MOUSE_BUTTON_RIGHT && in >= 0) {
+            auto next = doc;
+            next.wire(in, -1);
+            commit(next);
+            return;
+        }
+        if (e.button != GLFW_MOUSE_BUTTON_LEFT)
+            return;
+        message.clear();
+        if (out >= 0) {
+            wireFrom = out;
+            selected = out;
+            return;
+        }
+        if (in >= 0) {
+            wireTo = in;
+            selected = in % blocks;
+            return;
+        }
+        for (int i = blocks - 1; i >= 0; --i)
+            if (doc.present(i) && Rect(origin(i), Vec(150, 74).mult(zoom)).contains(mouse)) {
+                selected = drag = i;
+                return;
+            }
+        selected = -1;
+        panning = true;
+    }
+    void onDragMove(const DragMoveEvent& e) override {
+        auto delta = e.mouseDelta.div(getAbsoluteZoom());
+        mouse = mouse.plus(delta);
+        if (panning)
+            pan = pan.plus(delta);
+        if (drag >= 0) {
+            auto& p = doc.pos[drag];
+            p.x += delta.x / zoom;
+            p.y += delta.y / zoom;
+        }
+    }
+    void onDragEnd(const DragEndEvent&) override {
+        if (adding >= 0) {
+            if (mouse.x >= left && mouse.x < right && mouse.y > 60 && mouse.y < bottom)
+                addNode(adding, mouse);
+            else if (mouse.minus(down).norm() < 5)
+                action(Add + adding);
+            adding = -1;
+        }
+        if (drag >= 0 && mouse.minus(down).norm() > .1f)
+            commit(doc, true);
+        if (wireFrom >= 0 || wireTo >= 0) {
+            int src = wireFrom >= 0 ? wireFrom : jackAt(mouse, true);
+            int dst = wireTo >= 0 ? wireTo : jackAt(mouse, false);
+            if (src >= 0 && dst >= 0) {
+                Edit next = doc;
+                next.wire(dst, src);
+                commit(next);
+            }
+        }
+        drag = wireFrom = wireTo = -1;
+        panning = false;
+    }
+    void onHoverScroll(const HoverScrollEvent& e) override {
+        OpaqueWidget::onHoverScroll(e);
+        if (e.pos.x >= left && e.pos.x < right && e.pos.y > 60 && e.pos.y < bottom) {
+            auto z = std::clamp(zoom * std::pow(1.13f, e.scrollDelta.y), .18f, 2.4f);
+            pan = e.pos.minus(e.pos.minus(pan).mult(z / zoom));
+            zoom = z;
+        }
+    }
+    void onHoverKey(const HoverKeyEvent& e) override {
+        e.consume(this);
+        if (e.action != GLFW_PRESS)
+            return;
+        if (e.key == GLFW_KEY_ESCAPE)
+            requestDelete();
+        else if (e.key == GLFW_KEY_DELETE)
+            action(Remove);
+        else if (e.key == GLFW_KEY_F)
+            action(Fit);
+        else if (e.key == GLFW_KEY_Z && (e.mods & RACK_MOD_CTRL))
+            action((e.mods & GLFW_MOD_SHIFT) ? Redo : Undo);
+    }
+    void roll(Paint& p, Score* m) {
+        float w = box.size.x;
+        p.rect(10, bottom + 5, w - 20, 110, p.card);
+        int idToShow =
+            selected > 0 && selected < bus && preview.phrases[selected].size ? selected : doc.graph.notes;
+        p.label(22, bottom + 23, "PIANO ROLL", p.accent, 11);
+        if (idToShow < 1 || !preview.phrases[idToShow].size) {
+            p.label(22, bottom + 50, "Live lanes", p.muted);
+            int mask = m->lanes;
+            for (int i = 0; i < voices; ++i) {
+                float x = 165 + i * (w - 195) / 16;
+                p.rect(x, bottom + 28, (w - 195) / 16 - 4, 56, mask & (1 << i) ? p.accent : p.rule);
+                p.label(x + 6, bottom + 56, std::to_string(i + 1), mask & (1 << i) ? p.paper : p.muted);
+            }
+            return;
+        }
+        auto ph = preview.phrases[idToShow];
+        p.label(22, bottom + 46, doc.ids[idToShow].substr(0, 15), p.ink);
+        p.label(22, bottom + 70, std::to_string(doc.tempo) + " bpm", p.muted);
+        int lo = 128, hi = -128;
+        for (int j = 0; j < ph.size; ++j) {
+            auto& e = preview.groups[ph.first + j];
+            for (int k = 0; k < e.count; ++k) {
+                lo = std::min(lo, int(e.pitch[k]));
+                hi = std::max(hi, int(e.pitch[k]));
+            }
+        }
+        float dx = (w - 195) / ph.span, dy = std::min(16.f, 84.f / std::max(1, hi - lo + 1));
+        for (int t = 0; t < ph.span; t += 8)
+            p.rect(165 + t * dx, bottom + 15, 1, 90, t % 32 ? p.rule : p.muted);
+        int last = 0;
+        for (int j = 0; j < ph.size; ++j) {
+            auto& e = preview.groups[ph.first + j];
+            for (int k = 0; k < e.count; ++k) {
+                float x = 165 + last * dx, y = bottom + 18 + (hi - e.pitch[k]) * dy;
+                float width = std::max(1.f, (e.end - last) * dx * (e.shortGate ? .5f : 1.f) - 2);
+                p.rect(x, y, width, std::max(1.f, dy - 1),
+                       sc::displayAccent(m->getAccentIndex(), .33f + .0067f * e.velocity), 2);
+                if (width > 35) {
+                    int midi = 120 + e.pitch[k];
+                    p.label(x + 4, y + dy / 2 + (dy < 11 ? 10 : 0),
+                            std::array<string, 12>{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#",
+                                                   "B"}[midi % 12] +
+                                std::to_string(midi / 12 - 6),
+                            dy < 11 ? p.ink : p.paper, 10);
+                }
+            }
+            last = e.end;
+        }
+        double t = m->position.load() * double(doc.tempo) * 8 / (60. * m->clockRate.load());
+        p.rect(165 + float(std::fmod(t, ph.span)) * dx, bottom + 13, 2, 94, p.ink);
+    }
+    void draw(const DrawArgs& args) override {
+        auto m = target();
+        if (!m)
+            return;
+        auto vg = args.vg;
+        Paint p{vg};
+        p.accent = sc::displayAccent(m->getAccentIndex());
+        float w = box.size.x, h = box.size.y;
+        nvgSave(vg);
+        nvgFontFaceId(vg, APP->window->uiFont->handle);
+        p.rect(0, 0, w, h, p.paper, 0);
+        buttons.clear();
+        auto button = [&](float x, float y, float width, string text, int cmd, bool hot = false) {
+            buttons.push_back({{{x, y}, {width, 27}}, text, cmd, hot});
+        };
+        p.label(17, 26, "SCORE", p.accent, 18);
+        p.label(90, 26, number(id), p.muted);
+        for (int i = 0; i < 3; ++i)
+            button(158 + i * 71, 12, 66, std::array<string, 3>{"Patch", "Split", "Code"}[i], i, view == i);
+        button(386, 12, 49, "Fit", Fit);
+        button(442, 12, 61, "Undo", Undo);
+        button(510, 12, 61, "Redo", Redo);
+        if (w > 820)
+            p.label(590, 26, doc.title.substr(0, size_t((w - 790) / 9)), p.ink, 14);
+        button(w - 178, 12, 83, m->transport ? "Stop" : "Run", Run, m->transport);
+        button(w - 87, 12, 72, "Close", Close);
+        if (view != 2) {
+            p.rect(left, 56, right - left, bottom - 56, sc::surfacePalette(true).panelBottom);
+            p.label(17, 73, "DRAG TO ADD", p.muted, 11);
+            int cols = bottom < 570 ? 2 : 1;
+            for (int i = 0; i < OpCount; ++i)
+                button(10 + (i % cols) * 72, 90 + int(i / cols) * 31, cols == 2 ? 69 : 137, names[i],
+                       Add + i);
+            float y = 90 + int(OpCount / cols) * 31 + 7;
+            button(10, y, 137, "Paste OMN", Import);
+            button(10, y + 31, 137, "Copy OMN", Export);
+            if (cols == 1 && bottom > 614) {
+                p.jack({23, 579}, p.accent);
+                p.label(40, 579, "Poly notes", p.ink, 12);
+                p.jack({23, 603}, p.note);
+                p.label(40, 603, "CV value", p.ink, 12);
+            }
+            nvgSave(vg);
+            nvgIntersectScissor(vg, left, 56, right - left, bottom - 56);
+            float grid = zoom * 32;
+            if (grid > 11)
+                for (float x = left + std::fmod(pan.x - left, grid); x < right; x += grid)
+                    for (float y = 56 + std::fmod(pan.y - 56, grid); y < bottom; y += grid)
+                        p.rect(x, y, 1.5f, 1.5f, p.rule, 0);
+            nvgTranslate(vg, pan.x, pan.y);
+            nvgScale(vg, zoom, zoom);
+            auto world = [&](Vec pt) { return pt.minus(pan).div(zoom); };
+            auto at = [&](int i, bool out) { return world(socket(i, out)); };
+            for (int i = 1; i < blocks; ++i)
+                if (doc.present(i) && doc.inputOf(i) >= 0) {
+                    int from = doc.inputOf(i);
+                    p.cable(at(from, true), at(i, false), type(from) == Poly ? p.accent : p.note);
+                }
+            for (int i = 1; i <= slots; ++i)
+                if (doc.graph.nodes[i - 1].aux >= 0)
+                    p.cable(at(doc.graph.nodes[i - 1].aux, true), at(i + blocks, false), p.note);
+            for (int i = 0; i < blocks; ++i)
+                if (doc.present(i)) {
+                    auto o = world(origin(i));
+                    float x = o.x, y0 = o.y;
+                    Node n = i > 0 && i < bus ? doc.graph.nodes[i - 1] : Node{};
+                    auto color = type(i) == Poly ? p.accent : p.note;
+                    if (selected == i)
+                        p.rect(x - 2, y0 - 2, 154, 78, p.ink, 8);
+                    p.rect(x, y0, 150, 74, p.card, 7);
+                    p.rect(x + 10, y0 + 29, 130, 1, p.rule);
+                    string name = i == notesJack ? "POLY OUT"
+                                  : i == cvJack  ? "CV OUT"
+                                  : i == 0       ? "POLY IN"
+                                  : i == bus     ? "CV BUS"
+                                                 : names[n.op];
+                    p.label(x + 13, y0 + 15, name, color, 15);
+                    if (i > 0 && i < bus)
+                        p.label(x + 119, y0 + 15, inlet(i), p.muted, 11);
+                    string info = i == 0       ? modes[doc.mode]
+                                  : i >= ports ? doc.ref(doc.inputOf(i))
+                                               : doc.ids[i];
+                    if (n.op == Divide || n.op == Chance || n.op == Transpose)
+                        info = info.substr(0, 9) + "   " + std::to_string(n.arg);
+                    if (n.op == Omn)
+                        info = doc.ids[i].substr(0, 6) + " / " + std::to_string(preview.phrases[i].size);
+                    p.label(x + 14, y0 + 50, info.substr(0, 15), p.ink, 14);
+                    if (hasInput(i))
+                        p.jack(at(i, false), i >= ports ? color : n.input() == Poly ? p.accent : p.note);
+                    if (n.dual())
+                        p.jack(at(i + blocks, false), p.note);
+                    if (i < ports)
+                        p.jack(at(i, true), color);
+                }
+            if (adding >= 0) {
+                auto pt = world(mouse);
+                p.rect(pt.x - 75, pt.y - 35, 150, 74, p.rule);
+                p.label(pt.x - 54, pt.y, names[adding], p.ink, 16);
+            }
+            if (wireFrom >= 0)
+                p.cable(at(wireFrom, true), world(mouse), p.ink);
+            if (wireTo >= 0)
+                p.cable(world(mouse), at(wireTo, false), p.ink);
+            nvgRestore(vg);
+        }
+        if (view != 0) {
+            button(right + 10, 62, 85, "Apply", Apply, m->pending);
+            button(right + 101, 62, 78, "Revert", Revert);
+            button(right + 185, 62, 88, "Answer", Answer);
+            p.label(right + 284, 76, m->pending ? "DRAFT" : "LIVE", m->pending ? p.note : p.accent, 11);
+        }
+        roll(p, m);
+        if (view != 2 && selected > 0 && selected < bus) {
+            auto op = doc.graph.nodes[selected - 1].op;
+            button(10, h - 34, 66, "Edit", EditText);
+            button(82, h - 34, 68, "Delete", Remove);
+            if (op == Divide || op == Transpose || op == Chance) {
+                button(157, h - 34, 42, "-", Less);
+                button(204, h - 34, 42, "+", More);
+            }
+        }
+        string msg = !message.empty() ? message
+                     : m->pending     ? "Draft pending   /   Ctrl + Enter to apply   /   Revert to discard"
+                     : view == 2      ? "Edit the score and apply with Ctrl + Enter"
+                                 : "Drag nodes and jacks   /   Right-click input to unplug   /   Wheel to "
+                                   "zoom   /   Drag space to pan";
+        p.label(view == 2 ? 18 : 260, h - 21, msg.substr(0, 100), message.empty() ? p.muted : p.note, 12);
+        for (auto& b : buttons) {
+            auto r = b.hit;
+            p.rect(r.pos.x, r.pos.y, r.size.x, r.size.y, b.hot ? p.accent : p.card);
+            p.label(r.pos.x + 9, r.pos.y + 14, b.text, b.hot ? p.paper : p.ink, r.size.x < 71 ? 11 : 13);
+        }
+        nvgRestore(vg);
+        OpaqueWidget::draw(args);
+    }
+};
+struct StudioLayer : widget::ZoomWidget {
+    void step() override {
+        box.size = parent->box.size;
+        setZoom(std::min({1.f, box.size.x / 1250.f, box.size.y / 720.f}));
+        ZoomWidget::step();
+        if (children.empty())
+            requestDelete();
+    }
+};
+inline void openStudio(int64_t id) {
+    if (!sc::findModule<Score>(id))
+        return;
+    auto layer = new StudioLayer;
+    layer->addChild(new Studio(id));
+    APP->scene->addChild(layer);
+}

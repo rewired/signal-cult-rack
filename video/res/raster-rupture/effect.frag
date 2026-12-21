@@ -5,6 +5,8 @@
 in vec2 uv;out vec4 color;
 uniform sampler2D sourceImage;
 uniform sampler2D materialImage;
+uniform sampler2D paperImage;
+uniform int paperMode;
 uniform sampler2D previousSource;
 uniform sampler2D previousFeedback;
 uniform sampler2D maskImage;
@@ -69,11 +71,23 @@ float rowNoise(vec2 p){
  f=f*f*(3.-2.*f);
  return mix(hash(i),hash(i+vec2(1,0)),f);
 }
+float fiberPaper(vec2 space){
+ float longFiber=fiberNoise(space*vec2(7.,360.)),shortFiber=fiberNoise(space*vec2(39.,1180.));
+ return longFiber*.58+shortFiber*.42;
+}
 void main(){
  vec2 imageSize=vec2(textureSize(sourceImage,0));float aspect=imageSize.x/imageSize.y;
  float tearAngle=directionAngle+maskRoutes[1].y,displaceAngle=directionAngle+maskRoutes[2].y,smearAngle=directionAngle+maskRoutes[3].y;
  float feedbackAngle=directionAngle+maskRoutes[5].y,surfaceAngle=directionAngle+maskRoutes[6].y,accentAngle=directionAngle+maskRoutes[7].y,flowAngle=directionAngle+maskRoutes[8].y;
  vec2 tearSpace=axisSpace(uv,tearAngle,aspect),smearSpace=axisSpace(uv,smearAngle,aspect),surfaceSpace=axisSpace(uv,surfaceAngle,aspect),feedbackSpace=axisSpace(uv,feedbackAngle,aspect),accentSpace=axisSpace(uv,accentAngle,aspect);
+ // The surface and effect programs reuse the same sampler slot, with
+ // separate textures. Only the stable, source-independent fields belong here.
+ if(paperMode==1){
+  color=vec4(fiberPaper(surfaceSpace),fiberNoise(surfaceSpace*vec2(2.2,760.)),0.,1.);
+  return;
+ }
+ // Mode 2 stores both fields in RG32F. Mode 3 stores only paper in R32F.
+ vec2 fields=paperMode>=2?texelFetch(paperImage,ivec2(gl_FragCoord.xy),0).rg:vec2(0.);
  vec2 displaceAlong=uvAxis(displaceAngle,aspect),displaceAcross=uvAxis(displaceAngle+90.,aspect),smearAlong=uvAxis(smearAngle,aspect);
  // With CROSS off, keep the secondary taps on the material texel already
  // sampled at displaced. Keep the 20-tap mix and accumulation order intact.
@@ -143,8 +157,9 @@ void main(){
  vec2 texel=1./vec2(textureSize(materialImage,0));
  float center=luma(source),left=luma(texture(materialImage,displaced-vec2(texel.x,0.)).rgb),right=luma(texture(materialImage,displaced+vec2(texel.x,0.)).rgb),up=luma(texture(materialImage,displaced+vec2(0.,texel.y)).rgb),down=luma(texture(materialImage,displaced-vec2(0.,texel.y)).rgb);
  float sourceEdge=clamp(abs(right-left)+abs(up-down),0.,1.);
- float longFiber=fiberNoise(surfaceSpace*vec2(7.,360.)),shortFiber=fiberNoise(surfaceSpace*vec2(39.,1180.));
- float paper=longFiber*.58+shortFiber*.42;
+ float paper;
+ if(paperMode>=2)paper=fields.r;
+ else paper=fiberPaper(surfaceSpace);
  float styleThreshold=style==1?.08:style==2?-.04:style==3?.13:0.;
  float transition=mix(.12,.018,style==1?.84:style==2?.62:.35);
  float grit=hash(floor(gl_FragCoord.xy));
@@ -155,7 +170,7 @@ void main(){
  ink=mix(ink,photo,detailRecovery*.58);
  ink=clamp(ink+sourceEdge*detailRecovery*.28+(grit-.5)*surfaceDamage*microDetail*.15,0.,1.);
  float dryCut=smoothstep(.61,.93,paper+(grit-.5)*.18)*surfaceDamage*fiberAmount*routed(6,uv);
- float scratches=surfaceDamage==0. || fiberAmount==0.?0.:smoothstep(.73,.98,fiberNoise(surfaceSpace*vec2(2.2,760.)));
+ float scratches=surfaceDamage==0. || fiberAmount==0.?0.:smoothstep(.73,.98,(paperMode==2?fields.g:fiberNoise(surfaceSpace*vec2(2.2,760.))));
  ink*=1.-clamp(dryCut*.72+scratches*surfaceDamage*fiberAmount*.42,0.,.92);
  vec4 inkSample=inkImageEnabled?clamp(texture(inkImage,uv),0.,1.):vec4(0.);
  vec3 printed=mix(source,mix(inkColor,inkSample.rgb,inkSample.a)*ink*mix(.68,1.06,paper),surfaceDamage*.18);

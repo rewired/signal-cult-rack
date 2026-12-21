@@ -1,6 +1,7 @@
 #include "shared/plugin.hpp"
 
 #include "plate.hpp"
+void registerScore(rack::Plugin*);
 void registerAudio(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
     constexpr const char* plateSlug = "Plate4P";
@@ -11,6 +12,7 @@ void registerAudio(rack::Plugin* plugin) {
     registerDrift(plugin);
     registerFilterCult(plugin);
     plugin->addModel(rack::createModel<audioPlates::Plate, audioPlates::Panel>(plateSlug));
+    registerScore(plugin);
 }
 
 #ifndef SC_COMBINED

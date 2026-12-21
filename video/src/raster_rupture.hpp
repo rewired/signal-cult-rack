@@ -404,7 +404,8 @@ struct RasterRuptureState : SampledState {
 	bool accepts(int port) const { return port == Effect::VIDEO || port == Effect::MASK || port == Effect::INK_COLOR; }
 	RuptureProgram surface, effect, display;
 	RenderTarget material;
-	OptionalCacheTarget paper;
+	OptionalCacheTarget paper, fibers;
+	bool fiberPaperOnly = false;
 	float paperAngle = 0.f, paperSeed = 0.f;
 	bool stablePaper = false;
 	Size previousSize;
@@ -416,6 +417,9 @@ struct RasterRuptureState : SampledState {
 		auto* rr = static_cast<Effect*>(module);
 		const Frame source = readSampledVideo(getInput(Effect::VIDEO), context);
 		if (rr->isBypassed() || !source.texture.id || source.error) {
+			paper.release();
+			fibers.release();
+			stablePaper = false;
 			hasPrevious = false;
 			return source;
 		}
@@ -478,6 +482,10 @@ struct RasterRuptureState : SampledState {
 		const float seed = values[Effect::SEED];
 		const bool reuse = !pointwise::useReference && values[Effect::DAMAGE] != 0.f
 			&& stablePaper && angle == paperAngle && seed == paperSeed;
+		// Effect paper and scratches use the same surface orientation and seed.
+		// Drop stale storage before either optional target requests space.
+		if (!reuse || size != fibers.texture.size)
+			fibers.release();
 		if (!reuse || size != paper.texture.size) {
 			paper.release();
 			if (reuse) {
@@ -507,8 +515,29 @@ struct RasterRuptureState : SampledState {
 #ifdef SC_CHAIN_PROFILE
 		profileRuptureStage("effect");
 #endif
-		glBindFramebuffer(GL_FRAMEBUFFER, written.fbo);
+		// The existing surface cache has priority. Keep a smaller allocation
+		// until the next invalidation rather than reallocating on budget changes.
+		bool buildFibers = false;
+		if (reuse && paper.texture.id && !fibers.texture.id) {
+			fiberPaperOnly = !fibers.resize(size, GL_RG32F);
+			buildFibers = !fiberPaperOnly || fibers.resize(size, GL_R32F);
+		}
 		setup(effect);
+		if (buildFibers) {
+#ifdef SC_CHAIN_PROFILE
+			profileRuptureStage("fibers");
+#endif
+			effect.bind(RuptureProgram::PAPER, {});
+			glBindFramebuffer(GL_FRAMEBUFFER, fibers.fbo);
+			glUniform1i(effect.paperMode, 1);
+			RuptureProgram::quad();
+#ifdef SC_CHAIN_PROFILE
+			profileRuptureStage("effect");
+#endif
+		}
+		glBindFramebuffer(GL_FRAMEBUFFER, written.fbo);
+		effect.bind(RuptureProgram::PAPER, fibers.texture);
+		glUniform1i(effect.paperMode, fibers.texture.id ? (fiberPaperOnly ? 3 : 2) : 0);
 		effect.bind(RuptureProgram::PREVIOUS, prior);
 		effect.bind(RuptureProgram::FEEDBACK, feedback);
 		effect.bind(RuptureProgram::MATERIAL, material.texture);
@@ -561,6 +590,7 @@ struct RasterRuptureState : SampledState {
 		display.release();
 		material.release();
 		paper.release();
+		fibers.release();
 		stablePaper = false;
 		hasPrevious = false;
 	}

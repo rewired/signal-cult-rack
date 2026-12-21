@@ -37,6 +37,17 @@
       "tags": [
         "Blank"
       ]
+    },
+    {
+      "slug": "Score",
+      "name": "Score",
+      "description": "Polyphonic phrase capture, modular note processing and shared composition control",
+      "tags": [
+        "Polyphonic",
+        "Sequencer",
+        "Utility"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

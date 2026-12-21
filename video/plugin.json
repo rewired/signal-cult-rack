@@ -530,9 +530,9 @@
     },
     {
       "slug": "Mesh",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Mesh",
       "name": "Mesh",
-      "description": "Light and rotate the beveled Signal Cult sigil in 3D with CV and transparent video output",
+      "description": "Load a static GLB, isolate an object and map video to one material, or animate the Signal Cult logo with CV",
       "tags": ["Visual"]
     },
     {

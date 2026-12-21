@@ -41,6 +41,17 @@
       ]
     },
     {
+      "slug": "Score",
+      "name": "Score",
+      "description": "Polyphonic phrase capture, modular note processing and shared composition control",
+      "tags": [
+        "Polyphonic",
+        "Sequencer",
+        "Utility"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
+    },
+    {
       "slug": "FormatMaster",
       "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FormatMaster",
       "name": "Format Master",
@@ -584,9 +595,9 @@
     },
     {
       "slug": "Mesh",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/",
+      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Mesh",
       "name": "Mesh",
-      "description": "Light and rotate the beveled Signal Cult sigil in 3D with CV and transparent video output",
+      "description": "Load a static GLB, isolate an object and map video to one material, or animate the Signal Cult logo with CV",
       "tags": [
         "Visual"
       ]

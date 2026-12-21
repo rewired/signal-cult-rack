@@ -718,7 +718,12 @@ static void checkRuptureHistory(PortWidget* input, RenderContext& ctx, std::ostr
 
 static void checkRupturePaper(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	using R = RasterRupture;
-	auto run = [&](bool reference) {
+	constexpr uint64_t plane = 64 * 32 * sizeof(float);
+	const auto initial = CacheReservation::allocated();
+	const auto available = CacheReservation::limit - initial;
+	check(available >= 4 * plane, "cache test needs space for paper and fibers");
+	auto run = [&](bool reference, uint64_t expected) {
+		const auto before = CacheReservation::allocated();
 		pointwise::useReference = reference;
 		ChainFixture chain;
 		auto* source = chain.add("Pattern");
@@ -727,20 +732,35 @@ static void checkRupturePaper(PortWidget* input, RenderContext& ctx, std::ostrea
 		chain.connect(source, effect->getInput(R::VIDEO));
 		chain.connect(effect, input);
 		return compareChain(chain, input, ctx, 1, [&](int i) {
+			// Inspect the previous frame before changing controls.
+			if (i == 3 || i == 12 || i == 15)
+				check(CacheReservation::allocated() == before + expected, "wrong fiber cache charge");
+			if (i == 5 || i == 9 || i == 13)
+				check(CacheReservation::allocated() == before, "stale fiber cache after invalidation");
 			source->module->params[Pattern::FREQUENCY].setValue(4.f + .2f * i);
 			p[R::DIRECTION].setValue(i < 4 ? -15.f : 45.f);
 			p[R::SEED].setValue(i < 8 ? 71.f : 203.f);
 			p[ruptureEffectCount + 2 * 6 + 1].setValue(i < 12 ? 0.f : 23.f);
-			p[10].setValue(i % 3 ? .8f : 0.f);
+			p[R::DAMAGE].setValue(i == 6 ? 0.f : .8f);
+			p[11].setValue(i % 2 ? .72f : 0.f); // Fiber amount is applied after sampling.
+			p[ruptureEffectCount + 2 * 5 + 1].setValue(float(i)); // Independent feedback angle.
 		}, {}, false, 16);
 	};
 	struct Restore {
 		bool prior = pointwise::useReference;
 		~Restore() { pointwise::useReference = prior; }
 	} restore;
-	auto baseline = run(true);
-	check(baseline == run(false), "Raster Rupture paper cache mismatch");
-	log << "PASS Raster Rupture paper, angle, seed and route changes live/replay" << std::endl;
+	auto baseline = run(true, 0);
+	for (uint64_t planes : {4, 3, 2, 0, 4}) {
+		CacheReservation pressure;
+		const auto bytes = planes * plane;
+		if (available > bytes)
+			check(pressure.acquire(available - bytes), "reserve fiber cache headroom");
+		check(baseline == run(false, bytes), "Raster Rupture fiber cache mismatch");
+		check(CacheReservation::allocated() == CacheReservation::limit - bytes, "fiber cache leaked");
+	}
+	check(CacheReservation::allocated() == initial, "fiber test leaked cache budget");
+	log << "PASS Raster Rupture paper and fibers, full, compact, fallback and recovery live/replay" << std::endl;
 }
 
 static void checkCacheBudget(PortWidget* input, RenderContext& ctx, std::ostream& log) {

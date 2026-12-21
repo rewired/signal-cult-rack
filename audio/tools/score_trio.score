@@ -1,0 +1,11 @@
+(score "Night Study"
+  (meter 4 4)
+  (tempo 96)
+  (seed 1984)
+  (let keys
+    (omn "e d4f4a4 mp a4 -e c5 q d4f4 f e a4 -e"))
+  (let tune (transpose 0 keys))
+  (let held (count keys))
+  (let light (divide held 3))
+  (out poly 1 tune)
+  (out cv 1 light))
