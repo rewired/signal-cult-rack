@@ -260,7 +260,7 @@ struct Studio : widget::OpaqueWidget {
         return origin(i).plus(Vec(output ? 150 : 0, !output && dual ? 26 : 49).mult(zoom));
     }
     bool hasInput(int i) const {
-        return i >= ports || (i > 0 && i < bus && doc.graph.nodes[i - 1].op != Omn);
+        return i >= ports || (i > 0 && i < bus && !doc.graph.nodes[i - 1].source());
     }
     Type type(int i) const { return i == notesJack ? Poly : i == cvJack ? Value : doc.graph.type(i); }
     int jackAt(Vec p, bool out) const {
@@ -319,7 +319,9 @@ struct Studio : widget::OpaqueWidget {
         next.ids[i] = "n" + std::to_string(i);
         while (doc.find(next.ids[i]) != -1)
             next.ids[i] += "x";
-        next.graph.nodes[i - 1] = {op, -1, op == Chance ? 75 : op == Divide ? 3 : op == Transpose ? -12 : 0};
+        next.graph.nodes[i - 1] = {op, -1, op == Chance ? 75 : op == Divide ? 3 : op == Transpose ? -12 : op == Macro ? 1 : 0};
+        if (op == Curve)
+            next.curves[i] = {2, {0, 1}, {0.f, 1.f}};
         if (op == Omn && phraseText.size() > 8192) {
             message = "Maximum 8192 OMN characters";
             return;
@@ -413,10 +415,10 @@ struct Studio : widget::OpaqueWidget {
                 auto next = doc;
                 auto& n = next.graph.nodes[selected - 1];
                 n.arg = std::clamp(n.arg + (command == More ? 1 : -1) * (n.op == Chance ? 5 : 1),
-                                   n.op == Divide   ? 1
+                                   n.op == Divide || n.op == Macro ? 1
                                    : n.op == Chance ? 0
                                                     : -48,
-                                   100);
+                                   n.op == Macro ? 8 : 100);
                 commit(next);
             }
             break;
@@ -544,6 +546,46 @@ struct Studio : widget::OpaqueWidget {
     void roll(Paint& p, Score* m) {
         float w = box.size.x;
         p.rect(10, bottom + 5, w - 20, 110, p.card);
+        if (selected > 0 && selected < bus) {
+            int op = doc.graph.nodes[selected - 1].op;
+            if (op == Curve || op == Section) {
+                int bars = preview.sections ? preview.ends[preview.sections - 1] : 1;
+                float dx = (w - 195) / bars;
+                double bar = preview.barAt(m->position.load(), m->clockRate.load());
+                int part = preview.part(bar);
+                p.label(22, bottom + 23, op == Curve ? "CURVE" : "SECTIONS", p.accent, 11);
+                p.label(22, bottom + 49, doc.ids[selected].substr(0, 15), p.ink);
+                p.label(22, bottom + 75, "Bar " + std::to_string(int(bar) + 1) + " / " +
+                        std::to_string(bars), p.muted);
+                for (int i = 0; i < preview.sections; ++i) {
+                    int start = i ? preview.ends[i - 1] : 0;
+                    float x = 165 + start * dx;
+                    float width = doc.sections[i].second * dx;
+                    p.rect(x, bottom + 14, 1, 90, p.muted);
+                    if (width > 30)
+                        p.label(x + 6, bottom + 23, doc.sections[i].first.substr(0, int(width / 8) - 1),
+                                part == i ? p.accent : p.muted, 11);
+                    if (op == Section)
+                        p.rect(x, bottom + 98 - 58.f * i / std::max(1, preview.sections - 1),
+                               width, 3, p.note);
+                }
+                if (op == Curve) {
+                    auto& curve = preview.curves[selected];
+                    nvgBeginPath(p.vg);
+                    nvgMoveTo(p.vg, 165, bottom + 98 - 58 * curve.levels[0]);
+                    for (int i = 1; i < curve.count; ++i)
+                        nvgLineTo(p.vg, 165 + dx * curve.bars[i], bottom + 98 - 58 * curve.levels[i]);
+                    nvgLineTo(p.vg, w - 30, bottom + 98 - 58 * curve.levels[curve.count - 1]);
+                    nvgStrokeWidth(p.vg, 2);
+                    nvgStrokeColor(p.vg, p.note);
+                    nvgStroke(p.vg);
+                    for (int i = 0; i < curve.count; ++i)
+                        p.rect(161 + dx * curve.bars[i], bottom + 94 - 58 * curve.levels[i], 8, 8, p.note);
+                }
+                p.rect(165 + dx * bar, bottom + 14, 2, 90, p.ink);
+                return;
+            }
+        }
         int idToShow =
             selected > 0 && selected < bus && preview.phrases[selected].size ? selected : doc.graph.notes;
         p.label(22, bottom + 23, "PIANO ROLL", p.accent, 11);
@@ -622,18 +664,18 @@ struct Studio : widget::OpaqueWidget {
         if (view != 2) {
             p.rect(left, 56, right - left, bottom - 56, sc::surfacePalette(true).panelBottom);
             p.label(17, 73, "DRAG TO ADD", p.muted, 11);
-            int cols = bottom < 570 ? 2 : 1;
+            int cols = bottom < 655 ? 2 : 1;
             for (int i = 0; i < OpCount; ++i)
                 button(10 + (i % cols) * 72, 90 + int(i / cols) * 31, cols == 2 ? 69 : 137, names[i],
                        Add + i);
             float y = 90 + int(OpCount / cols) * 31 + 7;
             button(10, y, 137, "Paste OMN", Import);
             button(10, y + 31, 137, "Copy OMN", Export);
-            if (cols == 1 && bottom > 614) {
-                p.jack({23, 579}, p.accent);
-                p.label(40, 579, "Poly notes", p.ink, 12);
-                p.jack({23, 603}, p.note);
-                p.label(40, 603, "CV value", p.ink, 12);
+            if (cols == 1 && bottom > 710) {
+                p.jack({23, 665}, p.accent);
+                p.label(40, 665, "Poly notes", p.ink, 12);
+                p.jack({23, 689}, p.note);
+                p.label(40, 689, "CV value", p.ink, 12);
             }
             nvgSave(vg);
             nvgIntersectScissor(vg, left, 56, right - left, bottom - 56);
@@ -675,7 +717,7 @@ struct Studio : widget::OpaqueWidget {
                     string info = i == 0       ? modes[doc.mode]
                                   : i >= ports ? doc.ref(doc.inputOf(i))
                                                : doc.ids[i];
-                    if (n.op == Divide || n.op == Chance || n.op == Transpose)
+                    if (n.op == Divide || n.op == Chance || n.op == Transpose || n.op == Macro)
                         info = info.substr(0, 9) + "   " + std::to_string(n.arg);
                     if (n.op == Omn)
                         info = doc.ids[i].substr(0, 6) + " / " + std::to_string(preview.phrases[i].size);
@@ -709,7 +751,7 @@ struct Studio : widget::OpaqueWidget {
             auto op = doc.graph.nodes[selected - 1].op;
             button(10, h - 34, 66, "Edit", EditText);
             button(82, h - 34, 68, "Delete", Remove);
-            if (op == Divide || op == Transpose || op == Chance) {
+            if (op == Divide || op == Transpose || op == Chance || op == Macro) {
                 button(157, h - 34, 42, "-", Less);
                 button(204, h - 34, 42, "+", More);
             }

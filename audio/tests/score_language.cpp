@@ -1,9 +1,60 @@
 #include "../src/score/language.hpp"
+#include "../src/score/send.hpp"
 #include <cassert>
 #include <cstdio>
 using namespace score;
 int main() {
     Document p3;
+    Transfer copy;
+    auto check = [&](std::string notes) {
+        Plan plan;
+        auto doc = Reader(p3).read("(score \"Test\" (let a (omn \"" + notes + "\")) (out poly 1 a))");
+        assert(compileDocument(doc, plan).empty());
+        return copy.read(plan);
+    };
+    assert(check("e c4 f stacc e4 stacc g4 stacc b4 stacc a4 stacc g4 stacc d4 stacc e4 stacc").empty());
+    assert(copy.width == 1 && copy.steps == 8 && copy.units == 4 && copy.rows[7].velocity == 80);
+    assert(check("e c4e4g4 stacc -e d4 stacc").empty());
+    assert(copy.width == 3 && copy.rows[1].count == 0 && copy.rows[0].pitch[2] == 7);
+    assert(check("e c4d4e4f4g4a4b4c5 stacc").empty() && copy.width == 8);
+    assert(check("e c4d4e4f4g4a4b4c5d5 stacc").find("8 voices") != std::string::npos);
+    assert(check("q c4").find("stacc") != std::string::npos);
+    assert(!check("e c4 stacc q d4 stacc").empty());
+    assert(!check("-q").empty());
+    std::string longLine = "s";
+    for (int i = 0; i < 64; ++i)
+        longLine += " c4 stacc";
+    assert(check(longLine).empty());
+    assert(!check(longLine + " c4 stacc").empty());
+    auto timeline = Reader(p3).read(R"((score "P6" (tempo 120)
+        (section Morning 1) (section Night 2)
+        (let line (curve (0 0) (1 1) (3 0)))
+        (let section (current-section))
+        (out cv 1 (multiply line (macro 8)))))");
+    Plan clock;
+    assert(compileDocument(timeline, clock).empty());
+    assert(timeline == Reader(timeline).read(timeline.textCode));
+    auto rebuilt = Reader(timeline).read(timeline.print());
+    assert(rebuilt.curves == timeline.curves && rebuilt.sections == timeline.sections);
+    Runtime player;
+    float knobs[8]{};
+    knobs[7] = .5f;
+    for (int rate : {44100, 48000, 96000}) {
+        assert(player.step(clock, {}, 0, rate, knobs).value == 0.f);
+        assert(player.step(clock, {}, rate, rate, knobs).value == .25f);
+        assert(player.step(clock, {}, 2 * rate, rate, knobs).value == .5f);
+        assert(player.values[timeline.find("section")].value == 1.f);
+        assert(player.step(clock, {}, 4 * rate, rate, knobs).value == .25f);
+        assert(player.step(clock, {}, 6 * rate, rate, knobs).value == 0.f);
+        assert(player.values[timeline.find("section")].value == 0.f);
+    }
+    for (auto invalid : {"(macro 0)", "(macro 9)", "(curve (0 1) (1 1.1))", "(curve (0 0) (0 1))",
+                         "(curve (0 0) (2 1))", "(curve (1 1))"}) {
+        try {
+            Reader(p3).read(string(R"((score "Bad" (out cv 1 )") + invalid + "))");
+            assert(false);
+        } catch (const std::runtime_error&) {}
+    }
     auto parsed = Reader(p3).read(p3.print());
     assert(parsed.graph == p3.graph);
     auto d = Reader(p3).read(example);

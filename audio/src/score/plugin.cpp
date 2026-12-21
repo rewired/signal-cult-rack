@@ -5,6 +5,7 @@
 #include <mutex>
 #include <memory>
 
+#include "send.hpp"
 namespace score {
 using namespace rack;
 
@@ -69,7 +70,7 @@ struct Network {
 };
 
 struct Score : sc::ModuleBase {
-    enum { Run, Reset, NumParams };
+    enum { Run, Reset, MacroBase, NumParams = MacroBase + 8 };
     enum { Pitch, Gate, Vel, RunIn, ResetIn, NumIn };
     enum { PitchOut, GateOut, VelOut, CvOut, NumOut };
     std::shared_ptr<Network> net;
@@ -93,6 +94,7 @@ struct Score : sc::ModuleBase {
     sc::SchmittGate gates[voices], runGate, resetGate;
     Notes live;
     bool running = false, wasReset = false;
+    std::atomic<int> section{0};
     std::atomic<int> lanes{0}, held{0}, state{0}, events{0};
     std::atomic<float> level{0};
     std::atomic<bool> transport{false};
@@ -101,6 +103,8 @@ struct Score : sc::ModuleBase {
         Module::config(NumParams, NumIn, NumOut, 0);
         configSwitch(Run, 0, 1, 0, "Run", {"Stop", "Play"});
         configButton(Reset, "Reset");
+        for (int i = 0; i < 8; ++i)
+            configParam(MacroBase + i, 0.f, 1.f, 1.f, "Macro " + std::to_string(i + 1), "%", 0.f, 100.f);
         for (int i = 0; i < NumParams; ++i)
             getParamQuantity(i)->randomizeEnabled = false;
         configInput(Pitch, "Pitch (1 V/oct)");
@@ -169,6 +173,7 @@ struct Score : sc::ModuleBase {
         if (next.mode < Live || next.mode > Follow)
             return false;
         bool same = edit.graph == next.graph && edit.omn == next.omn && edit.tempo == next.tempo &&
+                    edit.sections == next.sections && edit.curves == next.curves &&
                     edit.mode == next.mode && edit.source == next.source && edit.remote == next.remote;
         edit = next;
         ++revision;
@@ -426,7 +431,10 @@ struct Score : sc::ModuleBase {
                 status = 3;
             if (fault)
                 status = 4;
-            f.signal = runtime.step(active.plan, input, tick, rate);
+            float macros[8];
+            for (int i = 0; i < 8; ++i)
+                macros[i] = params[MacroBase + i].getValue();
+            f.signal = runtime.step(active.plan, input, tick, rate, macros);
             ++tick;
         }
         auto& n = f.signal.notes;
@@ -440,6 +448,7 @@ struct Score : sc::ModuleBase {
         }
         outputs[CvOut].setVoltage(f.signal.value * 10);
         if ((a.frame & 127) == 0) {
+            section = active.plan.part(active.plan.barAt(tick ? tick - 1 : 0, rate));
             position = tick;
             clockRate = rate;
             lanes = n.mask;

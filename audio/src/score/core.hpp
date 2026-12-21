@@ -140,15 +140,19 @@ enum Op {
     SumCV,
     ProductCV,
     ShiftCV,
+    Curve,
+    Section,
+    Macro,
     OpCount,
     Empty = OpCount
 };
 constexpr const char* names[] = {"Held",       "Transpose",   "Chance %", "Count", "Divide",
                                  "Clamp 0..1", "Delay +1",    "1 - x",    "OMN",   "Reverse",
-                                 "Add CV",     "Multiply CV", "Pitch CV", "Empty"};
+                                 "Add CV",     "Multiply CV", "Pitch CV", "Curve", "Section", "Macro", "Empty"};
 constexpr int slots = 24, bus = slots + 1, ports = bus + 1;
 struct Node {
     int op = Empty, src = -1, arg = 0, aux = -1;
+    bool source() const { return op == Omn || op == Curve || op == Section || op == Macro; }
     bool dual() const { return op == SumCV || op == ProductCV || op == ShiftCV; }
     Type type() const { return op < Count || op == Omn || op == Reverse || op == ShiftCV ? Poly : Value; }
     Type input() const { return op <= Count || op == Reverse || op == ShiftCV ? Poly : Value; }
@@ -177,7 +181,38 @@ struct Group {
 struct Phrase {
     int first = 0, size = 0, span = 0;
 };
+struct Envelope {
+    int count = 0;
+    std::array<int, 16> bars{};
+    std::array<float, 16> levels{};
+    bool operator==(const Envelope& b) const {
+        return count == b.count && bars == b.bars && levels == b.levels;
+    }
+    float at(double bar) const {
+        if (!count)
+            return 0;
+        for (int i = 1; i < count; ++i)
+            if (bar < bars[i]) {
+                double mix = (bar - bars[i - 1]) / (bars[i] - bars[i - 1]);
+                return levels[i - 1] + mix * (levels[i] - levels[i - 1]);
+            }
+        return levels[count - 1];
+    }
+};
 struct Plan {
+    int sections = 0, ends[16]{};
+    Envelope curves[ports]{};
+    double barAt(int64_t frame, int rate) const {
+        const int64_t unit = int64_t(rate) * 240;
+        const int64_t length = sections ? ends[sections - 1] : 1;
+        return double(frame * tempo % (unit * length)) / unit;
+    }
+    int part(double bar) const {
+        int i = 0;
+        while (i + 1 < sections && bar >= ends[i])
+            ++i;
+        return i;
+    }
     Graph graph;
     int order[slots]{}, length = 0;
     int tempo = 120;
@@ -197,7 +232,7 @@ struct Plan {
             ++expected;
             if (n.op < 0 || n.op >= OpCount || !valid(n.src) || n.arg < -48 || n.arg > 100 ||
                 (n.op == Divide && n.arg <= 0) || (n.op == Chance && n.arg < 0) ||
-                (n.op == Omn && n.src != -1))
+                (n.source() && n.src != -1) || (n.op == Macro && (n.arg < 1 || n.arg > 8)))
                 return "Invalid operation, source or amount";
             if (!valid(n.aux) || (n.aux != -1 && (!n.dual() || g.type(n.aux) != Value)))
                 return "Second inlet needs a value";
@@ -274,10 +309,12 @@ struct Runtime {
         x *= 0x846ca68bu;
         return x ^ (x >> 16);
     }
-    Signal step(const Plan& plan, const Signal& in, int64_t frame = 0, int rate = 48000) {
+    Signal step(const Plan& plan, const Signal& in, int64_t frame = 0, int rate = 48000,
+                const float* macros = nullptr) {
         values[0] = in;
         values[bus].value = in.value;
         auto& g = plan.graph;
+        double bar = plan.barAt(frame, rate);
         for (int j = 0; j < plan.length; ++j) {
             int id = plan.order[j];
             auto n = g.nodes[id - 1];
@@ -286,6 +323,15 @@ struct Runtime {
             const auto& src = n.src < 0 ? silent : values[n.src];
             float mod = n.aux < 0 ? 0 : values[n.aux].value;
             switch (n.op) {
+            case Curve:
+                out.value = plan.curves[id].at(bar);
+                break;
+            case Section:
+                out.value = plan.sections < 2 ? 0.f : float(plan.part(bar)) / (plan.sections - 1);
+                break;
+            case Macro:
+                out.value = macros ? macros[n.arg - 1] : 1.f;
+                break;
             case SumCV:
                 out.value = std::clamp(src.value + mod, -16.f, 16.f);
                 break;

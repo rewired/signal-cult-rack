@@ -127,16 +127,34 @@ struct Screen : widget::OpaqueWidget {
         rect(6, 57, w - 12, 26, a);
         label(18, 70, "OPEN STUDIO    /    PATCH + CODE", ink.displayGlass, 10);
         int row = 0;
-        for (int i = 1; i <= slots && row < 5; ++i)
+        for (int i = 1; i <= slots && row < 4; ++i)
             if (edit.present(i)) {
                 int y = 97 + row++ * 21;
                 label(11, y, inlet(i), a, 10);
                 label(35, y, names[g.nodes[i - 1].op], ink.panelInk);
                 label(135, y, "< " + inlet(g.nodes[i - 1].src), ink.mutedInk, 10);
             }
-        rect(6, 196, w - 12, 24, ink.panelTop);
-        label(12, 208, "NOTES  " + inlet(g.notes), a, 10);
-        label(110, 208, "CV  " + inlet(g.cv), a, 10);
+        int part = m ? m->section.load() : 0;
+        string caption = part < int(edit.sections.size()) ? edit.sections[part].first : edit.title;
+        label(10, 178, caption.substr(0, 16), a, 10);
+        label(112, 178, "OUT " + inlet(g.notes) + "/" + inlet(g.cv), ink.mutedInk, 9);
+        rect(5, 187, w - 10, 36, ink.panelTop);
+        int used = 0, index = 0;
+        for (int i = 0; i < slots; ++i)
+            if (g.nodes[i].op == Macro) {
+                used |= 1 << (g.nodes[i].arg - 1);
+                index = i;
+            }
+        if (!used)
+            label(12, 205, "Add Macro in Studio", ink.mutedInk, 10);
+        else if (used == 1) {
+            label(34, 205, "M1   " + edit.ids[index + 1].substr(0, 13), a);
+            label(142, 205, rack::string::f("%.0f%%", m->params[Score::MacroBase].getValue() * 100), ink.panelInk, 10);
+        } else {
+            for (int i = 0; i < 8; ++i)
+                if (used & (1 << i))
+                    label(13 + i * 22, 193, "M" + std::to_string(i + 1), a, 8);
+        }
         label(10, 236, "KEEP   " + std::to_string(m ? m->events.load() : 0), a);
         label(96, 236, "SAVED   " + std::to_string(m ? m->kept.size : 0), ink.mutedInk, 10);
         const char* status[] = {"",
@@ -158,6 +176,19 @@ struct Screen : widget::OpaqueWidget {
     }
 };
 struct Panel : sc::ui::PanelBase {
+    Trimpot* knobs[8]{};
+    void step() override {
+        int used = 0;
+        if (auto* m = static_cast<Score*>(module))
+            for (auto& n : m->edit.graph.nodes)
+                if (n.op == Macro)
+                    used |= 1 << (n.arg - 1);
+        for (int i = 0; i < 8; ++i) {
+            knobs[i]->setVisible(used & (1 << i));
+            knobs[i]->box.pos.y = (used == 1 ? 254.f : 260.f) - knobs[i]->box.size.y / 2;
+        }
+        sc::ui::PanelBase::step();
+    }
     explicit Panel(Score* m) {
         setModule(m);
         initPanel(pluginInstance, "res/Score.svg", "res/Score-dark.svg", m, "SCORE", 13);
@@ -188,12 +219,39 @@ struct Panel : sc::ui::PanelBase {
         view->m = m;
         view->box = {{55, 49}, {190, 295}};
         addChild(view);
+        for (int i = 0; i < 8; ++i)
+            addParam(knobs[i] = createParamCentered<Trimpot>({74.f + i * 22.f, 260}, m, Score::MacroBase + i));
     }
     void appendContextMenu(ui::Menu* menu) override {
         PanelBase::appendContextMenu(menu);
         if (!module)
             return;
         int64_t id = module->id;
+        menu->addChild(createSubmenuItem("Send to Drift", "", [id](ui::Menu* list) {
+            auto m = sc::findModule<Score>(id);
+            if (!m)
+                return;
+            Plan plan;
+            Transfer phrase;
+            auto error = compileDocument(m->edit, plan);
+            if (error.empty())
+                error = phrase.read(plan);
+            if (m->transport || m->params[Score::Run].getValue() >= .5f)
+                error = "Stop Score first";
+            if (!error.empty()) {
+                list->addChild(createMenuLabel(error));
+                return;
+            }
+            driftDestinations(list, phrase, [id, revision = m->revision](const std::string& msg) {
+                auto source = sc::findModule<Score>(id);
+                if (!source)
+                    return false;
+                bool ok = source->revision == revision && !source->transport &&
+                          source->params[Score::Run].getValue() < .5f;
+                source->warning = ok ? msg : "Score changed. Retry";
+                return ok;
+            });
+        }));
         routes(menu, id);
         menu->addChild(createMenuItem("Open studio", "", [id] { openStudio(id); }));
         menu->addChild(createMenuItem("New chance seed", "", [id] {

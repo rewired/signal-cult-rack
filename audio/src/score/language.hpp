@@ -10,7 +10,7 @@ namespace score {
 using std::string;
 constexpr int notesJack = ports, cvJack = ports + 1, blocks = ports + 2;
 constexpr const char* keyword[] = {"held",   "transpose", "chance",  "count", "divide",   "clamp",   "delay",
-                                   "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv"};
+                                   "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv", "curve", "current-section", "macro"};
 constexpr const char* example = R"((score "Answer"
   (meter 4 4)
   (tempo 120)
@@ -28,6 +28,8 @@ struct Document {
     std::array<string, ports> ids{}, omn{};
     std::array<Position, blocks> pos{};
     int tempo = 120;
+    std::vector<std::pair<string, int>> sections;
+    std::array<Envelope, ports> curves{};
     string title = "Untitled", comments, textCode;
     Document() {
         ids[0] = "in";
@@ -93,9 +95,10 @@ struct Document {
                 n.aux = -1;
         graph.nodes[id - 1] = {};
         omn[id].clear();
+        curves[id] = {};
     }
     bool operator==(const Document& d) const {
-        return graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo &&
+        return sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo &&
                textCode == d.textCode && comments == d.comments && title == d.title;
     }
     string ref(int i) const { return i < 0 ? "none" : ids[i]; }
@@ -103,11 +106,21 @@ struct Document {
         std::ostringstream s;
         s << comments << "(score \"" << title << "\"\n  (meter 4 4)\n  (tempo " << tempo << ")\n  (seed "
           << graph.seed << ")\n";
+        for (auto& section : sections)
+            s << "  (section " << section.first << " " << section.second << ")\n";
         for (int i = 1; i <= slots; ++i)
             if (present(i)) {
                 auto n = graph.nodes[i - 1];
                 s << "  (let " << ids[i] << " (" << keyword[n.op] << " ";
-                if (n.op == Omn)
+                if (n.op == Curve) {
+                    auto& c = curves[i];
+                    for (int k = 0; k < c.count; ++k)
+                        s << "(" << c.bars[k] << " " << c.levels[k] << ")";
+                } else if (n.op == Macro)
+                    s << n.arg;
+                else if (n.op == Section) {
+                    // The section index has no inlet.
+                } else if (n.op == Omn)
                     s << "\"" << omn[i] << "\"";
                 else {
                     if (n.op == Transpose)
@@ -216,6 +229,23 @@ inline string compileDocument(const Document& d, Plan& plan) {
     if (d.tempo < 20 || d.tempo > 400)
         return "Tempo must be 20 to 400 BPM";
     plan.tempo = d.tempo;
+    plan.sections = 0;
+    int total = 0;
+    for (auto& part : d.sections) {
+        if (part.second < 1 || part.second > 1024 || plan.sections >= 16)
+            return "Use up to 16 sections of 1-1024 bars";
+        total += part.second;
+        plan.ends[plan.sections++] = total;
+    }
+    for (int i = 1; i <= slots; ++i) {
+        if (d.graph.nodes[i - 1].op != Curve)
+            continue;
+        auto& curve = d.curves[i];
+        if (curve.count < 2 || curve.count > 16 || curve.bars[0] != 0 ||
+            curve.bars[curve.count - 1] > std::max(total, 1))
+            return d.ids[i] + " / curve starts at bar 0 and must fit the sections";
+        plan.curves[i] = curve;
+    }
     for (int k = 0; k < plan.length; ++k) {
         int id = plan.order[k];
         Node n = d.graph.nodes[id - 1];
@@ -413,7 +443,34 @@ struct Reader {
         int id = allocate(name);
         Node& n = d.graph.nodes[id - 1];
         n.op = k;
-        if (k == Omn)
+        if (k == Curve) {
+            auto& c = d.curves[id];
+            while (next("(")) {
+                pop();
+                if (c.count == 16)
+                    error("Maximum 16 curve points");
+                int i = c.count++;
+                c.bars[i] = integer();
+                if (i && c.bars[i] <= c.bars[i - 1])
+                    error("Curve bars must increase");
+                auto value = pop();
+                if (value.size() > 6 || (value[0] != '0' && value[0] != '1') ||
+                    (value.size() > 1 && (value[1] != '.' || value.size() == 2 ||
+                     value.find_first_not_of("0123456789", 2) != string::npos)))
+                    error("Use a decimal from 0 to 1 (up to four places)");
+                float level = value[0] - '0';
+                if (value.size() > 2)
+                    level += std::stoi(value.substr(2)) / std::pow(10., int(value.size()) - 2);
+                if (level > 1)
+                    error("Curve exceeds 1");
+                c.levels[i] = level;
+                expect(")");
+            }
+        } else if (k == Macro)
+            n.arg = integer();
+        else if (k == Section) {
+            // No arguments.
+        } else if (k == Omn)
             d.omn[id] = pop(true);
         else {
             if (k == Transpose)
@@ -453,6 +510,12 @@ struct Reader {
                 assigned[id] = true;
                 lines[id] = line;
                 refs[id] = expression();
+            } else if (key == "section") {
+                auto name = pop();
+                if (name.size() > 16 || name.find_first_not_of(
+                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") != string::npos)
+                    error("Invalid section name");
+                d.sections.emplace_back(name, integer());
             } else if (key == "seed")
                 d.graph.seed = integer();
             else if (key == "tempo")
