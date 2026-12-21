@@ -10,8 +10,10 @@ const tracks = [
 const still = get('#still')
 // Native lazy loading can run before the tour has its final scroll height.
 function loadStill() {
-  still.srcset = current === 0 ? still.dataset.srcset : ''
-  still.src = current === 0 ? still.dataset.src : 'assets/' + tracks[current][0] + '.webp'
+  const base = 'assets/' + tracks[current][0]
+  still.srcset = current === 0 ? still.dataset.srcset :
+    base + '.webp 360w, ' + base + '-720.webp 720w, ' + base + '-1080.webp 1080w'
+  still.src = current === 0 ? still.dataset.src : base + '-1080.webp'
   still.alt = tracks[current][1]
 }
 let current = 0

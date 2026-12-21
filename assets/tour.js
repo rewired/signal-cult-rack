@@ -51,7 +51,7 @@ let path=[],range=0;
 function layout(){
   if(tour.classList.contains('offline'))return;
   range=tour.offsetHeight-canvas.clientHeight;
-  const hold=range*.30/7.8;
+  const hold=range*.30/5.4;
   path=[[0,0]];
   stops.forEach((t,i)=>{
     const x=anchors[i].offsetTop;
@@ -139,7 +139,7 @@ function update(now){
   rendered=position;
   revealWords(position);
   const i=position<1.6?0:position<2.88?1:2;
-  const tone=['var(--sc-audio)','var(--sc-video)','var(--sc-link)'];
+  const tone=['var(--sc-audio)','var(--sc-video-text)','var(--sc-link)'];
   const part=position<stops[1]?0:1;
   const change=ease((position-(part===0?1.49:2.79))/.14);
   tour.style.setProperty('--tone','color-mix(in srgb,'+tone[part]+' '+(100-100*change)+'%,'+tone[part+1]+')');
@@ -240,7 +240,7 @@ async function start(){
     started=true;
     pending(true);
     downloadModel('auto').catch(()=>{model=null});
-    const {build}=await import('./3d/engine.js?v=10');
+    const {build}=await import('./3d/engine.js?v=12');
     await build({pending,loadModel:()=>downloadModel('auto').finally(()=>{model=null}),stops,canvas,small,pause,ease,clamp,fallback,
       get active(){return active},get position(){return position}});
   }catch(error){fallback(error)}
