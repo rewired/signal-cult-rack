@@ -133,6 +133,35 @@ struct ImageEffect : ResettableEffect<CvModule<effectSpec<pass>().controlCount>>
 	}
 };
 
+// A wired Blend peer can be empty, or a tone control can switch to
+// passthrough after another reader cached R16. Preserve every normalized
+// sample before forwarding to a reader that may ignore texture swizzles.
+struct GrayExpansion {
+	std::shared_ptr<LinkedProgram> expand;
+	Frame forward(Frame frame,RenderTarget& target) {
+		if (!frame.compactGray) return frame;
+		if (!expand) expand=LinkedProgram::acquire("opaque-gray-expand",[] {
+			return VideoProgram::link("#version 130\nvoid main(){gl_Position=gl_Vertex;}",
+				"#version 130\nuniform sampler2D image; void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy),0);}");
+		});
+		const Size size=frame.texture.size;
+		ScopedGlState restore;
+		if (!expand->id || !target.resize(size,GL_RGBA16))
+			return {{},"Could not expand grayscale input"};
+		glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+		glViewport(0,0,size.width,size.height);
+		glUseProgram(expand->id);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D,frame.texture.id);
+		glUniform1i(glGetUniformLocation(expand->id,"image"),0);
+		glRectf(-1.f,-1.f,1.f,1.f);
+		++stats.passes;
+		frame.texture=target.texture;
+		frame.compactGray=false;
+		return frame;
+	}
+};
+
 template <Pass pass>
 struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	using Effect = ImageEffect<pass>;
@@ -147,7 +176,7 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	explicit ImageEffectEvaluator(Effect& module) : effect(module) {}
 	static bool sampled(Effect* m,int port,const GraphSnapshot& graph) {
 		if (!m || m->isBypassed()) return false;
-		if constexpr (pass==Pass::Key) return port==Effect::image;
+		if constexpr (pass==Pass::Key || pass==Pass::Grade) return port==Effect::image;
 		if constexpr (pass==Pass::Blend) {
 			if (port==Effect::mask) return true;
 			// A single connected image passes through without a shader.
@@ -160,31 +189,10 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 		return sampled(&effect,port,graph);
 	}
 
-	// A wired peer can still produce no frame. Preserve the exact normalized
-	// samples when Blend forwards the remaining image to a raw reader.
-	std::shared_ptr<LinkedProgram> expand;
+	GrayExpansion expansion;
 	Frame forward(Frame frame) {
-		if (!frame.compactGray) return frame;
-		if (!expand) expand=LinkedProgram::acquire("blend-gray-expand",[] {
-			return VideoProgram::link("#version 130\nvoid main(){gl_Position=gl_Vertex;}",
-				"#version 130\nuniform sampler2D image; void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy),0);}");
-		});
-		const Size size=frame.texture.size;
-		ScopedGlState restore;
-		version=0;
-		if (!expand->id || !target.resize(size,GL_RGBA16))
-			return {{},"Could not expand Blend input"};
-		glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
-		glViewport(0,0,size.width,size.height);
-		glUseProgram(expand->id);
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D,frame.texture.id);
-		glUniform1i(glGetUniformLocation(expand->id,"image"),0);
-		glRectf(-1.f,-1.f,1.f,1.f);
-		++stats.passes;
-		frame.texture=target.texture;
-		frame.compactGray=false;
-		return frame;
+		if (frame.compactGray) version=0;
+		return expansion.forward(frame,target);
 	}
 	bool acceptsVideoInput(int port) const override {
 		return port >= 0 && port < Effect::firstCv;
@@ -192,8 +200,8 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 
 	Frame evaluate(const RenderContext& context, int) override {
 		const GraphInput primary{effect.graphId(),Effect::image};
-		if (effect.isBypassed()) return readVideo(primary,context);
-		const Frame image = pass==Pass::Blend || pass==Pass::Key
+		if (effect.isBypassed()) return forward(readVideo(primary,context));
+		const Frame image = pass==Pass::Blend || pass==Pass::Key || pass==Pass::Grade
 			? readSampledVideo(primary,context) : readVideo(primary,context);
 		if (image.error)
 			return image;

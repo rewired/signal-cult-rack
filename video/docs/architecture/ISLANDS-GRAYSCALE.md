@@ -4,7 +4,7 @@ The baseline is f7c9885. This change keeps the normalized 16-bit value of ID, Ra
 
 ## When compact storage is safe
 
-Fast Blur opts in for image and mask, Time Field for its map and Relief for its shader inputs. Key accepts the active video input. Blend and Blend+ also accept compact inputs under the conditions below. Live and replay check every destination of the same output in the current graph before the first draw. Each evaluator must explicitly support sampling that port in its current state. Unknown destinations, bypassed consumers and inputs that might forward compact storage or copy raw pixels keep the shared map in RGBA16 for all readers. A raw consumer on a different outlet has no effect. Direct rendering without a sampling request, missing texture swizzle support and failed R16 framebuffer allocation also select RGBA16.
+Fast Blur opts in for image and mask, Time Field for its map and Relief for its shader inputs. Key and Grade accept the active video input. Curves and Color Ramp use the effective mix to decide whether to sample or forward. Blend and Blend+ also accept compact inputs under the conditions below. Live and replay check every destination of the same output in the current graph before the first draw. Each evaluator must explicitly support sampling that port in its current state. Unknown destinations, bypassed consumers and inputs that might forward compact storage or copy raw pixels keep the shared map in RGBA16 for all readers. A raw consumer on a different outlet has no effect. Direct rendering without a sampling request, missing texture swizzle support and failed R16 framebuffer allocation also select RGBA16.
 
 The allocator reserves a new texture name before deleting the previous texture. This keeps OpenGL from recycling the same name while a saved texture attribute state can still restore the previous channel mapping. The old storage is released before allocating the new storage.
 
@@ -33,7 +33,7 @@ The isolated Rack host used an NVIDIA GeForce RTX 2070 with driver 610.88. The c
 
 An eligible map keeps one R16 target across all its consumers. At UHD this saves 47.461 MiB per shared map compared with the previous multi-consumer RGBA16 path. The saving is per outlet, independent of the number of cables. Tidal Memory already used three eligible maps before this extension, so its target totals stay unchanged.
 
-The original UHD test for 62e532f connected one Islands output to both Fast Blur inputs and Relief height, then combines the two branches with Blend. It reversed the Blend inputs to exercise both traversal orders. At that revision the mixed case used the Blend mask as an RGBA16 reader. The current regression test routes the mask through Grade because Blend now accepts a compact mask.
+The original UHD test for 62e532f connected one Islands output to both Fast Blur inputs and Relief height, then combines the two branches with Blend. It reversed the Blend inputs to exercise both traversal orders. At that revision the mixed case used the Blend mask as an RGBA16 reader. The current regression test routes the mask through Transform because both Blend and Grade accept compact maps.
 
 - All five scalar maps in both orders and the two mixed cases passed at 3840 × 2160. Each case used two frames, an RGBA16 reference and the candidate, with live capture and panel-free replay for each variant.
 - The instrumentation checked the actual map format, one map draw per frame, nonempty pixels and all normalized 16-bit components against the live reference. The merged output was compared as RGBA floats across variants and between live and replay.
@@ -58,3 +58,18 @@ The isolated UHD comparison on the RTX 2070 disabled only compact Islands storag
 - Three configurations requested Key before a layer send, direct output or direct output with an insert return. The same map stayed RGBA16. Intermediate tap pixels were also compared between live and replay.
 
 All 17 configurations matched. The unchanged Tidal Memory regression still matched on 72 live monitor images and 16 replay frames. Its existing map consumers already qualified for compact storage.
+
+## Grade, Curves and Color Ramp after 21264b0
+
+Grade samples the active image. Curves and Color Ramp accept compact images when the effective mix, including CV, is nonzero and the module is active. Color Ramp also accepts the selected stop color and each individual stop color. The stop lookup still samples the center pixel. Palette mode skips the stop lookup.
+
+Bypass or zero mix requests the original image with ordinary storage. If another consumer already cached R16 in the same frame and a control subsequently changes to passthrough, the shared expansion shader restores RGBA16 before forwarding. This exceptional path uses one pass and the consumer's output target. Curves and Color Ramp require OpenGL 3.0 for that fallback in addition to the usual swizzle and red texture capabilities.
+
+### Verification
+
+The isolated Rack host compared RGBA16 Islands storage with the candidate on the RTX 2070 at 3840 × 2160. Each configuration ran for two frames per variant, both live and in a panel-free take replay. The comparison checked the map format and draw count, each normalized 16-bit component, and the final output as RGBA floats. All 14 configurations matched.
+
+- Each of the five grayscale maps drove Grade → Curves → Color Ramp, then drove the three modules in parallel with Blend combining their results. The active tests switched from ramp to palette and from luminance to blue.
+- Two Gradient cases used the selected and fixed stop inputs separately with a different video source. The other two Gradient cases set Curves or Color Ramp to zero mix in a shared graph. Only the zero-mix cases required RGBA16.
+- The storage regression at 96 × 48 covered bypass, resume and a change to zero mix after the first reader had cached the map. Raw readback confirmed equal RGB and full alpha. The ordinary regression also compared the OpenGL reference with typed image operations.
+- The shared R16 map saves 47.461 MiB per eligible UHD outlet, irrespective of the number of readers. Tidal Memory uses Grade on a color output and its target totals were unchanged. Integrated GPUs and other drivers were not tested.

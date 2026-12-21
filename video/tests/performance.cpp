@@ -901,6 +901,40 @@ static void checkBlurStorage(RenderContext ctx, int outlet) {
 	render(sampled);
 	auto* grade=chain.add("Grade");
 	chain.connect(islands,grade->getInput(0),outlet);
+	render(sampled);
+	APP->engine->bypassModule(grade->module,true);
+	render(GL_RGBA16);
+	APP->engine->bypassModule(grade->module,false);
+	for(const char* slug : {"Curves","ColorRamp"}) {
+		auto* tone=chain.add(slug);
+		chain.connect(islands,tone->getInput(0),outlet);
+		const auto active=GLEW_VERSION_3_0 ? sampled : GL_RGBA16;
+		render(active);
+		// The first reader already cached this map. A later zero mix must
+		// still expose full RGBA to a reader that ignores swizzles.
+		tone->module->params[0].setValue(0.f);
+		auto forwarded=liveNode(tone->module->id)->render(ctx,0);
+		check(forwarded.texture.id && !forwarded.compactGray,"compact passthrough");
+		if(active==GL_R16) {
+			std::vector<uint16_t> red(96*48),rgba(4*red.size());
+			glBindTexture(GL_TEXTURE_2D,maps->render(ctx,outlet).texture.id);
+			glGetTexImage(GL_TEXTURE_2D,0,GL_RED,GL_UNSIGNED_SHORT,red.data());
+			glBindTexture(GL_TEXTURE_2D,forwarded.texture.id);
+			glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,rgba.data());
+			for(size_t i=0;i<red.size();++i)
+				check(rgba[4*i]==red[i] && rgba[4*i+1]==red[i] && rgba[4*i+2]==red[i]
+					&& rgba[4*i+3]==65535,"tone passthrough changed samples");
+		}
+		render(GL_RGBA16);
+		tone->module->params[0].setValue(1.f);
+		render(active);
+		APP->engine->bypassModule(tone->module,true);
+		render(GL_RGBA16);
+		APP->engine->bypassModule(tone->module,false);
+		render(active);
+	}
+	auto* transform=chain.add("Transform");
+	chain.connect(islands,transform->getInput(0),outlet);
 	render(GL_RGBA16);
 }
 
@@ -922,9 +956,9 @@ static std::vector<std::vector<float>> islandFanoutFrames(PortWidget* input,Rend
 	chain.connect(blur,blend->getInput(reverse ? B::secondary : B::image));
 	chain.connect(relief,blend->getInput(reverse ? B::image : B::secondary));
 	if(mixed){
-		auto* grade=chain.add("Grade");
-		chain.connect(islands,grade->getInput(0),outlet);
-		chain.connect(grade,blend->getInput(B::mask));
+		auto* transform=chain.add("Transform");
+		chain.connect(islands,transform->getInput(0),outlet);
+		chain.connect(transform,blend->getInput(B::mask));
 	}
 	chain.connect(blend,input);
 	blur->module->params[FastBlur::QUALITY].setValue(2);
@@ -995,6 +1029,57 @@ static std::vector<std::vector<float>> islandTapFrames(PortWidget* input,RenderC
 	},{{mixer->module->id,tap}},false,2);
 }
 
+enum class ToneRoute { Chain, Shared, DryCurves, DryRamp, ModStop, FixedStop };
+
+static std::vector<std::vector<float>> islandToneFrames(PortWidget* input,RenderContext& ctx,
+		int outlet,ToneRoute route) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* islands=chain.add("Islands");
+	auto* grade=chain.add("Grade");
+	auto* curves=chain.add("Curves");
+	auto* ramp=chain.add("ColorRamp");
+	using R=ColorRamp;
+	using B=ImageEffect<Pass::Blend>;
+	chain.connect(source,islands->getInput(Islands::MASK));
+	const bool stop=route==ToneRoute::ModStop || route==ToneRoute::FixedStop;
+	const bool shared=!stop && route!=ToneRoute::Chain;
+	if(stop)chain.connect(source,grade->getInput(0));
+	else chain.connect(islands,grade->getInput(0),outlet);
+	if(shared) {
+		auto* blend=chain.add("Blend");
+		chain.connect(islands,curves->getInput(Curves::VIDEO),outlet);
+		chain.connect(islands,ramp->getInput(R::VIDEO),outlet);
+		chain.connect(grade,blend->getInput(B::image));
+		chain.connect(curves,blend->getInput(B::secondary));
+		chain.connect(ramp,blend->getInput(B::mask));
+		blend->module->params[0].setValue(.65f);
+		chain.connect(blend,input);
+	}
+	else {
+		chain.connect(grade,curves->getInput(Curves::VIDEO));
+		chain.connect(curves,ramp->getInput(R::VIDEO));
+		if(stop)chain.connect(islands,ramp->getInput(route==ToneRoute::ModStop ? R::STOP_COLOR : R::FIRST_STOP_COLOR+1),outlet);
+		chain.connect(ramp,input);
+	}
+	auto& c=*static_cast<Curves*>(curves->module);
+	c.curves[0]={{0.f,{1.f}},{1.f,{0.f}}};
+	++c.revision;
+	auto& r=*static_cast<R*>(ramp->module);
+	r.stops[1].value={.9f,.2f,.4f,1.f};
+	++r.revision;
+	return compareChain(chain,input,ctx,shared ? 7 : stop ? 5 : 4,[&](int i) {
+		source->module->params[Pattern::FREQUENCY].setValue(4.f+i);
+		islands->module->params[Islands::THRESHOLD].setValue(.35f+.1f*i);
+		grade->module->params[0].setValue(.1f+i*.15f);
+		c.params[Curves::MIX].setValue(route==ToneRoute::DryCurves ? 0.f : .75f);
+		r.params[R::MIX].setValue(route==ToneRoute::DryRamp ? 0.f : .8f);
+		r.params[R::SOURCE].setValue(i ? 3.f : 0.f);
+		r.params[R::TRANSFER].setValue(!stop && i);
+		r.params[R::REVERSE].setValue(i);
+	}, {},false,2);
+}
+
 static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	struct Restore {
 		bool prior=pointwise::useReference;
@@ -1028,6 +1113,14 @@ static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream
 		pointwise::useReference=false;
 		check(reference==islandTapFrames(input,ctx,tap,route==2),"Islands tap changed pixels");
 	}
+	for(auto route : {ToneRoute::Chain,ToneRoute::Shared,ToneRoute::DryCurves,
+			ToneRoute::DryRamp,ToneRoute::ModStop,ToneRoute::FixedStop}) {
+		pointwise::useReference=true;
+		auto reference=islandToneFrames(input,ctx,Islands::GRADIENT,route);
+		pointwise::useReference=false;
+		check(reference==islandToneFrames(input,ctx,Islands::GRADIENT,route),"Islands tone pixels changed");
+	}
+	log<<"PASS Islands through Grade, Curves, Color Ramp and stop inputs live/replay"<<std::endl;
 	log<<"PASS Islands through Blend, Key and Blend+ with groups and empty peers"<<std::endl;
 	log<<"PASS Islands shared and mixed consumers in both orders live/replay"<<std::endl;
 	log<<"PASS Reaction Diffusion / Islands / Fast Blur, three scales and 1-8 passes live/replay"<<std::endl;

@@ -225,6 +225,9 @@ struct ToneEditor : widget::OpaqueWidget {
 template <typename Evaluator, typename ModuleType>
 struct TonePanel : VideoNode {
 	std::unique_ptr<Evaluator> evaluator;
+	bool samplesOnly(int port,const GraphSnapshot&) const override {
+		return Evaluator::sampled(static_cast<ModuleType*>(module),port);
+	}
 
 	TonePanel(ModuleType* module, int hp, const char* name, int footerInputs = 1) : VideoNode(module, hp, name, nullptr, 1) {
 		inputSection(footerInputs);

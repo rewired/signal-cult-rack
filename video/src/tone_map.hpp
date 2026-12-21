@@ -298,6 +298,19 @@ struct ColorRamp : ResettableEffect<CvModule<4>> {
 
 struct ToneEvaluator : CachedVideoEvaluator<1> {
 	RenderTarget table, target;
+	GrayExpansion expansion;
+
+	template<class M>
+	static float activeMix(M& m) {
+		return m.isBypassed() ? 0.f : m.cv[M::MIX].value(m.getParam(M::MIX).getValue());
+	}
+
+	template<class M>
+	Frame readSource(M& m,const RenderContext& context,float mix) {
+		const GraphInput input{m.graphId(),M::VIDEO};
+		if (mix==0.f) return expansion.forward(readVideo(input,context),target);
+		return readSampledVideo(input,context);
+	}
 
 	Frame applyTone(const RenderContext& context, const Frame& source, Pass pass, int mode, float mix, float offset = 0.f,
 		float option = 0.f, const SignalDraw* signal = nullptr) {
@@ -318,7 +331,14 @@ struct CurvesEvaluator final : ToneEvaluator {
 	int tableMode = -1;
 
 	explicit CurvesEvaluator(Curves& module) : curves(module) {}
-	bool acceptsVideoInput(int port) const override { return port == Curves::VIDEO; }
+	static bool videoPort(int port) { return port == Curves::VIDEO; }
+	bool acceptsVideoInput(int port) const override { return videoPort(port); }
+	static bool sampled(Curves* m,int port) {
+		return m && videoPort(port) && GLEW_VERSION_3_0 && activeMix(*m)!=0.f;
+	}
+	bool samplesOnly(int port,const GraphSnapshot&) const override {
+		return sampled(&curves,port);
+	}
 
 	template <typename Evaluate>
 	bool updateTable(unsigned revision, RampInterpolation mode, Evaluate evaluate) {
@@ -345,9 +365,9 @@ struct CurvesEvaluator final : ToneEvaluator {
 	}
 
 	Frame evaluate(const RenderContext& context, int) override {
-		const Frame source = readVideo(GraphInput{curves.graphId(), Curves::VIDEO}, context);
-		const float mix = curves.cv[0].value(curves.getParam(Curves::MIX).getValue());
-		if (!source.texture.id || curves.isBypassed() || mix == 0.f)
+		const float mix=activeMix(curves);
+		const Frame source=readSource(curves,context,mix);
+		if (!source.texture.id || mix==0.f)
 			return source;
 		if (!updateTable(curves.revision, RampInterpolation::Linear, [this](float x) {
 			return curves.evaluate(x);
@@ -364,15 +384,22 @@ struct ColorRampEvaluator final : ToneEvaluator {
 	ColorRamp& ramp;
 
 	explicit ColorRampEvaluator(ColorRamp& module) : ramp(module) {}
-	bool acceptsVideoInput(int port) const override {
+	static bool videoPort(int port) {
 		return port == ColorRamp::VIDEO || port == ColorRamp::STOP_COLOR ||
 			(port >= ColorRamp::FIRST_STOP_COLOR && port < ColorRamp::FIRST_STOP_COLOR + tonePointLimit);
 	}
+	bool acceptsVideoInput(int port) const override { return videoPort(port); }
+	static bool sampled(ColorRamp* m,int port) {
+		return m && videoPort(port) && GLEW_VERSION_3_0 && activeMix(*m)!=0.f;
+	}
+	bool samplesOnly(int port,const GraphSnapshot&) const override {
+		return sampled(&ramp,port);
+	}
 
 	Frame evaluate(const RenderContext& context, int) override {
-		const Frame source = readVideo(GraphInput{ramp.graphId(), ColorRamp::VIDEO}, context);
-		const float mix = ramp.cv[ColorRamp::MIX].value(ramp.getParam(ColorRamp::MIX).getValue());
-		if (!source.texture.id || ramp.isBypassed() || mix == 0.f)
+		const float mix=activeMix(ramp);
+		const Frame source=readSource(ramp,context,mix);
+		if (!source.texture.id || mix==0.f)
 			return source;
 		const float offset = ramp.cv[ColorRamp::OFFSET].value(ramp.getParam(ColorRamp::OFFSET).getValue());
 		const bool reverse = ramp.getParam(ColorRamp::REVERSE).getValue() >= .5f;
@@ -415,9 +442,9 @@ struct ColorRampEvaluator final : ToneEvaluator {
 		std::array<std::array<uint16_t, 4>, 2 * tonePointLimit> data{};
 		for (int i = 0; i < count; ++i) {
 			const auto index = stops[i].index;
-			colors[i] = readVideo(GraphInput{ramp.graphId(), ColorRamp::FIRST_STOP_COLOR + int(index)}, context).texture;
+			colors[i] = readSampledVideo(GraphInput{ramp.graphId(), ColorRamp::FIRST_STOP_COLOR + int(index)}, context).texture;
 			if (!colors[i].id && static_cast<int>(index) == ramp.modStop())
-				colors[i] = readVideo(GraphInput{ramp.graphId(), ColorRamp::STOP_COLOR}, context).texture;
+				colors[i] = readSampledVideo(GraphInput{ramp.graphId(), ColorRamp::STOP_COLOR}, context).texture;
 			for (int channel = 0; channel < 4; ++channel)
 				data[i][channel] = static_cast<uint16_t>(std::lround(ramp.stops[index].value[channel] * 65535.f));
 			data[count + i][0] = static_cast<uint16_t>(std::lround(stops[i].x * 65535.f));
