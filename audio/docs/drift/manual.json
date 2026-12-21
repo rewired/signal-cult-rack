@@ -61,14 +61,6 @@
       "w": 750,
       "h": 380,
       "pinMode": "rect",
-      "crop": [
-        38.48,
-        133.805,
-        1174.81,
-        595.24,
-        1250,
-        800
-      ],
       "minPanelWidth": 565
     },
     {
@@ -77,14 +69,6 @@
       "w": 750,
       "h": 380,
       "pinMode": "rect",
-      "crop": [
-        38.48,
-        133.805,
-        1174.81,
-        595.24,
-        1250,
-        800
-      ],
       "minPanelWidth": 565
     },
     {
@@ -93,14 +77,6 @@
       "w": 750,
       "h": 380,
       "pinMode": "rect",
-      "crop": [
-        38.48,
-        133.805,
-        1174.81,
-        595.24,
-        1250,
-        800
-      ],
       "minPanelWidth": 565
     },
     {
@@ -109,14 +85,6 @@
       "w": 750,
       "h": 380,
       "pinMode": "rect",
-      "crop": [
-        38.48,
-        133.805,
-        1174.81,
-        595.24,
-        1250,
-        800
-      ],
       "minPanelWidth": 565
     },
     {
@@ -125,14 +93,6 @@
       "w": 750,
       "h": 380,
       "pinMode": "rect",
-      "crop": [
-        38.48,
-        133.805,
-        1174.81,
-        595.24,
-        1250,
-        800
-      ],
       "minPanelWidth": 565
     },
     {
@@ -141,14 +101,6 @@
       "w": 750,
       "h": 380,
       "pinMode": "rect",
-      "crop": [
-        38.48,
-        133.805,
-        1174.81,
-        595.24,
-        1250,
-        800
-      ],
       "minPanelWidth": 565
     },
     {
@@ -206,6 +158,84 @@
     },
     {
       "id": "ref"
+    },
+    {
+      "id": "score",
+      "name": "Score · WIP",
+      "group": "More audio modules",
+      "title": "Capture and process a polyphonic phrase.",
+      "lead": "Score can take notes from Drift, its own demo or another Score. This module is a work in progress. Back up your patch before updating.",
+      "image": "Score",
+      "w": 300,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          9,
+          48,
+          36,
+          117,
+          "V/OCT, GATE and VEL inputs",
+          "In Local poly mode, connect pitch at 1 V/oct, a gate for each held note and velocity from 0 to 10 V. Match the channels across the three cables."
+        ],
+        [
+          9,
+          168,
+          36,
+          76,
+          "RUN and RST inputs",
+          "A connected RUN gate takes over from the button. Hold it high to play. A rising edge at RST restarts the phrase."
+        ],
+        [
+          10,
+          254,
+          34,
+          88,
+          "RUN and RST buttons",
+          "With local transport and RUN unpatched, click RUN to start or stop. Press RST to return to the beginning."
+        ],
+        [
+          55,
+          49,
+          190,
+          54,
+          "Source and transport",
+          "Click the source row to select Local poly, D-F-A demo or Kept loop. Select another Score to receive notes, value and transport with one sample of delay per hop. The header shows the module number and playback state."
+        ],
+        [
+          55,
+          106,
+          190,
+          165,
+          "Open Studio",
+          "Click here to edit the processing graph in Patch or Code. The rows summarize the first active nodes and their inputs. Check the note and CV destinations below the list."
+        ],
+        [
+          55,
+          274,
+          190,
+          70,
+          "Keep and monitor",
+          "Release your notes and click KEEP to store the latest gesture. Select Kept loop to use it. The indicators show active voices, held notes and the graph voltage."
+        ],
+        [
+          253,
+          48,
+          39,
+          117,
+          "V/OCT, GATE and VEL outputs",
+          "Patch pitch to an oscillator, gate to an envelope and velocity to a level control. Each active gate outputs 10 V. Released gates return to 0 V."
+        ],
+        [
+          253,
+          166,
+          39,
+          40,
+          "CV output",
+          "Send the graph value to a modulation input. The output ranges from 0 to 10 V. Watch the voltage and bar at the bottom of the display."
+        ]
+      ],
+      "tryIt": "Choose D-F-A demo, leave RUN unpatched and press RUN. Watch the voice indicators change. Press RST to hear the phrase start again, then stop with RUN."
     }
   ],
   "hooksJs": [
@@ -223,18 +253,20 @@
     "app.js"
   ],
   "assets": {
-    "all-dark": "captures/page0.png",
-    "all-light": "captures/page6.png",
-    "edit-dark": "captures/page1.png",
-    "edit-light": "captures/page7.png",
-    "play-dark": "captures/page2.png",
-    "play-light": "captures/page8.png",
-    "bank-dark": "captures/page3.png",
-    "bank-light": "captures/page9.png",
-    "key-dark": "captures/page4.png",
-    "key-light": "captures/page10.png",
-    "form-dark": "captures/page5.png",
-    "form-light": "captures/page11.png"
+    "Score-dark": "../panels/Score-dark.svg",
+    "Score-light": "../panels/Score-light.svg",
+    "all-dark": "panels/all-dark.svg",
+    "all-light": "panels/all-light.svg",
+    "edit-dark": "panels/edit-dark.svg",
+    "edit-light": "panels/edit-light.svg",
+    "play-dark": "panels/play-dark.svg",
+    "play-light": "panels/play-light.svg",
+    "bank-dark": "panels/bank-dark.svg",
+    "bank-light": "panels/bank-light.svg",
+    "key-dark": "panels/key-dark.svg",
+    "key-light": "panels/key-light.svg",
+    "form-dark": "panels/form-dark.svg",
+    "form-light": "panels/form-light.svg"
   },
   "projectRoot": "../..",
   "prepareContent": "prepare.py"

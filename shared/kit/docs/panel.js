@@ -69,16 +69,23 @@ const SCPanel = (() => {
       svg.style.setProperty('--sc-ink',dark?'#efefed':'#252525')
       body.replaceChildren()
       asset(assets.face,'face',0,0,height)
-      const logoWidth=asset(assets.logo,'logo',titleX,6,30)
-      const color=dark?'#f4f4f4':'#141414'
-      add(body,'text',{x:titleX+logoWidth+7,y:25.3,fill:color,'font-size':12.2,
-        'font-family':'Ox, Oxanium, sans-serif','font-weight':600,'letter-spacing':.8},layout.title)
-      if (layout.footer) {
-        const footer=add(body,'text',{y:height-9,fill:color,'font-size':7.5,'font-weight':700,
-          'letter-spacing':1.1,'dominant-baseline':'central'},layout.footer)
-        const left=(width-footer.getComputedTextLength()-17)/2
-        asset(assets.mark,'mark',left,height-15.5,13)
-        footer.setAttribute('x',left+17)
+      if (assets.drawing) {
+        // Trusted, local NanoVG export. This layer includes the native print and screws.
+        const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+assets.drawing+'</svg>', 'image/svg+xml')
+        if (doc.querySelector('parsererror')) throw Error('Invalid panel drawing for '+layout.model)
+        for (const node of doc.documentElement.children) body.append(document.importNode(node,true))
+      } else {
+        const logoWidth=asset(assets.logo,'logo',titleX,6,30)
+        const color=dark?'#f4f4f4':'#141414'
+        add(body,'text',{x:titleX+logoWidth+7,y:25.3,fill:color,'font-size':12.2,
+          'font-family':'Ox, Oxanium, sans-serif','font-weight':600,'letter-spacing':.8},layout.title)
+        if (layout.footer) {
+          const footer=add(body,'text',{y:height-9,fill:color,'font-size':7.5,'font-weight':700,
+            'letter-spacing':1.1,'dominant-baseline':'central'},layout.footer)
+          const left=(width-footer.getComputedTextLength()-17)/2
+          asset(assets.mark,'mark',left,height-15.5,13)
+          footer.setAttribute('x',left+17)
+        }
       }
       for (const name of ['bevel','core']) defs.querySelector('#'+id+name)?.remove()
       const bevel=gradient('bevel',dark?['#686868','#262626']:['#f9f9f9','#979797'])
@@ -146,10 +153,10 @@ const SCPanel = (() => {
       set(p.default)
       return set
     }
-    function serialize({fontFace='', notices=''} = {}) {
+    function serialize({fontFace='', notices='', scale=1} = {}) {
       const copy=svg.cloneNode(true)
-      copy.setAttribute('width',width)
-      copy.setAttribute('height',height)
+      copy.setAttribute('width',width*scale)
+      copy.setAttribute('height',height*scale)
       copy.removeAttribute('style')
       // Resolve inherited colors before detaching the SVG from its page.
       const palette=getComputedStyle(svg)

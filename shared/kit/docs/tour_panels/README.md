@@ -1,0 +1,22 @@
+# Manual tour panels
+
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+
+The manuals use checked-in SVG files under each product's docs tree. Normal site and offline builds only need those files. Edit the native panel or the generator to change a drawing. Keep the coordinate system at 380 Rack units high. Intrinsic image dimensions use twice the Rack size for the existing marker and zoom checks.
+
+## Refreshing the drawings
+
+On Windows, start with a local combined build of the matching checkout. Set RACK_DIR to the Rack SDK, NODE_PATH to the workspace's tools/browser-testing/node_modules and BROWSER_EXE to the Chromium executable. Put MinGW g++, Python and Node on PATH. From the repository root run
+
+    python shared/kit/docs/tour_panels/record.py "D:/Program Files/VCV"
+    python tools/local_manuals.py --check audio link video
+
+Use a development checkout with matching object files. The recorder accepts an optional second path to such a build. It links a separate test DLL and opens a Rack test window with a disposable user directory under build/tour-*. It never installs the test DLL. Keep the draw folder for iteration. To repeat just the browser export run
+
+    python shared/kit/docs/tour_panels/export.py build/tour-EXAMPLE/draw
+
+The host records widget geometry and the plugin's NanoVG calls in both themes. The exporter uses native faceplates, the kit's vector branding, label positions and measured text lengths. Chromium assembles the layers and socket graphics with panel.js. The browser uses its own sans-serif font. Screw angles and live readouts can vary between runs. Review diffs before committing regenerated files.
+
+Link example connections, readouts, switch caps and lights are illustrations. No partner session is required. Plate's aspect ratios use the same label geometry as the video hook. Its moving picture remains a separate clip. Other media, including lessons and patch examples, retain their own assets. SVG panel controls are illustrations under the tour markers. The Filter Cult lab has its own interactive controls.
+
+Review both themes after UI changes. Extend drawing.py if the native UI adds a new drawing primitive. Check new Rack-provided widgets separately because their implementation lives outside the plugin. Never use a bitmap fallback in a panel.

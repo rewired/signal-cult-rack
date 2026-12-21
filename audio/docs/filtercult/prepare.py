@@ -81,7 +81,8 @@ def render(site):
     }
     for key, path, mime in [
         ('audio', 'docs/filtercult/media/Chord.wav', 'audio/wav'),
-        *((p.stem, p, 'image/png') for p in Path('docs/filtercult/media').glob('*.png')),
+        *((p.stem, p, 'image/png') for p in Path('docs/filtercult/media').glob('*.png') if p.stem not in ('day','panel')),
+        ('panel', 'docs/filtercult/panels/filter-dark.svg', 'image/svg+xml'),
         *((p, 'examples/filtercult/' + p + '.vcv', 'application/json') for p in ('Chord', 'FilterCult')),
     ]:
         assets[key] = uri(Path(path).read_bytes(), mime, Path(path).name)
