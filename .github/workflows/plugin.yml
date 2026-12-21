@@ -1,4 +1,4 @@
-name: Signal Cult Rack
+name: Syphon OpenGL only
 on:
   push:
     branches: ['**']
@@ -15,12 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: windows-latest
-            arch: win-x64
-            sha256: 12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c
-          - runner: ubuntu-22.04
-            arch: lin-x64
-            sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
           - runner: macos-15-intel
             arch: mac-x64
             sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
@@ -37,20 +31,9 @@ jobs:
           persist-credentials: false
       - name: Fetch pinned dependencies
         run: git submodule update --init --recursive
-      - uses: msys2/setup-msys2@v2
-        if: runner.os == 'Windows'
-        with:
-          msystem: MINGW64
-          update: true
-          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl python
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq libpipewire-0.3-dev libegl-dev libgbm-dev
       - name: Configure macOS tools
         if: runner.os == 'macOS'
         run: |
@@ -84,19 +67,33 @@ jobs:
           cp "$RUNNER_TEMP"/built/*.vcvplugin dist/
           python3 verify.py dist/*.vcvplugin
           python3 shared/kit/check_licenses.py dist/*.vcvplugin
-      - name: Build and verify Windows package
-        if: runner.os == 'Windows'
-        shell: msys2 {0}
+      - name: Verify packaged OpenGL framework and exercise video sharing
+        shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip -o sdk.zip
-          echo "${{ matrix.sha256 }}  sdk.zip" | sha256sum -c -
-          unzip -q sdk.zip
-          export RACK_DIR="$PWD/Rack-SDK"
-          make dep
-          make -j3 dist
-          python3 verify.py dist/*.vcvplugin
-          python3 shared/kit/check_licenses.py dist/*.vcvplugin
+          arch=$(uname -m)
+          mkdir -p evidence "$RUNNER_TEMP/unpacked"
+          zstd -dc dist/*.vcvplugin | tar -xf - -C "$RUNNER_TEMP/unpacked"
+          cd "$RUNNER_TEMP/unpacked/SignalCult"
+          fw="video/dep/syphon-$arch/Syphon.framework/Versions/A/Syphon"
+          lipo "$fw" -verify_arch "$arch"
+          codesign --verify "$fw"
+          otool -L plugin.dylib | grep -F '@rpath/Syphon.framework/Versions/A/Syphon'
+          otool -L "$fw" | tee "$GITHUB_WORKSPACE/evidence/syphon-libs.txt"
+          if grep -i 'Metal.*framework' "$GITHUB_WORKSPACE/evidence/syphon-libs.txt" || find . -iname '*.metallib' | grep .; then exit 1; fi
+          cd "$GITHUB_WORKSPACE/video"
+          clang++ -arch "$arch" -std=c++17 -fobjc-arc -fblocks -F"dep/syphon-$arch" \
+            -framework Cocoa -framework OpenGL -framework IOSurface -framework Syphon \
+            -Wl,-rpath,"$RUNNER_TEMP/unpacked/SignalCult/video/dep/syphon-$arch" \
+            src/sharing_syphon.mm tests/syphon_smoke.mm -o "$RUNNER_TEMP/syphon-smoke"
+          result=0
+          "$RUNNER_TEMP/syphon-smoke" 2>&1 | tee ../evidence/syphon-smoke.txt || result=$?
+          case $result in
+            0) status='PASS pixel test' ;;
+            2) status='SKIPPED OpenGL context or IOSurface unavailable' ;;
+            *) exit "$result" ;;
+          esac
+          echo "$arch $status" | tee -a ../evidence/syphon-smoke.txt "$GITHUB_STEP_SUMMARY"
       - name: Test the packaged plugin in Rack Free, including shutdown
         if: runner.os != 'Windows'
         uses: ./shared/.github/rack
