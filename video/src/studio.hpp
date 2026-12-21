@@ -77,9 +77,6 @@ struct Composite : StudioEffect<12,1> {
 
 template<class T>
 struct StudioState : SynthState<T> {
-	bool samplesOnly(int port) const override {
-		return std::is_same_v<T,TimeField> && port==1 && this->module && !this->module->isBypassed();
-	}
 	static constexpr int outputCount = 1;
 	ScratchTarget filterScratch;
 	double start=-1;
@@ -91,7 +88,7 @@ struct StudioState : SynthState<T> {
 	}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<T*>(this->module);
-		auto src=readVideo(this->getInput(0),context);
+		auto src=readSampledVideo(this->getInput(0),context);
 		if(!src.texture.id||m.isBypassed()){resetVideo();return src;}
 		SignalDraw sig;
 		auto f=this->fieldFor(m,sig,context);if(f.error)return f;

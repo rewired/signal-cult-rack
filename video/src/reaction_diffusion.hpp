@@ -150,14 +150,14 @@ void main() {
 			pending += std::min(elapsed,.25)*m.value(R::SPEED);
 		int steps = int(std::floor(pending+1e-8));
 		Frame source, mask, flow;
-		if (init) source = readVideo(getInput(R::INITIAL),context);
+		if (init) source = readSampledVideo(getInput(R::INITIAL),context);
 		if (source.error) return source.error;
 		Frame ink;
-		if (inject) ink = readVideo(getInput(R::INK),context);
+		if (inject) ink = readSampledVideo(getInput(R::INK),context);
 		if (ink.error) return ink.error;
-		if (init || inject || steps || resize) mask = readVideo(getInput(R::MASK),context);
+		if (init || inject || steps || resize) mask = readSampledVideo(getInput(R::MASK),context);
 		if (mask.error) return mask.error;
-		if (steps && m.value(R::DRIFT) != 0) flow = readVideo(getInput(R::FLOW),context);
+		if (steps && m.value(R::DRIFT) != 0) flow = readSampledVideo(getInput(R::FLOW),context);
 		if (flow.error) return flow.error;
 
 		unsigned index = init ? 0 : injectionIndex;
@@ -225,7 +225,7 @@ void main() {
 		auto& m = *static_cast<R*>(module);
 		if (m.isBypassed()) {
 			resetVideo();
-			return readVideo(getInput(R::INITIAL),context);
+			return readSampledVideo(getInput(R::INITIAL),context);
 		}
 		const Size canvas = context.format.canvas({1280,720});
 		const int h = int(m.value(R::CELLS));

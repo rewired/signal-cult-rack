@@ -153,9 +153,9 @@ struct VideoToSignalSink {
 		RenderContext sampling(program, time);
 		sampling.time = time;
 		sampling.format = chainProfileFormat;
-		const Frame source = ready ? readVideo(GraphInput{converter->graphId(), VideoToSignal::IMAGE}, sampling) : Frame{};
+		const Frame source = ready ? readSampledVideo(GraphInput{converter->graphId(), VideoToSignal::IMAGE}, sampling) : Frame{};
 #else
-		const Frame source = ready ? readVideo(GraphInput{converter->graphId(), VideoToSignal::IMAGE}, {program, time}) : Frame{};
+		const Frame source = ready ? readSampledVideo(GraphInput{converter->graphId(), VideoToSignal::IMAGE}, {program, time}) : Frame{};
 #endif
 		const Size size = raster ? rasterSizes[rasterIndex(*converter, VideoToSignal::RASTER_SIZE)].size : Size{ScanLine::length, 1};
 		if (!source.texture.id || converter->isBypassed()) {
@@ -211,7 +211,10 @@ struct VideoToSignalSink {
 	}
 };
 
-struct VideoToSignalPanel : Panel {
+struct VideoToSignalPanel : Panel, VideoConsumer {
+	bool samplesOnly(int port,const GraphSnapshot&) const override {
+		return module && !module->isBypassed() && port==VideoToSignal::IMAGE;
+	}
 	VideoToSignalSink sink;
 
 	void appendContextMenu(ui::Menu* menu) override {

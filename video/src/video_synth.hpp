@@ -133,12 +133,22 @@ struct VideoSynthControls : CvModule<count> {
 	}
 };
 
+// Legacy panels still use their port adapter. Detached 2D evaluators
+// resolve video and field inputs through graph endpoints.
+template<class Input>
+static Frame synthInput(Input input,const RenderContext& context) {
+	if constexpr (std::is_same_v<Input,GraphInput>)
+		return readSampledVideo(input,context);
+	else
+		return readVideo(input,context);
+}
+
 template<class Node>
 inline Frame readSynthInputs(Node& node, const RenderContext& context, Size fallback,
 	Texture* inputs, int count, Size& size) {
 	size = {};
 	for (int i = 0; i < count; ++i) {
-		const Frame frame = readVideo(node.getInput(i), context);
+		const Frame frame = synthInput(node.getInput(i), context);
 		if (frame.error)
 			return frame;
 		inputs[i] = frame.texture;
@@ -158,7 +168,7 @@ struct SynthInputs {
 		if(readingInputs)return {{},"Field cable loop"};
 		readingInputs=true;
 		for(int i=0;i<4;i++){
-			Frame f=readVideo(static_cast<Owner&>(*this).getInput(m.fieldPort(i)),context);
+			Frame f=synthInput(static_cast<Owner&>(*this).getInput(m.fieldPort(i)),context);
 			if(f.error){readingInputs=false;return f;}
 			signal.fields[i]=f.texture;
 		}
@@ -176,7 +186,7 @@ struct SynthInputs {
 };
 
 template<class ModuleType>
-struct SynthState : EvaluationState, SynthInputs<ModuleType, SynthState<ModuleType>> {
+struct SynthState : SampledState, SynthInputs<ModuleType, SynthState<ModuleType>> {
 	bool accepts(int port) const {
 		if (port < ModuleType::INPUT_COUNT) return true;
 		auto* m = static_cast<ModuleType*>(module);

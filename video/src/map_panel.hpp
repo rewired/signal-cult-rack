@@ -70,7 +70,7 @@ struct MapPanel : VideoNode {
 
 };
 
-struct MapState : EvaluationState {
+struct MapState : SampledState {
 	std::shared_ptr<LinkedProgram> linked;
 	static constexpr const char* fullscreenVertex = R"GLSL(
 #version 120

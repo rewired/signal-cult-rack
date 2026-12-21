@@ -1236,6 +1236,123 @@ static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream
 	log<<"PASS Reaction Diffusion / Islands / Fast Blur, three scales and 1-8 passes live/replay"<<std::endl;
 }
 
+// Feed the same changing component to every image, mask and field port.
+// A single non-sampling reader must keep the entire shared outlet in RGBA.
+static constexpr const char* grayReaders[]={
+	"Feedback","FastBlur","Warp","DistanceTransform","FlowField","Scatter","TileSampler",
+	"VideoQuantizer","ReactionDiffusion","Islands","TimeField","Filter","Composite",
+	"Pixelate","TransferFunction","FieldOscillator","Coordinates","DistanceField",
+	"SdfBoolean","Noise","InterferenceField","ColorSynth","VectorScope","BrokenFM",
+	"RasterRupture","BucketRot","CrtSim","GridRot"
+};
+
+static std::vector<std::vector<float>> grayReaderFrames(PortWidget* input,RenderContext& ctx,
+		const std::string& slug,bool fallback=false) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* split=chain.add("ChannelSplit");
+	auto* effect=chain.add(slug.c_str());
+	chain.connect(source,split->getInput(0));
+	size_t wires=1;
+	for(auto* port:effect->getInputs()){
+		if(!dynamic_cast<VideoPort*>(port))continue;
+		if(fallback && slug=="Warp" && port->portId!=0)continue;
+		chain.connect(split,port,0);
+		++wires;
+	}
+	check(wires>1,"missing video inputs");
+	chain.connect(effect,input);
+	auto& params=effect->module->params;
+	if(slug=="FlowField")params[FlowField::MODE].setValue(5.f);
+	if(slug=="Warp")params[Warp::MODE].setValue(fallback ? 0.f : 1.f);
+	if(slug=="ReactionDiffusion"){
+		params[ReactionDiffusion::SPEED].setValue(48.f);
+		params[ReactionDiffusion::DRIFT].setValue(.2f);
+	}
+	if(slug=="BrokenFM")params[BrokenFm::MIX].setValue(fallback ? 0.f : .75f);
+	if(slug=="CrtSim"){
+		params[crtIndex(CrtParam::tubeEnabled)].setValue(1.f);
+		params[crtIndex(CrtParam::outputMix)].setValue(fallback ? 0.f : .75f);
+	}
+	if(slug=="GridRot"){
+		params[17].setValue(fallback);
+		params[39].setValue(0.f);
+		params[40].setValue(0.f);
+	}
+	return compareChain(chain,input,ctx,wires,[&](int i) {
+		if(i==1){
+			auto previous=liveNode(split->module->id)->render(ctx,0);
+			check(previous.texture.id && previous.compactGray==(!fallback && RenderTarget::supportsGraySampling()
+				&& !pointwise::useReference),"shared split storage");
+		}
+		source->module->params[Pattern::FREQUENCY].setValue(4.f+i);
+		source->module->params[Pattern::HUE].setValue(.1f+i*.2f);
+	}, {},false,2);
+}
+
+// Exercise live-only readers without opening an external sharing session.
+static std::vector<uint16_t> grayTerminalPixels(RenderContext ctx,Size size,bool compact) {
+	ScopedGlState restore;
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* split=chain.add("ChannelSplit");
+	auto* monitor=static_cast<MonitorPanel*>(chain.add("Monitor"));
+	auto* recorder=chain.add("Recorder");
+	auto* scan=static_cast<VideoToSignalPanel*>(chain.add("VideoToSignal"));
+	auto* bridge=static_cast<SplicePanel*>(chain.add("Splice"));
+	chain.connect(source,split->getInput(0));
+	chain.connect(split,monitor->getInput(0));
+	chain.connect(split,recorder->getInput(Recorder::IMAGE));
+	chain.connect(split,scan->getInput(VideoToSignal::IMAGE));
+	chain.connect(split,bridge->getInput(0));
+	ctx.format.master=0;
+	ctx.format.size=size;
+	ctx.time=0.;
+#ifdef SC_CHAIN_PROFILE
+	chainProfileFormat=ctx.format;
+#endif
+	source->module->process({48000.f,1.f/48000,0});
+	if(!compact)liveNode(split->module->id)->render(ctx,0);
+	auto image=monitor->preview->readSource(ctx);
+	check(image.texture.id && image.texture.size==size &&
+		image.compactGray==(compact && RenderTarget::supportsGraySampling()),"terminal storage");
+	std::vector<uint16_t> pixels;
+	auto append=[&](Texture t){
+		auto begin=pixels.size();
+		pixels.resize(begin+size_t(t.size.width)*t.size.height*4);
+		glBindTexture(GL_TEXTURE_2D,t.id);
+		glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,pixels.data()+begin);
+		check(glGetError()==GL_NO_ERROR,"terminal readback");
+	};
+	RenderTarget dst;
+	check(dst.resize(size,GL_RGBA16),"preview target");
+	glBindFramebuffer(GL_FRAMEBUFFER,dst.fbo);
+	glViewport(0,0,size.width,size.height);
+	ctx.program.draw(Pass::Preview,size,image.texture);
+	append(dst.texture);
+	check(bridge->renderer.program.initialize() && dst.resize({1280,720},GL_RGBA16),"bridge target");
+	bridge->renderer.send(dst.texture.id,readSampledVideo(bridge->renderer.getInput(0),ctx));
+	check(std::string(bridge->renderer.status)=="LIVE","bridge draw");
+	append(dst.texture);
+	scan->sink.async=false;
+	for(bool raster:{false,true}){
+		scan->sink.readSignal(0.,raster);
+		check(scan->sink.hadSignal,"scan frame");
+		append(scan->sink.scanTarget.texture);
+	}
+	return pixels;
+}
+
+static void checkGrayReaders(PortWidget* input,RenderContext& ctx,std::ostream& log) {
+	check(grayTerminalPixels(ctx,{96,48},false)==grayTerminalPixels(ctx,{96,48},true),"terminal pixels");
+	for(auto slug:grayReaders){
+		grayReaderFrames(input,ctx,slug);
+		log<<"PASS shared grayscale input "<<slug<<" live/replay"<<std::endl;
+	}
+	for(auto slug:{"Warp","CrtSim","BrokenFM","GridRot"})
+		grayReaderFrames(input,ctx,slug,true);
+}
+
 static void checkCrtSim(PortWidget* input, RenderContext& ctx, std::ostream& log) {
 	auto live = crtFrames(input, ctx, 24);
 	check(live.front() != live.back(), "static CRT SIM output");
@@ -1532,6 +1649,7 @@ static void checkLiveCable(std::ostream& log){
 	checkRupturePaper(input,ctx,log);
 	checkCacheBudget(input,ctx,log);
 	checkBlurTargets(input,ctx,log);
+	checkGrayReaders(input,ctx,log);
 	checkCrtSim(input,ctx,log);
 	checkIslandMaps(input,ctx,log);
 	checkReplayFamilies(input,ctx,log);

@@ -103,7 +103,7 @@ void main() {
 		int mode = int(f.value(f.MODE));
 		Frame src;
 		if (mode >= 5 || f.isBypassed()) {
-			src = readVideo(getInput(f.IMAGE), context);
+			src = readSampledVideo(getInput(f.IMAGE), context);
 			if (src.error || f.isBypassed()) return src;
 			if (!src.texture.id) return {{}, "Connect IN or choose a generator"};
 		}

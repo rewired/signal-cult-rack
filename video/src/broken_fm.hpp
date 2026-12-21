@@ -268,7 +268,10 @@ struct BrokenFm : ResettableEffect<PresetCvModule<brokenFmControls.size() + ADVA
 inline thread_local bool profilingFm = false;
 #endif
 
-struct BrokenFmState : EvaluationState {
+struct BrokenFmState : SampledState {
+	bool samplesOnly(int port) const override {
+		return SampledState::samplesOnly(port) && static_cast<BrokenFm*>(module)->value(BrokenFm::MIX)!=0.f;
+	}
 	VideoProgram prefix, seed, carrier, tapProgram, historyProgram, persistenceProgram, mixProgram;
 
 	static const VideoProgram& specialized(const RenderContext& context, VideoProgram& program, Pass pass) {
@@ -414,13 +417,13 @@ void main() {
 
 	Frame renderNode(const RenderContext& context, int) override {
 		auto* effect = static_cast<BrokenFm*>(module);
-		const Frame image = readVideo(getInput(BrokenFm::VIDEO), context);
+		const Frame image = readSampledVideo(getInput(BrokenFm::VIDEO), context);
 		const float mix = effect->value(BrokenFm::MIX);
 		if (!image.texture.id || image.error || effect->isBypassed() || mix == 0.f) {
 			clearMemory();
-			return image;
+			return GrayExpansion{}.forward(image,targets[0]);
 		}
-		const Frame modulation = readVideo(getInput(BrokenFm::MODULATION), context);
+		const Frame modulation = readSampledVideo(getInput(BrokenFm::MODULATION), context);
 		if (modulation.error)
 			return modulation;
 

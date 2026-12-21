@@ -16,6 +16,12 @@ struct EvaluationState {
 	virtual void releaseState() {}
 };
 
+// Only opt in after auditing all accepted inputs for raw copies and forwarding.
+// Bypass and inactive effects must leave raw storage available to every reader.
+struct SampledState : EvaluationState {
+	bool samplesOnly(int) const override { return module && !module->isBypassed(); }
+};
+
 template<class State>
 struct ModuleEvaluator final : CachedVideoEvaluator<State::outputCount> {
 	State state;
@@ -32,7 +38,7 @@ struct ModuleEvaluator final : CachedVideoEvaluator<State::outputCount> {
 		return m ? &m->effectReset : nullptr;
 	}
 	static const EffectReset* resetFor(...) { return nullptr; }
-	bool samplesOnly(int port, const GraphSnapshot&) const override { return state.samplesOnly(port); }
+	bool samplesOnly(int port, const GraphSnapshot&) const override { return state.module && acceptsVideoInput(port) && state.samplesOnly(port); }
 	bool acceptsVideoInput(int port) const override { return port >= 0 && state.accepts(port); }
 	Frame evaluate(const RenderContext& context, int output) override {
 		if (context.offline && reset) {

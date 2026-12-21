@@ -138,7 +138,7 @@ struct BucketChain {
 	}
 };
 
-struct BucketRotState : EvaluationState {
+struct BucketRotState : SampledState {
 	using B = BucketRot;
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port < 1; }
@@ -160,7 +160,7 @@ struct BucketRotState : EvaluationState {
 	}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<B*>(module);
-		auto input=readVideo(getInput(B::IMAGE),context);
+		auto input=readSampledVideo(getInput(B::IMAGE),context);
 		if (!input.texture.id || m.isBypassed()) { resetVideo(); return input; }
 		const Size size=input.texture.size;
 		bool finalOnly=m.v(B::FINAL_ONLY);

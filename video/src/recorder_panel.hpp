@@ -38,7 +38,12 @@ struct Recorder : StyledModule {
 	}
 };
 
-struct RecorderPanel : Panel {
+struct RecorderPanel : Panel, VideoConsumer {
+	// Capture stores graph and sample data, never the live texture. Export
+	// requests a fresh root frame without a sampler and retains raw RGBA.
+	bool samplesOnly(int port,const GraphSnapshot&) const override {
+		return port==Recorder::IMAGE;
+	}
 	using TakeState=performance::Capture::State;
 	using Path=std::filesystem::path;
 	Recorder* recorder;

@@ -162,7 +162,14 @@ struct CrtSim : ResettableEffect<PresetCvModule<crtControlCount>> {
 	}
 };
 
-struct CrtSimState : EvaluationState {
+struct CrtSimState : SampledState {
+	bool samplesOnly(int port) const override {
+		if (!SampledState::samplesOnly(port)) return false;
+		auto* crt=static_cast<CrtSim*>(module);
+		return crt->value(CrtParam::outputMix)!=0.f &&
+			(crt->value(CrtParam::tubeEnabled)>=.5f ||
+			(crt->value(CrtParam::pixelEnabled)>=.5f && crt->value(CrtParam::pixelMix)>0.f));
+	}
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port < 1; }
 	std::shared_ptr<LinkedProgram> linked;
@@ -219,13 +226,13 @@ void main() {
 
 	Frame renderNode(const RenderContext& context, int) override {
 		auto* crt = static_cast<CrtSim*>(module);
-		const Frame source = readVideo(getInput(CrtSim::videoInput), context);
+		const Frame source = readSampledVideo(getInput(CrtSim::videoInput), context);
 		if (!source.texture.id || source.error || crt->isBypassed() || crt->value(CrtParam::outputMix) == 0.f)
-			return source;
+			return GrayExpansion{}.forward(source,targets[0]);
 		const bool tube = crt->value(CrtParam::tubeEnabled) >= .5f;
 		const bool pixel = crt->value(CrtParam::pixelEnabled) >= .5f && crt->value(CrtParam::pixelMix) > 0.f;
 		if (!tube && !pixel)
-			return source;
+			return GrayExpansion{}.forward(source,targets[0]);
 		if (!initializeShader())
 			return {{}, "Could not start CRT SIM shader"};
 		const Size size = source.texture.size;

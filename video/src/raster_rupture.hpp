@@ -398,7 +398,7 @@ void main() {
 static void profileRuptureStage(const char* stage);
 #endif
 
-struct RasterRuptureState : EvaluationState {
+struct RasterRuptureState : SampledState {
 	using Effect = RasterRupture;
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port == Effect::VIDEO || port == Effect::MASK || port == Effect::INK_COLOR; }
@@ -414,16 +414,16 @@ struct RasterRuptureState : EvaluationState {
 
 	Frame renderNode(const RenderContext& context, int) override {
 		auto* rr = static_cast<Effect*>(module);
-		const Frame source = readVideo(getInput(Effect::VIDEO), context);
+		const Frame source = readSampledVideo(getInput(Effect::VIDEO), context);
 		if (rr->isBypassed() || !source.texture.id || source.error) {
 			hasPrevious = false;
 			return source;
 		}
 		const int origin = rr->choice(Effect::MASK_SOURCE);
-		const Frame mask = origin == 0 ? readVideo(getInput(Effect::MASK), context) : (origin == 1 ? source : Frame{});
+		const Frame mask = origin == 0 ? readSampledVideo(getInput(Effect::MASK), context) : (origin == 1 ? source : Frame{});
 		if (mask.error)
 			return mask;
-		const Frame inkImage = readVideo(getInput(Effect::INK_COLOR), context);
+		const Frame inkImage = readSampledVideo(getInput(Effect::INK_COLOR), context);
 		if (inkImage.error)
 			return inkImage;
 		if (!surface.initialize("surface") || !effect.initialize("effect") || !display.initialize("display"))

@@ -80,8 +80,17 @@ struct GridRot : ResettableEffect<PresetCvModule<gr::controls>> {
 	}
 };
 
-struct GridRotState : EvaluationState {
+struct GridRotState : SampledState {
 	using G = GridRot;
+	// History uses a framebuffer blit, which ignores texture swizzles.
+	static int historyDepth(float temporal,float motion,float bias) {
+		return temporal ? 32 : (motion>0 && bias>0 ? 2 : 1);
+	}
+	bool samplesOnly(int port) const override {
+		if (!SampledState::samplesOnly(port)) return false;
+		auto* fx=static_cast<G*>(module);
+		return historyDepth(fx->value(17),fx->value(39),fx->value(40))==1;
+	}
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port < 1; }
 	gr::Areas areas;
@@ -185,7 +194,7 @@ struct GridRotState : EvaluationState {
 	}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto* fx = static_cast<G*>(module);
-		auto src=readVideo(getInput(G::IMAGE),context);
+		auto src=readSampledVideo(getInput(G::IMAGE),context);
 		if (!src.texture.id || fx->isBypassed()) { resetVideo(); return src; }
 		if (!initShader()) return {{},"Grid Rot shader failed"};
 		auto size=src.texture.size;
@@ -197,10 +206,14 @@ struct GridRotState : EvaluationState {
 		areas.update(size.width,size.height,v,time);
 		auto& target=targets[0];
 		if (!target.resize(size,GL_RGBA16)) return {{},"Grid Rot frame unavailable"};
+		const int depth=historyDepth(v[17],v[39],v[40]);
+		if (depth>1 && src.compactGray) {
+			src=GrayExpansion{}.forward(src,targets[1]);
+			if (src.error) return src;
+		} else targets[1].release();
 		glActiveTexture(GL_TEXTURE1);
 		GLint oldArray=0;
 		glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY,&oldArray);
-		int depth=v[17]?32:(v[39]>0 && v[40]>0?2:1);
 		if (!remember(src.texture,depth,!pause)) {
 			glBindTexture(GL_TEXTURE_2D_ARRAY,oldArray);
 			return {{},"Grid Rot memory unavailable"};

@@ -42,7 +42,7 @@ struct PixelateState : SynthState<Pixelate> {
 	static constexpr int outputCount = 1;
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<Pixelate*>(module);
-		auto src=readVideo(getInput(0),context);
+		auto src=readSampledVideo(getInput(0),context);
 		if(!src.texture.id||m.isBypassed())return src;
 		SignalDraw sig;
 		auto f=fieldFor(m,sig,context);if(f.error)return f;

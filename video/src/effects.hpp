@@ -133,35 +133,6 @@ struct ImageEffect : ResettableEffect<CvModule<effectSpec<pass>().controlCount>>
 	}
 };
 
-// A wired Blend peer can be empty, or a tone control can switch to
-// passthrough after another reader cached R16. Preserve every normalized
-// sample before forwarding to a reader that may ignore texture swizzles.
-struct GrayExpansion {
-	std::shared_ptr<LinkedProgram> expand;
-	Frame forward(Frame frame,RenderTarget& target) {
-		if (!frame.compactGray) return frame;
-		if (!expand) expand=LinkedProgram::acquire("opaque-gray-expand",[] {
-			return VideoProgram::link("#version 130\nvoid main(){gl_Position=gl_Vertex;}",
-				"#version 130\nuniform sampler2D image; void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy),0);}");
-		});
-		const Size size=frame.texture.size;
-		ScopedGlState restore;
-		if (!expand->id || !target.resize(size,GL_RGBA16))
-			return {{},"Could not expand grayscale input"};
-		glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
-		glViewport(0,0,size.width,size.height);
-		glUseProgram(expand->id);
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D,frame.texture.id);
-		glUniform1i(glGetUniformLocation(expand->id,"image"),0);
-		glRectf(-1.f,-1.f,1.f,1.f);
-		++stats.passes;
-		frame.texture=target.texture;
-		frame.compactGray=false;
-		return frame;
-	}
-};
-
 template <Pass pass>
 struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	using Effect = ImageEffect<pass>;

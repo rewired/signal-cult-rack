@@ -91,7 +91,7 @@ struct Splice : StyledModule {
         configOutput(0,"Video from Theia Output on the left");
     }
 };
-struct SpliceState : EvaluationState {
+struct SpliceState : SampledState {
     static constexpr int outputCount = 1;
     bool accepts(int port) const {return port == 0;}
     VideoProgram program;
@@ -192,7 +192,7 @@ struct SplicePanel : EvaluationPanel<VideoNode, SpliceState> {
         ScopedGlState state;
         if(!renderer.program.initialize()){renderer.status="SHADER ERROR";return;}
         RenderContext ctx{renderer.program,APP->window->getFrameTime()};
-        Frame frame=readVideo(renderer.getInput(0),ctx);
+        Frame frame=readSampledVideo(renderer.getInput(0),ctx);
         if(!frame.texture.id){renderer.status="NO VIDEO";return;}
         int w=0,h=0;
         if(!assigned || renderer.bound!=src->module->id || !renderer.image ||

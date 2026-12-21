@@ -176,12 +176,12 @@ void main() {
 		auto& m=*static_cast<M*>(module);
 		if (m.isBypassed()) {
 			resetVideo();
-			return readVideo(getInput(M::MASK),context);
+			return readSampledVideo(getInput(M::MASK),context);
 		}
 		const bool update=!ready || analyzedAt!=context.time;
 		Frame src;
 		if (update) {
-			src=readVideo(getInput(M::MASK),context);
+			src=readSampledVideo(getInput(M::MASK),context);
 			if (src.error || !src.texture.id) {
 				resetVideo();
 				return src.error ? src : Frame{{},"Connect MASK"};

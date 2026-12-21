@@ -49,7 +49,7 @@ struct Scatter : ResettableEffect<CvModule<8>> {
 	}
 };
 
-struct ScatterState : EvaluationState {
+struct ScatterState : SampledState {
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port < 1; }
 	std::shared_ptr<LinkedProgram> linked;
@@ -100,7 +100,7 @@ void main() {
 
 	Frame renderNode(const RenderContext& context, int) override {
 		auto& effect = *static_cast<Scatter*>(module);
-		const auto source = readVideo(getInput(Scatter::VIDEO), context);
+		const auto source = readSampledVideo(getInput(Scatter::VIDEO), context);
 		if (source.error || !source.texture.id || effect.isBypassed())
 			return source;
 		if (!initialize())

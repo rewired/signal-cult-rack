@@ -37,19 +37,27 @@ struct Warp : VideoSynthControls<12,12,1,1> {
 };
 
 struct WarpState : SynthState<Warp> {
+	bool samplesOnly(int port) const override {
+		if (!SampledState::samplesOnly(port)) return false;
+		if (port!=0) return true;
+		auto& m=*static_cast<Warp*>(module);
+		const int mode=m.choice(Warp::MODE);
+		return (mode>=3 && mode<=6) || m.getInput(1).isConnected()
+			|| ((mode==1 || mode==9) && m.getInput(Warp::Y_MAP).isConnected());
+	}
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port == Warp::Y_MAP || SynthState<Warp>::accepts(port); }
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<Warp*>(module);
-		auto src=readVideo(getInput(0),context);
-		if(!src.texture.id||m.isBypassed())return src;
+		auto src=readSampledVideo(getInput(0),context);
+		if(!src.texture.id||m.isBypassed())return GrayExpansion{}.forward(src,targets[0]);
 		int mode=m.choice(Warp::MODE);
-		auto x=readVideo(getInput(1),context);
+		auto x=readSampledVideo(getInput(1),context);
 		if(x.error)return x;
 		Frame y{};
-		if(mode==1||mode==9)y=readVideo(getInput(Warp::Y_MAP),context);
+		if(mode==1||mode==9)y=readSampledVideo(getInput(Warp::Y_MAP),context);
 		if(y.error)return y;
-		if(!x.texture.id&&!y.texture.id&&(mode<3||mode>6))return src;
+		if(!x.texture.id&&!y.texture.id&&(mode<3||mode>6))return GrayExpansion{}.forward(src,targets[0]);
 		SignalDraw sig;
 		auto f=fieldFor(m,sig,context);if(f.error)return f;
 		auto& dest=targets[0];auto size=src.texture.size;
@@ -95,7 +103,6 @@ struct DistanceTransform : VideoSynthControls<4> {
 
 struct DistanceTransformState : SynthState<DistanceTransform> {
 	static constexpr int outputCount = 6;
-	bool accepts(int port) const { return port < 1; }
 	RenderTarget scratch[2],results[6];
 	Texture nearest;
 	double stamp=-1;
@@ -108,8 +115,8 @@ struct DistanceTransformState : SynthState<DistanceTransform> {
 		if(readingInputs)return {{},"Distance Transform cable loop"};
 		auto& m=*static_cast<DistanceTransform*>(module);
 		if(m.isBypassed())return {};
-		auto src=readVideo(getInput(0),context);
-		if(!src.texture.id)return src;
+		auto src=readSampledVideo(getInput(0),context);
+		if(!src.texture.id)return GrayExpansion{}.forward(src,targets[0]);
 		auto size=src.texture.size;
 		SignalDraw sig;
 		auto field=fieldFor(m,sig,context);if(field.error)return field;

@@ -169,10 +169,13 @@ struct Frame {
 namespace video {
 
 struct RenderContext;
-struct VideoEvaluator {
-	virtual ~VideoEvaluator() = default;
+struct VideoConsumer {
+	virtual ~VideoConsumer() = default;
 	// Opt in only if compact texels never reach a raw reader on this route.
 	virtual bool samplesOnly(int, const GraphSnapshot&) const { return false; }
+};
+
+struct VideoEvaluator : VideoConsumer {
 	virtual bool acceptsVideoInput(int) const { return false; }
 	virtual bool providesVideoOutput(int port) const { return port == 0; }
 	virtual Frame render(const RenderContext& context, int output) = 0;
@@ -507,7 +510,7 @@ bool RenderContext::sampledOnly(GraphOutput output) const {
 	const auto& graph = offline ? offline->graph : LiveRoutes::current().graph;
 	return graph.allConsumersAccept(samplerInput,output,[&](GraphInput input) {
 		if (!offline) {
-			auto* node = liveNode(input.module);
+			auto* node = dynamic_cast<VideoConsumer*>(APP->scene->rack->getModule(input.module));
 			return node && node->samplesOnly(input.port,graph);
 		}
 		auto it = offline->nodes.find(input.module);
@@ -521,6 +524,34 @@ static Frame readSampledVideo(GraphInput input, RenderContext context, bool* pat
 	context.samplerInput = input;
 	return readVideo(input, context, patched);
 }
+
+// A peer may produce no image or a control may change to passthrough
+// after another reader cached R16. Expand before raw forwarding or blits.
+struct GrayExpansion {
+	std::shared_ptr<LinkedProgram> expand;
+	Frame forward(Frame frame,RenderTarget& target) {
+		if (!frame.compactGray) return frame;
+		if (!expand) expand=LinkedProgram::acquire("opaque-gray-expand",[] {
+			return VideoProgram::link("#version 130\nvoid main(){gl_Position=gl_Vertex;}",
+				"#version 130\nuniform sampler2D image; void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy),0);}");
+		});
+		const Size size=frame.texture.size;
+		ScopedGlState restore;
+		if (!expand->id || !target.resize(size,GL_RGBA16))
+			return {{},"Could not expand grayscale input"};
+		glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+		glViewport(0,0,size.width,size.height);
+		glUseProgram(expand->id);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D,frame.texture.id);
+		glUniform1i(glGetUniformLocation(expand->id,"image"),0);
+		glRectf(-1.f,-1.f,1.f,1.f);
+		++stats.passes;
+		frame.texture=target.texture;
+		frame.compactGray=false;
+		return frame;
+	}
+};
 
 struct Choice : ui::Button {
 	std::function<std::string()> label;
@@ -716,10 +747,16 @@ struct PatternPanel : VideoNode {
 
 inline void parameterMenu(Module* module, int param, const std::vector<std::string>& labels);
 
+static bool feedbackSamples(Module* module,int port) {
+	return module && !module->isBypassed() &&
+		(port==Feedback::IMAGE || port==Feedback::MASK || port==Feedback::RETURN_IN);
+}
+
 // One pair of history textures per playback session. OUT advances once per
 // project frame. SEND only exposes the previous frame, even when OUT is read first.
 struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
 	Feedback& module;
+	bool samplesOnly(int port,const GraphSnapshot&) const override { return feedbackSamples(&module,port); }
 	VideoEvaluator& dispatch;
 	std::array<RenderTarget, 2> targets;
 	int last = 0;
@@ -753,7 +790,7 @@ struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
 			return history && previous.id == history && !feedback->isBypassed()
 				? Frame{previous, nullptr} : Frame{};
 		}
-		const Frame image = readVideo(GraphInput{feedback->graphId(), Feedback::IMAGE}, context);
+		const Frame image = readSampledVideo(GraphInput{feedback->graphId(), Feedback::IMAGE}, context);
 		if (!image.texture.id || feedback->isBypassed()) {
 			history = 0;
 			return image;
@@ -770,11 +807,11 @@ struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
 		Texture loop = previous;
 		Frame mask;
 		if (hasHistory) {
-			mask = readVideo(GraphInput{feedback->graphId(), Feedback::MASK}, context);
+			mask = readSampledVideo(GraphInput{feedback->graphId(), Feedback::MASK}, context);
 			if (mask.error)
 				return mask;
 			bool patched = false;
-			const Frame returned = readVideo(GraphInput{feedback->graphId(), Feedback::RETURN_IN}, context, &patched);
+			const Frame returned = readSampledVideo(GraphInput{feedback->graphId(), Feedback::RETURN_IN}, context, &patched);
 			if (patched && returned.texture.id && returned.texture.id != target.texture.id)
 				loop = returned.texture;
 		}
@@ -794,6 +831,7 @@ struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
 
 struct FeedbackPanel : VideoNode {
 	std::unique_ptr<FeedbackEvaluator> evaluator;
+	bool samplesOnly(int port,const GraphSnapshot&) const override { return feedbackSamples(module,port); }
 
 	FeedbackPanel(Feedback* feedback) : VideoNode(feedback, 12, "Feedback") {
 		controls(3);
@@ -848,9 +886,10 @@ struct Preview : widget::OpenGlWidget {
 			return {{}, "Video shader could not start"};
 		if (source)
 			return source(context);
-		if (dynamic_cast<Monitor*>(input->module)) {
+		if (auto* monitor=dynamic_cast<Monitor*>(input->module)) {
 			auto offline=offlinePreview(input);
 			if (offline.texture.id) return offline;
+			return readSampledVideo({monitor->graphId(),0},context);
 		}
 		return readVideo(input, context);
 	}
@@ -1287,7 +1326,10 @@ struct PixelPreviewWindow {
 	}
 };
 
-struct MonitorPanel : Panel {
+struct MonitorPanel : Panel, VideoConsumer {
+	bool samplesOnly(int port,const GraphSnapshot&) const override {
+		return module && !module->isBypassed() && port==0;
+	}
 #ifdef SC_VECTOR_PROBE
 	void checkVectors();
 #endif
