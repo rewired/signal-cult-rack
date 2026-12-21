@@ -32,7 +32,7 @@ struct ModuleEvaluator final : CachedVideoEvaluator<State::outputCount> {
 		return m ? &m->effectReset : nullptr;
 	}
 	static const EffectReset* resetFor(...) { return nullptr; }
-	bool samplesOnly(int port) const override { return state.samplesOnly(port); }
+	bool samplesOnly(int port, const GraphSnapshot&) const override { return state.samplesOnly(port); }
 	bool acceptsVideoInput(int port) const override { return port >= 0 && state.accepts(port); }
 	Frame evaluate(const RenderContext& context, int output) override {
 		if (context.offline && reset) {
@@ -57,7 +57,7 @@ struct EvaluationPanel : Base {
 	Frame renderNode(const RenderContext& context, int output) override {
 		return evaluator.render(context, output);
 	}
-	bool samplesOnly(int port) const override { return evaluator.samplesOnly(port); }
+	bool samplesOnly(int port, const GraphSnapshot& graph) const override { return evaluator.samplesOnly(port,graph); }
 	void resetVideo() override { renderer.resetVideo(); }
 	void onContextDestroy(const widget::Widget::ContextDestroyEvent& event) override {
 		renderer.releaseState();

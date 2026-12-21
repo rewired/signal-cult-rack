@@ -51,6 +51,12 @@ public:
 		return it == routes.end() ? nullptr : &it->second;
 	}
 
+	bool connected(GraphOutput output) const {
+		for (const auto& route : routes)
+			if (route.second == output) return true;
+		return false;
+	}
+
 	template<class Accept>
 	bool allConsumersAccept(GraphInput input, GraphOutput output, Accept accept) const {
 		const auto* selected = source(input);

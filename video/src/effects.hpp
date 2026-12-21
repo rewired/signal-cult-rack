@@ -145,24 +145,67 @@ struct ImageEffectEvaluator final : CachedVideoEvaluator<1> {
 	int priorSwitches=0;
 
 	explicit ImageEffectEvaluator(Effect& module) : effect(module) {}
+	static bool sampled(Effect* m,int port,const GraphSnapshot& graph) {
+		if (!m || m->isBypassed()) return false;
+		if constexpr (pass==Pass::Key) return port==Effect::image;
+		if constexpr (pass==Pass::Blend) {
+			if (port==Effect::mask) return true;
+			// A single connected image passes through without a shader.
+			return GLEW_VERSION_3_0 && (port==Effect::image || port==Effect::secondary)
+				&& graph.source({m->graphId(),port==Effect::image ? Effect::secondary : Effect::image});
+		}
+		return false;
+	}
+	bool samplesOnly(int port,const GraphSnapshot& graph) const override {
+		return sampled(&effect,port,graph);
+	}
+
+	// A wired peer can still produce no frame. Preserve the exact normalized
+	// samples when Blend forwards the remaining image to a raw reader.
+	std::shared_ptr<LinkedProgram> expand;
+	Frame forward(Frame frame) {
+		if (!frame.compactGray) return frame;
+		if (!expand) expand=LinkedProgram::acquire("blend-gray-expand",[] {
+			return VideoProgram::link("#version 130\nvoid main(){gl_Position=gl_Vertex;}",
+				"#version 130\nuniform sampler2D image; void main(){gl_FragColor=texelFetch(image,ivec2(gl_FragCoord.xy),0);}");
+		});
+		const Size size=frame.texture.size;
+		ScopedGlState restore;
+		version=0;
+		if (!expand->id || !target.resize(size,GL_RGBA16))
+			return {{},"Could not expand Blend input"};
+		glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+		glViewport(0,0,size.width,size.height);
+		glUseProgram(expand->id);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D,frame.texture.id);
+		glUniform1i(glGetUniformLocation(expand->id,"image"),0);
+		glRectf(-1.f,-1.f,1.f,1.f);
+		++stats.passes;
+		frame.texture=target.texture;
+		frame.compactGray=false;
+		return frame;
+	}
 	bool acceptsVideoInput(int port) const override {
 		return port >= 0 && port < Effect::firstCv;
 	}
 
 	Frame evaluate(const RenderContext& context, int) override {
-		const Frame image = readVideo(GraphInput{effect.graphId(), Effect::image}, context);
-		if (effect.isBypassed() || image.error)
+		const GraphInput primary{effect.graphId(),Effect::image};
+		if (effect.isBypassed()) return readVideo(primary,context);
+		const Frame image = pass==Pass::Blend || pass==Pass::Key
+			? readSampledVideo(primary,context) : readVideo(primary,context);
+		if (image.error)
 			return image;
 
 		Frame second;
 		Frame mask;
 		if constexpr (pass == Pass::Blend) {
-			second = readVideo(GraphInput{effect.graphId(), Effect::secondary}, context);
-			if (second.error || !image.texture.id)
-				return second;
-			if (!second.texture.id)
-				return image;
-			mask = readVideo(GraphInput{effect.graphId(), Effect::mask}, context);
+			second = readSampledVideo(GraphInput{effect.graphId(), Effect::secondary}, context);
+			if (second.error) return second;
+			if (!image.texture.id) return forward(second);
+			if (!second.texture.id) return forward(image);
+			mask = readSampledVideo(GraphInput{effect.graphId(), Effect::mask}, context);
 			if (mask.error)
 				return mask;
 		}
@@ -237,6 +280,9 @@ struct ImageEffectPanel : VideoNode {
 	using Effect = ImageEffect<pass>;
 	static constexpr const EffectSpec& spec = Effect::spec;
 	std::unique_ptr<ImageEffectEvaluator<pass>> evaluator;
+	bool samplesOnly(int port,const GraphSnapshot& graph) const override {
+		return ImageEffectEvaluator<pass>::sampled(static_cast<Effect*>(module),port,graph);
+	}
 
 	ImageEffectPanel(Effect* effect) : VideoNode(effect, pass == Pass::Blend ? 8 : 12, spec.name) {
 		if constexpr (pass == Pass::Blend) {

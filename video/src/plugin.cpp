@@ -161,6 +161,7 @@ struct Frame {
 	std::shared_ptr<const scv::Scene> scene = nullptr;
 	// Only producers guaranteeing R == G == B and A == 1 may opt in.
 	bool opaqueGray = false;
+	bool compactGray = false;
 };
 
 } // namespace video
@@ -170,8 +171,8 @@ namespace video {
 struct RenderContext;
 struct VideoEvaluator {
 	virtual ~VideoEvaluator() = default;
-	// Opt in per input only when no path can forward or copy raw texels.
-	virtual bool samplesOnly(int) const { return false; }
+	// Opt in only if compact texels never reach a raw reader on this route.
+	virtual bool samplesOnly(int, const GraphSnapshot&) const { return false; }
 	virtual bool acceptsVideoInput(int) const { return false; }
 	virtual bool providesVideoOutput(int port) const { return port == 0; }
 	virtual Frame render(const RenderContext& context, int output) = 0;
@@ -507,18 +508,18 @@ bool RenderContext::sampledOnly(GraphOutput output) const {
 	return graph.allConsumersAccept(samplerInput,output,[&](GraphInput input) {
 		if (!offline) {
 			auto* node = liveNode(input.module);
-			return node && node->samplesOnly(input.port);
+			return node && node->samplesOnly(input.port,graph);
 		}
 		auto it = offline->nodes.find(input.module);
-		return it!=offline->nodes.end() && it->second && it->second->samplesOnly(input.port);
+		return it!=offline->nodes.end() && it->second && it->second->samplesOnly(input.port,graph);
 	});
 }
 
-// Only for inputs consumed via texture sampling. Blits, raw readback and
-// bypass forwarding cannot rely on GL texture swizzles.
-static Frame readSampledVideo(GraphInput input, RenderContext context) {
+// Use only for sampler inputs. Expand compact frames before any raw
+// readback, blit or forwarding to a consumer without a sampling contract.
+static Frame readSampledVideo(GraphInput input, RenderContext context, bool* patched = nullptr) {
 	context.samplerInput = input;
-	return readVideo(input, context);
+	return readVideo(input, context, patched);
 }
 
 struct Choice : ui::Button {

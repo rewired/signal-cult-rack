@@ -241,7 +241,7 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 	static bool sampled(Module* module,int port) {
 		return module && !module->isBypassed() && (port==0 || port==1);
 	}
-	bool samplesOnly(int port) const override { return sampled(&m,port); }
+	bool samplesOnly(int port, const GraphSnapshot&) const override { return sampled(&m,port); }
 	bool acceptsVideoInput(int port) const override {
 		if (port >= 0 && port < FastBlur::INPUT_COUNT) return true;
 		for (int i=0; i<4; ++i)
@@ -297,7 +297,7 @@ struct FastBlurEvaluator final : CachedVideoEvaluator<1> {
 
 struct FastBlurPanel : VideoSynthPanel<FastBlur> {
 	std::unique_ptr<FastBlurEvaluator> evaluator;
-	bool samplesOnly(int port) const override { return FastBlurEvaluator::sampled(module,port); }
+	bool samplesOnly(int port, const GraphSnapshot&) const override { return FastBlurEvaluator::sampled(module,port); }
 
 	explicit FastBlurPanel(FastBlur* m):VideoSynthPanel(m,"Fast Blur",24,1,true){
 		controlBank(12,336,5);

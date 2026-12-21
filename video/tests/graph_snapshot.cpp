@@ -33,6 +33,9 @@ int main() {
 	assert(!replay.allConsumersAccept({7, 1}, source, sampled));
 	assert(!live.allConsumersAccept({7, 1}, source, sampled));
 	assert(!live.allConsumersAccept(dest, {0, 3}, sampled));
+	assert(live.connected(source) && !live.connected({0, 3}));
+	live.disconnect(dest);
+	assert(!live.connected(source));
 	replay.disconnect({0, 2});
 	assert(replay.connect({0, 2}, {0, 3}));
 	assert(replay.allConsumersAccept(dest, source, sampled));

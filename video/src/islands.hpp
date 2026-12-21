@@ -274,6 +274,7 @@ void main() {
 #endif
 		Frame result{target.texture,nullptr};
 		result.opaqueGray = gray;
+		result.compactGray = target.internalFormat==GL_R16;
 		return result;
 	}
 };

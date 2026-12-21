@@ -82,6 +82,20 @@ struct BlendPlusEvaluator final : CachedVideoEvaluator<BlendPlus::OUTPUTS + Blen
 	explicit BlendPlusEvaluator(BlendPlus& module, VideoEvaluator* live = nullptr)
 		: mixer(module), dispatch(live ? *live : *this) {}
 
+	static bool sampled(BlendPlus* m,int port,const GraphSnapshot& graph) {
+		if (!m || m->isBypassed() || port<0) return false;
+		if (port<BlendPlus::CHAIN && port%2) return true;
+		// Sends can expose a raw layer and a unity direct output can forward
+		// either a layer or its insert return. Chain and bus returns also pass through.
+		const bool layer=port<BlendPlus::CHAIN;
+		if (!layer && (port<BlendPlus::LAYER_RETURN || port>=BlendPlus::BUS_RETURN)) return false;
+		const int i=layer ? port/2 : port-BlendPlus::LAYER_RETURN;
+		return !graph.connected({m->graphId(),BlendPlus::DIRECT_OUT+i})
+			&& (!layer || !graph.connected({m->graphId(),BlendPlus::LAYER_SEND+i}));
+	}
+	bool samplesOnly(int port,const GraphSnapshot& graph) const override {
+		return sampled(&mixer,port,graph);
+	}
 	bool acceptsVideoInput(int port) const override {
 		return (port >= 0 && port <= BlendPlus::CHAIN) ||
 			(port >= BlendPlus::LAYER_RETURN && port < BlendPlus::RESET);
@@ -121,10 +135,16 @@ struct BlendPlusEvaluator final : CachedVideoEvaluator<BlendPlus::OUTPUTS + Blen
 		return renderBus(context, bus, solo, output);
 	}
 
-	Frame readLayer(const RenderContext& context, int i) {
+	Frame readLayer(const RenderContext& context, int i, bool direct=false) {
 		bool patched = false;
-		const auto returned = readVideo(GraphInput{mixer.graphId(), BlendPlus::LAYER_RETURN + i}, context, &patched);
-		return patched ? returned : dispatch.render(context, BlendPlus::LAYER_SEND + i);
+		const GraphInput insert{mixer.graphId(), BlendPlus::LAYER_RETURN + i};
+		// Direct and send outputs may also be the root of a take, with no
+		// downstream wire in the snapshot. Never opt in from those paths.
+		const auto returned = direct ? readVideo(insert,context,&patched)
+			: readSampledVideo(insert,context,&patched);
+		if (patched) return returned;
+		if (direct) return dispatch.render(context, BlendPlus::LAYER_SEND + i);
+		return readSampledVideo({mixer.graphId(),2*i},context);
 	}
 
 	Frame renderBus(const RenderContext& context, int bus, bool solo, int output) {
@@ -181,7 +201,7 @@ struct BlendPlusEvaluator final : CachedVideoEvaluator<BlendPlus::OUTPUTS + Blen
 				return layer;
 			if (!layer.texture.id)
 				continue;
-			const auto mask = readVideo(GraphInput{mixer.graphId(), 2 * i + 1}, context);
+			const auto mask = readSampledVideo(GraphInput{mixer.graphId(), 2 * i + 1}, context);
 			if (mask.error)
 				return mask;
 			addLayer({layer.texture, mask.texture, opacity, mixer.mode(i)});
@@ -218,14 +238,14 @@ struct BlendPlusEvaluator final : CachedVideoEvaluator<BlendPlus::OUTPUTS + Blen
 		const int i = output - BlendPlus::DIRECT_OUT;
 		if (mixer.isBypassed())
 			return dispatch.render(context, BlendPlus::LAYER_SEND + i);
-		const auto layer = readLayer(context, i);
+		const auto layer = readLayer(context, i, true);
 		if (layer.error || !layer.texture.id)
 			return layer;
 		const float opacity = mixer.enabled(BlendPlus::MUTE + i) ? 0.f : mixer.opacity(i);
 		auto& target = outputTargets[output];
 		if (opacity <= 0.f)
 			return composite(context, layer.texture.size, {}, {}, target, 0.f);
-		const auto mask = readVideo(GraphInput{mixer.graphId(), 2 * i + 1}, context);
+		const auto mask = readSampledVideo(GraphInput{mixer.graphId(), 2 * i + 1}, context);
 		if (mask.error)
 			return mask;
 		if (opacity == 1.f && !mask.texture.id)
@@ -261,6 +281,9 @@ struct BlendPlusEvaluator final : CachedVideoEvaluator<BlendPlus::OUTPUTS + Blen
 };
 
 struct BlendPlusPanel : VideoNode {
+	bool samplesOnly(int port,const GraphSnapshot& graph) const override {
+		return BlendPlusEvaluator::sampled(static_cast<BlendPlus*>(module),port,graph);
+	}
 	std::unique_ptr<BlendPlusEvaluator> evaluator;
 	static constexpr float stripBottom = 350.f;
 	static constexpr float faderTop = 134.f;

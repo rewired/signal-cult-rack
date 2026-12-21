@@ -4,11 +4,11 @@ The baseline is f7c9885. This change keeps the normalized 16-bit value of ID, Ra
 
 ## When compact storage is safe
 
-Fast Blur opts in for image and mask, Time Field for its map and Relief for its shader inputs. Live and replay check every destination of the same output in the current graph before the first draw. Each evaluator must explicitly support sampling that port in its current state. Unknown destinations, bypassed consumers and inputs that might forward the source or copy raw pixels keep the shared map in RGBA16 for all readers. A raw consumer on a different outlet has no effect. Direct rendering without a sampling request, missing texture swizzle support and failed R16 framebuffer allocation also select RGBA16.
+Fast Blur opts in for image and mask, Time Field for its map and Relief for its shader inputs. Key accepts the active video input. Blend and Blend+ also accept compact inputs under the conditions below. Live and replay check every destination of the same output in the current graph before the first draw. Each evaluator must explicitly support sampling that port in its current state. Unknown destinations, bypassed consumers and inputs that might forward compact storage or copy raw pixels keep the shared map in RGBA16 for all readers. A raw consumer on a different outlet has no effect. Direct rendering without a sampling request, missing texture swizzle support and failed R16 framebuffer allocation also select RGBA16.
 
 The allocator reserves a new texture name before deleting the previous texture. This keeps OpenGL from recycling the same name while a saved texture attribute state can still restore the previous channel mapping. The old storage is released before allocating the new storage.
 
-The cache holds one frame per outlet and time. A diagnostic inspecting an already rendered compact frame must sample it or read red and reconstruct the other components. Raw GL readback and framebuffer blits ignore swizzles. A new consumer may opt in only if it never forwards the texture or uses those operations on that input.
+The cache holds one frame per outlet and time. A diagnostic inspecting an already rendered compact frame must sample it or read red and reconstruct the other components. Raw GL readback and framebuffer blits ignore swizzles. A new consumer must keep compact storage away from those operations and from downstream readers without a sampling contract.
 
 ## Tidal Memory at 3840 × 2160
 
@@ -33,8 +33,28 @@ The isolated Rack host used an NVIDIA GeForce RTX 2070 with driver 610.88. The c
 
 An eligible map keeps one R16 target across all its consumers. At UHD this saves 47.461 MiB per shared map compared with the previous multi-consumer RGBA16 path. The saving is per outlet, independent of the number of cables. Tidal Memory already used three eligible maps before this extension, so its target totals stay unchanged.
 
-The UHD test connects one Islands output to both Fast Blur inputs and Relief height, then combines the two branches with Blend. It reverses the Blend inputs to exercise both traversal orders. A mixed case additionally feeds the same Gradient map to the unregistered Blend mask input, requiring RGBA16.
+The original UHD test for 62e532f connected one Islands output to both Fast Blur inputs and Relief height, then combines the two branches with Blend. It reversed the Blend inputs to exercise both traversal orders. At that revision the mixed case used the Blend mask as an RGBA16 reader. The current regression test routes the mask through Grade because Blend now accepts a compact mask.
 
 - All five scalar maps in both orders and the two mixed cases passed at 3840 × 2160. Each case used two frames, an RGBA16 reference and the candidate, with live capture and panel-free replay for each variant.
 - The instrumentation checked the actual map format, one map draw per frame, nonempty pixels and all normalized 16-bit components against the live reference. The merged output was compared as RGBA floats across variants and between live and replay.
 - The storage test also toggles bypass on a second Fast Blur before it renders. The shared target switches to RGBA16 and back to R16 on subsequent frames. A non-sampling consumer then forces RGBA16 again.
+
+## Blend, Blend+ and Key after 62e532f
+
+| Input | Compact storage |
+| --- | --- |
+| Key image, Blend mask, Blend+ layer masks | Eligible when active |
+| Blend A and B | Both image inputs must be wired and OpenGL 3.0 available |
+| Blend+ layer image | No cable on the corresponding layer send or direct output |
+| Blend+ layer insert return | No cable on the corresponding direct output |
+| Blend+ chain and bus returns | Keep RGBA16 because unity gain can forward the source |
+
+An unwired Blend peer leaves the remaining image on the ordinary path. If a wired peer unexpectedly produces no image, Blend expands the compact map into its own RGBA16 target with an unfiltered texel fetch. This exceptional path costs one extra pass and an RGBA16 target. It preserves all 16 bits and opaque alpha for subsequent raw readers. A Blend+ direct or send request at the root of a take uses the ordinary layer read even when no outgoing cable is recorded.
+
+The isolated UHD comparison on the RTX 2070 disabled only compact Islands storage in the reference. Each configuration used two frames of live capture and a panel-free take replay for each variant. The test read the original map as unsigned 16-bit components, checked its storage format and draw count, and compared the final RGBA float pixels.
+
+- Ten configurations placed each of the five maps on A or B, also feeding the Blend mask, Key, a Blend+ layer, its mask and an insert return. The mixer used both groups. Swap changed between frames. Each map occupied 15.820 MiB instead of 63.281 MiB, saving 47.461 MiB per shared map.
+- Two mixed configurations added a Blend+ chain connection and kept the shared map in RGBA16. Two more used a connected but empty Key on either side of Blend and checked the expansion path.
+- Three configurations requested Key before a layer send, direct output or direct output with an insert return. The same map stayed RGBA16. Intermediate tap pixels were also compared between live and replay.
+
+All 17 configurations matched. The unchanged Tidal Memory regression still matched on 72 live monitor images and 16 replay frames. Its existing map consumers already qualified for compact storage.

@@ -898,6 +898,9 @@ static void checkBlurStorage(RenderContext ctx, int outlet) {
 	render(sampled);
 	auto* blend=chain.add("Blend");
 	chain.connect(islands,blend->getInput(ImageEffect<Pass::Blend>::mask),outlet);
+	render(sampled);
+	auto* grade=chain.add("Grade");
+	chain.connect(islands,grade->getInput(0),outlet);
 	render(GL_RGBA16);
 }
 
@@ -918,14 +921,78 @@ static std::vector<std::vector<float>> islandFanoutFrames(PortWidget* input,Rend
 	chain.connect(islands,relief->getInput(Relief::HEIGHT_MAP),outlet);
 	chain.connect(blur,blend->getInput(reverse ? B::secondary : B::image));
 	chain.connect(relief,blend->getInput(reverse ? B::image : B::secondary));
-	if(mixed)chain.connect(islands,blend->getInput(B::mask),outlet);
+	if(mixed){
+		auto* grade=chain.add("Grade");
+		chain.connect(islands,grade->getInput(0),outlet);
+		chain.connect(grade,blend->getInput(B::mask));
+	}
 	chain.connect(blend,input);
 	blur->module->params[FastBlur::QUALITY].setValue(2);
 	blend->module->params[0].setValue(.5f);
-	return compareChain(chain,input,ctx,mixed ? 7 : 6,[&](int i) {
+	return compareChain(chain,input,ctx,mixed ? 8 : 6,[&](int i) {
 		source->module->params[Pattern::FREQUENCY].setValue(4.f+i);
 		islands->module->params[Islands::THRESHOLD].setValue(.35f+.1f*i);
 	}, {},false,2);
+}
+
+static std::vector<std::vector<float>> islandMixerFrames(PortWidget* input,RenderContext& ctx,
+		int outlet,bool reverse,bool mixed,bool emptyPeer=false) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* islands=chain.add("Islands");
+	auto* key=chain.add("Key");
+	auto* blend=chain.add("Blend");
+	using B=ImageEffect<Pass::Blend>;
+	using M=BlendPlus;
+	chain.connect(source,islands->getInput(Islands::MASK));
+	chain.connect(islands,blend->getInput(reverse ? B::secondary : B::image),outlet);
+	chain.connect(emptyPeer ? key : source,blend->getInput(reverse ? B::image : B::secondary));
+	if(emptyPeer)chain.connect(blend,input);
+	else {
+		auto* mixer=chain.add("BlendPlus");
+		chain.connect(islands,key->getInput(0),outlet);
+		chain.connect(islands,blend->getInput(B::mask),outlet);
+		chain.connect(islands,mixer->getInput(0),outlet);
+		chain.connect(islands,mixer->getInput(1),outlet);
+		chain.connect(key,mixer->getInput(2));
+		chain.connect(blend,mixer->getInput(4));
+		chain.connect(islands,mixer->getInput(M::LAYER_RETURN+3),outlet);
+		if(mixed)chain.connect(islands,mixer->getInput(M::CHAIN),outlet);
+		chain.connect(mixer,input);
+		mixer->module->params[M::ROUTE].setValue(M::GROUP_A);
+		mixer->module->params[M::ROUTE+1].setValue(M::GROUP_B);
+		for(int i=1;i<=3;++i)mixer->module->params[i].setValue(.35f);
+	}
+	return compareChain(chain,input,ctx,emptyPeer ? 3 : mixed ? 11 : 10,[&](int i) {
+		source->module->params[Pattern::FREQUENCY].setValue(4.f+i);
+		islands->module->params[Islands::THRESHOLD].setValue(.35f+.1f*i);
+		key->module->params[0].setValue(.25f+i*.25f);
+		blend->module->params[0].setValue(.7f);
+		blend->module->params[B::swapParam].setValue(i);
+	}, {},false,2);
+}
+
+// Request Key first so that the later raw send or direct reader must
+// already have influenced the storage decision for the shared outlet.
+static std::vector<std::vector<float>> islandTapFrames(PortWidget* input,RenderContext& ctx,int tap,bool insert) {
+	ChainFixture chain;
+	auto* source=chain.add("Pattern");
+	auto* islands=chain.add("Islands");
+	auto* key=chain.add("Key");
+	auto* mixer=chain.add("BlendPlus");
+	auto* blend=chain.add("Blend");
+	using B=ImageEffect<Pass::Blend>;
+	chain.connect(source,islands->getInput(Islands::MASK));
+	chain.connect(islands,key->getInput(0),Islands::GRADIENT);
+	chain.connect(islands,mixer->getInput(insert ? BlendPlus::LAYER_RETURN : 0),Islands::GRADIENT);
+	chain.connect(key,blend->getInput(B::image));
+	chain.connect(mixer,blend->getInput(B::secondary),tap);
+	chain.connect(blend,input);
+	mixer->module->params[0].setValue(1.f);
+	return compareChain(chain,input,ctx,5,[&](int i) {
+		source->module->params[Pattern::FREQUENCY].setValue(4.f+i);
+		islands->module->params[Islands::THRESHOLD].setValue(.35f+.1f*i);
+	},{{mixer->module->id,tap}},false,2);
 }
 
 static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream& log) {
@@ -947,6 +1014,21 @@ static void checkBlurTargets(PortWidget* input, RenderContext& ctx, std::ostream
 		check(reference==islandFanoutFrames(input,ctx,Islands::GRADIENT,reverse,mixed),
 			"Islands fan-out changed pixels");
 	}
+	for(bool reverse : {false,true})for(int mode=0;mode<3;++mode) {
+		pointwise::useReference=true;
+		auto reference=islandMixerFrames(input,ctx,Islands::GRADIENT,reverse,mode==1,mode==2);
+		pointwise::useReference=false;
+		check(reference==islandMixerFrames(input,ctx,Islands::GRADIENT,reverse,mode==1,mode==2),
+			"Islands mixer changed pixels");
+	}
+	for(int route=0;route<3;++route) {
+		const int tap=route==0 ? BlendPlus::LAYER_SEND : BlendPlus::DIRECT_OUT;
+		pointwise::useReference=true;
+		auto reference=islandTapFrames(input,ctx,tap,route==2);
+		pointwise::useReference=false;
+		check(reference==islandTapFrames(input,ctx,tap,route==2),"Islands tap changed pixels");
+	}
+	log<<"PASS Islands through Blend, Key and Blend+ with groups and empty peers"<<std::endl;
 	log<<"PASS Islands shared and mixed consumers in both orders live/replay"<<std::endl;
 	log<<"PASS Reaction Diffusion / Islands / Fast Blur, three scales and 1-8 passes live/replay"<<std::endl;
 }
