@@ -12,19 +12,36 @@ int main() {
 		model.analyze(mask,int(mask.size()),1,1,false,track);
 	};
 	row({0,0,1,1,0,1});
-	auto a=model.previous[2], b=model.previous[5];
+	auto a=model.idAt(2), b=model.idAt(5);
 	row({1,0,1,1,0,1});
-	assert(model.previous[2]==a && model.previous[5]==b && model.previous[0]!=a);
+	assert(model.idAt(2)==a && model.idAt(5)==b && model.idAt(0)!=a);
 	row({1,0,1,1,0,1},false);
-	assert(model.previous[0]==1 && model.previous[2]==2 && model.previous[5]==3);
+	assert(model.idAt(0)==1 && model.idAt(2)==2 && model.idAt(5)==3);
 	row({0,0,0,0,0,0});
 	assert(model.regions.empty());
 	model.reset();
 	row({1,1,1,1,1,1});
 	row({1,1,0,1,1,1});
-	assert(model.previous[0]!=1 && model.previous[3]==1);
+	assert(model.idAt(0)!=1 && model.idAt(3)==1);
 	row({1,1,1,1,1,1});
-	assert(model.previous[0]==1);
+	assert(model.idAt(0)==1);
+	// Compact labels can be reordered relative to persistent IDs. After
+	// merging equal spans, the lower persistent ID must win the tie.
+	model.reset();
+	row({0,0,0,1,1});
+	row({1,1,0,1,1});
+	assert(model.labels[0]==1 && model.idAt(0)==2 && model.idAt(3)==1);
+	row({1,1,1,1,1});
+	assert(model.idAt(0)==1 && model.idAt(4)==1);
+	row({0,0,0,0,0});
+	row({1,1,1,1,1});
+	assert(model.idAt(0)==3);
+	row({1,1,0,1,1},false);
+	row({1,1,1,1,1});
+	assert(model.idAt(0)==1);
+	row({0,0,1,1});
+	assert(!model.idAt(0) && model.idAt(2)==1);
+
 	// The long second run must find both shorter runs on the previous row.
 	// The final corner only touches the bridge diagonally.
 	for (bool diagonal : {false,true}) {

@@ -19,7 +19,12 @@ struct IslandLabels {
 	int width = 0, height = 0, next = 1;
 	bool overflow = false;
 	std::vector<Region> regions;
-	std::vector<uint16_t> labels, previous;
+	std::vector<uint16_t> labels, previousLabels, previousIds;
+
+	uint16_t idAt(size_t pixel) const {
+		const auto label=labels[pixel];
+		return label ? regions[label-1].id : 0;
+	}
 	struct Run { int left, end, y; };
 	std::vector<Run> queue;
 	std::vector<int> touched, votes;
@@ -37,10 +42,16 @@ struct IslandLabels {
 	// a single path that winds through the entire frame.
 	void analyze(std::vector<uint8_t>& mask, int w, int h, int minimum, bool diagonals, bool track) {
 		const int n = w*h;
-		if (width != w || height != h || !track) {
-			previous.assign(n,0);
-			next = 1;
+		// Reuse the last uploaded label image. Translate only overlapping
+		// components to persistent IDs, never the entire image.
+		const bool overlap = track && width==w && height==h && !regions.empty();
+		if (overlap) {
+			previousLabels.swap(labels);
+			previousIds.resize(regions.size()+1);
+			for (size_t i=0; i<regions.size(); ++i)
+				previousIds[i+1]=regions[i].id;
 		}
+		if (!track || width!=w || height!=h) next=1;
 		width = w;
 		height = h;
 		labels.assign(n,0);
@@ -104,9 +115,17 @@ struct IslandLabels {
 			for (auto run : queue) {
 				const int start=run.y*w+run.left, end=run.y*w+run.end;
 				std::fill(labels.begin()+start,labels.begin()+end,uint16_t(index+1));
-				for (int p=start; p<end; ++p) {
-					int id=previous[p];
-					if (id && !votes[id]++) touched.push_back(id);
+				if (!overlap) continue;
+				// Adjacent pixels often belong to the same previous region.
+				// Count the whole span with one vote update.
+				for (int p=start; p<end;) {
+					const int begin=p;
+					const auto label=previousLabels[p++];
+					while (p<end && previousLabels[p]==label) ++p;
+					if (!label) continue;
+					const auto id=previousIds[label];
+					if (!votes[id]) touched.push_back(id);
+					votes[id]+=p-begin;
 				}
 			}
 			for (int id : touched) {
@@ -138,8 +157,6 @@ struct IslandLabels {
 			claimed[next]=1;
 			advance();
 		}
-		for (int p=0; p<n; ++p)
-			previous[p]=labels[p] ? regions[labels[p]-1].id : 0;
 	}
 };
 

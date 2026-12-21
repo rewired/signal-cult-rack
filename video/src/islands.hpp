@@ -151,21 +151,24 @@ void main() {
 	}
 	vec2 pos=vec2(mod(label-1.,256.)*4.+.5,floor((label-1.)/256.)+.5)/vec2(1024.,tableHeight);
 	vec2 dx=vec2(1./1024.,0.);
-	vec4 info=texture2D(lookup,pos+dx);
-	vec4 rnd=texture2D(lookup,pos+2.*dx);
+	// Each region-wide map needs just one table texel.
 	vec3 result;
-	if (outlet==0) result=vec3(info.w);
-	else if (outlet==1) result=vec3(rnd.x);
+	if (outlet==1) result=vec3(texture2D(lookup,pos+2.*dx).x);
 	else if (outlet==2) result=texture2D(lookup,pos+3.*dx).rgb;
-	else if (outlet==3) result=vec3(min(1.,info.z*gain));
-	else if (outlet==4) result=vec3(info.xy,0.);
+	else if (outlet<=4) {
+		vec4 info=texture2D(lookup,pos+dx);
+		if (outlet==0) result=vec3(info.w);
+		else if (outlet==3) result=vec3(min(1.,info.z*gain));
+		else result=vec3(info.xy,0.);
+	}
 	else {
 		vec4 bounds=texture2D(lookup,pos);
 		vec2 local=(uv*grid-bounds.xy)/(bounds.zw-bounds.xy+1.);
-		float a=angle+spread*rnd.y;
+		if (outlet==5) {gl_FragColor=vec4(local,0.,1.);return;}
+		float a=angle+spread*texture2D(lookup,pos+2.*dx).y;
 		vec2 dir=vec2(cos(a),sin(a));
 		float ramp=.5+dot(local-.5,dir)/(abs(dir.x)+abs(dir.y));
-		result=outlet==5 ? vec3(local,0.) : vec3(ramp);
+		result=vec3(ramp);
 	}
 	gl_FragColor=vec4(result,1.);
 }
