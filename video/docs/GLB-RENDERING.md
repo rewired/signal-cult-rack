@@ -2,7 +2,9 @@
 
 [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Video development guidelines](architecture/SIGNAL-CULT-VIDEO-DEVELOPMENT.md)
 
-**Design decision for the planned GLB importer.** Give each display input an independent delay of one project frame by default. Implement delayed inputs in the Video engine so other modules can reuse them. The existing Feedback module remains optional. This document describes planned behavior.
+> **Implementation status:** `Mesh` now implements multi-material binary glTF 2.0 import (PBR metallic-roughness, normal/emissive/AO maps, `KHR_texture_transform`, `KHR_materials_unlit`, UV0/UV1, alpha mask/blend, multi-scene selection, Node-TRS, skeletal skinning, and morph targets), automatic `SC_DISPLAY_*` emissive screen selection, **1-frame optical video feedback** (`Video delay (1 frame · feedback)` + `Clear feedback history`), four `VIDEO` input modes (`Base color`, `Emissive / Screen`, `Reflection / MatCap`, `Vertex displacement`), 3D render passes (`Beauty`, `Depth`, `Normals`, `Part / Material ID`), `Solid`/`Wireframe`/`Points` styles, and the optional `Mesh CV` expander (`MeshCV`). Multi-frame delay rings (`0–32` frames) and multiple simultaneous `SC_DISPLAY_02+` inputs remain future work described below.
+
+**Original design notes for the GLB importer.** Give each display input an independent delay of one project frame by default. Implement delayed inputs in the Video engine so other modules can reuse them. The existing Feedback module remains optional.
 
 ## First prototype
 

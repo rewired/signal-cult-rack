@@ -181,7 +181,7 @@ def prepare(config, *, site, project_root):
  assert sum(len(m.get('looks',[])) for m in db.values())==150
  # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
  streams={}
- for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),
+ for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),('MeshCV',180),
                    ('VectorText',360),('VectorShape',180),('VectorArray',180),('VectorTransform',180),('VectorRender',180),
                    ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
   panels=[docs/'panels'/f'{key}-{theme}.svg' for theme in ('light','dark')]
@@ -193,7 +193,7 @@ def prepare(config, *, site, project_root):
    x,y=map(int,point.split(','))
    assert 0<x<width and 0<y<380,(key,point)
    pins.append([x,y,title,body])
-  streams[key]=dict(name=mods[key]+(" · WIP" if key in ("Mesh","VectorText") else ""),pins=pins,size=[width,0,0,2,width*2,760],
+  streams[key]=dict(name=mods[key]+(" · WIP" if key=="VectorText" else ""),pins=pins,size=[width,0,0,2,width*2,760],
                     )
  for slug,examples in {
   'ReactionDiffusion':['Labyrinth','Turbulent ribbons','Coral','Branches','Spots','Thick walls','Islands'],
@@ -213,7 +213,7 @@ def prepare(config, *, site, project_root):
   ('GridRot','Live video',['VideoSend','VideoReceive','Splice']),
   ('Splice','Organization',['Plate']),
   ('Plate','Vector',['VectorText','VectorShape','VectorArray','VectorTransform','VectorRender']),
-  ('VectorRender','3D',['Mesh'])
+  ('VectorRender','3D',['Mesh','MeshCV'])
  ]:
   index=chapters.index(after)+1
   chapters[index:index]=slugs
