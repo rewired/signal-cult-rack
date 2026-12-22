@@ -1,6 +1,6 @@
 # Local Pages preview
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Repository guide](../README.md)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Repository guide](../README.md)
 
 Run these commands at the monorepo root. The preview and dry run work without Pages credentials. No command pushes, dispatches Actions, changes Pages settings or deploys a site.
 
@@ -88,7 +88,7 @@ Maintain all Rack code, manuals, website sources and releases in [rewired/signal
 
 Generate and verify the combined site locally with tools/pages.py as described in [the Pages guide](PAGES.md). On explicit publication, append only the verified static site to the existing published-site branch of signal-cult-rack. Keep .nojekyll and the CNAME for docs.signal-cult.works, and check the deployed files. Preserve the active tour branch and any uncommitted website work. Never publish development release links before their assets exist.
 
-Keep signal-cult-vcv, signal-cult-audio-vcv, signal-cult-video-vcv, signal-cult-link-vcv and signal-cult-vst3-vcv archived with Pages, history, release tags and downloads intact. Verify old URLs after publication. Use patchport-vX.Y.Z tags with --latest=false and [stable Patchport downloads](https://rewired.github.io/signal-cult-rack/patchport/download/). Keep the combined plugin as the latest release.
+Keep signal-cult-vcv, signal-cult-audio-vcv, signal-cult-video-vcv, signal-cult-link-vcv and signal-cult-vst3-vcv archived with Pages, history, release tags and downloads intact. Verify old URLs after publication. Use patchport-vX.Y.Z tags with --latest=false and [stable Patchport downloads](https://docs.signal-cult.works/patchport/download/). Keep the combined plugin as the latest release.
 
 1. Confirm the full source SHA on GitHub and check a clean clone with recursive submodules and Git LFS. Run the full build, check and dry run above. Review the manifest delta, including any removed files. Retain historical downloads and media. Check the release tags and asset names for both products.
 2. In a separate checkout of the latest published-site tip, apply only the reviewed site/ files. Preserve the previous tree and commit history. Compare the staged blobs with the manifest, including .nojekyll and CNAME. Keep the site below the Pages size limit. Never push a source checkout, a private build directory, offline HTML or a rehearsal repository to this branch.

@@ -1,5 +1,5 @@
 {
-  "releasesUrl": "https://rewired.github.io/signal-cult-rack/",
+  "releasesUrl": "https://docs.signal-cult.works/",
   "outsideMarkers": true,
   "product": "video",
   "title": "Signal Cult Video · Visual manual",
@@ -29,7 +29,7 @@
   "headerLinks": [
     {
       "label": "Audio modules ↗",
-      "href": "https://rewired.github.io/signal-cult-rack/audio/"
+      "href": "https://docs.signal-cult.works/audio/"
     }
   ],
   "siblingLinks": [

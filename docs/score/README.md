@@ -1,6 +1,6 @@
 # Signal Cult Score · WIP (in Entwicklung)
 
-[Signal Cult für VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Ausführliches Konzept und Sprachentwurf](SCORE.md) · [Entwicklungsplan und Testmatrix](PLAN.md)
+[Signal Cult für VCV Rack](https://docs.signal-cult.works/) · [Ausführliches Konzept und Sprachentwurf](SCORE.md) · [Entwicklungsplan und Testmatrix](PLAN.md)
 
 **Konzeptstand 0.1.** Score ist ab Signal Cult 2.1.1 als eigenständiges Modul enthalten und noch in Entwicklung. Die englischen Dokumente enthalten die technische Spezifikation und die Abnahmekriterien. Dieser Einstieg beschreibt die Idee aus Sicht einer Performance. Das [P4-Studio](P4.md) ergänzt den [P3-Prototyp](P3.md) um einen frei verkabelbaren Graphen, Code und Piano Roll. Öffne im obersten Score **Open Studio**. Das Beispiel Night Study startet mit **Run**. Die folgenden Abschnitte beschreiben auch spätere Ausbaustufen. Siehe die [Recherche zu Herkunft und Schutzrechten](PROVENANCE.md).
 

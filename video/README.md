@@ -6,11 +6,11 @@
 
 **[Cellular Current](docs/Cellular%20Current.md) · 0.9.11** · Reaction Diffusion grows seven starting patterns from procedural or external seeds. Flow Field generates vectors and reads gradients, contours and angle maps. Patch FLOW to Reaction Diffusion for advection or to Tile Sampler for orientation. Download the patch from either chapter in the visual manual.
 
-**[Quarter Turn](docs/Quarter%20Turn.md) · 0.9.10** · [Video Quantizer](https://rewired.github.io/signal-cult-rack/video/#VideoQuantizer) reduces RGB, luminance or a single channel to 2–64 levels. [Tile Sampler](https://rewired.github.io/signal-cult-rack/video/#TileSampler) reads six maps per cell. For quarter turns, patch grayscale Noise through a four-step quantizer and connect LOW to ROT. Connect HIGH to SCL for four nonzero sizes.
+**[Quarter Turn](docs/Quarter%20Turn.md) · 0.9.10** · [Video Quantizer](https://docs.signal-cult.works/video/#VideoQuantizer) reduces RGB, luminance or a single channel to 2–64 levels. [Tile Sampler](https://docs.signal-cult.works/video/#TileSampler) reads six maps per cell. For quarter turns, patch grayscale Noise through a four-step quantizer and connect LOW to ROT. Connect HIGH to SCL for four nonzero sizes.
 
-[Plate](https://rewired.github.io/signal-cult-rack/video/#Plate) · The new 8 HP Plate labels a row and previews a video signal. Connect IN at the bottom. Portrait and landscape frames share a fixed jack position. Double-click the picture for fullscreen.
+[Plate](https://docs.signal-cult.works/video/#Plate) · The new 8 HP Plate labels a row and previews a video signal. Connect IN at the bottom. Portrait and landscape frames share a fixed jack position. Double-click the picture for fullscreen.
 
-[← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-rack/)
+[← Signal Cult · All manuals and downloads](https://docs.signal-cult.works/)
 
 **Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCult`). Install the combined package once. This directory contains the Video source and manual. Standalone builds are for development only.
 
@@ -18,21 +18,21 @@ Use the example patches from this revision. Earlier personal patches, presets an
 
 **Generate music and visuals in real time in the same VCV Rack patch.** Use a kick drum to open a mask, send a waveform to a vector scope or feed the last frame back into the next one.
 
-**[Signal Cult](https://rewired.github.io/signal-cult-rack/)** · [Visual manual](https://rewired.github.io/signal-cult-rack/video/) · [Deutsch](README.de.md)
+**[Signal Cult](https://docs.signal-cult.works/)** · [Visual manual](https://docs.signal-cult.works/video/) · [Deutsch](README.de.md)
 
 > **Open beta** · **Transparency** — This plugin was coded with AI assistance.
 
-**[Theia Bridge](https://rewired.github.io/signal-cult-rack/video/#Splice) is experimental.** Tested with Theia 2.0.0 and 2.1.0. The bridge checks each direction separately. Other versions are untested and changes to display internals can crash Rack. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
+**[Theia Bridge](https://docs.signal-cult.works/video/#Splice) is experimental.** Tested with Theia 2.0.0 and 2.1.0. The bridge checks each direction separately. Other versions are untested and changes to display internals can crash Rack. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
 
 **PipeWire for Linux** · Connect a purple output to Video Send and give the source a unique name. In Video Receive, select that source and patch OUT to Monitor. Use a running PipeWire session with a session manager such as WirePlumber. The status shows DMA-BUF on compatible EGL contexts and SHM for the shared-memory fallback, including GLX. Both modes use packed BGRA with alpha. See [Linux setup and tests](tests/VideoSharing.md#linux-pipewire).
 
 **Syphon for macOS** · In native Intel and Apple Silicon packages, connect a video output to Video Send and select its name in a Syphon client. In Video Receive, select a running Syphon server and patch OUT to Monitor. Active sender picks the first available server and stays with it until it disconnects. Use distinct names. See [build and test instructions](tests/VideoSharing.md#macos-build-and-test).
 
-**Spout for Windows** · Use Video Send to publish a video output over Spout. Select a sender in Video Receive and patch OUT to Monitor. Spout is compiled into the plugin. No separate Spout DLL is required. To [send Theia Output over Spout](https://rewired.github.io/signal-cult-rack/video/#theia), patch the bridge’s VIDEO OUT to Video Send.
+**Spout for Windows** · Use Video Send to publish a video output over Spout. Select a sender in Video Receive and patch OUT to Monitor. Spout is compiled into the plugin. No separate Spout DLL is required. To [send Theia Output over Spout](https://docs.signal-cult.works/video/#theia), patch the bridge’s VIDEO OUT to Video Send.
 
 ## Rendering performance
 
-Right-click [Format Master](https://rewired.github.io/signal-cult-rack/video/#FormatMaster) and enable **GPU profiling**. Reopen the menu during playback to compare each module’s own GPU time with the time including its inputs. **Half-size live canvas** reduces both dimensions during playback and leaves offline output resolution unchanged. Pattern then labels its preview size **Live 1/2**. The **Decode** counters show direct uploads, pool use and extra allocations. Each Media row reports decoded and uploaded fps, skipped pictures and average pipe read time.
+Right-click [Format Master](https://docs.signal-cult.works/video/#FormatMaster) and enable **GPU profiling**. Reopen the menu during playback to compare each module’s own GPU time with the time including its inputs. **Half-size live canvas** reduces both dimensions during playback and leaves offline output resolution unchanged. Pattern then labels its preview size **Live 1/2**. The **Decode** counters show direct uploads, pool use and extra allocations. Each Media row reports decoded and uploaded fps, skipped pictures and average pipe read time.
 
 Media automatically converts eligible limited-range BT.709 4:2:0 clips on the GPU, including ping-pong previews. Disable **Native BT.709 4:2:0** for RGB interpolation. Existing takes keep their recorded path. Software decoding defaults to Auto, with 4 or 6 threads available. Experimental **D3D11VA** uses P010 for compatible 10-bit HEVC clips outside ping-pong on Windows. Set these options before recording. See [performance checks](tests/Performance.md) for controlled comparisons.
 
@@ -58,7 +58,7 @@ Wait for Media to show the source before recording. Keep each original file unch
 | --- | --- | --- |
 | [![Blacker Vespers](docs/vespers/part4.jpg)](https://youtu.be/p4tpD6cu3o8) | [![Druckkammer](docs/druckkammer/part6.jpg)](https://youtu.be/Yor1v_KSNAs) | [![The Architecture of Silence](docs/labyrinth/part4.jpg)](https://youtu.be/JnArLdIyt3c) |
 | Follow the trails left by the feedback loop as the waves fold over each other. | See how simple shapes form a mushroom in front of the Brandenburg Gate. | Fly through a fractal corridor and watch the cube twist with each snare hit. |
-| [Tutorial](https://rewired.github.io/signal-cult-rack/video/#blacker) · [Patch](docs/vespers/Blacker%20Vespers.vcv) | [Tutorial](https://rewired.github.io/signal-cult-rack/video/#druckkammer) · [Patch](docs/druckkammer/Druckkammer.vcv) | [Tutorial](https://rewired.github.io/signal-cult-rack/video/#labyrinth) · [Patch](docs/labyrinth/The%20Architecture%20of%20Silence.vcv) |
+| [Tutorial](https://docs.signal-cult.works/video/#blacker) · [Patch](docs/vespers/Blacker%20Vespers.vcv) | [Tutorial](https://docs.signal-cult.works/video/#druckkammer) · [Patch](docs/druckkammer/Druckkammer.vcv) | [Tutorial](https://docs.signal-cult.works/video/#labyrinth) · [Patch](docs/labyrinth/The%20Architecture%20of%20Silence.vcv) |
 
 ## Make your first image
 
@@ -83,10 +83,10 @@ The first four colors follow **Omri Cohen’s cable color convention**. Signal C
 
 ## Explore the visual manual
 
-- [Drum visuals](https://rewired.github.io/signal-cult-rack/video/#drum-visuals) · Use the kick, snare and hi-hat to animate a picture.
-- [SDF workshop](https://rewired.github.io/signal-cult-rack/video/#sdf) · Combine shapes, cut holes and turn outlines into masks.
-- [Fractal](https://rewired.github.io/signal-cult-rack/video/#Fractal) · Pick a fractal family and move the camera through it.
-- [Recorder](https://rewired.github.io/signal-cult-rack/video/#Recorder) · Capture a performance with stereo audio and render it offline. In Format Master, set the project folder and output, then choose **Save and render**. Use **REC / STOP** twice on Recorder. Install FFmpeg on PATH for video export.
+- [Drum visuals](https://docs.signal-cult.works/video/#drum-visuals) · Use the kick, snare and hi-hat to animate a picture.
+- [SDF workshop](https://docs.signal-cult.works/video/#sdf) · Combine shapes, cut holes and turn outlines into masks.
+- [Fractal](https://docs.signal-cult.works/video/#Fractal) · Pick a fractal family and move the camera through it.
+- [Recorder](https://docs.signal-cult.works/video/#Recorder) · Capture a performance with stereo audio and render it offline. In Format Master, set the project folder and output, then choose **Save and render**. Use **REC / STOP** twice on Recorder. Install FFmpeg on PATH for video export.
 
 Right-click any Signal Cult module and choose **Manual** to open its chapter.
 

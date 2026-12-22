@@ -6,7 +6,7 @@ const { chromium } = (() => {
   try { return require('playwright') } catch { return require('playwright-core') }
 })()
 const [origin, config] = process.argv.slice(2)
-const {routes, publicHome, types, manuals, manifest} = JSON.parse(fs.readFileSync(config))
+const {routes, publicHome, legacyHome, types, manuals, manifest} = JSON.parse(fs.readFileSync(config))
 const [prefix, ...products] = Object.values(routes)
 const base = origin + prefix
 const pending = Object.keys(manifest)
@@ -73,7 +73,7 @@ async function browserChecks(browser, width) {
   for (const href of links) {
     const u = new URL(href)
     if (u.origin !== origin) {
-      assert(!Object.keys(routes).some(r=>href.startsWith(r)), 'Escaped preview: '+href)
+      assert(![...Object.keys(routes), publicHome, legacyHome].some(r=>href.startsWith(r)), 'Escaped preview: '+href)
       continue
     }
     assert(href.startsWith(base), href)

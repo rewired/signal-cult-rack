@@ -69,6 +69,35 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(diff['added'],['old.png'])
         self.assertEqual(diff['removed'],['link/index.html'])
 
+    def test_domain_links(self):
+        registry_path = self.job/'src/shared/kit/docs/products.json'
+        registry = pages.read(registry_path)
+        self.assertEqual(registry['homeUrl'], pages.PUBLIC_HOME)
+        self.assertEqual(registry['legacyHomeUrl'], pages.LEGACY_HOME)
+        landing = self.job/'src/shared/_site/index.html'
+        landing.write_text(
+            f'<link rel="canonical" href="{pages.PUBLIC_HOME}">'
+            f'<a href="{pages.PUBLIC_HOME}audio/?from=rack#plate">Audio</a>'
+            f'<a href="{pages.LEGACY_HOME}link/#start-de">Link</a>', 'utf8')
+        pages.assemble(self.job)
+        output = (self.site/'index.html').read_text('utf8')
+        self.assertIn(f'rel="canonical" href="{pages.PUBLIC_HOME}"', output)
+        self.assertIn('href="/audio/?from=rack#plate"', output)
+        self.assertIn('href="/link/#start-de"', output)
+
+    def test_historical_registry_home(self):
+        registry_path = self.job/'src/shared/kit/docs/products.json'
+        registry = pages.read(registry_path)
+        registry['homeUrl'] = registry.pop('legacyHomeUrl')
+        pages.save(registry_path, registry)
+        landing = self.job/'src/shared/_site/index.html'
+        landing.write_text(f'<link rel="canonical" href="{pages.LEGACY_HOME}">'
+                           f'<a href="{pages.LEGACY_HOME}video/#Fractal">Video</a>', 'utf8')
+        pages.assemble(self.job)
+        output = (self.site/'index.html').read_text('utf8')
+        self.assertIn(f'rel="canonical" href="{pages.PUBLIC_HOME}"', output)
+        self.assertIn('href="/video/#Fractal"', output)
+
     def test_http(self):
         pages.assemble(self.job)
         with pages.serving(self.job) as origin:

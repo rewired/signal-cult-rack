@@ -17,6 +17,7 @@
 const assert = require('node:assert/strict');
 const checkContent = require('./check_content.cjs');
 const checkLayout = require('./check_layout.cjs');
+const registry = require('./products.json');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -168,7 +169,7 @@ async function verifyTarget(browser, label, targetUrl, isOfflineFile, args, extr
     await page.evaluate(() => document.fonts.ready);
 
     // Check Signal Cult landing page back-link is present and visible (in header on both desktop & mobile)
-    const homeHref = (!isOfflineFile && process.env.SC_PAGES_HOME) || 'https://rewired.github.io/signal-cult-rack/';
+    const homeHref = (!isOfflineFile && process.env.SC_PAGES_HOME) || process.env.SC_PAGES_SOURCE_HOME || registry.homeUrl;
     const headerHome = page.locator(`header a[href="${homeHref}"]`);
     assert.ok((await headerHome.count()) >= 1, `${label} missing header back-link to ${homeHref}`);
     assert.ok(await headerHome.first().isVisible(), `${label} header back-link not visible at ${width}px`);

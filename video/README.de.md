@@ -6,21 +6,21 @@
 
 **[Cellular Current](docs/Cellular%20Current.md) · 0.9.11** · Reaction Diffusion erzeugt aus internen oder externen Startbildern sieben Wachstumsmuster. Flow Field erzeugt Vektoren und liest Gradienten, Konturen und Winkel aus Bildern. FLOW bewegt die Simulation oder richtet die Kacheln im Tile Sampler aus. Den Patch findest du in beiden Kapiteln des visuellen Handbuchs.
 
-**[Quarter Turn](docs/Quarter%20Turn.md) · 0.9.10** · [Video Quantizer](https://rewired.github.io/signal-cult-rack/video/#VideoQuantizer) reduziert RGB, Helligkeit oder einen einzelnen Kanal auf 2–64 Stufen. [Tile Sampler](https://rewired.github.io/signal-cult-rack/video/#TileSampler) liest sechs Maps pro Kachel aus. Für Vierteldrehungen verbindest du den Graustufenausgang von Noise mit dem Quantizer, wählst vier Stufen und patchst LOW auf ROT. HIGH auf SCL ergibt vier Größen oberhalb von null.
+**[Quarter Turn](docs/Quarter%20Turn.md) · 0.9.10** · [Video Quantizer](https://docs.signal-cult.works/video/#VideoQuantizer) reduziert RGB, Helligkeit oder einen einzelnen Kanal auf 2–64 Stufen. [Tile Sampler](https://docs.signal-cult.works/video/#TileSampler) liest sechs Maps pro Kachel aus. Für Vierteldrehungen verbindest du den Graustufenausgang von Noise mit dem Quantizer, wählst vier Stufen und patchst LOW auf ROT. HIGH auf SCL ergibt vier Größen oberhalb von null.
 
-[Plate](https://rewired.github.io/signal-cult-rack/video/#Plate) · Die neue 8-HP-Platte zeigt das Videosignal direkt an der beschrifteten Reihe im Hoch- oder Querformat.
+[Plate](https://docs.signal-cult.works/video/#Plate) · Die neue 8-HP-Platte zeigt das Videosignal direkt an der beschrifteten Reihe im Hoch- oder Querformat.
 
-[← Signal Cult · Alle Handbücher und Downloads](https://rewired.github.io/signal-cult-rack/)
+[← Signal Cult · Alle Handbücher und Downloads](https://docs.signal-cult.works/)
 
 **Beta-Wechsel** · Audio, Video und Link verwenden gemeinsam die Plugin-ID `SignalCult`. Eine frühe Video-Version hatte dieselbe ID. Bewahre alte Projekte in einem separaten Rack-Profil auf. [Hinweise zum Wechsel](../README.md#breaking-beta-change).
 
 **Musik und Bild entstehen in Echtzeit im selben VCV-Rack-Patch.** Öffne mit der Kick eine Maske, zeichne eine Wellenform auf dem Vektorskop oder mische das letzte Bild ins nächste.
 
-**[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visuelles Handbuch](https://rewired.github.io/signal-cult-rack/video/) · [Deutsche Anleitung](HANDBUCH.de.md) · [English](README.md)
+**[Download](https://github.com/rewired/signal-cult-video-vcv/releases/latest)** · [Visuelles Handbuch](https://docs.signal-cult.works/video/) · [Deutsche Anleitung](HANDBUCH.de.md) · [English](README.md)
 
 > **Offene Beta · Testpakete für Windows, macOS und Linux** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
-**[Theia Bridge](https://rewired.github.io/signal-cult-rack/video/#Splice) ist experimentell.** Mit Theia 2.0.0 und 2.1.0 getestet. Die Bridge prüft beide Richtungen getrennt. Änderungen an der Bilddarstellung können Rack zum Absturz bringen. Vor dem Test mit [Tape Loop](docs/Tape%20Loop.vcv) eine Kopie speichern. Nur für Live-Bilder.
+**[Theia Bridge](https://docs.signal-cult.works/video/#Splice) ist experimentell.** Mit Theia 2.0.0 und 2.1.0 getestet. Die Bridge prüft beide Richtungen getrennt. Änderungen an der Bilddarstellung können Rack zum Absturz bringen. Vor dem Test mit [Tape Loop](docs/Tape%20Loop.vcv) eine Kopie speichern. Nur für Live-Bilder.
 
 **Videoexport und Clips unter Windows** · Für den Export benötigt Recorder `ffmpeg.exe`. Für Videoclips und animierte GIFs in Media installiere auch `ffprobe.exe` zum Auslesen der Metadaten. Die [offizielle FFmpeg-Downloadseite](https://ffmpeg.org/download.html) verlinkt [Windows-Builds von Gyan](https://www.gyan.dev/ffmpeg/builds/). Entpacke das ZIP „release essentials“. Füge den vollständigen Pfad zum entpackten Ordner `bin` deinem Windows-Benutzerpfad `Path` hinzu. Öffne ein neues Terminal und prüfe mit `ffmpeg -version` und `ffprobe -version`, ob beide Programme gefunden werden. Starte Rack neu.
 
@@ -36,7 +36,7 @@
 
 ## Renderleistung
 
-Aktiviere im Kontextmenü von [Format Master](https://rewired.github.io/signal-cult-rack/video/#FormatMaster) **GPU profiling**. Öffne das Menü während der Wiedergabe erneut, um die GPU-Zeit jedes Moduls mit der Zeit einschließlich seiner Eingänge zu vergleichen. **Half-size live canvas** halbiert Breite und Höhe der Live-Vorschau. Die Auflösung des Offline-Exports bleibt erhalten. Pattern kennzeichnet die reduzierte Vorschaugröße mit **Live 1/2**. Die Zähler unter **Decode** zeigen direkte Uploads, Pool-Nutzung und zusätzliche Speicheranforderungen. Für jedes Media-Modul siehst du die Dekodier- und Upload-Bildrate, übersprungene Bilder und die mittlere Lesezeit.
+Aktiviere im Kontextmenü von [Format Master](https://docs.signal-cult.works/video/#FormatMaster) **GPU profiling**. Öffne das Menü während der Wiedergabe erneut, um die GPU-Zeit jedes Moduls mit der Zeit einschließlich seiner Eingänge zu vergleichen. **Half-size live canvas** halbiert Breite und Höhe der Live-Vorschau. Die Auflösung des Offline-Exports bleibt erhalten. Pattern kennzeichnet die reduzierte Vorschaugröße mit **Live 1/2**. Die Zähler unter **Decode** zeigen direkte Uploads, Pool-Nutzung und zusätzliche Speicheranforderungen. Für jedes Media-Modul siehst du die Dekodier- und Upload-Bildrate, übersprungene Bilder und die mittlere Lesezeit.
 
 Media konvertiert geeignetes BT.709-Material mit 4:2:0 und begrenztem Wertebereich automatisch auf der GPU, auch in der Pingpong-Vorschau. Für RGB-Interpolation schaltest du **Native BT.709 4:2:0** aus. Bestehende Takes behalten ihren gespeicherten Pfad. Der Softwaredecoder nutzt standardmäßig Auto. Du kannst auch 4 oder 6 Threads wählen. Das experimentelle **D3D11VA** nutzt unter Windows P010 für geeignete 10-Bit-HEVC-Clips außerhalb von Pingpong. Wähle diese Optionen vor der Aufnahme.
 
@@ -48,7 +48,7 @@ Media konvertiert geeignetes BT.709-Material mit 4:2:0 und begrenztem Werteberei
 | --- | --- | --- |
 | [![Blacker Vespers](docs/vespers/part4.jpg)](https://youtu.be/p4tpD6cu3o8) | [![Druckkammer](docs/druckkammer/part6.jpg)](https://youtu.be/Yor1v_KSNAs) | [![The Architecture of Silence](docs/labyrinth/part4.jpg)](https://youtu.be/JnArLdIyt3c) |
 | Sieh zu, wie sich die Wellen falten und im Feedback Spuren hinterlassen. | Bau aus einfachen Formen einen Pilz vor dem Brandenburger Tor. | Fliege durch einen fraktalen Korridor und beobachte, wie die Snare den Würfel dreht. |
-| [Tutorial](https://rewired.github.io/signal-cult-rack/video/#blacker) · [Patch](docs/vespers/Blacker%20Vespers.vcv) | [Tutorial](https://rewired.github.io/signal-cult-rack/video/#druckkammer) · [Patch](docs/druckkammer/Druckkammer.vcv) | [Tutorial](https://rewired.github.io/signal-cult-rack/video/#labyrinth) · [Patch](docs/labyrinth/The%20Architecture%20of%20Silence.vcv) |
+| [Tutorial](https://docs.signal-cult.works/video/#blacker) · [Patch](docs/vespers/Blacker%20Vespers.vcv) | [Tutorial](https://docs.signal-cult.works/video/#druckkammer) · [Patch](docs/druckkammer/Druckkammer.vcv) | [Tutorial](https://docs.signal-cult.works/video/#labyrinth) · [Patch](docs/labyrinth/The%20Architecture%20of%20Silence.vcv) |
 
 ## Dein erstes Bild
 
@@ -73,10 +73,10 @@ Die ersten vier Farben folgen **Omri Cohens Farbkonvention**. Signal Cult ergän
 
 ## Im visuellen Handbuch ausprobieren
 
-- [Drum Visuals](https://rewired.github.io/signal-cult-rack/video/#drum-visuals) · Bringe mit Kick, Snare und Hi-Hat Bewegung ins Bild.
-- [SDF-Workshop](https://rewired.github.io/signal-cult-rack/video/#sdf) · Kombiniere Formen, schneide Löcher aus und erzeuge Masken aus Konturen.
-- [Fractal](https://rewired.github.io/signal-cult-rack/video/#Fractal) · Wähle eine Fraktalfamilie und fliege mit der Kamera hindurch.
-- [Recorder](https://rewired.github.io/signal-cult-rack/video/#Recorder) · Nimm eine Performance mit Stereoton auf und rendere sie offline. Wähle im Format Master Projektordner, Ausgabeformat und **Save and render**. Drücke am Recorder zum Starten und Stoppen jeweils **REC / STOP**. Für den Videoexport muss FFmpeg im PATH liegen.
+- [Drum Visuals](https://docs.signal-cult.works/video/#drum-visuals) · Bringe mit Kick, Snare und Hi-Hat Bewegung ins Bild.
+- [SDF-Workshop](https://docs.signal-cult.works/video/#sdf) · Kombiniere Formen, schneide Löcher aus und erzeuge Masken aus Konturen.
+- [Fractal](https://docs.signal-cult.works/video/#Fractal) · Wähle eine Fraktalfamilie und fliege mit der Kamera hindurch.
+- [Recorder](https://docs.signal-cult.works/video/#Recorder) · Nimm eine Performance mit Stereoton auf und rendere sie offline. Wähle im Format Master Projektordner, Ausgabeformat und **Save and render**. Drücke am Recorder zum Starten und Stoppen jeweils **REC / STOP**. Für den Videoexport muss FFmpeg im PATH liegen.
 
 Per Rechtsklick auf ein Signal-Cult-Modul und **Manual** öffnest du das passende Kapitel. Die [deutsche Anleitung](HANDBUCH.de.md) beschreibt die Module, die Aufnahme und den Build im Detail.
 

@@ -1,5 +1,7 @@
 # Drift MIDI exchange
 
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/)
+
 Run these commands from the source checkout with Python 3.9 or later in a virtual environment. Choose new output filenames each time.
 
 ```sh

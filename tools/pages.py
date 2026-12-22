@@ -20,7 +20,9 @@ from contextlib import contextmanager
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/pages'
 CURRENT = OUT / 'current.txt'
-PUBLIC_HOME = 'https://docs.signal-cult.works/'
+REGISTRY = json.loads((ROOT / 'shared/kit/docs/products.json').read_bytes())
+PUBLIC_HOME = REGISTRY['homeUrl']
+LEGACY_HOME = REGISTRY['legacyHomeUrl']
 CUSTOM_DOMAIN = urlsplit(PUBLIC_HOME).hostname
 
 
@@ -194,6 +196,7 @@ def assemble(job):
                 text = path.read_text('utf8')
                 for url, local in mapping.items():
                     text = text.replace(url, local)
+                text = text.replace(LEGACY_HOME, prefix).replace(PUBLIC_HOME, prefix)
                 if rel == 'index.html':
                     for attribute in ('rel="canonical" href', 'property="og:url" content', 'property="og:image" content'):
                         text = text.replace(attribute + '="' + prefix, attribute + '="' + PUBLIC_HOME)
@@ -222,7 +225,7 @@ def server(job, port):
     mapping = routes(job)
     prefix = next(iter(mapping.values()))
     aliases = {urlsplit(k).path:v for k,v in mapping.items() if v != prefix}
-    aliases["/signal-cult-rack/"] = prefix
+    aliases[urlsplit(LEGACY_HOME).path] = prefix
     aliases["/signal-cult-vcv/"] = prefix
     manifest = read(job/'manifest.json')
 
@@ -302,6 +305,7 @@ def manual_tests(job, origin):
     prefix = next(iter(routes(job).values()))
     base = origin + prefix
     src = job/'src'
+    source_home = read(src/'shared/kit/docs/products.json')['homeUrl']
     log = job/'manuals.log'
     tasks = [('audio', 'audio/docs/check-site.cjs')]
     for route, offline in MANUALS.items():
@@ -318,7 +322,8 @@ def manual_tests(job, origin):
         def run(task):
             route, test, *args = task
             print('Checking', route, args[:1], flush=True)
-            env = dict(os.environ, SC_PAGES_URL=base+route+'/', SC_PAGES_HOME=prefix)
+            env = dict(os.environ, SC_PAGES_URL=base+route+'/', SC_PAGES_HOME=prefix,
+                       SC_PAGES_SOURCE_HOME=source_home)
             with subprocess.Popen(['node', ROOT/test, *args], cwd=src/route.split('/')[0],
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   encoding='utf8', errors='replace') as proc:
@@ -336,7 +341,8 @@ def manual_tests(job, origin):
 
 def crawl(job, origin):
     config = job/'crawl.json'
-    save(config, dict(routes=routes(job), publicHome=PUBLIC_HOME, types=TYPES, manuals=list(MANUALS),
+    save(config, dict(routes=routes(job), publicHome=PUBLIC_HOME, legacyHome=LEGACY_HOME,
+                      types=TYPES, manuals=list(MANUALS),
                       manifest=read(job/'manifest.json')))
     with (job/'crawl.log').open('w', encoding='utf8') as stream:
         subprocess.run(['node', ROOT/'tools/check_pages.cjs', origin, config],

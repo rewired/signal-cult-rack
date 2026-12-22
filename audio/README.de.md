@@ -1,26 +1,26 @@
 # Signal Cult Audio für VCV Rack
 
-[← Signal Cult · Alle Handbücher und Downloads](https://rewired.github.io/signal-cult-rack/)
+[← Signal Cult · Alle Handbücher und Downloads](https://docs.signal-cult.works/)
 
 **Beta-Wechsel** · Audio, Video und Link verwenden gemeinsam die Plugin-ID `SignalCult`. Eine frühe Video-Version hatte dieselbe ID. Bewahre alte Projekte in einem separaten Rack-Profil auf. [Hinweise zum Wechsel](../README.md#breaking-beta-change).
 
 > **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
-**[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Handbücher](https://rewired.github.io/signal-cult-rack/audio/) · [English](README.md)
+**[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Handbücher](https://docs.signal-cult.works/audio/) · [English](README.md)
 
 | Drift · Achtspur-Sequenzer · 50 HP | Filter Cult · 71 Filtermodelle · 30 HP |
 | --- | --- |
-| <a href="https://rewired.github.io/signal-cult-rack/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
+| <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
 | Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Von Ladder-Filtern und Lowpass-Gates über Vokalfilter und modale Resonatoren bis zu Spectral Freeze. Forme bis zu 16 Stimmen in Stereo. |
-| [Modul erkunden](https://rewired.github.io/signal-cult-rack/audio/drift/#all) · [Melody Lab](https://rewired.github.io/signal-cult-rack/audio/drift/#lab) · [Patches](https://rewired.github.io/signal-cult-rack/audio/drift/#patch) | [Modul erkunden](https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour) · [Listening Lab](https://rewired.github.io/signal-cult-rack/audio/filtercult/#lab) · [Erster Patch](https://rewired.github.io/signal-cult-rack/audio/filtercult/#start) |
+| [Modul erkunden](https://docs.signal-cult.works/audio/drift/#all) · [Melody Lab](https://docs.signal-cult.works/audio/drift/#lab) · [Patches](https://docs.signal-cult.works/audio/drift/#patch) | [Modul erkunden](https://docs.signal-cult.works/audio/filtercult/#tour) · [Listening Lab](https://docs.signal-cult.works/audio/filtercult/#lab) · [Erster Patch](https://docs.signal-cult.works/audio/filtercult/#start) |
 
 ## Im Browser anhören
 
-**Filter Cult · [Alle 71 Filtermodelle anhören](https://rewired.github.io/signal-cult-rack/audio/filtercult/#lab)**
+**Filter Cult · [Alle 71 Filtermodelle anhören](https://docs.signal-cult.works/audio/filtercult/#lab)**
 
 Lass im Listening Lab dieselbe Phrase im Loop laufen. Wechsle von **Acid Diode LP** zu **Vowel Formant** und dann zu **Modal Resonator**. Mit **Original** und **Filter** hörst du direkt, was jedes Modell mit dem Klang macht.
 
-**Drift · [Stereo Canon](https://rewired.github.io/signal-cult-rack/audio/drift/#canon)**
+**Drift · [Stereo Canon](https://docs.signal-cult.works/audio/drift/#canon)**
 
 Verfolge acht Töne von links nach rechts. Die zweite Stimme setzt zwei Schläge später ein, eine Oktave tiefer. Achte darauf, wie sich der Bass unter der wiederkehrenden Melodie bewegt.
 

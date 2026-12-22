@@ -1,17 +1,17 @@
 # Signal Cult Patchport
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Visual manual](https://rewired.github.io/signal-cult-rack/patchport/) · [Downloads](https://rewired.github.io/signal-cult-rack/patchport/download/)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Visual manual](https://docs.signal-cult.works/patchport/) · [Downloads](https://docs.signal-cult.works/patchport/download/)
 
 Play a VST3 instrument from a Rack sequencer, send a stereo mix through a VST3 effect or move a plugin parameter with an LFO. Patchport runs each instrument or effect in a separate Windows process. It is an independent plugin for **VCV Rack 2 on Windows x64**.
 
-[![Trigger Notes sending gate and pitch to Patchport, with CV In on the left and Audio Out on the right](docs/captures/overview-dark.png)](https://rewired.github.io/signal-cult-rack/patchport/#start)
+[![Trigger Notes sending gate and pitch to Patchport, with CV In on the left and Audio Out on the right](docs/captures/overview-dark.png)](https://docs.signal-cult.works/patchport/#start)
 
 | Module | What to patch |
 | --- | --- |
-| [Patchport](https://rewired.github.io/signal-cult-rack/patchport/#host) | Host one instrument or effect. Play up to 16 notes, feed stereo audio, sync tempo and map six CV inputs. |
-| [Patchport CV In](https://rewired.github.io/signal-cult-rack/patchport/#cv) | Place directly to the **left** of the host for eight more modulation inputs. |
-| [Patchport Audio Out](https://rewired.github.io/signal-cult-rack/patchport/#out) | Place directly to the **right** to assign eight additional output pairs, subject to plugin support. |
-| [Patchport Trigger Notes](https://rewired.github.io/signal-cult-rack/patchport/#notes) | Turn up to 16 trigger channels into matching polyphonic pitch and gate cables. This module works anywhere in the rack. |
+| [Patchport](https://docs.signal-cult.works/patchport/#host) | Host one instrument or effect. Play up to 16 notes, feed stereo audio, sync tempo and map six CV inputs. |
+| [Patchport CV In](https://docs.signal-cult.works/patchport/#cv) | Place directly to the **left** of the host for eight more modulation inputs. |
+| [Patchport Audio Out](https://docs.signal-cult.works/patchport/#out) | Place directly to the **right** to assign eight additional output pairs, subject to plugin support. |
+| [Patchport Trigger Notes](https://docs.signal-cult.works/patchport/#notes) | Turn up to 16 trigger channels into matching polyphonic pitch and gate cables. This module works anywhere in the rack. |
 
 ## Install
 
@@ -24,7 +24,7 @@ Play a VST3 instrument from a Rack sequencer, send a stereo mix through a VST3 e
 
 Start with the monitor level down. Choose **Load VST3**, search for an instrument and open **Editor** to select a preset. Connect the sequencer’s pitch and gate to **V/OCT** and **GATE**. Route **OUT L/R** through a mixer to your audio interface. For an effect, connect audio to **IN L/R** instead. A mono feed on **IN L** supplies both inputs.
 
-Click the first CV caption, select **Learn** and move a parameter in the editor. If the plugin does not report the edit, choose the parameter in **All parameters**. Set the input range to match your source. In **Modulation** mode, drag the knob center vertically for the base and the rim for signed Influence. Try the [interactive CV example](https://rewired.github.io/signal-cult-rack/patchport/#mapping).
+Click the first CV caption, select **Learn** and move a parameter in the editor. If the plugin does not report the edit, choose the parameter in **All parameters**. Set the input range to match your source. In **Modulation** mode, drag the knob center vertically for the base and the rim for signed Influence. Try the [interactive CV example](https://docs.signal-cult.works/patchport/#mapping).
 
 ## Saving and recovery
 
@@ -32,7 +32,7 @@ Rack saves the plugin path, class ID, available VST3 state, mappings and routing
 
 Each host uses its own `vst-worker.exe`. Isolation limits the impact of a crash. Workers run with your user account’s file and network permissions, so load only trusted plugins. Keep the matching worker beside `plugin.dll`.
 
-If a worker stops, turn down the output before using **Restart worker (last saved state)** in the module menu. Audio can pass through dry while the plugin is unavailable. Changes since the last successful capture may be lost. See [timing and troubleshooting](https://rewired.github.io/signal-cult-rack/patchport/#recovery) for diagnostics, file overrides and buffering.
+If a worker stops, turn down the output before using **Restart worker (last saved state)** in the module menu. Audio can pass through dry while the plugin is unavailable. Changes since the last successful capture may be lost. See [timing and troubleshooting](https://docs.signal-cult.works/patchport/#recovery) for diagnostics, file overrides and buffering.
 
 ## Build and test
 

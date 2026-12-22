@@ -1,24 +1,24 @@
 # Signal Cult Link · 2.1.4 (in development)
 
-[First connection with panel pictures](https://rewired.github.io/signal-cult-rack/link/#start) · [Erste Verbindung mit Bildern](https://rewired.github.io/signal-cult-rack/link/#start-de)
+[First connection with panel pictures](https://docs.signal-cult.works/link/#start) · [Erste Verbindung mit Bildern](https://docs.signal-cult.works/link/#start-de)
 
 Link creates a session key automatically on first use. Two Rack instances using the same profile already share it. For two computers, right-click SESSION on A and choose **Session key → Copy session key**. Transfer the key privately and copy it to B’s clipboard. On B choose **Session key → Paste session key** to replace B’s key. Leave **Custom passphrase** blank. No key generator is required.
 
-**Rack 2** · [Polyphony](https://rewired.github.io/signal-cult-rack/link/#poly) · [Polyphonie auf Deutsch](https://rewired.github.io/signal-cult-rack/link/#poly-de) · [Test two computers on a LAN](https://rewired.github.io/signal-cult-rack/link/#lan) · [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-rack/link/#lan-de)
+**Rack 2** · [Polyphony](https://docs.signal-cult.works/link/#poly) · [Polyphonie auf Deutsch](https://docs.signal-cult.works/link/#poly-de) · [Test two computers on a LAN](https://docs.signal-cult.works/link/#lan) · [LAN-Test auf Deutsch](https://docs.signal-cult.works/link/#lan-de)
 
-[Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip) · [English instructions](https://rewired.github.io/signal-cult-rack/link/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-rack/link/#lan-de)
+[Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip) · [English instructions](https://docs.signal-cult.works/link/#lan) · [Deutsche Anleitung](https://docs.signal-cult.works/link/#lan-de)
 
 Extract the archive and open the matching PC A or PC B patch on each computer. The saved routes carry 16 channels each of CV, V/OCT, gates and triggers in both directions. Select a private adapter on each computer and share the key privately.
 
 Upgrade both computers together. The polyphonic signal format and SCLD v3 discovery require 0.0.4 or later on every participant. SCL2 encryption is unchanged. Existing patches retain their routing. Select the adapter and share a session key before connecting. Enable Ableton Link separately for shared playback.
 
-[← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-rack/)
+[← Signal Cult · All manuals and downloads](https://docs.signal-cult.works/)
 
 **Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCult`). Install the combined package once. This directory contains the Link source and manual. Standalone builds are for development only.
 
 Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.
 
-**[Signal Cult](https://rewired.github.io/signal-cult-rack/)** · [Visual manual](https://rewired.github.io/signal-cult-rack/link/) · [Quick start](https://rewired.github.io/signal-cult-rack/link/#start)
+**[Signal Cult](https://docs.signal-cult.works/)** · [Visual manual](https://docs.signal-cult.works/link/) · [Quick start](https://docs.signal-cult.works/link/#start)
 
 The combined build targets Rack 2.6.6. Use the LAN16 pair from this revision on both computers.
 Choose **Help → Open user folder** in Rack. Close Rack, place the packed `.vcvplugin` file in the folder matching your Rack build (`plugins-win-x64`, `plugins-lin-x64`, `plugins-mac-x64` or `plugins-mac-arm64`)
@@ -36,15 +36,15 @@ For chords, use separate V/OCT and GATE cables in the same voice order. CV and p
 
 ## Live panels
 
-[![Dark panels running in Rack](docs/dark.png)](https://rewired.github.io/signal-cult-rack/link/#tour)
+[![Dark panels running in Rack](docs/dark.png)](https://docs.signal-cult.works/link/#tour)
 
 [Light theme](docs/light.png) · [Disconnected source](docs/offline.png)
 
-- [SESSION](https://rewired.github.io/signal-cult-rack/link/#session) (14 HP) — Click `LOC OFF` / `LAN OFF` to connect. When active, the header shows `LOC ON`, `LAN ON` or `LOCKED` and opens quick lock and disconnect actions. Click the display to rename the artist. The sixteen segments track the current beat, grouped into four bars. `LINK` shows `OFF` by default until Ableton Link LAN sync is enabled, or counts other Link peers when enabled. `RX` counts authenticated, encrypted remote artist connections. Choose Link accent from the SESSION context menu to set all three panels.
-- [SEND](https://rewired.github.io/signal-cult-rack/link/#send) (12 HP) — Each of the eight inputs accepts up to 16 voices. Click the header display to name the bank. Click a row to
+- [SESSION](https://docs.signal-cult.works/link/#session) (14 HP) — Click `LOC OFF` / `LAN OFF` to connect. When active, the header shows `LOC ON`, `LAN ON` or `LOCKED` and opens quick lock and disconnect actions. Click the display to rename the artist. The sixteen segments track the current beat, grouped into four bars. `LINK` shows `OFF` by default until Ableton Link LAN sync is enabled, or counts other Link peers when enabled. `RX` counts authenticated, encrypted remote artist connections. Choose Link accent from the SESSION context menu to set all three panels.
+- [SEND](https://docs.signal-cult.works/link/#send) (12 HP) — Each of the eight inputs accepts up to 16 voices. Click the header display to name the bank. Click a row to
   edit its name or signal type. Mono inputs display volts, gate state
   or trigger activity. A short flash holds a trigger visible for 120 ms.
-- [RECEIVE](https://rewired.github.io/signal-cult-rack/link/#receive) (12 HP) — Each of the eight outputs follows the source polyphony. Click a row to select artist, SEND and channel. ALL 8
+- [RECEIVE](https://docs.signal-cult.works/link/#receive) (12 HP) — Each of the eight outputs follows the source polyphony. Click a row to select artist, SEND and channel. ALL 8
   assigns a complete bank. Hover for full names. M locally forces one output
   to zero volts until MUTE is clicked again. Other listeners keep receiving.
   Muting a pitch signal sets pitch to 0 V and does not silence the oscillator.

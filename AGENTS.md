@@ -2,7 +2,7 @@
 
 Use `SignalCult` for the combined plugin. An early Video beta used the same ID. Keep old installations in separate profiles and never infer compatibility from that ID alone. Preserve personal files and settings. Do not add aliases or automatic converters.
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/)
 
 Keep Audio, Video, Link, Patchport, shared code and documentation together in this repository. Read shared/kit/guidelines before editing. Include dependent changes in the same branch. External Ableton Link and Asio remain pinned.
 
@@ -16,7 +16,7 @@ Maintain all Rack code, manuals, website sources and releases in [rewired/signal
 
 Generate and verify the combined site locally with tools/pages.py as described in [the Pages guide](tools/PAGES.md). On explicit publication, append only the verified static site to the existing published-site branch of signal-cult-rack. Keep .nojekyll and the CNAME for docs.signal-cult.works, and check the deployed files. Preserve the active tour branch and any uncommitted website work. Never publish development release links before their assets exist.
 
-Keep signal-cult-vcv, signal-cult-audio-vcv, signal-cult-video-vcv, signal-cult-link-vcv and signal-cult-vst3-vcv archived with Pages, history, release tags and downloads intact. Verify old URLs after publication. Use patchport-vX.Y.Z tags with --latest=false and [stable Patchport downloads](https://rewired.github.io/signal-cult-rack/patchport/download/). Keep the combined plugin as the latest release.
+Keep signal-cult-vcv, signal-cult-audio-vcv, signal-cult-video-vcv, signal-cult-link-vcv and signal-cult-vst3-vcv archived with Pages, history, release tags and downloads intact. Verify old URLs after publication. Use patchport-vX.Y.Z tags with --latest=false and [stable Patchport downloads](https://docs.signal-cult.works/patchport/download/). Keep the combined plugin as the latest release.
 
 ## Signal Cult Video
 

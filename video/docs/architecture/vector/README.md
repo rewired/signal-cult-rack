@@ -1,6 +1,6 @@
 # Vector system
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/)
 
 SignalCultVideo owns the modules. SignalCult owns distribution. The
 vector/ library builds and tests as C++17 without Rack, NanoVG, OpenGL or a font backend.
