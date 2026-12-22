@@ -543,6 +543,20 @@
       "tags": ["Visual", "Expander"]
     },
     {
+      "slug": "ShaderCult",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ShaderCult",
+      "name": "Shader Cult",
+      "description": "Custom Shadertoy-compatible GLSL studio with 2-pass Buffer A, 4 video channels, 8 CV controls, live .glsl hot-reload, CV outputs and stereo GPU sound",
+      "tags": ["Visual", "Effect"]
+    },
+    {
+      "slug": "ShaderCultCV",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ShaderCultCV",
+      "name": "Shader Cult CV",
+      "description": "Chainable expander for Shader Cult (up to 4 units): +8 CV inputs (iParam[8..39]) and 8 smoothed shader CV outputs per bank",
+      "tags": ["Visual", "Expander"]
+    },
+    {
       "slug": "Plate",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Plate",
       "name": "Plate",

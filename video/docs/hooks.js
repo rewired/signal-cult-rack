@@ -20,7 +20,9 @@ const keywords={
  FormatMaster:'performance statistics GPU profiling frame p95 p99 targets decode uploaded fps skipped pipe ms/frame prefetch specialize preview paired FM scan',
  Plate:'preview aspect ratio landscape square portrait RINGS 16:9 4:3 1:1 3:4 9:16',Splice:'experimental windows tape loop',VideoSend:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',VideoReceive:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',
  Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
- TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing'
+ TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing',
+ ShaderCult:'glsl shadertoy custom shader buffer a 2-pass hot reload feedback mainimage maincv mainsound audio gpu',
+ ShaderCultCV:'glsl shadertoy expander chainable sidecar cv output bank smoothed slew'
 }
 const searchIndex=Object.fromEntries(keys.map(k=>{
  const m=panels[k]
@@ -68,6 +70,57 @@ function moltenTide(){
   <details><summary>Required modules</summary><p>Install the combined Signal Cult plugin for Drift and the video modules. Also use <a href="https://library.vcvrack.com/Fundamental/Push">VCV Push</a>, <a href="https://library.vcvrack.com/Fundamental/LFO">LFO</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/VultModulesFree/Trummor2">Trummor²</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>.</p></details>`
 }
 function streamGuide(k){
+ if(k==='ShaderCult'){
+  document.title=streams[k].name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
+   <p class="lead">Run Shadertoy-compatible GLSL inside VCV Rack — with 2-pass persistent <strong>Buffer A</strong>, four video inputs (<code>iChannel0..3</code>), up to 40 CV parameters (<code>iParam[0..39]</code>), live <code>.glsl</code> hot-reload, optional 32-channel CV outputs and stereo GPU audio (<code>mainSound</code>).</p>
+   <template data-panel></template>
+   <h2>Signal Cult I/O &amp; uniforms</h2>
+   <p>Write standard Shadertoy <code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code>. Available uniforms: <code>iResolution</code>, <code>iTime</code>, <code>iTimeDelta</code>, <code>iFrame</code>, <code>iChannel0..3</code>, <code>iChannelResolution[4]</code>, <code>iChannelConnected</code> (ivec4), <code>iBufferA</code> (previous Buffer A frame in Buffer A pass, current Buffer A in Image pass), <code>iFeedback</code> (previous Image frame when enabled), <code>iParam[0..39]</code> (0–1; 0–7 onboard, 8–39 from chained <a href="#ShaderCultCV">Shader Cult CV</a>; <code>uParam0..7</code> alias <code>iParam[0..7]</code>), <code>uSpeed</code> and <code>uReset</code>.</p>
+   <p>Optional passes: <code>float mainCV(int ch)</code> (channels 0–31 for <a href="#ShaderCultCV">Shader Cult CV</a>; leave empty for automatic Image/Buffer A probes) and <code>vec2 mainSound(int samp, float time)</code> for stereo ±5 V audio on <strong>L</strong> and <strong>R</strong>. Use <strong>FILE → Export &amp; link .glsl</strong> to edit externally with <code>//@bufferA</code>, <code>//@image</code>, <code>//@cv</code> and <code>//@sound</code> markers and automatic hot-reload. Every parameter, Buffer A state and chained expander replays deterministically in <a href="#Recorder">Recorder</a>.</p>
+   <h2>Example 1 · CV-modulated video shader</h2>
+   <p>Connect <a href="#Pattern">Pattern</a> to <strong>CH 0</strong>, <strong>OUT</strong> to <a href="#Monitor">Monitor</a> and an LFO to <strong>P1</strong>:</p>
+   <pre><code>void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = fragCoord / iResolution.xy;
+    uv.x += sin(uv.y * 12.0 + iTime * 2.0) * 0.08 * iParam[0];
+    fragColor = texture(iChannel0, clamp(uv, 0.0, 1.0));
+}</code></pre>
+   <h2>Example 2 · 2-Pass Buffer A trail + CV output</h2>
+   <p>Enable <strong>BUF A</strong>, dock <a href="#ShaderCultCV">Shader Cult CV</a> on the right, and patch <strong>O1</strong> into a filter or oscillator:</p>
+   <pre><code>//@bufferA
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = fragCoord / iResolution.xy;
+    vec4 prev = (uReset &gt; 0) ? vec4(0.0) : texture(iBufferA, uv) * mix(0.8, 0.98, iParam[0]);
+    fragColor = max(prev, texture(iChannel0, uv));
+}
+//@image
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    fragColor = texture(iBufferA, fragCoord / iResolution.xy);
+}
+//@cv
+float mainCV(int ch) {
+    return texture(iBufferA, vec2((float(ch % 8) + 0.5) / 8.0, 0.5)).r;
+}</code></pre>
+   <h2>Learn GLSL &amp; Shadertoy</h2>
+   <p>This manual only covers Signal Cult’s inputs, outputs and multi-pass workflow. For GLSL itself, use these free standard references:</p>
+   <ul>
+    <li><a href="https://www.shadertoy.com/" target="_blank" rel="noopener">Shadertoy</a> — live browser playground and thousands of open shader examples.</li>
+    <li><a href="https://thebookofshaders.com/" target="_blank" rel="noopener">The Book of Shaders</a> — interactive step-by-step introduction to fragment shaders.</li>
+    <li><a href="https://iquilezles.org/articles/" target="_blank" rel="noopener">Inigo Quilez · Articles</a> — standard reference for 2D/3D distance fields and raymarching.</li>
+    <li><a href="https://www.khronos.org/opengl/wiki/OpenGL_Shading_Language" target="_blank" rel="noopener">Khronos OpenGL GLSL Wiki</a> — official language specification and built-in functions.</li>
+    <li><a href="https://www.youtube.com/watch?v=f4s1h2YETNY" target="_blank" rel="noopener">Kishimisu — An introduction to Shader Art Coding (YouTube)</a> — concise visual walkthrough in Shadertoy.</li>
+   </ul>`
+  return
+ }
+ if(k==='ShaderCultCV'){
+  document.title=streams[k].name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
+   <p class="lead">16 HP chainable sidecar docked to the right of <a href="#ShaderCult">Shader Cult</a> (or another Shader Cult CV). Chain up to four units for +32 CV inputs (<code>iParam[8..39]</code>) and 32 smoothed shader CV outputs.</p>
+   <template data-panel></template>
+   <h2>Try it in Rack</h2><p>Dock Shader Cult CV to the right of <a href="#ShaderCult">Shader Cult</a> and confirm the bottom badge reads <strong>BANK 1 · P9–P16</strong>. Dock up to three more units to extend to <strong>BANK 4 · P33–P40</strong>.</p>
+   <p>Patch any output <strong>O1–O8</strong> into another module (or back into Shader Cult). Without custom code in the <strong>CV</strong> tab, Shader Cult automatically probes Image or Buffer A luminance and RGB. Click the bottom-right button to switch voltage range (<strong>0..10V</strong>, <strong>±5V</strong>, <strong>±10V</strong>) and right-click for output slew smoothing.</p>`
+  return
+ }
  if(k==='Mesh'){
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>

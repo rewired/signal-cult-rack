@@ -89,8 +89,14 @@ test-glb:
 	$(CXX) -std=c++17 -fno-unsafe-math-optimizations -Wno-unused-function tests/glb.cpp src/glb.cpp -o build/glb-test
 	./build/glb-test
 
+.PHONY: test-shader-cult
+test-shader-cult:
+	mkdir -p build
+	$(CXX) -std=c++17 -Wall -Wextra tests/shader_cult.cpp -o build/shader-cult-test
+	./build/shader-cult-test
+
 .PHONY: test-native
-test-native: test-glb
+test-native: test-glb test-shader-cult
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
 	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test
