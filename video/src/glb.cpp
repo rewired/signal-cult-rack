@@ -334,6 +334,36 @@ struct Importer {
             if (mt.attributes[i].type==type && mt.attributes[i].index==0) return mt.attributes[i].data;
         return nullptr;
     }
+    static std::vector<std::string> parseTargetNames(const char* extrasJson) {
+        std::vector<std::string> names;
+        if (!extrasJson || !*extrasJson) return names;
+        std::string s(extrasJson);
+        size_t pos=s.find("\"targetNames\"");
+        if (pos==std::string::npos) return names;
+        pos=s.find('[',pos+13);
+        if (pos==std::string::npos) return names;
+        ++pos;
+        while (pos<s.size() && names.size()<size_t(kMaxMorphTargets)) {
+            while (pos<s.size() && (s[pos]==' ' || s[pos]=='\t' || s[pos]=='\r' || s[pos]=='\n' || s[pos]==',')) ++pos;
+            if (pos>=s.size() || s[pos]==']') break;
+            if (s[pos]!='"') break;
+            ++pos;
+            std::string entry;
+            while (pos<s.size() && s[pos]!='"') {
+                if (s[pos]=='\\' && pos+1<s.size()) {
+                    ++pos;
+                    if (s[pos]=='n') entry.push_back(' ');
+                    else entry.push_back(s[pos]);
+                } else {
+                    entry.push_back(s[pos]);
+                }
+                ++pos;
+            }
+            if (pos<s.size() && s[pos]=='"') ++pos;
+            names.push_back(std::move(entry));
+        }
+        return names;
+    }
 
     void primitive(const cgltf_data& doc,const cgltf_node& n,const cgltf_primitive& p,int part,int nodeId,
                    const SkinMap* skinMap,const float* m) {
@@ -543,6 +573,20 @@ struct Importer {
             mg.vertexStart=vertStart;
             mg.vertexCount=uint32_t(emittedSrcIdx.size());
             mg.defaultWeights.assign(rawMorphs.size(),0.f);
+            std::vector<std::string> parsedNames;
+            if (n.mesh && n.mesh->target_names && n.mesh->target_names_count>0) {
+                for(size_t i=0;i<n.mesh->target_names_count;i++)
+                    parsedNames.push_back(n.mesh->target_names[i] ? n.mesh->target_names[i] : "");
+            }
+            if (parsedNames.empty()) parsedNames=parseTargetNames(n.mesh ? n.mesh->extras.data : nullptr);
+            if (parsedNames.empty()) parsedNames=parseTargetNames(p.extras.data);
+            mg.targetNames.resize(rawMorphs.size());
+            for(size_t ti=0;ti<rawMorphs.size();ti++) {
+                mg.targetNames[ti]=(ti<parsedNames.size() && !parsedNames[ti].empty())
+                    ? parsedNames[ti] : ("Morph "+std::to_string(ti+1));
+            }
+            if (scene->morphNames.size()<mg.targetNames.size())
+                scene->morphNames=mg.targetNames;
             if (n.weights_count>0) {
                 for(size_t i=0;i<std::min(mg.defaultWeights.size(),n.weights_count);i++)
                     mg.defaultWeights[i]=finiteOr(n.weights[i],0.f);
@@ -613,6 +657,10 @@ struct Importer {
     }
 
     void loadAnimations(const cgltf_data& doc) {
+        std::vector<uint8_t> isJointNode(scene->nodes.size(),0);
+        for(const auto& sk:scene->skins)
+            for(int jn:sk.joints)
+                if (jn>=0 && size_t(jn)<isJointNode.size()) isJointNode[jn]=1;
         for(size_t ai=0;ai<doc.animations_count;ai++) {
             const auto& src=doc.animations[ai];
             Animation anim;
@@ -678,6 +726,9 @@ struct Importer {
                 }
                 if (!ok) continue;
                 anim.duration=std::max(anim.duration,dst.times.back());
+                if (dst.path==AnimChannel::Weights) anim.hasMorph=true;
+                else if (dst.node>=0 && size_t(dst.node)<isJointNode.size() && isJointNode[dst.node]) anim.hasSkin=true;
+                else anim.hasTrs=true;
                 anim.channels.push_back(std::move(dst));
             }
             if (!anim.channels.empty()) scene->animations.push_back(std::move(anim));
@@ -685,10 +736,10 @@ struct Importer {
     }
 };
 
-std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
+std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache,int sceneIndex) {
     namespace fs=std::filesystem;
     const auto fsPath=fs::u8path(path);
-    using CacheKey=std::tuple<std::string,uintmax_t,int64_t>;
+    using CacheKey=std::tuple<std::string,uintmax_t,int64_t,int>;
     static std::mutex cacheMutex;
     static std::map<CacheKey,std::weak_ptr<const Scene>> cache;
     std::error_code ec;
@@ -700,7 +751,7 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
     ec.clear();
     const auto mtime=fs::last_write_time(fsPath,ec);
     const bool cacheable=hasSize && !ec;
-    const CacheKey key{keyPath,hasSize ? fileSize : 0,cacheable ? int64_t(mtime.time_since_epoch().count()) : 0};
+    const CacheKey key{keyPath,hasSize ? fileSize : 0,cacheable ? int64_t(mtime.time_since_epoch().count()) : 0,sceneIndex};
     if (!bypassCache && cacheable) {
         std::lock_guard<std::mutex> lock(cacheMutex);
         auto it=cache.find(key);
@@ -730,7 +781,26 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
     require(cgltf_load_buffers(&opt,raw,nullptr)==cgltf_result_success &&
             cgltf_validate(raw)==cgltf_result_success,"Invalid GLB layout");
     Importer loader;
-    auto* active=doc->scene?doc->scene:doc->scenes;
+    auto& scene=*loader.scene;
+    if (doc->asset.generator && *doc->asset.generator) scene.generator=doc->asset.generator;
+    scene.sceneNames.reserve(doc->scenes_count);
+    for(size_t i=0;i<doc->scenes_count;i++) {
+        const char* sn=doc->scenes[i].name;
+        scene.sceneNames.push_back(sn && *sn ? sn : ("Scene "+std::to_string(i+1)));
+    }
+    const int defaultScene=doc->scene ? int(doc->scene-doc->scenes) : 0;
+    const int chosenScene=(sceneIndex>=0 && size_t(sceneIndex)<doc->scenes_count) ? sceneIndex : defaultScene;
+    scene.activeScene=chosenScene;
+    for(size_t i=0;i<doc->cameras_count;i++) {
+        const auto& cam=doc->cameras[i];
+        CameraInfo info;
+        info.name=cam.name && *cam.name ? cam.name : ("Camera "+std::to_string(i+1));
+        info.orthographic=cam.type==cgltf_camera_type_orthographic;
+        if (cam.type==cgltf_camera_type_perspective)
+            info.fovDeg=finiteOr(cam.data.perspective.yfov,0.f)*57.2957795f;
+        scene.cameras.push_back(std::move(info));
+    }
+    auto* active=doc->scenes+chosenScene;
     auto** roots=active->nodes;
     size_t count=active->nodes_count;
     // Unwrap export basis nodes. Retain the first branching level as solo groups.
@@ -749,7 +819,6 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
         loader.matRemap[i]=int(loader.scene->materials.size());
         loader.material(doc->materials[i]);
     }
-    auto& scene=*loader.scene;
     for(size_t i=0;i<count;i++) {
         int id=int(scene.parts.size());
         auto* n=roots[i];

@@ -69,7 +69,13 @@ struct MorphGroup {
     int node=-1;
     uint32_t vertexStart=0, vertexCount=0;
     std::vector<float> defaultWeights;
+    std::vector<std::string> targetNames;
     std::vector<MorphTarget> targets;
+};
+struct CameraInfo {
+    std::string name;
+    bool orthographic=false;
+    float fovDeg=0.f;
 };
 struct AnimChannel {
     enum Path : uint8_t { Translation, Rotation, Scale, Weights };
@@ -84,6 +90,7 @@ struct AnimChannel {
 struct Animation {
     std::string name;
     float duration=0.f;
+    bool hasTrs=false, hasSkin=false, hasMorph=false;
     std::vector<AnimChannel> channels;
 };
 struct Batch {
@@ -104,6 +111,11 @@ struct Scene {
     std::vector<Skin> skins;
     std::vector<MorphGroup> morphGroups;
     std::vector<Animation> animations;
+    std::vector<std::string> sceneNames;
+    int activeScene=0;
+    std::vector<std::string> morphNames;
+    std::vector<CameraInfo> cameras;
+    std::string generator;
     bool hasSkinning() const { return !skins.empty(); }
     bool hasMorphs() const { return !morphGroups.empty(); }
     bool hasAnimation() const { return !animations.empty(); }
@@ -121,7 +133,7 @@ struct Pose {
     std::vector<uint8_t> scratchOverride, scratchOverrideB;
     std::vector<std::vector<float>> scratchMorphB;
 };
-std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache=false);
+std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache=false,int sceneIndex=-1);
 void evaluatePose(const Scene& scene,int animationIndex,float timeSeconds,Pose& out);
 void evaluateBlendedPose(const Scene& scene,int animA,float timeA,int animB,float timeB,float alpha,Pose& out);
 }

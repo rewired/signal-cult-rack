@@ -485,6 +485,65 @@ void testMorphTargetsAndClipCrossfade(const std::filesystem::path& dir) {
 	      "Crossfaded morph weights wrong");
 	check(std::abs(pose.world[0][12] - 1.0f) < 1e-4f, "Crossfaded translation wrong");
 }
+
+void testMultiSceneMorphNamesAndCameras(const std::filesystem::path& dir) {
+	// 2-scene GLB ("Stage A", "Stage B"), morph targetNames in mesh.extras, 2 cameras, generator.
+	auto bin = floatBytes({
+		0,0,0, 1,0,0, 0,1,0,
+		0,0,1, 0,0,1, 0,0,1,
+		0,1,0, 0,1,0, 0,1,0,
+		1,0,0, 1,0,0, 1,0,0
+	});
+	const std::string json = std::string(R"({
+		"asset":{"version":"2.0","generator":"Signal Cult Test"},
+		"scene":0,
+		"scenes":[
+			{"name":"Stage A","nodes":[0]},
+			{"name":"Stage B","nodes":[1]}
+		],
+		"cameras":[
+			{"name":"MainCam","type":"perspective","perspective":{"yfov":0.8726646,"znear":0.1}},
+			{"name":"TopOrtho","type":"orthographic","orthographic":{"xmag":1,"ymag":1,"znear":0.1,"zfar":10}}
+		],
+		"nodes":[
+			{"name":"HeroA","mesh":0},
+			{"name":"HeroB","mesh":0,"translation":[5,0,0]}
+		],
+		"meshes":[{
+			"extras":{"targetNames":["Smile","Blink"]},
+			"primitives":[{
+				"attributes":{"POSITION":0,"NORMAL":1},
+				"targets":[{"POSITION":2},{"POSITION":3}]
+			}]
+		}],
+		"buffers":[{"byteLength":)") + std::to_string(bin.size()) + R"(}],
+		"bufferViews":[
+			{"buffer":0,"byteOffset":0,"byteLength":36},
+			{"buffer":0,"byteOffset":36,"byteLength":36},
+			{"buffer":0,"byteOffset":72,"byteLength":36},
+			{"buffer":0,"byteOffset":108,"byteLength":36}
+		],
+		"accessors":[
+			{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+			{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},
+			{"bufferView":2,"componentType":5126,"count":3,"type":"VEC3"},
+			{"bufferView":3,"componentType":5126,"count":3,"type":"VEC3"}
+		]
+	})";
+	const auto path = writeGlb(dir / "multiscene.glb", json, bin);
+	const auto sceneA = video::glb::load(path, false, 0);
+	const auto sceneB = video::glb::load(path, false, 1);
+	check(sceneA->sceneNames.size() == 2 && sceneA->sceneNames[0] == "Stage A" && sceneA->sceneNames[1] == "Stage B",
+	      "Multi-scene names not parsed");
+	check(sceneA->activeScene == 0 && sceneB->activeScene == 1, "Active scene index wrong");
+	check(sceneA->parts.size() == 1 && sceneA->parts[0].name == "HeroA", "Scene A part wrong");
+	check(sceneB->parts.size() == 1 && sceneB->parts[0].name == "HeroB", "Scene B part wrong");
+	check(sceneA->morphNames.size() == 2 && sceneA->morphNames[0] == "Smile" && sceneA->morphNames[1] == "Blink",
+	      "Morph targetNames not parsed from mesh.extras");
+	check(sceneA->cameras.size() == 2 && !sceneA->cameras[0].orthographic && std::abs(sceneA->cameras[0].fovDeg - 50.f) < 0.2f &&
+	      sceneA->cameras[1].orthographic && sceneA->cameras[1].name == "TopOrtho", "Cameras metadata wrong");
+	check(sceneA->generator == "Signal Cult Test", "Generator metadata wrong");
+}
 } // namespace
 
 int main() {
@@ -498,6 +557,7 @@ int main() {
 		testRound4FixesAndUnusedMaterials(dir);
 		testNodeTrsAndSkinningAnimations(dir);
 		testMorphTargetsAndClipCrossfade(dir);
+		testMultiSceneMorphNamesAndCameras(dir);
 		if (std::filesystem::exists("res/mesh/sigil.glb")) {
 			const auto sigil = video::glb::load("res/mesh/sigil.glb");
 			check(!sigil->vertices.empty() && sigil->parts.size() == 3, "Bundled sigil.glb failed to load");

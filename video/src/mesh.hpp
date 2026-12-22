@@ -53,6 +53,7 @@ struct Mesh : VectorControls<15> {
         int renderStyle=GlbDraw::STYLE_SOLID;
         int clockBeats=0;
         float crossfade=.2f;
+        int sceneIndex=-1;
         float reflection(size_t i) const {
             return i<reflections.size()?reflections[i]:1.f;
         }
@@ -62,7 +63,7 @@ struct Mesh : VectorControls<15> {
                    animation==other.animation && animMode==other.animMode &&
                    videoMode==other.videoMode && renderPass==other.renderPass &&
                    renderStyle==other.renderStyle && clockBeats==other.clockBeats &&
-                   crossfade==other.crossfade;
+                   crossfade==other.crossfade && sceneIndex==other.sceneIndex;
         }
     };
     struct LiveMod {
@@ -330,13 +331,15 @@ struct Mesh : VectorControls<15> {
         next.crossfade=std::clamp(std::isfinite(next.crossfade)?next.crossfade:.2f,0.f,2.f);
         try {
             if(next.path.empty()) model.reset();
-            else if(reload || next.path!=before.path || !model) model=glb::load(next.path,reload);
+            else if(reload || next.path!=before.path || next.sceneIndex!=before.sceneIndex || !model)
+                model=glb::load(next.path,reload,next.sceneIndex);
         } catch(const std::exception& e) {
             if(history) { osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,e.what());return; }
             error=e.what();
             model.reset();
         }
         if(model) {
+            if(next.sceneIndex>=int(model->sceneNames.size())) next.sceneIndex=model->activeScene;
             if(next.reflections.size()>model->materials.size()) next.reflections.resize(model->materials.size());
             if(next.part<0 || next.part>=int(model->parts.size())) next.part=-1;
             if(next.material==-2) next.material=firstUsedMaterial(*model,next.part);
@@ -345,6 +348,7 @@ struct Mesh : VectorControls<15> {
             if(next.animation<0 || next.animation>=int(model->animations.size())) next.animation=-1;
         } else {
             next.animation=-1;
+            next.sceneIndex=-1;
         }
         if(!reload && next==before && model==scene && error==loadError) return;
         const bool modelChanged = model!=scene;
@@ -428,6 +432,8 @@ struct Mesh : VectorControls<15> {
             json_object_set_new(data,"clockBeats",json_integer(selection.clockBeats));
         if(std::abs(selection.crossfade-.2f)>1e-4f)
             json_object_set_new(data,"crossfade",json_real(selection.crossfade));
+        if(selection.sceneIndex>=0 && scene && scene->sceneNames.size()>1)
+            json_object_set_new(data,"sceneIndex",json_integer(selection.sceneIndex));
         return data;
     }
     void dataFromJson(json_t* data) override {
@@ -450,6 +456,7 @@ struct Mesh : VectorControls<15> {
         if(auto* j=json_object_get(data,"renderStyle")) next.renderStyle=int(json_integer_value(j));
         if(auto* j=json_object_get(data,"clockBeats")) next.clockBeats=int(json_integer_value(j));
         if(auto* j=json_object_get(data,"crossfade"); json_is_number(j)) next.crossfade=float(json_number_value(j));
+        if(auto* j=json_object_get(data,"sceneIndex"); json_is_integer(j)) next.sceneIndex=int(json_integer_value(j));
         apply(next);
     }
     Mesh() : VectorControls({{{"Rotation X",-180,180,12},{"Rotation Y",-180,180,-28},
@@ -1059,7 +1066,7 @@ struct MeshPanel : VideoNode {
             std::free(path);
             if(auto* m=sc::findModule<Mesh>(id)) {
                 auto next=m->selection;
-                next.path=file; next.part=-1; next.material=-2; next.animation=-2; next.reflections.clear();
+                next.path=file; next.sceneIndex=-1; next.part=-1; next.material=-2; next.animation=-2; next.reflections.clear();
                 m->apply(next,true,true);
             }
         }
@@ -1079,6 +1086,105 @@ struct MeshPanel : VideoNode {
             }));
         }
     }
+    static void populateSceneMenu(ui::Menu* menu,int64_t id) {
+        auto* m=sc::findModule<Mesh>(id);
+        if(!m || !m->scene) return;
+        menu->addChild(createMenuLabel("GLB scene"));
+        const auto& names=m->scene->sceneNames;
+        for(int i=0;i<int(names.size());++i) {
+            menu->addChild(createCheckMenuItem(names[i],"",[id,i]{
+                auto* target=sc::findModule<Mesh>(id);
+                return target && target->scene && target->scene->activeScene==i;
+            },[id,i]{
+                auto* target=sc::findModule<Mesh>(id);
+                if(!target || !target->scene || target->scene->activeScene==i) return;
+                auto next=target->selection;
+                next.sceneIndex=i; next.part=-1; next.material=-2; next.animation=-2; next.reflections.clear();
+                target->apply(next,true);
+            }));
+        }
+    }
+    static void populateModelInfoMenu(ui::Menu* menu,int64_t id) {
+        auto* m=sc::findModule<Mesh>(id);
+        if(!m || !m->scene) return;
+        const auto& s=*m->scene;
+        const size_t tris=s.indices.size()/3;
+        int maxW=0,maxH=0;
+        for(const auto& img:s.images) { maxW=std::max(maxW,img.width); maxH=std::max(maxH,img.height); }
+        menu->addChild(createMenuLabel(string::f("Geometry: %zu tris · %zu verts",tris,s.vertices.size())));
+        if(s.images.empty()) menu->addChild(createMenuLabel("Textures: none"));
+        else menu->addChild(createMenuLabel(string::f("Textures: %zu (max %dx%d)",s.images.size(),maxW,maxH)));
+        if(!s.generator.empty()) menu->addChild(createMenuLabel("Generator: "+s.generator));
+
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuLabel(string::f("Scenes (%zu)",s.sceneNames.size())));
+        for(size_t i=0;i<s.sceneNames.size();++i) {
+            const std::string tag=(int(i)==s.activeScene) ? "active" : "";
+            menu->addChild(createMenuItem(s.sceneNames[i],tag,[id,i]{
+                auto* target=sc::findModule<Mesh>(id);
+                if(!target || !target->scene || target->scene->activeScene==int(i)) return;
+                auto next=target->selection;
+                next.sceneIndex=int(i); next.part=-1; next.material=-2; next.animation=-2; next.reflections.clear();
+                target->apply(next,true);
+            }));
+        }
+
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuLabel(string::f("Objects / Parts (%zu)",s.parts.size())));
+        for(size_t i=0;i<s.parts.size();++i)
+            menu->addChild(createMenuLabel("  "+std::to_string(i+1)+". "+s.parts[i].name));
+
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuLabel(string::f("Materials (%zu)",s.materials.size())));
+        for(const auto& mat:s.materials) {
+            std::string flags;
+            auto addFlag=[&](const char* f){ if(!flags.empty()) flags+=" · "; flags+=f; };
+            if(mat.display) addFlag("SC_DISPLAY");
+            if(mat.unlit) addFlag("Unlit");
+            if(mat.blend) addFlag("Blend");
+            else if(mat.cutoff>=0.f) addFlag("Mask");
+            if(mat.normal.image>=0) addFlag("Norm");
+            if(mat.mr.image>=0) addFlag("PBR");
+            if(mat.emissive.image>=0 || mat.emissiveFactor[0]>0.f || mat.emissiveFactor[1]>0.f || mat.emissiveFactor[2]>0.f)
+                addFlag("Emis");
+            if(mat.ao.image>=0) addFlag("AO");
+            menu->addChild(createMenuLabel("  "+mat.name+(flags.empty()?"":"  ["+flags+"]")));
+        }
+
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuLabel(string::f("Animations (%zu)",s.animations.size())));
+        if(s.animations.empty()) menu->addChild(createMenuLabel("  None"));
+        for(const auto& anim:s.animations) {
+            std::string tags;
+            auto addTag=[&](const char* f){ if(!tags.empty()) tags+="+"; tags+=f; };
+            if(anim.hasTrs) addTag("TRS");
+            if(anim.hasSkin) addTag("Skin");
+            if(anim.hasMorph) addTag("Morph");
+            menu->addChild(createMenuLabel(string::f("  %s  (%.2f s%s%s)",
+                anim.name.c_str(),anim.duration,tags.empty()?"":" · ",tags.c_str())));
+        }
+
+        if(!s.skins.empty()) {
+            menu->addChild(new ui::MenuSeparator);
+            menu->addChild(createMenuLabel(string::f("Skins (%zu)",s.skins.size())));
+            for(size_t i=0;i<s.skins.size();++i)
+                menu->addChild(createMenuLabel(string::f("  Skin %zu: %zu active joints",i+1,s.skins[i].joints.size())));
+        }
+        if(!s.morphNames.empty()) {
+            menu->addChild(new ui::MenuSeparator);
+            menu->addChild(createMenuLabel(string::f("Morph targets (%zu)",s.morphNames.size())));
+            for(size_t i=0;i<s.morphNames.size();++i)
+                menu->addChild(createMenuLabel(string::f("  #%zu %s",i+1,s.morphNames[i].c_str())));
+        }
+        if(!s.cameras.empty()) {
+            menu->addChild(new ui::MenuSeparator);
+            menu->addChild(createMenuLabel(string::f("Cameras (%zu)",s.cameras.size())));
+            for(const auto& cam:s.cameras) {
+                const std::string desc=cam.orthographic ? "Ortho" : string::f("Persp %.0f°",cam.fovDeg);
+                menu->addChild(createMenuLabel("  "+cam.name+"  ("+desc+")"));
+            }
+        }
+    }
     static void choose(int64_t id,bool parts) {
         auto* m=sc::findModule<Mesh>(id);
         if(!m) return;
@@ -1086,6 +1192,10 @@ struct MeshPanel : VideoNode {
         if(!m->scene) {
             if(!parts) populateVideoModeMenu(menu,id);
             return;
+        }
+        if(parts && m->scene->sceneNames.size()>1) {
+            populateSceneMenu(menu,id);
+            menu->addChild(new ui::MenuSeparator);
         }
         menu->addChild(createMenuLabel(parts?"Visible object":"Target material for VIDEO"));
         auto& s=*m->scene;
@@ -1211,6 +1321,19 @@ struct MeshPanel : VideoNode {
         auto* mesh=static_cast<Mesh*>(module);
         menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuItem("Load GLB…","",[id]{browse(id);}));
+        if(mesh->scene) {
+            if(mesh->scene->sceneNames.size()>1) {
+                const std::string cur=mesh->scene->sceneNames[mesh->scene->activeScene];
+                menu->addChild(createSubmenuItem("GLB scene",cur,[id](ui::Menu* sub){
+                    populateSceneMenu(sub,id);
+                }));
+            }
+            const std::string infoSummary=string::f("%zu objs · %zu anims",
+                mesh->scene->parts.size(),mesh->scene->animations.size());
+            menu->addChild(createSubmenuItem("Model info",infoSummary,[id](ui::Menu* sub){
+                populateModelInfoMenu(sub,id);
+            }));
+        }
         if(mesh->scene && mesh->scene->hasAnimation()) {
             const int clip=mesh->selection.animation;
             const std::string right=clip>=0 && size_t(clip)<mesh->scene->animations.size()
@@ -1360,7 +1483,10 @@ struct MeshPanel : VideoNode {
             auto* target=static_cast<Mesh*>(module);
             if(!target || !target->scene) return "Signal Cult";
             int i=target->selection.part;
-            return i<0?"All objects":target->scene->parts[i].name;
+            if(i>=0) return target->scene->parts[i].name;
+            if(target->scene->sceneNames.size()>1)
+                return target->scene->sceneNames[target->scene->activeScene];
+            return "All objects";
         },[this]{if(module) choose(module->id,true);});
         selectionButton(*this,{334,286},{144,24},[this]()->std::string{
             auto* target=static_cast<Mesh*>(module);
