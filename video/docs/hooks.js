@@ -71,11 +71,22 @@ function streamGuide(k){
  if(k==='Mesh'){
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
-   <p class="lead"><strong>Work in progress.</strong> Controls and saved patches may change. Turn a static GLB into a transparent video layer. Pick one material for live video and keep the original paint on the rest.</p>
+   <p class="lead">Load static or animated binary glTF (.glb) models into a transparent 3D video layer — with PBR materials, normal/emissive/AO maps, skeletal skinning, morph targets, CV-controlled playback, four VIDEO modes, 3D render passes and 1-frame optical feedback.</p>
    <template data-panel></template>
-   <h2>Try it in Rack</h2><p>Connect OUT to <a href="#Monitor">Monitor</a>. Load a GLB and turn MOVE X. The model crosses the monitor while its thumbnail stays centered. Connect <a href="#Pattern">Pattern</a> to VIDEO. Switch between a material and Original textures to compare the two looks.</p>
-   <p>Each jack beside a knob accepts −10 to +10 V. Drag the center vertically for the base value and the ring for Influence (−100% to +100%). Negative Influence reverses the response.</p>
-   <h2>Moving a patch</h2><p>The patch remembers the model path. Keep the GLB with the patch and load it again if you move it. If loading fails, check the message below the selectors. Use the context menu to restore the built-in logo.</p>`
+   <h2>Try it in Rack</h2><p>Connect OUT to <a href="#Monitor">Monitor</a> and <a href="#Pattern">Pattern</a> to VIDEO. Load a GLB and turn MOVE X: the model moves across the monitor while its preview tile stays centered. Open the Material menu to try <strong>Base color</strong>, <strong>Emissive / Screen</strong>, <strong>Reflection / MatCap</strong> and <strong>Vertex displacement</strong>.</p>
+   <p>With an animated GLB, pick a clip on the lower-right selector, adjust <strong>SPEED</strong> or set SPEED to 0× and patch an LFO into <strong>PHASE</strong> to scrub directly. Right-click Mesh to switch <strong>Render pass</strong> (Beauty, Depth, Normals for <a href="#Relief">Relief</a>, or Part / Material ID for <a href="#Islands">Islands</a>), toggle <strong>Wireframe / Points</strong>, enable <strong>Video delay (1 frame · feedback)</strong> for recursive CRT loops, or open <strong>Model info</strong> to inspect all scenes, materials, animations, skins, morph targets and cameras.</p>
+   <p>Each jack beside a knob accepts −10 to +10 V. Drag the center vertically for the base value and the outer ring for Influence (−100% to +100%). Negative Influence reverses the CV response. Dock <a href="#MeshCV">Mesh CV</a> directly to the right for CV control of clips, parts, polyphonic morph targets, displacement, emissive gain, explode, FOV and 3D slicing.</p>
+   <h2>Moving a patch</h2><p>The patch stores the model path, active glTF scene index, part, material, animation and reflection multipliers. Keep the GLB file with the patch and load it again if you move it. If loading fails, check the status bar below the selectors. Click the status strip or use the context menu to restore the built-in Signal Cult logo.</p>`
+  return
+ }
+ if(k==='MeshCV'){
+  document.title=streams[k].name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
+   <p class="lead">12 HP expander placed immediately to the right of <a href="#Mesh">Mesh</a>. Adds dedicated CV control for animation clips, visible objects, polyphonic morph targets, vertex displacement, emissive glow, normal explode, camera FOV and a 3D slice plane.</p>
+   <template data-panel></template>
+   <h2>Try it in Rack</h2><p>Place Mesh CV directly to the right of <a href="#Mesh">Mesh</a> and confirm the bottom badge reads <strong>MESH LINKED</strong>. Patch a drum envelope into <strong>EXPLODE</strong> with +40% Influence, or sweep <strong>SLICE</strong> downward to cut straight through the 3D geometry. On a model with blendshapes, patch a 4-channel polyphonic CV cable into <strong>MORPH</strong> to drive Morph Targets 1–4 independently.</p>
+   <p><strong>CLIP</strong> and <strong>PART</strong> stay out of the way at 0% (unpatched) so Mesh’s own selectors remain in control; turning either knob above 0% or patching CV takes over seamlessly. Clip switches automatically use Mesh’s configured <strong>Clip crossfade</strong>. Every expander parameter and CV lane is captured and replayed deterministically by <a href="#Recorder">Recorder</a>.</p>
+   <p>Each jack accepts −10 to +10 V. Drag a knob center vertically for Base and the outer ring for Influence (−100% to +100%).</p>`
   return
  }
  if(streams[k].group==='Vector'){

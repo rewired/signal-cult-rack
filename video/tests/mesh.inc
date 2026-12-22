@@ -19,6 +19,17 @@ static void checkMesh(PortWidget* input, RenderContext& context, std::ostream& l
         glBindTexture(GL_TEXTURE_2D,image.texture.id);
         glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,data.data());
         check(!data[3] && data[4*(540*1920+960)+3],"Mesh alpha");
+        if (i==0) {
+            bool brightEdge=false;
+            for (size_t k=0;k<data.size();k+=4) {
+                if (data[k+3]>=32 && data[k+3]<=160 &&
+                    std::max({data[k],data[k+1],data[k+2]})>int(data[k+3])+24) {
+                    brightEdge=true;
+                    break;
+                }
+            }
+            check(brightEdge,"Mesh supersampled edges should be straight alpha");
+        }
         check(glGetError()==GL_NO_ERROR,"Mesh GL state");
         std::ofstream out(std::filesystem::u8path(asset::user("mesh"+std::to_string(i)+".rgba")),std::ios::binary);
         out.write(reinterpret_cast<char*>(data.data()),data.size());
@@ -84,7 +95,26 @@ static void checkMesh(PortWidget* input, RenderContext& context, std::ostream& l
         });
         check(result[0]==result[1] && result[1]!=result[2] && result[3]!=result[4],"Mesh texture cache");
     }
-    log<<"PASS Pattern -> Mesh, disconnect, reconnect and eight live/replay frames"<<std::endl;
+    // Direct 1-frame optical feedback loop (Mesh OUT -> Mesh VIDEO) must break cycles when delay is 1
+    // and diagnose cycles when delay is 0.
+    {
+        ChainFixture loop;
+        auto* selfMesh=loop.add("Mesh");
+        auto& m=*static_cast<Mesh*>(selfMesh->module);
+        loop.connect(selfMesh,input);
+        loop.connect(selfMesh,selfMesh->getInput(Mesh::VIDEO));
+        context.time+=1.;
+        check(readVideo(input,context).error!=nullptr,"Zero-delay self loop should report cycle");
+        auto next=m.selection; next.videoDelay=1;
+        m.apply(next);
+        context.time+=1.;
+        const auto f0=readVideo(input,context);
+        check(!f0.error && f0.texture.id,"1-frame delayed self loop failed on frame 0");
+        context.time+=1.;
+        const auto f1=readVideo(input,context);
+        check(!f1.error && f1.texture.id,"1-frame delayed self loop failed on frame 1");
+    }
+    log<<"PASS Pattern -> Mesh, disconnect, reconnect, 1-frame feedback and eight live/replay frames"<<std::endl;
     // Optional external fixture. The model is not part of the plugin distribution.
     const char* path=std::getenv("SC_MESH_BISHOPS");
     if(!path) return;
@@ -139,5 +169,11 @@ static void checkMesh(PortWidget* input, RenderContext& context, std::ostream& l
         object.params[1].setValue(i*6.f);
     });
     check(glbFrames.front()!=glbFrames.back(),"GLB replay static");
-    log<<"PASS GLB selection and eight live/replay frames"<<std::endl;
+    const auto beforeReload=object.scene;
+    object.apply(object.selection,false,true);
+    check(object.scene && object.scene!=beforeReload,"GLB explicit reload did not refresh scene");
+    Module::ResetEvent resetEvent;
+    object.onReset(resetEvent);
+    check(!object.scene && object.selection.path.empty() && object.selection.reflections.empty(),"Mesh onReset did not restore logo");
+    log<<"PASS GLB selection, reload, reset and eight live/replay frames"<<std::endl;
 }

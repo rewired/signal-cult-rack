@@ -1,16 +1,20 @@
-88,312|Model preview|Identify the selected object with its original paint, even before connecting a monitor. This centered, still view ignores live video, position and CV. Flat floors are viewed from above.
-161,298|Load GLB|Choose a static binary glTF file with embedded assets. Loading selects all objects and the first video material.
-268,298|Object|Select All objects or isolate one part. The preview refits the selection. Check the video material after changing parts.
-406,298|Material|Select the material that receives VIDEO. Original textures disables mapping. Other materials keep their original paint.
-299,327|File and restore|Check the current filename or load error here. Click the strip to return to the Signal Cult logo.
-31,306|VIDEO|Connect an RGBA video source. Transparent pixels reveal the original paint. The logo accepts video across its three parts.
-509,306|OUT|Patch the rendered RGBA image into Monitor or layer it over another picture with Blend+.
-62,113|PART X, Y, Z|Rotate the selected geometry about its own center by −180° to +180° per axis. In logo mode these three knobs rotate the left ring.
-242,113|MOVE X, Y, Z|Translate the model before global rotation. Each axis spans −180 to +180, with 90 equal to one normalized model radius. In logo mode rotate the right ring in degrees.
-422,113|SIZE X, Y, Z|Stretch each axis independently from 0.25× to 4×. Zero gives the original proportions. In logo mode rotate the central signal in degrees.
-62,204|ALL X|Tilt the entire scene around the horizontal axis from −180° to +180°.
-242,204|ALL Y|Turn the entire scene around its vertical axis from −180° to +180°.
-422,204|ALL Z|Roll the entire scene in the picture plane from −180° to +180°.
-62,242|SCALE|Adjust the overall projected size from 0 to 2. At zero the model disappears.
-242,242|LIGHT|Sweep the key light from −180° to +180°. Watch how the shading changes across curved surfaces.
-422,242|REFLECT|Set overall highlight strength from 0 to 2. For an imported GLB, right-click Mesh and open Material reflections. Choose a material and a multiplier from 0% to 200%. Try 0% on skin and 150% on metal trim, then turn LIGHT. Each material follows REFLECT and its CV. A shared material changes on every object that uses it. Reset all to 100% restores the original response. The patch saves the multipliers. Loading a new file clears them.
+88,312|Model preview|Identify the selected object in its rest pose with its original paint, even before connecting a monitor. This centered, still view ignores live video, position and CV. Flat floors are viewed from above.
+161,298|Load GLB|Choose a binary glTF 2.0 (.glb) file with embedded PNG or JPEG textures. Supports PBR metallic-roughness, normal, emissive and AO maps, KHR_materials_unlit, KHR_texture_transform, UV0/UV1, alpha blend/mask, Node-TRS animations, skeletal skinning (up to 64 active joints) and up to 32 morph targets. Re-loading the same file refreshes from disk.
+268,298|Scene and Object|For multi-scene GLBs, switch glTF scenes at the top of the menu. Below that, choose All objects or isolate a single part. When a docked Mesh CV expander drives PART, the active part is reflected here.
+406,298|Material and Video mode|Choose which material receives VIDEO — materials named SC_DISPLAY_* are auto-selected as self-lit emissive screens — and pick the VIDEO input mode: Base color, Emissive / Screen, Reflection / MatCap or Vertex displacement.
+299,327|File and restore|Check the current filename or load error here. Click the strip to return to the built-in Signal Cult logo while keeping your Video delay, Video input mode, Render pass and Render style settings.
+31,306|VIDEO|Connect an RGBA video source. Transparent pixels reveal the original paint. Right-click Mesh and enable Video delay (1 frame · feedback) to break direct or effect-chain optical feedback loops, and use Clear feedback history to flush the stored frame.
+509,306|OUT|Patch the rendered RGBA image into Monitor, Blend+ or downstream effects. Right-click Render pass to switch between Beauty (RGBA), Depth (Z), Normals (RGB) and Part / Material ID, or Render style to switch between Solid, Wireframe and Points.
+62,99|PART X, Y, Z|Rotate the selected geometry about its own center by −180° to +180° per axis. In logo mode these three knobs rotate the left ring.
+242,99|MOVE X, Y, Z|Translate the model before global rotation from −2 r to +2 r (where 1 r equals one normalized model radius). In logo mode these knobs rotate the right ring in degrees.
+422,99|SIZE X, Y, Z|Stretch each axis independently from 0.25× to 4×. Center gives the original 1× proportions. In logo mode these knobs rotate the central signal in degrees.
+62,175|ALL X|Tilt the entire scene around the horizontal axis from −180° to +180°.
+242,175|ALL Y|Turn the entire scene around its vertical axis from −180° to +180°.
+422,175|ALL Z|Roll the entire scene in the picture plane from −180° to +180°.
+62,209|SCALE|Adjust the overall projected size from 0 to 2. At zero the model disappears.
+242,209|LIGHT|Sweep the key light from −180° to +180°. Watch how specular highlights and normal maps respond across curved surfaces.
+422,209|REFLECT|Set overall highlight strength from 0 to 2. For an imported GLB, right-click Mesh and open Material reflections to adjust per-material multipliers from 0% to 200%. Reset all to 100% restores defaults.
+62,255|PHASE|Scrub or phase-modulate the active GLB animation from 0% to 100% with ±10 V CV and ±100% Influence. Set SPEED to 0× for direct CV scrubbing, or combine with playback and Format Master clock sync for live phase offset.
+242,255|SPEED|Control GLB animation playback speed from −4× to +4× (default 1×) with ±10 V CV. Zero pauses in place; negative values play backward. Integrated at audio rate for identical live and offline Recorder take playback.
+391,255|RST|Rising-edge trigger (1 V threshold, 0.1 V rearm) that restarts the animation phase to zero. Hard-syncs Loop and Ping-Pong playback to a clock or retriggers One-shot clips.
+476,255|Clip and Sync|Select Off (rest pose) or any animation clip in the GLB, choose Loop, Ping-Pong or One-shot playback, lock to Format Master Clock sync (1–32 pulses), adjust Clip crossfade (Off to 1.00 s) or restart playback. Right-click Model info to inspect all scenes, parts, materials, animations, skins, morph target names and cameras.

@@ -89,10 +89,12 @@ struct Snapshot {
 	std::vector<MediaTrack> media;
 	ParamGroups params;
 	std::vector<engine::Input*> inputs;
+	std::vector<Mesh*> expandedMeshes;
 	std::map<int64_t,int> ids;
 	json_t* nodes=json_array();
 	json_t* wires=json_array();
 	json_t* lanes=json_array();
+	json_t* expanders=json_array();
 
 	int visit(const LiveRoutes& routes, int64_t moduleId) {
 		auto it=ids.find(moduleId);
@@ -108,6 +110,8 @@ struct Snapshot {
 		ids[moduleId]=id;
 		guards.emplace_back(m);
 		json_array_append_new(nodes,m->toJson());
+		if(auto* mesh=dynamic_cast<Mesh*>(m))
+			check(mesh->loadError.empty(),"Reload GLB in Mesh before recording");
 		if(auto* source=dynamic_cast<Media*>(m)) {
 			auto state=source->player.snapshot();
 			check(state.frame && state.error.empty() && state.timeline->valid,"Load Media before recording");
@@ -131,12 +135,29 @@ struct Snapshot {
 				json_array_append_new(lanes,json_pack("[ii]",id,key.port));
 			}
 		}
+		if(auto* mesh=dynamic_cast<Mesh*>(m)) {
+			if(auto* exp=dynamic_cast<MeshCV*>(mesh->rightExpander.module); exp && !exp->isBypassed() && !ids.count(exp->id)) {
+				int expId=int(ids.size());
+				ids[exp->id]=expId;
+				guards.emplace_back(exp);
+				json_array_append_new(nodes,exp->toJson());
+				params.add(exp->params);
+				for(int p=0;p<int(exp->inputs.size());++p) {
+					if(exp->inputs[p].isConnected()) {
+						inputs.push_back(&exp->inputs[p]);
+						json_array_append_new(lanes,json_pack("[ii]",expId,p));
+					}
+				}
+				json_array_append_new(expanders,json_pack("[ii]",id,expId));
+			}
+		}
 		return id;
 	}
 	Snapshot(StyledModule* recorder,PortWidget* input,int rate,FrameRate fps) {
 		json_object_set_new(root.get(),"nodes",nodes);
 		json_object_set_new(root.get(),"wires",wires);
 		json_object_set_new(root.get(),"lanes",lanes);
+		json_object_set_new(root.get(),"expanders",expanders);
 		guards.emplace_back(recorder);
 		const auto& routes=LiveRoutes::current();
 		const GraphInput key{recorder->id,input->portId};
@@ -145,6 +166,7 @@ struct Snapshot {
 		auto* output=node?dynamic_cast<VideoPort*>(node->getOutput(source->port)):nullptr;
 		check(output && output->kind!=VideoKind::Vector,"Connect a video source");
 		visit(routes,source->module);
+		if(!json_array_size(expanders)) json_object_del(root.get(),"expanders");
 		json_object_set_new(root.get(),"output",json_integer(source->port));
 		check(rate>0 && fps.numerator>0 && fps.denominator>0,"Invalid clock");
 		json_object_set_new(root.get(),"clock",json_pack("[iii]",rate,fps.numerator,fps.denominator));
@@ -344,6 +366,7 @@ struct Export {
 	std::vector<ReplayNode> nodes;
 	std::vector<engine::Param*> params;
 	std::vector<engine::Input*> inputs;
+	std::vector<Mesh*> expandedMeshes;
 	ReplayRoutes links;
 	std::vector<std::unique_ptr<MediaReplay>> media;
 	ProjectFormat project;
@@ -418,6 +441,12 @@ struct Export {
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
 			else if(auto* mesh=dynamic_cast<Mesh*>(module))
 				node.evaluator=std::make_unique<MeshEvaluator>(*mesh);
+			else if(dynamic_cast<MeshCV*>(module)) {
+				struct ExpanderEvaluator final : VideoEvaluator {
+					Frame render(const RenderContext&,int) override { return {}; }
+				};
+				node.evaluator=std::make_unique<ExpanderEvaluator>();
+			}
 			else if(auto* pattern=dynamic_cast<Pattern*>(module))
 				node.evaluator=std::make_unique<PatternEvaluator>(*pattern);
 			else if(auto* blend=dynamic_cast<ImageEffect<Pass::Blend>*>(module))
@@ -477,6 +506,23 @@ struct Export {
 		}
 		auto* lanes=json_object_get(root,"lanes");
 		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0)).module()->inputs.at(number(j,1)));
+		if(auto* exps=json_object_get(root,"expanders")) {
+			json_array_foreach(exps,i,j) {
+				check(json_array_size(j)==2,"Invalid take expander");
+				auto* host=dynamic_cast<Mesh*>(nodes.at(number(j,0)).module());
+				auto* exp=dynamic_cast<MeshCV*>(nodes.at(number(j,1)).module());
+				check(host && exp,"Invalid Mesh expander link");
+				host->rightExpander.module=exp;
+				exp->leftExpander.module=host;
+				// Prime expander message so Frame 0 sees initial MeshCV values on sample 0.
+				exp->process({float(rate),1.f/rate,0});
+				if(host->rightExpander.messageFlipRequested) {
+					std::swap(host->rightExpander.producerMessage,host->rightExpander.consumerMessage);
+					host->rightExpander.messageFlipRequested=false;
+				}
+				expandedMeshes.push_back(host);
+			}
+		}
 	}
 	Export(const fs::path& file,const fs::path& dest,RecordingFormat fmt):format(fmt),destination(dest) {
 		stream.open(file,std::ios::binary);
@@ -534,6 +580,12 @@ struct Export {
 		}
 		Module::ProcessArgs args{float(rate),1.f/rate,int64_t(processed)};
 		for(auto& node:nodes) node.module()->process(args);
+		for(auto* host:expandedMeshes) {
+			if(host->rightExpander.messageFlipRequested) {
+				std::swap(host->rightExpander.producerMessage,host->rightExpander.consumerMessage);
+				host->rightExpander.messageFlipRequested=false;
+			}
+		}
 		++processed;
 	}
 	bool next() {

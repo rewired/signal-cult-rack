@@ -597,9 +597,19 @@
       "slug": "Mesh",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Mesh",
       "name": "Mesh",
-      "description": "Load a static GLB, isolate an object and map video to one material, or animate the Signal Cult logo with CV",
+      "description": "Load static or animated GLB models with PBR, skinning, morph targets, CV playback, video modes, render passes and 1-frame feedback",
       "tags": [
         "Visual"
+      ]
+    },
+    {
+      "slug": "MeshCV",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#MeshCV",
+      "name": "Mesh CV",
+      "description": "Expander for Mesh: dock on the right for CV control of clip, part, polyphonic morph targets, displacement, emissive, explode, FOV and 3D slice",
+      "tags": [
+        "Visual",
+        "Expander"
       ]
     },
     {
