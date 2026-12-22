@@ -660,10 +660,14 @@ struct VectorSelectState : VectorState {
 				glViewport(0, 0, kMaskW, kMaskH);
 				context.program.draw(Pass::Preview, {kMaskW, kMaskH}, mf.texture);
 				maskPixels.resize(size_t(kMaskW * kMaskH * 4));
+				GLint prevPackBuf = 0;
+				glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prevPackBuf);
+				glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
 				glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
 				glPixelStorei(GL_PACK_ALIGNMENT, 1);
 				glReadPixels(0, 0, kMaskW, kMaskH, GL_RGBA, GL_UNSIGNED_BYTE, maskPixels.data());
 				glPopClientAttrib();
+				glBindBuffer(GL_PIXEL_PACK_BUFFER, prevPackBuf);
 				cachedMaskVer = maskVer;
 				cachedHasMask = true;
 			} else {

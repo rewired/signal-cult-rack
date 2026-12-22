@@ -437,10 +437,10 @@ struct VectorTransformPanel : EvaluationPanel<VectorPanel, VectorTransformState>
 struct VectorRenderState : VectorState {
 	static constexpr int outputCount = 4;
 	VectorRenderState() : VectorState(VectorRender::vecIn) {}
-	GLuint program = 0;
 	GLuint batchProgram = 0;
 	GLuint resolveProgram = 0;
-	GLint inkLoc = -1;
+	GLint resolveSrcLoc = -1;
+	GLint resolveMaskModeLoc = -1;
 	RenderTarget workSurface;
 	GLuint stencilRbo = 0;
 	GLuint stencilFbo = 0;
@@ -504,13 +504,12 @@ struct VectorRenderState : VectorState {
 		hasStencil = false;
 	}
 	void release() {
-		if (program) glDeleteProgram(program);
 		if (batchProgram) glDeleteProgram(batchProgram);
 		if (resolveProgram) glDeleteProgram(resolveProgram);
-		program = 0;
 		batchProgram = 0;
 		resolveProgram = 0;
-		inkLoc = -1;
+		resolveSrcLoc = -1;
+		resolveMaskModeLoc = -1;
 		releaseStencil();
 		workSurface.release();
 		for (auto& s : distScratch) s.release();
@@ -530,19 +529,13 @@ struct VectorRenderState : VectorState {
 	}
 
 	bool ensurePrograms() {
-		if (!program) {
-			program = VideoProgram::link(
-				"#version 120\nvoid main(){gl_Position=gl_Vertex;}",
-				"#version 120\nuniform vec4 ink; void main(){gl_FragColor=ink;}");
-			inkLoc = program ? glGetUniformLocation(program, "ink") : -1;
-		}
 		if (!batchProgram)
 			batchProgram = VideoProgram::link(
 				"#version 120\nvarying vec4 vColor;\n"
 				"void main(){ vColor = gl_Color; gl_Position = gl_Vertex; }",
 				"#version 120\nvarying vec4 vColor;\n"
 				"void main(){ gl_FragColor = vColor; }");
-		if (!resolveProgram)
+		if (!resolveProgram) {
 			resolveProgram = VideoProgram::link(
 				"#version 120\nvarying vec2 vUv; void main(){vUv=gl_Vertex.xy*0.5+0.5; gl_Position=gl_Vertex;}",
 				"#version 120\nuniform sampler2D src; uniform int maskMode; varying vec2 vUv;\n"
@@ -551,7 +544,10 @@ struct VectorRenderState : VectorState {
 				"  if(maskMode!=0){ gl_FragColor=vec4(c.a,c.a,c.a,1.0); return; }\n"
 				"  gl_FragColor = c.a > 1e-5 ? vec4(clamp(c.rgb / c.a, 0.0, 1.0), clamp(c.a, 0.0, 1.0)) : vec4(0.0);\n"
 				"}");
-		return program != 0 && batchProgram != 0 && resolveProgram != 0;
+			resolveSrcLoc = resolveProgram ? glGetUniformLocation(resolveProgram, "src") : -1;
+			resolveMaskModeLoc = resolveProgram ? glGetUniformLocation(resolveProgram, "maskMode") : -1;
+		}
+		return batchProgram != 0 && resolveProgram != 0;
 	}
 
 	bool ensureWorkSurface(Size work) {
@@ -632,41 +628,51 @@ struct VectorRenderState : VectorState {
 		worldCacheValid = true;
 	}
 
+	template<class Fn>
+	static void forEachGeometry(const scv::Row& row, const scv::Affine& worldMat, Fn&& fn) {
+		if (row.geometry != scv::group)
+			fn(row.geometry, worldMat);
+		if (row.parts)
+			for (const auto& part : *row.parts)
+				fn(part.geometry, worldMat * part.placement);
+	}
+
 	const scv::Mesh& strokeMeshFor(const scv::Topology& topology, size_t k,
 	                               const scv::Style& style, double geomDensity) {
 		const int wq = std::max(1, int(std::round(style.strokeWidth * 1000.f)));
 		const int mq = std::max(10, int(std::round(style.miterLimit * 10.f)));
 		const StrokeKey key{k, wq, mq, uint8_t(style.cap), uint8_t(style.join)};
-		auto it = strokeMeshes.find(key);
-		if (it != strokeMeshes.end()) {
+		const auto build = [&](double bucket) {
+			return scv::triangulateStroke(topology.library[k], double(wq) / 1000.,
+			                              style.cap, style.join, double(mq) / 10., .5 / bucket);
+		};
+		auto bucketFor = [&] {
+			return std::exp2(std::ceil(std::log2(std::max(1., geomDensity))));
+		};
+		if (auto it = strokeMeshes.find(key); it != strokeMeshes.end()) {
 			it->second.lastUsed = strokeFrameTick;
 			if (it->second.density < geomDensity) {
-				const double bucket = std::exp2(std::ceil(std::log2(std::max(1., geomDensity))));
+				const double bucket = bucketFor();
 				it->second.density = bucket;
-				it->second.mesh = scv::triangulateStroke(topology.library[k], double(wq) / 1000.,
-				                                        style.cap, style.join, double(mq) / 10., .5 / bucket);
+				it->second.mesh = build(bucket);
 			}
 			return it->second.mesh;
 		}
 		if (strokeMeshes.size() >= 1024) {
 			const uint64_t curTick = strokeFrameTick;
-			for (auto e = strokeMeshes.begin(); e != strokeMeshes.end(); ) {
-				if (e->second.lastUsed < curTick) e = strokeMeshes.erase(e);
-				else ++e;
-			}
+			for (auto e = strokeMeshes.begin(); e != strokeMeshes.end(); )
+				e = (e->second.lastUsed < curTick) ? strokeMeshes.erase(e) : std::next(e);
 		}
-		const double bucket = std::exp2(std::ceil(std::log2(std::max(1., geomDensity))));
+		const double bucket = bucketFor();
 		// Avoid wiping the hot cache when a single frame exceeds 2048 unique stroke keys.
 		if (strokeMeshes.size() >= 2048) {
-			transientStrokeMesh = scv::triangulateStroke(topology.library[k], double(wq) / 1000.,
-			                                             style.cap, style.join, double(mq) / 10., .5 / bucket);
+			transientStrokeMesh = build(bucket);
 			return transientStrokeMesh;
 		}
 		auto& entry = strokeMeshes[key];
 		entry.lastUsed = strokeFrameTick;
 		entry.density = bucket;
-		entry.mesh = scv::triangulateStroke(topology.library[k], double(wq) / 1000.,
-		                                    style.cap, style.join, double(mq) / 10., .5 / bucket);
+		entry.mesh = build(bucket);
 		return entry.mesh;
 	}
 
@@ -699,16 +705,6 @@ struct VectorRenderState : VectorState {
 		batchVerts.clear();
 	}
 
-	static void emitMesh(const scv::Mesh& mesh, const scv::Affine& t, double invAspect) {
-		if (mesh.empty()) return;
-		glBegin(GL_TRIANGLES);
-		for (const auto& point : mesh) {
-			const auto p = t(point);
-			glVertex2d(p.x * invAspect, p.y);
-		}
-		glEnd();
-	}
-
 	bool renderWorkSurface(const scv::Scene& scene, Size size, float r, float g, float b, float a) {
 		keyScratch.assign({double(size.width), double(size.height), r, g, b, a});
 		if (surfaceValid && surfaceSource == sourceVersion && surfaceValues == keyScratch && workSurface.texture.id)
@@ -736,33 +732,23 @@ struct VectorRenderState : VectorState {
 		glClearStencil(0);
 		glClear(GL_COLOR_BUFFER_BIT | (hasStencil ? GL_STENCIL_BUFFER_BIT : 0));
 
+		batchVerts.clear();
 		if (allDefault) {
 			glDisable(GL_BLEND);
 			glDisable(GL_STENCIL_TEST);
 			const float pr = r * a, pg = g * a, pb = b * a;
-			batchVerts.clear();
-			for (size_t i = 0; i < world.size(); ++i) {
-				const auto& row = topology.rows[i];
-				if (row.geometry != scv::group)
-					appendBatch(meshes[row.geometry]->second, world[i], invAspect, pr, pg, pb, a);
-				if (row.parts)
-					for (const auto& part : *row.parts)
-						appendBatch(meshes[part.geometry]->second, world[i] * part.placement, invAspect, pr, pg, pb, a);
-			}
+			for (size_t i = 0; i < world.size(); ++i)
+				forEachGeometry(topology.rows[i], world[i], [&](size_t k, const scv::Affine& t) {
+					appendBatch(meshes[k]->second, t, invAspect, pr, pg, pb, a);
+				});
 			flushBatch();
 		} else {
 			++strokeFrameTick;
 			glEnable(GL_BLEND);
 			glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 			glDisable(GL_STENCIL_TEST);
-			batchVerts.clear();
 			int stencilRef = 0;
-			const GLint ink = inkLoc;
 			auto beginStencil = [&] {
-				if (!hasStencil) {
-					glDisable(GL_STENCIL_TEST);
-					return;
-				}
 				if (++stencilRef > 255) {
 					glStencilMask(0xFF);
 					glClearStencil(0);
@@ -774,6 +760,22 @@ struct VectorRenderState : VectorState {
 				glStencilFunc(GL_NOTEQUAL, stencilRef, 0xFF);
 				glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
 			};
+			auto drawLayer = [&](const scv::Row& row, const scv::Affine& wm,
+			                     float cr, float cg, float cb, float ca, auto&& meshFor) {
+				if (ca < 0.999f && hasStencil) {
+					flushBatch();
+					beginStencil();
+					forEachGeometry(row, wm, [&](size_t k, const scv::Affine& t) {
+						appendBatch(meshFor(k), t, invAspect, cr, cg, cb, ca);
+					});
+					flushBatch();
+					glDisable(GL_STENCIL_TEST);
+				} else {
+					forEachGeometry(row, wm, [&](size_t k, const scv::Affine& t) {
+						appendBatch(meshFor(k), t, invAspect, cr, cg, cb, ca);
+					});
+				}
+			};
 			for (size_t i = 0; i < world.size(); ++i) {
 				const auto& row = topology.rows[i];
 				const auto& st = styles[i];
@@ -782,51 +784,13 @@ struct VectorRenderState : VectorState {
 
 				if (st.hasFill && st.fill.a > 1e-5f) {
 					const float fa = clamp(st.fill.a * effOp, 0.f, 1.f);
-					const float fr = st.fill.r * r * fa, fg = st.fill.g * g * fa, fb = st.fill.b * b * fa;
-					if (fa >= 0.999f || !hasStencil) {
-						if (row.geometry != scv::group)
-							appendBatch(meshes[row.geometry]->second, world[i], invAspect, fr, fg, fb, fa);
-						if (row.parts)
-							for (const auto& part : *row.parts)
-								appendBatch(meshes[part.geometry]->second, world[i] * part.placement, invAspect, fr, fg, fb, fa);
-					} else {
-						flushBatch();
-						glUseProgram(program);
-						beginStencil();
-						glUniform4f(ink, fr, fg, fb, fa);
-						if (row.geometry != scv::group)
-							emitMesh(meshes[row.geometry]->second, world[i], invAspect);
-						if (row.parts)
-							for (const auto& part : *row.parts)
-								emitMesh(meshes[part.geometry]->second, world[i] * part.placement, invAspect);
-						glDisable(GL_STENCIL_TEST);
-					}
+					drawLayer(row, world[i], st.fill.r * r * fa, st.fill.g * g * fa, st.fill.b * b * fa, fa,
+					          [&](size_t k) -> const scv::Mesh& { return meshes[k]->second; });
 				}
-
 				if (st.strokeWidth > 1e-5f && st.stroke.a > 1e-5f) {
 					const float sa = clamp(st.stroke.a * effOp, 0.f, 1.f);
-					const float sr = st.stroke.r * r * sa, sg = st.stroke.g * g * sa, sb = st.stroke.b * b * sa;
-					if (sa >= 0.999f || !hasStencil) {
-						if (row.geometry != scv::group)
-							appendBatch(strokeMeshFor(topology, row.geometry, st, density[row.geometry]),
-							            world[i], invAspect, sr, sg, sb, sa);
-						if (row.parts)
-							for (const auto& part : *row.parts)
-								appendBatch(strokeMeshFor(topology, part.geometry, st, density[part.geometry]),
-								            world[i] * part.placement, invAspect, sr, sg, sb, sa);
-					} else {
-						flushBatch();
-						glUseProgram(program);
-						beginStencil();
-						glUniform4f(ink, sr, sg, sb, sa);
-						if (row.geometry != scv::group)
-							emitMesh(strokeMeshFor(topology, row.geometry, st, density[row.geometry]), world[i], invAspect);
-						if (row.parts)
-							for (const auto& part : *row.parts)
-								emitMesh(strokeMeshFor(topology, part.geometry, st, density[part.geometry]),
-								         world[i] * part.placement, invAspect);
-						glDisable(GL_STENCIL_TEST);
-					}
+					drawLayer(row, world[i], st.stroke.r * r * sa, st.stroke.g * g * sa, st.stroke.b * b * sa, sa,
+					          [&](size_t k) -> const scv::Mesh& { return strokeMeshFor(topology, k, st, density[k]); });
 				}
 			}
 			flushBatch();
@@ -917,22 +881,14 @@ struct VectorRenderState : VectorState {
 				if (!fillVis && !strokeVis) continue;
 				const float idVal = float(i + 1) / float(n);
 				const auto& row = topology.rows[i];
-				if (fillVis) {
-					if (row.geometry != scv::group)
-						appendBatch(meshes[row.geometry]->second, world[i], invAspect, idVal, idVal, idVal, 1.f);
-					if (row.parts)
-						for (const auto& part : *row.parts)
-							appendBatch(meshes[part.geometry]->second, world[i] * part.placement, invAspect, idVal, idVal, idVal, 1.f);
-				}
-				if (strokeVis) {
-					if (row.geometry != scv::group)
-						appendBatch(strokeMeshFor(topology, row.geometry, st, density[row.geometry]),
-						            world[i], invAspect, idVal, idVal, idVal, 1.f);
-					if (row.parts)
-						for (const auto& part : *row.parts)
-							appendBatch(strokeMeshFor(topology, part.geometry, st, density[part.geometry]),
-							            world[i] * part.placement, invAspect, idVal, idVal, idVal, 1.f);
-				}
+				if (fillVis)
+					forEachGeometry(row, world[i], [&](size_t k, const scv::Affine& t) {
+						appendBatch(meshes[k]->second, t, invAspect, idVal, idVal, idVal, 1.f);
+					});
+				if (strokeVis)
+					forEachGeometry(row, world[i], [&](size_t k, const scv::Affine& t) {
+						appendBatch(strokeMeshFor(topology, k, st, density[k]), t, invAspect, idVal, idVal, idVal, 1.f);
+					});
 			}
 			flushBatch();
 			return cached.store(sourceVersion, std::move(values), {target.texture});
@@ -949,8 +905,8 @@ struct VectorRenderState : VectorState {
 		glUseProgram(resolveProgram);
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D, workSurface.texture.id);
-		glUniform1i(glGetUniformLocation(resolveProgram, "src"), 0);
-		glUniform1i(glGetUniformLocation(resolveProgram, "maskMode"), output == 1 ? 1 : 0);
+		glUniform1i(resolveSrcLoc, 0);
+		glUniform1i(resolveMaskModeLoc, output == 1 ? 1 : 0);
 		glBegin(GL_TRIANGLE_STRIP);
 		glVertex2f(-1.f, -1.f);
 		glVertex2f(1.f, -1.f);
