@@ -603,6 +603,16 @@
       ]
     },
     {
+      "slug": "MeshCV",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#MeshCV",
+      "name": "Mesh CV",
+      "description": "Expander for Mesh: dock on the right for CV control of clip, part, polyphonic morph targets, displacement, emissive, explode, FOV and 3D slice",
+      "tags": [
+        "Visual",
+        "Expander"
+      ]
+    },
+    {
       "slug": "Plate8P",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Plate",
       "name": "Plate 8P",

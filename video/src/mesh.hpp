@@ -164,7 +164,8 @@ struct Mesh : VectorControls<15> {
         const bool capture = args.frame % CaptureClock::stride == 0 && CaptureClock::readers.load();
         // Read optional right-docked Mesh CV expander.
         MeshExpanderMessage expMsg{};
-        if (rightExpander.module && rightExpander.consumerMessage) {
+        if (rightExpander.module && rightExpander.module->model &&
+            rightExpander.module->model->slug == "MeshCV" && rightExpander.consumerMessage) {
             const auto* msg = static_cast<const MeshExpanderMessage*>(rightExpander.consumerMessage);
             if (msg->magic == MeshExpanderMessage::kMagic && msg->active) expMsg = *msg;
         }
