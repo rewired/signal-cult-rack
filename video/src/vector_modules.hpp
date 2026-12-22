@@ -8,13 +8,13 @@ namespace video {
 
 inline const std::vector<sc::AttributeDescriptor>& vectorSources(bool text = false) {
 	static const std::vector<sc::AttributeDescriptor> sources{
-		{"index", "Index"}, {"random", "Random"}, {"selection", "Selection"}};
+		{"index", "Index"}, {"random", "Random"}, {"selection", "Selection"}, {"layer", "Layer"}};
 	static const auto extended = [] {
-        auto result = sources;
-        for (auto item : typography::attributes) result.push_back({item.key,item.name});
-        return result;
-    }();
-    return text ? extended : sources;
+		auto result = sources;
+		for (auto item : typography::attributes) result.push_back({item.key, item.name});
+		return result;
+	}();
+	return text ? extended : sources;
 }
 
 struct VectorParam {
@@ -25,6 +25,7 @@ struct VectorParam {
 template<int N>
 struct VectorControls : StyledModule {
 	std::array<VectorParam, N> specs;
+	std::vector<std::string> choiceNames;
 	std::array<TimedValue<float>, N> volts;
 	std::array<std::atomic<bool>, N> connected{};
 	static constexpr int vecIn = N;
@@ -34,8 +35,8 @@ struct VectorControls : StyledModule {
 
 	VectorControls(std::array<VectorParam, N> controls, bool input, bool attributes, bool render,
 		const std::vector<std::string>& choices = {}, int extraParams = 0, int extraInputs = 0)
-		: specs(controls) {
-		config(N * (attributes ? 3 : 2) + extraParams, N + int(input) + int(attributes) + extraInputs, render ? 2 : 1, 0);
+		: specs(controls), choiceNames(choices) {
+		config(N * (attributes ? 3 : 2) + extraParams, N + int(input) + int(attributes) + extraInputs, render ? 4 : 1, 0);
 		for (int i = 0; i < N; ++i) {
 			const auto& p = specs[i];
 			if (!i && !choices.empty())
@@ -51,10 +52,13 @@ struct VectorControls : StyledModule {
 		if (input)
 			configInput(vecIn, "Vector scene");
 		if (attributes)
-			configInput(resetIn, "Neutral transform while high");
+			configInput(resetIn, "Neutral while high");
 		configOutput(0, render ? "RGBA video" : "Vector scene");
-		if (render)
+		if (render) {
 			configOutput(1, "Coverage mask");
+			configOutput(2, "Object ID pass");
+			configOutput(3, "Signed distance field");
+		}
 	}
 
 	void process(const ProcessArgs& args) override {
@@ -98,9 +102,19 @@ struct VectorControls : StyledModule {
 	}
 };
 
-struct VectorShape : VectorControls<3> {
-	VectorShape() : VectorControls({{{"Shape",0,2,0},{"Radius",.005f,1,.08f},{"Aspect",.1f,4,1}}},
-		false, false, false, {"Circle","Rectangle","Triangle"}) {}
+struct VectorShape : VectorControls<5> {
+	VectorShape() : VectorControls({{
+		{"Shape", 0, 9, 0},
+		{"Radius", .005f, 1.f, .08f},
+		{"Aspect", .1f, 4.f, 1.f},
+		{"Sides", 3.f, 24.f, 5.f},
+		{"Detail", .05f, .95f, .45f}
+	}}, false, false, false, {
+		"Circle", "Rectangle", "Triangle", "Polygon", "Star",
+		"Ring", "Rounded", "Line", "Arc", "Cross"
+	}) {
+		paramQuantities[3]->snapEnabled = true;
+	}
 };
 
 struct VectorArray : VectorControls<6> {
@@ -112,7 +126,7 @@ struct VectorArray : VectorControls<6> {
 };
 
 struct VectorTransform : VectorControls<6> {
-	bool textSources = false;
+	std::atomic<bool> textSources{false};
 	std::array<sc::AttributeMapping,6> mappings;
 	inline static constexpr const char* keys[] = {"x","y","angle","sx","sy","skew"};
 	VectorTransform() : VectorControls({{{"Shift X",-2,2,0},{"Shift Y",-2,2,0},{"Rotate",-180,180,0},
@@ -134,9 +148,14 @@ struct VectorTransform : VectorControls<6> {
 	}
 };
 
-struct VectorRender : VectorControls<4> {
-	VectorRender() : VectorControls({{{"Red",0,1,1},{"Green",0,1,1},{"Blue",0,1,1},{"Alpha",0,1,1}}},
-		true, false, true) {}
+struct VectorRender : VectorControls<5> {
+	VectorRender() : VectorControls({{
+		{"Red", 0, 1, 1},
+		{"Green", 0, 1, 1},
+		{"Blue", 0, 1, 1},
+		{"Alpha", 0, 1, 1},
+		{"Dist range", 4, 512, 64}
+	}}, true, false, true) {}
 };
 
 struct VectorState : EvaluationState {
@@ -159,7 +178,8 @@ struct VectorState : EvaluationState {
 			return frame;
 		}
 	};
-	std::array<Cache,2> cache;
+	std::array<Cache,4> cache;
+	std::vector<double> keyScratch;
 	uint64_t sourceVersion = 0;
 	void releaseState() override {
 		cache = {};
@@ -200,31 +220,36 @@ struct VectorPanel : VideoNode {
 			if (reset)
 				signalIn(input+1, 1, "RESET");
 		}
-		outputSection(render ? 2 : 1);
+		outputSection(render ? 4 : 1);
 		if (render) {
-			videoOutput(0,0,2,"VIDEO");
-			videoOutput(1,1,2,"MASK",VideoKind::Mask);
+			outlets.resize(4);
+			videoOutput(0, 0, 4, "VIDEO");
+			videoOutput(1, 1, 4, "MASK", VideoKind::Mask);
+			videoOutput(2, 2, 4, "ID", VideoKind::Image);
+			videoOutput(3, 3, 4, "DIST", VideoKind::Distance);
 		} else
-			videoOutput(0,0,1,"VEC",VideoKind::Vector);
+			videoOutput(0, 0, 1, "VEC", VideoKind::Vector);
 	}
 
 	template<int N>
 	void rows(VectorControls<N>* m, const std::array<const char*,N>& labels, bool selector = false) {
-		addChild(new Section({{inset,64},{156,34*N}},Section::Controls,N));
+		const float bankW = box.size.x - 2.f * inset;
+		const float readW = std::max(78.f, bankW - 78.f);
+		addChild(new Section({{inset,64},{bankW,34.f*N}},Section::Controls,N));
 		for (int i=0; i<N; ++i) {
 			const float y = 81.f + 34.f*i;
 			addInput(createInputCentered<CvPort>({31,y}, m, i));
 			sc::ui::addCvKnobPair(*this, {62,y}, m, i, N+i,
 				[m,i]{ return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accent);
 			addChild(new Caption({81,y-5}, labels[i], NVG_ALIGN_LEFT));
-			auto* readout = new sc::ui::Caption({81,y}, {78,13}, "");
+			auto* readout = new sc::ui::Caption({81,y}, {readW,13}, "");
 			readout->align = NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE;
 			addChild(readout);
 			readouts.push_back([m,i,readout,selector] {
 				if (!m) return;
-				if (selector && i==0) {
-					const char* names[] = {"Circle","Rectangle","Triangle","Grid","Line","Radial"};
-					readout->text = names[(N==3 ? 0 : 3)+int(std::round(m->value(0)))];
+				if (selector && i==0 && !m->choiceNames.empty()) {
+					const int idx = clamp(int(std::round(m->value(0))), 0, int(m->choiceNames.size()) - 1);
+					readout->text = m->choiceNames[idx];
 				} else
 					readout->text = string::f("%.3g",m->value(i));
 			});
@@ -235,19 +260,22 @@ struct VectorPanel : VideoNode {
 		for (auto& update : readouts) update();
 		VideoNode::step();
 	}
-
 };
 
 struct VectorShapeState : VectorState {
 	static constexpr int outputCount = 1;
 	Frame evaluateVector(const RenderContext&, int, const scv::Scene*) override {
 		auto& m = *static_cast<VectorShape*>(module);
+		const int kind = clamp(int(std::round(m.value(0))), 0, 9);
 		const double r = m.value(1);
 		const double aspect = m.value(2);
-		const int kind = int(std::round(m.value(0)));
-		std::vector<double> values{double(kind),r,aspect};
-		if (cache[0].matches(0,values)) return cache[0].frame;
+		const int sides = clamp(int(std::round(m.value(3))), 3, 24);
+		const double detail = std::clamp(double(m.value(4)), .05, .95);
+		keyScratch.assign({double(kind), r, aspect, double(sides), detail});
+		if (cache[0].matches(0, keyScratch)) return cache[0].frame;
+		std::vector<double> values = keyScratch;
 		scv::Geometry shape;
+		scv::Style style;
 		using T = scv::Segment::Type;
 		switch (kind) {
 			case 1:
@@ -256,9 +284,37 @@ struct VectorShapeState : VectorState {
 			case 2:
 				shape.paths.push_back({{0,r},{{T::Line,{r,-r}},{T::Line,{-r,-r}}},true});
 				break;
-			default: shape = scv::circle(r);
+			case 3:
+				shape = scv::regularPolygon(r, sides);
+				break;
+			case 4:
+				shape = scv::star(r, detail, sides);
+				break;
+			case 5:
+				shape = scv::ring(r, detail);
+				break;
+			case 6:
+				shape = scv::rectangle(r, r, r * detail);
+				break;
+			case 7:
+				shape = scv::line(r);
+				style.hasFill = false;
+				style.strokeWidth = float(std::max(.006, r * detail * .25));
+				break;
+			case 8:
+				shape = scv::arc(r, detail * sc::kFullRotation);
+				style.hasFill = false;
+				style.strokeWidth = float(std::max(.006, r * .12));
+				break;
+			case 9:
+				shape = scv::cross(r, detail);
+				break;
+			default:
+				shape = scv::circle(r);
+				break;
 		}
-		return cache[0].store(0,std::move(values),result(scv::Scene({{shape},{{1,0}}}).transform([aspect](size_t) {
+		scv::Scene scene({{shape}, {{1, 0}}}, 0, {style});
+		return cache[0].store(0, std::move(values), result(scene.transform([aspect](size_t) {
 			scv::Transform t;
 			t.scale.x = aspect;
 			return t;
@@ -269,7 +325,7 @@ struct VectorShapeState : VectorState {
 struct VectorShapePanel : EvaluationPanel<VectorPanel, VectorShapeState> {
 	using Adapter = EvaluationPanel<VectorPanel, VectorShapeState>;
 	explicit VectorShapePanel(VectorShape* m) : Adapter(m, "Shape") {
-		rows<3>(m, {"SHAPE","RADIUS","ASPECT"}, true);
+		rows<5>(m, {"SHAPE", "RADIUS", "ASPECT", "SIDES", "DETAIL"}, true);
 		ports(-1);
 	}
 };
@@ -283,8 +339,9 @@ struct VectorArrayState : VectorState {
 		const size_t cols = size_t(std::round(m.value(1)));
 		const size_t lines = layout == 0 ? size_t(std::round(m.value(2))) : 1;
 		const double dx = m.value(3), dy = m.value(4), radius = m.value(5);
-		std::vector<double> values{double(layout),double(cols),double(lines),dx,dy,radius};
-		if (cache[0].matches(sourceVersion,values)) return cache[0].frame;
+		keyScratch.assign({double(layout), double(cols), double(lines), dx, dy, radius});
+		if (cache[0].matches(sourceVersion, keyScratch)) return cache[0].frame;
+		std::vector<double> values = keyScratch;
 		return cache[0].store(sourceVersion,std::move(values),result(scene->replicate(cols*lines, 0, [=](size_t i) {
 			if (layout == 2) {
 				const double angle = sc::kFullRotation*i/cols;
@@ -309,7 +366,7 @@ struct VectorTransformState : VectorState {
 	VectorTransformState() : VectorState(VectorTransform::vecIn) {}
 	Frame evaluateVector(const RenderContext&, int, const scv::Scene* scene) override {
 		auto& m = *static_cast<VectorTransform*>(module);
-		m.textSources = scene->find("text.word") != nullptr;
+		m.textSources.store(scene->find("text.word") != nullptr, std::memory_order_relaxed);
 		if (m.neutral.load(std::memory_order_relaxed))
 			return {{},nullptr,sourceVersion,std::make_shared<const scv::Scene>(*scene)};
 		struct Lane {
@@ -318,17 +375,18 @@ struct VectorTransformState : VectorState {
 			float base, offset, depth;
 		};
 		std::array<Lane,6> lanes;
-		std::vector<double> values;
-		values.reserve(36);
+		keyScratch.clear();
+		keyScratch.reserve(36);
 		for (int i=0; i<6; ++i) {
 			const auto& a = m.mappings[i];
 			lanes[i] = {sc::resolveAttribute(a,vectorSources(m.textSources)),scene->find(a.source),
 				m.base(i),m.offset(i),m.params[i+12].getValue()};
 			const auto& lane = lanes[i];
-			values.insert(values.end(),{lane.base,lane.offset,lane.depth,double(lane.mapping.column),
+			keyScratch.insert(keyScratch.end(),{lane.base,lane.offset,lane.depth,double(lane.mapping.column),
 				double(lane.mapping.mode),double(lane.mapping.bipolar)});
 		}
-		if (cache[0].matches(sourceVersion,values)) return cache[0].frame;
+		if (cache[0].matches(sourceVersion, keyScratch)) return cache[0].frame;
+		std::vector<double> values = keyScratch;
 		return cache[0].store(sourceVersion,std::move(values),result(scene->transform([&](size_t row) {
 			auto get = [&](int i) {
 				const auto& lane = lanes[i];
@@ -360,7 +418,7 @@ struct VectorTransformPanel : EvaluationPanel<VectorPanel, VectorTransformState>
 				[i](VectorTransform* p, const sc::AttributeMapping& a){
 					p->mappings[i] = a;
 					++*p->takeRevision;
-				}, [](VectorTransform* t){ return vectorSources(t && t->textSources && t->inputs[6].isConnected()); });
+				}, [](VectorTransform* t){ return vectorSources(t && t->textSources.load(std::memory_order_relaxed) && t->inputs[6].isConnected()); });
 			sc::ui::addAttributeKnobPair(*this, {62,y}, m, i, 6+i, 12+i, binding,
 				[m,i]{return m ? m->visual(i) : sc::ui::CvKnobVisualState{};}, accent,
 				[m,i]{return m ? m->offset(i) : 0.f;});
@@ -376,21 +434,93 @@ struct VectorTransformPanel : EvaluationPanel<VectorPanel, VectorTransformState>
 	}
 };
 
-// Phase 3 emits single convex contours. Do not silently fill holes or open paths.
 struct VectorRenderState : VectorState {
-	static constexpr int outputCount = 2;
+	static constexpr int outputCount = 4;
 	VectorRenderState() : VectorState(VectorRender::vecIn) {}
-	GLuint program = 0;
-	ScratchTarget scratch;
+	GLuint batchProgram = 0;
+	GLuint resolveProgram = 0;
+	GLint resolveSrcLoc = -1;
+	GLint resolveMaskModeLoc = -1;
+	RenderTarget workSurface;
+	GLuint stencilRbo = 0;
+	GLuint stencilFbo = 0;
+	Size stencilSize{};
+	bool hasStencil = false;
+	RenderTarget distScratch[2];
+
+	struct BatchVertex {
+		float x, y;
+		float r, g, b, a;
+	};
+	std::vector<BatchVertex> batchVerts;
+
+	uint64_t worldCacheSource = 0;
+	Size worldCacheSize{};
+	bool worldCacheValid = false;
+	std::vector<scv::Affine> cachedWorld;
+	std::vector<double> cachedDensity;
+
+	uint64_t surfaceSource = 0;
+	std::vector<double> surfaceValues;
+	bool surfaceValid = false;
 
 	uint64_t meshRevision = 0;
-	using Entry=std::pair<double,scv::Mesh>;
+	using Entry = std::pair<double, scv::Mesh>;
 	std::vector<std::shared_ptr<Entry>> meshes;
-	std::unordered_map<uint64_t,std::shared_ptr<Entry>> outlines;
+	std::unordered_map<uint64_t, std::shared_ptr<Entry>> outlines;
+
+	struct StrokeKey {
+		size_t geom;
+		int widthQ;
+		int miterQ;
+		uint8_t cap;
+		uint8_t join;
+		bool operator==(const StrokeKey& o) const {
+			return geom == o.geom && widthQ == o.widthQ && miterQ == o.miterQ && cap == o.cap && join == o.join;
+		}
+	};
+	struct StrokeHash {
+		size_t operator()(const StrokeKey& k) const {
+			size_t h = k.geom * 1315423911ULL;
+			h ^= size_t(k.widthQ) * 2654435761ULL + (h << 6) + (h >> 2);
+			h ^= (size_t(k.miterQ) << 8) ^ (size_t(k.cap) << 4) ^ size_t(k.join);
+			return h;
+		}
+	};
+	struct StrokeEntry {
+		double density = 0.;
+		uint64_t lastUsed = 0;
+		scv::Mesh mesh;
+	};
+	uint64_t strokeFrameTick = 0;
+	std::unordered_map<StrokeKey, StrokeEntry, StrokeHash> strokeMeshes;
+	scv::Mesh transientStrokeMesh;
+
+	void releaseStencil() {
+		if (stencilRbo) glDeleteRenderbuffers(1, &stencilRbo);
+		stencilRbo = 0;
+		stencilFbo = 0;
+		stencilSize = {};
+		hasStencil = false;
+	}
 	void release() {
-		if (program) glDeleteProgram(program);
-		program = 0;
-		scratch.release();
+		if (batchProgram) glDeleteProgram(batchProgram);
+		if (resolveProgram) glDeleteProgram(resolveProgram);
+		batchProgram = 0;
+		resolveProgram = 0;
+		resolveSrcLoc = -1;
+		resolveMaskModeLoc = -1;
+		releaseStencil();
+		workSurface.release();
+		for (auto& s : distScratch) s.release();
+		surfaceValid = false;
+		surfaceSource = 0;
+		surfaceValues.clear();
+		worldCacheValid = false;
+		worldCacheSource = 0;
+		cachedWorld.clear();
+		cachedDensity.clear();
+		batchVerts.clear();
 	}
 	~VectorRenderState() override { release(); }
 	void releaseState() override {
@@ -398,97 +528,400 @@ struct VectorRenderState : VectorState {
 		VectorState::releaseState();
 	}
 
-	Frame evaluateVector(const RenderContext& context, int output, const scv::Scene* scene) override {
-		auto& m = *static_cast<VectorRender*>(module);
-		const Size size = context.format.canvas({1280,720});
-		const bool mask = output == 1;
-		const float r=m.value(0), g=m.value(1), b=m.value(2), a=m.value(3);
-		std::vector<double> values{double(size.width),double(size.height),r,g,b,a};
-		auto& cached = cache.at(output);
-		if (cached.matches(sourceVersion,values)) return cached.frame;
-		cached.frame = {};
-		const auto& topology = scene->topology();
-		const auto world = scene->world();
-		const double invAspect = double(size.height)/size.width;
-		std::vector<double> density(topology.library.size(),1.);
-		auto visit = [&](auto draw) {
-			for (size_t i=0; i<world.size(); ++i) {
-				const auto& row=topology.rows[i];
-				if (row.geometry != scv::group) draw(row.geometry,world[i]);
-				if (row.parts)
-					for (const auto& part : *row.parts)
-						draw(part.geometry,world[i]*part.placement);
+	bool ensurePrograms() {
+		if (!batchProgram)
+			batchProgram = VideoProgram::link(
+				"#version 120\nvarying vec4 vColor;\n"
+				"void main(){ vColor = gl_Color; gl_Position = gl_Vertex; }",
+				"#version 120\nvarying vec4 vColor;\n"
+				"void main(){ gl_FragColor = vColor; }");
+		if (!resolveProgram) {
+			resolveProgram = VideoProgram::link(
+				"#version 120\nvarying vec2 vUv; void main(){vUv=gl_Vertex.xy*0.5+0.5; gl_Position=gl_Vertex;}",
+				"#version 120\nuniform sampler2D src; uniform int maskMode; varying vec2 vUv;\n"
+				"void main(){\n"
+				"  vec4 c=texture2D(src,vUv);\n"
+				"  if(maskMode!=0){ gl_FragColor=vec4(c.a,c.a,c.a,1.0); return; }\n"
+				"  gl_FragColor = c.a > 1e-5 ? vec4(clamp(c.rgb / c.a, 0.0, 1.0), clamp(c.a, 0.0, 1.0)) : vec4(0.0);\n"
+				"}");
+			resolveSrcLoc = resolveProgram ? glGetUniformLocation(resolveProgram, "src") : -1;
+			resolveMaskModeLoc = resolveProgram ? glGetUniformLocation(resolveProgram, "maskMode") : -1;
+		}
+		return batchProgram != 0 && resolveProgram != 0;
+	}
+
+	bool ensureWorkSurface(Size work) {
+		if (!workSurface.resize(work, GL_RGBA16)) {
+			releaseStencil();
+			return false;
+		}
+		if (stencilFbo != workSurface.fbo || !(stencilSize == work)) {
+			releaseStencil();
+			glGenRenderbuffers(1, &stencilRbo);
+			glBindRenderbuffer(GL_RENDERBUFFER, stencilRbo);
+			glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, work.width, work.height);
+			glBindFramebuffer(GL_FRAMEBUFFER, workSurface.fbo);
+			glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, stencilRbo);
+			if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+				stencilFbo = workSurface.fbo;
+				stencilSize = work;
+				hasStencil = true;
+			} else {
+				glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, 0);
+				releaseStencil();
 			}
-		};
-		visit([&](size_t k,const scv::Affine& t) {
-			density[k]=std::max(density[k],size.height*std::hypot(std::hypot(t.a,t.b),std::hypot(t.c,t.d)));
-		});
-		if (meshRevision!=scene->revisions().topology) {
-			meshRevision=scene->revisions().topology;
+			glBindRenderbuffer(GL_RENDERBUFFER, 0);
+		}
+		return true;
+	}
+
+	void prepareMeshes(const scv::Scene& scene, const std::vector<scv::Affine>& world,
+	                   Size size, std::vector<double>& density) {
+		const auto& topology = scene.topology();
+		const auto& styles = scene.styles();
+		density.assign(topology.library.size(), 1.);
+		std::vector<bool> needFill(topology.library.size(), false);
+		for (size_t i = 0; i < world.size(); ++i) {
+			const auto& row = topology.rows[i];
+			const bool filled = styles[i].hasFill && styles[i].fill.a > 0.f;
+			auto track = [&](size_t k, const scv::Affine& t) {
+				density[k] = std::max(density[k], size.height * std::hypot(std::hypot(t.a, t.b), std::hypot(t.c, t.d)));
+				if (filled) needFill[k] = true;
+			};
+			if (row.geometry != scv::group) track(row.geometry, world[i]);
+			if (row.parts)
+				for (const auto& part : *row.parts)
+					track(part.geometry, world[i] * part.placement);
+		}
+		if (meshRevision != scene.revisions().topology) {
+			meshRevision = scene.revisions().topology;
 			meshes.clear();
-			if (outlines.size()>512) outlines.clear();
-			for (auto& geometry:topology.library) {
-				auto token=geometry.outlineRevision;
+			strokeMeshes.clear();
+			if (outlines.size() > 512) outlines.clear();
+			for (const auto& geometry : topology.library) {
+				const auto token = geometry.outlineRevision;
 				if (!token) meshes.push_back(std::make_shared<Entry>());
 				else {
-					auto& entry=outlines[token];
-					if (!entry) entry=std::make_shared<Entry>();
+					auto& entry = outlines[token];
+					if (!entry) entry = std::make_shared<Entry>();
 					meshes.push_back(entry);
 				}
 			}
 		}
-		for (size_t k=0;k<density.size();++k) {
-			auto& mesh=*meshes[k];
-			if (mesh.first<density[k]) {
-				const double bucket=std::exp2(std::ceil(std::log2(density[k])));
-				mesh={bucket,scv::triangulate(topology.library[k],.5/bucket)};
+		for (size_t k = 0; k < density.size(); ++k) {
+			if (!needFill[k]) continue;
+			auto& mesh = *meshes[k];
+			if (mesh.first < density[k]) {
+				const double bucket = std::exp2(std::ceil(std::log2(density[k])));
+				mesh = {bucket, scv::triangulate(topology.library[k], .5 / bucket)};
 			}
+		}
+	}
+
+	void ensureWorldAndMeshes(const scv::Scene& scene, Size size) {
+		if (worldCacheValid && worldCacheSource == sourceVersion && worldCacheSize == size)
+			return;
+		cachedWorld = scene.world();
+		prepareMeshes(scene, cachedWorld, size, cachedDensity);
+		worldCacheSource = sourceVersion;
+		worldCacheSize = size;
+		worldCacheValid = true;
+	}
+
+	template<class Fn>
+	static void forEachGeometry(const scv::Row& row, const scv::Affine& worldMat, Fn&& fn) {
+		if (row.geometry != scv::group)
+			fn(row.geometry, worldMat);
+		if (row.parts)
+			for (const auto& part : *row.parts)
+				fn(part.geometry, worldMat * part.placement);
+	}
+
+	const scv::Mesh& strokeMeshFor(const scv::Topology& topology, size_t k,
+	                               const scv::Style& style, double geomDensity) {
+		const int wq = std::max(1, int(std::round(style.strokeWidth * 1000.f)));
+		const int mq = std::max(10, int(std::round(style.miterLimit * 10.f)));
+		const StrokeKey key{k, wq, mq, uint8_t(style.cap), uint8_t(style.join)};
+		const auto build = [&](double bucket) {
+			return scv::triangulateStroke(topology.library[k], double(wq) / 1000.,
+			                              style.cap, style.join, double(mq) / 10., .5 / bucket);
+		};
+		auto bucketFor = [&] {
+			return std::exp2(std::ceil(std::log2(std::max(1., geomDensity))));
+		};
+		if (auto it = strokeMeshes.find(key); it != strokeMeshes.end()) {
+			it->second.lastUsed = strokeFrameTick;
+			if (it->second.density < geomDensity) {
+				const double bucket = bucketFor();
+				it->second.density = bucket;
+				it->second.mesh = build(bucket);
+			}
+			return it->second.mesh;
+		}
+		if (strokeMeshes.size() >= 1024) {
+			const uint64_t curTick = strokeFrameTick;
+			for (auto e = strokeMeshes.begin(); e != strokeMeshes.end(); )
+				e = (e->second.lastUsed < curTick) ? strokeMeshes.erase(e) : std::next(e);
+		}
+		const double bucket = bucketFor();
+		// Avoid wiping the hot cache when a single frame exceeds 2048 unique stroke keys.
+		if (strokeMeshes.size() >= 2048) {
+			transientStrokeMesh = build(bucket);
+			return transientStrokeMesh;
+		}
+		auto& entry = strokeMeshes[key];
+		entry.lastUsed = strokeFrameTick;
+		entry.density = bucket;
+		entry.mesh = build(bucket);
+		return entry.mesh;
+	}
+
+	void appendBatch(const scv::Mesh& mesh, const scv::Affine& t, double invAspect,
+	                 float cr, float cg, float cb, float ca) {
+		if (mesh.empty()) return;
+		const size_t base = batchVerts.size();
+		batchVerts.resize(base + mesh.size());
+		BatchVertex* dst = batchVerts.data() + base;
+		for (size_t i = 0; i < mesh.size(); ++i) {
+			const auto p = t(mesh[i]);
+			dst[i] = {float(p.x * invAspect), float(p.y), cr, cg, cb, ca};
+		}
+	}
+
+	void flushBatch() {
+		if (batchVerts.empty()) return;
+		GLint prevArrayBuf = 0;
+		glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &prevArrayBuf);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+		glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+		glUseProgram(batchProgram);
+		glEnableClientState(GL_VERTEX_ARRAY);
+		glEnableClientState(GL_COLOR_ARRAY);
+		glVertexPointer(2, GL_FLOAT, sizeof(BatchVertex), &batchVerts[0].x);
+		glColorPointer(4, GL_FLOAT, sizeof(BatchVertex), &batchVerts[0].r);
+		glDrawArrays(GL_TRIANGLES, 0, GLsizei(batchVerts.size()));
+		glPopClientAttrib();
+		glBindBuffer(GL_ARRAY_BUFFER, prevArrayBuf);
+		batchVerts.clear();
+	}
+
+	bool renderWorkSurface(const scv::Scene& scene, Size size, float r, float g, float b, float a) {
+		keyScratch.assign({double(size.width), double(size.height), r, g, b, a});
+		if (surfaceValid && surfaceSource == sourceVersion && surfaceValues == keyScratch && workSurface.texture.id)
+			return true;
+		surfaceValid = false;
+		const auto& topology = scene.topology();
+		const auto& styles = scene.styles();
+		ensureWorldAndMeshes(scene, size);
+		const auto& world = cachedWorld;
+		const auto& density = cachedDensity;
+		const int scale = size.megapixels() <= 2.1 ? 2 : 1;
+		const Size work{size.width * scale, size.height * scale};
+		if (!ensureWorkSurface(work)) return false;
+
+		const double invAspect = double(size.height) / size.width;
+		bool allDefault = true;
+		for (const auto& st : styles) {
+			if (!st.isDefault()) { allDefault = false; break; }
 		}
 
-		ScopedGlState guard;
-		if (!program)
-			program = VideoProgram::link(
-				"#version 120\nvoid main(){gl_Position=gl_Vertex;}",
-				"#version 120\nuniform vec4 ink; void main(){gl_FragColor=ink;}");
-		if (!program) return {{}, "Vector shader unavailable"};
-		auto& target = targets[output];
-		if (!target.resize(size,GL_RGBA16)) return {{}, "Vector target allocation failed"};
-		// Limit scratch memory for large Format Master canvases.
-		const int scale = size.megapixels() <= 2.1 ? 2 : 1;
-		const Size work{size.width*scale,size.height*scale};
-		if (scale == 1) scratch.release();
-		auto* surface = scale == 1 ? &target : scratch.get(work,0,GL_RGBA16);
-		if (!surface) return {{}, "Vector antialias buffer unavailable"};
-		glBindFramebuffer(GL_FRAMEBUFFER,surface->fbo);
-		glViewport(0,0,work.width,work.height);
-		if (mask) glClearColor(0,0,0,1);
-		else glClearColor(r,g,b,0);
-		glClear(GL_COLOR_BUFFER_BIT);
-		glUseProgram(program);
-		const GLint ink = glGetUniformLocation(program, "ink");
-		if (mask) glUniform4f(ink,a,a,a,1);
-		else glUniform4f(ink,r,g,b,a);
-		glBegin(GL_TRIANGLES);
-		visit([&](size_t k,const scv::Affine& t) {
-			for (auto point : meshes[k]->second) {
-				const auto p=t(point);
-				glVertex2d(p.x*invAspect,p.y);
+		glPushAttrib(GL_STENCIL_BUFFER_BIT);
+		glBindFramebuffer(GL_FRAMEBUFFER, workSurface.fbo);
+		glViewport(0, 0, work.width, work.height);
+		glClearColor(0.f, 0.f, 0.f, 0.f);
+		glClearStencil(0);
+		glClear(GL_COLOR_BUFFER_BIT | (hasStencil ? GL_STENCIL_BUFFER_BIT : 0));
+
+		batchVerts.clear();
+		if (allDefault) {
+			glDisable(GL_BLEND);
+			glDisable(GL_STENCIL_TEST);
+			const float pr = r * a, pg = g * a, pb = b * a;
+			for (size_t i = 0; i < world.size(); ++i)
+				forEachGeometry(topology.rows[i], world[i], [&](size_t k, const scv::Affine& t) {
+					appendBatch(meshes[k]->second, t, invAspect, pr, pg, pb, a);
+				});
+			flushBatch();
+		} else {
+			++strokeFrameTick;
+			glEnable(GL_BLEND);
+			glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+			glDisable(GL_STENCIL_TEST);
+			int stencilRef = 0;
+			auto beginStencil = [&] {
+				if (++stencilRef > 255) {
+					glStencilMask(0xFF);
+					glClearStencil(0);
+					glClear(GL_STENCIL_BUFFER_BIT);
+					stencilRef = 1;
+				}
+				glEnable(GL_STENCIL_TEST);
+				glStencilMask(0xFF);
+				glStencilFunc(GL_NOTEQUAL, stencilRef, 0xFF);
+				glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+			};
+			auto drawLayer = [&](const scv::Row& row, const scv::Affine& wm,
+			                     float cr, float cg, float cb, float ca, auto&& meshFor) {
+				if (ca < 0.999f && hasStencil) {
+					flushBatch();
+					beginStencil();
+					forEachGeometry(row, wm, [&](size_t k, const scv::Affine& t) {
+						appendBatch(meshFor(k), t, invAspect, cr, cg, cb, ca);
+					});
+					flushBatch();
+					glDisable(GL_STENCIL_TEST);
+				} else {
+					forEachGeometry(row, wm, [&](size_t k, const scv::Affine& t) {
+						appendBatch(meshFor(k), t, invAspect, cr, cg, cb, ca);
+					});
+				}
+			};
+			for (size_t i = 0; i < world.size(); ++i) {
+				const auto& row = topology.rows[i];
+				const auto& st = styles[i];
+				const float effOp = clamp(st.opacity * a, 0.f, 1.f);
+				if (effOp <= 1e-5f) continue;
+
+				if (st.hasFill && st.fill.a > 1e-5f) {
+					const float fa = clamp(st.fill.a * effOp, 0.f, 1.f);
+					drawLayer(row, world[i], st.fill.r * r * fa, st.fill.g * g * fa, st.fill.b * b * fa, fa,
+					          [&](size_t k) -> const scv::Mesh& { return meshes[k]->second; });
+				}
+				if (st.strokeWidth > 1e-5f && st.stroke.a > 1e-5f) {
+					const float sa = clamp(st.stroke.a * effOp, 0.f, 1.f);
+					drawLayer(row, world[i], st.stroke.r * r * sa, st.stroke.g * g * sa, st.stroke.b * b * sa, sa,
+					          [&](size_t k) -> const scv::Mesh& { return strokeMeshFor(topology, k, st, density[k]); });
+				}
 			}
-		});
-		glEnd();
-		if (scale != 1) {
-			glBindFramebuffer(GL_DRAW_FRAMEBUFFER,target.fbo);
-			glBlitFramebuffer(0,0,work.width,work.height,0,0,size.width,size.height,GL_COLOR_BUFFER_BIT,GL_LINEAR);
+			flushBatch();
+			glDisable(GL_STENCIL_TEST);
+			glDisable(GL_BLEND);
 		}
-		return cached.store(sourceVersion,std::move(values),{target.texture});
+		glPopAttrib();
+		surfaceSource = sourceVersion;
+		surfaceValues = keyScratch;
+		surfaceValid = true;
+		return true;
+	}
+
+	Frame evaluateVector(const RenderContext& context, int output, const scv::Scene* scene) override {
+		auto& m = *static_cast<VectorRender*>(module);
+		const Size size = context.format.canvas({1280, 720});
+		const float r = m.value(0), g = m.value(1), b = m.value(2), a = m.value(3);
+		const float distRange = m.value(4);
+		if (output == 3)
+			keyScratch.assign({double(size.width), double(size.height), r, g, b, a, distRange});
+		else
+			keyScratch.assign({double(size.width), double(size.height), r, g, b, a});
+		auto& cached = cache.at(output);
+		if (cached.matches(sourceVersion, keyScratch)) return cached.frame;
+		std::vector<double> values = keyScratch;
+		cached.frame = {};
+
+		ScopedGlState guard;
+		if (!ensurePrograms()) return {{}, "Vector shader unavailable"};
+
+		if (output == 3) {
+			// DIST pass reuses the raster JFA+1 distance transform on the coverage mask.
+			Frame maskFrame = evaluateVector(context, 1, scene);
+			if (maskFrame.error || !maskFrame.texture.id) return maskFrame;
+			for (auto& t : distScratch)
+				if (!t.resize(size, GL_RGBA16)) return {{}, "Vector distance buffer allocation failed"};
+			auto& target = targets[3];
+			if (!target.resize(size, GL_RGBA16)) return {{}, "Vector distance target allocation failed"};
+			SignalDraw sig;
+			sig.parameters[0] = {0.5f, 0.f, 0.f, 1.f};
+			sig.parameters[1] = {distRange, 0.f, 1.f, 2048.f};
+			sig.parameters[2] = {0.f, 0.f, -1024.f, 1024.f};
+			sig.parameters[3] = {2.f, 0.f, 0.f, 128.f};
+			Texture nearest{};
+			auto runDist = [&](RenderTarget& dst, int step) {
+				glBindFramebuffer(GL_FRAMEBUFFER, dst.fbo);
+				glViewport(0, 0, size.width, size.height);
+				context.program.draw(Pass::DistanceTransform, size, maskFrame.texture, nearest, 0, float(step), 0.f, 0.f, 0.f, {}, {}, nullptr, &sig);
+			};
+			runDist(distScratch[0], 0);
+			nearest = distScratch[0].texture;
+			int step = 1, idx = 0;
+			while (step < std::max(size.width, size.height)) step *= 2;
+			auto jump = [&](int stride) {
+				idx = 1 - idx;
+				runDist(distScratch[idx], stride);
+				nearest = distScratch[idx].texture;
+			};
+			while (step > 1) { step /= 2; jump(step); }
+			jump(1); // JFA+1 refinement
+			runDist(target, -1);
+			return cached.store(sourceVersion, std::move(values), {target.texture});
+		}
+
+		if (output == 2) {
+			// ID pass: native resolution, zero blending, background strictly 0, row i -> (i+1)/N.
+			// GL_RGBA16 provides exact distinct IDs up to 65,535 rows.
+			auto& target = targets[2];
+			if (!target.resize(size, GL_RGBA16)) return {{}, "Vector ID target allocation failed"};
+			const auto& topology = scene->topology();
+			const auto& styles = scene->styles();
+			ensureWorldAndMeshes(*scene, size);
+			const auto& world = cachedWorld;
+			const auto& density = cachedDensity;
+			const double invAspect = double(size.height) / size.width;
+			glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+			glViewport(0, 0, size.width, size.height);
+			glClearColor(0.f, 0.f, 0.f, 1.f);
+			glClear(GL_COLOR_BUFFER_BIT);
+			++strokeFrameTick;
+			batchVerts.clear();
+			const size_t n = world.size();
+			for (size_t i = 0; i < n; ++i) {
+				const auto& st = styles[i];
+				if (st.opacity * a <= 1e-5f) continue;
+				const bool fillVis = st.hasFill && st.fill.a > 1e-5f;
+				const bool strokeVis = st.strokeWidth > 1e-5f && st.stroke.a > 1e-5f;
+				if (!fillVis && !strokeVis) continue;
+				const float idVal = float(i + 1) / float(n);
+				const auto& row = topology.rows[i];
+				if (fillVis)
+					forEachGeometry(row, world[i], [&](size_t k, const scv::Affine& t) {
+						appendBatch(meshes[k]->second, t, invAspect, idVal, idVal, idVal, 1.f);
+					});
+				if (strokeVis)
+					forEachGeometry(row, world[i], [&](size_t k, const scv::Affine& t) {
+						appendBatch(strokeMeshFor(topology, k, st, density[k]), t, invAspect, idVal, idVal, idVal, 1.f);
+					});
+			}
+			flushBatch();
+			return cached.store(sourceVersion, std::move(values), {target.texture});
+		}
+
+		// VIDEO (0) and MASK (1): render shared premultiplied supersampled surface, then resolve.
+		if (!renderWorkSurface(*scene, size, r, g, b, a))
+			return {{}, "Vector antialias buffer unavailable"};
+		auto& target = targets[output];
+		if (!target.resize(size, GL_RGBA16)) return {{}, "Vector target allocation failed"};
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		glDisable(GL_BLEND);
+		glUseProgram(resolveProgram);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, workSurface.texture.id);
+		glUniform1i(resolveSrcLoc, 0);
+		glUniform1i(resolveMaskModeLoc, output == 1 ? 1 : 0);
+		glBegin(GL_TRIANGLE_STRIP);
+		glVertex2f(-1.f, -1.f);
+		glVertex2f(1.f, -1.f);
+		glVertex2f(-1.f, 1.f);
+		glVertex2f(1.f, 1.f);
+		glEnd();
+		return cached.store(sourceVersion, std::move(values), {target.texture});
 	}
 };
 
 struct VectorRenderPanel : EvaluationPanel<VectorPanel, VectorRenderState> {
 	using Adapter = EvaluationPanel<VectorPanel, VectorRenderState>;
-	explicit VectorRenderPanel(VectorRender* m) : Adapter(m, "Vector Render") {
-		rows<4>(m, {"RED","GREEN","BLUE","ALPHA"});
-		ports(VectorRender::vecIn,false,true);
+	explicit VectorRenderPanel(VectorRender* m) : Adapter(m, "Vector Render", 16) {
+		rows<5>(m, {"RED", "GREEN", "BLUE", "ALPHA", "DIST RANGE"});
+		ports(VectorRender::vecIn, false, true);
 	}
 };
 

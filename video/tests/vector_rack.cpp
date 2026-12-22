@@ -176,10 +176,17 @@ void MonitorPanel::checkVectors() {
 			for (size_t i=0;i<mask.size();i+=4)
 				requireVector(mask[i]==data[i+3] && mask[i+3]==255,"Coverage mismatch");
 			TestRoutes links;
-			links.connect(array->module, 6, shape, 0);
-			links.connect(transform->module, 6, array, 0);
-			links.connect(render->module, 4, transform, 0);
+			links.connect(array->module, VectorArray::vecIn, shape, 0);
+			links.connect(transform->module, VectorTransform::vecIn, array, 0);
+			links.connect(render->module, VectorRender::vecIn, transform, 0);
 			links.connect(module, 0, render, 0);
+			// Verify ID (output 2) and DIST (output 3) passes on the 8x8 circle grid
+			// Bottom-left OpenGL origin: top-left circle is row 0 (y=675, x=325), bottom-right is row 63 (y=45, x=955).
+			const auto idPixels = pixelsOf(render->render(ctx, 2));
+			requireVector(idPixels[((45+90*7)*1280+325)*4] > 0 && idPixels[(45*1280+280)*4] == 0, "ID pass object vs background");
+			requireVector(idPixels[(45*1280+325+90*7)*4] > idPixels[((45+90*7)*1280+325)*4], "ID pass monotonic");
+			const auto distPixels = pixelsOf(render->render(ctx, 3));
+			requireVector(distPixels[(45*1280+325)*4] < 120 && distPixels[(45*1280+280)*4] > 135, "DIST pass inside vs outside");
 			ctx.offline = &links;
 			shape->renderer.cache = {};
 			ctx.time++;

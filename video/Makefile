@@ -95,8 +95,14 @@ test-shader-cult:
 	$(CXX) -std=c++17 -Wall -Wextra tests/shader_cult.cpp -o build/shader-cult-test
 	./build/shader-cult-test
 
+.PHONY: test-vector-mesh
+test-vector-mesh: $(filter build/vendor/libtess2/%,$(OBJECTS))
+	mkdir -p build
+	$(CXX) -std=c++17 -Wall -Wextra -Ivector/include tests/vector_mesh.cpp $^ -o build/vector-mesh-test
+	./build/vector-mesh-test
+
 .PHONY: test-native
-test-native: test-glb test-shader-cult
+test-native: test-glb test-shader-cult test-vector-mesh
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
 	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test

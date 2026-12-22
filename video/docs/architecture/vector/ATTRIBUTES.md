@@ -12,7 +12,8 @@ Keep IDs integral. Expose normalized scalar components of vectors and colors sep
 | --- | --- |
 | index | i / (count − 1), with 0.5 for a singleton |
 | random | Stable unit sample derived from object identity and seed |
-| selection | Weight in [0,1], default 1 |
+| selection | Weight in [0,1], default 1 (driven by Vector Select) |
+| layer | Normalized input slot from Vector Merge, 0.5 for a single active layer |
 | text.character, text.word, text.line | Normalized logical index of the first visible cluster in this row |
 | text.inWord, text.inLine | Logical cluster index within its original word or line |
 | text.wordLength | Cluster count divided by the longest visible word length |

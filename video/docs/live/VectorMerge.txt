@@ -1,0 +1,5 @@
+90,57|Layer order|Toggle painter's order between A → D (D draws on top) and D → A (A draws on top).
+31,96|VEC inputs A–D|Connect up to four independent VEC scenes. Open inputs are skipped; all objects gain a normalized layer attribute.
+63,96|Gate inputs A–D|Optional CV gates (> 1 V active). When connected, a layer only enters the merged scene while both its gate and toggle are on.
+95,96|Layer toggles A–D|Enable or mute each layer independently. The readout beside each toggle shows its live object count or muted status.
+149,306|VEC output|Send the combined scene with preserved transforms, styles, attributes and per-layer identity downstream.

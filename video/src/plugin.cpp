@@ -1231,6 +1231,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 
 #include "plate.hpp"
 #include "vector_text.hpp"
+#include "vector_extended.hpp"
 #include "replay_evaluators.hpp"
 void registerVideo(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
@@ -1248,8 +1249,12 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<ColorSource, ColorSourcePanel>("ColorSource"));
 	plugin->addModel(createModel<VectorText, VectorTextPanel>("VectorText"));
 	plugin->addModel(createModel<VectorShape, VectorShapePanel>("VectorShape"));
+	plugin->addModel(createModel<VectorSvg, VectorSvgPanel>("VectorSvg"));
 	plugin->addModel(createModel<VectorArray, VectorArrayPanel>("VectorArray"));
+	plugin->addModel(createModel<VectorMerge, VectorMergePanel>("VectorMerge"));
+	plugin->addModel(createModel<VectorSelect, VectorSelectPanel>("VectorSelect"));
 	plugin->addModel(createModel<VectorTransform, VectorTransformPanel>("VectorTransform"));
+	plugin->addModel(createModel<VectorStyle, VectorStylePanel>("VectorStyle"));
 	plugin->addModel(createModel<VectorRender, VectorRenderPanel>("VectorRender"));
 	plugin->addModel(createModel<TimeField, StudioPanel<TimeField>>("TimeField"));
 	plugin->addModel(createModel<Filter, StudioPanel<Filter>>("Filter"));
