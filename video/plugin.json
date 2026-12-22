@@ -504,7 +504,14 @@
       "slug": "VectorShape",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorShape",
       "name": "Shape",
-      "description": "Generate a vector circle, rectangle or triangle",
+      "description": "Generate vector circles, rectangles, triangles, polygons, stars, rings, rounded rects, lines, arcs and crosses",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "VectorSvg",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorSvg",
+      "name": "SVG",
+      "description": "Load embedded or preset SVG paths into vector scenes with per-shape pivots, fills and strokes",
       "tags": ["Visual"]
     },
     {
@@ -515,6 +522,20 @@
       "tags": ["Visual"]
     },
     {
+      "slug": "VectorMerge",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorMerge",
+      "name": "Vector Merge",
+      "description": "Combine up to four vector scenes in painter's order with per-layer gates and a layer attribute",
+      "tags": ["Visual", "Utility"]
+    },
+    {
+      "slug": "VectorSelect",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorSelect",
+      "name": "Vector Select",
+      "description": "Drive per-object vector selection by range, step, random, wave, radial distance or video mask",
+      "tags": ["Visual", "Utility"]
+    },
+    {
       "slug": "VectorTransform",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorTransform",
       "name": "Vector Transform",
@@ -522,10 +543,17 @@
       "tags": ["Visual"]
     },
     {
+      "slug": "VectorStyle",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorStyle",
+      "name": "Vector Style",
+      "description": "Style per-object vector fill, opacity and strokes with CV and attributes",
+      "tags": ["Visual"]
+    },
+    {
       "slug": "VectorRender",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorRender",
       "name": "Vector Render",
-      "description": "Rasterize vector objects to RGBA video and a coverage mask",
+      "description": "Rasterize vector objects to RGBA video, coverage mask, object ID and signed distance passes",
       "tags": ["Visual"]
     },
     {

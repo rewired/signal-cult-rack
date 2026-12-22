@@ -24,10 +24,29 @@ Raw RGBA captures use a bottom-left origin. The test compares the full video fra
 between CV and ATTR. Offline links exercise graph evaluation without encoding a movie.
 
 Vector Render adapts curve subdivision to projected size. It uses libtess2 for
-nonzero and even-odd compound fills. Geometry shared by a glyph has one mesh per renderer.
-A larger projected size can replace that mesh with a finer one. Up to 2.1 megapixels
-the renderer resolves a 2× supersampled canvas. Larger targets render at native resolution.
-Overlap forms a union with one uniform RGBA fill. DIST remains a separate future pass.
+nonzero and even-odd compound fills and `scv::triangulateStroke` for open and closed strokes
+(Butt/Round/Square caps, Miter/Round/Bevel joins). Geometry shared by a glyph has one mesh per
+renderer. A larger projected size can replace that mesh with a finer one. Up to 2.1 megapixels
+the renderer resolves a 2× supersampled premultiplied canvas with stencil deduplication into
+straight RGBA (`VIDEO`) and matching grayscale coverage (`MASK`). Larger targets render at native
+resolution. `ID` renders native-resolution object IDs (`(i + 1) / N`, background 0) without
+anti-aliasing blur, and `DIST` runs JFA+1 signed distance over `MASK` using the configurable pixel
+range.
+
+## Extended vector modules
+
+* **Shape (12 HP):** 10 procedural primitives (`Circle`, `Rectangle`, `Triangle`, `Polygon`, `Star`,
+  `Ring`, `Rounded`, `Line`, `Arc`, `Cross`) with `Sides` and `Detail` controls. Open paths (`Line`,
+  `Arc`) emit a default stroke so they render immediately without requiring `Vector Style`.
+* **SVG (16 HP):** Parses embedded UTF-8 SVG markup via NanoSVG (up to 512 KiB) or five built-in
+  emblems into normalized `VEC` scenes with per-shape pivots, fills, strokes, opacity and fill rules.
+* **Vector Merge (12 HP):** Combines up to four `VEC` inputs in painter's order (`A → D` or `D → A`)
+  with per-layer toggles, CV gates and a normalized `layer` attribute.
+* **Vector Select (12 HP):** Computes per-object `selection` weights (`Range`, `Step`, `Random`,
+  `Wave`, `Radial`, `Mask` via video luminance probe, `Uniform`) with `Replace`/`Multiply`/`Add`/
+  `Max`/`Subtract` combine modes and `Invert`.
+* **Vector Style (12 HP):** Per-object HSL Fill, Opacity and Stroke (`Fill`, `Outline`, `Stroke`,
+  `Both`, plus Cap/Join pickers) with the shared CV / ATTR knob layer and `Mix` blending.
 
 ## Text, 24 HP
 

@@ -1,0 +1,11 @@
+64,57|Load SVG|Open a local .svg file (up to 512 KiB). The UTF-8 SVG markup is embedded directly in the patch for portability.
+174,57|Presets|Pick one of five built-in vector emblems (Signal Emblem, Starburst, Reticle, Circuit, Rings) to start without external files.
+64,83|Grouping|Switch between Per Shape (one object row per SVG shape with its own pivot) and Combined (all paths in one row).
+174,83|Colors|Keep the SVG's own fill and stroke colors, or override them to neutral white for downstream Vector Style or Vector Render tinting.
+62,116|Scale|Scale the normalized SVG from 0.05× to 4× around the canvas center.
+62,149|Shift X|Offset the scene horizontally in scene units (−2 to +2).
+62,182|Shift Y|Offset the scene vertically in scene units (−2 to +2).
+62,215|Rotate|Rotate the SVG from −180° to +180°.
+62,248|Stroke|Scale stroke widths imported from the SVG from 0× to 4×.
+48,324|Reload|Re-read the last loaded external .svg file from disk after editing it in an external vector tool.
+209,306|VEC output|Send the parsed SVG vector scene to Array, Vector Select, Vector Transform, Vector Style, Vector Merge or Vector Render.

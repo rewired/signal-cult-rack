@@ -106,5 +106,92 @@ int main() {
             std::chrono::steady_clock::now() - start);
         std::cout << result.size() << " instances: " << us.count() << " us (CPU smoke test)" << std::endl;
     }
+
+    // New primitives
+    {
+        const auto r0 = rectangle(.4, .2);
+        assert(r0.paths.size() == 1 && r0.paths[0].closed && r0.paths[0].segments.size() == 4);
+        const auto r1 = rectangle(.4, .2, .1);
+        assert(r1.paths[0].closed && r1.paths[0].segments.size() == 8);
+        const auto hex = regularPolygon(.3, 6);
+        assert(hex.paths[0].closed && hex.paths[0].segments.size() == 6);
+        assert(near(hex.paths[0].start.x, 0.) && near(hex.paths[0].start.y, .3));
+        const auto st = star(.5, .4, 5);
+        assert(st.paths[0].closed && st.paths[0].segments.size() == 10);
+        const auto rg = ring(.5, .5);
+        assert(rg.paths.size() == 2 && rg.fill == Geometry::Fill::EvenOdd);
+        const auto ln = scv::line(.5);
+        assert(ln.paths.size() == 1 && !ln.paths[0].closed && near(ln.paths[0].start.x, -.5));
+        const auto ar = arc(.5, 3.14159265358979323846);
+        assert(ar.paths.size() == 1 && !ar.paths[0].closed && ar.paths[0].segments.size() == 2);
+        const auto cr = cross(.4, .3);
+        assert(cr.paths.size() == 1 && cr.paths[0].closed && cr.paths[0].segments.size() == 12);
+        rejects<std::invalid_argument>([] { regularPolygon(.5, 2); });
+        rejects<std::invalid_argument>([] { star(.5, 0., 5); });
+        rejects<std::invalid_argument>([] { ring(.5, 1.); });
+        rejects<std::invalid_argument>([] { scv::line(0.); });
+        rejects<std::invalid_argument>([] { cross(.5, 1.); });
+    }
+
+    // HSL + Style + selection-weighted style + replicate style preservation
+    {
+        const auto red = hslToRgb(0.f, 1.f, .5f);
+        assert(near(red.r, 1.) && near(red.g, 0.) && near(red.b, 0.));
+        const auto white = hslToRgb(.3f, 0.f, 1.f);
+        assert(near(white.r, 1.) && near(white.g, 1.) && near(white.b, 1.));
+        const auto s0 = grid(shape, 4, 1, {.2, 0}, 1, 0);
+        const auto sSel = s0.with("selection", {Domain::Object, {0.f, .5f, 1.f, 1.f}});
+        const auto styled = sSel.style([](size_t, const Style& cur) {
+            Style next = cur;
+            next.fill = {1.f, 0.f, 0.f, 1.f};
+            next.strokeWidth = .04f;
+            next.opacity = .5f;
+            return next;
+        });
+        assert(&styled.topology() == &sSel.topology());
+        assert(styled.revisions().appearance != sSel.revisions().appearance);
+        assert(styled.revisions().transforms == sSel.revisions().transforms);
+        assert(near(styled.styles()[0].fill.g, 1.) && near(styled.styles()[0].strokeWidth, 0.));
+        assert(near(styled.styles()[1].fill.g, .5) && near(styled.styles()[1].strokeWidth, .02));
+        assert(near(styled.styles()[2].fill.g, 0.) && near(styled.styles()[2].strokeWidth, .04));
+        assert(near(styled.styles()[2].opacity, .5));
+        // Replicate preserves per-row styles
+        const auto rep = styled.replicate(2, 7, [](size_t i) { return Affine::translate({0, double(i)}); });
+        assert(rep.size() == 8 && near(rep.styles()[2].strokeWidth, .04) && near(rep.styles()[6].strokeWidth, .04));
+        rejects<std::invalid_argument>([&] {
+            sSel.style([](size_t, const Style& cur) { Style b = cur; b.strokeWidth = -1.f; return b; });
+        });
+    }
+
+    // Scene::merge
+    {
+        assert(Scene::merge({}).size() == 0);
+        const auto a = Scene(Topology{{circle(.1)}, {{1, 0}}}).style([](size_t, const Style& s) {
+            Style n = s; n.fill = {1.f, 0.f, 0.f, 1.f}; return n;
+        }).with("custom", {Domain::Object, {.25f}});
+        const auto b = Scene(Topology{{rectangle(.2, .2)}, {{1, group}, {2, 0, 0}}}).transform([](size_t i) {
+            return Transform{{double(i + 1), 0}};
+        }).style([](size_t, const Style& s) {
+            Style n = s; n.fill = {0.f, 0.f, 1.f, 1.f}; return n;
+        });
+        const auto merged = Scene::merge({&a, nullptr, &b}, 42);
+        assert(merged.size() == 3 && merged.topology().library.size() == 2);
+        // Row 0 from a, rows 1..2 from b (with remapped parent & geometry)
+        assert(merged.topology().rows[0].geometry == 0);
+        assert(merged.topology().rows[1].geometry == group && merged.topology().rows[2].geometry == 1);
+        assert(merged.topology().rows[2].parent == 1);
+        assert(near(merged.world()[2].x, 3.));
+        assert(near(merged.styles()[0].fill.r, 1.) && near(merged.styles()[2].fill.b, 1.));
+        const auto* layer = merged.find("layer");
+        assert(layer && near(layer->at(0), 0.) && near(layer->at(1), 1.) && near(layer->at(2), 1.));
+        const auto* custom = merged.find("custom");
+        assert(custom && near(custom->at(0), .25) && near(custom->at(1), 0.));
+        // Part geometry remapping on merge
+        auto parts = std::make_shared<std::vector<Part>>(std::vector<Part>{{0, Affine::translate({.5, 0}), 7, 0}});
+        const auto c = Scene(Topology{{circle(.05)}, {{10, group, noParent, parts}}});
+        const auto mc = Scene::merge({&a, &c});
+        assert(mc.size() == 2 && mc.topology().rows[1].parts && mc.topology().rows[1].parts->at(0).geometry == 1);
+    }
+
     std::cout << "Vector core passed" << std::endl;
 }

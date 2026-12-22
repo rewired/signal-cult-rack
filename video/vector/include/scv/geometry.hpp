@@ -11,9 +11,104 @@ namespace scv {
 struct Vec {
     double x = 0, y = 0;
     Vec operator+(Vec p) const { return {x + p.x, y + p.y}; }
+    Vec operator-(Vec p) const { return {x - p.x, y - p.y}; }
     Vec operator*(double s) const { return {x * s, y * s}; }
+    Vec operator/(double s) const { return {x / s, y / s}; }
+    double dot(Vec p) const { return x * p.x + y * p.y; }
+    double cross(Vec p) const { return x * p.y - y * p.x; }
+    double length() const { return std::hypot(x, y); }
     bool finite() const { return std::isfinite(x) && std::isfinite(y); }
 };
+
+struct Color {
+    float r = 1.f, g = 1.f, b = 1.f, a = 1.f;
+    bool finite() const {
+        return std::isfinite(r) && std::isfinite(g) && std::isfinite(b) && std::isfinite(a);
+    }
+    bool operator==(const Color& o) const {
+        return r == o.r && g == o.g && b == o.b && a == o.a;
+    }
+    bool operator!=(const Color& o) const { return !(*this == o); }
+};
+
+enum class LineCap : std::uint8_t { Butt = 0, Round = 1, Square = 2 };
+enum class LineJoin : std::uint8_t { Miter = 0, Round = 1, Bevel = 2 };
+
+struct Style {
+    Color fill{1.f, 1.f, 1.f, 1.f};
+    bool hasFill = true;
+    Color stroke{1.f, 1.f, 1.f, 1.f};
+    float strokeWidth = 0.f;
+    LineCap cap = LineCap::Round;
+    LineJoin join = LineJoin::Round;
+    float miterLimit = 4.f;
+    float opacity = 1.f;
+
+    bool finite() const {
+        return fill.finite() && stroke.finite() && std::isfinite(strokeWidth) && strokeWidth >= 0.f &&
+               std::isfinite(miterLimit) && miterLimit >= 1.f && std::isfinite(opacity);
+    }
+    bool isDefault() const {
+        return hasFill && fill == Color{1.f, 1.f, 1.f, 1.f} && strokeWidth <= 0.f && opacity == 1.f;
+    }
+};
+
+inline Color hslToRgb(float h, float s, float l, float a = 1.f) {
+    h = h - std::floor(h);
+    s = std::clamp(s, 0.f, 1.f);
+    l = std::clamp(l, 0.f, 1.f);
+    a = std::clamp(a, 0.f, 1.f);
+    const float c = (1.f - std::abs(2.f * l - 1.f)) * s;
+    const float hp = h * 6.f;
+    const float x = c * (1.f - std::abs(std::fmod(hp, 2.f) - 1.f));
+    float r = 0.f, g = 0.f, b = 0.f;
+    if (hp < 1.f) { r = c; g = x; }
+    else if (hp < 2.f) { r = x; g = c; }
+    else if (hp < 3.f) { g = c; b = x; }
+    else if (hp < 4.f) { g = x; b = c; }
+    else if (hp < 5.f) { r = x; b = c; }
+    else { r = c; b = x; }
+    const float m = l - .5f * c;
+    return {r + m, g + m, b + m, a};
+}
+
+inline Style blendStyle(const Style& a, const Style& b, float weight) {
+    const float w = std::clamp(weight, 0.f, 1.f);
+    if (w <= 0.f) return a;
+    if (w >= 1.f) return b;
+    const float inv = 1.f - w;
+    auto lerpF = [&](float x, float y) { return x * inv + y * w; };
+    Style out;
+    if (a.hasFill && b.hasFill) {
+        out.hasFill = true;
+        out.fill = {lerpF(a.fill.r, b.fill.r), lerpF(a.fill.g, b.fill.g),
+                    lerpF(a.fill.b, b.fill.b), lerpF(a.fill.a, b.fill.a)};
+    } else if (a.hasFill != b.hasFill) {
+        const Color& visible = a.hasFill ? a.fill : b.fill;
+        const float alpha = lerpF(a.hasFill ? a.fill.a : 0.f, b.hasFill ? b.fill.a : 0.f);
+        out.hasFill = alpha > 1e-5f;
+        out.fill = {visible.r, visible.g, visible.b, alpha};
+    } else {
+        out.hasFill = false;
+        out.fill = a.fill;
+    }
+    if (a.strokeWidth > 0.f && b.strokeWidth > 0.f) {
+        out.stroke = {lerpF(a.stroke.r, b.stroke.r), lerpF(a.stroke.g, b.stroke.g),
+                      lerpF(a.stroke.b, b.stroke.b), lerpF(a.stroke.a, b.stroke.a)};
+    } else if (b.strokeWidth > 0.f) {
+        out.stroke = {b.stroke.r, b.stroke.g, b.stroke.b, lerpF(0.f, b.stroke.a)};
+    } else if (a.strokeWidth > 0.f) {
+        out.stroke = {a.stroke.r, a.stroke.g, a.stroke.b, lerpF(a.stroke.a, 0.f)};
+    } else {
+        out.stroke = b.stroke;
+    }
+    out.strokeWidth = std::max(0.f, lerpF(a.strokeWidth, b.strokeWidth));
+    out.opacity = std::clamp(lerpF(a.opacity, b.opacity), 0.f, 1.f);
+    out.miterLimit = std::max(1.f, lerpF(a.miterLimit, b.miterLimit));
+    out.cap = w >= .5f ? b.cap : a.cap;
+    out.join = w >= .5f ? b.join : a.join;
+    return out;
+}
 
 struct Affine {
     double a = 1, b = 0, c = 0, d = 1, x = 0, y = 0;
@@ -84,6 +179,137 @@ inline Geometry circle(double radius) {
         {T::Cubic, {-r,0}, {-k,r}, {-r,k}},
         {T::Cubic, {0,-r}, {-r,-k}, {-k,-r}},
         {T::Cubic, {r,0}, {k,-r}, {r,-k}}
+    }, true};
+    return {{p}};
+}
+
+inline Geometry rectangle(double halfW, double halfH, double cornerRadius = 0.) {
+    if (!(halfW > 0) || !(halfH > 0) || !std::isfinite(halfW) || !std::isfinite(halfH) ||
+        !(cornerRadius >= 0) || !std::isfinite(cornerRadius))
+        throw std::invalid_argument("Invalid rectangle");
+    using T = Segment::Type;
+    const double cr = std::min(cornerRadius, std::min(halfW, halfH));
+    if (cr <= 1e-6) {
+        Path p{{-halfW, halfH}, {
+            {T::Line, {-halfW, -halfH}},
+            {T::Line, {halfW, -halfH}},
+            {T::Line, {halfW, halfH}},
+            {T::Line, {-halfW, halfH}}
+        }, true};
+        return {{p}};
+    }
+    const double k = cr * .5522847498307936;
+    const double ix = halfW - cr, iy = halfH - cr;
+    Path p{{ix, halfH}, {
+        {T::Line, {-ix, halfH}},
+        {T::Cubic, {-halfW, iy}, {-ix - k, halfH}, {-halfW, iy + k}},
+        {T::Line, {-halfW, -iy}},
+        {T::Cubic, {-ix, -halfH}, {-halfW, -iy - k}, {-ix - k, -halfH}},
+        {T::Line, {ix, -halfH}},
+        {T::Cubic, {halfW, -iy}, {ix + k, -halfH}, {halfW, -iy - k}},
+        {T::Line, {halfW, iy}},
+        {T::Cubic, {ix, halfH}, {halfW, iy + k}, {ix + k, halfH}}
+    }, true};
+    return {{p}};
+}
+
+inline Geometry regularPolygon(double radius, int sides) {
+    if (!(radius > 0) || !std::isfinite(radius) || sides < 3 || sides > 128)
+        throw std::invalid_argument("Invalid polygon");
+    using T = Segment::Type;
+    const double pi2 = 6.28318530717958647692;
+    auto pt = [&](int i) -> Vec {
+        const double a = pi2 * double(i) / double(sides);
+        return {radius * std::sin(a), radius * std::cos(a)};
+    };
+    Path p{pt(0), {}, true};
+    p.segments.reserve(size_t(sides));
+    for (int i = 1; i <= sides; ++i)
+        p.segments.push_back({T::Line, pt(i % sides)});
+    return {{p}};
+}
+
+inline Geometry star(double outerRadius, double innerRatio, int points) {
+    if (!(outerRadius > 0) || !std::isfinite(outerRadius) ||
+        !(innerRatio > 0) || !(innerRatio < 1.5) || !std::isfinite(innerRatio) ||
+        points < 3 || points > 128)
+        throw std::invalid_argument("Invalid star");
+    using T = Segment::Type;
+    const double pi2 = 6.28318530717958647692;
+    const int verts = points * 2;
+    const double inner = outerRadius * innerRatio;
+    auto pt = [&](int i) -> Vec {
+        const double a = pi2 * double(i) / double(verts);
+        const double r = (i & 1) ? inner : outerRadius;
+        return {r * std::sin(a), r * std::cos(a)};
+    };
+    Path p{pt(0), {}, true};
+    p.segments.reserve(size_t(verts));
+    for (int i = 1; i <= verts; ++i)
+        p.segments.push_back({T::Line, pt(i % verts)});
+    return {{p}};
+}
+
+inline Geometry ring(double outerRadius, double innerRatio) {
+    if (!(outerRadius > 0) || !std::isfinite(outerRadius) ||
+        !(innerRatio > 0) || !(innerRatio < 1) || !std::isfinite(innerRatio))
+        throw std::invalid_argument("Invalid ring");
+    Geometry g = circle(outerRadius);
+    const double r = outerRadius * innerRatio, k = r * .5522847498307936;
+    using T = Segment::Type;
+    // Clockwise inner hole for both NonZero and EvenOdd fill rules.
+    Path hole{{r, 0}, {
+        {T::Cubic, {0, -r}, {r, -k}, {k, -r}},
+        {T::Cubic, {-r, 0}, {-k, -r}, {-r, -k}},
+        {T::Cubic, {0, r}, {-r, k}, {-k, r}},
+        {T::Cubic, {r, 0}, {k, r}, {r, k}}
+    }, true};
+    g.paths.push_back(std::move(hole));
+    g.fill = Geometry::Fill::EvenOdd;
+    return g;
+}
+
+inline Geometry line(double halfLength) {
+    if (!(halfLength > 0) || !std::isfinite(halfLength))
+        throw std::invalid_argument("Invalid line");
+    Path p{{-halfLength, 0.}, {{Segment::Type::Line, {halfLength, 0.}}}, false};
+    return {{p}};
+}
+
+inline Geometry arc(double radius, double sweepRadians) {
+    if (!(radius > 0) || !std::isfinite(radius) || !std::isfinite(sweepRadians))
+        throw std::invalid_argument("Invalid arc");
+    const double pi2 = 6.28318530717958647692;
+    const double sweep = std::clamp(sweepRadians, 1e-3, pi2);
+    const int segs = std::max(1, int(std::ceil(sweep / (pi2 * .25))));
+    const double step = sweep / double(segs);
+    const double alpha = (4. / 3.) * std::tan(step * .25);
+    const double startAngle = -sweep * .5;
+    auto onCircle = [&](double a) -> Vec { return {radius * std::sin(a), radius * std::cos(a)}; };
+    auto tangent = [&](double a) -> Vec { return {radius * std::cos(a), -radius * std::sin(a)}; };
+    Path p{onCircle(startAngle), {}, false};
+    p.segments.reserve(size_t(segs));
+    for (int i = 0; i < segs; ++i) {
+        const double a0 = startAngle + step * i;
+        const double a1 = a0 + step;
+        const Vec p0 = onCircle(a0), p1 = onCircle(a1);
+        const Vec t0 = tangent(a0), t1 = tangent(a1);
+        p.segments.push_back({Segment::Type::Cubic, p1, p0 + t0 * alpha, p1 - t1 * alpha});
+    }
+    return {{p}};
+}
+
+inline Geometry cross(double radius, double armRatio) {
+    if (!(radius > 0) || !std::isfinite(radius) ||
+        !(armRatio > 0) || !(armRatio < 1) || !std::isfinite(armRatio))
+        throw std::invalid_argument("Invalid cross");
+    using T = Segment::Type;
+    const double r = radius, a = radius * armRatio;
+    Path p{{-a, r}, {
+        {T::Line, {-a, a}}, {T::Line, {-r, a}}, {T::Line, {-r, -a}},
+        {T::Line, {-a, -a}}, {T::Line, {-a, -r}}, {T::Line, {a, -r}},
+        {T::Line, {a, -a}}, {T::Line, {r, -a}}, {T::Line, {r, a}},
+        {T::Line, {a, a}}, {T::Line, {a, r}}, {T::Line, {-a, r}}
     }, true};
     return {{p}};
 }

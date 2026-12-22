@@ -61,10 +61,18 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<SignalToVideoState>>(m);
 	if (auto* m = dynamic_cast<VectorShape*>(module))
 		return std::make_unique<ModuleEvaluator<VectorShapeState>>(m);
+	if (auto* m = dynamic_cast<VectorSvg*>(module))
+		return std::make_unique<ModuleEvaluator<VectorSvgState>>(m);
 	if (auto* m = dynamic_cast<VectorArray*>(module))
 		return std::make_unique<ModuleEvaluator<VectorArrayState>>(m);
+	if (auto* m = dynamic_cast<VectorMerge*>(module))
+		return std::make_unique<ModuleEvaluator<VectorMergeState>>(m);
+	if (auto* m = dynamic_cast<VectorSelect*>(module))
+		return std::make_unique<ModuleEvaluator<VectorSelectState>>(m);
 	if (auto* m = dynamic_cast<VectorTransform*>(module))
 		return std::make_unique<ModuleEvaluator<VectorTransformState>>(m);
+	if (auto* m = dynamic_cast<VectorStyle*>(module))
+		return std::make_unique<ModuleEvaluator<VectorStyleState>>(m);
 	if (auto* m = dynamic_cast<VectorRender*>(module))
 		return std::make_unique<ModuleEvaluator<VectorRenderState>>(m);
 	if (auto* m = dynamic_cast<VectorText*>(module))

@@ -65,13 +65,15 @@ inline Id nextRevision() {
 }
 
 struct Revisions {
-    Id topology = nextRevision(), transforms = nextRevision(), schema = 0, attributes = 0;
+    Id topology = nextRevision(), transforms = nextRevision(), appearance = nextRevision(), schema = 0, attributes = 0;
 };
 
 class Scene {
     using Matrices = std::vector<Affine>;
+    using Styles = std::vector<Style>;
     std::shared_ptr<const Topology> topology_;
     std::shared_ptr<const Matrices> local_;
+    std::shared_ptr<const Styles> styles_;
     std::unordered_map<std::string, std::shared_ptr<const Column>> columns_;
     Revisions revision_;
 
@@ -84,10 +86,19 @@ class Scene {
     }
 
 public:
-    explicit Scene(Topology topology = {}, Id seed = 0) {
+    explicit Scene(Topology topology = {}, Id seed = 0, Styles initialStyles = {}) {
         const size_t n = topology.rows.size();
         if (n > maxRows || topology.library.size() > maxRows)
             throw std::length_error("Scene row or geometry limit");
+        if (!initialStyles.empty()) {
+            if (initialStyles.size() != n)
+                throw std::invalid_argument("Style count mismatch");
+            for (const auto& s : initialStyles)
+                if (!s.finite())
+                    throw std::invalid_argument("Invalid style");
+        } else {
+            initialStyles.resize(n);
+        }
         size_t points = 0;
         for (const auto& geometry : topology.library) {
             for (const auto& path : geometry.paths) {
@@ -129,6 +140,7 @@ public:
         }
         topology_ = std::make_shared<const Topology>(std::move(topology));
         local_ = std::make_shared<const Matrices>(n);
+        styles_ = std::make_shared<const Styles>(std::move(initialStyles));
         put("index", std::move(index));
         put("random", std::move(random));
         put("selection", {Domain::Scene, {1.f}});
@@ -136,6 +148,9 @@ public:
 
     size_t size() const { return topology_->rows.size(); }
     const Topology& topology() const { return *topology_; }
+    const Matrices& local() const { return *local_; }
+    const Styles& styles() const { return *styles_; }
+    const std::unordered_map<std::string, std::shared_ptr<const Column>>& columns() const { return columns_; }
     const Revisions& revisions() const { return revision_; }
     const Column* find(const std::string& key) const {
         auto it = columns_.find(key);
@@ -176,6 +191,26 @@ public:
         return out;
     }
 
+    // Read only from this snapshot. Blend style changes by selection weight without mutating topology or transforms.
+    template <class Fn>
+    Scene style(Fn change) const {
+        const auto& selection = *find("selection");
+        auto next = std::make_shared<Styles>(*styles_);
+        for (size_t i = 0; i < size(); ++i) {
+            const float weight = selection.at(i);
+            if (weight <= 0.f)
+                continue;
+            const Style target = change(i, (*styles_)[i]);
+            if (!target.finite())
+                throw std::invalid_argument("Non-finite style");
+            (*next)[i] = blendStyle((*styles_)[i], target, weight);
+        }
+        Scene out = *this;
+        out.styles_ = std::move(next);
+        out.revision_.appearance = nextRevision();
+        return out;
+    }
+
     // Replicate a whole input scene. Keep shared outlines, remap parents within
     // each copy and regenerate only the built-in identity-dependent columns.
     template <class Placement>
@@ -193,6 +228,8 @@ public:
         t.rows.reserve(count * size());
         auto matrices = std::make_shared<Matrices>();
         matrices->reserve(count * size());
+        Styles styles;
+        styles.reserve(count * size());
         for (size_t copy = 0; copy < count; ++copy) {
             const auto pose = placement(copy);
             for (size_t i = 0; i < size(); ++i) {
@@ -207,10 +244,11 @@ public:
                 if (!matrix.finite())
                     throw std::invalid_argument("Invalid instance transform");
                 matrices->push_back(matrix);
+                styles.push_back((*styles_)[i]);
                 t.rows.push_back(row);
             }
         }
-        Scene out(std::move(t), seed);
+        Scene out(std::move(t), seed, std::move(styles));
         out.local_ = matrices;
         for (const auto& entry : columns_) {
             if (entry.first == "index" || entry.first == "random")
@@ -225,6 +263,106 @@ public:
             for (size_t i = 0; i < count; ++i)
                 result.values.insert(result.values.end(), col.values.begin(), col.values.end());
             out.put(entry.first, std::move(result));
+        }
+        return out;
+    }
+
+    static Scene merge(const std::vector<const Scene*>& inputs, Id seed = 0) {
+        std::vector<const Scene*> active;
+        active.reserve(inputs.size());
+        size_t totalRows = 0, totalLib = 0, totalParts = 0;
+        for (const Scene* s : inputs) {
+            if (!s || s->size() == 0)
+                continue;
+            if (s->size() > maxRows - totalRows || s->topology_->library.size() > maxRows - totalLib)
+                throw std::length_error("Merged scene limit");
+            for (const auto& r : s->topology_->rows) {
+                if (r.parts) {
+                    if (r.parts->size() > maxRows - totalParts)
+                        throw std::length_error("Merged part limit");
+                    totalParts += r.parts->size();
+                }
+            }
+            totalRows += s->size();
+            totalLib += s->topology_->library.size();
+            active.push_back(s);
+        }
+        if (active.empty())
+            return Scene{};
+        Topology merged;
+        merged.library.reserve(totalLib);
+        merged.rows.reserve(totalRows);
+        auto matrices = std::make_shared<Matrices>();
+        matrices->reserve(totalRows);
+        Styles styles;
+        styles.reserve(totalRows);
+        std::unordered_set<Id> usedIds;
+        usedIds.reserve(totalRows);
+        std::vector<float> layerValues;
+        layerValues.reserve(totalRows);
+        std::vector<float> selectionValues;
+        selectionValues.reserve(totalRows);
+        bool uniformSelection = true;
+        float firstSel = 1.f;
+        std::unordered_set<std::string> extraKeys;
+        for (size_t slot = 0; slot < active.size(); ++slot) {
+            const Scene& src = *active[slot];
+            if (!merged.text && src.topology_->text)
+                merged.text = src.topology_->text;
+            const size_t libOffset = merged.library.size();
+            const size_t rowOffset = merged.rows.size();
+            merged.library.insert(merged.library.end(),
+                                  src.topology_->library.begin(), src.topology_->library.end());
+            const float layerNorm = active.size() == 1 ? .5f : float(slot) / float(active.size() - 1);
+            const Column* selCol = src.find("selection");
+            if (slot == 0)
+                firstSel = selCol ? selCol->at(0) : 1.f;
+            if (!selCol || selCol->domain != Domain::Scene || selCol->at(0) != firstSel)
+                uniformSelection = false;
+            for (const auto& kv : src.columns_) {
+                if (kv.first != "index" && kv.first != "random" &&
+                    kv.first != "selection" && kv.first != "layer")
+                    extraKeys.insert(kv.first);
+            }
+            for (size_t i = 0; i < src.size(); ++i) {
+                Row row = src.topology_->rows[i];
+                if (slot > 0)
+                    row.id = mix(row.id ^ mix(Id(slot) + 0x6d65726765ULL));
+                while (!usedIds.insert(row.id).second)
+                    row.id = mix(row.id);
+                if (row.geometry != group)
+                    row.geometry += libOffset;
+                if (row.parent != noParent)
+                    row.parent += rowOffset;
+                if (row.parts && libOffset > 0) {
+                    auto remapped = std::make_shared<std::vector<Part>>(*row.parts);
+                    for (auto& part : *remapped)
+                        part.geometry += libOffset;
+                    row.parts = std::move(remapped);
+                }
+                merged.rows.push_back(std::move(row));
+                matrices->push_back((*src.local_)[i]);
+                styles.push_back((*src.styles_)[i]);
+                layerValues.push_back(layerNorm);
+                selectionValues.push_back(selCol ? selCol->at(i) : 1.f);
+            }
+        }
+        Scene out(std::move(merged), seed, std::move(styles));
+        out.local_ = std::move(matrices);
+        if (uniformSelection)
+            out.put("selection", {Domain::Scene, {firstSel}});
+        else
+            out.put("selection", {Domain::Object, std::move(selectionValues)});
+        out.put("layer", {Domain::Object, std::move(layerValues)});
+        for (const auto& key : extraKeys) {
+            Column col{Domain::Object, {}};
+            col.values.reserve(totalRows);
+            for (const Scene* src : active) {
+                const Column* c = src->find(key);
+                for (size_t i = 0; i < src->size(); ++i)
+                    col.values.push_back(c ? c->at(i) : 0.f);
+            }
+            out.put(key, std::move(col));
         }
         return out;
     }

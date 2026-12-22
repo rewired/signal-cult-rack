@@ -1,7 +1,10 @@
-62,81|Red|Set the red component of the shared fill from 0 to 1.
-62,115|Green|Set the green component from 0 to 1. Lower it to turn white toward magenta.
-62,149|Blue|Set the blue component from 0 to 1. With red and green at 1, lowering blue produces yellow.
-62,183|Alpha|Set opacity from transparent to opaque. Overlapping copies form a single silhouette. The mask follows this value.
-31,306|VEC input|Receive the closed shapes. Rendering uses the Format Master canvas or 1280 × 720 when no master is active.
-117,306|Video|Connect this RGBA image to Monitor or a video processor. Empty space is transparent.
-149,306|Mask|Use grayscale coverage to control a Blend mask. Black is empty, white is fully opaque and gray includes partial coverage.
+62,81|Red|Multiply the red channel of every fill and stroke from 0 to 1.
+62,115|Green|Multiply the green channel from 0 to 1. Lower it on white shapes to turn them magenta.
+62,149|Blue|Multiply the blue channel from 0 to 1.
+62,183|Alpha|Scale overall opacity from transparent to opaque. Per-object opacity multiplies with this master level.
+62,217|Dist range|Set the distance range (4 to 512 px) used by the DIST signed distance field output.
+31,306|VEC input|Receive the vector scene. Rendering uses the Format Master canvas or 1280 × 720 when no master is active.
+113,306|Video|Full RGBA video with per-object fills, strokes, opacity and 2× supersampling up to 2.1 MP. Empty space is transparent.
+145,306|Mask|Grayscale coverage matching the VIDEO alpha channel. Black is empty, white is opaque and gray holds partial coverage.
+177,306|ID|Native-resolution object ID pass without anti-aliasing blur. Background is 0 and visible objects encode (i + 1) / N in grayscale.
+209,306|Dist|Signed distance field centered at 50% (inside < 0.5, contour = 0.5, outside > 0.5), computed via JFA+1 over the rendered mask.

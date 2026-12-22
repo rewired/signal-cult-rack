@@ -22,7 +22,13 @@ const keywords={
  Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing',
  ShaderCult:'glsl shadertoy custom shader buffer a 2-pass hot reload feedback mainimage maincv mainsound audio gpu',
- ShaderCultCV:'glsl shadertoy expander chainable sidecar cv output bank smoothed slew'
+ ShaderCultCV:'glsl shadertoy expander chainable sidecar cv output bank smoothed slew',
+ VectorShape:'vector shape circle rectangle triangle polygon star ring rounded line arc cross',
+ VectorSvg:'vector svg import path emblem logo preset embedded nanosvg stroke fill',
+ VectorMerge:'vector merge combine layers gate order painter vec',
+ VectorSelect:'vector select selection range step random wave radial mask video attribute',
+ VectorStyle:'vector style fill stroke outline opacity hsl color cap join miter bevel round attribute',
+ VectorRender:'vector render rasterize video mask id distance field dist sdf jfa supersampling'
 }
 const searchIndex=Object.fromEntries(keys.map(k=>{
  const m=panels[k]
@@ -144,20 +150,24 @@ float mainCV(int ch) {
  }
  if(streams[k].group==='Vector'){
   const [lead,exercise]={
-   VectorText:['<strong>Work in progress.</strong> Controls and saved patches may change. Shape text into vector groups before converting it to pixels.','Enter MOON LIGHT. Set Group By to Word. On Vector Transform switch to ATTR, choose Word under Rotate and raise the outer ring slightly. The two words turn around separate centers. Return to Character and sweep Reveal to uncover one cluster at a time.'],
-   VectorShape:['Create a single outline in the center of the canvas.','Start with Circle and raise Radius to 0.3. Lower Aspect to 0.5 to see a narrow ellipse. Select Triangle before trying rotation.'],
+   VectorText:['Shape editable text into vector characters, words, lines or blocks before converting it to pixels.','Enter MOON LIGHT. Set Group By to Word. On Vector Transform switch to ATTR, choose Word under Rotate and raise the outer ring slightly. The two words turn around separate centers. Return to Character and sweep Reveal to uncover one cluster at a time.'],
+   VectorShape:['Create a single procedural outline in the center of the canvas — closed shapes or open stroked paths.','Start with Circle and raise Radius to 0.3. Switch to Star or Polygon, adjust Sides and Detail, or choose Line or Arc to see open stroked paths rendered directly.'],
+   VectorSvg:['Load an external SVG file or pick a built-in preset to feed multi-shape vector artwork into the VEC pipeline.','Pick Signal Emblem or click Load SVG to embed a local .svg file in the patch. With Group set to Per Shape, route VEC through Vector Transform and map Index to Rotate so each element turns around its own center.'],
    VectorArray:['Repeat the incoming scene while sharing the original geometry.','With the default 8 columns and 8 rows, count eight circles across and eight down. Switch to Radial for a ring of eight. Raise Columns to 16.'],
+   VectorMerge:['Combine up to four VEC scenes in painter’s order with per-layer toggles, CV gates and a normalized layer attribute (spread across active layers).','Connect Text to VEC A and Shape or SVG to VEC B. Toggle layer buttons or patch rhythmic gates into GATE A–D, then map Layer on Vector Transform or Vector Style to animate each branch independently.'],
+   VectorSelect:['Compute per-object selection weights (0 to 1) so downstream Vector Transform and Vector Style affect targeted subsets.','Insert Vector Select between Array and Vector Style. Switch Mode to Step (Stride 2) to color every second object, or switch to Mask and patch a Noise or Distance Field video into MASK to drive selection spatially.'],
    VectorTransform:['Move a whole scene or vary each object independently.','Use Triangle and an 8 × 8 grid. Select ATTR, click the source under Rotate and choose Index. Raise its outer ring to +75%. The triangles turn progressively across the grid. Switch to CV. The image stays the same.'],
-   VectorRender:['Convert a scene into an RGBA image and a grayscale mask.','With a grid of circles, lower Green to zero. The circles turn magenta. Move Monitor to MASK and reduce Alpha to 0.5. The circles become gray.']
+   VectorStyle:['Set per-object fill color, opacity and stroke width/cap/join using CV and scene attributes.','Place Vector Style before Vector Render. Switch to ATTR, map Index to Hue (+100%) to spread a rainbow across an Array or Text, then switch Paint target to Outline and adjust Stroke width to draw crisp vector outlines.'],
+   VectorRender:['Rasterize a vector scene into RGBA video, coverage mask, native object ID (rescaled to (i + 1) / N across the scene) and signed distance field passes.','Connect VIDEO to Monitor to inspect multi-color fills and strokes. Switch Monitor to ID to see distinct grayscale per-object IDs (ideal for Time Field or Color Ramp), or patch DIST into Relief or Color Ramp for smooth vector SDF effects.']
   }[k]
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
    <p class="lead">${lead}</p><template data-panel></template>
-   <h2>Try it in Rack</h2><p>Connect the pink VEC ports in order through ${k==='VectorText'?'Text':'<a href="#VectorShape">Shape</a> → <a href="#VectorArray">Array</a>'} → <a href="#VectorTransform">Vector Transform</a> → <a href="#VectorRender">Vector Render</a>. Connect VIDEO to <a href="#Monitor">Monitor</a>.</p>
+   <h2>Try it in Rack</h2><p>Connect the pink VEC ports in order through ${k==='VectorText'?'Text':k==='VectorSvg'?'SVG':'<a href="#VectorShape">Shape</a> → <a href="#VectorArray">Array</a>'} → <a href="#VectorSelect">Vector Select</a> → <a href="#VectorTransform">Vector Transform</a> → <a href="#VectorStyle">Vector Style</a> → <a href="#VectorRender">Vector Render</a>. Connect VIDEO to <a href="#Monitor">Monitor</a>.</p>
    <p>${exercise}</p>
    ${k==='VectorText'?'<h2>Moving a patch</h2><p>The bundled Oxanium faces travel with the plugin. To share another typeface, make the identical font file available on both systems if its license allows it. Put it in Fonts inside the current Format Master project folder or select Add font file on each computer. The browser remembers local paths and favorites on this computer only. A missing character may display a placeholder. Use a font with outlines covering the required writing systems.</p>':''}
    <p>Each jack on the left of a knob accepts CV from −10 to +10 V. Drag the center vertically for Base and the outer ring for Influence (−100% to +100%). Negative Influence reverses the response. One scene unit equals half the picture height.</p>
-   ${k==='VectorTransform'?'<h2>Attribute mapping</h2><p>Index follows object order. Random gives each object a stable value. Selection starts at full weight. Choose Add for an offset or Modulate CV to vary the voltage response. Bipolar centers the input at 0.5. Unipolar starts at zero. Choose None to remove a mapping.</p><p>Connect <a href="#VectorText">Text</a> to add Character, Word, Line, In word, In line, Word length, Advance, Width, Height, Baseline, Random word and Random line. A group takes its first visible character as its reading position. Sizes are relative to the largest visible value. Random word and Random line give every character in the same word or line a shared value.</p>':''}`
+   ${(k==='VectorTransform'||k==='VectorStyle')?'<h2>Attribute mapping</h2><p>Index follows object order. Random gives each object a stable value. Selection carries the weight set by <a href="#VectorSelect">Vector Select</a> (default 1). Layer identifies which input of <a href="#VectorMerge">Vector Merge</a> an object came from. Choose Add for an offset or Modulate CV to vary the voltage response. Bipolar centers the input at 0.5. Unipolar starts at zero. Choose None to remove a mapping.</p><p>Connect <a href="#VectorText">Text</a> to add Character, Word, Line, In word, In line, Word length, Advance, Width, Height, Baseline, Random word and Random line. A group takes its first visible character as its reading position. Sizes are relative to the largest visible value. Random word and Random line give every character in the same word or line a shared value.</p>':''}`
   return
  }
  if(k==='Islands'){

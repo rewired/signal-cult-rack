@@ -21,7 +21,7 @@ $modules = foreach ($i in 0..5) {
     $x = if ($i -eq 5) {84} else {$i*12}
     @{id=$i+1;plugin=$manifest.slug;model=$models[$i];version=$manifest.version;pos=@($x,0)}
 }
-$inputs = 6,6,4,0
+$inputs = 6,6,5,0
 $wires = foreach ($i in 0..3) {
     @{id=$i+1;outputModuleId=$i+1;outputId=0;inputModuleId=$i+2;inputId=$inputs[$i];color='#8b4ade'}
 }
