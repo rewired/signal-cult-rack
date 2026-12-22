@@ -11,7 +11,9 @@ struct Image { int width=0, height=0; std::vector<unsigned char> rgba; };
 struct Material {
     std::string name;
     int color=-1, normal=-1;
+    std::array<int,2> colorWrap{10497,10497}, normalWrap{10497,10497};
     float strength=1, cutoff=-1;
+    bool blend=false;
     std::array<float,4> factor{1,1,1,1};
 };
 struct Bounds {

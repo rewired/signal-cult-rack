@@ -108,6 +108,8 @@ struct Snapshot {
 		ids[moduleId]=id;
 		guards.emplace_back(m);
 		json_array_append_new(nodes,m->toJson());
+		if(auto* mesh=dynamic_cast<Mesh*>(m))
+			check(mesh->loadError.empty(),"Reload GLB in Mesh before recording");
 		if(auto* source=dynamic_cast<Media*>(m)) {
 			auto state=source->player.snapshot();
 			check(state.frame && state.error.empty() && state.timeline->valid,"Load Media before recording");

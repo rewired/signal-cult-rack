@@ -22,6 +22,8 @@
     "licenses/openFrameworks.txt",
     "licenses/Spout.txt",
     "licenses/SpoutGL.txt",
+    "licenses/cgltf.txt",
+    "licenses/mesh_stb_image.txt",
     "Oxanium-OFL.txt",
     "Signal-Cult.txt"
   ],

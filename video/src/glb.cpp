@@ -44,8 +44,21 @@ static Vec3 cross(Vec3 a,Vec3 b) {
 }
 static Vec3 unit(Vec3 n) {
     float s=std::hypot(n[0],n[1],n[2]);
-    if (!(s>0)) return {0,0,1};
+    if (!(std::isfinite(s) && s>0)) return {0,0,1};
     return {n[0]/s,n[1]/s,n[2]/s};
+}
+static int wrapMode(cgltf_int mode) {
+    return mode==cgltf_wrap_mode_clamp_to_edge || mode==cgltf_wrap_mode_mirrored_repeat
+        ? int(mode) : int(cgltf_wrap_mode_repeat);
+}
+static std::array<int,2> samplerWrap(const cgltf_texture_view& view) {
+    if (!view.texture || !view.texture->sampler) return {cgltf_wrap_mode_repeat,cgltf_wrap_mode_repeat};
+    return {wrapMode(view.texture->sampler->wrap_s),wrapMode(view.texture->sampler->wrap_t)};
+}
+static void checkAccessor(const cgltf_accessor* a) {
+    if (!a) return;
+    require(!a->is_sparse && a->buffer_view && a->count && a->count<=6000000 && a->stride<=256 &&
+            a->offset<=a->buffer_view->size,"Unsupported GLB accessor");
 }
 
 struct Importer {
@@ -78,14 +91,21 @@ struct Importer {
         auto& sg=m.pbr_specular_glossiness;
         const bool spec=m.has_pbr_specular_glossiness;
         auto& color=spec?sg.diffuse_texture:mr.base_color_texture;
-        if (spec || m.has_pbr_metallic_roughness)
-            std::copy_n(spec?sg.diffuse_factor:mr.base_color_factor,4,result.factor.begin());
+        if (spec || m.has_pbr_metallic_roughness) {
+            const float* src=spec?sg.diffuse_factor:mr.base_color_factor;
+            for(int i=0;i<4;i++) result.factor[i]=std::isfinite(src[i])?src[i]:1.f;
+        }
         for (auto* view : {&color,&m.normal_texture})
             require(!view->texture || (!view->has_transform && view->texcoord==0),"Use UV set 0 without transforms");
         result.color=image(color);
         result.normal=image(m.normal_texture);
-        result.strength=m.normal_texture.scale;
-        if (m.alpha_mode==cgltf_alpha_mode_mask) result.cutoff=m.alpha_cutoff;
+        result.colorWrap=samplerWrap(color);
+        result.normalWrap=samplerWrap(m.normal_texture);
+        result.strength=std::isfinite(m.normal_texture.scale)?m.normal_texture.scale:1.f;
+        if (m.alpha_mode==cgltf_alpha_mode_mask)
+            result.cutoff=std::isfinite(m.alpha_cutoff)?m.alpha_cutoff:.5f;
+        else if (m.alpha_mode==cgltf_alpha_mode_blend)
+            result.blend=true;
         scene->materials.push_back(result);
     }
     void primitive(const cgltf_data& doc,const cgltf_primitive& p,int part,const float* m) {
@@ -95,7 +115,11 @@ struct Importer {
         const auto* uv=cgltf_find_accessor(&p,cgltf_attribute_type_texcoord,0);
         const auto* color=cgltf_find_accessor(&p,cgltf_attribute_type_color,0);
         require(pos && pos->type==cgltf_type_vec3 && (!norm || norm->type==cgltf_type_vec3)
-                && (!uv || uv->type==cgltf_type_vec2),"Invalid GLB attributes");
+                && (!uv || uv->type==cgltf_type_vec2)
+                && (!color || color->type==cgltf_type_vec3 || color->type==cgltf_type_vec4)
+                && (!p.indices || p.indices->type==cgltf_type_scalar),"Invalid GLB attributes");
+        const cgltf_accessor* attrs[]={p.indices,pos,norm,uv,color};
+        for (const auto* attr : attrs) checkAccessor(attr);
         size_t count=p.indices?p.indices->count:pos->count;
         require(count && count%3==0 && count<=6000000-scene->vertices.size(),"Invalid or oversized GLB triangle list");
         int materialId=p.material?int(p.material-doc.materials):int(doc.materials_count);
@@ -128,7 +152,7 @@ struct Importer {
             if(!norm && j%3==2) {
                 Vertex* tri=scene->vertices.data()+scene->vertices.size()-3;
                 auto face=unit(cross(sub(tri[1].point,tri[0].point),sub(tri[2].point,tri[0].point)));
-                for(int i=0;i<3;i++) tri[i].normal=face;
+                for(int i=0;i<3;i++) tri[i].normal={sign*face[0],sign*face[1],sign*face[2]};
             }
         }
     }
@@ -163,11 +187,6 @@ std::shared_ptr<const Scene> load(const std::string& path) {
         require(!v.has_meshopt_compression && v.offset<=doc->bin_size && v.size<=doc->bin_size-v.offset,
                 "Invalid or compressed GLB buffer");
     }
-    for(size_t i=0;i<doc->accessors_count;i++) {
-        auto& a=doc->accessors[i];
-        require(!a.is_sparse && a.buffer_view && a.count && a.count<=6000000 && a.stride<=256 &&
-                a.offset<=a.buffer_view->size,"Unsupported GLB accessor");
-    }
     require(cgltf_load_buffers(&opt,raw,nullptr)==cgltf_result_success &&
             cgltf_validate(raw)==cgltf_result_success,"Invalid GLB layout");
     Importer loader;
@@ -185,7 +204,7 @@ std::shared_ptr<const Scene> load(const std::string& path) {
     for(size_t i=0;i<count;i++) {
         int id=int(scene.parts.size());
         auto* n=roots[i];
-        std::string name=n->name?n->name:"Object "+std::to_string(i+1);
+        std::string name=n->name && *n->name ? n->name : "Object "+std::to_string(i+1);
         if(name.size()>3 && name.substr(name.size()-3)=="_LP") name.resize(name.size()-3);
         scene.parts.push_back({name,{}});
         size_t before=scene.vertices.size();

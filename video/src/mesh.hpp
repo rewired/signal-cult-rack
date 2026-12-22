@@ -23,13 +23,22 @@ struct Mesh : VectorControls<15> {
     uint64_t revision=0;
     static inline constexpr const char* importedLabels[]={
         "PART X","PART Y","PART Z","MOVE X","MOVE Y","MOVE Z","SIZE X","SIZE Y","SIZE Z"};
-    void apply(Selection next,bool history=false) {
+    static bool usesMaterial(const glb::Scene& s,int part,int mat) {
+        return std::any_of(s.batches.begin(),s.batches.end(),
+            [part,mat](const auto& b){return (part<0 || b.part==part) && b.material==mat;});
+    }
+    static int firstUsedMaterial(const glb::Scene& s,int part) {
+        for(const auto& b:s.batches)
+            if(part<0 || b.part==part) return b.material;
+        return -1;
+    }
+    void apply(Selection next,bool history=false,bool reload=false) {
         auto before=selection;
         auto model=scene;
         loadError.clear();
         try {
             if(next.path.empty()) model.reset();
-            else if(next.path!=before.path || !model) model=glb::load(next.path);
+            else if(reload || next.path!=before.path || !model) model=glb::load(next.path);
         } catch(const std::exception& e) {
             if(history) { osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,e.what());return; }
             loadError=e.what();
@@ -38,14 +47,15 @@ struct Mesh : VectorControls<15> {
         if(model) {
             if(next.reflections.size()>model->materials.size()) next.reflections.resize(model->materials.size());
             if(next.part<0 || next.part>=int(model->parts.size())) next.part=-1;
+            if(next.material==-2) next.material=firstUsedMaterial(*model,next.part);
             if(next.material<0 || next.material>=int(model->materials.size())) next.material=-1;
         }
         scene=std::move(model);
         selection=next;
         for(int i=6;i<15;i++) {
             std::string label=scene?importedLabels[i-6]:specs[i].name;
-            getParamQuantity(i)->name=label;
-            getParamQuantity(i+15)->name=label+" CV influence";
+            getParamQuantity(i)->name=string::uppercase(label);
+            getParamQuantity(i+15)->name=string::uppercase(label+" CV influence");
             getInputInfo(i)->name=label+" CV";
             getParamQuantity(i)->unit=scene && i>=9 ? "" : "°";
         }
@@ -53,6 +63,10 @@ struct Mesh : VectorControls<15> {
         routingChanged();
         if(history) sc::pushPropertyAction<Mesh,Selection>(this,"change Mesh model or material",before,next,
             [](Mesh* m,const Selection& value){m->apply(value);});
+    }
+    void onReset(const ResetEvent& event) override {
+        VectorControls<15>::onReset(event);
+        apply({});
     }
     json_t* dataToJson() override {
         auto* data=sc::ModuleBase::dataToJson();
@@ -100,12 +114,16 @@ struct MeshEvaluator final : CachedVideoEvaluator<1> {
     uint64_t lastRevision=0;
     Mesh& source;
     RenderTarget target, supersampled;
-    GLuint program=0, buffer=0, depth=0;
+    GLuint program=0, buffer=0, depth=0, depthTarget=0;
+    Size depthSize{};
     std::array<GLint,4> first{};
     std::array<float,15> last{};
     uint64_t version=0;
     uint64_t lastVideo=0;
     bool acceptsVideoInput(int port) const override { return port==Mesh::VIDEO; }
+    bool samplesOnly(int port,const GraphSnapshot&) const override {
+        return port==Mesh::VIDEO && !source.isBypassed();
+    }
 
     explicit MeshEvaluator(Mesh& m) : source(m) {}
     ~MeshEvaluator() override {
@@ -187,9 +205,9 @@ vec3 material(vec3 original) {
     vec4 front=texture(videoMap,.5+localPoint.xy*fit);
     vec4 side=texture(videoMap,.5+localPoint.zy*fit);
     vec4 top=texture(videoMap,.5+localPoint.xz*fit);
-    return w.z*mix(original,front.rgb,front.a)
-         + w.x*mix(original,side.rgb,side.a)
-         + w.y*mix(original,top.rgb,top.a);
+    return w.z*mix(original,front.rgb,clamp(front.a,0.,1.))
+         + w.x*mix(original,side.rgb,clamp(side.a,0.,1.))
+         + w.y*mix(original,top.rgb,clamp(top.a,0.,1.));
 }
 void main() {
     vec3 n=normalize(normalView);
@@ -268,7 +286,7 @@ void main() {
         const auto& scene=source.scene;
         const auto& selected=source.selection;
         const auto video=scene && selected.material<0 ? Frame{} :
-            readVideo(GraphInput{source.graphId(),Mesh::VIDEO},context);
+            readSampledVideo(GraphInput{source.graphId(),Mesh::VIDEO},context);
         if (video.error) return video;
         const bool textured=video.texture.id!=0;
         const Size size=context.format.canvas(textured ? video.texture.size : Size{1280,720});
@@ -285,15 +303,19 @@ void main() {
             if(!imported.prepare(scene)) return {{},"Cannot upload GLB model or textures"};
         } else if (!prepareSigil())
             return {{},program ? "Cannot load the bundled Signal Cult GLB" : "Mesh shader unavailable"};
+        const bool hasBlend=scene && std::any_of(scene->batches.begin(),scene->batches.end(),
+            [&](const auto& b){
+                return (selected.part<0 || b.part==selected.part) && scene->materials[b.material].blend;
+            });
         const int factor=size.megapixels()<=2.1 ? 2 : 1;
+        const bool separate=factor!=1 || hasBlend;
         const Size work{size.width*factor,size.height*factor};
-        auto& surface=factor==1 ? target : supersampled;
-        const bool resize=work!=surface.texture.size || size!=target.texture.size;
-        if (factor==1) supersampled.release();
+        auto& surface=separate ? supersampled : target;
+        if (!separate) supersampled.release();
         if (!target.resize(size,GL_RGBA16)) return {{},"Mesh target unavailable"};
-        if (!surface.resize(work,GL_RGBA16)) return {{},"Mesh antialias buffer unavailable"};
+        if (separate && !surface.resize(work,GL_RGBA16)) return {{},"Mesh antialias buffer unavailable"};
         glBindFramebuffer(GL_FRAMEBUFFER,surface.fbo);
-        if (resize || !depth) {
+        if (depthTarget!=surface.fbo || depthSize!=work || !depth) {
             GLint previous;
             glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
             if (!depth) glGenRenderbuffers(1,&depth);
@@ -303,8 +325,12 @@ void main() {
             glBindRenderbuffer(GL_RENDERBUFFER,previous);
             if (glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE) {
                 surface.release();
+                depthTarget=0;
+                depthSize={};
                 return {{},"Mesh depth buffer unavailable"};
             }
+            depthTarget=surface.fbo;
+            depthSize=work;
         }
         glViewport(0,0,work.width,work.height);
         glEnable(GL_DEPTH_TEST);
@@ -315,9 +341,12 @@ void main() {
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         if(scene) imported.draw(size,video.texture.id,selected.part,selected.material,values,selected.reflections);
         else drawSigil(size,video.texture.id,values);
-        if (factor!=1) {
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER,target.fbo);
-            glBlitFramebuffer(0,0,work.width,work.height,0,0,size.width,size.height,GL_COLOR_BUFFER_BIT,GL_LINEAR);
+        if (separate) {
+            if (!context.program.initialize()) return {{},"Mesh resolve shader unavailable"};
+            glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+            glViewport(0,0,size.width,size.height);
+            glDisable(GL_DEPTH_TEST);
+            context.program.draw(Pass::ScatterResolve,size,surface.texture);
         }
         last=values;
         lastVideo=textured ? video.version : 0;
@@ -363,7 +392,7 @@ struct MeshPanel : VideoNode {
     struct ModelTile : widget::OpenGlWidget {
         MeshPanel& panel;
         explicit ModelTile(MeshPanel& owner) : panel(owner) {
-            box=math::Rect({62,286},{52,52});
+            box=math::Rect({63,287},{50,50});
             dirtyOnSubpixelChange=false;
         }
         void step() override { FramebufferWidget::step(); }
@@ -381,7 +410,7 @@ struct MeshPanel : VideoNode {
         if(path) {
             std::string file=path;
             std::free(path);
-            if(auto* m=sc::findModule<Mesh>(id)) m->apply({file,-1,0},true);
+            if(auto* m=sc::findModule<Mesh>(id)) m->apply({file,-1,-2},true,true);
         }
     }
     static void choose(int64_t id,bool parts) {
@@ -394,8 +423,7 @@ struct MeshPanel : VideoNode {
         for(int i=-1;i<count;i++) {
             std::string title=i<0 ? (parts?"All objects":"Original textures") :
                 (parts?s.parts[i].name:s.materials[i].name);
-            if(!parts && i>=0 && m->selection.part>=0 && std::none_of(s.batches.begin(),s.batches.end(),
-                [i,part=m->selection.part](const auto& b){return b.part==part && b.material==i;})) continue;
+            if(!parts && i>=0 && !Mesh::usesMaterial(s,m->selection.part,i)) continue;
             menu->addChild(createCheckMenuItem(title,"",[id,i,parts]{
                 auto* target=sc::findModule<Mesh>(id);
                 return target && (parts?target->selection.part:target->selection.material)==i;
@@ -405,10 +433,8 @@ struct MeshPanel : VideoNode {
                 auto next=target->selection;
                 if(parts) {
                     next.part=i;
-                    if(i>=0 && next.material>=0) {
-                        for(auto& batch:target->scene->batches)
-                            if(batch.part==i) { next.material=batch.material; break; }
-                    }
+                    if(i>=0 && next.material>=0 && !Mesh::usesMaterial(*target->scene,i,next.material))
+                        next.material=Mesh::firstUsedMaterial(*target->scene,i);
                 } else next.material=i;
                 target->apply(next,true);
             }));
@@ -427,6 +453,7 @@ struct MeshPanel : VideoNode {
                 const auto revision=m->revision;
                 list->addChild(createMenuLabel("Multiplier for REFLECT"));
                 for(size_t i=0;i<m->scene->materials.size();++i) {
+                    if(!Mesh::usesMaterial(*m->scene,-1,int(i))) continue;
                     const auto name=m->scene->materials[i].name;
                     const auto percent=std::to_string(int(std::round(100*m->selection.reflection(i))))+"%";
                     list->addChild(createSubmenuItem(name,percent,[id,i,revision](ui::Menu* choices){
@@ -481,6 +508,7 @@ struct MeshPanel : VideoNode {
             captions[i]=new Caption({x+84,y},labels[i],NVG_ALIGN_LEFT);
             addChild(captions[i]);
         }
+        addChild(new Section({{62,286},{52,52}},Section::Glass));
         if (m) addChild(tile=new ModelTile(*this));
         selectionButton(*this,{120,286},{82,24},[]{return "Load GLB";},
             [this]{if(module) browse(module->id);})->menuIndicator=false;
@@ -505,6 +533,9 @@ struct MeshPanel : VideoNode {
         inputSection(1);
         videoIn(Mesh::VIDEO,0,"VIDEO");
         videoOut();
+    }
+    bool samplesOnly(int port,const GraphSnapshot&) const override {
+        return module && !module->isBypassed() && port==Mesh::VIDEO;
     }
     Frame renderNode(const RenderContext& context,int output) override {
         return renderer().render(context,output);

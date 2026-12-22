@@ -19,6 +19,17 @@ static void checkMesh(PortWidget* input, RenderContext& context, std::ostream& l
         glBindTexture(GL_TEXTURE_2D,image.texture.id);
         glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,data.data());
         check(!data[3] && data[4*(540*1920+960)+3],"Mesh alpha");
+        if (i==0) {
+            bool brightEdge=false;
+            for (size_t k=0;k<data.size();k+=4) {
+                if (data[k+3]>=32 && data[k+3]<=160 &&
+                    std::max({data[k],data[k+1],data[k+2]})>int(data[k+3])+24) {
+                    brightEdge=true;
+                    break;
+                }
+            }
+            check(brightEdge,"Mesh supersampled edges should be straight alpha");
+        }
         check(glGetError()==GL_NO_ERROR,"Mesh GL state");
         std::ofstream out(std::filesystem::u8path(asset::user("mesh"+std::to_string(i)+".rgba")),std::ios::binary);
         out.write(reinterpret_cast<char*>(data.data()),data.size());
@@ -139,5 +150,11 @@ static void checkMesh(PortWidget* input, RenderContext& context, std::ostream& l
         object.params[1].setValue(i*6.f);
     });
     check(glbFrames.front()!=glbFrames.back(),"GLB replay static");
-    log<<"PASS GLB selection and eight live/replay frames"<<std::endl;
+    const auto beforeReload=object.scene;
+    object.apply(object.selection,false,true);
+    check(object.scene && object.scene!=beforeReload,"GLB explicit reload did not refresh scene");
+    Module::ResetEvent resetEvent;
+    object.onReset(resetEvent);
+    check(!object.scene && object.selection.path.empty() && object.selection.reflections.empty(),"Mesh onReset did not restore logo");
+    log<<"PASS GLB selection, reload, reset and eight live/replay frames"<<std::endl;
 }

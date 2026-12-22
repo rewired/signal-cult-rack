@@ -83,8 +83,14 @@ build/vector-probe.dll: build/tests/vector_rack.cpp.o $(filter-out build/src/plu
 
 -include build/tests/vector_rack.cpp.d
 
+.PHONY: test-glb
+test-glb:
+	mkdir -p build
+	$(CXX) -std=c++17 -fno-unsafe-math-optimizations -Wno-unused-function tests/glb.cpp src/glb.cpp -o build/glb-test
+	./build/glb-test
+
 .PHONY: test-native
-test-native:
+test-native: test-glb
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
 	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test
