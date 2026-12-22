@@ -2,7 +2,9 @@
 
 ## 2.1.4 (unreleased)
 
-The manual uses zoomable SVG panels in both themes. Panel lettering uses embedded Rack and Signal Cult fonts.
+Score follows chords or root notes from a keyboard while written phrases supply rhythm, dynamics and articulation. New operations combine separate rhythm and pitch phrases, vary them repeatably and switch material by section. The Studio includes eight examples and shows the notes that actually sounded. New sockets add clock input and output, a position ramp input, an end of phrase trigger, phrase and arrangement ramps and a polyphonic CV input. Receiving Scores now take over the tempo of their source. Existing cables stay connected. Existing Score projects still open. Projects saved in this version cannot be opened in earlier versions.
+
+The manual covers Score in six chapters with audio clips, four Rack patches and a language reference. It uses zoomable SVG panels in both themes. Panel lettering uses embedded Rack and Signal Cult fonts.
 
 ## 2.1.3
 

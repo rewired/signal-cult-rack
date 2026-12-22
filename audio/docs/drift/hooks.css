@@ -146,3 +146,10 @@
 & > .try + .cards,& > .cards + .darkbox{margin-top:18px}
 .card > .cap + p{margin-top:8px}
 }
+.scoreCode{white-space:pre-wrap;overflow-wrap:anywhere;background:#121214;color:#e8eeee;border:1px solid #33413e;border-radius:6px;padding:16px;font:14px/1.6 var(--mono)}
+.keynote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin:20px 0 30px}
+.keynote section{border:1px solid #33413e;border-radius:6px;padding:16px}.keynote h3{margin:0 0 4px}.keynote p{margin:6px 0 12px}
+.keynote audio{width:100%;display:block}.keynote .rigActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.scoreTable th,.scoreTable td{overflow-wrap:normal;vertical-align:top}.scoreTable td:first-child{width:38%}
+@media(max-width:700px){.scoreTable,.scoreTable tbody,.scoreTable tr,.scoreTable td,.scoreTable td:first-child{display:block;width:auto}.scoreTable thead{display:none}
+.scoreTable tr{padding:9px 0;border-bottom:1px solid var(--sc-line)}.scoreTable td{padding:2px 0;border:0}.scoreTable td:first-child{font-weight:600}}

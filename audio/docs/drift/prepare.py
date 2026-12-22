@@ -55,5 +55,10 @@ def prepare(config, *, site, project_root):
         'LABPATCH': js(load_composition(docs / 'lab-template.vcv')),
         'PATCHES': js([load_composition(examples / f'Drift - {name}.vcv') for name in ['Four Scenes', 'Stereo Canon', 'Call and Response', 'Black Vespers']]),
     }
+    names = ['Voltage', 'Body', 'Horizon', 'Smoke']
+    scores = root.parent / 'docs/score'
+    assets['KEYNOTEPATCHES'] = js([load_composition(scores / f'Keynote - {name}.vcv') for name in names])
+    assets['KEYNOTEAUDIO'] = js([uri(media / f'keynote-{name.lower()}.mp3', 'audio/mpeg') for name in names])
+    assets['CROSSINGPATCH'] = js(load_composition(scores / 'Crossing.vcv'))
     assets['INSTALL'] = read(root / 'docs/install.html')
     return assets
