@@ -158,6 +158,46 @@ struct Studio : widget::OpaqueWidget {
         bool hot;
     };
     std::vector<Button> buttons;
+    // A record of what really sounded, in OMN units. Live harmony has no printed phrase.
+    struct Sounded {
+        double from, to;
+        int lane;
+        float pitch, velocity;
+    };
+    std::vector<Sounded> trace;
+    unsigned seen[voices]{};
+    bool listening = false; // Attacks from before the Studio opened are not new.
+    double now = 0;
+    void listen(Score* m) {
+        double at = m->position.load() * double(doc.tempo) * 8 / (60. * m->clockRate.load());
+        // After a restart, a jump or while playing backwards, drop what now lies ahead.
+        if (at < now)
+            trace.erase(std::remove_if(trace.begin(), trace.end(), [&](const Sounded& s) { return s.from > at; }),
+                        trace.end());
+        now = at;
+        int mask = m->lanes;
+        for (int k = 0; k < voices; ++k) {
+            auto count = m->heard[k].attacks.load(std::memory_order_acquire);
+            bool fresh = count != seen[k] && listening;
+            seen[k] = count;
+            Sounded* open = nullptr;
+            for (auto& s : trace)
+                if (s.lane == k && s.to < 0)
+                    open = &s;
+            if (open && (fresh || !(mask & (1 << k))))
+                open->to = std::max(at, open->from + .4);
+            if (fresh && m->transport)
+                trace.push_back({at, mask & (1 << k) ? -1. : at + .5, k, m->heard[k].pitch, m->heard[k].velocity});
+        }
+        listening = true;
+        trace.erase(std::remove_if(trace.begin(), trace.end(),
+                                   [&](const Sounded& s) { return s.to >= 0 && s.to < now - 128; }), trace.end());
+    }
+    static string pitchName(int semi) {
+        int midi = 120 + semi;
+        return std::array<string, 12>{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}[midi % 12] +
+               std::to_string(midi / 12 - 6);
+    }
     enum Command {
         PatchView,
         SplitView,
@@ -169,7 +209,7 @@ struct Studio : widget::OpaqueWidget {
         Close,
         Apply,
         Revert,
-        Answer,
+        Examples,
         Import,
         Export,
         Remove,
@@ -294,6 +334,8 @@ struct Studio : widget::OpaqueWidget {
             fitPending = true;
         box.size = size;
         sync();
+        if (auto m = target())
+            listen(m);
         if (view == 1 && box.size.x < 920)
             view = 0;
         right = view == 0 ? box.size.x : view == 1 ? box.size.x - std::min(460.f, box.size.x * .4f) : 0;
@@ -319,7 +361,14 @@ struct Studio : widget::OpaqueWidget {
         next.ids[i] = "n" + std::to_string(i);
         while (doc.find(next.ids[i]) != -1)
             next.ids[i] += "x";
-        next.graph.nodes[i - 1] = {op, -1, op == Chance ? 75 : op == Divide ? 3 : op == Transpose ? -12 : op == Macro ? 1 : 0};
+        next.graph.nodes[i - 1] = {op, -1, op == Chance      ? 75
+                                                 : op == Divide    ? 3
+                                                 : op == Transpose ? -12
+                                                 : op == Macro     ? 1
+                                                 : op == Cv        ? 1
+                                                 : op == Mutate    ? 4
+                                                 : op == Flash     ? 8
+                                                                   : 0};
         if (op == Curve)
             next.curves[i] = {2, {0, 1}, {0.f, 1.f}};
         if (op == Omn && phraseText.size() > 8192) {
@@ -382,13 +431,8 @@ struct Studio : widget::OpaqueWidget {
             setText(program());
             saveDraft();
             break;
-        case Answer:
-            if (m->pending) {
-                message = "Apply or revert the draft first";
-                break;
-            }
-            setText(example);
-            saveDraft();
+        case Examples:
+            exampleMenu(createMenu(), id);
             break;
         case EditText: {
             view = box.size.x < 920 ? 2 : 1;
@@ -414,11 +458,11 @@ struct Studio : widget::OpaqueWidget {
             if (selected > 0 && selected < bus) {
                 auto next = doc;
                 auto& n = next.graph.nodes[selected - 1];
-                n.arg = std::clamp(n.arg + (command == More ? 1 : -1) * (n.op == Chance ? 5 : 1),
-                                   n.op == Divide || n.op == Macro ? 1
-                                   : n.op == Chance ? 0
-                                                    : -48,
-                                   n.op == Macro ? 8 : 100);
+                int step = command == More ? 1 : -1;
+                if (n.op == During)
+                    n.arg = std::clamp(n.arg + step, 0, std::max(0, preview.sections - 1));
+                else
+                    n.arg = std::clamp(n.arg + step * (n.op == Chance ? 5 : 1), n.least(), n.most());
                 commit(next);
             }
             break;
@@ -548,12 +592,12 @@ struct Studio : widget::OpaqueWidget {
         p.rect(10, bottom + 5, w - 20, 110, p.card);
         if (selected > 0 && selected < bus) {
             int op = doc.graph.nodes[selected - 1].op;
-            if (op == Curve || op == Section) {
+            if (op == Curve || op == Section || op == Form) {
                 int bars = preview.sections ? preview.ends[preview.sections - 1] : 1;
                 float dx = (w - 195) / bars;
                 double bar = preview.barAt(m->position.load(), m->clockRate.load());
                 int part = preview.part(bar);
-                p.label(22, bottom + 23, op == Curve ? "CURVE" : "SECTIONS", p.accent, 11);
+                p.label(22, bottom + 23, op == Curve ? "CURVE" : op == Form ? "FORM" : "SECTIONS", p.accent, 11);
                 p.label(22, bottom + 49, doc.ids[selected].substr(0, 15), p.ink);
                 p.label(22, bottom + 75, "Bar " + std::to_string(int(bar) + 1) + " / " +
                         std::to_string(bars), p.muted);
@@ -590,13 +634,28 @@ struct Studio : widget::OpaqueWidget {
             selected > 0 && selected < bus && preview.phrases[selected].size ? selected : doc.graph.notes;
         p.label(22, bottom + 23, "PIANO ROLL", p.accent, 11);
         if (idToShow < 1 || !preview.phrases[idToShow].size) {
-            p.label(22, bottom + 50, "Live lanes", p.muted);
-            int mask = m->lanes;
-            for (int i = 0; i < voices; ++i) {
-                float x = 165 + i * (w - 195) / 16;
-                p.rect(x, bottom + 28, (w - 195) / 16 - 4, 56, mask & (1 << i) ? p.accent : p.rule);
-                p.label(x + 6, bottom + 56, std::to_string(i + 1), mask & (1 << i) ? p.paper : p.muted);
+            // The last four bars of the output, newest at the right.
+            p.label(22, bottom + 46, "Played", p.ink);
+            p.label(22, bottom + 70, "last 4 bars", p.muted);
+            float x0 = 165, span = w - 195, dx = span / 128, lo = 99, hi = -99;
+            for (auto& s : trace) {
+                lo = std::min(lo, s.pitch * 12);
+                hi = std::max(hi, s.pitch * 12);
             }
+            float dy = std::min(14.f, 84.f / std::max(1.f, hi - lo + 1));
+            nvgSave(p.vg);
+            nvgIntersectScissor(p.vg, x0, bottom + 8, span, 104);
+            for (int64_t beat = int64_t(std::max(0., now - 128) / 8); beat * 8 <= now; ++beat)
+                p.rect(x0 + span - (now - beat * 8) * dx, bottom + 15, 1, 90, beat % 4 ? p.rule : p.muted);
+            for (auto& s : trace) {
+                float x = x0 + span - (now - s.from) * dx, y = bottom + 18 + (hi - s.pitch * 12) * dy;
+                float width = std::max(2.f, float((s.to < 0 ? now : s.to) - s.from) * dx - 1);
+                p.rect(x, y, width, std::max(2.f, dy - 1),
+                       s.to < 0 ? p.ink : sc::displayAccent(m->getAccentIndex(), .33f + .067f * s.velocity), 2);
+                if (width > 30 && dy > 10)
+                    p.label(x + 4, y + dy / 2, pitchName(int(std::lround(s.pitch * 12))), p.paper, 10);
+            }
+            nvgRestore(p.vg);
             return;
         }
         auto ph = preview.phrases[idToShow];
@@ -647,8 +706,8 @@ struct Studio : widget::OpaqueWidget {
         nvgFontFaceId(vg, APP->window->uiFont->handle);
         p.rect(0, 0, w, h, p.paper, 0);
         buttons.clear();
-        auto button = [&](float x, float y, float width, string text, int cmd, bool hot = false) {
-            buttons.push_back({{{x, y}, {width, 27}}, text, cmd, hot});
+        auto button = [&](float x, float y, float width, string text, int cmd, bool hot = false, float height = 27) {
+            buttons.push_back({{{x, y}, {width, height}}, text, cmd, hot});
         };
         p.label(17, 26, "SCORE", p.accent, 18);
         p.label(90, 26, number(id), p.muted);
@@ -664,18 +723,19 @@ struct Studio : widget::OpaqueWidget {
         if (view != 2) {
             p.rect(left, 56, right - left, bottom - 56, sc::surfacePalette(true).panelBottom);
             p.label(17, 73, "DRAG TO ADD", p.muted, 11);
-            int cols = bottom < 655 ? 2 : 1;
+            const int cols = 2, rows = (OpCount + 1) / 2;
+            const float rowHeight = std::min(31.f, (bottom - 90 - 70) / rows);
             for (int i = 0; i < OpCount; ++i)
-                button(10 + (i % cols) * 72, 90 + int(i / cols) * 31, cols == 2 ? 69 : 137, names[i],
-                       Add + i);
-            float y = 90 + int(OpCount / cols) * 31 + 7;
+                button(10 + (i % cols) * 72, 90 + int(i / cols) * rowHeight, 69, names[i],
+                       Add + i, false, std::min(27.f, rowHeight - 2));
+            float y = 90 + rows * rowHeight + 4;
             button(10, y, 137, "Paste OMN", Import);
             button(10, y + 31, 137, "Copy OMN", Export);
-            if (cols == 1 && bottom > 710) {
-                p.jack({23, 665}, p.accent);
-                p.label(40, 665, "Poly notes", p.ink, 12);
-                p.jack({23, 689}, p.note);
-                p.label(40, 689, "CV value", p.ink, 12);
+            if (bottom > y + 125) {
+                p.jack({23, y + 80}, p.accent);
+                p.label(40, y + 80, "Poly notes", p.ink, 12);
+                p.jack({23, y + 104}, p.note);
+                p.label(40, y + 104, "CV value", p.ink, 12);
             }
             nvgSave(vg);
             nvgIntersectScissor(vg, left, 56, right - left, bottom - 56);
@@ -695,7 +755,8 @@ struct Studio : widget::OpaqueWidget {
                 }
             for (int i = 1; i <= slots; ++i)
                 if (doc.graph.nodes[i - 1].aux >= 0)
-                    p.cable(at(doc.graph.nodes[i - 1].aux, true), at(i + blocks, false), p.note);
+                    p.cable(at(doc.graph.nodes[i - 1].aux, true), at(i + blocks, false),
+                            doc.graph.nodes[i - 1].second() == Poly ? p.accent : p.note);
             for (int i = 0; i < blocks; ++i)
                 if (doc.present(i)) {
                     auto o = world(origin(i));
@@ -717,7 +778,9 @@ struct Studio : widget::OpaqueWidget {
                     string info = i == 0       ? modes[doc.mode]
                                   : i >= ports ? doc.ref(doc.inputOf(i))
                                                : doc.ids[i];
-                    if (n.op == Divide || n.op == Chance || n.op == Transpose || n.op == Macro)
+                    if (n.op == During)
+                        info = n.arg < int(doc.sections.size()) ? "in " + doc.sections[n.arg].first : "Add a section";
+                    if (n.numbered())
                         info = info.substr(0, 9) + "   " + std::to_string(n.arg);
                     if (n.op == Omn)
                         info = doc.ids[i].substr(0, 6) + " / " + std::to_string(preview.phrases[i].size);
@@ -725,7 +788,7 @@ struct Studio : widget::OpaqueWidget {
                     if (hasInput(i))
                         p.jack(at(i, false), i >= ports ? color : n.input() == Poly ? p.accent : p.note);
                     if (n.dual())
-                        p.jack(at(i + blocks, false), p.note);
+                        p.jack(at(i + blocks, false), n.second() == Poly ? p.accent : p.note);
                     if (i < ports)
                         p.jack(at(i, true), color);
                 }
@@ -743,7 +806,7 @@ struct Studio : widget::OpaqueWidget {
         if (view != 0) {
             button(right + 10, 62, 85, "Apply", Apply, m->pending);
             button(right + 101, 62, 78, "Revert", Revert);
-            button(right + 185, 62, 88, "Answer", Answer);
+            button(right + 185, 62, 88, "Examples", Examples);
             p.label(right + 284, 76, m->pending ? "DRAFT" : "LIVE", m->pending ? p.note : p.accent, 11);
         }
         roll(p, m);
@@ -751,7 +814,7 @@ struct Studio : widget::OpaqueWidget {
             auto op = doc.graph.nodes[selected - 1].op;
             button(10, h - 34, 66, "Edit", EditText);
             button(82, h - 34, 68, "Delete", Remove);
-            if (op == Divide || op == Transpose || op == Chance || op == Macro) {
+            if (doc.graph.nodes[selected - 1].numbered() || op == During) {
                 button(157, h - 34, 42, "-", Less);
                 button(204, h - 34, 42, "+", More);
             }
@@ -765,7 +828,7 @@ struct Studio : widget::OpaqueWidget {
         for (auto& b : buttons) {
             auto r = b.hit;
             p.rect(r.pos.x, r.pos.y, r.size.x, r.size.y, b.hot ? p.accent : p.card);
-            p.label(r.pos.x + 9, r.pos.y + 14, b.text, b.hot ? p.paper : p.ink, r.size.x < 71 ? 11 : 13);
+            p.label(r.pos.x + 9, r.pos.y + r.size.y / 2 + .5f, b.text, b.hot ? p.paper : p.ink, r.size.x < 71 ? 11 : 13);
         }
         nvgRestore(vg);
         OpaqueWidget::draw(args);

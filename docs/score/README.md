@@ -4,6 +4,12 @@
 
 **Konzeptstand 0.1.** Score ist ab Signal Cult 2.1.1 als eigenständiges Modul enthalten und noch in Entwicklung. Die englischen Dokumente enthalten die technische Spezifikation und die Abnahmekriterien. Dieser Einstieg beschreibt die Idee aus Sicht einer Performance. Das [P4-Studio](P4.md) ergänzt den [P3-Prototyp](P3.md) um einen frei verkabelbaren Graphen, Code und Piano Roll. Öffne im obersten Score **Open Studio**. Das Beispiel Night Study startet mit **Run**. Die folgenden Abschnitte beschreiben auch spätere Ausbaustufen. Siehe die [Recherche zu Herkunft und Schutzrechten](PROVENANCE.md).
 
+## Spiel einen Akkord, die Maschine folgt
+
+Öffne einen der vier Patches [Voltage](Keynote%20-%20Voltage.vcv), [Body](Keynote%20-%20Body.vcv), [Horizon](Keynote%20-%20Horizon.vcv) oder [Smoke](Keynote%20-%20Smoke.vcv) mit dem P7-Build. Wähle in **MIDI to CV** dein Keyboard und drücke **RUN**. Drums, Bass und Lead spielen zunächst eine geschriebene Folge. Halte einen Akkord, dann ziehen alle Stimmen mit dem nächsten Anschlag nach und bleiben dort.
+
+Der Rhythmus steht als OMN im Code, die Töne kommen aus deiner Hand. **M1** regelt, wie weit sich die Phrase vom Original entfernt. Im Studio findest du unter **Examples** acht Startpunkte. [Zur Anleitung mit allen neuen Bausteinen](P7.md).
+
 ## Drei Scores, Drift und Video
 
 Öffne [Tide](Tide.vcv) im P6-Testprofil. Drücke **RUN** links am Monitor. Links hörst du Akkorde, rechts den Bass. Das Bild verändert sich im Takt. Nach zwölf Sekunden beginnt der Ablauf von vorn.

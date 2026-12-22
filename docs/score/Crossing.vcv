@@ -838,9 +838,9 @@
           {
             "moduleId": 1,
             "x": 276.0,
-            "y": 1.0,
+            "y": 36.0,
             "width": 198.0,
-            "size": 11.0,
+            "size": 10.0,
             "text": "2   DRIFT / RIGHT   -   TRACK 1",
             "color": "#ffd788",
             "fontColor": "#121216",

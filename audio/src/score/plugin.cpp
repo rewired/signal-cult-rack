@@ -1,6 +1,8 @@
 #include "../shared/plugin.hpp"
 #include <sc/ui.hpp>
 #include "language.hpp"
+#include "examples.hpp"
+#include "transport.hpp"
 #include <map>
 #include <mutex>
 #include <memory>
@@ -42,8 +44,11 @@ struct Config {
     Plan plan;
 };
 struct Frame {
-    int64_t stamp = -1, time = 0;
-    bool playing = false;
+    int64_t stamp = -1;
+    Moment at;
+    int tempo = 120;
+    // A stalled source waits for its clock and keeps its place.
+    bool playing = false, first = false, stalled = false;
     int hops = 0;
     Signal signal;
 };
@@ -71,8 +76,9 @@ struct Network {
 
 struct Score : sc::ModuleBase {
     enum { Run, Reset, MacroBase, NumParams = MacroBase + 8 };
-    enum { Pitch, Gate, Vel, RunIn, ResetIn, NumIn };
-    enum { PitchOut, GateOut, VelOut, CvOut, NumOut };
+    enum { Pitch, Gate, Vel, RunIn, ResetIn, CvIn, ClockIn, PhaseIn, NumIn };
+    enum { PitchOut, GateOut, VelOut, CvOut, ClockOut, EopOut, PhraseOut, FormOut, NumOut };
+    enum Drive { Internal, Clocked, Phased, Received };
     std::shared_ptr<Network> net;
     Frame frames[2];
     Config active;
@@ -91,12 +97,27 @@ struct Score : sc::ModuleBase {
     std::atomic<int64_t> position{0};
     std::atomic<int> clockRate{48000};
     int64_t tick = 0;
-    sc::SchmittGate gates[voices], runGate, resetGate;
+    ClockFollower clock;
+    PhaseFollower ramp;
+    int drive = Internal, eopSpan = 32, eopKind = 0;
+    int64_t eopTurn = 0;
+    float eopLeft = 0;
+    // Pulses per quarter note and the event behind EOP. Set from the menu.
+    std::atomic<int> clockIn{1}, clockOut{1}, eopAt{0}, driven{Internal};
+    sc::SchmittGate gates[voices], runGate, resetGate, clockGate;
     Notes live;
     bool running = false, wasReset = false;
     std::atomic<int> section{0};
     std::atomic<int> lanes{0}, held{0}, state{0}, events{0};
     std::atomic<float> level{0};
+    // What each output lane played last. The studio draws it.
+    struct Heard {
+        std::atomic<float> pitch{0}, velocity{0};
+        std::atomic<unsigned> attacks{0};
+    } heard[voices];
+    uint16_t sounding = 0;
+    OutputLanes lane;
+    int pulses = 1;
     std::atomic<bool> transport{false};
     Score() {
 
@@ -112,10 +133,17 @@ struct Score : sc::ModuleBase {
         configInput(Vel, "Velocity (0-10 V)");
         configInput(RunIn, "Run gate");
         configInput(ResetIn, "Reset");
+        configInput(CvIn, "CV 1-16 (0-10 V, polyphonic)");
+        configInput(ClockIn, "Clock");
+        configInput(PhaseIn, "Arrangement position (0-10 V for 0-100%)");
         configOutput(PitchOut, "Pitch (1 V/oct)");
         configOutput(GateOut, "Gate");
         configOutput(VelOut, "Velocity");
         configOutput(CvOut, "Graph value (0-10 V)");
+        configOutput(ClockOut, "Clock");
+        configOutput(EopOut, "End of phrase trigger");
+        configOutput(PhraseOut, "Phrase position (0-10 V)");
+        configOutput(FormOut, "Arrangement position (0-10 V)");
         setDefaultAccent(sc::ProductId::Audio);
         hasSelectableAccent = true;
     }
@@ -137,6 +165,9 @@ struct Score : sc::ModuleBase {
         player = {};
         running = false;
         tick = 0;
+        clock.restart();
+        ramp.restart();
+        eopLeft = 0;
     }
     void onBypass(const BypassEvent&) override {
         clear();
@@ -150,6 +181,7 @@ struct Score : sc::ModuleBase {
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
         clear();
+        setClock({1, 1, 0});
         edit = {};
         draft.clear();
         pending = false;
@@ -172,7 +204,7 @@ struct Score : sc::ModuleBase {
         }
         if (next.mode < Live || next.mode > Follow)
             return false;
-        bool same = edit.graph == next.graph && edit.omn == next.omn && edit.tempo == next.tempo &&
+        bool same = edit.graph == next.graph && edit.omn == next.omn && edit.tempo == next.tempo && edit.swing == next.swing &&
                     edit.sections == next.sections && edit.curves == next.curves &&
                     edit.mode == next.mode && edit.source == next.source && edit.remote == next.remote;
         edit = next;
@@ -181,6 +213,13 @@ struct Score : sc::ModuleBase {
             config.send(c);
         warning.clear();
         return true;
+    }
+    using ClockSettings = std::array<int, 3>;
+    ClockSettings clockSettings() const { return {clockIn, clockOut, eopAt}; }
+    void setClock(const ClockSettings& s) {
+        clockIn = std::clamp(s[0], 1, 48);
+        clockOut = std::clamp(s[1], 1, 48);
+        eopAt = std::clamp(s[2], 0, 2);
     }
     void store(const Take& t) {
         kept = t;
@@ -207,12 +246,13 @@ struct Score : sc::ModuleBase {
         auto& g = edit.graph;
         auto nodes = json_array();
         for (auto n : g.nodes)
-            json_array_append_new(nodes, json_pack("[iiii]", n.op, n.src, n.arg, n.aux));
+            json_array_append_new(nodes, json_pack("[iiii]", n.op == Empty ? -1 : n.op, n.src, n.arg, n.aux));
         json_object_set_new(root, "graph", nodes);
         json_object_set_new(root, "settings",
                             json_pack("[iiiiI]", g.notes, g.cv, g.seed, edit.mode, json_int_t(edit.source)));
         json_object_set_new(root, "remote", json_integer(edit.remote));
-        json_object_set_new(root, "schema", json_integer(2));
+        json_object_set_new(root, "schema", json_integer(3));
+        json_object_set_new(root, "clock", json_pack("[iii]", clockIn.load(), clockOut.load(), eopAt.load()));
         auto coords = json_array(), labels = json_array();
         for (auto point : edit.pos)
             json_array_append_new(coords, json_pack("[ff]", double(point.x), double(point.y)));
@@ -240,13 +280,17 @@ struct Score : sc::ModuleBase {
         json_int_t source = -1;
         auto nodes = json_object_get(root, "graph");
         auto schema = json_integer_value(json_object_get(root, "schema"));
-        if ((schema != 1 && schema != 2) || (schema == 1 && json_array_size(nodes) != 6) ||
+        if (schema < 1 || schema > 3 || (schema == 1 && json_array_size(nodes) != 6) ||
             json_unpack(json_object_get(root, "settings"), "[iiiiI]", &g.notes, &g.cv, &g.seed, &next.mode,
                         &source)) {
             warning = "Invalid document";
             return;
         }
         next.source = source;
+        int in = 1, out = 1, eop = 0;
+        if (json_unpack(json_object_get(root, "clock"), "[iii]", &in, &out, &eop))
+            in = out = 1, eop = 0;
+        setClock({in, out, eop});
         if (auto r = json_object_get(root, "remote"))
             next.remote = json_integer_value(r);
         if (schema == 1) {
@@ -274,10 +318,9 @@ struct Score : sc::ModuleBase {
                 auto name = json_string_value(json_array_get(ids, i - 1));
                 if (name)
                     next.ids[i] = name;
-                next.graph.nodes[i - 1].op =
-                    !name || json_integer_value(json_array_get(json_array_get(nodes, i - 1), 0)) == Empty
-                        ? Empty
-                        : Held;
+                // Schema 2 wrote the operation count of its build for an empty slot.
+                auto op = json_integer_value(json_array_get(json_array_get(nodes, i - 1), 0));
+                next.graph.nodes[i - 1].op = !name || op < 0 || (schema == 2 && op >= Latch) ? Empty : Held;
             }
             try {
                 static_cast<Document&>(next) = Reader(next).read(code);
@@ -336,6 +379,7 @@ struct Score : sc::ModuleBase {
             if (!usable) {
                 gates[i].reset();
                 live.mask &= ~(1 << i);
+                live.down &= ~(1 << i);
                 continue;
             }
             if (gates[i].process(gate)) {
@@ -343,17 +387,63 @@ struct Score : sc::ModuleBase {
                 live.pitch[i] = std::clamp(p, -10.f, 10.f);
                 live.velocity[i] = std::clamp(vel, 0.f, 10.f);
             }
-            if (!gates[i].isHigh())
+            if (!gates[i].isHigh()) {
                 live.mask &= ~(1 << i);
+                live.down &= ~(1 << i);
+            } else if (!(live.down & (1 << i))) {
+                live.down |= 1 << i;
+                live.pitch[i] = std::clamp(p, -10.f, 10.f);
+                live.velocity[i] = std::clamp(vel, 0.f, 10.f);
+            }
         }
         return live;
+    }
+    static float finite(float v, float lo, float hi) { return std::isfinite(v) ? std::clamp(v, lo, hi) : 0.f; }
+    // Clock, end of phrase and both ramps share the position of the notes in this frame.
+    void report(const Frame& f, float dt, int rate) {
+        auto& plan = active.plan;
+        if (!f.playing) {
+            outputs[ClockOut].setVoltage(0);
+            outputs[EopOut].setVoltage(0);
+            // Waiting for a clock is not the beginning. Hold the position.
+            if (!f.stalled) {
+                outputs[PhraseOut].setVoltage(0);
+                outputs[FormOut].setVoltage(0);
+            }
+            eopLeft = 0;
+            return;
+        }
+        const int span = f.signal.notes.span ? f.signal.notes.span : 32;
+        // Test the length that was running, so a change of phrase alone is not an end.
+        auto turnOf = [&](int units) {
+            if (eopAt == 0)
+                return plan.turns(f.at.now, rate, units);
+            int64_t turn = plan.turns(f.at.now, rate, plan.formUnits());
+            return eopAt == 1 ? turn * 16 + plan.part(plan.barAt(f.at.now, rate)) : turn;
+        };
+        const int kind = eopAt;
+        if (!f.first && kind == eopKind && turnOf(eopSpan) != eopTurn)
+            eopLeft = .001f;
+        eopTurn = turnOf(span);
+        eopSpan = span;
+        eopKind = kind;
+        outputs[EopOut].setVoltage(eopLeft > 0 ? 10.f : 0.f);
+        eopLeft -= dt;
+        double beats = double(f.at.now) * plan.tempo / (60. * rate) * clockOut;
+        outputs[ClockOut].setVoltage(beats + 1e-9 - std::floor(beats + 1e-9) < .5 ? 10.f : 0.f);
+        outputs[PhraseOut].setVoltage(float(plan.phase(f.at.now, rate, span)) * 10);
+        outputs[FormOut].setVoltage(float(plan.phase(f.at.now, rate, plan.formUnits())) * 10);
     }
     void process(const ProcessArgs& a) override {
         if (auto c = config.receive()) {
             if (c->edit.mode != active.edit.mode || c->edit.source != active.edit.source)
                 clear();
             else
-                runtime = initialRuntime;
+                runtime.adopt(active.plan, c->plan);
+            if (c->plan.tempo != active.plan.tempo || c->plan.formUnits() != active.plan.formUnits()) {
+                clock.rebase();
+                ramp.rebase();
+            }
             active = *c;
         }
         if (auto t = playback.receive()) {
@@ -374,7 +464,20 @@ struct Score : sc::ModuleBase {
         bool restart = resetGate.process(inputs[ResetIn]) || (reset && !wasReset);
         wasReset = reset;
         Signal input;
+        Moment at;
         int status = 0, hops = 0;
+        clock.listen(clockGate.process(inputs[ClockIn]), a.sampleTime);
+        int source = ed.mode == Follow ? Received
+                     : inputs[PhaseIn].isConnected() ? Phased
+                     : inputs[ClockIn].isConnected() ? Clocked
+                                                     : Internal;
+        // Positions counted at another pulse rate are meaningless, so start over.
+        if (source != drive || (source == Clocked && pulses != clockIn)) {
+            drive = source;
+            pulses = clockIn;
+            clear();
+        }
+        bool stalled = false;
         if (ed.mode == Follow) {
             auto it = net->modules.find(ed.source);
             const Frame* prev = it == net->modules.end() ? nullptr : &it->second->frames[(a.frame + 1) & 1];
@@ -386,8 +489,9 @@ struct Score : sc::ModuleBase {
                 status = 5;
             } else {
                 play = prev->playing;
-                restart = prev->time == 0 && play;
-                tick = prev->time;
+                stalled = prev->stalled;
+                restart = prev->first && play;
+                at = convert(prev->at, prev->tempo, active.plan.tempo);
                 input = prev->signal;
                 hops = prev->hops + 1;
             }
@@ -406,16 +510,30 @@ struct Score : sc::ModuleBase {
             play = false;
             status = 2;
         }
-        if (restart || (!play && running))
+        if (restart || (!play && running && !stalled))
             clear();
+        const bool wanted = play;
+        if (play && drive == Internal)
+            at = {tick - 1, tick, tick + 1};
+        else if (play && drive == Clocked)
+            play = clock.step(pulses, active.plan.tempo, rate, at);
+        else if (play && drive == Phased)
+            ramp.step(finite(inputs[PhaseIn].getVoltage(), 0.f, 10.f) * .1, active.plan.formUnits(),
+                      active.plan.tempo, rate, at);
+        if (wanted && !play && drive == Clocked)
+            status = 6;
+        stalled = stalled || (wanted && !play && running);
         Frame& f = frames[a.frame & 1];
         f = {};
         f.stamp = a.frame;
         f.playing = play;
-        f.time = tick;
+        f.at = at;
+        f.tempo = active.plan.tempo;
+        f.first = play && !running;
+        f.stalled = stalled;
         f.hops = hops;
         if (play) {
-            running = true;
+            tick = at.now;
             bool fault = false;
             if (ed.mode == Live)
                 input.notes = sample(fault);
@@ -434,22 +552,39 @@ struct Score : sc::ModuleBase {
             float macros[8];
             for (int i = 0; i < 8; ++i)
                 macros[i] = params[MacroBase + i].getValue();
-            f.signal = runtime.step(active.plan, input, tick, rate, macros);
-            ++tick;
+            float cvs[voices]{};
+            for (int i = 0; i < inputs[CvIn].getChannels(); ++i)
+                cvs[i] = finite(inputs[CvIn].getVoltage(i), -10.f, 10.f) * .1f;
+            f.signal = runtime.step(active.plan, input, at, rate, macros, cvs);
+            running = true;
+            tick = at.now + 1;
         }
+        report(f, a.sampleTime, rate);
         auto& n = f.signal.notes;
-        int count = std::max(1, n.lanes);
+        if (f.first)
+            lane.start();
+        const uint16_t open = lane.step(n);
+        const int count = lane.channels;
+        for (unsigned rise = n.mask & (~sounding | n.onset), k = 0; rise; rise >>= 1, ++k)
+            if (rise & 1) {
+                heard[k].pitch.store(n.pitch[k], std::memory_order_relaxed);
+                heard[k].velocity.store(n.velocity[k], std::memory_order_relaxed);
+                heard[k].attacks.store(heard[k].attacks.load(std::memory_order_relaxed) + 1, std::memory_order_release);
+            }
+        sounding = n.mask;
         for (int port = 0; port < 3; ++port)
             outputs[port].setChannels(count);
         for (int i = 0; i < count; ++i) {
-            outputs[PitchOut].setVoltage(n.pitch[i], i);
-            outputs[GateOut].setVoltage((n.mask & (1 << i)) ? 10.f : 0.f, i);
-            outputs[VelOut].setVoltage(n.velocity[i], i);
+            outputs[PitchOut].setVoltage(lane.pitch[i], i);
+            outputs[GateOut].setVoltage((open & (1 << i)) ? 10.f : 0.f, i);
+            outputs[VelOut].setVoltage(lane.velocity[i], i);
         }
-        outputs[CvOut].setVoltage(f.signal.value * 10);
+        if (!f.stalled)
+            outputs[CvOut].setVoltage(f.signal.value * 10);
         if ((a.frame & 127) == 0) {
             section = active.plan.part(active.plan.barAt(tick ? tick - 1 : 0, rate));
             position = tick;
+            driven = drive;
             clockRate = rate;
             lanes = n.mask;
             held = n.count();

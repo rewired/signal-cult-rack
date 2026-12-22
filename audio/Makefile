@@ -23,6 +23,12 @@ test-native:
 	./build/check-score
 	$(CXX) -std=c++17 -O2 tests/score_language.cpp -o build/check-score-language
 	./build/check-score-language
+	$(CXX) -std=c++17 -O2 tests/score_modes.cpp -o build/check-score-modes
+	./build/check-score-modes
+	$(CXX) -std=c++17 -O2 tests/score_transport.cpp -o build/check-score-transport
+	./build/check-score-transport
+	$(CXX) -std=c++17 -O2 tests/score_fuzz.cpp -o build/check-score-fuzz
+	./build/check-score-fuzz
 	$(CXX) -std=gnu++20 -fno-char8_t -O2 tests/filtercult/check.cpp -o build/check-filter
 	./build/check-filter
 	$(CXX) -std=c++17 $(FLAGS) -c tests/check.cpp -o build/check-drift.o

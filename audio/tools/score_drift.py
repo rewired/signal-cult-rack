@@ -42,6 +42,8 @@ def build(personal=False):
                                                               (12, 0), (25, 8), (26, 17)]],
                      data=dict(steps=[[1]*8 + [0]*120 + [-1]*8]))
     add(1, 34, 0, 50, "2   DRIFT / RIGHT   -   TRACK 1", True)
+    # Keep the Drift label in the strip below its header buttons.
+    labels[-1].update(y=36.0, size=10.0)
 
     def wire(src, out, dst, port, color):
         cables.append(dict(id=len(cables)+1, outputModuleId=src, outputId=out,

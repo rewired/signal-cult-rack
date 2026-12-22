@@ -19,6 +19,8 @@ struct Transfer {
         if (id <= 0 || id >= bus || !plan.phrases[id].size)
             return "Connect a phrase to Poly Out";
         auto phrase = plan.phrases[id];
+        if (plan.swing != 50)
+            return "Set Score swing to 50. Use Drift swing after the copy";
         if (phrase.size > 64)
             return "Maximum 64 steps";
         int start = 0;
@@ -35,6 +37,8 @@ struct Transfer {
                 return at + "needs stacc";
             if (g.count && (g.velocity < 1 || g.velocity > 100))
                 return at + "invalid velocity";
+            if (g.marcato)
+                g.velocity = std::min(100, g.velocity + 20);
             width = std::max(width, g.count);
             rows[steps++] = g;
             start = g.end;

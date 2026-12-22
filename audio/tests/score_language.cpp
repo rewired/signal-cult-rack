@@ -36,17 +36,22 @@ int main() {
     assert(timeline == Reader(timeline).read(timeline.textCode));
     auto rebuilt = Reader(timeline).read(timeline.print());
     assert(rebuilt.curves == timeline.curves && rebuilt.sections == timeline.sections);
-    Runtime player;
+    // Only connected parts are calculated.
+    auto wired = timeline;
+    wired.graph.cv = timeline.find("section");
+    Plan parts;
+    assert(compileDocument(wired, parts).empty());
+    Runtime player, index;
     float knobs[8]{};
     knobs[7] = .5f;
     for (int rate : {44100, 48000, 96000}) {
         assert(player.step(clock, {}, 0, rate, knobs).value == 0.f);
         assert(player.step(clock, {}, rate, rate, knobs).value == .25f);
         assert(player.step(clock, {}, 2 * rate, rate, knobs).value == .5f);
-        assert(player.values[timeline.find("section")].value == 1.f);
+        assert(index.step(parts, {}, 2 * rate, rate).value == 1.f);
         assert(player.step(clock, {}, 4 * rate, rate, knobs).value == .25f);
         assert(player.step(clock, {}, 6 * rate, rate, knobs).value == 0.f);
-        assert(player.values[timeline.find("section")].value == 0.f);
+        assert(index.step(parts, {}, 6 * rate, rate).value == 0.f);
     }
     for (auto invalid : {"(macro 0)", "(macro 9)", "(curve (0 1) (1 1.1))", "(curve (0 0) (0 1))",
                          "(curve (0 0) (2 1))", "(curve (1 1))"}) {
