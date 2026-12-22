@@ -402,6 +402,89 @@ void testNodeTrsAndSkinningAnimations(const std::filesystem::path& dir) {
 	check(std::abs(sx) < 1e-4f && std::abs(sy - 1.f) < 1e-4f && std::abs(sz) < 1e-4f,
 	      "Skinned joint matrix at t=1 wrong");
 }
+
+void testMorphTargetsAndClipCrossfade(const std::filesystem::path& dir) {
+	// Mesh with 2 morph targets (X-shift +1, Y-shift +2) and 2 animations:
+	// Clip 0 ("A"): morph weights [1, 0], translation (0,0,0)
+	// Clip 1 ("B"): morph weights [0, 1], translation (2,0,0)
+	std::vector<uint8_t> bin;
+	auto appendRaw = [&](const void* ptr, size_t n) {
+		while (bin.size() % 4) bin.push_back(0);
+		const size_t off = bin.size();
+		const auto* b = static_cast<const uint8_t*>(ptr);
+		bin.insert(bin.end(), b, b + n);
+		return off;
+	};
+	const float pos[9] = {0,0,0, 1,0,0, 0,1,0};
+	const float nrm[9] = {0,0,1, 0,0,1, 0,0,1};
+	const float mt0[9] = {1,0,0, 1,0,0, 1,0,0};
+	const float mt1[9] = {0,2,0, 0,2,0, 0,2,0};
+	const float t1[1] = {0.f};
+	const float wA[2] = {1.f, 0.f};
+	const float wB[2] = {0.f, 1.f};
+	const float trA[3] = {0.f, 0.f, 0.f};
+	const float trB[3] = {2.f, 0.f, 0.f};
+	const size_t oPos = appendRaw(pos, sizeof(pos));
+	const size_t oNrm = appendRaw(nrm, sizeof(nrm));
+	const size_t oMt0 = appendRaw(mt0, sizeof(mt0));
+	const size_t oMt1 = appendRaw(mt1, sizeof(mt1));
+	const size_t oT1 = appendRaw(t1, sizeof(t1));
+	const size_t oWA = appendRaw(wA, sizeof(wA));
+	const size_t oWB = appendRaw(wB, sizeof(wB));
+	const size_t oTrA = appendRaw(trA, sizeof(trA));
+	const size_t oTrB = appendRaw(trB, sizeof(trB));
+	const std::string json = std::string(R"({
+		"asset":{"version":"2.0"},
+		"scene":0,
+		"scenes":[{"nodes":[0]}],
+		"nodes":[{"name":"Morpher","mesh":0}],
+		"meshes":[{
+			"weights":[0.2, 0.3],
+			"primitives":[{
+				"attributes":{"POSITION":0,"NORMAL":1},
+				"targets":[{"POSITION":2},{"POSITION":3}]
+			}]
+		}],
+		"animations":[
+			{"name":"A","samplers":[{"input":4,"output":5},{"input":4,"output":7}],
+			 "channels":[{"sampler":0,"target":{"node":0,"path":"weights"}},{"sampler":1,"target":{"node":0,"path":"translation"}}]},
+			{"name":"B","samplers":[{"input":4,"output":6},{"input":4,"output":8}],
+			 "channels":[{"sampler":0,"target":{"node":0,"path":"weights"}},{"sampler":1,"target":{"node":0,"path":"translation"}}]}
+		],
+		"buffers":[{"byteLength":)") + std::to_string(bin.size()) + R"(}],
+		"bufferViews":[
+			{"buffer":0,"byteOffset":)" + std::to_string(oPos) + R"(,"byteLength":36},
+			{"buffer":0,"byteOffset":)" + std::to_string(oNrm) + R"(,"byteLength":36},
+			{"buffer":0,"byteOffset":)" + std::to_string(oMt0) + R"(,"byteLength":36},
+			{"buffer":0,"byteOffset":)" + std::to_string(oMt1) + R"(,"byteLength":36},
+			{"buffer":0,"byteOffset":)" + std::to_string(oT1) + R"(,"byteLength":4},
+			{"buffer":0,"byteOffset":)" + std::to_string(oWA) + R"(,"byteLength":8},
+			{"buffer":0,"byteOffset":)" + std::to_string(oWB) + R"(,"byteLength":8},
+			{"buffer":0,"byteOffset":)" + std::to_string(oTrA) + R"(,"byteLength":12},
+			{"buffer":0,"byteOffset":)" + std::to_string(oTrB) + R"(,"byteLength":12}
+		],
+		"accessors":[
+			{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+			{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},
+			{"bufferView":2,"componentType":5126,"count":3,"type":"VEC3"},
+			{"bufferView":3,"componentType":5126,"count":3,"type":"VEC3"},
+			{"bufferView":4,"componentType":5126,"count":1,"type":"SCALAR","min":[0],"max":[0]},
+			{"bufferView":5,"componentType":5126,"count":2,"type":"SCALAR"},
+			{"bufferView":6,"componentType":5126,"count":2,"type":"SCALAR"},
+			{"bufferView":7,"componentType":5126,"count":1,"type":"VEC3"},
+			{"bufferView":8,"componentType":5126,"count":1,"type":"VEC3"}
+		]
+	})";
+	const auto scene = video::glb::load(writeGlb(dir / "morph_cf.glb", json, bin));
+	check(scene->hasMorphs() && scene->morphGroups.size() == 1 && scene->morphGroups[0].targets.size() == 2,
+	      "Morph targets not loaded");
+	check(scene->animations.size() == 2, "Expected 2 animation clips");
+	video::glb::Pose pose;
+	video::glb::evaluateBlendedPose(*scene, 0, 0.f, 1, 0.f, 0.5f, pose);
+	check(std::abs(pose.morphWeights[0][0] - 0.5f) < 1e-4f && std::abs(pose.morphWeights[0][1] - 0.5f) < 1e-4f,
+	      "Crossfaded morph weights wrong");
+	check(std::abs(pose.world[0][12] - 1.0f) < 1e-4f, "Crossfaded translation wrong");
+}
 } // namespace
 
 int main() {
@@ -414,6 +497,7 @@ int main() {
 		testIndexedPbrTransformUv1AndDisplay(dir);
 		testRound4FixesAndUnusedMaterials(dir);
 		testNodeTrsAndSkinningAnimations(dir);
+		testMorphTargetsAndClipCrossfade(dir);
 		if (std::filesystem::exists("res/mesh/sigil.glb")) {
 			const auto sigil = video::glb::load("res/mesh/sigil.glb");
 			check(!sigil->vertices.empty() && sigil->parts.size() == 3, "Bundled sigil.glb failed to load");

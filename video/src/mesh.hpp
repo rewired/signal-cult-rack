@@ -5,6 +5,27 @@
 
 namespace video {
 
+// Live modulation message sent by an optional docked Mesh CV expander (rightExpander).
+struct MeshExpanderMessage {
+    uint64_t magic = 0;
+    bool active = false;
+    bool hasClipCv = false;
+    float clipNorm = 0.f;      // 0..1 selects animation clip when hasClipCv
+    bool hasPartCv = false;
+    float partNorm = 0.f;      // 0..1 selects visible part when hasPartCv
+    float displace = .25f;     // 0..1.5 vertex displacement amount
+    float emissive = 1.f;      // 0..4 emissive multiplier
+    float fov = .10f;          // 0..0.38 perspective strength
+    float explode = 0.f;       // 0..1.5 normal explode offset
+    bool clipEnabled = false;
+    float clipPlane = 1.f;     // -1.2..1.2 Z slice plane
+    float uvScrollX = 0.f;     // -1..1 UV U offset
+    float uvScrollY = 0.f;     // -1..1 UV V offset
+    bool hasMorph = false;
+    float morph[4]{0.f,0.f,0.f,0.f};
+    static constexpr uint64_t kMagic = 0x53434D4553484356ull; // "SCMESHCV"
+};
+
 struct Mesh : VectorControls<15> {
     enum {
         ANIM_PHASE = 30,
@@ -19,19 +40,49 @@ struct Mesh : VectorControls<15> {
         ANIM_TRIG_IN = 18
     };
     enum AnimMode { ANIM_LOOP = 0, ANIM_PING_PONG = 1, ANIM_ONE_SHOT = 2 };
+    inline static constexpr std::array<int,7> clockOptions{0,1,2,4,8,16,32};
+    inline static constexpr std::array<float,6> crossfadeOptions{0.f,.1f,.2f,.35f,.5f,1.f};
     struct Selection {
         std::string path;
         int part=-1, material=-1;
         std::vector<float> reflections{};
         int videoDelay=0;
         int animation=-2, animMode=ANIM_LOOP;
+        int videoMode=GlbDraw::VIDEO_BASE;
+        int renderPass=GlbDraw::PASS_BEAUTY;
+        int renderStyle=GlbDraw::STYLE_SOLID;
+        int clockBeats=0;
+        float crossfade=.2f;
         float reflection(size_t i) const {
             return i<reflections.size()?reflections[i]:1.f;
         }
         bool operator==(const Selection& other) const {
             return path==other.path && part==other.part && material==other.material &&
                    reflections==other.reflections && videoDelay==other.videoDelay &&
-                   animation==other.animation && animMode==other.animMode;
+                   animation==other.animation && animMode==other.animMode &&
+                   videoMode==other.videoMode && renderPass==other.renderPass &&
+                   renderStyle==other.renderStyle && clockBeats==other.clockBeats &&
+                   crossfade==other.crossfade;
+        }
+    };
+    struct LiveMod {
+        int clipOverride=-2;       // -2 = none, -1 = off, >=0 = clip index
+        int partOverride=-2;       // -2 = none, -1 = all, >=0 = part index
+        float displace=.25f;
+        float emissive=1.f;
+        float fov=.10f;
+        float explode=0.f;
+        bool clipEnabled=false;
+        float clipPlane=1.f;
+        float uvScrollX=0.f, uvScrollY=0.f;
+        bool hasMorph=false;
+        float morph[4]{0.f,0.f,0.f,0.f};
+        bool operator==(const LiveMod& o) const {
+            return clipOverride==o.clipOverride && partOverride==o.partOverride &&
+                   displace==o.displace && emissive==o.emissive && fov==o.fov &&
+                   explode==o.explode && clipEnabled==o.clipEnabled && clipPlane==o.clipPlane &&
+                   uvScrollX==o.uvScrollX && uvScrollY==o.uvScrollY && hasMorph==o.hasMorph &&
+                   morph[0]==o.morph[0] && morph[1]==o.morph[1] && morph[2]==o.morph[2] && morph[3]==o.morph[3];
         }
     };
     Selection selection;
@@ -40,18 +91,38 @@ struct Mesh : VectorControls<15> {
     std::string displayPath;
     uint64_t revision=0;
     std::atomic<uint64_t> historyClearRevision{0};
+    std::atomic<int> animCountAtomic{0};
+    std::atomic<int> partCountAtomic{0};
+    std::atomic<int> selectedAnimAtomic{-1};
     std::atomic<float> animDuration{0.f};
     std::atomic<int> animModeAtomic{ANIM_LOOP};
+    std::atomic<float> crossfadeAtomic{.2f};
     std::atomic<uint64_t> animResetSerial{0};
     std::atomic<bool> animPhaseConn{false}, animSpeedConn{false};
-    TimedValue<float> animPhaseVolt{0.f}, animSpeedVolt{0.f};
+    std::atomic<bool> expanderConnected{false};
+    std::array<std::atomic<float>,64> clipDurations{};
+    TimedValue<float> animPhaseVolt{0.f}, animSpeedVolt{0.f}, animPhaseOffset{0.f};
     TimedValue<double> animTime{0.0};
+    TimedValue<int> liveClip{-1}, livePrevClip{-1}, livePartOverride{-2};
+    TimedValue<float> livePrevTime{0.f}, liveBlendAlpha{1.f};
+    TimedValue<float> modDisplace{.25f}, modEmissive{1.f}, modFov{.10f}, modExplode{0.f};
+    TimedValue<float> modClipPlane{1.f}, modUvX{0.f}, modUvY{0.f};
+    TimedValue<bool> modClipEnabled{false}, modHasMorph{false};
+    std::array<TimedValue<float>,4> modMorph;
     sc::SchmittGate animTrigGate;
     uint64_t lastAnimReset=0;
     double animClock=0.0;
+    int activeClipEngine=-1, prevClipEngine=-1;
+    float prevClipTimeEngine=0.f, blendAlphaEngine=1.f;
+    MeshExpanderMessage expanderBuf[2]{};
     static inline constexpr const char* importedLabels[]={
         "PART X","PART Y","PART Z","MOVE X","MOVE Y","MOVE Z","SIZE X","SIZE Y","SIZE Z"};
     static inline constexpr const char* animModeLabels[]={"Loop","Ping-Pong","One-shot"};
+    static inline constexpr const char* videoModeLabels[]={
+        "Base color","Emissive / Screen","Reflection / MatCap","Vertex displacement"};
+    static inline constexpr const char* renderPassLabels[]={
+        "Beauty (RGBA)","Depth (Z)","Normals (RGB)","Part / Material ID"};
+    static inline constexpr const char* renderStyleLabels[]={"Solid","Wireframe","Points"};
     static bool usesMaterial(const glb::Scene& s,int part,int mat) {
         return std::any_of(s.batches.begin(),s.batches.end(),
             [part,mat](const auto& b){return (part<0 || b.part==part) && b.material==mat;});
@@ -66,12 +137,62 @@ struct Mesh : VectorControls<15> {
     void restartAnimation() {
         animResetSerial.fetch_add(1,std::memory_order_relaxed);
     }
-    double currentAnimTime() const {
-        return animTime.load(std::memory_order_relaxed);
+    double currentAnimTime() const { return animTime.load(std::memory_order_relaxed); }
+    float currentPhaseOffset() const { return animPhaseOffset.load(std::memory_order_relaxed); }
+    int currentLiveClip() const { return liveClip.load(std::memory_order_relaxed); }
+    int currentPrevClip() const { return livePrevClip.load(std::memory_order_relaxed); }
+    float currentPrevTime() const { return livePrevTime.load(std::memory_order_relaxed); }
+    float currentBlendAlpha() const { return liveBlendAlpha.load(std::memory_order_relaxed); }
+    LiveMod currentLiveMod() const {
+        LiveMod m;
+        m.clipOverride = liveClip.load(std::memory_order_relaxed);
+        m.partOverride = livePartOverride.load(std::memory_order_relaxed);
+        m.displace = modDisplace.load(std::memory_order_relaxed);
+        m.emissive = modEmissive.load(std::memory_order_relaxed);
+        m.fov = modFov.load(std::memory_order_relaxed);
+        m.explode = modExplode.load(std::memory_order_relaxed);
+        m.clipEnabled = modClipEnabled.load(std::memory_order_relaxed);
+        m.clipPlane = modClipPlane.load(std::memory_order_relaxed);
+        m.uvScrollX = modUvX.load(std::memory_order_relaxed);
+        m.uvScrollY = modUvY.load(std::memory_order_relaxed);
+        m.hasMorph = modHasMorph.load(std::memory_order_relaxed);
+        for (int i=0;i<4;i++) m.morph[i] = modMorph[i].load(std::memory_order_relaxed);
+        return m;
     }
     void process(const ProcessArgs& args) override {
         VectorControls<15>::process(args);
         const bool capture = args.frame % CaptureClock::stride == 0 && CaptureClock::readers.load();
+        // Read optional right-docked Mesh CV expander.
+        MeshExpanderMessage expMsg{};
+        if (rightExpander.module && rightExpander.consumerMessage) {
+            const auto* msg = static_cast<const MeshExpanderMessage*>(rightExpander.consumerMessage);
+            if (msg->magic == MeshExpanderMessage::kMagic && msg->active) expMsg = *msg;
+        }
+        expanderConnected.store(expMsg.active, std::memory_order_relaxed);
+        const int clipCount = animCountAtomic.load(std::memory_order_relaxed);
+        const int partCount = partCountAtomic.load(std::memory_order_relaxed);
+        int targetClip = selectedAnimAtomic.load(std::memory_order_relaxed);
+        if (expMsg.active && expMsg.hasClipCv && clipCount > 0) {
+            targetClip = clamp(int(std::floor(expMsg.clipNorm * float(clipCount))), 0, clipCount - 1);
+        }
+        int partOv = -2;
+        if (expMsg.active && expMsg.hasPartCv && partCount > 0) {
+            // 0 = All objects, 1..partCount = individual parts.
+            const int idx = clamp(int(std::floor(expMsg.partNorm * float(partCount + 1))), 0, partCount);
+            partOv = idx - 1;
+        }
+        livePartOverride.store(partOv, std::memory_order_relaxed);
+        modDisplace.store(expMsg.active ? expMsg.displace : .25f, std::memory_order_relaxed);
+        modEmissive.store(expMsg.active ? expMsg.emissive : 1.f, std::memory_order_relaxed);
+        modFov.store(expMsg.active ? expMsg.fov : .10f, std::memory_order_relaxed);
+        modExplode.store(expMsg.active ? expMsg.explode : 0.f, std::memory_order_relaxed);
+        modClipEnabled.store(expMsg.active && expMsg.clipEnabled, std::memory_order_relaxed);
+        modClipPlane.store(expMsg.active ? expMsg.clipPlane : 1.f, std::memory_order_relaxed);
+        modUvX.store(expMsg.active ? expMsg.uvScrollX : 0.f, std::memory_order_relaxed);
+        modUvY.store(expMsg.active ? expMsg.uvScrollY : 0.f, std::memory_order_relaxed);
+        modHasMorph.store(expMsg.active && expMsg.hasMorph, std::memory_order_relaxed);
+        for (int i=0;i<4;i++) modMorph[i].store(expMsg.active ? expMsg.morph[i] : 0.f, std::memory_order_relaxed);
+
         const bool phasePatch = inputs[ANIM_PHASE_IN].isConnected();
         const bool speedPatch = inputs[ANIM_SPEED_IN].isConnected();
         const float pVolt = phasePatch ? inputs[ANIM_PHASE_IN].getVoltage() : 0.f;
@@ -85,13 +206,42 @@ struct Mesh : VectorControls<15> {
         const float speed = -4.f + speedNorm * 8.f;
         const float phaseNorm = clamp(params[ANIM_PHASE].getValue() +
             clamp(pVolt * .1f, -1.f, 1.f) * params[ANIM_PHASE_CV].getValue(), 0.f, 1.f);
+        animPhaseOffset.store(phaseNorm, std::memory_order_relaxed);
+
         const bool trigEdge = animTrigGate.process(inputs[ANIM_TRIG_IN].getNormalVoltage(0.f));
-        const float dur = animDuration.load(std::memory_order_relaxed);
         const int mode = animModeAtomic.load(std::memory_order_relaxed);
+        const float cf = crossfadeAtomic.load(std::memory_order_relaxed);
         const uint64_t resetSerial = animResetSerial.load(std::memory_order_relaxed);
+        const float prevEvalT = float(animTime.live.load(std::memory_order_relaxed));
+
+        if (targetClip != activeClipEngine) {
+            if (activeClipEngine >= 0 && targetClip >= 0 && cf > 1e-4f) {
+                prevClipEngine = activeClipEngine;
+                prevClipTimeEngine = prevEvalT;
+                blendAlphaEngine = 0.f;
+            } else {
+                prevClipEngine = -1;
+                blendAlphaEngine = 1.f;
+            }
+            activeClipEngine = targetClip;
+            const float newDur = (targetClip >= 0 && targetClip < int(clipDurations.size()))
+                ? clipDurations[targetClip].load(std::memory_order_relaxed) : 0.f;
+            animClock = (mode == ANIM_ONE_SHOT && speed < 0.f) ? double(newDur) : 0.0;
+        }
+        const float dur = (activeClipEngine >= 0 && activeClipEngine < int(clipDurations.size()))
+            ? clipDurations[activeClipEngine].load(std::memory_order_relaxed)
+            : animDuration.load(std::memory_order_relaxed);
+
+        if (blendAlphaEngine < 1.f) {
+            if (cf > 1e-4f) blendAlphaEngine = std::min(1.f, blendAlphaEngine + args.sampleTime / cf);
+            else blendAlphaEngine = 1.f;
+            if (blendAlphaEngine >= 1.f) prevClipEngine = -1;
+        }
+
         if (resetSerial != lastAnimReset || trigEdge) {
             lastAnimReset = resetSerial;
             animClock = (mode == ANIM_ONE_SHOT && speed < 0.f) ? double(dur) : 0.0;
+            if (trigEdge && prevClipEngine < 0) blendAlphaEngine = 1.f;
         } else if (dur > 1e-6f) {
             animClock += double(speed) * double(args.sampleTime);
             if (mode == ANIM_LOOP) {
@@ -125,10 +275,30 @@ struct Mesh : VectorControls<15> {
             }
         }
         animTime.store(evalT, std::memory_order_relaxed);
+        liveClip.store(activeClipEngine, std::memory_order_relaxed);
+        livePrevClip.store(prevClipEngine, std::memory_order_relaxed);
+        livePrevTime.store(prevClipTimeEngine, std::memory_order_relaxed);
+        liveBlendAlpha.store(blendAlphaEngine, std::memory_order_relaxed);
         if (capture) {
             animPhaseVolt.sampleAt(args.frame);
             animSpeedVolt.sampleAt(args.frame);
+            animPhaseOffset.sampleAt(args.frame);
             animTime.sampleAt(args.frame);
+            liveClip.sampleAt(args.frame);
+            livePrevClip.sampleAt(args.frame);
+            livePrevTime.sampleAt(args.frame);
+            liveBlendAlpha.sampleAt(args.frame);
+            livePartOverride.sampleAt(args.frame);
+            modDisplace.sampleAt(args.frame);
+            modEmissive.sampleAt(args.frame);
+            modFov.sampleAt(args.frame);
+            modExplode.sampleAt(args.frame);
+            modClipEnabled.sampleAt(args.frame);
+            modClipPlane.sampleAt(args.frame);
+            modUvX.sampleAt(args.frame);
+            modUvY.sampleAt(args.frame);
+            modHasMorph.sampleAt(args.frame);
+            for (int i=0;i<4;i++) modMorph[i].sampleAt(args.frame);
         }
     }
     sc::ui::CvKnobVisualState animVisual(bool isSpeed) {
@@ -151,6 +321,12 @@ struct Mesh : VectorControls<15> {
         std::string error;
         next.videoDelay=next.videoDelay>0 ? 1 : 0;
         next.animMode=clamp(next.animMode,int(ANIM_LOOP),int(ANIM_ONE_SHOT));
+        next.videoMode=clamp(next.videoMode,int(GlbDraw::VIDEO_BASE),int(GlbDraw::VIDEO_DISPLACE));
+        next.renderPass=clamp(next.renderPass,int(GlbDraw::PASS_BEAUTY),int(GlbDraw::PASS_PART_ID));
+        next.renderStyle=clamp(next.renderStyle,int(GlbDraw::STYLE_SOLID),int(GlbDraw::STYLE_POINTS));
+        if (std::find(clockOptions.begin(),clockOptions.end(),next.clockBeats)==clockOptions.end())
+            next.clockBeats=0;
+        next.crossfade=std::clamp(std::isfinite(next.crossfade)?next.crossfade:.2f,0.f,2.f);
         try {
             if(next.path.empty()) model.reset();
             else if(reload || next.path!=before.path || !model) model=glb::load(next.path,reload);
@@ -170,7 +346,7 @@ struct Mesh : VectorControls<15> {
             next.animation=-1;
         }
         if(!reload && next==before && model==scene && error==loadError) return;
-        const bool animChanged = model!=scene || next.animation!=before.animation;
+        const bool modelChanged = model!=scene;
         loadError=std::move(error);
         scene=std::move(model);
         selection=next;
@@ -183,10 +359,26 @@ struct Mesh : VectorControls<15> {
                 displayPath=selection.path+"  /  Restore logo";
             }
         }
+        const int nAnims = scene ? int(scene->animations.size()) : 0;
+        const int nParts = scene ? int(scene->parts.size()) : 0;
+        for (int i=0;i<int(clipDurations.size());i++)
+            clipDurations[i].store(i<nAnims ? scene->animations[i].duration : 0.f, std::memory_order_relaxed);
+        animCountAtomic.store(nAnims, std::memory_order_relaxed);
+        partCountAtomic.store(nParts, std::memory_order_relaxed);
+        selectedAnimAtomic.store(selection.animation, std::memory_order_relaxed);
         const float dur=(scene && selection.animation>=0) ? scene->animations[selection.animation].duration : 0.f;
         animDuration.store(dur,std::memory_order_relaxed);
         animModeAtomic.store(selection.animMode,std::memory_order_relaxed);
-        if (animChanged) restartAnimation();
+        crossfadeAtomic.store(selection.crossfade,std::memory_order_relaxed);
+        if (modelChanged) {
+            prevClipEngine = -1;
+            blendAlphaEngine = 1.f;
+            activeClipEngine = selection.animation;
+            liveClip.store(selection.animation, std::memory_order_relaxed);
+            livePrevClip.store(-1, std::memory_order_relaxed);
+            liveBlendAlpha.store(1.f, std::memory_order_relaxed);
+            restartAnimation();
+        }
         for(int i=6;i<15;i++) {
             std::string label=scene?importedLabels[i-6]:specs[i].name;
             auto* q=getParamQuantity(i);
@@ -225,6 +417,16 @@ struct Mesh : VectorControls<15> {
             json_object_set_new(data,"videoDelay",json_integer(selection.videoDelay));
         if((scene && scene->hasAnimation()) || selection.animation>=0 || selection.animMode!=ANIM_LOOP)
             json_object_set_new(data,"anim",json_pack("[ii]",selection.animation,selection.animMode));
+        if(selection.videoMode!=GlbDraw::VIDEO_BASE)
+            json_object_set_new(data,"videoMode",json_integer(selection.videoMode));
+        if(selection.renderPass!=GlbDraw::PASS_BEAUTY)
+            json_object_set_new(data,"renderPass",json_integer(selection.renderPass));
+        if(selection.renderStyle!=GlbDraw::STYLE_SOLID)
+            json_object_set_new(data,"renderStyle",json_integer(selection.renderStyle));
+        if(selection.clockBeats!=0)
+            json_object_set_new(data,"clockBeats",json_integer(selection.clockBeats));
+        if(std::abs(selection.crossfade-.2f)>1e-4f)
+            json_object_set_new(data,"crossfade",json_real(selection.crossfade));
         return data;
     }
     void dataFromJson(json_t* data) override {
@@ -242,6 +444,11 @@ struct Mesh : VectorControls<15> {
         }
         next.videoDelay=json_integer_value(json_object_get(data,"videoDelay"))>0 ? 1 : 0;
         json_unpack(json_object_get(data,"anim"),"[ii]",&next.animation,&next.animMode);
+        if(auto* j=json_object_get(data,"videoMode")) next.videoMode=int(json_integer_value(j));
+        if(auto* j=json_object_get(data,"renderPass")) next.renderPass=int(json_integer_value(j));
+        if(auto* j=json_object_get(data,"renderStyle")) next.renderStyle=int(json_integer_value(j));
+        if(auto* j=json_object_get(data,"clockBeats")) next.clockBeats=int(json_integer_value(j));
+        if(auto* j=json_object_get(data,"crossfade"); json_is_number(j)) next.crossfade=float(json_number_value(j));
         apply(next);
     }
     Mesh() : VectorControls({{{"Rotation X",-180,180,12},{"Rotation Y",-180,180,-28},
@@ -251,6 +458,8 @@ struct Mesh : VectorControls<15> {
         {"Ring R X",-180,180,0},{"Ring R Y",-180,180,0},{"Ring R Z",-180,180,0},
         {"Signal X",-180,180,0},{"Signal Y",-180,180,0},{"Signal Z",-180,180,0}}},
         true,false,false,{},4,3) {
+        rightExpander.producerMessage=&expanderBuf[0];
+        rightExpander.consumerMessage=&expanderBuf[1];
         configInput(VIDEO,"Video texture (alpha reveals the original paint)");
         configParam(ANIM_PHASE,0.f,1.f,0.f,"Animation phase","%",0.f,100.f);
         configParam(ANIM_PHASE_CV,-1.f,1.f,0.f,"Animation phase CV influence","%",0.f,100.f);
@@ -334,6 +543,7 @@ struct MeshEvaluator final : VideoEvaluator {
     struct SigilUniforms {
         GLuint program=0;
         GLint videoMap=-1, textured=-1, fit=-1, angles=-1, light=-1, partAngles=-1;
+        GLint renderPass=-1, videoMode=-1, idColor=-1;
     } sigilLoc;
     GlbDraw imported;
     glb::Pose animPose;
@@ -347,7 +557,9 @@ struct MeshEvaluator final : VideoEvaluator {
     Size depthSize{};
     uint64_t depthBytes=0;
     std::array<float,15> last{};
-    float lastAnimSec=-1.f;
+    Mesh::LiveMod lastMod{};
+    float lastAnimSec=-1.f, lastPrevSec=-1.f, lastBlendAlpha=1.f;
+    int lastActiveAnim=-1, lastPrevAnim=-1;
     uint64_t version=0;
     uint64_t lastVideo=0;
     uint64_t lastHistoryClear=0;
@@ -470,10 +682,12 @@ in vec3 localPoint, localNormal;
 uniform sampler2D videoMap;
 uniform bool textured;
 uniform vec2 light;
+uniform int renderPass, videoMode;
+uniform vec3 idColor;
 // Project in the original sigil coordinates so independently moving pieces
 // keep their share of the same image. Blend the three planes at the bevel.
 vec3 material(vec3 original) {
-    if (!textured) return original;
+    if (!textured || videoMode==2 || videoMode==3) return original;
     vec2 size=vec2(textureSize(videoMap,0));
     vec2 fit=.5*min(size.x/.64814815,size.y)/size;
     vec3 w=abs(localNormal);
@@ -488,11 +702,19 @@ vec3 material(vec3 original) {
 }
 void main() {
     vec3 n=normalize(normalView);
+    if (renderPass==1) { gl_FragColor=vec4(vec3(clamp(.5+.45*pointView.z,0.,1.)),1.); return; }
+    if (renderPass==2) { gl_FragColor=vec4(.5+.5*n,1.); return; }
+    if (renderPass==3) { gl_FragColor=vec4(idColor,1.); return; }
     vec2 axis=vec2(cos(light.x),sin(light.x));
     vec3 key=normalize(vec3(-axis.y,axis.x,1.35));
     float diffuse=.28+.73*max(0.,dot(n,key))+.12*max(0.,dot(n,-key));
     vec3 base=material(paint);
+    if (textured && videoMode==1) { gl_FragColor=vec4(base,1.); return; }
     vec3 spec=vec3(0.);
+    if (textured && videoMode==2) {
+        vec4 env=texture(videoMap,clamp(.5+.48*n.xy,0.,1.));
+        spec+=env.rgb*clamp(env.a,0.,1.)*light.y*.7;
+    }
     if (light.y>0.) {
         vec3 v=normalize(vec3(0.,0.,5.26)-pointView);
         vec3 r=reflect(-v,n);
@@ -503,7 +725,7 @@ void main() {
         vec2 delta=(vec2(u)-vec2(.46,-.72))/spread;
         float strips=dot(exp(-delta*delta),vec2(.04,.043)/spread);
         float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-        spec=mix(vec3(1.),base,.26)*light.y*(strips*(.6+.4*rim)+.13*rim);
+        spec+=mix(vec3(1.),base,.26)*light.y*(strips*(.6+.4*rim)+.13*rim);
     }
     gl_FragColor=vec4(base*diffuse+spec,1.);
 }
@@ -511,11 +733,12 @@ void main() {
 
     bool prepareSigil() {
         imported.clear();
-        if (!program) program=LinkedProgram::acquire("mesh-sigil",[]{return VideoProgram::link(vertex,fragment);});
+        if (!program) program=LinkedProgram::acquire("mesh-sigil-v2",[]{return VideoProgram::link(vertex,fragment);});
         if (!program || !program->id) return false;
         if (sigilLoc.program!=program->id) {
             auto u=[&](const char* key){return glGetUniformLocation(program->id,key);};
-            sigilLoc={program->id,u("videoMap"),u("textured"),u("fit"),u("angles"),u("light"),u("partAngles")};
+            sigilLoc={program->id,u("videoMap"),u("textured"),u("fit"),u("angles"),u("light"),u("partAngles"),
+                      u("renderPass"),u("videoMode"),u("idColor")};
         }
         if (!sigil) {
             glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
@@ -552,7 +775,7 @@ void main() {
             // Look down on flat XZ meshes such as floors.
             if (b.high[1]-b.low[1] < .35f*(b.high[2]-b.low[2])) pose[0]=33.f;
             imported.draw(size,0,part,-1,pose,source.selection.reflections);
-        } else drawSigil(size,0,pose);
+        } else drawSigil(size,0,pose,{});
         glBindFramebuffer(GL_READ_FRAMEBUFFER,tile->color.fbo);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,state.drawFramebuffer);
         glBlitFramebuffer(0,0,size.width,size.height,0,0,int(viewport.x),int(viewport.y),GL_COLOR_BUFFER_BIT,GL_LINEAR);
@@ -573,7 +796,9 @@ void main() {
         if (!source.loadError.empty()) return {{},"GLB unavailable. Reload the model in Mesh."};
         const auto& scene=source.scene;
         const auto& selected=source.selection;
-        const bool skipVideo=scene && selected.material<0;
+        const Mesh::LiveMod liveMod=source.currentLiveMod();
+        const bool videoAppliesAll = selected.videoMode==GlbDraw::VIDEO_REFLECT || selected.videoMode==GlbDraw::VIDEO_DISPLACE;
+        const bool skipVideo=scene && selected.material<0 && !videoAppliesAll;
         const bool delayed=delayMode>0 && !skipVideo;
         if (!delayed && hasHistory) clearHistory();
         const auto video=skipVideo ? Frame{} :
@@ -584,13 +809,42 @@ void main() {
         const Size size=context.format.canvas(textured ? video.texture.size : Size{1280,720});
         std::array<float,15> values;
         for (int i=0;i<15;i++) values[i]=source.value(i);
-        const int activeAnim=(scene && selected.animation>=0 && size_t(selected.animation)<scene->animations.size())
-            ? selected.animation : -1;
-        const float animSec=activeAnim>=0 ? float(source.currentAnimTime()) : -1.f;
+        const int effPart = (scene && liveMod.partOverride>=-1 && liveMod.partOverride<int(scene->parts.size()))
+            ? liveMod.partOverride : selected.part;
+        int activeAnim = -1;
+        if (scene && scene->hasAnimation()) {
+            const int candidate = (liveMod.clipOverride>=0 && size_t(liveMod.clipOverride)<scene->animations.size())
+                ? liveMod.clipOverride : selected.animation;
+            if (candidate>=0 && size_t(candidate)<scene->animations.size()) activeAnim = candidate;
+        }
+        float animSec = -1.f;
+        int prevAnim = -1;
+        float prevSec = -1.f, blendAlpha = 1.f;
+        if (activeAnim>=0) {
+            const float dur = scene->animations[activeAnim].duration;
+            if (selected.clockBeats>0 && context.format.clock>=0. && dur>1e-6f) {
+                const bool ping = selected.animMode==Mesh::ANIM_PING_PONG;
+                double ph = clipPhase(context.format.clock, selected.clockBeats, ping) + double(source.currentPhaseOffset());
+                const double cycle = ping ? 2. : 1.;
+                ph = std::fmod(ph, cycle);
+                if (ph<0.) ph += cycle;
+                animSec = float(clipHead(ph) * double(dur));
+            } else {
+                animSec = float(source.currentAnimTime());
+            }
+            const int pc = source.currentPrevClip();
+            const float ba = source.currentBlendAlpha();
+            if (pc>=0 && size_t(pc)<scene->animations.size() && ba<0.9999f) {
+                prevAnim = pc;
+                prevSec = source.currentPrevTime();
+                blendAlpha = ba;
+            }
+        }
         // Unversioned live textures can change in place on every frame.
         const bool sameVideo=!delayed && (textured ? video.version && video.version==lastVideo : !lastVideo);
         if (version && lastRevision==source.revision && sameVideo && size==target.texture.size &&
-            values==last && animSec==lastAnimSec)
+            values==last && liveMod==lastMod && activeAnim==lastActiveAnim && animSec==lastAnimSec &&
+            prevAnim==lastPrevAnim && prevSec==lastPrevSec && blendAlpha==lastBlendAlpha)
             return {target.texture,nullptr,version};
         version=0;
         lastRevision=source.revision;
@@ -600,9 +854,10 @@ void main() {
                 if(!imported.prepare(scene)) return {{},"Cannot upload GLB model or textures"};
             } else if (!prepareSigil())
                 return {{},(program && program->id) ? "Cannot load the bundled Signal Cult GLB" : "Mesh shader unavailable"};
-            const bool hasBlend=scene && std::any_of(scene->batches.begin(),scene->batches.end(),
+            const bool hasBlend=scene && selected.renderPass==GlbDraw::PASS_BEAUTY &&
+                std::any_of(scene->batches.begin(),scene->batches.end(),
                 [&](const auto& b){
-                    return (selected.part<0 || b.part==selected.part) && scene->materials[b.material].blend;
+                    return (effPart<0 || b.part==effPart) && scene->materials[b.material].blend;
                 });
             const int factor=size.megapixels()<=2.1 ? 2 : 1;
             const bool separate=factor!=1 || hasBlend;
@@ -644,14 +899,33 @@ void main() {
             glClearDepth(1.);
             glClearColor(0,0,0,0);
             glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            GlbDraw::DrawOptions opt;
+            opt.videoMode=selected.videoMode;
+            opt.renderPass=selected.renderPass;
+            opt.renderStyle=selected.renderStyle;
+            opt.displaceAmt=liveMod.displace;
+            opt.emissiveGain=liveMod.emissive;
+            opt.fov=liveMod.fov;
+            opt.clipEnabled=liveMod.clipEnabled;
+            opt.clipPlane=liveMod.clipPlane;
+            opt.uvScroll={liveMod.uvScrollX,liveMod.uvScrollY};
+            opt.explode=liveMod.explode;
             if(scene) {
                 const glb::Pose* posePtr=nullptr;
                 if(scene->dynamic()) {
-                    glb::evaluatePose(*scene,activeAnim,activeAnim>=0 ? animSec : 0.f,animPose);
+                    if(prevAnim>=0 && blendAlpha<0.9999f)
+                        glb::evaluateBlendedPose(*scene,prevAnim,prevSec,activeAnim,animSec,blendAlpha,animPose);
+                    else
+                        glb::evaluatePose(*scene,activeAnim,activeAnim>=0 ? animSec : 0.f,animPose);
+                    if(liveMod.hasMorph && scene->hasMorphs()) {
+                        for(auto& wg:animPose.morphWeights)
+                            for(size_t k=0;k<std::min<size_t>(wg.size(),4);k++)
+                                wg[k]=std::clamp(wg[k]+liveMod.morph[k],0.f,1.f);
+                    }
                     posePtr=&animPose;
                 }
-                imported.draw(size,video.texture.id,selected.part,selected.material,values,selected.reflections,posePtr);
-            } else drawSigil(size,video.texture.id,values);
+                imported.draw(size,video.texture.id,effPart,selected.material,values,selected.reflections,posePtr,&opt);
+            } else drawSigil(size,video.texture.id,values,opt);
             if (separate) {
                 if (!context.program.initialize()) return {{},"Mesh resolve shader unavailable"};
                 glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
@@ -661,7 +935,12 @@ void main() {
             }
         }
         last=values;
+        lastMod=liveMod;
+        lastActiveAnim=activeAnim;
         lastAnimSec=animSec;
+        lastPrevAnim=prevAnim;
+        lastPrevSec=prevSec;
+        lastBlendAlpha=blendAlpha;
         lastVideo=textured ? video.version : 0;
         version=(delayed || (textured && !video.version)) ? 0 : contentVersion();
         Frame out{target.texture,nullptr,version};
@@ -693,18 +972,27 @@ void main() {
         return out;
     }
 
-    void drawSigil(Size size,GLuint videoId,const std::array<float,15>& values) {
+    void drawSigil(Size size,GLuint videoId,const std::array<float,15>& values,const GlbDraw::DrawOptions& opt) {
         ++stats.passes;
         glUseProgram(program->id);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D,videoId);
         glUniform1i(sigilLoc.videoMap,0);
         glUniform1i(sigilLoc.textured,videoId!=0);
+        glUniform1i(sigilLoc.renderPass,opt.renderPass);
+        glUniform1i(sigilLoc.videoMode,opt.videoMode);
         constexpr float rad=.01745329252f;
         const float scale=values[3]*std::min(size.width,size.height);
         glUniform2f(sigilLoc.fit,scale/size.width,scale/size.height);
         glUniform3f(sigilLoc.angles,values[0]*rad,values[1]*rad,values[2]*rad);
         glUniform2f(sigilLoc.light,values[4]*rad,values[5]);
+        if (opt.renderStyle==GlbDraw::STYLE_WIREFRAME) {
+            glPolygonMode(GL_FRONT_AND_BACK,GL_LINE);
+            glLineWidth(1.5f);
+        } else if (opt.renderStyle==GlbDraw::STYLE_POINTS) {
+            glPolygonMode(GL_FRONT_AND_BACK,GL_POINT);
+            glPointSize(3.f);
+        }
         glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
         glBindBuffer(GL_ARRAY_BUFFER,sigil->buffer);
         glEnableClientState(GL_VERTEX_ARRAY);
@@ -716,7 +1004,16 @@ void main() {
         for (int i=0;i<3;i++) {
             const auto* a=values.data()+6+i*3;
             glUniform3f(sigilLoc.partAngles,a[0]*rad,a[1]*rad,a[2]*rad);
+            if (opt.renderPass==GlbDraw::PASS_PART_ID) {
+                const auto rgb=GlbDraw::idRgb(i);
+                glUniform3fv(sigilLoc.idColor,1,rgb.data());
+            }
             glDrawArrays(GL_TRIANGLES,sigil->first[i],sigil->first[i+1]-sigil->first[i]);
+        }
+        if (opt.renderStyle!=GlbDraw::STYLE_SOLID) {
+            glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
+            glLineWidth(1.f);
+            glPointSize(1.f);
         }
         glBindBuffer(GL_ARRAY_BUFFER,0);
         glPopClientAttrib();
@@ -747,6 +1044,9 @@ struct MeshPanel : VideoNode {
         if(!target) return;
         Mesh::Selection next;
         next.videoDelay=target->selection.videoDelay;
+        next.videoMode=target->selection.videoMode;
+        next.renderPass=target->selection.renderPass;
+        next.renderStyle=target->selection.renderStyle;
         target->apply(next,true);
     }
     static void browse(int64_t id) {
@@ -763,11 +1063,30 @@ struct MeshPanel : VideoNode {
             }
         }
     }
+    static void populateVideoModeMenu(ui::Menu* menu,int64_t id) {
+        menu->addChild(createMenuLabel("VIDEO input mode"));
+        for(int mode=0;mode<4;++mode) {
+            menu->addChild(createCheckMenuItem(Mesh::videoModeLabels[mode],"",[id,mode]{
+                auto* target=sc::findModule<Mesh>(id);
+                return target && target->selection.videoMode==mode;
+            },[id,mode]{
+                auto* target=sc::findModule<Mesh>(id);
+                if(!target) return;
+                auto next=target->selection;
+                next.videoMode=mode;
+                target->apply(next,true);
+            }));
+        }
+    }
     static void choose(int64_t id,bool parts) {
         auto* m=sc::findModule<Mesh>(id);
-        if(!m || !m->scene) return;
+        if(!m) return;
         auto* menu=createMenu();
-        menu->addChild(createMenuLabel(parts?"Visible object":"Replace base color with VIDEO"));
+        if(!m->scene) {
+            if(!parts) populateVideoModeMenu(menu,id);
+            return;
+        }
+        menu->addChild(createMenuLabel(parts?"Visible object":"Target material for VIDEO"));
         auto& s=*m->scene;
         const int count=parts?int(s.parts.size()):int(s.materials.size());
         for(int i=-1;i<count;i++) {
@@ -788,6 +1107,10 @@ struct MeshPanel : VideoNode {
                 } else next.material=i;
                 target->apply(next,true);
             }));
+        }
+        if(!parts) {
+            menu->addChild(new ui::MenuSeparator);
+            populateVideoModeMenu(menu,id);
         }
     }
     static void populateAnimationMenu(ui::Menu* menu,int64_t id) {
@@ -836,6 +1159,42 @@ struct MeshPanel : VideoNode {
             }));
         }
         menu->addChild(new ui::MenuSeparator);
+        const std::string clockRight=m->selection.clockBeats>0
+            ? std::to_string(m->selection.clockBeats)+(m->selection.clockBeats==1?" pulse":" pulses")
+            : "Free";
+        menu->addChild(createSubmenuItem("Clock sync (Format Master)",clockRight,[id](ui::Menu* sub){
+            for(int beats:Mesh::clockOptions) {
+                const std::string label=beats==0 ? "Free (SPEED)"
+                    : std::to_string(beats)+(beats==1?" pulse":" pulses");
+                sub->addChild(createCheckMenuItem(label,"",[id,beats]{
+                    auto* target=sc::findModule<Mesh>(id);
+                    return target && target->selection.clockBeats==beats;
+                },[id,beats]{
+                    auto* target=sc::findModule<Mesh>(id);
+                    if(!target) return;
+                    auto next=target->selection;
+                    next.clockBeats=beats;
+                    target->apply(next,true);
+                }));
+            }
+        }));
+        const std::string cfRight=m->selection.crossfade>0.f ? string::f("%.2f s",m->selection.crossfade) : "Off";
+        menu->addChild(createSubmenuItem("Clip crossfade",cfRight,[id](ui::Menu* sub){
+            for(float sec:Mesh::crossfadeOptions) {
+                const std::string label=sec<=0.f ? "Off" : string::f("%.2f s",sec);
+                sub->addChild(createCheckMenuItem(label,"",[id,sec]{
+                    auto* target=sc::findModule<Mesh>(id);
+                    return target && std::abs(target->selection.crossfade-sec)<1e-3f;
+                },[id,sec]{
+                    auto* target=sc::findModule<Mesh>(id);
+                    if(!target) return;
+                    auto next=target->selection;
+                    next.crossfade=sec;
+                    target->apply(next,true);
+                }));
+            }
+        }));
+        menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuItem("Restart animation","",[id]{
             if(auto* target=sc::findModule<Mesh>(id)) target->restartAnimation();
         }));
@@ -859,6 +1218,38 @@ struct MeshPanel : VideoNode {
                 populateAnimationMenu(sub,id);
             }));
         }
+        menu->addChild(createSubmenuItem("VIDEO input mode",Mesh::videoModeLabels[mesh->selection.videoMode],
+            [id](ui::Menu* sub){ populateVideoModeMenu(sub,id); }));
+        menu->addChild(createSubmenuItem("Render pass",Mesh::renderPassLabels[mesh->selection.renderPass],
+            [id](ui::Menu* sub){
+                for(int pass=0;pass<4;++pass) {
+                    sub->addChild(createCheckMenuItem(Mesh::renderPassLabels[pass],"",[id,pass]{
+                        auto* target=sc::findModule<Mesh>(id);
+                        return target && target->selection.renderPass==pass;
+                    },[id,pass]{
+                        auto* target=sc::findModule<Mesh>(id);
+                        if(!target) return;
+                        auto next=target->selection;
+                        next.renderPass=pass;
+                        target->apply(next,true);
+                    }));
+                }
+            }));
+        menu->addChild(createSubmenuItem("Render style",Mesh::renderStyleLabels[mesh->selection.renderStyle],
+            [id](ui::Menu* sub){
+                for(int st=0;st<3;++st) {
+                    sub->addChild(createCheckMenuItem(Mesh::renderStyleLabels[st],"",[id,st]{
+                        auto* target=sc::findModule<Mesh>(id);
+                        return target && target->selection.renderStyle==st;
+                    },[id,st]{
+                        auto* target=sc::findModule<Mesh>(id);
+                        if(!target) return;
+                        auto next=target->selection;
+                        next.renderStyle=st;
+                        target->apply(next,true);
+                    }));
+                }
+            }));
         if(mesh->scene) {
             menu->addChild(createSubmenuItem("Material reflections","",[id](ui::Menu* list){
                 auto* m=sc::findModule<Mesh>(id);
@@ -954,7 +1345,8 @@ struct MeshPanel : VideoNode {
         selectionButton(*this,{430,243},{92,24},[this]()->std::string{
             auto* target=static_cast<Mesh*>(module);
             if(!target || !target->scene || !target->scene->hasAnimation()) return "No anim";
-            const int i=target->selection.animation;
+            const int live=target->currentLiveClip();
+            const int i=(live>=0 && size_t(live)<target->scene->animations.size()) ? live : target->selection.animation;
             if(i<0 || size_t(i)>=target->scene->animations.size()) return "Anim: Off";
             return target->scene->animations[i].name;
         },[this]{if(module) chooseAnimation(module->id);});
@@ -973,7 +1365,16 @@ struct MeshPanel : VideoNode {
             auto* target=static_cast<Mesh*>(module);
             if(!target || !target->scene) return "Video: Logo";
             int i=target->selection.material;
-            return i<0?"Original textures":"Video: "+target->scene->materials[i].name;
+            if(i<0) {
+                if(target->selection.videoMode==GlbDraw::VIDEO_REFLECT) return "Reflect: All";
+                if(target->selection.videoMode==GlbDraw::VIDEO_DISPLACE) return "Displace: All";
+                return "Original textures";
+            }
+            const char* prefix=target->selection.videoMode==GlbDraw::VIDEO_EMISSIVE ? "Screen: "
+                : target->selection.videoMode==GlbDraw::VIDEO_REFLECT ? "Reflect: "
+                : target->selection.videoMode==GlbDraw::VIDEO_DISPLACE ? "Displace: "
+                : "Video: ";
+            return std::string(prefix)+target->scene->materials[i].name;
         },[this]{if(module) choose(module->id,false);});
         selectionButton(*this,{120,315},{358,23},[this]()->std::string{
             auto* target=static_cast<Mesh*>(module);

@@ -10,6 +10,7 @@ using Vec3 = std::array<float,3>;
 using Vec4 = std::array<float,4>;
 using Mat4 = std::array<float,16>;
 inline constexpr int kMaxSkinJoints = 64;
+inline constexpr int kMaxMorphTargets = 32;
 
 struct Vertex {
     Vec3 point, normal;
@@ -60,12 +61,23 @@ struct Skin {
     std::vector<int> joints;
     std::vector<Mat4> inverseBind;
 };
+struct MorphTarget {
+    std::vector<Vec3> posDelta;
+    std::vector<Vec3> normDelta; // empty if target has no NORMAL delta
+};
+struct MorphGroup {
+    int node=-1;
+    uint32_t vertexStart=0, vertexCount=0;
+    std::vector<float> defaultWeights;
+    std::vector<MorphTarget> targets;
+};
 struct AnimChannel {
-    enum Path : uint8_t { Translation, Rotation, Scale };
+    enum Path : uint8_t { Translation, Rotation, Scale, Weights };
     enum Interp : uint8_t { Linear, Step, CubicSpline };
     int node=-1;
     Path path=Translation;
     Interp interp=Linear;
+    int weightCount=0;
     std::vector<float> times;
     std::vector<float> values;
 };
@@ -90,8 +102,10 @@ struct Scene {
     std::vector<Image> images;
     std::vector<Node> nodes;
     std::vector<Skin> skins;
+    std::vector<MorphGroup> morphGroups;
     std::vector<Animation> animations;
     bool hasSkinning() const { return !skins.empty(); }
+    bool hasMorphs() const { return !morphGroups.empty(); }
     bool hasAnimation() const { return !animations.empty(); }
     bool dynamic() const { return !nodes.empty(); }
 };
@@ -100,11 +114,14 @@ struct Pose {
     std::vector<std::array<float,9>> normalMat;
     std::vector<float> worldDet;
     std::vector<std::vector<float>> skinRows;
+    std::vector<std::vector<float>> morphWeights;
     // Reusable scratch to keep per-frame evaluation allocation-free.
-    std::vector<Vec3> scratchT, scratchS;
-    std::vector<Vec4> scratchR;
-    std::vector<uint8_t> scratchOverride;
+    std::vector<Vec3> scratchT, scratchS, scratchTB, scratchSB;
+    std::vector<Vec4> scratchR, scratchRB;
+    std::vector<uint8_t> scratchOverride, scratchOverrideB;
+    std::vector<std::vector<float>> scratchMorphB;
 };
 std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache=false);
 void evaluatePose(const Scene& scene,int animationIndex,float timeSeconds,Pose& out);
+void evaluateBlendedPose(const Scene& scene,int animA,float timeA,int animB,float timeB,float alpha,Pose& out);
 }

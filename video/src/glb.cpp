@@ -119,7 +119,6 @@ static void computeNormalMat(const Mat4& m,std::array<float,9>& out,float& outDe
     const Vec3 a=cross(y,z),b=cross(z,x),c=cross(x,y);
     outDet=x[0]*a[0]+x[1]*a[1]+x[2]*a[2];
     const float sign=outDet<0.f?-1.f:1.f;
-    // Column-major mat3 matching OpenGL: columns are sign*a, sign*b, sign*c.
     out={
         sign*a[0],sign*a[1],sign*a[2],
         sign*b[0],sign*b[1],sign*b[2],
@@ -144,7 +143,6 @@ struct Importer {
     std::shared_ptr<Scene> scene=std::make_shared<Scene>();
     std::map<const cgltf_image*,int> ids;
     std::map<const cgltf_node*,int> nodeIds;
-    std::map<const cgltf_skin*,int> skinIds;
     std::vector<int> matRemap;
     int defaultMatId=-1;
     std::vector<uint32_t> remap, remapStamp;
@@ -203,9 +201,6 @@ struct Importer {
             result.mr=texSlot(mr.metallic_roughness_texture);
             const float mf=std::clamp(finiteOr(mr.metallic_factor,1.f),0.f,1.f);
             const float rf=std::clamp(finiteOr(mr.roughness_factor,1.f),0.f,1.f);
-            // glTF defaults omitted metallicFactor/roughnessFactor to 1.0 (intended as multipliers
-            // for metallicRoughnessTexture). Without IBL or an MR texture, treat the uncalibrated
-            // 1.0/1.0 default as dielectric so simple baseColor-only GLBs do not turn dark.
             if (result.mr.image<0 && mf==1.f && rf==1.f) {
                 result.metallic=0.f;
                 result.roughness=.65f;
@@ -267,7 +262,7 @@ struct Importer {
 
     struct SkinMap {
         int skinId=-1;
-        std::vector<int> jointRemap; // original skin joint index -> compacted [0..kMaxSkinJoints-1]
+        std::vector<int> jointRemap;
         std::vector<Mat4> restJoints;
     };
     std::map<const cgltf_skin*,SkinMap> skinMaps;
@@ -286,7 +281,6 @@ struct Importer {
                 for(float& f:rawInv[j]) f=finiteOr(f,0.f);
             }
         }
-        // Compact to referenced joints when a rig exceeds kMaxSkinJoints (e.g. Mixamo leaf nubs).
         std::vector<int> used(s.joints_count,s.joints_count<=size_t(kMaxSkinJoints)?1:0);
         if (s.joints_count>size_t(kMaxSkinJoints)) {
             for(size_t ni=0;ni<doc.nodes_count;ni++) {
@@ -335,7 +329,13 @@ struct Importer {
         return skinMaps.emplace(&s,std::move(sm)).first->second;
     }
 
-    void primitive(const cgltf_data& doc,const cgltf_primitive& p,int part,int nodeId,
+    static const cgltf_accessor* findTargetAttr(const cgltf_morph_target& mt,cgltf_attribute_type type) {
+        for(size_t i=0;i<mt.attributes_count;i++)
+            if (mt.attributes[i].type==type && mt.attributes[i].index==0) return mt.attributes[i].data;
+        return nullptr;
+    }
+
+    void primitive(const cgltf_data& doc,const cgltf_node& n,const cgltf_primitive& p,int part,int nodeId,
                    const SkinMap* skinMap,const float* m) {
         if (p.type!=cgltf_primitive_type_triangles && p.type!=cgltf_primitive_type_triangle_strip &&
             p.type!=cgltf_primitive_type_triangle_fan) return;
@@ -375,22 +375,44 @@ struct Importer {
         for (const auto* slot : {&mat.color,&mat.normal,&mat.emissive,&mat.mr,&mat.ao})
             if (slot->image>=0)
                 require(slot->texcoord==0 ? uv!=nullptr : uv1!=nullptr,"Texture has no UV coordinates");
+        // Collect valid morph targets on this primitive (up to kMaxMorphTargets).
+        const size_t morphCount=std::min<size_t>(p.targets_count,kMaxMorphTargets);
+        struct RawMorph { const cgltf_accessor* pos=nullptr; const cgltf_accessor* norm=nullptr; };
+        std::vector<RawMorph> rawMorphs;
+        if (morphCount>0 && keepNodes) {
+            for(size_t ti=0;ti<morphCount;ti++) {
+                const auto* mp=findTargetAttr(p.targets[ti],cgltf_attribute_type_position);
+                const auto* mn=findTargetAttr(p.targets[ti],cgltf_attribute_type_normal);
+                if (mp && (mp->is_sparse || !mp->buffer_view || mp->type!=cgltf_type_vec3)) mp=nullptr;
+                if (mn && (mn->is_sparse || !mn->buffer_view || mn->type!=cgltf_type_vec3)) mn=nullptr;
+                if (mp) checkAccessor(mp);
+                if (mn) checkAccessor(mn);
+                rawMorphs.push_back({mp,mn});
+            }
+            bool anyPos=false;
+            for(const auto& rm:rawMorphs) if (rm.pos) anyPos=true;
+            if (!anyPos) rawMorphs.clear();
+        }
+        const bool hasMorph=!rawMorphs.empty();
         const int firstIndex=int(scene->indices.size());
-        const bool dynamicBatch=skinned || (keepNodes && nodeId>=0);
+        const uint32_t vertStart=uint32_t(scene->vertices.size());
+        const bool dynamicBatch=skinned || hasMorph || (keepNodes && nodeId>=0);
         Vec3 x{m[0],m[1],m[2]},y{m[4],m[5],m[6]},z{m[8],m[9],m[10]};
         Vec3 a=cross(y,z),b=cross(z,x),c=cross(x,y);
         float sign=(x[0]*a[0]+x[1]*a[1]+x[2]*a[2])<0?-1.f:1.f;
         auto rawIndex=[&](size_t j) -> size_t {
             return p.indices ? cgltf_accessor_read_index(p.indices,j) : j;
         };
+        std::vector<size_t> emittedSrcIdx;
+        if (hasMorph) emittedSrcIdx.reserve(std::min<size_t>(pos->count,indexCount));
         auto readVertex=[&](size_t index,SkinVertex& outSkin) {
             Vertex v{{},{},{},{},{1,1,1,1}};
-            Vec3 q{},n{};
+            Vec3 q{},nrm{};
             auto read=[&](const cgltf_accessor* attr,auto& out) {
                 if (attr) require(index<attr->count && cgltf_accessor_read_float(attr,index,out.data(),out.size()),
                                   "Invalid GLB vertex");
             };
-            read(pos,q); read(norm,n); read(uv,v.uv); read(uv1,v.uv1); read(color,v.color);
+            read(pos,q); read(norm,nrm); read(uv,v.uv); read(uv1,v.uv1); read(color,v.color);
             for (float& f : v.uv) f=finiteOr(f,0.f);
             for (float& f : v.uv1) f=finiteOr(f,0.f);
             for (float& f : v.color) f=finiteOr(f,1.f);
@@ -419,8 +441,7 @@ struct Importer {
                     if (total==0) outSkin.weights[best]=255;
                 }
                 v.point=q;
-                v.normal=unit(n);
-                // Compute rest-pose bounds using blended skin matrices so scale/armature framing is exact.
+                v.normal=unit(nrm);
                 Vec3 bp{0.f,0.f,0.f};
                 float bsum=0.f;
                 for(int k=0;k<4;k++) {
@@ -436,7 +457,7 @@ struct Importer {
                 scene->bounds.add(bp);
             } else if (dynamicBatch) {
                 v.point=q;
-                v.normal=unit(n);
+                v.normal=unit(nrm);
                 Vec3 bp{};
                 for(int i=0;i<3;i++) bp[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
                 scene->parts[part].bounds.add(bp);
@@ -444,7 +465,7 @@ struct Importer {
             } else {
                 for (int i=0;i<3;i++) {
                     v.point[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
-                    v.normal[i]=sign*(a[i]*n[0]+b[i]*n[1]+c[i]*n[2]);
+                    v.normal[i]=sign*(a[i]*nrm[0]+b[i]*nrm[1]+c[i]*nrm[2]);
                 }
                 v.normal=unit(v.normal);
                 scene->parts[part].bounds.add(v.point);
@@ -461,7 +482,6 @@ struct Importer {
                           : std::array<size_t,3>{rawIndex(t),rawIndex(t+1),rawIndex(t+2)};
             else
                 tri={rawIndex(0),rawIndex(t+1),rawIndex(t+2)};
-            // For static world-baked meshes, normalize mirrored node transforms to CCW winding.
             if (!dynamicBatch && sign<0.f) std::swap(tri[1],tri[2]);
             return tri;
         };
@@ -491,6 +511,7 @@ struct Importer {
                         SkinVertex sv{};
                         scene->vertices.push_back(readVertex(idx,sv));
                         if (trackSkin) scene->skinVertices.push_back(sv);
+                        if (hasMorph) emittedSrcIdx.push_back(idx);
                     }
                     scene->indices.push_back(remap[idx]);
                 }
@@ -506,6 +527,7 @@ struct Importer {
                     SkinVertex sv{};
                     scene->vertices.push_back(readVertex(triIdx[k],sv));
                     if (trackSkin) scene->skinVertices.push_back(sv);
+                    if (hasMorph) emittedSrcIdx.push_back(triIdx[k]);
                 }
                 Vertex* tri=scene->vertices.data()+base;
                 auto face=unit(cross(sub(tri[1].point,tri[0].point),sub(tri[2].point,tri[0].point)));
@@ -515,24 +537,66 @@ struct Importer {
                 }
             }
         }
+        if (hasMorph && !emittedSrcIdx.empty()) {
+            MorphGroup mg;
+            mg.node=nodeId;
+            mg.vertexStart=vertStart;
+            mg.vertexCount=uint32_t(emittedSrcIdx.size());
+            mg.defaultWeights.assign(rawMorphs.size(),0.f);
+            if (n.weights_count>0) {
+                for(size_t i=0;i<std::min(mg.defaultWeights.size(),n.weights_count);i++)
+                    mg.defaultWeights[i]=finiteOr(n.weights[i],0.f);
+            } else if (n.mesh && n.mesh->weights_count>0) {
+                for(size_t i=0;i<std::min(mg.defaultWeights.size(),n.mesh->weights_count);i++)
+                    mg.defaultWeights[i]=finiteOr(n.mesh->weights[i],0.f);
+            }
+            mg.targets.resize(rawMorphs.size());
+            for(size_t ti=0;ti<rawMorphs.size();ti++) {
+                auto& dst=mg.targets[ti];
+                dst.posDelta.assign(emittedSrcIdx.size(),{0.f,0.f,0.f});
+                if (rawMorphs[ti].pos) {
+                    for(size_t vi=0;vi<emittedSrcIdx.size();vi++) {
+                        const size_t srcI=emittedSrcIdx[vi];
+                        if (srcI<rawMorphs[ti].pos->count) {
+                            Vec3 d{};
+                            if (cgltf_accessor_read_float(rawMorphs[ti].pos,srcI,d.data(),3))
+                                dst.posDelta[vi]={finiteOr(d[0],0.f),finiteOr(d[1],0.f),finiteOr(d[2],0.f)};
+                        }
+                    }
+                }
+                if (rawMorphs[ti].norm) {
+                    dst.normDelta.assign(emittedSrcIdx.size(),{0.f,0.f,0.f});
+                    for(size_t vi=0;vi<emittedSrcIdx.size();vi++) {
+                        const size_t srcI=emittedSrcIdx[vi];
+                        if (srcI<rawMorphs[ti].norm->count) {
+                            Vec3 d{};
+                            if (cgltf_accessor_read_float(rawMorphs[ti].norm,srcI,d.data(),3))
+                                dst.normDelta[vi]={finiteOr(d[0],0.f),finiteOr(d[1],0.f),finiteOr(d[2],0.f)};
+                        }
+                    }
+                }
+            }
+            scene->morphGroups.push_back(std::move(mg));
+        }
         const bool hasColorUv=uv!=nullptr || (mat.color.texcoord==1 && uv1!=nullptr);
         scene->batches.push_back({part,materialId,firstIndex,int(indexCount),hasColorUv,
             dynamicBatch && !skinned ? nodeId : -1,
             skinned ? skinMap->skinId : -1});
     }
 
-    void markUsedMaterials(const cgltf_data& doc,const cgltf_node& n,std::vector<uint8_t>& used,int depth,bool& hasSkin) {
+    void markUsedMaterials(const cgltf_data& doc,const cgltf_node& n,std::vector<uint8_t>& used,int depth,bool& hasDynamic) {
         require(depth<128 && !n.has_mesh_gpu_instancing,"Unsupported instancing or node depth");
-        if (n.skin) hasSkin=true;
+        if (n.skin) hasDynamic=true;
         if (n.mesh) {
             for(size_t i=0;i<n.mesh->primitives_count;i++) {
                 const auto& p=n.mesh->primitives[i];
+                if (p.targets_count>0) hasDynamic=true;
                 if (p.type!=cgltf_primitive_type_triangles && p.type!=cgltf_primitive_type_triangle_strip &&
                     p.type!=cgltf_primitive_type_triangle_fan) continue;
                 if (p.material) used[size_t(p.material-doc.materials)]=1;
             }
         }
-        for(size_t i=0;i<n.children_count;i++) markUsedMaterials(doc,*n.children[i],used,depth+1,hasSkin);
+        for(size_t i=0;i<n.children_count;i++) markUsedMaterials(doc,*n.children[i],used,depth+1,hasDynamic);
     }
 
     void node(const cgltf_data& doc,const cgltf_node& n,int part,int depth) {
@@ -543,7 +607,7 @@ struct Importer {
             cgltf_node_transform_world(&n,world);
             const SkinMap* skinMap=n.skin ? &prepareSkin(doc,*n.skin) : nullptr;
             for(size_t i=0;i<n.mesh->primitives_count;i++)
-                primitive(doc,n.mesh->primitives[i],part,nodeId,skinMap,world);
+                primitive(doc,n,n.mesh->primitives[i],part,nodeId,skinMap,world);
         }
         for(size_t i=0;i<n.children_count;i++) node(doc,*n.children[i],part,depth+1);
     }
@@ -558,28 +622,39 @@ struct Importer {
                 if (!ch.target_node || !ch.sampler || !ch.sampler->input || !ch.sampler->output) continue;
                 auto it=nodeIds.find(ch.target_node);
                 if (it==nodeIds.end()) continue;
-                AnimChannel::Path path;
-                int comps=3;
-                if (ch.target_path==cgltf_animation_path_type_translation) { path=AnimChannel::Translation; comps=3; }
-                else if (ch.target_path==cgltf_animation_path_type_rotation) { path=AnimChannel::Rotation; comps=4; }
-                else if (ch.target_path==cgltf_animation_path_type_scale) { path=AnimChannel::Scale; comps=3; }
-                else continue; // Ignore morph target weights cleanly.
                 const auto* in=ch.sampler->input;
                 const auto* out=ch.sampler->output;
                 if (in->is_sparse || !in->buffer_view || out->is_sparse || !out->buffer_view) continue;
                 if (in->type!=cgltf_type_scalar || in->count==0 || in->count>1000000) continue;
-                if ((comps==3 && out->type!=cgltf_type_vec3) || (comps==4 && out->type!=cgltf_type_vec4)) continue;
                 AnimChannel::Interp interp=AnimChannel::Linear;
                 size_t mult=1;
                 if (ch.sampler->interpolation==cgltf_interpolation_type_step) interp=AnimChannel::Step;
                 else if (ch.sampler->interpolation==cgltf_interpolation_type_cubic_spline) { interp=AnimChannel::CubicSpline; mult=3; }
-                if (out->count<in->count*mult) continue;
                 AnimChannel dst;
                 dst.node=it->second;
-                dst.path=path;
                 dst.interp=interp;
+                int comps=3;
+                if (ch.target_path==cgltf_animation_path_type_translation) {
+                    dst.path=AnimChannel::Translation; comps=3;
+                    if (out->type!=cgltf_type_vec3 || out->count<in->count*mult) continue;
+                } else if (ch.target_path==cgltf_animation_path_type_rotation) {
+                    dst.path=AnimChannel::Rotation; comps=4;
+                    if (out->type!=cgltf_type_vec4 || out->count<in->count*mult) continue;
+                } else if (ch.target_path==cgltf_animation_path_type_scale) {
+                    dst.path=AnimChannel::Scale; comps=3;
+                    if (out->type!=cgltf_type_vec3 || out->count<in->count*mult) continue;
+                } else if (ch.target_path==cgltf_animation_path_type_weights) {
+                    dst.path=AnimChannel::Weights;
+                    if (out->type!=cgltf_type_scalar) continue;
+                    const size_t denom=in->count*mult;
+                    if (denom==0 || out->count<denom || out->count%denom!=0) continue;
+                    const size_t wc=out->count/denom;
+                    if (wc==0 || wc>size_t(kMaxMorphTargets)) continue;
+                    comps=int(wc);
+                    dst.weightCount=comps;
+                } else continue;
                 dst.times.resize(in->count);
-                dst.values.resize(in->count*mult*comps);
+                dst.values.resize(in->count*mult*size_t(comps));
                 bool ok=true;
                 for(size_t k=0;k<in->count;k++) {
                     float t=0.f;
@@ -587,10 +662,19 @@ struct Importer {
                     dst.times[k]=std::max(0.f,t);
                 }
                 if (!ok) continue;
-                for(size_t k=0;k<in->count*mult;k++) {
-                    float* v=dst.values.data()+k*comps;
-                    if (!cgltf_accessor_read_float(out,k,v,comps)) { ok=false; break; }
-                    for(int j=0;j<comps;j++) v[j]=finiteOr(v[j],(comps==4 && j==3)?1.f:0.f);
+                if (dst.path==AnimChannel::Weights) {
+                    const size_t totalScalars=in->count*mult*size_t(comps);
+                    for(size_t k=0;k<totalScalars;k++) {
+                        float v=0.f;
+                        if (!cgltf_accessor_read_float(out,k,&v,1)) { ok=false; break; }
+                        dst.values[k]=finiteOr(v,0.f);
+                    }
+                } else {
+                    for(size_t k=0;k<in->count*mult;k++) {
+                        float* v=dst.values.data()+k*size_t(comps);
+                        if (!cgltf_accessor_read_float(out,k,v,comps)) { ok=false; break; }
+                        for(int j=0;j<comps;j++) v[j]=finiteOr(v[j],(comps==4 && j==3)?1.f:0.f);
+                    }
                 }
                 if (!ok) continue;
                 anim.duration=std::max(anim.duration,dst.times.back());
@@ -656,9 +740,9 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
         roots=roots[0]->children;
     }
     std::vector<uint8_t> usedMat(doc->materials_count,0);
-    bool hasSkin=false;
-    for(size_t i=0;i<count;i++) loader.markUsedMaterials(*doc,*roots[i],usedMat,0,hasSkin);
-    loader.keepNodes=hasSkin || doc->animations_count>0;
+    bool hasDynamic=false;
+    for(size_t i=0;i<count;i++) loader.markUsedMaterials(*doc,*roots[i],usedMat,0,hasDynamic);
+    loader.keepNodes=hasDynamic || doc->animations_count>0;
     loader.matRemap.assign(doc->materials_count,-1);
     for(size_t i=0;i<doc->materials_count;i++) {
         if (!usedMat[i]) continue;
@@ -678,7 +762,6 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
     }
     require(!scene.vertices.empty(),"GLB scene has no triangles");
     if (loader.keepNodes && doc->animations_count>0) {
-        // Ensure any ancestor/sibling nodes referenced by animations are registered too.
         for(size_t i=0;i<active->nodes_count;i++) {
             std::function<void(const cgltf_node&,int)> regAll=[&](const cgltf_node& n,int depth){
                 if (depth>=128) return;
@@ -708,7 +791,7 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
     return result;
 }
 
-static void sampleChannel(const AnimChannel& ch,float time,float* out,int comps) {
+static void sampleChannel(const AnimChannel& ch,float time,float* out,int comps,bool isQuat) {
     const auto& times=ch.times;
     const size_t n=times.size();
     if (n==0) return;
@@ -728,7 +811,7 @@ static void sampleChannel(const AnimChannel& ch,float time,float* out,int comps)
     if (ch.interp==AnimChannel::Linear) {
         const float* a=ch.values.data()+i0*size_t(comps);
         const float* b=ch.values.data()+i1*size_t(comps);
-        if (comps==4) {
+        if (isQuat) {
             const Vec4 q=quatSlerp({a[0],a[1],a[2],a[3]},{b[0],b[1],b[2],b[3]},u);
             for(int i=0;i<4;i++) out[i]=q[i];
         } else {
@@ -736,7 +819,6 @@ static void sampleChannel(const AnimChannel& ch,float time,float* out,int comps)
         }
         return;
     }
-    // glTF 2.0 CubicSpline Hermite interpolation.
     const float* v0=ch.values.data()+i0*stride+comps;
     const float* b0=ch.values.data()+i0*stride+2*comps;
     const float* a1=ch.values.data()+i1*stride;
@@ -748,39 +830,57 @@ static void sampleChannel(const AnimChannel& ch,float time,float* out,int comps)
     const float h11=u3-u2;
     for(int i=0;i<comps;i++)
         out[i]=h00*v0[i]+h10*dt*b0[i]+h01*v1[i]+h11*dt*a1[i];
-    if (comps==4) {
+    if (isQuat) {
         const Vec4 q=quatNormalize({out[0],out[1],out[2],out[3]});
         for(int i=0;i<4;i++) out[i]=q[i];
     }
 }
 
-void evaluatePose(const Scene& scene,int animationIndex,float timeSeconds,Pose& out) {
+static void sampleLocalPose(const Scene& scene,int animationIndex,float timeSeconds,
+                            std::vector<Vec3>& t,std::vector<Vec4>& r,std::vector<Vec3>& s,
+                            std::vector<uint8_t>& ov,std::vector<std::vector<float>>& morphW) {
+    const size_t nodeCount=scene.nodes.size();
+    t.resize(nodeCount); r.resize(nodeCount); s.resize(nodeCount);
+    ov.assign(nodeCount,0);
+    for(size_t i=0;i<nodeCount;i++) {
+        t[i]=scene.nodes[i].translation;
+        r[i]=scene.nodes[i].rotation;
+        s[i]=scene.nodes[i].scale;
+    }
+    morphW.resize(scene.morphGroups.size());
+    for(size_t gi=0;gi<scene.morphGroups.size();gi++)
+        morphW[gi]=scene.morphGroups[gi].defaultWeights;
+    if (animationIndex>=0 && size_t(animationIndex)<scene.animations.size()) {
+        const auto& anim=scene.animations[animationIndex];
+        float wBuf[kMaxMorphTargets];
+        for(const auto& ch:anim.channels) {
+            if (ch.node<0 || size_t(ch.node)>=nodeCount) continue;
+            if (ch.path==AnimChannel::Translation) {
+                ov[ch.node]=1;
+                sampleChannel(ch,timeSeconds,t[ch.node].data(),3,false);
+            } else if (ch.path==AnimChannel::Rotation) {
+                ov[ch.node]=1;
+                sampleChannel(ch,timeSeconds,r[ch.node].data(),4,true);
+            } else if (ch.path==AnimChannel::Scale) {
+                ov[ch.node]=1;
+                sampleChannel(ch,timeSeconds,s[ch.node].data(),3,false);
+            } else if (ch.path==AnimChannel::Weights && ch.weightCount>0 && ch.weightCount<=kMaxMorphTargets) {
+                sampleChannel(ch,timeSeconds,wBuf,ch.weightCount,false);
+                for(size_t gi=0;gi<scene.morphGroups.size();gi++) {
+                    if (scene.morphGroups[gi].node!=ch.node) continue;
+                    const size_t cnt=std::min<size_t>(morphW[gi].size(),size_t(ch.weightCount));
+                    for(size_t k=0;k<cnt;k++) morphW[gi][k]=wBuf[k];
+                }
+            }
+        }
+    }
+}
+
+static void finalizePose(const Scene& scene,Pose& out) {
     const size_t nodeCount=scene.nodes.size();
     out.world.resize(nodeCount);
     out.normalMat.resize(nodeCount);
     out.worldDet.resize(nodeCount);
-    out.scratchT.resize(nodeCount);
-    out.scratchR.resize(nodeCount);
-    out.scratchS.resize(nodeCount);
-    out.scratchOverride.assign(nodeCount,0);
-    for(size_t i=0;i<nodeCount;i++) {
-        out.scratchT[i]=scene.nodes[i].translation;
-        out.scratchR[i]=scene.nodes[i].rotation;
-        out.scratchS[i]=scene.nodes[i].scale;
-    }
-    if (animationIndex>=0 && size_t(animationIndex)<scene.animations.size()) {
-        const auto& anim=scene.animations[animationIndex];
-        for(const auto& ch:anim.channels) {
-            if (ch.node<0 || size_t(ch.node)>=nodeCount) continue;
-            out.scratchOverride[ch.node]=1;
-            if (ch.path==AnimChannel::Translation)
-                sampleChannel(ch,timeSeconds,out.scratchT[ch.node].data(),3);
-            else if (ch.path==AnimChannel::Rotation)
-                sampleChannel(ch,timeSeconds,out.scratchR[ch.node].data(),4);
-            else if (ch.path==AnimChannel::Scale)
-                sampleChannel(ch,timeSeconds,out.scratchS[ch.node].data(),3);
-        }
-    }
     for(size_t i=0;i<nodeCount;i++) {
         const auto& n=scene.nodes[i];
         const Mat4 local=(n.hasMatrix && !out.scratchOverride[i])
@@ -796,12 +896,41 @@ void evaluatePose(const Scene& scene,int animationIndex,float timeSeconds,Pose& 
         rows.resize(skin.joints.size()*12);
         for(size_t j=0;j<skin.joints.size();j++) {
             const Mat4 m=mat4Mul(out.world[skin.joints[j]],skin.inverseBind[j]);
-            // Pack column-major Mat4 as 3 row-major vec4s for fast dot() skinning in VS.
             float* dst=rows.data()+j*12;
             dst[0]=m[0];  dst[1]=m[4];  dst[2]=m[8];   dst[3]=m[12];
             dst[4]=m[1];  dst[5]=m[5];  dst[6]=m[9];   dst[7]=m[13];
             dst[8]=m[2];  dst[9]=m[6];  dst[10]=m[10]; dst[11]=m[14];
         }
     }
+}
+
+void evaluatePose(const Scene& scene,int animationIndex,float timeSeconds,Pose& out) {
+    sampleLocalPose(scene,animationIndex,timeSeconds,
+        out.scratchT,out.scratchR,out.scratchS,out.scratchOverride,out.morphWeights);
+    finalizePose(scene,out);
+}
+
+void evaluateBlendedPose(const Scene& scene,int animA,float timeA,int animB,float timeB,float alpha,Pose& out) {
+    alpha=std::clamp(alpha,0.f,1.f);
+    if (alpha<=1e-5f) { evaluatePose(scene,animA,timeA,out); return; }
+    if (alpha>=1.f-1e-5f) { evaluatePose(scene,animB,timeB,out); return; }
+    sampleLocalPose(scene,animA,timeA,
+        out.scratchT,out.scratchR,out.scratchS,out.scratchOverride,out.morphWeights);
+    sampleLocalPose(scene,animB,timeB,
+        out.scratchTB,out.scratchRB,out.scratchSB,out.scratchOverrideB,out.scratchMorphB);
+    const size_t nodeCount=scene.nodes.size();
+    for(size_t i=0;i<nodeCount;i++) {
+        out.scratchOverride[i]=out.scratchOverride[i] || out.scratchOverrideB[i];
+        for(int k=0;k<3;k++) {
+            out.scratchT[i][k]+=alpha*(out.scratchTB[i][k]-out.scratchT[i][k]);
+            out.scratchS[i][k]+=alpha*(out.scratchSB[i][k]-out.scratchS[i][k]);
+        }
+        out.scratchR[i]=quatSlerp(out.scratchR[i],out.scratchRB[i],alpha);
+    }
+    for(size_t gi=0;gi<out.morphWeights.size();gi++) {
+        for(size_t k=0;k<out.morphWeights[gi].size();k++)
+            out.morphWeights[gi][k]+=alpha*(out.scratchMorphB[gi][k]-out.morphWeights[gi][k]);
+    }
+    finalizePose(scene,out);
 }
 }
