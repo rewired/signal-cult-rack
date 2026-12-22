@@ -6,9 +6,20 @@
 
 namespace score {
 constexpr int voices = 16, capacity = 256;
+// Three neighbouring positions in frames at the written tempo. An external clock can repeat or skip some.
+struct Moment {
+    int64_t last = -1, now = 0, next = 1;
+};
 struct Notes {
+    int span = 0; // Length of the phrase behind these notes in OMN units, zero for live input.
+    // Attacks behind a written phrase since the start, -1 for live input.
+    int64_t order = -1;
     int lanes = 0;
-    uint16_t mask = 0;
+    // onset marks every attack, slide those that continue an open gate on purpose, marc the accents.
+    uint16_t mask = 0, onset = 0, marc = 0, slide = 0;
+    // Keys that were already down at the start or a reset. They are no attacks, but they are harmony.
+    uint16_t down = 0;
+    uint16_t harmony() const { return mask | down; }
     float pitch[voices]{}, velocity[voices]{};
     int count() const {
         int n = 0;
@@ -140,18 +151,60 @@ enum Op {
     SumCV,
     ProductCV,
     ShiftCV,
+    Curve,
+    Section,
+    Macro,
+    Latch,
+    Key,
+    Fit,
+    Arp,
+    Weave,
+    Mutate,
+    Stutter,
+    During,
+    Mix,
+    Level,
+    Flash,
+    Accents,
+    Cv,
+    Phase,
+    Form,
     OpCount,
     Empty = OpCount
 };
 constexpr const char* names[] = {"Held",       "Transpose",   "Chance %", "Count", "Divide",
                                  "Clamp 0..1", "Delay +1",    "1 - x",    "OMN",   "Reverse",
-                                 "Add CV",     "Multiply CV", "Pitch CV", "Empty"};
+                                 "Add CV",     "Multiply CV", "Pitch CV", "Curve", "Section", "Macro",
+                                 "Latch",      "Key",         "Fit",      "Arp",   "Weave",
+                                 "Mutate",     "Stutter",     "During",   "Mix",   "Level",
+                                 "Flash",      "Accents",     "CV In",    "Phase", "Form",  "Empty"};
 constexpr int slots = 24, bus = slots + 1, ports = bus + 1;
 struct Node {
     int op = Empty, src = -1, arg = 0, aux = -1;
-    bool dual() const { return op == SumCV || op == ProductCV || op == ShiftCV; }
-    Type type() const { return op < Count || op == Omn || op == Reverse || op == ShiftCV ? Poly : Value; }
-    Type input() const { return op <= Count || op == Reverse || op == ShiftCV ? Poly : Value; }
+    bool source() const {
+        return op == Omn || op == Curve || op == Section || op == Macro || op == Cv || op == Form;
+    }
+    bool paired() const {
+        return op == Latch || op == Key || op == Fit || op == Arp || op == Weave || op == During || op == Mix;
+    }
+    bool dual() const {
+        return op == SumCV || op == ProductCV || op == ShiftCV || op == Mutate || op == Stutter || paired();
+    }
+    bool optional() const { return op == Latch || op == During; }
+    bool numbered() const {
+        return op == Divide || op == Chance || op == Transpose || op == Macro || op == Mutate || op == Flash ||
+               op == Cv;
+    }
+    int least() const {
+        return op == Divide || op == Macro || op == Mutate || op == Flash || op == Cv ? 1 : op == Chance ? 0 : -48;
+    }
+    int most() const { return op == Macro ? 8 : op == Cv ? voices : op == Mutate ? 64 : 100; }
+    Type type() const {
+        return op < Count || op == Omn || op == Reverse || op == ShiftCV || (op >= Latch && op <= Mix) ? Poly
+                                                                                                      : Value;
+    }
+    Type input() const { return op <= Count || op == Reverse || op == ShiftCV || op >= Latch ? Poly : Value; }
+    Type second() const { return paired() ? Poly : Value; }
     bool operator==(const Node& n) const {
         return op == n.op && src == n.src && arg == n.arg && aux == n.aux;
     }
@@ -172,14 +225,73 @@ struct Group {
     int count = 0;
     int8_t pitch[voices]{};
     int velocity = 65;
-    bool shortGate = false;
+    int rank = 0; // Attacks before this group in its phrase.
+    bool shortGate = false, legato = false, tremolo = false, marcato = false;
 };
 struct Phrase {
-    int first = 0, size = 0, span = 0;
+    int first = 0, size = 0, span = 0, attacks = 0;
+};
+struct Envelope {
+    int count = 0;
+    std::array<int, 16> bars{};
+    std::array<float, 16> levels{};
+    bool operator==(const Envelope& b) const {
+        return count == b.count && bars == b.bars && levels == b.levels;
+    }
+    float at(double bar) const {
+        if (!count)
+            return 0;
+        for (int i = 1; i < count; ++i)
+            if (bar < bars[i]) {
+                double mix = (bar - bars[i - 1]) / (bars[i] - bars[i - 1]);
+                return levels[i - 1] + mix * (levels[i] - levels[i - 1]);
+            }
+        return levels[count - 1];
+    }
 };
 struct Plan {
+    // Sections with the same name share the index of the first one.
+    int sections = 0, ends[16]{}, name[16]{};
+    Envelope curves[ports]{};
+    int swing = 50, width[ports]{}, cycle[ports]{};
+    // The arrangement, or the longest phrase behind the note output without sections.
+    int formUnits() const {
+        int own = graph.notes < 0 ? 0 : cycle[graph.notes];
+        return sections ? ends[sections - 1] * 32 : own ? own : 32;
+    }
+    // Unswung position from 0 to just below 1.
+    double phase(int64_t frame, int rate, int units) const {
+        const int64_t length = int64_t(rate) * 60 * units;
+        return double(frame * tempo * 8 % length) / length;
+    }
+    int64_t turns(int64_t frame, int rate, int units) const {
+        return frame * tempo * 8 / (int64_t(rate) * 60 * units);
+    }
+    // Position in OMN units times 60 * rate. Swing delays the second sixteenth of each eighth.
+    int64_t clock(int64_t frame, int rate) const {
+        int64_t raw = frame * tempo * 8;
+        if (swing == 50 || raw <= 0)
+            return raw;
+        const int64_t step = int64_t(rate) * 120, pair = step * 2, late = pair * swing / 100;
+        int64_t x = raw % pair;
+        return raw - x + (x < late ? x * step / late : step + (x - late) * step / (pair - late));
+    }
+    double barAt(int64_t frame, int rate) const {
+        const int64_t unit = int64_t(rate) * 240;
+        const int64_t length = sections ? ends[sections - 1] : 1;
+        return double(frame * tempo % (unit * length)) / unit;
+    }
+    int part(double bar) const {
+        int i = 0;
+        while (i + 1 < sections && bar >= ends[i])
+            ++i;
+        return i;
+    }
     Graph graph;
     int order[slots]{}, length = 0;
+    // The part of the order that reaches an output. Everything else rests.
+    int live[slots]{}, liveCount = 0;
+    bool reached[ports]{};
     int tempo = 120;
     Group groups[capacity]{};
     int used = 0;
@@ -196,11 +308,11 @@ struct Plan {
                 continue;
             ++expected;
             if (n.op < 0 || n.op >= OpCount || !valid(n.src) || n.arg < -48 || n.arg > 100 ||
-                (n.op == Divide && n.arg <= 0) || (n.op == Chance && n.arg < 0) ||
-                (n.op == Omn && n.src != -1))
+                (n.numbered() && (n.arg < n.least() || n.arg > n.most())) ||
+                (n.op == During && n.arg < 0) || (n.source() && n.src != -1))
                 return "Invalid operation, source or amount";
-            if (!valid(n.aux) || (n.aux != -1 && (!n.dual() || g.type(n.aux) != Value)))
-                return "Second inlet needs a value";
+            if (!valid(n.aux) || (n.aux != -1 && (!n.dual() || g.type(n.aux) != n.second())))
+                return n.second() == Poly ? "Second inlet needs notes" : "Second inlet needs a value";
             if (n.src != -1 && g.type(n.src) != n.input())
                 return "Port type mismatch";
         }
@@ -225,15 +337,45 @@ struct Plan {
         used = 0;
         std::fill_n(phrases, ports, Phrase{});
         std::copy_n(sorted, length, order);
+        // Follow both inlets backwards. A Delay can close a loop, so visit each node once.
+        std::fill_n(reached, ports, false);
+        int open[ports]{}, waiting = 0;
+        auto visit = [&](int id) {
+            if (id > 0 && id <= slots && !reached[id]) {
+                reached[id] = true;
+                open[waiting++] = id;
+            }
+        };
+        visit(g.notes);
+        visit(g.cv);
+        while (waiting) {
+            auto n = g.nodes[open[--waiting] - 1];
+            visit(n.src);
+            visit(n.aux);
+        }
+        liveCount = 0;
+        for (int i = 0; i < length; ++i)
+            if (reached[order[i]])
+                live[liveCount++] = order[i];
         return nullptr;
     }
     Plan() { compile(Graph{}); }
     Notes render(int id, int64_t frame, int rate) const {
+        return render(id, warp({frame - 1, frame, frame + 1}, rate), rate);
+    }
+    // The three swung positions are the same for every phrase in a step.
+    Moment warp(const Moment& at, int rate) const {
+        return {clock(at.last, rate), clock(at.now, rate), clock(at.next, rate)};
+    }
+    Notes render(int id, const Moment& at, int rate) const {
         auto p = phrases[id];
         if (!p.size)
             return {};
         int64_t unit = int64_t(rate) * 60;
-        int64_t t = (frame * tempo * 8) % (unit * p.span);
+        // Compare neighbouring frames, so every boundary yields exactly one low sample or onset.
+        int64_t t = at.now % (unit * p.span);
+        int64_t next = t + at.next - at.now;
+        int64_t last = t + at.last - at.now;
         int lo = p.first, hi = lo + p.size;
         while (lo < hi) {
             int mid = (lo + hi) / 2;
@@ -243,19 +385,59 @@ struct Plan {
                 hi = mid;
         }
         auto& e = groups[lo];
-        int start = lo == p.first ? 0 : groups[lo - 1].end;
-        int64_t end = e.end * unit;
-        // A one-sample low separates repeated attacks, even at non-integral beat boundaries.
-        bool high = e.shortGate ? 2 * t < (start + e.end) * unit : t + tempo * 8 < end;
+        int64_t start = (lo == p.first ? 0 : groups[lo - 1].end) * unit, end = e.end * unit;
+        bool first = last < start || last >= end, high = next < end;
+        if (e.shortGate)
+            high = 2 * t < start + end;
+        else if (e.tremolo) {
+            int64_t into = t - start;
+            high = 2 * (into % unit) < unit;
+            first = first || into / unit != (last - start) / unit;
+        } else if (e.legato)
+            high = true;
         Notes n;
         n.lanes = e.count;
+        n.span = p.span;
+        n.order = at.now / (unit * p.span) * p.attacks + e.rank;
+        const auto all = uint16_t((1u << e.count) - 1);
         if (high)
-            n.mask = uint16_t((1u << e.count) - 1);
+            n.mask = all;
+        if (first)
+            n.onset = n.mask;
+        if (groups[lo == p.first ? p.first + p.size - 1 : lo - 1].legato)
+            n.slide = n.onset;
+        if (e.marcato)
+            n.marc = all;
         for (int k = 0; k < e.count; ++k) {
             n.pitch[k] = e.pitch[k] / 12.f;
-            n.velocity[k] = e.velocity * .1f;
+            n.velocity[k] = std::min(100, e.velocity + (e.marcato ? 20 : 0)) * .1f;
         }
         return n;
+    }
+};
+// Synths need an edge for every attack. A clock that arrives early leaves no gap, so make one.
+struct GateEdge {
+    uint16_t high = 0;
+    uint16_t step(const Notes& n) {
+        uint16_t gates = n.mask & ~(n.onset & ~n.slide & high);
+        high = gates;
+        return gates;
+    }
+};
+// Envelopes still ring after a gate. Keep their pitch, velocity and channel through rests.
+struct OutputLanes {
+    int channels = 1;
+    float pitch[voices]{}, velocity[voices]{};
+    GateEdge edge;
+    void start() { channels = 1; }
+    uint16_t step(const Notes& n) {
+        channels = std::max(channels, n.lanes);
+        for (int k = 0; k < n.lanes; ++k)
+            if (n.mask & (1 << k)) {
+                pitch[k] = n.pitch[k];
+                velocity[k] = n.velocity[k];
+            }
+        return edge.step(n);
     }
 };
 struct Signal {
@@ -267,6 +449,71 @@ struct Runtime {
     float memory[ports]{};
     unsigned serial[ports]{};
     uint16_t previous[ports]{}, pass[ports]{};
+    // Everything a note processor remembers between attacks.
+    struct Cell {
+        float pitch[voices]{}, pool[voices]{}, velocity[voices]{};
+        uint16_t held = 0;
+        int size = 0, index = -1, wait = 0;
+        double phase = 0, period = 0;
+        float level = 0;
+    } cells[ports]{};
+    // An edit keeps the memory of every node whose operation is unchanged. A node that rested starts fresh.
+    void adopt(const Plan& before, const Plan& after) {
+        for (int i = 1; i <= slots; ++i)
+            if (before.graph.nodes[i - 1].op != after.graph.nodes[i - 1].op || !before.reached[i]) {
+                values[i] = {};
+                memory[i] = 0;
+                serial[i] = 0;
+                previous[i] = pass[i] = 0;
+                cells[i] = {};
+            }
+    }
+    static void gather(Cell& c, const Notes& n) {
+        c.size = 0;
+        for (int k = 0; k < n.lanes; ++k) {
+            if (!(n.harmony() & (1 << k)))
+                continue;
+            int at = c.size++;
+            for (; at > 0 && c.pool[at - 1] > n.pitch[k]; --at) {
+                c.pool[at] = c.pool[at - 1];
+                c.velocity[at] = c.velocity[at - 1];
+            }
+            c.pool[at] = n.pitch[k];
+            c.velocity[at] = n.velocity[k];
+        }
+    }
+    // Doubled notes count once as chord tones.
+    static void unique(Cell& c) {
+        int kept = 0;
+        for (int k = 0; k < c.size; ++k)
+            if (!kept || c.pool[k] - c.pool[kept - 1] > .5f / 12)
+                c.pool[kept++] = c.pool[k];
+        c.size = kept;
+    }
+    static int wrap(int a, int b) { return (a % b + b) % b; }
+    // Written pitch to sounding pitch. An empty pool leaves the phrase as written.
+    static float voice(int op, const Cell& c, float pitch) {
+        if (!c.size)
+            return pitch;
+        if (op == Key)
+            return std::clamp(pitch + c.pool[0], -10.f, 10.f);
+        if (op == Fit) {
+            float best = pitch, gap = 99;
+            for (int k = 0; k < c.size; ++k) {
+                float up = c.pool[k] - pitch;
+                up -= std::floor(up + .5f - 1e-4f);
+                if (std::abs(up) < gap - 1e-4f || (std::abs(up) < gap + 1e-4f && up < 0)) {
+                    gap = std::abs(up);
+                    best = pitch + up;
+                }
+            }
+            return std::clamp(best, -10.f, 10.f);
+        }
+        // White keys count chord tones upwards from the lowest. A black key adds a semitone.
+        constexpr int step[] = {0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6}, sharp[] = {0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0};
+        int semi = int(std::floor(pitch * 12 + .5f)), k = wrap(semi, 12), octave = (semi - k) / 12;
+        return std::clamp(c.pool[step[k] % c.size] + step[k] / c.size + octave + sharp[k] / 12.f, -10.f, 10.f);
+    }
     static unsigned random(unsigned x) {
         x ^= x >> 16;
         x *= 0x7feb352du;
@@ -274,18 +521,52 @@ struct Runtime {
         x *= 0x846ca68bu;
         return x ^ (x >> 16);
     }
-    Signal step(const Plan& plan, const Signal& in, int64_t frame = 0, int rate = 48000) {
+    Signal step(const Plan& plan, const Signal& in, int64_t frame = 0, int rate = 48000,
+                const float* macros = nullptr) {
+        return step(plan, in, Moment{frame - 1, frame, frame + 1}, rate, macros);
+    }
+    Signal step(const Plan& plan, const Signal& in, const Moment& at, int rate, const float* macros = nullptr,
+                const float* cvs = nullptr) {
+        const int64_t frame = at.now;
         values[0] = in;
         values[bus].value = in.value;
         auto& g = plan.graph;
-        for (int j = 0; j < plan.length; ++j) {
-            int id = plan.order[j];
+        double bar = plan.barAt(frame, rate);
+        const Moment swung = plan.warp(at, rate);
+        const double unit = double(swung.now) / (60. * rate);
+        const double advance =
+            (at.last < 0 ? 1 : std::abs(at.now - at.last)) * (plan.tempo * 8 / (60. * rate));
+        auto draw = [&](int id, unsigned a, unsigned b) {
+            return random(unsigned(g.seed) ^ random(id) ^ random(a * 7919u + b));
+        };
+        for (int j = 0; j < plan.liveCount; ++j) {
+            int id = plan.live[j];
             auto n = g.nodes[id - 1];
             auto& out = values[id];
             const Signal silent{};
             const auto& src = n.src < 0 ? silent : values[n.src];
             float mod = n.aux < 0 ? 0 : values[n.aux].value;
             switch (n.op) {
+            case Curve:
+                out.value = plan.curves[id].at(bar);
+                break;
+            case Section:
+                out.value = plan.sections < 2 ? 0.f : float(plan.part(bar)) / (plan.sections - 1);
+                break;
+            case Macro:
+                out.value = macros ? macros[n.arg - 1] : 1.f;
+                break;
+            case Cv:
+                out.value = cvs ? cvs[n.arg - 1] : 0.f;
+                break;
+            case Phase: {
+                int span = src.notes.span ? src.notes.span : 32;
+                out.value = float(plan.phase(frame, rate, span));
+                break;
+            }
+            case Form:
+                out.value = float(plan.phase(frame, rate, plan.formUnits()));
+                break;
             case SumCV:
                 out.value = std::clamp(src.value + mod, -16.f, 16.f);
                 break;
@@ -300,7 +581,7 @@ struct Runtime {
                 break;
             case Omn:
             case Reverse:
-                out.notes = plan.render(id, frame, rate);
+                out.notes = plan.render(id, swung, rate);
                 break;
             case Held:
                 out.notes = src.notes;
@@ -315,13 +596,212 @@ struct Runtime {
                 auto mask = src.notes.mask;
                 pass[id] &= mask;
                 for (int k = 0; k < voices; ++k)
-                    if ((mask & ~previous[id]) & (1 << k)) {
-                        auto draw = random(unsigned(g.seed) ^ random(id) ^ random(++serial[id]));
-                        if (int(draw % 100) < n.arg)
+                    if ((mask & (~previous[id] | src.notes.onset)) & (1 << k)) {
+                        auto value = random(unsigned(g.seed) ^ random(id) ^ random(++serial[id]));
+                        pass[id] &= ~(1 << k);
+                        if (int(value % 100) < n.arg)
                             pass[id] |= 1 << k;
                     }
                 previous[id] = mask;
+                out.notes.down = 0;
                 out.notes.mask = pass[id];
+                break;
+            }
+            case Latch: {
+                // The newest hand position wins. A short wait ignores fingers leaving a chord unevenly.
+                auto& c = cells[id];
+                auto mask = src.notes.harmony();
+                bool fresh = mask & (~previous[id] | src.notes.onset);
+                if (mask != previous[id])
+                    c.wait = !fresh && mask ? rate / 16 : 0;
+                previous[id] = mask;
+                if (c.wait && !--c.wait)
+                    fresh = true;
+                if (fresh)
+                    gather(c, src.notes);
+                if (!c.size) {
+                    out.notes = n.aux < 0 ? Notes{} : values[n.aux].notes;
+                    break;
+                }
+                out.notes = {};
+                out.notes.lanes = c.size;
+                out.notes.mask = uint16_t((1u << c.size) - 1);
+                out.notes.onset = out.notes.slide = fresh ? out.notes.mask : 0;
+                for (int k = 0; k < c.size; ++k) {
+                    out.notes.pitch[k] = c.pool[k];
+                    out.notes.velocity[k] = c.velocity[k];
+                }
+                break;
+            }
+            case Key:
+            case Fit:
+            case Arp: {
+                auto& c = cells[id];
+                const Notes& harmony = n.aux < 0 ? silent.notes : values[n.aux].notes;
+                out.notes = src.notes;
+                uint16_t rise = src.notes.mask & (~previous[id] | src.notes.onset);
+                previous[id] = src.notes.mask;
+                const uint16_t chord = harmony.harmony();
+                if (chord && (rise || harmony.onset || chord != c.held)) {
+                    gather(c, harmony);
+                    unique(c);
+                }
+                c.held = chord;
+                // A sounding note keeps its pitch. New harmony arrives with the next attack.
+                for (int k = 0; k < out.notes.lanes; ++k) {
+                    if (rise & (1 << k))
+                        c.pitch[k] = voice(n.op, c, src.notes.pitch[k]);
+                    out.notes.pitch[k] = c.pitch[k];
+                }
+                break;
+            }
+            case Weave: {
+                auto& c = cells[id];
+                const auto& p = plan.phrases[n.aux < 0 ? 0 : n.aux];
+                bool fresh = src.notes.mask & (~previous[id] | src.notes.onset);
+                previous[id] = src.notes.mask;
+                // A written rhythm has a fixed place for every colour, also after scrubbing or an edit.
+                if (fresh && p.attacks && n.src > 0 && plan.phrases[n.src].size && src.notes.order >= 0) {
+                    int want = int(src.notes.order % p.attacks);
+                    for (c.index = 0; c.index < p.size; ++c.index)
+                        if (plan.groups[p.first + c.index].count && plan.groups[p.first + c.index].rank == want)
+                            break;
+                } else if (fresh && p.size)
+                    for (int guard = 0; guard < p.size; ++guard) {
+                        c.index = (c.index + 1) % p.size;
+                        if (plan.groups[p.first + c.index].count)
+                            break;
+                    }
+                out.notes = {};
+                out.notes.span = src.notes.span;
+                if (c.index < 0 || c.index >= p.size)
+                    break;
+                auto& colour = plan.groups[p.first + c.index];
+                float strength = 0;
+                for (int k = 0; k < src.notes.lanes; ++k)
+                    strength = std::max(strength, src.notes.velocity[k]);
+                out.notes.lanes = colour.count;
+                const auto all = uint16_t((1u << colour.count) - 1);
+                out.notes.mask = src.notes.mask ? all : 0;
+                out.notes.onset = fresh ? all : 0;
+                out.notes.slide = src.notes.slide ? out.notes.onset : 0;
+                out.notes.marc = src.notes.marc ? all : 0;
+                for (int k = 0; k < colour.count; ++k) {
+                    out.notes.pitch[k] = colour.pitch[k] / 12.f;
+                    out.notes.velocity[k] = strength;
+                }
+                break;
+            }
+            case Mutate: {
+                // One variation per block of bars. Raising the amount only adds changes to the same variation.
+                auto& c = cells[id];
+                out.notes = src.notes;
+                uint16_t rise = src.notes.mask & (~previous[id] | src.notes.onset);
+                previous[id] = src.notes.mask;
+                if (rise) {
+                    int64_t at = int64_t(unit + .01);
+                    unsigned place = at % 32, block = unsigned(at / 32 / n.arg);
+                    auto chance = draw(id, block, place), kind = random(chance) % 100;
+                    pass[id] |= rise;
+                    float shift = 0;
+                    if (place && chance % 1000 < std::clamp(mod, 0.f, 1.f) * 1000) {
+                        if (kind < 35)
+                            shift = 1;
+                        else if (kind < 55)
+                            shift = -1;
+                        else if (kind < 75)
+                            shift = 7 / 12.f;
+                        else
+                            pass[id] &= ~rise;
+                    }
+                    // Notes that are still sounding on other lanes keep their pitch.
+                    for (int k = 0; k < out.notes.lanes; ++k)
+                        if (rise & (1 << k))
+                            c.pitch[k] = shift;
+                }
+                out.notes.down = 0;
+                out.notes.mask &= pass[id];
+                for (int k = 0; k < out.notes.lanes; ++k)
+                    out.notes.pitch[k] = std::clamp(out.notes.pitch[k] + c.pitch[k], -10.f, 10.f);
+                break;
+            }
+            case Stutter: {
+                auto& c = cells[id];
+                bool fresh = src.notes.mask & (~previous[id] | src.notes.onset);
+                previous[id] = src.notes.mask;
+                if (fresh) {
+                    auto chance = draw(id, unsigned(int64_t(unit + .01) / 32), int64_t(unit + .01) % 32);
+                    constexpr double periods[] = {2, 4 / 3., 1, 1, .5};
+                    c.period = chance % 1000 < std::clamp(mod, 0.f, 1.f) * 1000 ? periods[random(chance) % 5] : 0;
+                    c.phase = 0;
+                    values[id].notes = src.notes;
+                }
+                if (!c.period) {
+                    out.notes = src.notes;
+                    break;
+                }
+                // A roll replaces the written gate until the next attack, for one beat at most.
+                double turn = c.phase / c.period, before = (c.phase - advance) / c.period;
+                bool step = fresh || std::floor(turn) != std::floor(before);
+                bool high = c.phase < 8 && turn - std::floor(turn) < .5;
+                const auto all = uint16_t((1u << out.notes.lanes) - 1);
+                out.notes.mask = high ? (fresh ? src.notes.mask : c.held) : 0;
+                if (fresh)
+                    c.held = src.notes.mask;
+                out.notes.onset = step && high ? all : 0;
+                out.notes.slide = 0;
+                c.phase += advance;
+                break;
+            }
+            case During: {
+                auto& c = cells[id];
+                int choice = plan.sections == 0 || plan.name[plan.part(bar)] == plan.name[n.arg];
+                const Notes& chosen = choice ? src.notes : n.aux < 0 ? silent.notes : values[n.aux].notes;
+                out.notes = chosen;
+                if (choice != c.index)
+                    out.notes.onset = chosen.mask, out.notes.slide = 0;
+                c.index = choice;
+                break;
+            }
+            case Mix: {
+                // Keep every part on fixed lanes, also during its rests.
+                auto& c = cells[id];
+                const Notes& upper = n.aux < 0 ? silent.notes : values[n.aux].notes;
+                c.index = std::max({c.index, src.notes.lanes, n.src < 0 ? 0 : plan.width[n.src]});
+                int base = std::min(c.index, voices), extra = std::min(upper.lanes, voices - base);
+                for (int k = 0; k < src.notes.lanes; ++k) {
+                    out.notes.pitch[k] = src.notes.pitch[k];
+                    out.notes.velocity[k] = src.notes.velocity[k];
+                }
+                for (int k = 0; k < extra; ++k) {
+                    out.notes.pitch[base + k] = upper.pitch[k];
+                    out.notes.velocity[base + k] = upper.velocity[k];
+                }
+                out.notes.span = std::max(src.notes.span, upper.span);
+                out.notes.lanes = std::max(base + extra, std::min(voices, plan.width[id]));
+                out.notes.mask = uint16_t(src.notes.mask | unsigned(upper.mask) << base);
+                out.notes.onset = uint16_t(src.notes.onset | unsigned(upper.onset) << base);
+                out.notes.slide = uint16_t(src.notes.slide | unsigned(upper.slide) << base);
+                out.notes.marc = uint16_t(src.notes.marc | unsigned(upper.marc) << base);
+                break;
+            }
+            case Level:
+            case Flash:
+            case Accents: {
+                uint16_t rise = src.notes.mask & (~previous[id] | src.notes.onset);
+                previous[id] = src.notes.mask;
+                if (n.op == Accents)
+                    rise &= src.notes.marc;
+                auto& level = cells[id].level;
+                if (n.op != Level)
+                    level *= float(std::max(0., 1 - 3 * advance / (n.op == Flash ? n.arg : 8)));
+                if (rise) {
+                    level = 0;
+                    for (int k = 0; k < src.notes.lanes; ++k)
+                        if (rise & (1 << k))
+                            level = std::max(level, src.notes.velocity[k] * .1f);
+                }
+                out.value = level;
                 break;
             }
             case Count:

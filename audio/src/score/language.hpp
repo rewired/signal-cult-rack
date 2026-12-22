@@ -10,7 +10,9 @@ namespace score {
 using std::string;
 constexpr int notesJack = ports, cvJack = ports + 1, blocks = ports + 2;
 constexpr const char* keyword[] = {"held",   "transpose", "chance",  "count", "divide",   "clamp",   "delay",
-                                   "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv"};
+                                   "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv", "curve", "current-section", "macro",
+                                   "latch", "key", "fit", "arp", "weave", "mutate", "stutter", "during",
+                                   "mix", "level", "flash", "accents", "cv", "phase", "form"};
 constexpr const char* example = R"((score "Answer"
   (meter 4 4)
   (tempo 120)
@@ -27,7 +29,9 @@ struct Document {
     Graph graph;
     std::array<string, ports> ids{}, omn{};
     std::array<Position, blocks> pos{};
-    int tempo = 120;
+    int tempo = 120, swing = 50;
+    std::vector<std::pair<string, int>> sections;
+    std::array<Envelope, ports> curves{};
     string title = "Untitled", comments, textCode;
     Document() {
         ids[0] = "in";
@@ -93,9 +97,10 @@ struct Document {
                 n.aux = -1;
         graph.nodes[id - 1] = {};
         omn[id].clear();
+        curves[id] = {};
     }
     bool operator==(const Document& d) const {
-        return graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo &&
+        return sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo && swing == d.swing &&
                textCode == d.textCode && comments == d.comments && title == d.title;
     }
     string ref(int i) const { return i < 0 ? "none" : ids[i]; }
@@ -103,19 +108,33 @@ struct Document {
         std::ostringstream s;
         s << comments << "(score \"" << title << "\"\n  (meter 4 4)\n  (tempo " << tempo << ")\n  (seed "
           << graph.seed << ")\n";
+        if (swing != 50)
+            s << "  (swing " << swing << ")\n";
+        for (auto& section : sections)
+            s << "  (section " << section.first << " " << section.second << ")\n";
         for (int i = 1; i <= slots; ++i)
             if (present(i)) {
                 auto n = graph.nodes[i - 1];
                 s << "  (let " << ids[i] << " (" << keyword[n.op] << " ";
-                if (n.op == Omn)
+                if (n.op == Curve) {
+                    auto& c = curves[i];
+                    for (int k = 0; k < c.count; ++k)
+                        s << "(" << c.bars[k] << " " << c.levels[k] << ")";
+                } else if (n.op == Macro || n.op == Cv)
+                    s << n.arg;
+                else if (n.op == Section || n.op == Form) {
+                    // Positions in the form have no inlet.
+                } else if (n.op == Omn)
                     s << "\"" << omn[i] << "\"";
                 else {
                     if (n.op == Transpose)
                         s << n.arg << " ";
+                    if (n.op == During)
+                        s << (n.arg < int(sections.size()) ? sections[n.arg].first : std::to_string(n.arg + 1)) << " ";
                     s << ref(n.src);
-                    if (n.dual())
+                    if (n.dual() && !(n.optional() && n.aux < 0))
                         s << " " << ref(n.aux);
-                    if (n.op == Chance || n.op == Divide)
+                    if (n.op == Chance || n.op == Divide || n.op == Mutate || n.op == Flash)
                         s << " " << n.arg;
                 }
                 s << "))\n";
@@ -151,7 +170,8 @@ inline string phrase(Plan& plan, int id, string text) {
         for (int i = 0; i < 6; ++i)
             if (token == dynamics[i])
                 dyn = i;
-        if (dyn >= 0 || token == "stacc") {
+        bool shape = token == "stacc" || token == "leg" || token == "trem";
+        if (dyn >= 0 || shape || token == "marc") {
             if (!played || waiting)
                 return "Unexpected " + token;
             auto& e = plan.groups[plan.used - 1];
@@ -160,10 +180,14 @@ inline string phrase(Plan& plan, int id, string text) {
                     return "Duplicate dynamic";
                 e.velocity = vel = velocities[dyn];
                 marked = true;
+            } else if (token == "marc") {
+                if (e.marcato)
+                    return "Duplicate marc";
+                e.marcato = true;
             } else {
-                if (e.shortGate)
-                    return "Duplicate stacc";
-                e.shortGate = true;
+                if (e.shortGate || e.legato || e.tremolo)
+                    return "Use one of stacc, leg or trem per note";
+                (token == "stacc" ? e.shortGate : token == "leg" ? e.legato : e.tremolo) = true;
             }
             continue;
         }
@@ -215,10 +239,38 @@ inline string compileDocument(const Document& d, Plan& plan) {
         return error;
     if (d.tempo < 20 || d.tempo > 400)
         return "Tempo must be 20 to 400 BPM";
+    if (d.swing < 50 || d.swing > 75)
+        return "Swing must be 50 to 75";
     plan.tempo = d.tempo;
+    plan.swing = d.swing;
+    plan.sections = 0;
+    int total = 0;
+    for (auto& part : d.sections) {
+        if (part.second < 1 || part.second > 1024 || plan.sections >= 16)
+            return "Use up to 16 sections of 1-1024 bars";
+        total += part.second;
+        int& first = plan.name[plan.sections];
+        first = 0;
+        while (d.sections[first].first != part.first)
+            ++first;
+        plan.ends[plan.sections++] = total;
+    }
+    for (int i = 1; i <= slots; ++i) {
+        if (d.graph.nodes[i - 1].op != Curve)
+            continue;
+        auto& curve = d.curves[i];
+        if (curve.count < 2 || curve.count > 16 || curve.bars[0] != 0 ||
+            curve.bars[curve.count - 1] > std::max(total, 1))
+            return d.ids[i] + " / curve starts at bar 0 and must fit the sections";
+        plan.curves[i] = curve;
+    }
     for (int k = 0; k < plan.length; ++k) {
         int id = plan.order[k];
         Node n = d.graph.nodes[id - 1];
+        if (n.op == During && n.arg >= std::max(1, plan.sections))
+            return d.ids[id] + " / unknown section";
+        if (n.op == Weave && n.aux >= 0 && !plan.phrases[n.aux].size)
+            return d.ids[id] + " needs an OMN phrase in the second inlet";
         if (n.op == Reverse && n.src == 0)
             return d.ids[id] + " needs an OMN phrase";
         if (n.op == Omn) {
@@ -256,6 +308,35 @@ inline string compileDocument(const Document& d, Plan& plan) {
             }
         }
     }
+    // Shared phrases repeat this harmlessly.
+    for (auto& p : plan.phrases) {
+        p.attacks = 0;
+        for (int j = 0; j < p.size; ++j) {
+            auto& e = plan.groups[p.first + j];
+            e.rank = p.attacks;
+            p.attacks += e.count > 0;
+        }
+    }
+    // Lane counts known in advance keep mixed parts in place. Live input counts as zero.
+    std::fill_n(plan.width, ports, 0);
+    std::fill_n(plan.cycle, ports, 0);
+    for (int k = 0; k < plan.length; ++k) {
+        int id = plan.order[k];
+        Node n = d.graph.nodes[id - 1];
+        auto width = [&](int from) { return from < 0 ? 0 : plan.width[from]; };
+        auto p = plan.phrases[id];
+        auto cycle = [&](int from) { return from < 0 ? 0 : plan.cycle[from]; };
+        plan.cycle[id] = p.size ? p.span
+                         : n.op == Mix || n.op == During ? std::max(cycle(n.src), cycle(n.aux))
+                         : n.op == Latch                 ? 0
+                                                         : cycle(n.src);
+        for (int j = 0; j < p.size; ++j)
+            plan.width[id] = std::max(plan.width[id], plan.groups[p.first + j].count);
+        if (p.size || n.type() == Value)
+            continue;
+        int a = width(n.src), b = width(n.aux);
+        plan.width[id] = n.op == Mix ? std::min(voices, a + b) : n.op == Weave ? b : n.op == During ? std::max(a, b) : a;
+    }
     return {};
 }
 inline string exportOmn(const Plan& plan, int id) {
@@ -289,8 +370,7 @@ inline string exportOmn(const Plan& plan, int id) {
         for (int k = 0; k < 6; ++k)
             if (e.velocity == velocities[k])
                 s << " " << dynamics[k];
-        if (e.shortGate)
-            s << " stacc";
+        s << (e.shortGate ? " stacc" : e.legato ? " leg" : e.tremolo ? " trem" : "") << (e.marcato ? " marc" : "");
     }
     return s.str();
 }
@@ -309,6 +389,7 @@ struct Reader {
     std::array<string, blocks> refs{}, aux{};
     std::array<int, blocks> lines{};
     bool assigned[blocks]{};
+    std::array<string, ports> during{};
     explicit Reader(const Document& old) : previous(old) {
         d.graph.nodes.fill(Node{});
         d.graph.notes = d.graph.cv = -1;
@@ -413,15 +494,44 @@ struct Reader {
         int id = allocate(name);
         Node& n = d.graph.nodes[id - 1];
         n.op = k;
-        if (k == Omn)
+        if (k == Curve) {
+            auto& c = d.curves[id];
+            while (next("(")) {
+                pop();
+                if (c.count == 16)
+                    error("Maximum 16 curve points");
+                int i = c.count++;
+                c.bars[i] = integer();
+                if (i && c.bars[i] <= c.bars[i - 1])
+                    error("Curve bars must increase");
+                auto value = pop();
+                if (value.size() > 6 || (value[0] != '0' && value[0] != '1') ||
+                    (value.size() > 1 && (value[1] != '.' || value.size() == 2 ||
+                     value.find_first_not_of("0123456789", 2) != string::npos)))
+                    error("Use a decimal from 0 to 1 (up to four places)");
+                float level = value[0] - '0';
+                if (value.size() > 2)
+                    level += std::stoi(value.substr(2)) / std::pow(10., int(value.size()) - 2);
+                if (level > 1)
+                    error("Curve exceeds 1");
+                c.levels[i] = level;
+                expect(")");
+            }
+        } else if (k == Macro || k == Cv)
+            n.arg = integer();
+        else if (k == Section || k == Form) {
+            // No arguments.
+        } else if (k == Omn)
             d.omn[id] = pop(true);
         else {
             if (k == Transpose)
                 n.arg = integer();
+            if (k == During)
+                during[id] = pop();
             refs[id] = expression();
-            if (n.dual())
+            if (n.dual() && !(n.optional() && next(")")))
                 aux[id] = expression();
-            if (k == Divide || k == Chance)
+            if (k == Divide || k == Chance || k == Mutate || k == Flash)
                 n.arg = integer();
         }
         expect(")");
@@ -453,10 +563,18 @@ struct Reader {
                 assigned[id] = true;
                 lines[id] = line;
                 refs[id] = expression();
+            } else if (key == "section") {
+                auto name = pop();
+                if (name.size() > 16 || name.find_first_not_of(
+                        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") != string::npos)
+                    error("Invalid section name");
+                d.sections.emplace_back(name, integer());
             } else if (key == "seed")
                 d.graph.seed = integer();
             else if (key == "tempo")
                 d.tempo = integer();
+            else if (key == "swing")
+                d.swing = integer();
             else if (key == "meter") {
                 expect("4");
                 expect("4");
@@ -467,6 +585,22 @@ struct Reader {
         expect(")");
         if (cursor != tokens.size())
             error("Unexpected trailing text");
+        // Sections may follow the parts that use them. A number also selects a section.
+        for (int i = 1; i <= slots; ++i) {
+            if (during[i].empty())
+                continue;
+            int at = 0;
+            while (at < int(d.sections.size()) && d.sections[at].first != during[i])
+                ++at;
+            if (at == int(d.sections.size())) {
+                line = lines[i];
+                if (during[i].size() > 2 || during[i].find_first_not_of("0123456789") != string::npos ||
+                    during[i] == "0" || during[i] == "00")
+                    error("Unknown section " + during[i]);
+                at = std::stoi(during[i]) - 1;
+            }
+            d.graph.nodes[i - 1].arg = at;
+        }
         for (int i = 1; i < blocks; ++i)
             if (!refs[i].empty()) {
                 line = lines[i];
@@ -527,6 +661,12 @@ struct Reader {
                 d.place(id, {col * 200.f, 40.f + row * 130.f});
             }
         }
+        if (fresh)
+            for (int k = 0; k < p.length; ++k) {
+                float x = (depth[p.order[k]] + 1) * 200.f;
+                d.pos[notesJack].x = std::max(d.pos[notesJack].x, x);
+                d.pos[cvJack].x = std::max(d.pos[cvJack].x, x);
+            }
         d.textCode = s;
         return d;
     }

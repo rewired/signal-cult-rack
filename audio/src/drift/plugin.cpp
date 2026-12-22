@@ -834,6 +834,7 @@ struct Drift : sc::ModuleBase {
     }
 };
 #include "panel.hpp"
+#include "score.inc"
 void registerDrift(Plugin* p) {
     p->addModel(createModel<Drift, DriftWidget>("Drift"));
 }

@@ -360,7 +360,7 @@ SCManual.registerStateHook(({reason,state,page:chapter})=>{
 })
 const chapterPages=SC_MANUAL_CONFIG.pages
 for(const [i,p] of chapterPages.entries()){
- if(p.id==='score')continue
+ if(p.id.startsWith('score'))continue
  p.name=titles[i]
  p.searchItems=[]
  if(i<6){

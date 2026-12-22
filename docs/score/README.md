@@ -4,6 +4,28 @@
 
 **Konzeptstand 0.1.** Score ist ab Signal Cult 2.1.1 als eigenständiges Modul enthalten und noch in Entwicklung. Die englischen Dokumente enthalten die technische Spezifikation und die Abnahmekriterien. Dieser Einstieg beschreibt die Idee aus Sicht einer Performance. Das [P4-Studio](P4.md) ergänzt den [P3-Prototyp](P3.md) um einen frei verkabelbaren Graphen, Code und Piano Roll. Öffne im obersten Score **Open Studio**. Das Beispiel Night Study startet mit **Run**. Die folgenden Abschnitte beschreiben auch spätere Ausbaustufen. Siehe die [Recherche zu Herkunft und Schutzrechten](PROVENANCE.md).
 
+## Spiel einen Akkord, die Maschine folgt
+
+Öffne einen der vier Patches [Voltage](Keynote%20-%20Voltage.vcv), [Body](Keynote%20-%20Body.vcv), [Horizon](Keynote%20-%20Horizon.vcv) oder [Smoke](Keynote%20-%20Smoke.vcv) mit dem P7-Build. Wähle in **MIDI to CV** dein Keyboard und drücke **RUN**. Drums, Bass und Lead spielen zunächst eine geschriebene Folge. Halte einen Akkord, dann ziehen alle Stimmen mit dem nächsten Anschlag nach und bleiben dort.
+
+Der Rhythmus steht als OMN im Code, die Töne kommen aus deiner Hand. **M1** regelt, wie weit sich die Phrase vom Original entfernt. Im Studio findest du unter **Examples** acht Startpunkte. [Zur Anleitung mit allen neuen Bausteinen](P7.md).
+
+## Drei Scores, Drift und Video
+
+Öffne [Tide](Tide.vcv) im P6-Testprofil. Drücke **RUN** links am Monitor. Links hörst du Akkorde, rechts den Bass. Das Bild verändert sich im Takt. Nach zwölf Sekunden beginnt der Ablauf von vorn.
+
+Dreh jeweils nur einen der drei kleinen Regler nach unten. Ein Doppelklick stellt ihn wieder zurück.
+
+- **Director · Energy** bestimmt, wie laut die Akkorde werden und wie dicht die Streifen im Bild stehen.
+- **Music · Volume** macht nur die Akkorde leiser. Der Bass bleibt gleich.
+- **Image · Light** lässt die Streifen verschwinden. Die Musik läuft unverändert weiter.
+
+Für einen Neustart halte mit **RUN** an, tippe **RST** und drücke wieder **RUN**. Mit **Umschalt+1** kommst du zum Monitor zurück. [Zur Anleitung und den weiteren Tastenkürzeln](P6.md).
+
+## Score und Drift ausprobieren
+
+Öffne [Crossing](P5.md) mit dem lokalen P5-Build und benutze die beiden Knöpfe ganz links. Mit **RUN** hörst du die Melodie links. Drücke noch einmal **RUN** zum Anhalten. Rechtsklick auf den Schriftzug **Score**, dann **Send to Drift → Track 1**. Drücke kurz **RST**, dann **RUN**. Jetzt hörst du die Melodie auf beiden Seiten. Klicke in Drift auf **EDIT** und setze in der ersten Spalte einen Punkt auf eine andere Höhe. Nur rechts ändert sich der Ton.
+
 ## Ein Akkord, drei Scores
 
 Du spielst D, F und A gleichzeitig. Du lässt das F nach einer Achtel los, das A nach einer Viertel und das D nach einer Halben. Der erste Score sieht drei einzelne Stimmen. Er weiß, wie stark du jede angeschlagen hast und wie lange sie geklungen hat. Mit **Keep** behältst du diese konkrete Aufnahme als Motiv.
