@@ -134,10 +134,11 @@ struct ShaderCultCV : StyledModule {
 	}
 
 	static bool isShaderCultHostOrCv(const engine::Module* m) {
-		return m && m->model && (m->model->slug == "ShaderCult" || m->model->slug == "ShaderCultCV");
+		return m && m->model && m->model->plugin == pluginInstance &&
+			(m->model->slug == "ShaderCult" || m->model->slug == "ShaderCultCV");
 	}
 	static bool isShaderCultCv(const engine::Module* m) {
-		return m && m->model && m->model->slug == "ShaderCultCV";
+		return m && m->model && m->model->plugin == pluginInstance && m->model->slug == "ShaderCultCV";
 	}
 
 	void processBypass(const ProcessArgs&) override {

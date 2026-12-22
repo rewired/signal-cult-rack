@@ -27,15 +27,18 @@ int main() {
 		assert(hasGlslFunction(doc.imageCode, "mainImage"));
 		assert(!hasGlslFunction(doc.imageCode, "main"));
 		assert(doc.imageCode.find(" % ") == std::string::npos);
+		assert(doc.imageCode.find("clamp(int(") == std::string::npos);
 		if (doc.bufferAEnabled) {
 			assert(!doc.bufferACode.empty());
 			assert(hasGlslFunction(doc.bufferACode, "mainImage"));
 			assert(doc.bufferACode.find(" % ") == std::string::npos);
+			assert(doc.bufferACode.find("clamp(int(") == std::string::npos);
 			++twoPassCount;
 		}
 		if (!doc.cvCode.empty()) {
 			assert(hasGlslFunction(doc.cvCode, "mainCV"));
 			assert(doc.cvCode.find(" % ") == std::string::npos);
+			assert(doc.cvCode.find("clamp(int(") == std::string::npos);
 			++cvCount;
 		}
 		if (!doc.soundCode.empty()) {
@@ -64,21 +67,26 @@ int main() {
 	// 3. GLSL preprocessor: #version, #  version, #extension, standalone precision, NOT commenting out */ or inline code
 	{
 		const std::string src =
-			"#  version 300 es\n"
+			"#  version 300 es /* inline */\n"
 			"#extension GL_OES_standard_derivatives : enable\n"
 			"  precision highp float; // comment\n"
+			"precision mediump float; /* WebGL */\n"
 			"/* precision highp float; */\n"
 			"precision highp float; void helper() {}\n"
-			"void mainImage(out vec4 c, in vec2 p) {\n"
+			"#version 300 es /* multi-line\n"
+			"still inside comment */\n"
+			"void/*entry*/mainImage(out vec4 c, in vec2 p) {\n"
 			"    c = vec4(1.0);\n"
 			"}\n";
 		const std::string pre = preprocessUserGlsl(src);
 		assert(std::count(src.begin(), src.end(), '\n') == std::count(pre.begin(), pre.end(), '\n'));
-		assert(pre.find("// #  version 300 es\n") == 0);
+		assert(pre.find("// #  version 300 es /* inline */\n") == 0);
 		assert(pre.find("// #extension GL_OES_standard_derivatives : enable\n") != std::string::npos);
 		assert(pre.find("//   precision highp float; // comment\n") != std::string::npos);
+		assert(pre.find("// precision mediump float; /* WebGL */\n") != std::string::npos);
 		assert(pre.find("/* precision highp float; */\n") != std::string::npos);
 		assert(pre.find("\nprecision highp float; void helper() {}\n") != std::string::npos);
+		assert(pre.find("\n/* multi-line\nstill inside comment */\n") != std::string::npos);
 		assert(hasGlslFunction(pre, "mainImage"));
 		assert(!hasGlslFunction(pre, "main"));
 	}
@@ -97,6 +105,8 @@ int main() {
 			"void mainImage(out vec4 fragColor, in vec2 fragCoord) { fragColor = vec4(main); }\n";
 		assert(!hasGlslFunction(tricky, "main"));
 		assert(hasGlslFunction(tricky, "mainImage"));
+		assert(hasGlslFunction("void/*sep*/mainImage(out vec4 c, in vec2 p) {}", "mainImage"));
+		assert(hasGlslFunction("void/*c*/main(){}", "main"));
 		assert(hasGlslFunction("void main ( ) { gl_FragColor = vec4(1.0); }", "main"));
 		assert(!hasGlslFunction("float domain = 1.0;", "main"));
 		assert(hasGlslFunction("float mainCV(int ch) { return 0.5; }", "mainCV"));
@@ -198,6 +208,6 @@ int main() {
 		assert(ring.available() == 256);
 	}
 
-	std::cout << "PASS: ShaderCult Round-2 unit tests (GLSL 1.20/1.30, UTF-8, preprocessor, directives, bounded I/O, production audio ring)\n";
+	std::cout << "PASS: ShaderCult Round-3 unit tests (GLSL 1.20/1.30, UTF-8, preprocessor, block-comment tokens, directives, bounded I/O, production audio ring)\n";
 	return 0;
 }

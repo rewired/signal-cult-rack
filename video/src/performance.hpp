@@ -543,13 +543,14 @@ struct Export {
 				rightMod->leftExpander.module=leftMod;
 				expanderLinks.emplace_back(leftMod,rightMod);
 			}
-			// Reject cycles in expander chains (every chain must terminate in <= kShaderCultMaxBanks hops).
+			// Reject cycles and oversized chains (every valid chain terminates in <= kShaderCultMaxBanks hops).
 			for(const auto& [leftMod,rightMod]:expanderLinks) {
 				Module* cur=rightMod;
-				for(int hops=0;cur && hops<=kShaderCultMaxBanks;++hops) {
+				for(int hops=0;cur && hops<kShaderCultMaxBanks;++hops) {
 					check(cur!=leftMod,"Cyclic expander link");
 					cur=cur->rightExpander.module;
 				}
+				check(!cur,"Cyclic or oversized expander chain");
 			}
 			// Prime expander chains (up to 4 hops) so Frame 0 sees initial values on sample 0.
 			for(int pass=0;pass<kShaderCultMaxBanks;++pass) {

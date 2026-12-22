@@ -137,7 +137,22 @@ inline std::string preprocessUserGlsl(const std::string& src) {
 	while (pos <= src.size()) {
 		size_t nl = src.find('\n', pos);
 		std::string line = nl == std::string::npos ? src.substr(pos) : src.substr(pos, nl - pos);
+		bool nextInBlock = inBlock;
+		size_t unclosedBlockPos = std::string::npos;
+		for (size_t i = 0; i < line.size(); ++i) {
+			if (!nextInBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '/') break;
+			if (!nextInBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '*') {
+				nextInBlock = true;
+				unclosedBlockPos = i;
+				++i;
+			} else if (nextInBlock && i + 1 < line.size() && line[i] == '*' && line[i + 1] == '/') {
+				nextInBlock = false;
+				unclosedBlockPos = std::string::npos;
+				++i;
+			}
+		}
 		bool commentOut = false;
+		bool stripBeforeUnclosedBlock = false;
 		if (!inBlock) {
 			size_t first = 0;
 			while (first < line.size() && (line[first] == ' ' || line[first] == '\t')) ++first;
@@ -149,26 +164,43 @@ inline std::string preprocessUserGlsl(const std::string& src) {
 					return line.compare(p, klen, kw) == 0 &&
 						(p + klen == line.size() || line[p + klen] == ' ' || line[p + klen] == '\t');
 				};
-				if (matchDir("version") || matchDir("extension")) commentOut = true;
-			} else if (line.compare(first, 9, "precision") == 0 &&
+				if (matchDir("version") || matchDir("extension")) {
+					if (!nextInBlock) commentOut = true;
+					else if (unclosedBlockPos != std::string::npos) stripBeforeUnclosedBlock = true;
+				}
+			} else if (!nextInBlock && line.compare(first, 9, "precision") == 0 &&
 				first + 9 < line.size() && (line[first + 9] == ' ' || line[first + 9] == '\t')) {
-				// Only comment out standalone `precision <qual> <type>;` lines (not shared with code or */).
+				// Comment out standalone `precision <qual> <type>;` lines (allowing trailing whitespace, // or closed /* */ comments).
 				size_t semi = line.find(';', first + 9);
-				if (semi != std::string::npos && line.find("*/", first) == std::string::npos) {
+				if (semi != std::string::npos) {
 					size_t tail = semi + 1;
-					while (tail < line.size() && (line[tail] == ' ' || line[tail] == '\t')) ++tail;
-					if (tail == line.size() || line.compare(tail, 2, "//") == 0) commentOut = true;
+					bool trailingOnlyComments = true;
+					while (tail < line.size()) {
+						if (line[tail] == ' ' || line[tail] == '\t') { ++tail; continue; }
+						if (tail + 1 < line.size() && line[tail] == '/' && line[tail + 1] == '/') break;
+						if (tail + 1 < line.size() && line[tail] == '/' && line[tail + 1] == '*') {
+							size_t close = line.find("*/", tail + 2);
+							if (close == std::string::npos) { trailingOnlyComments = false; break; }
+							tail = close + 2;
+							continue;
+						}
+						trailingOnlyComments = false;
+						break;
+					}
+					if (trailingOnlyComments) commentOut = true;
 				}
 			}
 		}
-		// Track block comment state across lines
-		for (size_t i = 0; i < line.size(); ++i) {
-			if (!inBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '/') break;
-			if (!inBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '*') { inBlock = true; ++i; }
-			else if (inBlock && i + 1 < line.size() && line[i] == '*' && line[i + 1] == '/') { inBlock = false; ++i; }
+		if (commentOut) {
+			out += "// ";
+			out += line;
+		} else if (stripBeforeUnclosedBlock) {
+			out += line.substr(unclosedBlockPos);
+			inBlock = true;
+		} else {
+			out += line;
+			inBlock = nextInBlock;
 		}
-		if (commentOut) out += "// ";
-		out += line;
 		if (nl != std::string::npos) out += '\n';
 		else break;
 		pos = nl + 1;
@@ -187,6 +219,7 @@ inline std::string stripGlslComments(const std::string& src) {
 			i += 2;
 			while (i < n && src[i] != '\n') ++i;
 		} else if (i + 1 < n && src[i] == '/' && src[i + 1] == '*') {
+			noComments.push_back(' ');
 			i += 2;
 			while (i + 1 < n && !(src[i] == '*' && src[i + 1] == '/')) {
 				if (src[i] == '\n') noComments.push_back('\n');
@@ -749,7 +782,7 @@ R"GLSL(// Signal Cult · CV & Sound Synth Lab
 // P5: Mod Depth  P6: Stereo  P7: Brightness  P8: Harmonics
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
-    int lane = clamp(int(uv.y * 8.0), 0, 7);
+    int lane = int(clamp(floor(uv.y * 8.0), 0.0, 7.0));
     float ly = fract(uv.y * 8.0) * 2.0 - 1.0;
 
     float f = mix(0.4, 6.0, iParam[0]) * (1.0 + float(lane) * iParam[1] * 0.5);
