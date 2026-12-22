@@ -99,6 +99,8 @@ struct Mesh : VectorControls<15> {
     std::atomic<int> animModeAtomic{ANIM_LOOP};
     std::atomic<float> crossfadeAtomic{.2f};
     std::atomic<uint64_t> animResetSerial{0};
+    std::atomic<uint64_t> modelSerial{0};
+    std::atomic<float> lastClockedAnimSec{-1.f};
     std::atomic<bool> animPhaseConn{false}, animSpeedConn{false};
     std::atomic<bool> expanderConnected{false};
     std::array<std::atomic<float>,64> clipDurations{};
@@ -111,7 +113,7 @@ struct Mesh : VectorControls<15> {
     TimedValue<bool> modClipEnabled{false}, modHasMorph{false};
     std::array<TimedValue<float>,4> modMorph;
     sc::SchmittGate animTrigGate;
-    uint64_t lastAnimReset=0;
+    uint64_t lastAnimReset=0, lastModelSerial=0;
     double animClock=0.0;
     int activeClipEngine=-1, prevClipEngine=-1;
     float prevClipTimeEngine=0.f, blendAlphaEngine=1.f;
@@ -141,6 +143,7 @@ struct Mesh : VectorControls<15> {
     double currentAnimTime() const { return animTime.load(std::memory_order_relaxed); }
     float currentPhaseOffset() const { return animPhaseOffset.load(std::memory_order_relaxed); }
     int currentLiveClip() const { return liveClip.load(std::memory_order_relaxed); }
+    int currentLivePart() const { return livePartOverride.load(std::memory_order_relaxed); }
     int currentPrevClip() const { return livePrevClip.load(std::memory_order_relaxed); }
     float currentPrevTime() const { return livePrevTime.load(std::memory_order_relaxed); }
     float currentBlendAlpha() const { return liveBlendAlpha.load(std::memory_order_relaxed); }
@@ -159,6 +162,10 @@ struct Mesh : VectorControls<15> {
         m.hasMorph = modHasMorph.load(std::memory_order_relaxed);
         for (int i=0;i<4;i++) m.morph[i] = modMorph[i].load(std::memory_order_relaxed);
         return m;
+    }
+    void onExpanderChange(const ExpanderChangeEvent& e) override {
+        StyledModule::onExpanderChange(e);
+        if (e.side == 1) routingChanged();
     }
     void process(const ProcessArgs& args) override {
         VectorControls<15>::process(args);
@@ -214,9 +221,20 @@ struct Mesh : VectorControls<15> {
         const int mode = animModeAtomic.load(std::memory_order_relaxed);
         const float cf = crossfadeAtomic.load(std::memory_order_relaxed);
         const uint64_t resetSerial = animResetSerial.load(std::memory_order_relaxed);
-        const float prevEvalT = float(animTime.live.load(std::memory_order_relaxed));
+        const uint64_t ms = modelSerial.load(std::memory_order_relaxed);
+        const float clockedPrev = lastClockedAnimSec.load(std::memory_order_relaxed);
+        const float prevEvalT = clockedPrev >= 0.f ? clockedPrev : float(animTime.live.load(std::memory_order_relaxed));
 
-        if (targetClip != activeClipEngine) {
+        if (ms != lastModelSerial) {
+            lastModelSerial = ms;
+            lastAnimReset = resetSerial;
+            prevClipEngine = -1;
+            blendAlphaEngine = 1.f;
+            activeClipEngine = targetClip;
+            const float newDur = (targetClip >= 0 && targetClip < int(clipDurations.size()))
+                ? clipDurations[targetClip].load(std::memory_order_relaxed) : 0.f;
+            animClock = (mode == ANIM_ONE_SHOT && speed < 0.f) ? double(newDur) : 0.0;
+        } else if (targetClip != activeClipEngine) {
             if (activeClipEngine >= 0 && targetClip >= 0 && cf > 1e-4f) {
                 prevClipEngine = activeClipEngine;
                 prevClipTimeEngine = prevEvalT;
@@ -376,9 +394,8 @@ struct Mesh : VectorControls<15> {
         animModeAtomic.store(selection.animMode,std::memory_order_relaxed);
         crossfadeAtomic.store(selection.crossfade,std::memory_order_relaxed);
         if (modelChanged) {
-            prevClipEngine = -1;
-            blendAlphaEngine = 1.f;
-            activeClipEngine = selection.animation;
+            modelSerial.fetch_add(1, std::memory_order_relaxed);
+            lastClockedAnimSec.store(-1.f, std::memory_order_relaxed);
             liveClip.store(selection.animation, std::memory_order_relaxed);
             livePrevClip.store(-1, std::memory_order_relaxed);
             liveBlendAlpha.store(1.f, std::memory_order_relaxed);
@@ -837,7 +854,9 @@ void main() {
                 ph = std::fmod(ph, cycle);
                 if (ph<0.) ph += cycle;
                 animSec = float(clipHead(ph) * double(dur));
+                source.lastClockedAnimSec.store(animSec, std::memory_order_relaxed);
             } else {
+                source.lastClockedAnimSec.store(-1.f, std::memory_order_relaxed);
                 animSec = float(source.currentAnimTime());
             }
             const int pc = source.currentPrevClip();
@@ -1482,7 +1501,8 @@ struct MeshPanel : VideoNode {
         selectionButton(*this,{208,286},{120,24},[this]()->std::string{
             auto* target=static_cast<Mesh*>(module);
             if(!target || !target->scene) return "Signal Cult";
-            int i=target->selection.part;
+            const int live=target->currentLivePart();
+            const int i=(live>=-1 && live<int(target->scene->parts.size())) ? live : target->selection.part;
             if(i>=0) return target->scene->parts[i].name;
             if(target->scene->sceneNames.size()>1)
                 return target->scene->sceneNames[target->scene->activeScene];

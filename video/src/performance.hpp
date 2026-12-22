@@ -514,6 +514,12 @@ struct Export {
 				check(host && exp,"Invalid Mesh expander link");
 				host->rightExpander.module=exp;
 				exp->leftExpander.module=host;
+				// Prime expander message so Frame 0 sees initial MeshCV values on sample 0.
+				exp->process({float(rate),1.f/rate,0});
+				if(host->rightExpander.messageFlipRequested) {
+					std::swap(host->rightExpander.producerMessage,host->rightExpander.consumerMessage);
+					host->rightExpander.messageFlipRequested=false;
+				}
 				expandedMeshes.push_back(host);
 			}
 		}
