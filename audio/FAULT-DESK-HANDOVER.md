@@ -1,6 +1,6 @@
 # Fault Desk handover
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 Development of a reusable mixer and automation module synchronized to Drift is deferred. The working standalone FaultDesk / Desk plugin belongs to the Iron Teeth project. Keep its IDs and assets intact. The planned module belongs to SignalCultAudio.
 

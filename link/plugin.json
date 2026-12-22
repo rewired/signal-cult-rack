@@ -5,7 +5,7 @@
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack/tree/main/link",
-  "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/",
+  "manualUrl": "https://rewired.github.io/signal-cult-rack/link/",
   "modules": [
     {
       "slug": "Session",
@@ -13,7 +13,7 @@
       "tags": [
         "Clock generator"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#session",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#session",
       "description": "Connect encrypted polyphonic sessions and optionally share tempo and transport"
     },
     {
@@ -22,7 +22,7 @@
       "tags": [
         "External"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#send",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#send",
       "description": "Send CV, pitch, gates or triggers with up to 16 voices per input"
     },
     {
@@ -31,12 +31,12 @@
       "tags": [
         "External"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#receive",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#receive",
       "description": "Route eight polyphonic inputs from remote SEND banks with independent mutes"
     },
     {
       "slug": "Plate",
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#plate",
       "name": "Plate",
       "description": "2 HP spacer with a customizable accent line",
       "tags": [
@@ -46,5 +46,5 @@
   ],
   "brand": "Signal Cult Link",
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/link",
-  "changelogUrl": "https://github.com/rewired/signal-cult-link-vcv/blob/main/RELEASE.md"
+  "changelogUrl": "https://github.com/rewired/signal-cult-rack/blob/main/link/RELEASE.md"
 }

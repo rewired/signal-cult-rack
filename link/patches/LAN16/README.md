@@ -1,6 +1,6 @@
 # LAN16 · Two-way test for Rack 2.6.6
 
-[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · Install the same combined SignalCult build on both computers.
+[Signal Cult](https://rewired.github.io/signal-cult-rack/) · Install the same combined SignalCult build on both computers.
 
 
 
@@ -19,7 +19,7 @@ Rack includes Audio 2. The portable patches have no audio device selected. Leave
 1. Extract the ZIP. Open **LAN16 - PC A.vcv** on A and **LAN16 - PC B.vcv** on B. Use one instance per computer. Each patch has a different identity and listens to the other one.
 2. On each computer, right-click SESSION → Network interface. Select the local private adapter on the same subnet. Leave Ableton Link off for independent start and stop.
 3. Use SESSION → Session key → Copy session key on A. Transfer it privately to B and use Paste session key there. This changes B’s local key. Keep a private copy of its previous key if needed. Clear both clipboards. The files contain no key.
-4. Click **LAN OFF** on both. Wait for **LAN ON**, **LINK OFF RX 1** and four ×16 routes. Keep the existing RECEIVE assignments. If RX stays at zero, check the key, adapter, private firewall permissions and multicast between hosts. See the [LAN manual](https://rewired.github.io/signal-cult-link-vcv/#lan).
+4. Click **LAN OFF** on both. Wait for **LAN ON**, **LINK OFF RX 1** and four ×16 routes. Keep the existing RECEIVE assignments. If RX stays at zero, check the key, adapter, private firewall permissions and multicast between hosts. See the [LAN manual](https://rewired.github.io/signal-cult-rack/link/#lan).
 
 ## Test both directions
 

@@ -114,7 +114,7 @@ def routes(job):
     for key, product in registry['products'].items():
         if not re.fullmatch('[a-z]+', key) or key != product['id']:
             sys.exit('Invalid product path')
-        mapping[product['siteUrl']] = prefix + key + '/'
+        mapping[product.get('legacySiteUrl', product['siteUrl'])] = prefix + key + '/'
     if len(mapping) != len(registry['products']) + 1 or not re.fullmatch('/[a-z0-9-]+/', prefix):
         sys.exit('Duplicate or invalid project URLs')
     return mapping
@@ -189,6 +189,9 @@ def assemble(job):
                 text = path.read_text('utf8')
                 for url, local in mapping.items():
                     text = text.replace(url, local)
+                if rel == 'index.html':
+                    for attribute in ('rel="canonical" href', 'property="og:url" content', 'property="og:image" content'):
+                        text = text.replace(attribute + '="' + prefix, attribute + '="' + next(iter(mapping)))
                 if rel == 'audio/index.html':
                     text = text.replace("'drift/'+location.hash", "'drift/'+location.search+location.hash")
                 if rel == 'audio/plate/index.html':
@@ -213,6 +216,8 @@ def server(job, port):
     mapping = routes(job)
     prefix = next(iter(mapping.values()))
     aliases = {urlsplit(k).path:v for k,v in mapping.items() if v != prefix}
+    if prefix == "/signal-cult-rack/":
+        aliases["/signal-cult-vcv/"] = prefix
     manifest = read(job/'manifest.json')
 
     class Handler(SimpleHTTPRequestHandler):

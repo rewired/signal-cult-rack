@@ -20,7 +20,7 @@ Use the in-tree shared/kit from the root and ../shared/kit from components. Incl
 
 ## Browser panels
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 Use [panel_svg.py](docs/panel_svg.py) to reduce a trusted Rack2Mesh layout with
 `rack_layout(export)`. Keep the resulting geometry with the module's documentation.

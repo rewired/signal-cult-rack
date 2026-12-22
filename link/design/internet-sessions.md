@@ -2,7 +2,7 @@
 
 **Future concept · 2026-12-20 · No release scheduled**
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Current Link behavior](../README.md)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Current Link behavior](../README.md)
 
 ## A distributed modular synthesizer
 

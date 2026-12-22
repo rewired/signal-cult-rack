@@ -1,6 +1,6 @@
 # Attribute control probe
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 Build in this directory with MSYS2 MinGW64 and the Windows Rack 2.6.6 SDK.
 

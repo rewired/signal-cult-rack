@@ -1,6 +1,6 @@
 # Running Signal Cult in VCV Rack Free
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Run the workflow](https://github.com/rewired/signal-cult-vcv/actions/workflows/rack.yml)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Run the workflow](https://github.com/rewired/signal-cult-vcv/actions/workflows/rack.yml)
 
 ## Release checks
 

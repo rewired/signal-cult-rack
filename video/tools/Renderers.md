@@ -4,7 +4,7 @@ Use a Windows x64 MinGW64 shell with PowerShell 7, Rack 2.6.6, the matching SDK,
 
 ## Graph capture
 
-Install the plugin dependencies listed in the [visual manual](https://rewired.github.io/signal-cult-video-vcv/) including Signal Cult Audio 0.0.9 or later. Each job requires a new directory. Its Rack profile, recordings and exports stay there.
+Install the plugin dependencies listed in the [visual manual](https://rewired.github.io/signal-cult-rack/video/) including Signal Cult Audio 0.0.9 or later. Each job requires a new directory. Its Rack profile, recordings and exports stay there.
 
 ```powershell
 ./tools/build_graph.ps1 -Sdk $sdk

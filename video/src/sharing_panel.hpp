@@ -146,8 +146,8 @@ struct SyphonManualButton : ui::Button {
 
 	void onAction(const ActionEvent&) override {
 		system::openBrowser(sending
-			? "https://rewired.github.io/signal-cult-vcv/video/#VideoSend"
-			: "https://rewired.github.io/signal-cult-vcv/video/#VideoReceive");
+			? "https://rewired.github.io/signal-cult-rack/video/#VideoSend"
+			: "https://rewired.github.io/signal-cult-rack/video/#VideoReceive");
 	}
 
 	void draw(const DrawArgs& args) override {

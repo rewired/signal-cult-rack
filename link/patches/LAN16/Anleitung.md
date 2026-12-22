@@ -1,6 +1,6 @@
 # LAN16 · Test in beide Richtungen mit Rack 2.6.6 für Windows x64
 
-[Signal Cult](https://rewired.github.io/signal-cult-vcv/) · Installiere dieselbe SignalCult-Version auf beiden Rechnern.
+[Signal Cult](https://rewired.github.io/signal-cult-rack/) · Installiere dieselbe SignalCult-Version auf beiden Rechnern.
 
 
 
@@ -19,7 +19,7 @@ Audio 2 gehört zu Rack. In den portablen Patches ist kein Audiogerät ausgewäh
 1. Entpacke die ZIP-Datei. Öffne **LAN16 - PC A.vcv** auf A und **LAN16 - PC B.vcv** auf B. Starte pro Rechner eine Instanz. Jeder Patch hat eine eigene Kennung und empfängt die Gegenstelle automatisch.
 2. Wähle auf beiden Rechnern per Rechtsklick auf SESSION → Network interface den jeweiligen privaten Netzwerkadapter im selben Subnetz. Lass Ableton Link für getrenntes Starten und Stoppen ausgeschaltet.
 3. Kopiere auf A über SESSION → Session key → Copy session key den Schlüssel. Übertrage ihn vertraulich zu B und wähle dort Paste session key. Das ersetzt den lokalen Schlüssel auf B. Sichere den bisherigen Schlüssel bei Bedarf vorher privat. Leere danach beide Zwischenablagen. Die Patches enthalten keinen Schlüssel.
-4. Klicke auf beiden Seiten **LAN OFF** an. Warte auf **LAN ON**, **LINK OFF RX 1** und vier Routen mit ×16. Lass die RECEIVE-Zuordnung unverändert. Bleibt RX bei null, prüfe Schlüssel, Adapter, Firewall-Freigabe für private Netze und Multicast zwischen den Rechnern. Mehr dazu im [LAN-Handbuch](https://rewired.github.io/signal-cult-link-vcv/#lan-de).
+4. Klicke auf beiden Seiten **LAN OFF** an. Warte auf **LAN ON**, **LINK OFF RX 1** und vier Routen mit ×16. Lass die RECEIVE-Zuordnung unverändert. Bleibt RX bei null, prüfe Schlüssel, Adapter, Firewall-Freigabe für private Netze und Multicast zwischen den Rechnern. Mehr dazu im [LAN-Handbuch](https://rewired.github.io/signal-cult-rack/link/#lan-de).
 
 ## Beide Richtungen testen
 

@@ -58,14 +58,14 @@ Capture individual modules in an isolated Rack session with no Stoermelder GLUE 
 
 **Outside markers are the default for every new manual and module.** Omit `outsideMarkers` to inherit `true`. A page setting takes precedence over the manual setting. Reserve `"outsideMarkers": false` for a deliberate exception on a page where the numbers leave all panel text and controls readable in both themes, at all tested widths and zoom levels. Keep the original coordinates and clickable regions. The template places each number on the nearest edge, spaces adjacent numbers and draws a line to the highlighted control. It recalculates positions on resize, zoom and variant changes. To keep a row of ports or a column of knobs together, set the page’s `markerEdges` array in point order. Each entry can be `left`, `right`, `top`, `bottom` or `null` for automatic placement. Existing `rail` pages retain their two side columns. For cropped captures, measure coordinates relative to the visible crop. Attach custom overlays to `.panel-area` so they follow the image. Verify that the numbers still fit at the narrowest supported width. Split dense tours into smaller groups if needed.
 
-Use [Format Master](https://rewired.github.io/signal-cult-video-vcv/#FormatMaster/12) as the reference for text-heavy panels.
+Use [Format Master](https://rewired.github.io/signal-cult-rack/video/#FormatMaster/12) as the reference for text-heavy panels.
 
 1. Measure the field bounds in panel coordinates. For `rail`, use the midpoint of the left or right field edge closest to the rail as the line endpoint. The engine chooses the side from the x coordinate. Keep separate numbers for adjacent fields on the same row.
 2. Outline the selected field in the product accent. In a `select` state hook, position the outline relative to each `.rail-wrap` using percentages of the panel dimensions. Put it inside `.marks` with `pointer-events: none` so it follows Hide markers and leaves clicks available. Apply it in the zoom dialog too.
 3. Use the shared panel tour for every module. On desktop, keep the panel on the left and the two-column control list on the right, with the selected explanation directly below the list. On phones, place the explanation between the panel and the list. Keep the same order when changing themes or following a deep link. Name each port or parameter, describe its signal or range and explain the observable result. Preserve the separate zoom dialog. Keep the action and expected result visible. Move extensive diagnostics into a separate expandable section.
 4. In `docs/check-extra.cjs`, compare marker rectangles against the image and each other in both normal and enlarged views. Verify that selecting a known field outlines the correct bounds and that hiding markers clears the outline. Check both themes, list-to-panel and panel-to-list selection, and narrow and wide screens in the site and offline builds. Inspect actual text legibility visually.
 
-For dynamic displays, show a working signal by default. [Video Plate](https://rewired.github.io/signal-cult-video-vcv/#Plate) uses separate aspect ratios and a disconnected state. Align markers to each view, provide a populated still for reduced motion and test actual playback separately from image decoding.
+For dynamic displays, show a working signal by default. [Video Plate](https://rewired.github.io/signal-cult-rack/video/#Plate) uses separate aspect ratios and a disconnected state. Align markers to each view, provide a populated still for reduced motion and test actual playback separately from image decoding.
 
 Every module chapter **MUST** include:
 1. A readable full-panel capture in Dark and Light (without obscuring cables).
@@ -173,7 +173,7 @@ Every plugin manual builds **both** outputs from the exact same `docs/manual.jso
 
 ## 4. Navigation & Back-Link Contract
 
-- Every child site and manual **MUST** display a visible link back to `https://rewired.github.io/signal-cult-vcv/` on both desktop (`1440 px`) and mobile (`390 px`). `shell.in.html` enforces this automatically in both `<header>` and `<aside>`.
+- Every child site and manual **MUST** display a visible link back to `https://rewired.github.io/signal-cult-rack/` on both desktop (`1440 px`) and mobile (`390 px`). `shell.in.html` enforces this automatically in both `<header>` and `<aside>`.
 - Preserve chapter fragments (`#slug` and `#slug/pin`) on all legacy redirects and cross-links.
 - When adding or renaming a plugin or manual URL, update `kit/docs/products.json` first so the landing page and all child manuals stay synchronized.
 
@@ -200,4 +200,4 @@ A build **FAILS** verification if any of the following fail at **390 px** or **1
 - Duplicate element IDs, unknown chapter links, empty download targets or missing local download files. Check legacy language aliases and generated downloads in the project’s extra tests. Use an actual download URL on links and a button for generated files.
 - Any Dark, Light, or State panel image fails to decode.
 - Any marker fails to click, fails to sync with `.item.active`, or renders outside its figure bounds.
-- Hide/Show markers toggle, `<dialog>` zoom (`Zoom in` / `Fit to window`), sidebar search, or header back-link to `https://rewired.github.io/signal-cult-vcv/` fails.
+- Hide/Show markers toggle, `<dialog>` zoom (`Zoom in` / `Fit to window`), sidebar search, or header back-link to `https://rewired.github.io/signal-cult-rack/` fails.

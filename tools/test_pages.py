@@ -73,16 +73,17 @@ class SiteTest(unittest.TestCase):
         with pages.serving(self.job) as origin:
             conn = http.client.HTTPConnection(origin.split('//')[1],timeout=5)
             try:
-                for url, code in [('/signal-cult-vcv/link/',200),('/signal-cult-link-vcv/?from=rack',302),
-                                  ('/signal-cult-vcv/%2e%2e/source.json',400),
-                                  ('/signal-cult-vcv/%5cprivate',400),('/src/',404),
-                                  ('/signal-cult-vcv/manifest.json',404)]:
+                for url, code in [('/signal-cult-rack/link/',200),('/signal-cult-link-vcv/?from=rack',302),
+                                  ('/signal-cult-vcv/link/?from=rack',302),
+                                  ('/signal-cult-rack/%2e%2e/source.json',400),
+                                  ('/signal-cult-rack/%5cprivate',400),('/src/',404),
+                                  ('/signal-cult-rack/manifest.json',404)]:
                     conn.request('GET',url)
                     response = conn.getresponse()
                     body = response.read()
                     self.assertEqual(response.status,code,url)
                     if code == 302:
-                        self.assertEqual(response.getheader('Location'),'/signal-cult-vcv/link/?from=rack')
+                        self.assertEqual(response.getheader('Location'),'/signal-cult-rack/link/?from=rack')
                     if code == 200:
                         self.assertEqual(body,b'link')
                     if code == 404:

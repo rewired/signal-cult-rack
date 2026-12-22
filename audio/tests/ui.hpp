@@ -40,7 +40,7 @@ struct UIProbe:widget::Widget {
     }
    }
    check("manual menu",found==1);
-   check("Rack manual target",m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/drift/#all");
+   check("Rack manual target",m->model->getManualUrl()=="https://rewired.github.io/signal-cult-rack/audio/drift/#all");
   }
   if(frame==18)screenshot("overview");
   if(frame==22)click(375,367);

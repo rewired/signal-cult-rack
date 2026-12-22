@@ -1,6 +1,6 @@
 # Score development plan
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Concept and language](SCORE.md)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Concept and language](SCORE.md)
 
 **Local P0–P4 prototype.** See [Score Studio](P4.md) for the canvas, code, OMN subset and piano roll. See the [lab and test record](P3.md) for implemented scope, limitations and observed behavior. The remaining milestones are proposed. The first demonstration should answer a musical question. Can one performed chord produce a repeatable musical answer and an independent visual response in two other Scores? Build that path before investing in engraving, a large node library or direct Video routing.
 

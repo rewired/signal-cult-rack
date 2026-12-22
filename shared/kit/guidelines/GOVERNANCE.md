@@ -1,6 +1,6 @@
 # Signal Cult shared kit governance
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 Develop in rewired/signal-cult-rack. The root manifest controls the combined package, manuals and vX.Y.Z tags. Increment only the patch number for routine releases. Patchport has an independent manifest, Windows worker and patchport-vX.Y.Z tags.
 

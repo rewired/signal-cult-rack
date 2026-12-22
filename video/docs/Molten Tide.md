@@ -1,6 +1,6 @@
 # Molten Tide
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Video](https://rewired.github.io/signal-cult-video-vcv/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-audio-vcv/) · [Device-neutral patch](https://github.com/rewired/signal-cult-video-vcv/raw/v0.9.12/Molten%20Tide.vcv)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Signal Cult Video](https://rewired.github.io/signal-cult-rack/video/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-rack/audio/) · [Device-neutral patch](https://github.com/rewired/signal-cult-video-vcv/raw/v0.9.12/Molten%20Tide.vcv)
 
 Use Signal Cult Video 0.9.12 or later for **Relief** and Signal Cult Audio for **Drift**. In the device-neutral file select a stereo output on Audio 2. Start with the volume low.
 

@@ -84,6 +84,17 @@ def build(site_dir: Path | None, sync_root: bool, combined=False) -> None:
         for brand_file in ("Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, site_dir / "assets" / brand_file)
         copy_identity(site_dir / "assets")
+        if combined:
+            release = products["products"]["patchport"]["releasesUrl"]
+            match = re.fullmatch(r"https://github[.]com/rewired/signal-cult-rack/releases/tag/patchport-v([0-9]+[.][0-9]+[.][0-9]+)", release)
+            if not match:
+                raise ValueError("Expected a versioned Patchport release")
+            download = site_dir / "patchport/download"
+            download.mkdir(parents=True)
+            template = (ROOT / "patchport-download.in.html").read_text("utf-8")
+            page = (template.replace("@@VERSION@@", match[1]).replace("@@RELEASE@@", release)
+                    .replace("@@FILES@@", release.replace("/tag/", "/download/")))
+            (download / "index.html").write_bytes(page.encode())
         if not combined and (ROOT / "link").exists():
             shutil.copytree(ROOT / "link", site_dir / "link")
         print(f"Built landing page site -> {site_dir}")

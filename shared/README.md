@@ -1,16 +1,16 @@
 # Signal Cult for VCV Rack 2
 
-**[Open the manuals and downloads](https://rewired.github.io/signal-cult-vcv/)**
+**[Open the manuals and downloads](https://rewired.github.io/signal-cult-rack/)**
 
 Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. Use Audio and Video in one patch, or use Link to play in time with another Rack session. Download [Signal Cult 2.1.3](https://github.com/rewired/signal-cult-rack/releases/tag/v2.1.3) for Windows, macOS or Linux. Audio, Video and Link share one package (`SignalCult`) and keep their own manuals and patch downloads. Keep earlier builds for older projects.
 
 | Project | Try it | Download |
 | --- | --- | --- |
-| [Audio](https://github.com/rewired/signal-cult-rack/tree/main/audio) | Write a sequence in [Drift’s Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) or compare 71 filters in [Filter Cult’s Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab). Label an instrument row with [Plate 4P](https://rewired.github.io/signal-cult-audio-vcv/#plate). | [Download Signal Cult](https://rewired.github.io/signal-cult-vcv/#combined) |
-| [Video](https://github.com/rewired/signal-cult-rack/tree/main/video) | [Play Tidal Memory with Islands](https://rewired.github.io/signal-cult-video-vcv/#Islands). [Animate a scene with drums](https://rewired.github.io/signal-cult-video-vcv/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://rewired.github.io/signal-cult-video-vcv/#labyrinth). Preview a video row with [Plate 8P](https://rewired.github.io/signal-cult-video-vcv/#Plate). | [Download Signal Cult](https://rewired.github.io/signal-cult-vcv/#combined) |
-| [Link](https://github.com/rewired/signal-cult-rack/tree/main/link) | Send [16 CV values per cable](https://rewired.github.io/signal-cult-link-vcv/#poly) or polyphonic pitch, gates and triggers. [Test two computers on a LAN](https://rewired.github.io/signal-cult-link-vcv/#lan) with the [LAN16 test patches](https://rewired.github.io/signal-cult-link-vcv/#lan) and optional Ableton Link sync. Separate module banks with [Plate 2P](https://rewired.github.io/signal-cult-link-vcv/#plate). | [Download Signal Cult](https://rewired.github.io/signal-cult-vcv/#combined) |
+| [Audio](https://github.com/rewired/signal-cult-rack/tree/main/audio) | Write a sequence in [Drift’s Melody Lab](https://rewired.github.io/signal-cult-rack/audio/drift/#lab) or compare 71 filters in [Filter Cult’s Listening Lab](https://rewired.github.io/signal-cult-rack/audio/filtercult/#lab). Label an instrument row with [Plate 4P](https://rewired.github.io/signal-cult-rack/audio/#plate). | [Download Signal Cult](https://rewired.github.io/signal-cult-rack/#combined) |
+| [Video](https://github.com/rewired/signal-cult-rack/tree/main/video) | [Play Tidal Memory with Islands](https://rewired.github.io/signal-cult-rack/video/#Islands). [Animate a scene with drums](https://rewired.github.io/signal-cult-rack/video/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://rewired.github.io/signal-cult-rack/video/#labyrinth). Preview a video row with [Plate 8P](https://rewired.github.io/signal-cult-rack/video/#Plate). | [Download Signal Cult](https://rewired.github.io/signal-cult-rack/#combined) |
+| [Link](https://github.com/rewired/signal-cult-rack/tree/main/link) | Send [16 CV values per cable](https://rewired.github.io/signal-cult-rack/link/#poly) or polyphonic pitch, gates and triggers. [Test two computers on a LAN](https://rewired.github.io/signal-cult-rack/link/#lan) with the [LAN16 test patches](https://rewired.github.io/signal-cult-rack/link/#lan) and optional Ableton Link sync. Separate module banks with [Plate 2P](https://rewired.github.io/signal-cult-rack/link/#plate). | [Download Signal Cult](https://rewired.github.io/signal-cult-rack/#combined) |
 
-**Optional plugin** · [Patchport](https://github.com/rewired/signal-cult-rack/tree/main/patchport) hosts VST3 instruments and effects in a separate package. Open the [visual manual](https://rewired.github.io/signal-cult-vst3-vcv/), [build a three-lane drum kit](https://rewired.github.io/signal-cult-vst3-vcv/#drums) or [download the GitHub release](https://github.com/rewired/signal-cult-vst3-vcv/releases/latest).
+**Optional plugin** · [Patchport](https://github.com/rewired/signal-cult-rack/tree/main/patchport) hosts VST3 instruments and effects in a separate package. Open the [visual manual](https://rewired.github.io/signal-cult-rack/patchport/), [build a three-lane drum kit](https://rewired.github.io/signal-cult-rack/patchport/#drums) or [download the GitHub release](https://github.com/rewired/signal-cult-rack/releases/tag/patchport-v2.0.42).
 
 ## About this repository
 
@@ -28,7 +28,7 @@ Write the English chapter first. Capture the full module in Rack at 2× in Light
 
 The [shared template](kit/guidelines/DOCS-TEMPLATE-GUIDE.md) builds the Video, Drift, Filter Cult, Link and Patchport manuals from a manual.json file per manual. The Audio and Video build commands also assemble the project site and release files. Use the shared helpers for galleries, comparison sliders, searchable choices, extra panel controls and Rack downloads. Keep DSP rendering, lesson content and product-specific interactions in project hooks. The [fixture](kit/docs/fixture/) exercises the extension points online and offline.
 
-The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-link-vcv/) and preserves chapter links.
+The previous `link/` path forwards readers to the [Link manual](https://rewired.github.io/signal-cult-rack/link/) and preserves chapter links.
 
 Run `python3 build_site.py --site _site` (or `--sync-root`) to rebuild the landing page from `index.in.html`, `site.base.css`, `kit/docs/tokens.css`, and `kit/docs/products.json`. Generate all sites locally. Only the contents of `_site/` belong in a Pages deployment.
 
@@ -38,7 +38,7 @@ The site uses Oxanium SemiBold under the [SIL Open Font License](assets/Oxanium-
 
 Use the arrows on the landing page to choose a performance. Press Play for an 18-second excerpt with sound. The videos contain flashing images. Each preview links to the full video on YouTube in a new tab and to a tutorial with the downloadable Rack patch. Each row in the examples section pairs the tutorial with its YouTube video. Keep the rows in the same order as the preview files in `site.js`.
 
-Music, recordings and video excerpts © 2026 Signal Cult. All rights reserved. The excerpts are provided for demonstration only. See the [project notices](https://github.com/rewired/signal-cult-video-vcv/blob/main/NOTICES.md).
+Music, recordings and video excerpts © 2026 Signal Cult. All rights reserved. The excerpts are provided for demonstration only. See the [project notices](https://github.com/rewired/signal-cult-rack/blob/main/video/NOTICES.md).
 
 ### Local 3D tour
 

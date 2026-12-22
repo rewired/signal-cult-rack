@@ -141,7 +141,7 @@ int main(int argc,char** argv){
   auto m=e->getModule(id);
   if(m->model->slug!="Drift")continue;
   count++;
-  assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/drift/#all");
+  assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-rack/audio/drift/#all");
   assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==682);
   ui::Menu menu;
   ctx->scene->rack->getModule(id)->appendContextMenu(&menu);

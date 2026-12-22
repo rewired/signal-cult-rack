@@ -11,8 +11,8 @@ Patchport is a permanent standalone Signal Cult plugin. Maintain its own directo
 
 1. Build from patchport/ in [rewired/signal-cult-rack](https://github.com/rewired/signal-cult-rack) and use patchport-vX.Y.Z tags. Keep GitHub visibility and release publication separate decisions.
 2. Keep the manifest brand and author set to `Signal Cult` and the name set to `Patchport`. Verify the Rack browser entry and reopen existing patches.
-3. Prepare English documentation with a visible [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) link, Windows requirements and installation instructions. Verify the standalone package, worker recovery and state recall before publishing.
-4. After publication, link the GitHub release from the shared Signal Cult landing page as a separate optional download.
+3. Prepare English documentation with a visible [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) link, Windows requirements and installation instructions. Verify the standalone package, worker recovery and state recall before publishing.
+4. Publish with `--latest=false` and verify the combined release remains latest. Update the versioned release URL in shared/kit/docs/products.json and the manual and README download links. Verify [Patchport downloads](https://rewired.github.io/signal-cult-rack/patchport/download/) and all assets. After publication, link the GitHub release from the shared Signal Cult landing page as a separate optional download.
 
 ## Local installation
 

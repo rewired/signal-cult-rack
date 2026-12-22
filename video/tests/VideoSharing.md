@@ -1,6 +1,6 @@
 # Signal Cult Video sharing tests
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 Video Send and Video Receive keep their Rack slugs and the saved `sender` and `flip` fields. The panel owns its textures. Its per-instance sharing object is created and released on the UI thread with the OpenGL context current. The transport receives a borrowed GL_TEXTURE_2D for a single publish call. A receiver requests an appropriately sized target from the panel. Keep that target valid until the next allocation or disconnection.
 

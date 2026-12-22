@@ -16,7 +16,7 @@ The manual keeps the active explanation beside the panel on desktop and below it
 
 Session, Send, Receive and Plate now use the shared Signal Cult design. The manual shows new panel captures in both themes, including disconnected states. The LAN16 pair uses the same signal format as 0.0.4. No key or route migration is required.
 
-[Download LAN16](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.5/SignalCultLink-0.0.5-LAN16.zip) and extract the archive before opening Signal Cult Link.html. See the [LAN guide](https://rewired.github.io/signal-cult-link-vcv/#lan) for setup.
+[Download LAN16](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.5/SignalCultLink-0.0.5-LAN16.zip) and extract the archive before opening Signal Cult Link.html. See the [LAN guide](https://rewired.github.io/signal-cult-rack/link/#lan) for setup.
 
 ### Signal Cult Link 0.0.4 · Polyphonic Windows preview
 
@@ -30,7 +30,7 @@ Install 0.0.4 on all participants. Discovery and signal records changed, so 0.0.
 
 ### Two-way LAN16 test
 
-[Download the LAN16 test kit (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip) · [English guide](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-link-vcv/#lan-de)
+[Download the LAN16 test kit (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.4/SignalCultLink-0.0.4-LAN16.zip) · [English guide](https://rewired.github.io/signal-cult-rack/link/#lan) · [Deutsche Anleitung](https://rewired.github.io/signal-cult-rack/link/#lan-de)
 
 Extract the ZIP before opening `LAN16 - PC A.vcv` on A and `LAN16 - PC B.vcv` on B. Each direction carries 16 channels each of CV, V/OCT, gates and triggers. The ZIP includes the offline visual manual `Signal Cult Link.html`, English and German instructions and the Inklen preset `signal cult.vcvm`. Install VCV Free, Bogaudio, Inklen Cable Colour Key and Stoermelder PackOne on both computers. Choose a private network adapter and share your session key privately. The patches contain no key or audio device selection.
 
@@ -42,7 +42,7 @@ Close Rack and place `SignalCultLink-2.0.0.4-win-x64.vcvplugin` in `%LOCALAPPDAT
 
 The plugin includes the offline visual manual. The separate `Signal-Cult-Link.html` download is optional. The complete `SignalCultLink-0.0.4-source.zip` includes the pinned Ableton Link and Asio sources. Verify downloads against `SHA256SUMS.txt`.
 
-[Polyphony](https://rewired.github.io/signal-cult-link-vcv/#poly) · [16 CV-Signale auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#poly-de) · [LAN test](https://rewired.github.io/signal-cult-link-vcv/#lan) · [Signal Cult](https://rewired.github.io/signal-cult-vcv/)
+[Polyphony](https://rewired.github.io/signal-cult-rack/link/#poly) · [16 CV-Signale auf Deutsch](https://rewired.github.io/signal-cult-rack/link/#poly-de) · [LAN test](https://rewired.github.io/signal-cult-rack/link/#lan) · [Signal Cult](https://rewired.github.io/signal-cult-rack/)
 
 ### Previous releases
 
@@ -50,7 +50,7 @@ The plugin includes the offline visual manual. The separate `Signal-Cult-Link.ht
 
 Signal Cult Link connects VCV Rack sessions on Windows x64. This preview adds encrypted SEND and RECEIVE connections, authenticated discovery, local session locking and per-artist revocation. Networking starts disconnected. CV and pitch are limited to ±12 V.
 
-Follow the [two-computer LAN test](https://rewired.github.io/signal-cult-link-vcv/#lan) or [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-link-vcv/#lan-de). Both versions are included in the offline manual. Physical LAN validation is pending.
+Follow the [two-computer LAN test](https://rewired.github.io/signal-cult-rack/link/#lan) or [LAN-Test auf Deutsch](https://rewired.github.io/signal-cult-rack/link/#lan-de). Both versions are included in the offline manual. Physical LAN validation is pending.
 
 ### Upgrade from 0.0.2
 
@@ -58,7 +58,7 @@ Update all participants together. SCL2 replaces the previous networking protocol
 
 Ableton Link is optional and uses unencrypted UDP independently of room membership. Enable sync on each trusted machine for shared tempo and transport. Lock and Revoke filter local artist IDs. Rotate the key when membership changes.
 
-See the [visual manual](https://rewired.github.io/signal-cult-link-vcv/) and [Signal Cult downloads](https://rewired.github.io/signal-cult-vcv/).
+See the [visual manual](https://rewired.github.io/signal-cult-rack/link/) and [Signal Cult downloads](https://rewired.github.io/signal-cult-rack/).
 
 ### Installation and files
 

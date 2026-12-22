@@ -1,6 +1,6 @@
 # GLB displays and optical video feedback
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Video development guidelines](architecture/SIGNAL-CULT-VIDEO-DEVELOPMENT.md)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Video development guidelines](architecture/SIGNAL-CULT-VIDEO-DEVELOPMENT.md)
 
 **Design decision for the planned GLB importer.** Give each display input an independent delay of one project frame by default. Implement delayed inputs in the Video engine so other modules can reuse them. The existing Feedback module remains optional. This document describes planned behavior.
 

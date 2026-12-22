@@ -1,6 +1,6 @@
 # Signal Cult Video für VCV Rack
 
-[Signal Cult · Alle Handbücher und Downloads](https://rewired.github.io/signal-cult-vcv/) · [Zurück zur Übersicht](README.de.md) · [Interaktives Handbuch](https://rewired.github.io/signal-cult-video-vcv/)
+[Signal Cult · Alle Handbücher und Downloads](https://rewired.github.io/signal-cult-rack/) · [Zurück zur Übersicht](README.de.md) · [Interaktives Handbuch](https://rewired.github.io/signal-cult-rack/video/)
 
 ## Handbuch und Patches
 
@@ -371,6 +371,6 @@ Der Test prüft einen blockierten Encoder, zwei aufeinanderfolgende Aufnahmen un
 
 Platziere Theia Output links, die 14 HP breite Bridge in der Mitte und eine leere Theia Source rechts in derselben Reihe. Lasse pro Seite höchstens 1 HP Abstand. Für eine Richtung genügt der jeweilige Nachbar. VIDEO IN überträgt 1280 × 720 RGB an Source. VIDEO OUT übernimmt das Bild von Output. Ein selbst gewähltes Bild hat Vorrang. Mit Clear im Kontextmenü von Source gibst du die Verbindung wieder frei. Theia kann den lokalen Pfad von SC-Live.png im Patch speichern. Nach einem Rechnerwechsel gegebenenfalls Clear wählen. Beim Trennen kann das letzte Bild stehen bleiben.
 
-Die Bridge prüft beide Richtungen unabhängig von der Versionsnummer. Andere Versionen sind ungetestet. NO PATH meldet eine unbekannte Dateieinstellung in Source. NO IMAGE bedeutet, dass sich das Display von Output nicht auslesen lässt. Für [Spout](https://rewired.github.io/signal-cult-video-vcv/#theia) verbindest du VIDEO OUT mit IN an Video Send und wählst im Empfänger den Namen unter Sending.
+Die Bridge prüft beide Richtungen unabhängig von der Versionsnummer. Andere Versionen sind ungetestet. NO PATH meldet eine unbekannte Dateieinstellung in Source. NO IMAGE bedeutet, dass sich das Display von Output nicht auslesen lässt. Für [Spout](https://rewired.github.io/signal-cult-rack/video/#theia) verbindest du VIDEO OUT mit IN an Video Send und wählst im Empfänger den Namen unter Sending.
 
-[Tape Loop und benötigte Module](https://rewired.github.io/signal-cult-video-vcv/#Splice) · RUN startet die Sequenz. Zum Neustart RUN ausschalten und RST kurz drücken. Umschalt+1 führt zu Result und RUN/RST, Umschalt+5 zu Pulse rings, Umschalt+6 zu Two-way und Umschalt+7 zu Pulse score.
+[Tape Loop und benötigte Module](https://rewired.github.io/signal-cult-rack/video/#Splice) · RUN startet die Sequenz. Zum Neustart RUN ausschalten und RST kurz drücken. Umschalt+1 führt zu Result und RUN/RST, Umschalt+5 zu Pulse rings, Umschalt+6 zu Two-way und Umschalt+7 zu Pulse score.

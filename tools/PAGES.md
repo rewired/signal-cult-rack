@@ -1,6 +1,6 @@
 # Local Pages preview
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Repository guide](../README.md)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Repository guide](../README.md)
 
 Run these commands at the monorepo root. The preview and dry run work without Pages credentials. No command pushes, dispatches Actions, changes Pages settings or deploys a site.
 
@@ -22,7 +22,7 @@ python tools/pages.py build
 python tools/pages.py preview
 ~~~
 
-Open [the preview](http://127.0.0.1:8765/signal-cult-vcv/). Use --port to select a different local port. Stop with Ctrl+C. A running server stays on its original snapshot. Restart it after a new build.
+Open [the preview](http://127.0.0.1:8765/signal-cult-rack/). Use --port to select a different local port. Stop with Ctrl+C. A running server stays on its original snapshot. Restart it after a new build.
 
 The default source is committed HEAD. Uncommitted manual edits are excluded. Use a full, trusted SHA to select another revision. The build executes local generator code from that revision. For revisions predating combined mode it uses the local copies of tools/local_manuals.py and shared/build_site.py. Their SHA-256 values are recorded separately. Fetch missing LFS objects for the chosen revision with git lfs fetch origin followed by its SHA. Enable LFS smudging for git archive.
 
@@ -55,7 +55,7 @@ Run python tools/test_pages.py for quick negative tests. The full check starts a
 
 The crawl retrieves every payload file, verifies its MIME type and SHA-256, follows local navigation and tests the project 404, mobile menus, query strings, chapter and marker links. The shared manual checks and product tests cover both formats at 390 and 1440 px, with additional layout widths. The legacy routes below are simulated by the preview server. GitHub Pages does not provide these redirects automatically.
 
-| Old site path | Combined path below /signal-cult-vcv/ |
+| Old site path | Combined path below /signal-cult-rack/ |
 | --- | --- |
 | /signal-cult-audio-vcv/drift/#lab | audio/drift/#lab |
 | /signal-cult-audio-vcv/filtercult/#lab | audio/filtercult/#lab |
@@ -64,7 +64,7 @@ The crawl retrieves every payload file, verifies its MIME type and SHA-256, foll
 | /signal-cult-link-vcv/?from=rack#start-de | link/?from=rack#start-de |
 | /signal-cult-vst3-vcv/#drums | patchport/#drums |
 
-Link normalizes #start-de to #start after selecting German. External release downloads and historical hashed assets on live sites require a separate online inventory before cutover.
+Link normalizes #start-de to #start after selecting German. Check external release downloads and historical files online after publication.
 
 ## Read the results
 
@@ -82,31 +82,15 @@ Each run directory holds the following files.
 
 The dry run verifies the selected snapshot against QA, creates a temporary tar, reads back every entry and discards the tar. To compare with the last verified deployment, add --baseline <previous-manifest.json> to publish --dry-run. Without a baseline the report treats the entire site as new. Unique bytes exclude identical file content and do not predict Git pack compression or visitor bandwidth.
 
-## Rehearse the initial cutover locally
+## Publish the verified snapshot
 
-Keep the five deployed github-pages.zip artifacts outside the source repository. For each host, use a subdirectory named after its repository. Record the archive SHA-256 in archive.sha256, the successful deployment first in deployments.json and the complete uncompressed file inventory in manifest.json. Verify every live URL against that inventory. Save the original Pages settings, release inventories and checksums alongside the artifacts. Refresh this backup before cutover if any deployment changed.
+Maintain all Rack code, manuals, website sources and releases in [rewired/signal-cult-rack](https://github.com/rewired/signal-cult-rack). Keep the Resolve/OpenFX repository separate. Use the [public site](https://rewired.github.io/signal-cult-rack/) and its audio/, video/, link/ and patchport/ paths. Preserve chapter fragments, query strings, language selection and offline navigation.
 
-Use the job directory of a full build with an explicit source SHA, passing QA and a verified dry run.
+Generate and verify the combined site locally with tools/pages.py as described in [the Pages guide](PAGES.md). On explicit publication, append only the verified static site to the existing published-site branch of signal-cult-rack. Keep .nojekyll and check the deployed files. Preserve the active tour branch and any uncommitted website work. Never publish development release links before their assets exist.
 
-~~~sh
-python tools/prepare_pages.py <job-directory> <backup-directory>
-node tools/check_delivery.cjs <job-directory> <delivery-directory>
-~~~
+Keep signal-cult-vcv, signal-cult-audio-vcv, signal-cult-video-vcv, signal-cult-link-vcv and signal-cult-vst3-vcv archived with Pages, history, release tags and downloads intact. Verify old URLs after publication. Use patchport-vX.Y.Z tags with --latest=false and [stable Patchport downloads](https://rewired.github.io/signal-cult-rack/patchport/download/). Keep the combined plugin as the latest release.
 
-The first command prints a new delivery directory. Its host.git is an isolated bare repository without a remote. The local published-site branch contains the original landing deployment followed by the candidate. Both commits are read back and checked against the file manifests. Each child folder contains a forwarding snapshot with its historical files preserved. The second command intercepts browser requests locally, compares historical manual anchors and tests the forwarding documents at both widths. Keep originals/, host.git and reports private. Never publish the whole delivery directory.
-
-This is an initial staging rehearsal. After cutover, append new verified snapshots to the existing branch. Keep its previous commit and inventory digest for rollback. Never replace a live branch with an unrelated rehearsal history.
-
-## Pre-publication checks
-
-After explicit authorization to share a reviewed source revision, verify that the remote source branch contains that exact SHA. Confirm the Git LFS upload with an independent fresh clone from GitHub using an empty LFS store. Check out the selected SHA, initialize source submodules recursively, run git lfs pull and git lfs fsck --objects HEAD, and verify the working tree is clean. Repeat the local build, check and dry run at that SHA. Compare the web manifest with the reviewed candidate. A local clone alone cannot certify remote LFS availability. Stop on any missing media or unexpected differences.
-
-The inactive [workflow template](publish-local.yml) belongs only on the trusted main branch of the public landing repository after approval. It fetches the published-site ref alone, checks the exact tip and Git inventory digest, then uploads one static archive. For a rollback select the recorded ancestor and its matching digest and enable rollback. Use the publishedSite and inventory fields in delivery.json for normal delivery and rollback and rollbackInventory for recovery. The Git inventory digest covers the raw output of git ls-tree -rz at the selected commit. It differs from the JSON file manifest digest. Restrict changes to both branches and limit the github-pages environment to trusted main.
-
-## Delivery after approval
-
-1. Capture the deployed files and settings for all five sites. Keep a restorable copy, the previous known-good generated commit and the deployment manifests. Confirm the full public source SHA and reviewed tooling before building a clean candidate.
-2. Keep the existing landing host. Disable competing generation workflows before touching their triggers. Commit only site/ contents to a dedicated generated branch, preserving its history. Measure Git growth for each release. Consider artifact transfer if media changes make history too large.
-3. Dispatch a reviewed manual workflow from trusted main with the exact generated commit. Validate its branch provenance and digest, disable submodules for the static payload, avoid executing payload files, upload one artifact and serialize deployments. Keep normal source checkout rules for software CI. All rendering, transcoding and browser checks stay local.
-4. Verify the combined site online before changing child entry points. Keep historical files and release downloads available. Add static forwarding pages with visible fallback links that preserve path, query and fragment. Test old and new addresses from the workstation.
-5. For rollback, redeploy the last verified site commit and restore the old child entry pages. Recheck both directions. Keep all repositories available.
+1. Confirm the full source SHA on GitHub and check a clean clone with recursive submodules and Git LFS. Run the full build, check and dry run above. Review the manifest delta, including any removed files. Retain historical downloads and media. Check the release tags and asset names for both products.
+2. In a separate checkout of the latest published-site tip, apply only the reviewed site/ files. Preserve the previous tree and commit history. Compare the staged blobs with the manifest, including .nojekyll. Keep the site below the Pages size limit. Never push a source checkout, a private build directory, offline HTML or a rehearsal repository to this branch.
+3. Push a normal fast-forward commit. GitHub Pages serves the root of published-site from this repository. Do not start the former delivery workflow. Check the Pages deployment, SHA-256 of live content, the tour, the four manuals, Patchport downloads and redirects at both widths. Check all release asset links. Roll back with a new commit restoring the previous verified tree.
+4. Keep the historical delivery tools for the original migration only. The five archived repositories forward their index documents directly to the new site. Preserve their original non-index files. The legacySiteUrl entries support preview tests. The original LAN16 UUID namespace is permanent.
