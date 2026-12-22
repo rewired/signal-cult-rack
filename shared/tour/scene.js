@@ -1,7 +1,8 @@
+import {coverGlass,glassContacts} from './glass.js';
 import * as T from 'three';
 import {bases} from './oled.js';
 
-export function sceneTools({rack=false,extended=false,drift=false}={}){
+export function sceneTools({finish=null,rack=false,extended=false,drift=false}={}){
   return {studio,assemble};
 function studio(renderer,scene,hdr){
   hdr.mapping=T.EquirectangularReflectionMapping;
@@ -87,8 +88,20 @@ function assemble(scene,root,front,oled,drift,isVideo=false){
       fixedRings.push(o.matrixWorld);
       return;
     }
-    if(name==='OLED'||name==='Smoked glass'){
-      const m=new T.Mesh(o.geometry,name==='OLED'?oled.rings[i].material:oled.screen.material);
+    if(name==='Smoked glass'){
+      // The glass samples a subrectangle of the full Filter Cult panel.
+      const geo=o.geometry;
+      geo.computeBoundingBox();
+      const size=geo.boundingBox.getSize(new T.Vector3());
+      const bounds=new T.Box2(),uv=geo.attributes.uv;
+      for(let j=0;j<uv.count;j++)bounds.expandByPoint(new T.Vector2().fromBufferAttribute(uv,j));
+      const m=coverGlass(size.x,size.y,oled.screen.material,{
+        uvRect:[bounds.min.x,bounds.min.y,bounds.max.x-bounds.min.x,bounds.max.y-bounds.min.y]
+      });
+      m.position.set(pos.x,pos.y,0);scene.add(m);return;
+    }
+    if(name==='OLED'){
+      const m=new T.Mesh(o.geometry,oled.rings[i].material);
       m.applyMatrix4(o.matrixWorld);scene.add(m);return;
     }
     if(!shared.has(name)){
@@ -113,6 +126,7 @@ function assemble(scene,root,front,oled,drift,isVideo=false){
           `).replace('#include <opaque_fragment>',
             'outgoingLight*=mix(.18,1.,texture2D(aoMap,vAoMapUv).r);\n#include <opaque_fragment>');
         };
+        finish?.(m,isVideo?scene.name:drift?'Drift':'Filter',ao.width/4);
       }
       if(name==='Socket cavity'||name==='Recess')m.envMapIntensity=.03;
       if(name==='Graphite PVD'||name==='Satin nickel'||name==='Cap'){
@@ -161,6 +175,7 @@ function assemble(scene,root,front,oled,drift,isVideo=false){
   }
   if(fixedMarks.length)instances(geometry,marker,fixedMarks);
   if(fixedRings.length)instances(ringGeometry,oled.atlas.material,fixedRings);
+  glassContacts(scene,g);
   if(rack)return stripes;
   const shade=document.createElement('canvas');shade.width=768;shade.height=700;
   const ctx=shade.getContext('2d');ctx.filter='blur(24px)';ctx.fillRect(82,96,604,508);

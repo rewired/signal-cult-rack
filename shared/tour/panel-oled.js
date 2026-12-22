@@ -1,3 +1,4 @@
+import {coverGlass} from './glass.js';
 import {BPM} from './transport.js';
 import * as T from 'three';
 import {surface,ring} from './oled.js';
@@ -8,9 +9,9 @@ export function fractalEncoders(layout){
   const live=layout.params.findIndex(([x,y])=>x===1161&&y===128.125);
   const depths=bases.map((_,i)=>i===live ? .38 : 0);
   const connected=depths.map(Boolean);
-  const atlas=surface(44*8,44*6,4),rings=[];
+  const atlas=surface(44*8,44*6,4,false),rings=[];
   const palette={accent:'#e5334b',lit:'#ffb2b9',track:'#55232b',arcColor:'#ff485c'};
-  rings[live]=surface(44,44,5);
+  rings[live]=surface(44,44,5,false);
   function animate(value){
     ring(rings[live],live,bases[live]+depths[live]*value,bases,depths,connected,palette);
   }
@@ -39,7 +40,7 @@ export function fractalEncoders(layout){
 
 // Tour-only industrial design. The Rack module has two 1 BPM buttons.
 export function tempoEncoder(width){
-  const bases=[(BPM-20)/(300-20)],d=surface(44,44,6);
+  const bases=[(BPM-20)/(300-20)],d=surface(44,44,6,false);
   ring(d,0,bases[0],bases,[0],[false]);
   const g=d.ctx;
   g.beginPath();g.arc(22,22,18,-2.55-Math.PI/2,(bases[0]-.5)*5.1-Math.PI/2);
@@ -126,6 +127,35 @@ function sessionClock(d,x,y){
   };
 }
 
+// Bounds in the original 2x Rack captures, including the thin printed border.
+const videoFields={
+  Fractal:[[23,477,611,48],[644,477,611,48],[1265,477,611,48],[1886,477,611,48],[819,601,882,48]],
+  Monitor:[[231,587,224,50],[473,587,224,50]]
+};
+
+export function videoDisplays(unit,img,mm){
+  for(const [x,y,w,h] of videoFields[unit.name]){
+    const d=surface(w/2,h/2,2);
+    const g=d.ctx;
+    g.drawImage(img,x,y,w,h,0,0,w/2,h/2);
+    // Keep the captured lettering and arrow shapes, with a dark unlit substrate.
+    const pixels=g.getImageData(0,0,w,h),rgb=pixels.data;
+    for(let i=0;i<rgb.length;i+=4){
+      const red=Math.max(0,rgb[i]-rgb[i+1]);
+      const gray=Math.max(0,rgb[i+1]-18);
+      rgb[i]=gray+1.15*red;
+      rgb[i+1]=gray+.19*red;
+      rgb[i+2]=gray+.34*red;
+    }
+    g.putImageData(pixels,0,0);
+    d.material.specularIntensity=.16;
+    d.material.emissiveIntensity=1.08;
+    const mesh=coverGlass(w*mm/2,h*mm/2,d.material);
+    mesh.position.set((x+w/2-img.width/2)*mm/2,(img.height/2-y-h/2)*mm/2,0);
+    unit.add(mesh);
+  }
+}
+
 // Preserve the Rack typography. Isolate luminous ink so bloom leaves black levels intact.
 export function linkDisplays(unit,img,name,width,mm){
   let clock;
@@ -166,11 +196,8 @@ export function linkDisplays(unit,img,name,width,mm){
     g.restore();
     d.material.specularIntensity=rows?.045:.085;
     d.material.emissiveIntensity=rows?1.06:1.26;
-    const geo=new T.PlaneGeometry(w*mm,h*mm);
-    const uv=geo.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i));
-    const mesh=new T.Mesh(geo,d.material);
-    mesh.position.set((x+w/2-width/2)*mm,(190-y-h/2)*mm,.055);
+    const mesh=coverGlass(w*mm,h*mm,d.material);
+    mesh.position.set((x+w/2-width/2)*mm,(190-y-h/2)*mm,0);
     unit.add(mesh);
   }
 

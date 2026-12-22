@@ -1,3 +1,4 @@
+import {coverGlass} from './glass.js';
 import {BPM,stepPosition} from './transport.js';
 import {editors,tabs} from './drift-pages.js';
 import * as T from 'three';
@@ -86,12 +87,10 @@ export function hardware(root,model,ports,width=750,vcv=false,encoders=null){
   });
 }
 function display(scene,w,h,x,y,k=3){
-  const s=surface(w,h,k),geometry=new T.PlaneGeometry(w*mm,h*mm);
+  const s=surface(w,h,k);
   s.material.specularIntensity=w===237?.21:w>80?.14:.042;
-  const uv=geometry.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i));
-  const mesh=new T.Mesh(geometry,s.material);
-  mesh.position.set(X(x+w/2),Y(y+h/2),.052);scene.add(mesh);
+  const mesh=coverGlass(w*mm,h*mm,s.material);
+  mesh.position.set(X(x+w/2),Y(y+h/2),0);scene.add(mesh);
   return s;
 }
 function button(scene,x,y){
@@ -113,7 +112,7 @@ export async function prepare(racked=false){
   ]);
   const engine=wasm.instance.exports;engine._initialize();
   const {panelNames,spec,buttons}=data;
-  const front=print(data,svg,logo),rings=rows.map(()=>surface(44,44,6));
+  const front=print(data,svg,logo),rings=rows.map(()=>surface(44,44,6,false));
   const bases=[],depths=[],connected=[true,true,false,true,false,false,false,false];
   if(racked)connected.fill(false);
   let wire=null;

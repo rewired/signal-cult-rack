@@ -1,9 +1,11 @@
+import {coverGlass} from './glass.js';
 import {createTransport,monitorPulse} from './transport.js';
-import {fractalEncoders,tempoEncoder,linkDisplays} from './panel-oled.js';
+import {fractalEncoders,tempoEncoder,linkDisplays,videoDisplays} from './panel-oled.js';
 import {MeshoptDecoder} from 'meshoptimizer';
 import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadPatina} from './patina.js';
 import {sceneTools} from './scene.js';
 import {prepare,hardware,plate} from './drift.js';
 import {patchInputs,displays,displayUploads} from './oled.js';
@@ -13,7 +15,6 @@ import {center} from './encoders.js';
 import {cableFocusPass} from './cable-focus.js';
 
 const v=(...args)=>new T.Vector3(...args),mm=5.08/15;
-const {assemble,studio}=sceneTools({rack:true});
 function group(parent,x=0,y=0,z=0){
   const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;
 }
@@ -22,7 +23,7 @@ function part(parent,shape,mat,x,y,z){
   mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
-async function linkUnits(link,model){
+async function linkUnits(link,model,assemble){
   const layouts=await (await fetch('assets/3d/link-layout.json')).json();
   // The Receive capture already includes the labelled keys and LED lenses.
   // Modulate only the glow on the existing channel-one lens.
@@ -56,11 +57,11 @@ async function linkUnits(link,model){
       ctx.fillStyle='#19191b';
       ctx.fillRect(15,216,87,29);
       ctx.fillStyle='#ddd';ctx.font='10px Ox';
-      ctx.fillText('âˆ’',30,234);ctx.fillText('+',82,234);
+      ctx.fillText('\u2212',30,234);ctx.fillText('+',82,234);
     }
     hardware(root,model,ports,width,false,tempo);plate(root,ports,width);
-    assemble(unit,root,new T.CanvasTexture(ink),tempo||{width},true,true);
     const tick=linkDisplays(unit,img,name,width,mm);
+    assemble(unit,root,new T.CanvasTexture(ink),tempo||{width},true,true);
     if(tick){clock=tick;session=unit}
     const X=x=>(x-width/2)*mm,Y=y=>(190-y)*mm;
     for(const [x,y] of params){
@@ -121,10 +122,12 @@ export async function build(state){
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const camera=new T.PerspectiveCamera(24,1,1,4000),scene=new T.Scene();
-  const [gltf,seq,filter,front,hdr]=await Promise.all([
+  const [gltf,seq,filter,front,hdr,finish]=await Promise.all([
     state.loadModel().then(bytes=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'assets/3d/')),prepare(true),displays(),
-    new T.TextureLoader().loadAsync('assets/3d/front.webp'),new HDRLoader().loadAsync('assets/3d/studio.hdr')
+    new T.TextureLoader().loadAsync('assets/3d/front.webp'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
+    loadPatina().catch(error=>{console.warn('Using clean panels',error);return null})
   ]);
+  const {assemble,studio}=sceneTools({rack:true,finish});
   studio(renderer,scene,hdr);
   const model=gltf.scene,panels=group(scene),cords=group(scene);
   const drift=group(panels,-69,49),cult=group(panels,106,-49,28);
@@ -132,6 +135,8 @@ export async function build(state){
   patchInputs(i=>i===1?seq.voltage(0,2):null);
   assemble(cult,model,front,filter,false);
   for(let i=0;i<7;i++)filter.plot(0,i);
+  finish?.(seq.screen.material,'Drift',237,true);
+  finish?.(filter.screen.material,'Filter',450,true);
   const upload=displayUploads(renderer,[seq.screen,filter.screen,filter.rings[1]]);
   const audio=cable('audio'),a=drift.position.clone().add(v(284*mm,124*mm,0)),b=cult.position.clone().add(v(center(1),-147*mm,0));
   audio.shape(a,b,2,false,0,[a.clone().add(v(0,-2,14)),v(21,61,42),v(8,-43,86),v(24,-121,92),b.clone().add(v(-24,-43,58)),b.clone().add(v(-7,-36,44)),b.clone().add(v(0,-15,34)),b.clone().add(v(0,-2,26))]);
@@ -164,6 +169,8 @@ export async function build(state){
     encoders=fractalEncoders(layout);
     for(const [x,y] of layout.params)erase(x,y,13.4,-14);
     hardware(fractalRoot,model,layout.ports,layout.width,false,encoders);
+    video.name='Fractal';
+    videoDisplays(video,fractalImage,mm);
     assemble(video,fractalRoot,new T.CanvasTexture(panel),encoders,true,true);
     // Real Mandelbulb motion study from the Video manual, with a matching still.
     clip.loop=true;clip.muted=true;clip.playsInline=true;
@@ -197,9 +204,14 @@ export async function build(state){
       g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
     }
     plate(monitorRoot,[[31,306]],360);hardware(monitorRoot,model,[[31,306]],360);
-    assemble(monitor,monitorRoot,new T.CanvasTexture(face),{width:360},true,true);
+    monitor.name='Monitor';
+    videoDisplays(monitor,monitorImage,mm);
     part(monitor,new T.TorusGeometry(4.21,.39,16,96),new T.MeshStandardMaterial({color:0xe5334b}),-149*mm,-116*mm,.43);
-    const monitorScreen=part(monitor,new T.PlaneGeometry(335*mm,335*mm*9/16),glass,0,20.5*mm,.13);
+    finish?.(glass,'Monitor',335,true);
+    const monitorScreen=coverGlass(335*mm,335*mm*9/16,glass,{flip:false});
+    monitorScreen.position.y=20.5*mm;
+    monitorScreen.receiveShadow=true;monitor.add(monitorScreen);
+    assemble(monitor,monitorRoot,new T.CanvasTexture(face),{width:360},true,true);
     const output=pointOnPanel(1037,306).add(video.position);
     const input=v(-149*mm,-116*mm,0).add(monitor.position);
     videoCable.shape(output,input,7,false,0,[output.clone().add(v(0,-5,20)),
@@ -217,7 +229,7 @@ export async function build(state){
   }
   async function loadLink(){
     const link=group(panels,870);
-    linkPanel=await linkUnits(link,model);
+    linkPanel=await linkUnits(link,model,assemble);
     compileViews(link);
     dirty=renderer.shadowMap.needsUpdate=true;
   }
@@ -357,7 +369,11 @@ export async function build(state){
       const modulation=.5+.44*Math.sin(time*1.65);
       if(encoders&&position>.81&&position<1.78)encoders.animate(modulation);
       if(linkPanel&&position>1.46)linkPanel.indicator.opacity=.08+modulation*.65;
-      if(position>=.94)dirty=true;
+      // Swing the studio around world Z, preserving its original Y alignment.
+      const tilt=T.MathUtils.degToRad(15)*Math.sin(2*Math.PI*time/10);
+      scene.environmentRotation.set(0,scene.environmentRotation.y,tilt,'ZYX');
+      monitorGlass?.envMapRotation.copy(scene.environmentRotation);
+      dirty=true;
     }
     // Keep the sequencer advancing across chapters. Only paint visible OLEDs.
     const showAudio=position<.99;
@@ -373,7 +389,7 @@ export async function build(state){
     videoPanels.visible=videoCable.group.visible=!!monitorGlass&&position>.38&&position<1.79;
     cv.group.visible=!!monitorGlass&&position>.38;
     if(monitorGlass&&Math.abs(position-1)<.52){
-      // Animate only the luminous picture. The glass and its reflection stay fixed.
+      // Animate only the luminous picture. The glass follows the studio independently.
       const pulse=monitorPulse(beat);
       monitorGlass.emissiveMap.repeat.setScalar(1/(1+.095*pulse));
       monitorGlass.emissiveIntensity=1+.24*pulse;

@@ -35,7 +35,7 @@ async function probe(){
   }};
 }
 const xy=(v,r=18)=>[22+r*Math.sin((v-.5)*5.1),22-r*Math.cos((v-.5)*5.1)];
-export function surface(w,h,k){
+export function surface(w,h,k,screen=true){
   const canvas=document.createElement('canvas');
   canvas.width=w*k;canvas.height=h*k;
   const ctx=canvas.getContext('2d',{alpha:false});
@@ -45,10 +45,11 @@ export function surface(w,h,k){
   texture.anisotropy=4;
   const display=w>44;
   const material=new T.MeshPhysicalMaterial({
-    color:0x090c0e,roughness:display?.245:.29,metalness:0,
+    color:screen?0x080808:0x090c0e,roughness:display?.245:.29,metalness:0,
     specularIntensity:display?.34:.24,envMapIntensity:1.04,
     emissive:0xffffff,emissiveMap:texture,emissiveIntensity:1.03
   });
+  if(screen)material.defines.SC_OLED_SCREEN=1;
   material.onBeforeCompile=shader=>{
     shader.uniforms.oledGrid={value:new T.Vector2(Number((w*1.38).toFixed(1)),Number((h*1.38).toFixed(1)))};
     shader.fragmentShader='uniform vec2 oledGrid;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
@@ -57,6 +58,16 @@ export function surface(w,h,k){
       vec2 contrast=1.-smoothstep(vec2(.23),vec2(.51),fwidth(px));
       vec2 lattice=1.+contrast*.21*cos(px*6.283185);
       totalEmissiveRadiance*=lattice.x*lattice.y;
+    `).replace('#include <opaque_fragment>',`
+      #ifdef SC_OLED_SCREEN
+        // Keep the unlit OLED at sRGB 8. Attenuate reflected studio light
+        // separately so bright text keeps its original emission.
+        vec3 reflection=max(outgoingLight-totalEmissiveRadiance,vec3(0.));
+        float ink=max(totalEmissiveRadiance.r,max(totalEmissiveRadiance.g,totalEmissiveRadiance.b));
+        outgoingLight=mix(diffuseColor.rgb,totalEmissiveRadiance,smoothstep(.004,.012,ink))
+                      +reflection*.085;
+      #endif
+      #include <opaque_fragment>
     `);
   };
 
@@ -95,7 +106,7 @@ export function ring(d,i,value,basesLocal=bases,depthsLocal=depths,connected=plu
 }
 export async function displays(){
   const screen=surface(450,380,3);
-  const rings=bases.map(()=>surface(44,44,7));
+  const rings=bases.map(()=>surface(44,44,7,false));
   const [img,{labels,response}]=await Promise.all([new T.ImageLoader().loadAsync('assets/3d/screen.webp'),probe()]);
   const g=screen.ctx;
   g.fillStyle='#000';g.fillRect(0,0,450,380);
