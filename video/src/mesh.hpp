@@ -10,17 +10,20 @@ struct Mesh : VectorControls<15> {
         std::string path;
         int part=-1, material=-1;
         std::vector<float> reflections{};
+        int videoDelay=0;
         float reflection(size_t i) const {
             return i<reflections.size()?reflections[i]:1.f;
         }
         bool operator==(const Selection& other) const {
-            return path==other.path && part==other.part && material==other.material && reflections==other.reflections;
+            return path==other.path && part==other.part && material==other.material &&
+                   reflections==other.reflections && videoDelay==other.videoDelay;
         }
     };
     Selection selection;
     std::shared_ptr<const glb::Scene> scene;
     std::string loadError;
     uint64_t revision=0;
+    std::atomic<uint64_t> historyClearRevision{0};
     static inline constexpr const char* importedLabels[]={
         "PART X","PART Y","PART Z","MOVE X","MOVE Y","MOVE Z","SIZE X","SIZE Y","SIZE Z"};
     static bool usesMaterial(const glb::Scene& s,int part,int mat) {
@@ -29,19 +32,22 @@ struct Mesh : VectorControls<15> {
     }
     static int firstUsedMaterial(const glb::Scene& s,int part) {
         for(const auto& b:s.batches)
+            if((part<0 || b.part==part) && s.materials[b.material].display) return b.material;
+        for(const auto& b:s.batches)
             if(part<0 || b.part==part) return b.material;
         return -1;
     }
     void apply(Selection next,bool history=false,bool reload=false) {
         auto before=selection;
         auto model=scene;
-        loadError.clear();
+        std::string error;
+        next.videoDelay=next.videoDelay>0 ? 1 : 0;
         try {
             if(next.path.empty()) model.reset();
             else if(reload || next.path!=before.path || !model) model=glb::load(next.path);
         } catch(const std::exception& e) {
             if(history) { osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,e.what());return; }
-            loadError=e.what();
+            error=e.what();
             model.reset();
         }
         if(model) {
@@ -50,14 +56,23 @@ struct Mesh : VectorControls<15> {
             if(next.material==-2) next.material=firstUsedMaterial(*model,next.part);
             if(next.material<0 || next.material>=int(model->materials.size())) next.material=-1;
         }
+        if(!reload && next==before && model==scene && error==loadError) return;
+        loadError=std::move(error);
         scene=std::move(model);
         selection=next;
         for(int i=6;i<15;i++) {
             std::string label=scene?importedLabels[i-6]:specs[i].name;
-            getParamQuantity(i)->name=string::uppercase(label);
+            auto* q=getParamQuantity(i);
+            q->name=string::uppercase(label);
             getParamQuantity(i+15)->name=string::uppercase(label+" CV influence");
             getInputInfo(i)->name=label+" CV";
-            getParamQuantity(i)->unit=scene && i>=9 ? "" : "°";
+            if(scene && i>=9 && i<12) {
+                q->displayBase=0.f; q->displayMultiplier=1.f/90.f; q->unit=" r";
+            } else if(scene && i>=12) {
+                q->displayBase=std::pow(2.f,1.f/90.f); q->displayMultiplier=1.f; q->unit="×";
+            } else {
+                q->displayBase=0.f; q->displayMultiplier=1.f; q->unit="°";
+            }
         }
         ++revision;
         routingChanged();
@@ -66,6 +81,7 @@ struct Mesh : VectorControls<15> {
     }
     void onReset(const ResetEvent& event) override {
         VectorControls<15>::onReset(event);
+        historyClearRevision.fetch_add(1,std::memory_order_relaxed);
         apply({});
     }
     json_t* dataToJson() override {
@@ -77,6 +93,8 @@ struct Mesh : VectorControls<15> {
             for(float gain:selection.reflections) json_array_append_new(values,json_real(gain));
             json_object_set_new(data,"materialReflect",values);
         }
+        if(selection.videoDelay)
+            json_object_set_new(data,"videoDelay",json_integer(selection.videoDelay));
         return data;
     }
     void dataFromJson(json_t* data) override {
@@ -92,6 +110,7 @@ struct Mesh : VectorControls<15> {
                 next.reflections.push_back(json_is_number(item)?std::clamp(json_number_value(item),0.,2.):1.);
             }
         }
+        next.videoDelay=json_integer_value(json_object_get(data,"videoDelay"))>0 ? 1 : 0;
         apply(next);
     }
     static constexpr int VIDEO=vecIn;
@@ -109,20 +128,51 @@ struct Mesh : VectorControls<15> {
 
 // The three non-indexed meshes share the original logo origin and one VBO.
 // Only accept the private layout emitted by tools/sigil.cjs (9 floats per vertex).
-struct MeshEvaluator final : CachedVideoEvaluator<1> {
+struct MeshEvaluator final : VideoEvaluator {
     GlbDraw imported;
     uint64_t lastRevision=0;
     Mesh& source;
-    RenderTarget target, supersampled;
+    RenderTarget target, supersampled, history;
     GLuint program=0, buffer=0, depth=0, depthTarget=0;
     Size depthSize{};
     std::array<GLint,4> first{};
     std::array<float,15> last{};
     uint64_t version=0;
     uint64_t lastVideo=0;
+    uint64_t lastHistoryClear=0;
+    int lastDelayMode=0;
+    bool rendering=false;
+    bool hasHistory=false;
+    double lastTime=std::numeric_limits<double>::quiet_NaN();
+    double publishedTime=std::numeric_limits<double>::quiet_NaN();
+    double historyTime=std::numeric_limits<double>::quiet_NaN();
+    Frame cachedFrame{}, publishedFrame{};
     bool acceptsVideoInput(int port) const override { return port==Mesh::VIDEO; }
     bool samplesOnly(int port,const GraphSnapshot&) const override {
         return port==Mesh::VIDEO && !source.isBypassed();
+    }
+    void clearHistory() {
+        hasHistory=false;
+        history.release();
+        historyTime=std::numeric_limits<double>::quiet_NaN();
+    }
+    Frame render(const RenderContext& context,int output) override {
+        if (output!=0) return {};
+        if (publishedTime==context.time) return publishedFrame;
+        if (rendering) return {{},"Cable loop. Use Feedback for frame history."};
+        if (context.offline && lastTime==context.time) return cachedFrame;
+        rendering=true;
+        struct Finish {
+            bool& active;
+            double& published;
+            ~Finish() { active=false; published=std::numeric_limits<double>::quiet_NaN(); }
+        } finish{rendering,publishedTime};
+        auto result=evaluate(context,output);
+        if (context.offline) {
+            lastTime=context.time;
+            cachedFrame=result;
+        }
+        return result;
     }
 
     explicit MeshEvaluator(Mesh& m) : source(m) {}
@@ -280,78 +330,122 @@ void main() {
         glDeleteRenderbuffers(1,&z);
     }
 
-    Frame evaluate(const RenderContext& context,int output) override {
-        if (output || source.isBypassed()) return {};
+    Frame evaluate(const RenderContext& context,int output) {
+        const auto clearRev=source.historyClearRevision.load(std::memory_order_relaxed);
+        const int delayMode=source.selection.videoDelay>0 ? 1 : 0;
+        if (clearRev!=lastHistoryClear || delayMode!=lastDelayMode) {
+            lastHistoryClear=clearRev;
+            lastDelayMode=delayMode;
+            clearHistory();
+        }
+        if (output || source.isBypassed()) {
+            clearHistory();
+            return {};
+        }
         if (!source.loadError.empty()) return {{},"GLB unavailable. Reload the model in Mesh."};
         const auto& scene=source.scene;
         const auto& selected=source.selection;
-        const auto video=scene && selected.material<0 ? Frame{} :
-            readSampledVideo(GraphInput{source.graphId(),Mesh::VIDEO},context);
+        const bool skipVideo=scene && selected.material<0;
+        const bool delayed=delayMode>0 && !skipVideo;
+        const auto video=skipVideo ? Frame{} :
+            (delayed ? (hasHistory ? Frame{history.texture,nullptr,0} : Frame{})
+                     : readSampledVideo(GraphInput{source.graphId(),Mesh::VIDEO},context));
         if (video.error) return video;
         const bool textured=video.texture.id!=0;
         const Size size=context.format.canvas(textured ? video.texture.size : Size{1280,720});
         std::array<float,15> values;
         for (int i=0;i<15;i++) values[i]=source.value(i);
         // Unversioned live textures can change in place on every frame.
-        const bool sameVideo=textured ? video.version && video.version==lastVideo : !lastVideo;
+        const bool sameVideo=!delayed && (textured ? video.version && video.version==lastVideo : !lastVideo);
         if (version && lastRevision==source.revision && sameVideo && size==target.texture.size && values==last)
             return {target.texture,nullptr,version};
         version=0;
         lastRevision=source.revision;
-        ScopedGlState state;
-        if (scene) {
-            if(!imported.prepare(scene)) return {{},"Cannot upload GLB model or textures"};
-        } else if (!prepareSigil())
-            return {{},program ? "Cannot load the bundled Signal Cult GLB" : "Mesh shader unavailable"};
-        const bool hasBlend=scene && std::any_of(scene->batches.begin(),scene->batches.end(),
-            [&](const auto& b){
-                return (selected.part<0 || b.part==selected.part) && scene->materials[b.material].blend;
-            });
-        const int factor=size.megapixels()<=2.1 ? 2 : 1;
-        const bool separate=factor!=1 || hasBlend;
-        const Size work{size.width*factor,size.height*factor};
-        auto& surface=separate ? supersampled : target;
-        if (!separate) supersampled.release();
-        if (!target.resize(size,GL_RGBA16)) return {{},"Mesh target unavailable"};
-        if (separate && !surface.resize(work,GL_RGBA16)) return {{},"Mesh antialias buffer unavailable"};
-        glBindFramebuffer(GL_FRAMEBUFFER,surface.fbo);
-        if (depthTarget!=surface.fbo || depthSize!=work || !depth) {
-            GLint previous;
-            glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
-            if (!depth) glGenRenderbuffers(1,&depth);
-            glBindRenderbuffer(GL_RENDERBUFFER,depth);
-            glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,work.width,work.height);
-            glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
-            glBindRenderbuffer(GL_RENDERBUFFER,previous);
-            if (glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE) {
-                surface.release();
-                depthTarget=0;
-                depthSize={};
-                return {{},"Mesh depth buffer unavailable"};
+        {
+            ScopedGlState state;
+            if (scene) {
+                if(!imported.prepare(scene)) return {{},"Cannot upload GLB model or textures"};
+            } else if (!prepareSigil())
+                return {{},program ? "Cannot load the bundled Signal Cult GLB" : "Mesh shader unavailable"};
+            const bool hasBlend=scene && std::any_of(scene->batches.begin(),scene->batches.end(),
+                [&](const auto& b){
+                    return (selected.part<0 || b.part==selected.part) && scene->materials[b.material].blend;
+                });
+            const int factor=size.megapixels()<=2.1 ? 2 : 1;
+            const bool separate=factor!=1 || hasBlend;
+            const Size work{size.width*factor,size.height*factor};
+            auto& surface=separate ? supersampled : target;
+            if (!separate) {
+                if (depthTarget==supersampled.fbo) depthTarget=0;
+                supersampled.release();
             }
-            depthTarget=surface.fbo;
-            depthSize=work;
-        }
-        glViewport(0,0,work.width,work.height);
-        glEnable(GL_DEPTH_TEST);
-        glDepthFunc(GL_LESS);
-        glDepthMask(GL_TRUE);
-        glClearDepth(1.);
-        glClearColor(0,0,0,0);
-        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-        if(scene) imported.draw(size,video.texture.id,selected.part,selected.material,values,selected.reflections);
-        else drawSigil(size,video.texture.id,values);
-        if (separate) {
-            if (!context.program.initialize()) return {{},"Mesh resolve shader unavailable"};
-            glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
-            glViewport(0,0,size.width,size.height);
-            glDisable(GL_DEPTH_TEST);
-            context.program.draw(Pass::ScatterResolve,size,surface.texture);
+            if (!target.resize(size,GL_RGBA16)) return {{},"Mesh target unavailable"};
+            if (separate && !surface.resize(work,GL_RGBA16)) return {{},"Mesh antialias buffer unavailable"};
+            glBindFramebuffer(GL_FRAMEBUFFER,surface.fbo);
+            if (depthTarget!=surface.fbo || depthSize!=work || !depth) {
+                GLint previous;
+                glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
+                if (!depth) glGenRenderbuffers(1,&depth);
+                glBindRenderbuffer(GL_RENDERBUFFER,depth);
+                glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,work.width,work.height);
+                glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
+                glBindRenderbuffer(GL_RENDERBUFFER,previous);
+                if (glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE) {
+                    surface.release();
+                    depthTarget=0;
+                    depthSize={};
+                    return {{},"Mesh depth buffer unavailable"};
+                }
+                depthTarget=surface.fbo;
+                depthSize=work;
+            }
+            glViewport(0,0,work.width,work.height);
+            glEnable(GL_DEPTH_TEST);
+            glDepthFunc(GL_LESS);
+            glDepthMask(GL_TRUE);
+            glClearDepth(1.);
+            glClearColor(0,0,0,0);
+            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+            if(scene) imported.draw(size,video.texture.id,selected.part,selected.material,values,selected.reflections);
+            else drawSigil(size,video.texture.id,values);
+            if (separate) {
+                if (!context.program.initialize()) return {{},"Mesh resolve shader unavailable"};
+                glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+                glViewport(0,0,size.width,size.height);
+                glDisable(GL_DEPTH_TEST);
+                context.program.draw(Pass::ScatterResolve,size,surface.texture);
+            }
         }
         last=values;
         lastVideo=textured ? video.version : 0;
-        version=textured && !video.version ? 0 : contentVersion();
-        return {target.texture,nullptr,version};
+        version=(delayed || (textured && !video.version)) ? 0 : contentVersion();
+        Frame out{target.texture,nullptr,version};
+        if (delayed && historyTime!=context.time) {
+            publishedTime=context.time;
+            publishedFrame=out;
+            const auto ret=readSampledVideo(GraphInput{source.graphId(),Mesh::VIDEO},context);
+            publishedTime=std::numeric_limits<double>::quiet_NaN();
+            if (ret.error) {
+                clearHistory();
+                return ret;
+            }
+            historyTime=context.time;
+            if (ret.texture.id) {
+                ScopedGlState copyState;
+                if (!context.program.initialize() || !history.resize(ret.texture.size,GL_RGBA16)) {
+                    clearHistory();
+                    return {{},"Mesh feedback buffer unavailable"};
+                }
+                glBindFramebuffer(GL_FRAMEBUFFER,history.fbo);
+                glViewport(0,0,ret.texture.size.width,ret.texture.size.height);
+                context.program.draw(Pass::MediaResize,ret.texture.size,ret.texture,{},0,1.f,1.f,0.f,0.f);
+                hasHistory=true;
+            } else {
+                clearHistory();
+                historyTime=context.time;
+            }
+        }
+        return out;
     }
 
     void drawSigil(Size size,GLuint videoId,const std::array<float,15>& values) {
@@ -410,7 +504,11 @@ struct MeshPanel : VideoNode {
         if(path) {
             std::string file=path;
             std::free(path);
-            if(auto* m=sc::findModule<Mesh>(id)) m->apply({file,-1,-2},true,true);
+            if(auto* m=sc::findModule<Mesh>(id)) {
+                auto next=m->selection;
+                next.path=file; next.part=-1; next.material=-2; next.reflections.clear();
+                m->apply(next,true,true);
+            }
         }
     }
     static void choose(int64_t id,bool parts) {
@@ -481,6 +579,22 @@ struct MeshPanel : VideoNode {
                 }));
             }));
         }
+        menu->addChild(createCheckMenuItem("Video delay (1 frame · feedback)","",[id]{
+            auto* target=sc::findModule<Mesh>(id);
+            return target && target->selection.videoDelay>0;
+        },[id]{
+            auto* target=sc::findModule<Mesh>(id);
+            if(!target) return;
+            auto next=target->selection;
+            next.videoDelay=next.videoDelay>0 ? 0 : 1;
+            target->apply(next,true);
+        }));
+        if(static_cast<Mesh*>(module)->selection.videoDelay>0) {
+            menu->addChild(createMenuItem("Clear feedback history","",[id]{
+                if(auto* target=sc::findModule<Mesh>(id))
+                    target->historyClearRevision.fetch_add(1,std::memory_order_relaxed);
+            }));
+        }
         menu->addChild(createMenuItem("Restore Signal Cult logo","",[id]{
             if(auto* target=sc::findModule<Mesh>(id)) target->apply({},true);
         }));
@@ -536,6 +650,11 @@ struct MeshPanel : VideoNode {
     }
     bool samplesOnly(int port,const GraphSnapshot&) const override {
         return module && !module->isBypassed() && port==Mesh::VIDEO;
+    }
+    Frame render(const RenderContext& context,int output) override {
+        if (output==0 && evaluator && evaluator->publishedTime==context.time)
+            return evaluator->publishedFrame;
+        return VideoNode::render(context,output);
     }
     Frame renderNode(const RenderContext& context,int output) override {
         return renderer().render(context,output);

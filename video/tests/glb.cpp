@@ -142,9 +142,90 @@ void testSamplerWrapModes(const std::filesystem::path& dir) {
 	const auto scene = video::glb::load(writeGlb(dir / "sampler.glb", json, bin));
 	check(scene->materials.size() == 1, "Expected 1 material");
 	const auto& mat = scene->materials[0];
-	check(mat.colorWrap[0] == 33071 && mat.colorWrap[1] == 33648, "Sampler wrap modes not preserved");
+	check(mat.color.wrap[0] == 33071 && mat.color.wrap[1] == 33648, "Sampler wrap modes not preserved");
 	check(!mat.blend && std::abs(mat.cutoff - 0.35f) < 1e-5f, "MASK cutoff not preserved");
 	check(scene->images.size() == 1 && scene->images[0].width == 1 && scene->images[0].height == 1, "Embedded PNG decode failed");
+}
+
+void testIndexedPbrTransformUv1AndDisplay(const std::filesystem::path& dir) {
+	// Indexed quad (4 shared vertices, 6 indices) with explicit normals, UV0 + UV1,
+	// KHR_texture_transform on UV1, metallicRoughness, occlusion, emissive + strength,
+	// unlit flag, and SC_DISPLAY_01 naming.
+	const std::vector<uint8_t> png = {
+		0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A,0x00,0x00,0x00,0x0D,0x49,0x48,0x44,0x52,
+		0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x01,0x08,0x06,0x00,0x00,0x00,0x1F,0x15,0xC4,
+		0x89,0x00,0x00,0x00,0x0D,0x49,0x44,0x41,0x54,0x78,0x9C,0x63,0xF8,0xFF,0xFF,0xFF,
+		0x7F,0x00,0x09,0xFB,0x03,0xFD,0x28,0xA6,0xE3,0x8A,0x00,0x00,0x00,0x00,0x49,0x45,
+		0x4E,0x44,0xAE,0x42,0x60,0x82
+	};
+	// 4 positions (48B), 4 normals (48B), 4 uv0 (32B), 4 uv1 (32B), 6 uint16 indices (12B)
+	auto bin = floatBytes({
+		-1.f,-1.f,0.f,  1.f,-1.f,0.f,  1.f,1.f,0.f,  -1.f,1.f,0.f,
+		 0.f, 0.f,1.f,  0.f, 0.f,1.f,  0.f,0.f,1.f,   0.f,0.f,1.f,
+		 0.f, 1.f,      1.f, 1.f,      1.f,0.f,       0.f,0.f,
+		 0.f, 0.5f,     0.5f,0.5f,     0.5f,0.f,      0.f,0.f
+	});
+	const size_t idxOffset = bin.size(); // 160
+	const uint16_t idx[6] = {0, 1, 2, 0, 2, 3};
+	const auto* idxBytes = reinterpret_cast<const uint8_t*>(idx);
+	bin.insert(bin.end(), idxBytes, idxBytes + sizeof(idx));
+	const size_t pngOffset = bin.size(); // 172 (multiple of 4)
+	bin.insert(bin.end(), png.begin(), png.end());
+	const std::string json = std::string(R"({
+		"asset":{"version":"2.0"},
+		"extensionsUsed":["KHR_texture_transform","KHR_materials_emissive_strength","KHR_materials_unlit"],
+		"scene":0,
+		"scenes":[{"nodes":[0]}],
+		"nodes":[{"name":"Screen","mesh":0}],
+		"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2,"TEXCOORD_1":3},"indices":4,"material":0}]}],
+		"images":[{"bufferView":5,"mimeType":"image/png"}],
+		"textures":[{"source":0}],
+		"materials":[{
+			"name":"SC_DISPLAY_01",
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{"index":0,"texCoord":0,"extensions":{"KHR_texture_transform":{"offset":[0.1,0.2],"scale":[2.0,3.0],"rotation":0.5,"texCoord":1}}},
+				"metallicFactor":0.8,
+				"roughnessFactor":0.25,
+				"metallicRoughnessTexture":{"index":0,"texCoord":0}
+			},
+			"occlusionTexture":{"index":0,"strength":0.6},
+			"emissiveTexture":{"index":0},
+			"emissiveFactor":[0.5,0.25,0.0],
+			"extensions":{
+				"KHR_materials_emissive_strength":{"emissiveStrength":2.0},
+				"KHR_materials_unlit":{}
+			}
+		}],
+		"buffers":[{"byteLength":)") + std::to_string(bin.size()) + R"(}],
+		"bufferViews":[
+			{"buffer":0,"byteOffset":0,"byteLength":48},
+			{"buffer":0,"byteOffset":48,"byteLength":48},
+			{"buffer":0,"byteOffset":96,"byteLength":32},
+			{"buffer":0,"byteOffset":128,"byteLength":32},
+			{"buffer":0,"byteOffset":)" + std::to_string(idxOffset) + R"(,"byteLength":12},
+			{"buffer":0,"byteOffset":)" + std::to_string(pngOffset) + R"(,"byteLength":)" + std::to_string(png.size()) + R"(}
+		],
+		"accessors":[
+			{"bufferView":0,"componentType":5126,"count":4,"type":"VEC3","min":[-1,-1,0],"max":[1,1,0]},
+			{"bufferView":1,"componentType":5126,"count":4,"type":"VEC3"},
+			{"bufferView":2,"componentType":5126,"count":4,"type":"VEC2"},
+			{"bufferView":3,"componentType":5126,"count":4,"type":"VEC2"},
+			{"bufferView":4,"componentType":5123,"count":6,"type":"SCALAR"}
+		]
+	})";
+	const auto scene = video::glb::load(writeGlb(dir / "indexed_pbr.glb", json, bin));
+	check(scene->vertices.size() == 4 && scene->indices.size() == 6, "Indexed geometry should share 4 vertices across 6 indices");
+	check(scene->materials.size() == 1, "Expected 1 material");
+	const auto& mat = scene->materials[0];
+	check(mat.display && mat.unlit, "SC_DISPLAY_01 and unlit flags failed");
+	check(mat.color.texcoord == 1 && std::abs(mat.color.offset[0] - 0.1f) < 1e-5f &&
+	      std::abs(mat.color.scale[1] - 3.0f) < 1e-5f && std::abs(mat.color.rotation - 0.5f) < 1e-5f,
+	      "KHR_texture_transform failed");
+	check(std::abs(mat.metallic - 0.8f) < 1e-5f && std::abs(mat.roughness - 0.25f) < 1e-5f &&
+	      mat.mr.image == 0 && mat.ao.image == 0 && std::abs(mat.aoStrength - 0.6f) < 1e-5f,
+	      "PBR metallicRoughness / AO failed");
+	check(mat.emissive.image == 0 && std::abs(mat.emissiveFactor[0] - 1.0f) < 1e-5f &&
+	      std::abs(mat.emissiveFactor[1] - 0.5f) < 1e-5f, "Emissive strength failed");
 }
 } // namespace
 
@@ -155,6 +236,7 @@ int main() {
 		testMirroredFlatNormalsEmptyNameAndUnusedSparse(dir);
 		testInvalidColorAttributeRejected(dir);
 		testSamplerWrapModes(dir);
+		testIndexedPbrTransformUv1AndDisplay(dir);
 		if (std::filesystem::exists("res/mesh/sigil.glb")) {
 			const auto sigil = video::glb::load("res/mesh/sigil.glb");
 			check(!sigil->vertices.empty() && sigil->parts.size() == 3, "Bundled sigil.glb failed to load");

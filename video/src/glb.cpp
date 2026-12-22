@@ -47,6 +47,9 @@ static Vec3 unit(Vec3 n) {
     if (!(std::isfinite(s) && s>0)) return {0,0,1};
     return {n[0]/s,n[1]/s,n[2]/s};
 }
+static float finiteOr(float v,float fallback) {
+    return std::isfinite(v) ? v : fallback;
+}
 static int wrapMode(cgltf_int mode) {
     return mode==cgltf_wrap_mode_clamp_to_edge || mode==cgltf_wrap_mode_mirrored_repeat
         ? int(mode) : int(cgltf_wrap_mode_repeat);
@@ -84,63 +87,103 @@ struct Importer {
         ids[img]=id;
         return id;
     }
+    TexSlot texSlot(const cgltf_texture_view& view) {
+        TexSlot slot;
+        if (!view.texture) return slot;
+        slot.texcoord=int(view.has_transform && view.transform.has_texcoord ? view.transform.texcoord : view.texcoord);
+        require(slot.texcoord==0 || slot.texcoord==1,"Use UV set 0 or 1");
+        slot.image=image(view);
+        slot.wrap=samplerWrap(view);
+        if (view.has_transform) {
+            slot.offset={finiteOr(view.transform.offset[0],0.f),finiteOr(view.transform.offset[1],0.f)};
+            slot.scale={finiteOr(view.transform.scale[0],1.f),finiteOr(view.transform.scale[1],1.f)};
+            slot.rotation=finiteOr(view.transform.rotation,0.f);
+        }
+        return slot;
+    }
     void material(const cgltf_material& m) {
         Material result;
         result.name=m.name && *m.name ? m.name : "Material "+std::to_string(scene->materials.size()+1);
+        result.display=result.name.rfind("SC_DISPLAY_",0)==0;
         auto& mr=m.pbr_metallic_roughness;
         auto& sg=m.pbr_specular_glossiness;
         const bool spec=m.has_pbr_specular_glossiness;
         auto& color=spec?sg.diffuse_texture:mr.base_color_texture;
         if (spec || m.has_pbr_metallic_roughness) {
             const float* src=spec?sg.diffuse_factor:mr.base_color_factor;
-            for(int i=0;i<4;i++) result.factor[i]=std::isfinite(src[i])?src[i]:1.f;
+            for(int i=0;i<4;i++) result.factor[i]=finiteOr(src[i],1.f);
         }
-        for (auto* view : {&color,&m.normal_texture})
-            require(!view->texture || (!view->has_transform && view->texcoord==0),"Use UV set 0 without transforms");
-        result.color=image(color);
-        result.normal=image(m.normal_texture);
-        result.colorWrap=samplerWrap(color);
-        result.normalWrap=samplerWrap(m.normal_texture);
-        result.strength=std::isfinite(m.normal_texture.scale)?m.normal_texture.scale:1.f;
+        if (m.has_pbr_metallic_roughness && !spec) {
+            result.metallic=std::clamp(finiteOr(mr.metallic_factor,1.f),0.f,1.f);
+            result.roughness=std::clamp(finiteOr(mr.roughness_factor,1.f),0.f,1.f);
+            result.mr=texSlot(mr.metallic_roughness_texture);
+        } else if (spec) {
+            result.metallic=0.f;
+            result.roughness=std::clamp(1.f-finiteOr(sg.glossiness_factor,1.f),0.f,1.f);
+        }
+        result.color=texSlot(color);
+        result.normal=texSlot(m.normal_texture);
+        result.emissive=texSlot(m.emissive_texture);
+        result.ao=texSlot(m.occlusion_texture);
+        result.strength=finiteOr(m.normal_texture.scale,1.f);
+        result.aoStrength=std::clamp(finiteOr(m.occlusion_texture.scale,1.f),0.f,1.f);
+        const float emStrength=m.has_emissive_strength ? std::max(0.f,finiteOr(m.emissive_strength.emissive_strength,1.f)) : 1.f;
+        for(int i=0;i<3;i++) result.emissiveFactor[i]=std::max(0.f,finiteOr(m.emissive_factor[i],0.f))*emStrength;
+        result.unlit=m.unlit!=0;
         if (m.alpha_mode==cgltf_alpha_mode_mask)
-            result.cutoff=std::isfinite(m.alpha_cutoff)?m.alpha_cutoff:.5f;
+            result.cutoff=finiteOr(m.alpha_cutoff,.5f);
         else if (m.alpha_mode==cgltf_alpha_mode_blend)
             result.blend=true;
         scene->materials.push_back(result);
     }
     void primitive(const cgltf_data& doc,const cgltf_primitive& p,int part,const float* m) {
-        require(p.type==cgltf_primitive_type_triangles && !p.has_draco_mesh_compression,"Expected uncompressed triangles");
+        if (p.type!=cgltf_primitive_type_triangles && p.type!=cgltf_primitive_type_triangle_strip &&
+            p.type!=cgltf_primitive_type_triangle_fan) return;
+        require(!p.has_draco_mesh_compression,"Expected uncompressed triangles");
         const auto* pos=cgltf_find_accessor(&p,cgltf_attribute_type_position,0);
         const auto* norm=cgltf_find_accessor(&p,cgltf_attribute_type_normal,0);
         const auto* uv=cgltf_find_accessor(&p,cgltf_attribute_type_texcoord,0);
+        const auto* uv1=cgltf_find_accessor(&p,cgltf_attribute_type_texcoord,1);
         const auto* color=cgltf_find_accessor(&p,cgltf_attribute_type_color,0);
         require(pos && pos->type==cgltf_type_vec3 && (!norm || norm->type==cgltf_type_vec3)
-                && (!uv || uv->type==cgltf_type_vec2)
+                && (!uv || uv->type==cgltf_type_vec2) && (!uv1 || uv1->type==cgltf_type_vec2)
                 && (!color || color->type==cgltf_type_vec3 || color->type==cgltf_type_vec4)
                 && (!p.indices || p.indices->type==cgltf_type_scalar),"Invalid GLB attributes");
-        const cgltf_accessor* attrs[]={p.indices,pos,norm,uv,color};
+        const cgltf_accessor* attrs[]={p.indices,pos,norm,uv,uv1,color};
         for (const auto* attr : attrs) checkAccessor(attr);
-        size_t count=p.indices?p.indices->count:pos->count;
-        require(count && count%3==0 && count<=6000000-scene->vertices.size(),"Invalid or oversized GLB triangle list");
+        const size_t rawCount=p.indices?p.indices->count:pos->count;
+        const size_t triCount=p.type==cgltf_primitive_type_triangles ? rawCount/3 :
+            (rawCount>=3 ? rawCount-2 : 0);
+        if (!triCount) return;
+        const size_t indexCount=triCount*3;
+        require((p.type!=cgltf_primitive_type_triangles || rawCount%3==0) &&
+                indexCount<=6000000-scene->indices.size(),"Invalid or oversized GLB triangle list");
         int materialId=p.material?int(p.material-doc.materials):int(doc.materials_count);
         if (!p.material && scene->materials.size()==doc.materials_count) {
             Material fallback; fallback.name="Default"; scene->materials.push_back(fallback);
         }
         auto& mat=scene->materials[materialId];
-        require(uv || (mat.color<0 && mat.normal<0),"Texture has no UV coordinates");
-        scene->batches.push_back({part,materialId,int(scene->vertices.size()),int(count),uv!=nullptr});
+        for (const auto* slot : {&mat.color,&mat.normal,&mat.emissive,&mat.mr,&mat.ao})
+            if (slot->image>=0)
+                require(slot->texcoord==0 ? uv!=nullptr : uv1!=nullptr,"Texture has no UV coordinates");
+        const int firstIndex=int(scene->indices.size());
         Vec3 x{m[0],m[1],m[2]},y{m[4],m[5],m[6]},z{m[8],m[9],m[10]};
         Vec3 a=cross(y,z),b=cross(z,x),c=cross(x,y);
         float sign=(x[0]*a[0]+x[1]*a[1]+x[2]*a[2])<0?-1.f:1.f;
-        for(size_t j=0;j<count;j++) {
-            size_t index=p.indices?cgltf_accessor_read_index(p.indices,j):j;
-            Vertex v{{},{},{},{1,1,1,1}};
+        auto rawIndex=[&](size_t j) -> size_t {
+            return p.indices ? cgltf_accessor_read_index(p.indices,j) : j;
+        };
+        auto readVertex=[&](size_t index) {
+            Vertex v{{},{},{},{},{1,1,1,1}};
             Vec3 q{},n{};
             auto read=[&](const cgltf_accessor* attr,auto& out) {
                 if (attr) require(index<attr->count && cgltf_accessor_read_float(attr,index,out.data(),out.size()),
                                   "Invalid GLB vertex");
             };
-            read(pos,q); read(norm,n); read(uv,v.uv); read(color,v.color);
+            read(pos,q); read(norm,n); read(uv,v.uv); read(uv1,v.uv1); read(color,v.color);
+            for (float& f : v.uv) f=finiteOr(f,0.f);
+            for (float& f : v.uv1) f=finiteOr(f,0.f);
+            for (float& f : v.color) f=finiteOr(f,1.f);
             for (int i=0;i<3;i++) {
                 v.point[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
                 v.normal[i]=sign*(a[i]*n[0]+b[i]*n[1]+c[i]*n[2]);
@@ -148,13 +191,44 @@ struct Importer {
             v.normal=unit(v.normal);
             scene->parts[part].bounds.add(v.point);
             scene->bounds.add(v.point);
-            scene->vertices.push_back(v);
-            if(!norm && j%3==2) {
-                Vertex* tri=scene->vertices.data()+scene->vertices.size()-3;
+            return v;
+        };
+        auto triangleAt=[&](size_t t) -> std::array<size_t,3> {
+            if (p.type==cgltf_primitive_type_triangles)
+                return {rawIndex(3*t),rawIndex(3*t+1),rawIndex(3*t+2)};
+            if (p.type==cgltf_primitive_type_triangle_strip)
+                return (t&1) ? std::array<size_t,3>{rawIndex(t+1),rawIndex(t),rawIndex(t+2)}
+                             : std::array<size_t,3>{rawIndex(t),rawIndex(t+1),rawIndex(t+2)};
+            return {rawIndex(0),rawIndex(t+1),rawIndex(t+2)};
+        };
+        if (norm) {
+            std::vector<uint32_t> remap(pos->count,~0u);
+            for (size_t t=0;t<triCount;t++) {
+                for (size_t idx : triangleAt(t)) {
+                    require(idx<pos->count,"Invalid GLB vertex");
+                    if (remap[idx]==~0u) {
+                        require(scene->vertices.size()<6000000,"Oversized GLB vertex buffer");
+                        remap[idx]=uint32_t(scene->vertices.size());
+                        scene->vertices.push_back(readVertex(idx));
+                    }
+                    scene->indices.push_back(remap[idx]);
+                }
+            }
+        } else {
+            require(indexCount<=6000000-scene->vertices.size(),"Invalid or oversized GLB triangle list");
+            for (size_t t=0;t<triCount;t++) {
+                const auto triIdx=triangleAt(t);
+                const uint32_t base=uint32_t(scene->vertices.size());
+                for (int k=0;k<3;k++) scene->vertices.push_back(readVertex(triIdx[k]));
+                Vertex* tri=scene->vertices.data()+base;
                 auto face=unit(cross(sub(tri[1].point,tri[0].point),sub(tri[2].point,tri[0].point)));
-                for(int i=0;i<3;i++) tri[i].normal={sign*face[0],sign*face[1],sign*face[2]};
+                for (int k=0;k<3;k++) {
+                    tri[k].normal={sign*face[0],sign*face[1],sign*face[2]};
+                    scene->indices.push_back(base+uint32_t(k));
+                }
             }
         }
+        scene->batches.push_back({part,materialId,firstIndex,int(indexCount),uv!=nullptr});
     }
     void node(const cgltf_data& doc,const cgltf_node& n,int part,int depth) {
         require(depth<128 && !n.skin && !n.has_mesh_gpu_instancing,"Unsupported skin, instancing or node depth");

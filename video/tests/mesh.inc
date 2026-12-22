@@ -95,7 +95,26 @@ static void checkMesh(PortWidget* input, RenderContext& context, std::ostream& l
         });
         check(result[0]==result[1] && result[1]!=result[2] && result[3]!=result[4],"Mesh texture cache");
     }
-    log<<"PASS Pattern -> Mesh, disconnect, reconnect and eight live/replay frames"<<std::endl;
+    // Direct 1-frame optical feedback loop (Mesh OUT -> Mesh VIDEO) must break cycles when delay is 1
+    // and diagnose cycles when delay is 0.
+    {
+        ChainFixture loop;
+        auto* selfMesh=loop.add("Mesh");
+        auto& m=*static_cast<Mesh*>(selfMesh->module);
+        loop.connect(selfMesh,input);
+        loop.connect(selfMesh,selfMesh->getInput(Mesh::VIDEO));
+        context.time+=1.;
+        check(readVideo(input,context).error!=nullptr,"Zero-delay self loop should report cycle");
+        auto next=m.selection; next.videoDelay=1;
+        m.apply(next);
+        context.time+=1.;
+        const auto f0=readVideo(input,context);
+        check(!f0.error && f0.texture.id,"1-frame delayed self loop failed on frame 0");
+        context.time+=1.;
+        const auto f1=readVideo(input,context);
+        check(!f1.error && f1.texture.id,"1-frame delayed self loop failed on frame 1");
+    }
+    log<<"PASS Pattern -> Mesh, disconnect, reconnect, 1-frame feedback and eight live/replay frames"<<std::endl;
     // Optional external fixture. The model is not part of the plugin distribution.
     const char* path=std::getenv("SC_MESH_BISHOPS");
     if(!path) return;
