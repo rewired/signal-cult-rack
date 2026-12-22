@@ -6,17 +6,32 @@
 namespace video {
 
 struct Mesh : VectorControls<15> {
+    enum {
+        ANIM_PHASE = 30,
+        ANIM_PHASE_CV = 31,
+        ANIM_SPEED = 32,
+        ANIM_SPEED_CV = 33
+    };
+    enum {
+        VIDEO = vecIn,
+        ANIM_PHASE_IN = 16,
+        ANIM_SPEED_IN = 17,
+        ANIM_TRIG_IN = 18
+    };
+    enum AnimMode { ANIM_LOOP = 0, ANIM_PING_PONG = 1, ANIM_ONE_SHOT = 2 };
     struct Selection {
         std::string path;
         int part=-1, material=-1;
         std::vector<float> reflections{};
         int videoDelay=0;
+        int animation=-2, animMode=ANIM_LOOP;
         float reflection(size_t i) const {
             return i<reflections.size()?reflections[i]:1.f;
         }
         bool operator==(const Selection& other) const {
             return path==other.path && part==other.part && material==other.material &&
-                   reflections==other.reflections && videoDelay==other.videoDelay;
+                   reflections==other.reflections && videoDelay==other.videoDelay &&
+                   animation==other.animation && animMode==other.animMode;
         }
     };
     Selection selection;
@@ -25,8 +40,18 @@ struct Mesh : VectorControls<15> {
     std::string displayPath;
     uint64_t revision=0;
     std::atomic<uint64_t> historyClearRevision{0};
+    std::atomic<float> animDuration{0.f};
+    std::atomic<int> animModeAtomic{ANIM_LOOP};
+    std::atomic<uint64_t> animResetSerial{0};
+    std::atomic<bool> animPhaseConn{false}, animSpeedConn{false};
+    TimedValue<float> animPhaseVolt{0.f}, animSpeedVolt{0.f};
+    TimedValue<double> animTime{0.0};
+    sc::SchmittGate animTrigGate;
+    uint64_t lastAnimReset=0;
+    double animClock=0.0;
     static inline constexpr const char* importedLabels[]={
         "PART X","PART Y","PART Z","MOVE X","MOVE Y","MOVE Z","SIZE X","SIZE Y","SIZE Z"};
+    static inline constexpr const char* animModeLabels[]={"Loop","Ping-Pong","One-shot"};
     static bool usesMaterial(const glb::Scene& s,int part,int mat) {
         return std::any_of(s.batches.begin(),s.batches.end(),
             [part,mat](const auto& b){return (part<0 || b.part==part) && b.material==mat;});
@@ -38,11 +63,94 @@ struct Mesh : VectorControls<15> {
             if(part<0 || b.part==part) return b.material;
         return -1;
     }
+    void restartAnimation() {
+        animResetSerial.fetch_add(1,std::memory_order_relaxed);
+    }
+    double currentAnimTime() const {
+        return animTime.load(std::memory_order_relaxed);
+    }
+    void process(const ProcessArgs& args) override {
+        VectorControls<15>::process(args);
+        const bool capture = args.frame % CaptureClock::stride == 0 && CaptureClock::readers.load();
+        const bool phasePatch = inputs[ANIM_PHASE_IN].isConnected();
+        const bool speedPatch = inputs[ANIM_SPEED_IN].isConnected();
+        const float pVolt = phasePatch ? inputs[ANIM_PHASE_IN].getVoltage() : 0.f;
+        const float sVolt = speedPatch ? inputs[ANIM_SPEED_IN].getVoltage() : 0.f;
+        animPhaseConn.store(phasePatch, std::memory_order_relaxed);
+        animSpeedConn.store(speedPatch, std::memory_order_relaxed);
+        animPhaseVolt.store(pVolt, std::memory_order_relaxed);
+        animSpeedVolt.store(sVolt, std::memory_order_relaxed);
+        const float speedNorm = clamp((params[ANIM_SPEED].getValue() + 4.f) * .125f +
+            clamp(sVolt * .1f, -1.f, 1.f) * params[ANIM_SPEED_CV].getValue(), 0.f, 1.f);
+        const float speed = -4.f + speedNorm * 8.f;
+        const float phaseNorm = clamp(params[ANIM_PHASE].getValue() +
+            clamp(pVolt * .1f, -1.f, 1.f) * params[ANIM_PHASE_CV].getValue(), 0.f, 1.f);
+        const bool trigEdge = animTrigGate.process(inputs[ANIM_TRIG_IN].getNormalVoltage(0.f));
+        const float dur = animDuration.load(std::memory_order_relaxed);
+        const int mode = animModeAtomic.load(std::memory_order_relaxed);
+        const uint64_t resetSerial = animResetSerial.load(std::memory_order_relaxed);
+        if (resetSerial != lastAnimReset || trigEdge) {
+            lastAnimReset = resetSerial;
+            animClock = (mode == ANIM_ONE_SHOT && speed < 0.f) ? double(dur) : 0.0;
+        } else if (dur > 1e-6f) {
+            animClock += double(speed) * double(args.sampleTime);
+            if (mode == ANIM_LOOP) {
+                animClock = std::fmod(animClock, double(dur));
+                if (animClock < 0.0) animClock += double(dur);
+            } else if (mode == ANIM_PING_PONG) {
+                const double span = 2.0 * double(dur);
+                animClock = std::fmod(animClock, span);
+                if (animClock < 0.0) animClock += span;
+            } else {
+                animClock = std::clamp(animClock, 0.0, double(dur));
+            }
+        } else {
+            animClock = 0.0;
+        }
+        double evalT = 0.0;
+        if (dur > 1e-6f) {
+            const double combined = animClock + double(phaseNorm) * double(dur);
+            if (std::abs(speed) < 1e-5f && animClock == 0.0) {
+                evalT = std::clamp(double(phaseNorm) * double(dur), 0.0, double(dur));
+            } else if (mode == ANIM_LOOP) {
+                evalT = std::fmod(combined, double(dur));
+                if (evalT < 0.0) evalT += double(dur);
+            } else if (mode == ANIM_PING_PONG) {
+                const double span = 2.0 * double(dur);
+                double u = std::fmod(combined, span);
+                if (u < 0.0) u += span;
+                evalT = u <= double(dur) ? u : span - u;
+            } else {
+                evalT = std::clamp(combined, 0.0, double(dur));
+            }
+        }
+        animTime.store(evalT, std::memory_order_relaxed);
+        if (capture) {
+            animPhaseVolt.sampleAt(args.frame);
+            animSpeedVolt.sampleAt(args.frame);
+            animTime.sampleAt(args.frame);
+        }
+    }
+    sc::ui::CvKnobVisualState animVisual(bool isSpeed) {
+        sc::ui::CvKnobVisualState s;
+        s.baseNorm = isSpeed
+            ? (params[ANIM_SPEED].getValue() + 4.f) * .125f
+            : params[ANIM_PHASE].getValue();
+        const float infl = params[isSpeed ? ANIM_SPEED_CV : ANIM_PHASE_CV].getValue();
+        const float volt = (isSpeed ? animSpeedVolt : animPhaseVolt).load(std::memory_order_relaxed);
+        const auto range = sc::ui::evaluateCvModulation(s.baseNorm, infl, volt, -10, 10, false);
+        s.cvConnected = (isSpeed ? animSpeedConn : animPhaseConn).load(std::memory_order_relaxed);
+        s.spanLow = range.spanLow;
+        s.spanHigh = range.spanHigh;
+        s.liveNorm = range.liveNorm;
+        return s;
+    }
     void apply(Selection next,bool history=false,bool reload=false) {
         auto before=selection;
         auto model=scene;
         std::string error;
         next.videoDelay=next.videoDelay>0 ? 1 : 0;
+        next.animMode=clamp(next.animMode,int(ANIM_LOOP),int(ANIM_ONE_SHOT));
         try {
             if(next.path.empty()) model.reset();
             else if(reload || next.path!=before.path || !model) model=glb::load(next.path,reload);
@@ -56,13 +164,29 @@ struct Mesh : VectorControls<15> {
             if(next.part<0 || next.part>=int(model->parts.size())) next.part=-1;
             if(next.material==-2) next.material=firstUsedMaterial(*model,next.part);
             if(next.material<0 || next.material>=int(model->materials.size())) next.material=-1;
+            if(next.animation==-2) next.animation=model->animations.empty() ? -1 : 0;
+            if(next.animation<0 || next.animation>=int(model->animations.size())) next.animation=-1;
+        } else {
+            next.animation=-1;
         }
         if(!reload && next==before && model==scene && error==loadError) return;
+        const bool animChanged = model!=scene || next.animation!=before.animation;
         loadError=std::move(error);
         scene=std::move(model);
         selection=next;
-        displayPath=selection.path.empty() ? "" :
-            std::filesystem::u8path(selection.path).filename().u8string()+"  /  Restore logo";
+        if (selection.path.empty()) {
+            displayPath.clear();
+        } else {
+            try {
+                displayPath=std::filesystem::u8path(selection.path).filename().u8string()+"  /  Restore logo";
+            } catch (const std::exception&) {
+                displayPath=selection.path+"  /  Restore logo";
+            }
+        }
+        const float dur=(scene && selection.animation>=0) ? scene->animations[selection.animation].duration : 0.f;
+        animDuration.store(dur,std::memory_order_relaxed);
+        animModeAtomic.store(selection.animMode,std::memory_order_relaxed);
+        if (animChanged) restartAnimation();
         for(int i=6;i<15;i++) {
             std::string label=scene?importedLabels[i-6]:specs[i].name;
             auto* q=getParamQuantity(i);
@@ -85,6 +209,7 @@ struct Mesh : VectorControls<15> {
     void onReset(const ResetEvent& event) override {
         VectorControls<15>::onReset(event);
         historyClearRevision.fetch_add(1,std::memory_order_relaxed);
+        restartAnimation();
         apply({});
     }
     json_t* dataToJson() override {
@@ -98,6 +223,8 @@ struct Mesh : VectorControls<15> {
         }
         if(selection.videoDelay)
             json_object_set_new(data,"videoDelay",json_integer(selection.videoDelay));
+        if((scene && scene->hasAnimation()) || selection.animation>=0 || selection.animMode!=ANIM_LOOP)
+            json_object_set_new(data,"anim",json_pack("[ii]",selection.animation,selection.animMode));
         return data;
     }
     void dataFromJson(json_t* data) override {
@@ -114,16 +241,24 @@ struct Mesh : VectorControls<15> {
             }
         }
         next.videoDelay=json_integer_value(json_object_get(data,"videoDelay"))>0 ? 1 : 0;
+        json_unpack(json_object_get(data,"anim"),"[ii]",&next.animation,&next.animMode);
         apply(next);
     }
-    static constexpr int VIDEO=vecIn;
     Mesh() : VectorControls({{{"Rotation X",-180,180,12},{"Rotation Y",-180,180,-28},
         {"Rotation Z",-180,180,0},{"Scale",0,2,.82f},{"Light angle",-180,180,-35},
         {"Reflection",0,2,.85f},
         {"Ring L X",-180,180,0},{"Ring L Y",-180,180,0},{"Ring L Z",-180,180,0},
         {"Ring R X",-180,180,0},{"Ring R Y",-180,180,0},{"Ring R Z",-180,180,0},
-        {"Signal X",-180,180,0},{"Signal Y",-180,180,0},{"Signal Z",-180,180,0}}}, true,false,false) {
+        {"Signal X",-180,180,0},{"Signal Y",-180,180,0},{"Signal Z",-180,180,0}}},
+        true,false,false,{},4,3) {
         configInput(VIDEO,"Video texture (alpha reveals the original paint)");
+        configParam(ANIM_PHASE,0.f,1.f,0.f,"Animation phase","%",0.f,100.f);
+        configParam(ANIM_PHASE_CV,-1.f,1.f,0.f,"Animation phase CV influence","%",0.f,100.f);
+        configParam(ANIM_SPEED,-4.f,4.f,1.f,"Animation speed","×");
+        configParam(ANIM_SPEED_CV,-1.f,1.f,0.f,"Animation speed CV influence","%",0.f,100.f);
+        configInput(ANIM_PHASE_IN,"Animation phase CV");
+        configInput(ANIM_SPEED_IN,"Animation speed CV");
+        configInput(ANIM_TRIG_IN,"Animation trigger / reset");
         configOutput(0,"RGBA video");
         for (int i=0;i<15;i++) if (i!=3 && i!=5) getParamQuantity(i)->unit = "°";
     }
@@ -201,6 +336,7 @@ struct MeshEvaluator final : VideoEvaluator {
         GLint videoMap=-1, textured=-1, fit=-1, angles=-1, light=-1, partAngles=-1;
     } sigilLoc;
     GlbDraw imported;
+    glb::Pose animPose;
     std::shared_ptr<LinkedProgram> program;
     std::shared_ptr<SigilGpu> sigil;
     MeshDepthScratch supersampledScratch, thumbnailScratch;
@@ -211,6 +347,7 @@ struct MeshEvaluator final : VideoEvaluator {
     Size depthSize{};
     uint64_t depthBytes=0;
     std::array<float,15> last{};
+    float lastAnimSec=-1.f;
     uint64_t version=0;
     uint64_t lastVideo=0;
     uint64_t lastHistoryClear=0;
@@ -296,6 +433,7 @@ struct MeshEvaluator final : VideoEvaluator {
         glGenBuffers(1,&fresh->buffer);
         glBindBuffer(GL_ARRAY_BUFFER,fresh->buffer);
         glBufferData(GL_ARRAY_BUFFER,bytes.size(),bytes.data(),GL_STATIC_DRAW);
+        glBindBuffer(GL_ARRAY_BUFFER,0);
         if (!fresh->buffer) return {};
         cache[ctx]=fresh;
         return fresh;
@@ -390,6 +528,7 @@ void main() {
     // Independent of the video graph and performance transforms. The widget caches
     // the blit, while the VBO, material textures and scratch tile are shared per GL context.
     void thumbnail(Vec viewport) {
+        if (viewport.x<1.f || viewport.y<1.f) return;
         ScopedGlState state;
         glClearColor(.055f,.06f,.08f,1.f);
         glClear(GL_COLOR_BUFFER_BIT);
@@ -416,7 +555,7 @@ void main() {
         } else drawSigil(size,0,pose);
         glBindFramebuffer(GL_READ_FRAMEBUFFER,tile->color.fbo);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,state.drawFramebuffer);
-        glBlitFramebuffer(0,0,size.width,size.height,0,0,viewport.x,viewport.y,GL_COLOR_BUFFER_BIT,GL_LINEAR);
+        glBlitFramebuffer(0,0,size.width,size.height,0,0,int(viewport.x),int(viewport.y),GL_COLOR_BUFFER_BIT,GL_LINEAR);
     }
 
     Frame evaluate(const RenderContext& context,int output) {
@@ -436,6 +575,7 @@ void main() {
         const auto& selected=source.selection;
         const bool skipVideo=scene && selected.material<0;
         const bool delayed=delayMode>0 && !skipVideo;
+        if (!delayed && hasHistory) clearHistory();
         const auto video=skipVideo ? Frame{} :
             (delayed ? (hasHistory ? Frame{history.texture,nullptr,0} : Frame{})
                      : readSampledVideo(GraphInput{source.graphId(),Mesh::VIDEO},context));
@@ -444,9 +584,13 @@ void main() {
         const Size size=context.format.canvas(textured ? video.texture.size : Size{1280,720});
         std::array<float,15> values;
         for (int i=0;i<15;i++) values[i]=source.value(i);
+        const int activeAnim=(scene && selected.animation>=0 && size_t(selected.animation)<scene->animations.size())
+            ? selected.animation : -1;
+        const float animSec=activeAnim>=0 ? float(source.currentAnimTime()) : -1.f;
         // Unversioned live textures can change in place on every frame.
         const bool sameVideo=!delayed && (textured ? video.version && video.version==lastVideo : !lastVideo);
-        if (version && lastRevision==source.revision && sameVideo && size==target.texture.size && values==last)
+        if (version && lastRevision==source.revision && sameVideo && size==target.texture.size &&
+            values==last && animSec==lastAnimSec)
             return {target.texture,nullptr,version};
         version=0;
         lastRevision=source.revision;
@@ -500,8 +644,14 @@ void main() {
             glClearDepth(1.);
             glClearColor(0,0,0,0);
             glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-            if(scene) imported.draw(size,video.texture.id,selected.part,selected.material,values,selected.reflections);
-            else drawSigil(size,video.texture.id,values);
+            if(scene) {
+                const glb::Pose* posePtr=nullptr;
+                if(scene->dynamic()) {
+                    glb::evaluatePose(*scene,activeAnim,activeAnim>=0 ? animSec : 0.f,animPose);
+                    posePtr=&animPose;
+                }
+                imported.draw(size,video.texture.id,selected.part,selected.material,values,selected.reflections,posePtr);
+            } else drawSigil(size,video.texture.id,values);
             if (separate) {
                 if (!context.program.initialize()) return {{},"Mesh resolve shader unavailable"};
                 glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
@@ -511,6 +661,7 @@ void main() {
             }
         }
         last=values;
+        lastAnimSec=animSec;
         lastVideo=textured ? video.version : 0;
         version=(delayed || (textured && !video.version)) ? 0 : contentVersion();
         Frame out{target.texture,nullptr,version};
@@ -567,6 +718,7 @@ void main() {
             glUniform3f(sigilLoc.partAngles,a[0]*rad,a[1]*rad,a[2]*rad);
             glDrawArrays(GL_TRIANGLES,sigil->first[i],sigil->first[i+1]-sigil->first[i]);
         }
+        glBindBuffer(GL_ARRAY_BUFFER,0);
         glPopClientAttrib();
     }
 };
@@ -591,6 +743,12 @@ struct MeshPanel : VideoNode {
             "RING L X","RING L Y","RING L Z","RING R X","RING R Y","RING R Z","SIGNAL X","SIGNAL Y","SIGNAL Z"};
     Caption* captions[15]{};
     uint64_t displayed=~uint64_t(0);
+    static void restoreLogo(Mesh* target) {
+        if(!target) return;
+        Mesh::Selection next;
+        next.videoDelay=target->selection.videoDelay;
+        target->apply(next,true);
+    }
     static void browse(int64_t id) {
         auto* filters=osdialog_filters_parse("GLB:glb");
         char* path=osdialog_file(OSDIALOG_OPEN,nullptr,nullptr,filters);
@@ -600,7 +758,7 @@ struct MeshPanel : VideoNode {
             std::free(path);
             if(auto* m=sc::findModule<Mesh>(id)) {
                 auto next=m->selection;
-                next.path=file; next.part=-1; next.material=-2; next.reflections.clear();
+                next.path=file; next.part=-1; next.material=-2; next.animation=-2; next.reflections.clear();
                 m->apply(next,true,true);
             }
         }
@@ -632,13 +790,76 @@ struct MeshPanel : VideoNode {
             }));
         }
     }
+    static void populateAnimationMenu(ui::Menu* menu,int64_t id) {
+        auto* m=sc::findModule<Mesh>(id);
+        if(!m || !m->scene || !m->scene->hasAnimation()) {
+            menu->addChild(createMenuLabel("No GLB animations in model"));
+            return;
+        }
+        menu->addChild(createMenuLabel("Animation clip"));
+        menu->addChild(createCheckMenuItem("Off (rest pose)","",[id]{
+            auto* target=sc::findModule<Mesh>(id);
+            return target && target->selection.animation<0;
+        },[id]{
+            auto* target=sc::findModule<Mesh>(id);
+            if(!target) return;
+            auto next=target->selection;
+            next.animation=-1;
+            target->apply(next,true);
+        }));
+        const auto& anims=m->scene->animations;
+        for(int i=0;i<int(anims.size());++i) {
+            const std::string right=string::f("%.2f s",anims[i].duration);
+            menu->addChild(createCheckMenuItem(anims[i].name,right,[id,i]{
+                auto* target=sc::findModule<Mesh>(id);
+                return target && target->selection.animation==i;
+            },[id,i]{
+                auto* target=sc::findModule<Mesh>(id);
+                if(!target) return;
+                auto next=target->selection;
+                next.animation=i;
+                target->apply(next,true);
+            }));
+        }
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuLabel("Playback mode"));
+        for(int mode=0;mode<3;++mode) {
+            menu->addChild(createCheckMenuItem(Mesh::animModeLabels[mode],"",[id,mode]{
+                auto* target=sc::findModule<Mesh>(id);
+                return target && target->selection.animMode==mode;
+            },[id,mode]{
+                auto* target=sc::findModule<Mesh>(id);
+                if(!target) return;
+                auto next=target->selection;
+                next.animMode=mode;
+                target->apply(next,true);
+            }));
+        }
+        menu->addChild(new ui::MenuSeparator);
+        menu->addChild(createMenuItem("Restart animation","",[id]{
+            if(auto* target=sc::findModule<Mesh>(id)) target->restartAnimation();
+        }));
+    }
+    static void chooseAnimation(int64_t id) {
+        auto* menu=createMenu();
+        populateAnimationMenu(menu,id);
+    }
     void appendContextMenu(ui::Menu* menu) override {
         VideoNode::appendContextMenu(menu);
         if(!module) return;
         const auto id=module->id;
+        auto* mesh=static_cast<Mesh*>(module);
         menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuItem("Load GLB…","",[id]{browse(id);}));
-        if(static_cast<Mesh*>(module)->scene) {
+        if(mesh->scene && mesh->scene->hasAnimation()) {
+            const int clip=mesh->selection.animation;
+            const std::string right=clip>=0 && size_t(clip)<mesh->scene->animations.size()
+                ? mesh->scene->animations[clip].name : "Off";
+            menu->addChild(createSubmenuItem("Animation",right,[id](ui::Menu* sub){
+                populateAnimationMenu(sub,id);
+            }));
+        }
+        if(mesh->scene) {
             menu->addChild(createSubmenuItem("Material reflections","",[id](ui::Menu* list){
                 auto* m=sc::findModule<Mesh>(id);
                 if(!m || !m->scene) return;
@@ -683,14 +904,14 @@ struct MeshPanel : VideoNode {
             next.videoDelay=next.videoDelay>0 ? 0 : 1;
             target->apply(next,true);
         }));
-        if(static_cast<Mesh*>(module)->selection.videoDelay>0) {
+        if(mesh->selection.videoDelay>0) {
             menu->addChild(createMenuItem("Clear feedback history","",[id]{
                 if(auto* target=sc::findModule<Mesh>(id))
                     target->historyClearRevision.fetch_add(1,std::memory_order_relaxed);
             }));
         }
         menu->addChild(createMenuItem("Restore Signal Cult logo","",[id]{
-            if(auto* target=sc::findModule<Mesh>(id)) target->apply({},true);
+            restoreLogo(sc::findModule<Mesh>(id));
         }));
     }
     void step() override {
@@ -704,18 +925,40 @@ struct MeshPanel : VideoNode {
     }
     explicit MeshPanel(Mesh* m) : VideoNode(m,36,"Mesh") {
         for (int col=0;col<3;col++) {
-            addChild(new Section({{inset+180.f*col,56},{156,114}},Section::Controls,3));
-            addChild(new Section({{inset+180.f*col,185},{156,76}},Section::Controls,2));
+            addChild(new Section({{inset+180.f*col,48},{156,102}},Section::Controls,3));
+            addChild(new Section({{inset+180.f*col,158},{156,68}},Section::Controls,2));
+            addChild(new Section({{inset+180.f*col,236},{156,38}},Section::Controls,1));
         }
         for (int i=0;i<15;i++) {
             float x=180*(i<6 ? i%3 : (i-6)/3);
-            float y=i<6 ? 204+38*(i/3) : 75+38*(i%3);
+            float y=i<6 ? 175+34*(i/3) : 65+34*(i%3);
             addInput(createInputCentered<CvPort>({x+31,y},m,i));
             sc::ui::addCvKnobPair(*this,{x+62,y},m,i,15+i,
                 [m,i]{return m?m->visual(i):sc::ui::CvKnobVisualState{};},VectorPanel::accent);
             captions[i]=new Caption({x+84,y},labels[i],NVG_ALIGN_LEFT);
             addChild(captions[i]);
         }
+        // Animation control row: PHASE + CV, SPEED + CV, RST trigger + Clip selector.
+        addInput(createInputCentered<CvPort>({31,255},m,Mesh::ANIM_PHASE_IN));
+        sc::ui::addCvKnobPair(*this,{62,255},m,Mesh::ANIM_PHASE,Mesh::ANIM_PHASE_CV,
+            [m]{return m?m->animVisual(false):sc::ui::CvKnobVisualState{};},VectorPanel::accent);
+        addChild(new Caption({84,255},"PHASE",NVG_ALIGN_LEFT));
+
+        addInput(createInputCentered<CvPort>({211,255},m,Mesh::ANIM_SPEED_IN));
+        sc::ui::addCvKnobPair(*this,{242,255},m,Mesh::ANIM_SPEED,Mesh::ANIM_SPEED_CV,
+            [m]{return m?m->animVisual(true):sc::ui::CvKnobVisualState{};},VectorPanel::accent);
+        addChild(new Caption({264,255},"SPEED",NVG_ALIGN_LEFT));
+
+        addInput(createInputCentered<CvPort>({391,255},m,Mesh::ANIM_TRIG_IN));
+        addChild(new Caption({406,255},"RST",NVG_ALIGN_LEFT));
+        selectionButton(*this,{430,243},{92,24},[this]()->std::string{
+            auto* target=static_cast<Mesh*>(module);
+            if(!target || !target->scene || !target->scene->hasAnimation()) return "No anim";
+            const int i=target->selection.animation;
+            if(i<0 || size_t(i)>=target->scene->animations.size()) return "Anim: Off";
+            return target->scene->animations[i].name;
+        },[this]{if(module) chooseAnimation(module->id);});
+
         addChild(new Section({{62,286},{52,52}},Section::Glass));
         if (m) addChild(tile=new ModelTile(*this));
         selectionButton(*this,{120,286},{82,24},[]{return "Load GLB";},
@@ -737,7 +980,7 @@ struct MeshPanel : VideoNode {
             if(!target || target->selection.path.empty()) return "Signal Cult  /  Built-in logo";
             if(!target->loadError.empty()) return target->loadError;
             return target->displayPath;
-        },[this]{if(module) static_cast<Mesh*>(module)->apply({},true);})->menuIndicator=false;
+        },[this]{if(module) restoreLogo(static_cast<Mesh*>(module));})->menuIndicator=false;
         inputSection(1);
         videoIn(Mesh::VIDEO,0,"VIDEO");
         videoOut();

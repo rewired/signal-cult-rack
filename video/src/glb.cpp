@@ -3,6 +3,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <stdexcept>
@@ -52,6 +53,79 @@ static Vec3 unit(Vec3 n) {
 static float finiteOr(float v,float fallback) {
     return std::isfinite(v) ? v : fallback;
 }
+static float toSrgb(float v) {
+    return v>0.f ? std::pow(v,1.f/2.2f) : 0.f;
+}
+static Mat4 mat4Identity() {
+    return {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
+}
+static Mat4 mat4Mul(const Mat4& a,const Mat4& b) {
+    Mat4 r{};
+    for(int c=0;c<4;c++) {
+        for(int row=0;row<4;row++) {
+            r[c*4+row]=a[0*4+row]*b[c*4+0]+a[1*4+row]*b[c*4+1]+
+                       a[2*4+row]*b[c*4+2]+a[3*4+row]*b[c*4+3];
+        }
+    }
+    return r;
+}
+static Vec4 quatNormalize(Vec4 q) {
+    const float len=std::sqrt(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]+q[3]*q[3]);
+    if (!(std::isfinite(len) && len>1e-12f)) return {0.f,0.f,0.f,1.f};
+    const float inv=1.f/len;
+    return {q[0]*inv,q[1]*inv,q[2]*inv,q[3]*inv};
+}
+static Vec4 quatSlerp(Vec4 a,Vec4 b,float t) {
+    a=quatNormalize(a);
+    b=quatNormalize(b);
+    float dot=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+    if (dot<0.f) {
+        dot=-dot;
+        for(float& v:b) v=-v;
+    }
+    if (dot>0.9995f) {
+        return quatNormalize({
+            a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t,
+            a[2]+(b[2]-a[2])*t, a[3]+(b[3]-a[3])*t});
+    }
+    const float theta0=std::acos(std::clamp(dot,-1.f,1.f));
+    const float sin0=std::sin(theta0);
+    const float s0=std::sin((1.f-t)*theta0)/sin0;
+    const float s1=std::sin(t*theta0)/sin0;
+    return quatNormalize({
+        s0*a[0]+s1*b[0], s0*a[1]+s1*b[1],
+        s0*a[2]+s1*b[2], s0*a[3]+s1*b[3]});
+}
+static Mat4 mat4FromTrs(const Vec3& t,const Vec4& rot,const Vec3& s) {
+    const Vec4 q=quatNormalize(rot);
+    const float x=q[0],y=q[1],z=q[2],w=q[3];
+    const float xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+    return {
+        (1.f-2.f*(yy+zz))*s[0], (2.f*(xy+wz))*s[0],     (2.f*(xz-wy))*s[0],     0.f,
+        (2.f*(xy-wz))*s[1],     (1.f-2.f*(xx+zz))*s[1], (2.f*(yz+wx))*s[1],     0.f,
+        (2.f*(xz+wy))*s[2],     (2.f*(yz-wx))*s[2],     (1.f-2.f*(xx+yy))*s[2], 0.f,
+        t[0],                   t[1],                   t[2],                   1.f
+    };
+}
+static Vec3 mat4TransformPoint(const Mat4& m,const Vec3& q) {
+    return {
+        m[0]*q[0]+m[4]*q[1]+m[8]*q[2]+m[12],
+        m[1]*q[0]+m[5]*q[1]+m[9]*q[2]+m[13],
+        m[2]*q[0]+m[6]*q[1]+m[10]*q[2]+m[14]
+    };
+}
+static void computeNormalMat(const Mat4& m,std::array<float,9>& out,float& outDet) {
+    const Vec3 x{m[0],m[1],m[2]},y{m[4],m[5],m[6]},z{m[8],m[9],m[10]};
+    const Vec3 a=cross(y,z),b=cross(z,x),c=cross(x,y);
+    outDet=x[0]*a[0]+x[1]*a[1]+x[2]*a[2];
+    const float sign=outDet<0.f?-1.f:1.f;
+    // Column-major mat3 matching OpenGL: columns are sign*a, sign*b, sign*c.
+    out={
+        sign*a[0],sign*a[1],sign*a[2],
+        sign*b[0],sign*b[1],sign*b[2],
+        sign*c[0],sign*c[1],sign*c[2]
+    };
+}
 static int wrapMode(cgltf_int mode) {
     return mode==cgltf_wrap_mode_clamp_to_edge || mode==cgltf_wrap_mode_mirrored_repeat
         ? int(mode) : int(cgltf_wrap_mode_repeat);
@@ -69,7 +143,15 @@ static void checkAccessor(const cgltf_accessor* a) {
 struct Importer {
     std::shared_ptr<Scene> scene=std::make_shared<Scene>();
     std::map<const cgltf_image*,int> ids;
+    std::map<const cgltf_node*,int> nodeIds;
+    std::map<const cgltf_skin*,int> skinIds;
+    std::vector<int> matRemap;
+    int defaultMatId=-1;
+    std::vector<uint32_t> remap, remapStamp;
+    uint32_t stamp=0;
     size_t pixels=0;
+    bool keepNodes=false;
+
     int image(const cgltf_texture_view& view) {
         if (!view.texture) return -1;
         auto* img=view.texture->image;
@@ -100,6 +182,8 @@ struct Importer {
             slot.offset={finiteOr(view.transform.offset[0],0.f),finiteOr(view.transform.offset[1],0.f)};
             slot.scale={finiteOr(view.transform.scale[0],1.f),finiteOr(view.transform.scale[1],1.f)};
             slot.rotation=finiteOr(view.transform.rotation,0.f);
+            const float c=std::cos(slot.rotation), s=std::sin(slot.rotation);
+            slot.uvMat={slot.scale[0]*c,slot.scale[1]*s,-slot.scale[0]*s,slot.scale[1]*c};
         }
         return slot;
     }
@@ -116,9 +200,19 @@ struct Importer {
             for(int i=0;i<4;i++) result.factor[i]=finiteOr(src[i],1.f);
         }
         if (m.has_pbr_metallic_roughness && !spec) {
-            result.metallic=std::clamp(finiteOr(mr.metallic_factor,1.f),0.f,1.f);
-            result.roughness=std::clamp(finiteOr(mr.roughness_factor,1.f),0.f,1.f);
             result.mr=texSlot(mr.metallic_roughness_texture);
+            const float mf=std::clamp(finiteOr(mr.metallic_factor,1.f),0.f,1.f);
+            const float rf=std::clamp(finiteOr(mr.roughness_factor,1.f),0.f,1.f);
+            // glTF defaults omitted metallicFactor/roughnessFactor to 1.0 (intended as multipliers
+            // for metallicRoughnessTexture). Without IBL or an MR texture, treat the uncalibrated
+            // 1.0/1.0 default as dielectric so simple baseColor-only GLBs do not turn dark.
+            if (result.mr.image<0 && mf==1.f && rf==1.f) {
+                result.metallic=0.f;
+                result.roughness=.65f;
+            } else {
+                result.metallic=mf;
+                result.roughness=rf;
+            }
         } else if (spec) {
             result.metallic=0.f;
             result.roughness=std::clamp(1.f-finiteOr(sg.glossiness_factor,1.f),0.f,1.f);
@@ -131,6 +225,11 @@ struct Importer {
         result.aoStrength=std::clamp(finiteOr(m.occlusion_texture.scale,1.f),0.f,1.f);
         const float emStrength=m.has_emissive_strength ? std::max(0.f,finiteOr(m.emissive_strength.emissive_strength,1.f)) : 1.f;
         for(int i=0;i<3;i++) result.emissiveFactor[i]=std::max(0.f,finiteOr(m.emissive_factor[i],0.f))*emStrength;
+        for(int i=0;i<3;i++) {
+            result.factorSrgb[i]=toSrgb(result.factor[i]);
+            result.emissiveSrgb[i]=toSrgb(result.emissiveFactor[i]);
+        }
+        result.factorSrgb[3]=result.factor[3];
         result.unlit=m.unlit!=0;
         result.doubleSided=m.double_sided!=0;
         if (m.alpha_mode==cgltf_alpha_mode_mask)
@@ -139,7 +238,105 @@ struct Importer {
             result.blend=true;
         scene->materials.push_back(result);
     }
-    void primitive(const cgltf_data& doc,const cgltf_primitive& p,int part,const float* m) {
+
+    int registerNode(const cgltf_node& n,int part,int depth) {
+        if (auto it=nodeIds.find(&n); it!=nodeIds.end()) return it->second;
+        require(depth<128,"Unsupported node depth");
+        int parentId=-1;
+        if (n.parent) parentId=registerNode(*n.parent,part,depth+1);
+        Node node;
+        node.parent=parentId;
+        node.part=part;
+        if (n.has_matrix) {
+            node.hasMatrix=true;
+            for(int i=0;i<16;i++) node.localMatrix[i]=finiteOr(n.matrix[i],(i%5==0)?1.f:0.f);
+        } else {
+            if (n.has_translation) for(int i=0;i<3;i++) node.translation[i]=finiteOr(n.translation[i],0.f);
+            if (n.has_rotation) node.rotation=quatNormalize({
+                finiteOr(n.rotation[0],0.f),finiteOr(n.rotation[1],0.f),
+                finiteOr(n.rotation[2],0.f),finiteOr(n.rotation[3],1.f)});
+            if (n.has_scale) for(int i=0;i<3;i++) node.scale[i]=finiteOr(n.scale[i],1.f);
+            node.localMatrix=mat4FromTrs(node.translation,node.rotation,node.scale);
+        }
+        node.restWorld=parentId<0 ? node.localMatrix : mat4Mul(scene->nodes[parentId].restWorld,node.localMatrix);
+        int id=int(scene->nodes.size());
+        scene->nodes.push_back(node);
+        nodeIds[&n]=id;
+        return id;
+    }
+
+    struct SkinMap {
+        int skinId=-1;
+        std::vector<int> jointRemap; // original skin joint index -> compacted [0..kMaxSkinJoints-1]
+        std::vector<Mat4> restJoints;
+    };
+    std::map<const cgltf_skin*,SkinMap> skinMaps;
+
+    const SkinMap& prepareSkin(const cgltf_data& doc,const cgltf_skin& s) {
+        if (auto it=skinMaps.find(&s); it!=skinMaps.end()) return it->second;
+        require(s.joints_count>0 && s.joints_count<=256,"Unsupported GLB skin joint count");
+        std::vector<Mat4> rawInv(s.joints_count,mat4Identity());
+        if (s.inverse_bind_matrices) {
+            checkAccessor(s.inverse_bind_matrices);
+            require(s.inverse_bind_matrices->type==cgltf_type_mat4 &&
+                    s.inverse_bind_matrices->count>=s.joints_count,"Invalid skin inverseBindMatrices");
+            for(size_t j=0;j<s.joints_count;j++) {
+                require(cgltf_accessor_read_float(s.inverse_bind_matrices,j,rawInv[j].data(),16),
+                        "Invalid skin matrix");
+                for(float& f:rawInv[j]) f=finiteOr(f,0.f);
+            }
+        }
+        // Compact to referenced joints when a rig exceeds kMaxSkinJoints (e.g. Mixamo leaf nubs).
+        std::vector<int> used(s.joints_count,s.joints_count<=size_t(kMaxSkinJoints)?1:0);
+        if (s.joints_count>size_t(kMaxSkinJoints)) {
+            for(size_t ni=0;ni<doc.nodes_count;ni++) {
+                const auto& nd=doc.nodes[ni];
+                if (nd.skin!=&s || !nd.mesh) continue;
+                for(size_t pi=0;pi<nd.mesh->primitives_count;pi++) {
+                    const auto& p=nd.mesh->primitives[pi];
+                    const auto* jAttr=cgltf_find_accessor(&p,cgltf_attribute_type_joints,0);
+                    const auto* wAttr=cgltf_find_accessor(&p,cgltf_attribute_type_weights,0);
+                    if (!jAttr || !wAttr) continue;
+                    checkAccessor(jAttr);
+                    checkAccessor(wAttr);
+                    const size_t n=std::min(jAttr->count,wAttr->count);
+                    for(size_t v=0;v<n;v++) {
+                        cgltf_uint ji[4]{}; float w[4]{};
+                        if (cgltf_accessor_read_uint(jAttr,v,ji,4) && cgltf_accessor_read_float(wAttr,v,w,4)) {
+                            for(int k=0;k<4;k++)
+                                if (w[k]>1e-4f && ji[k]<s.joints_count) used[ji[k]]=1;
+                        }
+                    }
+                }
+            }
+        }
+        SkinMap sm;
+        sm.jointRemap.assign(s.joints_count,0);
+        Skin skin;
+        for(size_t j=0;j<s.joints_count;j++) {
+            if (!used[j]) continue;
+            require(s.joints[j]!=nullptr,"Missing skin joint node");
+            const int nodeId=registerNode(*s.joints[j],-1,0);
+            sm.jointRemap[j]=int(skin.joints.size());
+            skin.joints.push_back(nodeId);
+            skin.inverseBind.push_back(rawInv[j]);
+            sm.restJoints.push_back(mat4Mul(scene->nodes[nodeId].restWorld,rawInv[j]));
+        }
+        if (skin.joints.empty()) {
+            require(s.joints[0]!=nullptr,"Missing skin joint node");
+            const int nodeId=registerNode(*s.joints[0],-1,0);
+            skin.joints.push_back(nodeId);
+            skin.inverseBind.push_back(rawInv[0]);
+            sm.restJoints.push_back(mat4Mul(scene->nodes[nodeId].restWorld,rawInv[0]));
+        }
+        require(int(skin.joints.size())<=kMaxSkinJoints,"GLB skin exceeds 64 active joints");
+        sm.skinId=int(scene->skins.size());
+        scene->skins.push_back(std::move(skin));
+        return skinMaps.emplace(&s,std::move(sm)).first->second;
+    }
+
+    void primitive(const cgltf_data& doc,const cgltf_primitive& p,int part,int nodeId,
+                   const SkinMap* skinMap,const float* m) {
         if (p.type!=cgltf_primitive_type_triangles && p.type!=cgltf_primitive_type_triangle_strip &&
             p.type!=cgltf_primitive_type_triangle_fan) return;
         require(!p.has_draco_mesh_compression,"Expected uncompressed triangles");
@@ -148,11 +345,15 @@ struct Importer {
         const auto* uv=cgltf_find_accessor(&p,cgltf_attribute_type_texcoord,0);
         const auto* uv1=cgltf_find_accessor(&p,cgltf_attribute_type_texcoord,1);
         const auto* color=cgltf_find_accessor(&p,cgltf_attribute_type_color,0);
+        const auto* joints=skinMap ? cgltf_find_accessor(&p,cgltf_attribute_type_joints,0) : nullptr;
+        const auto* weights=skinMap ? cgltf_find_accessor(&p,cgltf_attribute_type_weights,0) : nullptr;
+        const bool skinned=skinMap && joints && weights;
         require(pos && pos->type==cgltf_type_vec3 && (!norm || norm->type==cgltf_type_vec3)
                 && (!uv || uv->type==cgltf_type_vec2) && (!uv1 || uv1->type==cgltf_type_vec2)
                 && (!color || color->type==cgltf_type_vec3 || color->type==cgltf_type_vec4)
+                && (!skinned || (joints->type==cgltf_type_vec4 && weights->type==cgltf_type_vec4))
                 && (!p.indices || p.indices->type==cgltf_type_scalar),"Invalid GLB attributes");
-        const cgltf_accessor* attrs[]={p.indices,pos,norm,uv,uv1,color};
+        const cgltf_accessor* attrs[]={p.indices,pos,norm,uv,uv1,color,skinned?joints:nullptr,skinned?weights:nullptr};
         for (const auto* attr : attrs) checkAccessor(attr);
         const size_t rawCount=p.indices?p.indices->count:pos->count;
         const size_t triCount=p.type==cgltf_primitive_type_triangles ? rawCount/3 :
@@ -161,22 +362,28 @@ struct Importer {
         const size_t indexCount=triCount*3;
         require((p.type!=cgltf_primitive_type_triangles || rawCount%3==0) &&
                 indexCount<=6000000-scene->indices.size(),"Invalid or oversized GLB triangle list");
-        int materialId=p.material?int(p.material-doc.materials):int(doc.materials_count);
-        if (!p.material && scene->materials.size()==doc.materials_count) {
-            Material fallback; fallback.name="Default"; scene->materials.push_back(fallback);
+        int materialId=defaultMatId;
+        if (p.material) {
+            const size_t rawMat=size_t(p.material-doc.materials);
+            materialId=matRemap.at(rawMat);
+        } else if (materialId<0) {
+            Material fallback; fallback.name="Default";
+            materialId=defaultMatId=int(scene->materials.size());
+            scene->materials.push_back(fallback);
         }
         auto& mat=scene->materials[materialId];
         for (const auto* slot : {&mat.color,&mat.normal,&mat.emissive,&mat.mr,&mat.ao})
             if (slot->image>=0)
                 require(slot->texcoord==0 ? uv!=nullptr : uv1!=nullptr,"Texture has no UV coordinates");
         const int firstIndex=int(scene->indices.size());
+        const bool dynamicBatch=skinned || (keepNodes && nodeId>=0);
         Vec3 x{m[0],m[1],m[2]},y{m[4],m[5],m[6]},z{m[8],m[9],m[10]};
         Vec3 a=cross(y,z),b=cross(z,x),c=cross(x,y);
         float sign=(x[0]*a[0]+x[1]*a[1]+x[2]*a[2])<0?-1.f:1.f;
         auto rawIndex=[&](size_t j) -> size_t {
             return p.indices ? cgltf_accessor_read_index(p.indices,j) : j;
         };
-        auto readVertex=[&](size_t index) {
+        auto readVertex=[&](size_t index,SkinVertex& outSkin) {
             Vertex v{{},{},{},{},{1,1,1,1}};
             Vec3 q{},n{};
             auto read=[&](const cgltf_accessor* attr,auto& out) {
@@ -187,13 +394,62 @@ struct Importer {
             for (float& f : v.uv) f=finiteOr(f,0.f);
             for (float& f : v.uv1) f=finiteOr(f,0.f);
             for (float& f : v.color) f=finiteOr(f,1.f);
-            for (int i=0;i<3;i++) {
-                v.point[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
-                v.normal[i]=sign*(a[i]*n[0]+b[i]*n[1]+c[i]*n[2]);
+            outSkin={};
+            if (skinned) {
+                cgltf_uint ji[4]{}; float w[4]{};
+                require(index<joints->count && index<weights->count &&
+                        cgltf_accessor_read_uint(joints,index,ji,4) &&
+                        cgltf_accessor_read_float(weights,index,w,4),"Invalid GLB skin vertex");
+                float sum=0.f;
+                for(int k=0;k<4;k++) {
+                    w[k]=std::max(0.f,finiteOr(w[k],0.f));
+                    if (ji[k]>=skinMap->jointRemap.size()) w[k]=0.f;
+                    sum+=w[k];
+                }
+                if (sum>1e-6f) {
+                    int total=0, best=0;
+                    for(int k=0;k<4;k++) {
+                        const int remapped=ji[k]<skinMap->jointRemap.size()?skinMap->jointRemap[ji[k]]:0;
+                        outSkin.joints[k]=uint8_t(remapped);
+                        const int qv=std::clamp(int(std::lround(255.f*w[k]/sum)),0,255);
+                        outSkin.weights[k]=uint8_t(qv);
+                        total+=qv;
+                        if (w[k]>w[best]) best=k;
+                    }
+                    if (total==0) outSkin.weights[best]=255;
+                }
+                v.point=q;
+                v.normal=unit(n);
+                // Compute rest-pose bounds using blended skin matrices so scale/armature framing is exact.
+                Vec3 bp{0.f,0.f,0.f};
+                float bsum=0.f;
+                for(int k=0;k<4;k++) {
+                    if (!outSkin.weights[k]) continue;
+                    const float wk=outSkin.weights[k]/255.f;
+                    const Vec3 tp=mat4TransformPoint(skinMap->restJoints[outSkin.joints[k]],q);
+                    for(int i=0;i<3;i++) bp[i]+=tp[i]*wk;
+                    bsum+=wk;
+                }
+                if (bsum>0.f) for(int i=0;i<3;i++) bp[i]/=bsum;
+                else bp=q;
+                scene->parts[part].bounds.add(bp);
+                scene->bounds.add(bp);
+            } else if (dynamicBatch) {
+                v.point=q;
+                v.normal=unit(n);
+                Vec3 bp{};
+                for(int i=0;i<3;i++) bp[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
+                scene->parts[part].bounds.add(bp);
+                scene->bounds.add(bp);
+            } else {
+                for (int i=0;i<3;i++) {
+                    v.point[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
+                    v.normal[i]=sign*(a[i]*n[0]+b[i]*n[1]+c[i]*n[2]);
+                }
+                v.normal=unit(v.normal);
+                scene->parts[part].bounds.add(v.point);
+                scene->bounds.add(v.point);
             }
-            v.normal=unit(v.normal);
-            scene->parts[part].bounds.add(v.point);
-            scene->bounds.add(v.point);
             return v;
         };
         auto triangleAt=[&](size_t t) -> std::array<size_t,3> {
@@ -205,21 +461,36 @@ struct Importer {
                           : std::array<size_t,3>{rawIndex(t),rawIndex(t+1),rawIndex(t+2)};
             else
                 tri={rawIndex(0),rawIndex(t+1),rawIndex(t+2)};
-            // Normalize mirrored node transforms to CCW winding so GL_CULL_FACE and flat normals stay outward.
-            if (sign<0.f) std::swap(tri[1],tri[2]);
+            // For static world-baked meshes, normalize mirrored node transforms to CCW winding.
+            if (!dynamicBatch && sign<0.f) std::swap(tri[1],tri[2]);
             return tri;
         };
+        if (skinned && scene->skinVertices.size()<scene->vertices.size())
+            scene->skinVertices.resize(scene->vertices.size());
+        const bool trackSkin=!scene->skinVertices.empty() || skinned;
         scene->indices.reserve(scene->indices.size()+indexCount);
         if (norm) {
-            scene->vertices.reserve(scene->vertices.size()+std::min<size_t>(pos->count,indexCount));
-            std::vector<uint32_t> remap(pos->count,~0u);
+            const size_t est=std::min<size_t>(pos->count,indexCount);
+            scene->vertices.reserve(scene->vertices.size()+est);
+            if (trackSkin) scene->skinVertices.reserve(scene->vertices.size()+est);
+            if (remap.size()<pos->count) {
+                remap.resize(pos->count);
+                remapStamp.resize(pos->count,0);
+            }
+            if (++stamp==0) {
+                std::fill(remapStamp.begin(),remapStamp.end(),0);
+                stamp=1;
+            }
             for (size_t t=0;t<triCount;t++) {
                 for (size_t idx : triangleAt(t)) {
                     require(idx<pos->count,"Invalid GLB vertex");
-                    if (remap[idx]==~0u) {
+                    if (remapStamp[idx]!=stamp) {
                         require(scene->vertices.size()<6000000,"Oversized GLB vertex buffer");
+                        remapStamp[idx]=stamp;
                         remap[idx]=uint32_t(scene->vertices.size());
-                        scene->vertices.push_back(readVertex(idx));
+                        SkinVertex sv{};
+                        scene->vertices.push_back(readVertex(idx,sv));
+                        if (trackSkin) scene->skinVertices.push_back(sv);
                     }
                     scene->indices.push_back(remap[idx]);
                 }
@@ -227,10 +498,15 @@ struct Importer {
         } else {
             require(indexCount<=6000000-scene->vertices.size(),"Invalid or oversized GLB triangle list");
             scene->vertices.reserve(scene->vertices.size()+indexCount);
+            if (trackSkin) scene->skinVertices.reserve(scene->vertices.size()+indexCount);
             for (size_t t=0;t<triCount;t++) {
                 const auto triIdx=triangleAt(t);
                 const uint32_t base=uint32_t(scene->vertices.size());
-                for (int k=0;k<3;k++) scene->vertices.push_back(readVertex(triIdx[k]));
+                for (int k=0;k<3;k++) {
+                    SkinVertex sv{};
+                    scene->vertices.push_back(readVertex(triIdx[k],sv));
+                    if (trackSkin) scene->skinVertices.push_back(sv);
+                }
                 Vertex* tri=scene->vertices.data()+base;
                 auto face=unit(cross(sub(tri[1].point,tri[0].point),sub(tri[2].point,tri[0].point)));
                 for (int k=0;k<3;k++) {
@@ -239,16 +515,89 @@ struct Importer {
                 }
             }
         }
-        scene->batches.push_back({part,materialId,firstIndex,int(indexCount),uv!=nullptr});
+        const bool hasColorUv=uv!=nullptr || (mat.color.texcoord==1 && uv1!=nullptr);
+        scene->batches.push_back({part,materialId,firstIndex,int(indexCount),hasColorUv,
+            dynamicBatch && !skinned ? nodeId : -1,
+            skinned ? skinMap->skinId : -1});
     }
+
+    void markUsedMaterials(const cgltf_data& doc,const cgltf_node& n,std::vector<uint8_t>& used,int depth,bool& hasSkin) {
+        require(depth<128 && !n.has_mesh_gpu_instancing,"Unsupported instancing or node depth");
+        if (n.skin) hasSkin=true;
+        if (n.mesh) {
+            for(size_t i=0;i<n.mesh->primitives_count;i++) {
+                const auto& p=n.mesh->primitives[i];
+                if (p.type!=cgltf_primitive_type_triangles && p.type!=cgltf_primitive_type_triangle_strip &&
+                    p.type!=cgltf_primitive_type_triangle_fan) continue;
+                if (p.material) used[size_t(p.material-doc.materials)]=1;
+            }
+        }
+        for(size_t i=0;i<n.children_count;i++) markUsedMaterials(doc,*n.children[i],used,depth+1,hasSkin);
+    }
+
     void node(const cgltf_data& doc,const cgltf_node& n,int part,int depth) {
-        require(depth<128 && !n.skin && !n.has_mesh_gpu_instancing,"Unsupported skin, instancing or node depth");
+        require(depth<128 && !n.has_mesh_gpu_instancing,"Unsupported instancing or node depth");
+        const int nodeId=keepNodes ? registerNode(n,part,depth) : -1;
         if (n.mesh) {
             float world[16];
             cgltf_node_transform_world(&n,world);
-            for(size_t i=0;i<n.mesh->primitives_count;i++) primitive(doc,n.mesh->primitives[i],part,world);
+            const SkinMap* skinMap=n.skin ? &prepareSkin(doc,*n.skin) : nullptr;
+            for(size_t i=0;i<n.mesh->primitives_count;i++)
+                primitive(doc,n.mesh->primitives[i],part,nodeId,skinMap,world);
         }
         for(size_t i=0;i<n.children_count;i++) node(doc,*n.children[i],part,depth+1);
+    }
+
+    void loadAnimations(const cgltf_data& doc) {
+        for(size_t ai=0;ai<doc.animations_count;ai++) {
+            const auto& src=doc.animations[ai];
+            Animation anim;
+            anim.name=src.name && *src.name ? src.name : "Animation "+std::to_string(scene->animations.size()+1);
+            for(size_t ci=0;ci<src.channels_count;ci++) {
+                const auto& ch=src.channels[ci];
+                if (!ch.target_node || !ch.sampler || !ch.sampler->input || !ch.sampler->output) continue;
+                auto it=nodeIds.find(ch.target_node);
+                if (it==nodeIds.end()) continue;
+                AnimChannel::Path path;
+                int comps=3;
+                if (ch.target_path==cgltf_animation_path_type_translation) { path=AnimChannel::Translation; comps=3; }
+                else if (ch.target_path==cgltf_animation_path_type_rotation) { path=AnimChannel::Rotation; comps=4; }
+                else if (ch.target_path==cgltf_animation_path_type_scale) { path=AnimChannel::Scale; comps=3; }
+                else continue; // Ignore morph target weights cleanly.
+                const auto* in=ch.sampler->input;
+                const auto* out=ch.sampler->output;
+                if (in->is_sparse || !in->buffer_view || out->is_sparse || !out->buffer_view) continue;
+                if (in->type!=cgltf_type_scalar || in->count==0 || in->count>1000000) continue;
+                if ((comps==3 && out->type!=cgltf_type_vec3) || (comps==4 && out->type!=cgltf_type_vec4)) continue;
+                AnimChannel::Interp interp=AnimChannel::Linear;
+                size_t mult=1;
+                if (ch.sampler->interpolation==cgltf_interpolation_type_step) interp=AnimChannel::Step;
+                else if (ch.sampler->interpolation==cgltf_interpolation_type_cubic_spline) { interp=AnimChannel::CubicSpline; mult=3; }
+                if (out->count<in->count*mult) continue;
+                AnimChannel dst;
+                dst.node=it->second;
+                dst.path=path;
+                dst.interp=interp;
+                dst.times.resize(in->count);
+                dst.values.resize(in->count*mult*comps);
+                bool ok=true;
+                for(size_t k=0;k<in->count;k++) {
+                    float t=0.f;
+                    if (!cgltf_accessor_read_float(in,k,&t,1) || !std::isfinite(t)) { ok=false; break; }
+                    dst.times[k]=std::max(0.f,t);
+                }
+                if (!ok) continue;
+                for(size_t k=0;k<in->count*mult;k++) {
+                    float* v=dst.values.data()+k*comps;
+                    if (!cgltf_accessor_read_float(out,k,v,comps)) { ok=false; break; }
+                    for(int j=0;j<comps;j++) v[j]=finiteOr(v[j],(comps==4 && j==3)?1.f:0.f);
+                }
+                if (!ok) continue;
+                anim.duration=std::max(anim.duration,dst.times.back());
+                anim.channels.push_back(std::move(dst));
+            }
+            if (!anim.channels.empty()) scene->animations.push_back(std::move(anim));
+        }
     }
 };
 
@@ -297,7 +646,6 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
     require(cgltf_load_buffers(&opt,raw,nullptr)==cgltf_result_success &&
             cgltf_validate(raw)==cgltf_result_success,"Invalid GLB layout");
     Importer loader;
-    for(size_t i=0;i<doc->materials_count;i++) loader.material(doc->materials[i]);
     auto* active=doc->scene?doc->scene:doc->scenes;
     auto** roots=active->nodes;
     size_t count=active->nodes_count;
@@ -306,6 +654,16 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
     if(count==1 && !roots[0]->mesh && roots[0]->children_count>1 && doc->materials_count!=1) {
         count=roots[0]->children_count;
         roots=roots[0]->children;
+    }
+    std::vector<uint8_t> usedMat(doc->materials_count,0);
+    bool hasSkin=false;
+    for(size_t i=0;i<count;i++) loader.markUsedMaterials(*doc,*roots[i],usedMat,0,hasSkin);
+    loader.keepNodes=hasSkin || doc->animations_count>0;
+    loader.matRemap.assign(doc->materials_count,-1);
+    for(size_t i=0;i<doc->materials_count;i++) {
+        if (!usedMat[i]) continue;
+        loader.matRemap[i]=int(loader.scene->materials.size());
+        loader.material(doc->materials[i]);
     }
     auto& scene=*loader.scene;
     for(size_t i=0;i<count;i++) {
@@ -319,9 +677,24 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
         if(scene.vertices.size()==before) scene.parts.pop_back();
     }
     require(!scene.vertices.empty(),"GLB scene has no triangles");
+    if (loader.keepNodes && doc->animations_count>0) {
+        // Ensure any ancestor/sibling nodes referenced by animations are registered too.
+        for(size_t i=0;i<active->nodes_count;i++) {
+            std::function<void(const cgltf_node&,int)> regAll=[&](const cgltf_node& n,int depth){
+                if (depth>=128) return;
+                loader.registerNode(n,-1,depth);
+                for(size_t c=0;c<n.children_count;c++) regAll(*n.children[c],depth+1);
+            };
+            regAll(*active->nodes[i],0);
+        }
+        loader.loadAnimations(*doc);
+    }
+    if (!scene.skinVertices.empty() && scene.skinVertices.size()<scene.vertices.size())
+        scene.skinVertices.resize(scene.vertices.size());
     std::stable_sort(scene.batches.begin(),scene.batches.end(),[&](const Batch& lhs,const Batch& rhs){
         const bool lb=scene.materials[lhs.material].blend, rb=scene.materials[rhs.material].blend;
-        return std::tie(lb,lhs.material,lhs.part)<std::tie(rb,rhs.material,rhs.part);
+        return std::tie(lb,lhs.material,lhs.skin,lhs.node,lhs.part)<
+               std::tie(rb,rhs.material,rhs.skin,rhs.node,rhs.part);
     });
     std::shared_ptr<const Scene> result=loader.scene;
     if (cacheable) {
@@ -333,5 +706,102 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
         cache[key]=result;
     }
     return result;
+}
+
+static void sampleChannel(const AnimChannel& ch,float time,float* out,int comps) {
+    const auto& times=ch.times;
+    const size_t n=times.size();
+    if (n==0) return;
+    const size_t stride=(ch.interp==AnimChannel::CubicSpline ? 3 : 1)*size_t(comps);
+    auto copyAt=[&](size_t idx) {
+        const float* src=ch.values.data()+idx*stride+(ch.interp==AnimChannel::CubicSpline ? comps : 0);
+        for(int i=0;i<comps;i++) out[i]=src[i];
+    };
+    if (n==1 || time<=times.front()) { copyAt(0); return; }
+    if (time>=times.back()) { copyAt(n-1); return; }
+    auto it=std::upper_bound(times.begin(),times.end(),time);
+    const size_t i1=size_t(it-times.begin());
+    const size_t i0=i1-1;
+    const float t0=times[i0], t1=times[i1], dt=t1-t0;
+    if (ch.interp==AnimChannel::Step || dt<=1e-8f) { copyAt(i0); return; }
+    const float u=std::clamp((time-t0)/dt,0.f,1.f);
+    if (ch.interp==AnimChannel::Linear) {
+        const float* a=ch.values.data()+i0*size_t(comps);
+        const float* b=ch.values.data()+i1*size_t(comps);
+        if (comps==4) {
+            const Vec4 q=quatSlerp({a[0],a[1],a[2],a[3]},{b[0],b[1],b[2],b[3]},u);
+            for(int i=0;i<4;i++) out[i]=q[i];
+        } else {
+            for(int i=0;i<comps;i++) out[i]=a[i]+(b[i]-a[i])*u;
+        }
+        return;
+    }
+    // glTF 2.0 CubicSpline Hermite interpolation.
+    const float* v0=ch.values.data()+i0*stride+comps;
+    const float* b0=ch.values.data()+i0*stride+2*comps;
+    const float* a1=ch.values.data()+i1*stride;
+    const float* v1=ch.values.data()+i1*stride+comps;
+    const float u2=u*u, u3=u2*u;
+    const float h00=2.f*u3-3.f*u2+1.f;
+    const float h10=u3-2.f*u2+u;
+    const float h01=-2.f*u3+3.f*u2;
+    const float h11=u3-u2;
+    for(int i=0;i<comps;i++)
+        out[i]=h00*v0[i]+h10*dt*b0[i]+h01*v1[i]+h11*dt*a1[i];
+    if (comps==4) {
+        const Vec4 q=quatNormalize({out[0],out[1],out[2],out[3]});
+        for(int i=0;i<4;i++) out[i]=q[i];
+    }
+}
+
+void evaluatePose(const Scene& scene,int animationIndex,float timeSeconds,Pose& out) {
+    const size_t nodeCount=scene.nodes.size();
+    out.world.resize(nodeCount);
+    out.normalMat.resize(nodeCount);
+    out.worldDet.resize(nodeCount);
+    out.scratchT.resize(nodeCount);
+    out.scratchR.resize(nodeCount);
+    out.scratchS.resize(nodeCount);
+    out.scratchOverride.assign(nodeCount,0);
+    for(size_t i=0;i<nodeCount;i++) {
+        out.scratchT[i]=scene.nodes[i].translation;
+        out.scratchR[i]=scene.nodes[i].rotation;
+        out.scratchS[i]=scene.nodes[i].scale;
+    }
+    if (animationIndex>=0 && size_t(animationIndex)<scene.animations.size()) {
+        const auto& anim=scene.animations[animationIndex];
+        for(const auto& ch:anim.channels) {
+            if (ch.node<0 || size_t(ch.node)>=nodeCount) continue;
+            out.scratchOverride[ch.node]=1;
+            if (ch.path==AnimChannel::Translation)
+                sampleChannel(ch,timeSeconds,out.scratchT[ch.node].data(),3);
+            else if (ch.path==AnimChannel::Rotation)
+                sampleChannel(ch,timeSeconds,out.scratchR[ch.node].data(),4);
+            else if (ch.path==AnimChannel::Scale)
+                sampleChannel(ch,timeSeconds,out.scratchS[ch.node].data(),3);
+        }
+    }
+    for(size_t i=0;i<nodeCount;i++) {
+        const auto& n=scene.nodes[i];
+        const Mat4 local=(n.hasMatrix && !out.scratchOverride[i])
+            ? n.localMatrix
+            : mat4FromTrs(out.scratchT[i],out.scratchR[i],out.scratchS[i]);
+        out.world[i]=n.parent<0 ? local : mat4Mul(out.world[n.parent],local);
+        computeNormalMat(out.world[i],out.normalMat[i],out.worldDet[i]);
+    }
+    out.skinRows.resize(scene.skins.size());
+    for(size_t si=0;si<scene.skins.size();si++) {
+        const auto& skin=scene.skins[si];
+        auto& rows=out.skinRows[si];
+        rows.resize(skin.joints.size()*12);
+        for(size_t j=0;j<skin.joints.size();j++) {
+            const Mat4 m=mat4Mul(out.world[skin.joints[j]],skin.inverseBind[j]);
+            // Pack column-major Mat4 as 3 row-major vec4s for fast dot() skinning in VS.
+            float* dst=rows.data()+j*12;
+            dst[0]=m[0];  dst[1]=m[4];  dst[2]=m[8];   dst[3]=m[12];
+            dst[4]=m[1];  dst[5]=m[5];  dst[6]=m[9];   dst[7]=m[13];
+            dst[8]=m[2];  dst[9]=m[6];  dst[10]=m[10]; dst[11]=m[14];
+        }
+    }
 }
 }

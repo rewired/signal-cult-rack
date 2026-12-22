@@ -33,9 +33,9 @@ struct VectorControls : StyledModule {
 	TimedValue<bool> neutral{false};
 
 	VectorControls(std::array<VectorParam, N> controls, bool input, bool attributes, bool render,
-		const std::vector<std::string>& choices = {})
+		const std::vector<std::string>& choices = {}, int extraParams = 0, int extraInputs = 0)
 		: specs(controls) {
-		config(N * (attributes ? 3 : 2), N + int(input) + int(attributes), render ? 2 : 1, 0);
+		config(N * (attributes ? 3 : 2) + extraParams, N + int(input) + int(attributes) + extraInputs, render ? 2 : 1, 0);
 		for (int i = 0; i < N; ++i) {
 			const auto& p = specs[i];
 			if (!i && !choices.empty())

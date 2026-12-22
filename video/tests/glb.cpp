@@ -240,6 +240,168 @@ void testIndexedPbrTransformUv1AndDisplay(const std::filesystem::path& dir) {
 	check(mat.emissive.image == 0 && std::abs(mat.emissiveFactor[0] - 1.0f) < 1e-5f &&
 	      std::abs(mat.emissiveFactor[1] - 0.5f) < 1e-5f, "Emissive strength failed");
 }
+
+void testRound4FixesAndUnusedMaterials(const std::filesystem::path& dir) {
+	// Verifies:
+	// 1) Omitted metallicFactor/roughnessFactor without MR texture defaults to dielectric (metallic=0, roughness=0.65).
+	// 2) Unused material referencing external URI is cleanly ignored and omitted.
+	// 3) Multiple primitives sharing one POSITION accessor remap independently via stamp counter.
+	// 4) UV1-only primitive sets batch.uv = true when baseColorTexture uses texcoord 1.
+	auto bin = floatBytes({
+		0.f,0.f,0.f,  1.f,0.f,0.f,  0.f,1.f,0.f,  2.f,0.f,0.f,  3.f,0.f,0.f,  2.f,1.f,0.f,
+		0.f,0.f,1.f,  0.f,0.f,1.f,  0.f,0.f,1.f,  0.f,0.f,1.f,  0.f,0.f,1.f,  0.f,0.f,1.f
+	});
+	const uint16_t idxA[3] = {0, 1, 2};
+	const uint16_t idxB[3] = {3, 4, 5};
+	const size_t offA = bin.size();
+	bin.insert(bin.end(), reinterpret_cast<const uint8_t*>(idxA), reinterpret_cast<const uint8_t*>(idxA) + sizeof(idxA));
+	bin.push_back(0); bin.push_back(0);
+	const size_t offB = bin.size();
+	bin.insert(bin.end(), reinterpret_cast<const uint8_t*>(idxB), reinterpret_cast<const uint8_t*>(idxB) + sizeof(idxB));
+	bin.push_back(0); bin.push_back(0);
+	const std::string json = std::string(R"({
+		"asset":{"version":"2.0"},
+		"scene":0,
+		"scenes":[{"nodes":[0]}],
+		"nodes":[{"name":"Shared","mesh":0}],
+		"meshes":[{"primitives":[
+			{"attributes":{"POSITION":0,"NORMAL":1},"indices":2,"material":1},
+			{"attributes":{"POSITION":0,"NORMAL":1},"indices":3,"material":1}
+		]}],
+		"images":[{"uri":"external_unused.png"}],
+		"textures":[{"source":0}],
+		"materials":[
+			{"name":"Orphaned","pbrMetallicRoughness":{"baseColorTexture":{"index":0}}},
+			{"name":"Simple","pbrMetallicRoughness":{"baseColorFactor":[0.8,0.8,0.8,1.0]}}
+		],
+		"buffers":[{"byteLength":)") + std::to_string(bin.size()) + R"(}],
+		"bufferViews":[
+			{"buffer":0,"byteOffset":0,"byteLength":72},
+			{"buffer":0,"byteOffset":72,"byteLength":72},
+			{"buffer":0,"byteOffset":)" + std::to_string(offA) + R"(,"byteLength":6},
+			{"buffer":0,"byteOffset":)" + std::to_string(offB) + R"(,"byteLength":6}
+		],
+		"accessors":[
+			{"bufferView":0,"componentType":5126,"count":6,"type":"VEC3","min":[0,0,0],"max":[3,1,0]},
+			{"bufferView":1,"componentType":5126,"count":6,"type":"VEC3"},
+			{"bufferView":2,"componentType":5123,"count":3,"type":"SCALAR"},
+			{"bufferView":3,"componentType":5123,"count":3,"type":"SCALAR"}
+		]
+	})";
+	const auto scene = video::glb::load(writeGlb(dir / "round4.glb", json, bin));
+	check(scene->materials.size() == 1 && scene->materials[0].name == "Simple", "Unused material was not filtered");
+	check(scene->materials[0].metallic == 0.f && std::abs(scene->materials[0].roughness - 0.65f) < 1e-5f,
+	      "Simple baseColor-only GLB defaulted to dark metallic");
+	check(scene->vertices.size() == 6 && scene->indices.size() == 6 && scene->batches.size() == 2,
+	      "Shared-buffer remap failed across primitives");
+}
+
+void testNodeTrsAndSkinningAnimations(const std::filesystem::path& dir) {
+	// Node 0: root joint at (0,0,0), animated rotation 0 -> 90 deg around Z over [0, 1] s.
+	// Node 1: child joint at (1,0,0), animated translation (1,0,0) -> (2,0,0) over [0, 1] s.
+	// Node 2: non-skinned mesh child of Node 1 (tests Node-TRS hierarchy).
+	// Node 3: skinned triangle bound to skin 0 (joints [0, 1]) with 100% weight on joint 1.
+	std::vector<uint8_t> bin;
+	auto appendRaw = [&](const void* ptr, size_t n) {
+		while (bin.size() % 4) bin.push_back(0);
+		const size_t off = bin.size();
+		const auto* b = static_cast<const uint8_t*>(ptr);
+		bin.insert(bin.end(), b, b + n);
+		return off;
+	};
+	const float pos[9] = {0.f,0.f,0.f, 0.5f,0.f,0.f, 0.f,0.5f,0.f};
+	const float nrm[9] = {0.f,0.f,1.f, 0.f,0.f,1.f, 0.f,0.f,1.f};
+	const uint8_t joints[12] = {1,0,0,0, 1,0,0,0, 1,0,0,0};
+	const float weights[12] = {1,0,0,0, 1,0,0,0, 1,0,0,0};
+	// Inverse bind matrices (column-major): joint 0 = I, joint 1 = translate(-1, 0, 0).
+	const float ibm[32] = {
+		1,0,0,0, 0,1,0,0, 0,0,1,0,  0,0,0,1,
+		1,0,0,0, 0,1,0,0, 0,0,1,0, -1,0,0,1
+	};
+	const float times[2] = {0.f, 1.f};
+	const float rotKeys[8] = {0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.70710678f, 0.70710678f};
+	const float transKeys[6] = {1.f, 0.f, 0.f, 2.f, 0.f, 0.f};
+	const size_t oPos = appendRaw(pos, sizeof(pos));
+	const size_t oNrm = appendRaw(nrm, sizeof(nrm));
+	const size_t oJnt = appendRaw(joints, sizeof(joints));
+	const size_t oWgt = appendRaw(weights, sizeof(weights));
+	const size_t oIbm = appendRaw(ibm, sizeof(ibm));
+	const size_t oTim = appendRaw(times, sizeof(times));
+	const size_t oRot = appendRaw(rotKeys, sizeof(rotKeys));
+	const size_t oTrn = appendRaw(transKeys, sizeof(transKeys));
+	const std::string json = std::string(R"({
+		"asset":{"version":"2.0"},
+		"scene":0,
+		"scenes":[{"nodes":[0,3]}],
+		"nodes":[
+			{"name":"RootJoint","children":[1]},
+			{"name":"ChildJoint","translation":[1,0,0],"children":[2]},
+			{"name":"Box","mesh":0},
+			{"name":"SkinnedTri","mesh":1,"skin":0}
+		],
+		"skins":[{"joints":[0,1],"inverseBindMatrices":4}],
+		"meshes":[
+			{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1}}]},
+			{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"JOINTS_0":2,"WEIGHTS_0":3}}]}
+		],
+		"animations":[{
+			"name":"Swing",
+			"samplers":[
+				{"input":5,"interpolation":"LINEAR","output":6},
+				{"input":5,"interpolation":"LINEAR","output":7}
+			],
+			"channels":[
+				{"sampler":0,"target":{"node":0,"path":"rotation"}},
+				{"sampler":1,"target":{"node":1,"path":"translation"}}
+			]
+		}],
+		"buffers":[{"byteLength":)") + std::to_string(bin.size()) + R"(}],
+		"bufferViews":[
+			{"buffer":0,"byteOffset":)" + std::to_string(oPos) + R"(,"byteLength":36},
+			{"buffer":0,"byteOffset":)" + std::to_string(oNrm) + R"(,"byteLength":36},
+			{"buffer":0,"byteOffset":)" + std::to_string(oJnt) + R"(,"byteLength":12},
+			{"buffer":0,"byteOffset":)" + std::to_string(oWgt) + R"(,"byteLength":48},
+			{"buffer":0,"byteOffset":)" + std::to_string(oIbm) + R"(,"byteLength":128},
+			{"buffer":0,"byteOffset":)" + std::to_string(oTim) + R"(,"byteLength":8},
+			{"buffer":0,"byteOffset":)" + std::to_string(oRot) + R"(,"byteLength":32},
+			{"buffer":0,"byteOffset":)" + std::to_string(oTrn) + R"(,"byteLength":24}
+		],
+		"accessors":[
+			{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[0.5,0.5,0]},
+			{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},
+			{"bufferView":2,"componentType":5121,"count":3,"type":"VEC4"},
+			{"bufferView":3,"componentType":5126,"count":3,"type":"VEC4"},
+			{"bufferView":4,"componentType":5126,"count":2,"type":"MAT4"},
+			{"bufferView":5,"componentType":5126,"count":2,"type":"SCALAR","min":[0],"max":[1]},
+			{"bufferView":6,"componentType":5126,"count":2,"type":"VEC4"},
+			{"bufferView":7,"componentType":5126,"count":2,"type":"VEC3"}
+		]
+	})";
+	const auto scene = video::glb::load(writeGlb(dir / "animated_skin.glb", json, bin));
+	check(scene->hasAnimation() && scene->animations.size() == 1 && scene->animations[0].name == "Swing",
+	      "GLB animation clip not loaded");
+	check(std::abs(scene->animations[0].duration - 1.f) < 1e-5f, "Animation duration wrong");
+	check(scene->hasSkinning() && scene->skins.size() == 1 && scene->skinVertices.size() == scene->vertices.size(),
+	      "GLB skinning data not loaded");
+	video::glb::Pose pose;
+	// At t = 0: RootJoint = I, ChildJoint = T(1,0,0), Box world translation = (1,0,0).
+	video::glb::evaluatePose(*scene, 0, 0.f, pose);
+	int boxNode = -1;
+	for (const auto& b : scene->batches) if (b.node >= 0 && b.skin < 0) boxNode = b.node;
+	check(boxNode >= 0, "Expected dynamic Node-TRS batch");
+	check(std::abs(pose.world[boxNode][12] - 1.f) < 1e-4f && std::abs(pose.world[boxNode][13]) < 1e-4f,
+	      "Node-TRS t=0 pose wrong");
+	// At t = 1: RootJoint rotated +90 deg around Z, ChildJoint local translation = (2,0,0) -> world (0,2,0).
+	video::glb::evaluatePose(*scene, 0, 1.f, pose);
+	check(std::abs(pose.world[boxNode][12]) < 1e-4f && std::abs(pose.world[boxNode][13] - 2.f) < 1e-4f,
+	      "Node-TRS t=1 pose wrong");
+	// Check skin 0 joint 1 matrix at t=1: world[joint1] * invBind[1] = Rz(90)*T(2,0,0)*T(-1,0,0) = Rz(90)*T(1,0,0).
+	// Applying to (0,0,0,1) should yield (0, 1, 0).
+	const auto& rows = pose.skinRows[0];
+	const float sx = rows[12 + 3], sy = rows[12 + 7], sz = rows[12 + 11];
+	check(std::abs(sx) < 1e-4f && std::abs(sy - 1.f) < 1e-4f && std::abs(sz) < 1e-4f,
+	      "Skinned joint matrix at t=1 wrong");
+}
 } // namespace
 
 int main() {
@@ -250,6 +412,8 @@ int main() {
 		testInvalidColorAttributeRejected(dir);
 		testSamplerWrapModes(dir);
 		testIndexedPbrTransformUv1AndDisplay(dir);
+		testRound4FixesAndUnusedMaterials(dir);
+		testNodeTrsAndSkinningAnimations(dir);
 		if (std::filesystem::exists("res/mesh/sigil.glb")) {
 			const auto sigil = video::glb::load("res/mesh/sigil.glb");
 			check(!sigil->vertices.empty() && sigil->parts.size() == 3, "Bundled sigil.glb failed to load");

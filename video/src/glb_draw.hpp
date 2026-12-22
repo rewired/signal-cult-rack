@@ -5,17 +5,20 @@ namespace video {
 struct GlbDraw {
     struct GpuScene {
         std::shared_ptr<const glb::Scene> scene;
-        GLuint vbo=0, ebo=0;
+        GLuint vbo=0, skinVbo=0, ebo=0;
         std::vector<GLuint> textures;
         std::vector<std::array<int,2>> textureWrap;
         ~GpuScene() {
             if(ebo) glDeleteBuffers(1,&ebo);
+            if(skinVbo) glDeleteBuffers(1,&skinVbo);
             if(vbo) glDeleteBuffers(1,&vbo);
             if(!textures.empty()) glDeleteTextures(GLsizei(textures.size()),textures.data());
         }
     };
     struct Uniforms {
         GLuint program=0;
+        GLint aJoints=-1, aWeights=-1;
+        GLint hasNodeMat=-1, hasSkin=-1, nodeMat=-1, nodeNormalMat=-1, jointRows=-1;
         GLint origin=-1, angles=-1, move=-1, stretch=-1, localAngles=-1, pivot=-1, fit=-1, zoom=-1;
         GLint videoMap=-1, albedoMap=-1, normalMap=-1, emissiveMap=-1, mrMap=-1, aoMap=-1;
         GLint keyDir=-1, reflectGain=-1, factor=-1, emissiveFactor=-1, pbr=-1, normalScale=-1, cutoff=-1;
@@ -24,11 +27,18 @@ struct GlbDraw {
     } loc;
     std::shared_ptr<LinkedProgram> shader;
     std::shared_ptr<GpuScene> gpu;
+    glb::Pose fallbackPose;
     void clear() {
         gpu.reset();
     }
 
     static constexpr auto vs=R"GLSL(#version 130
+in vec4 aJoints;
+in vec4 aWeights;
+uniform bool hasNodeMat, hasSkin;
+uniform mat4 nodeMat;
+uniform mat3 nodeNormalMat;
+uniform vec4 jointRows[192];
 uniform vec3 origin, angles, move, stretch, localAngles, pivot;
 uniform vec2 fit;
 uniform float zoom;
@@ -43,10 +53,28 @@ vec3 rotateAxes(vec3 p, vec3 a) {
     return p;
 }
 void main() {
-    vec3 local=(gl_Vertex.xyz-origin)*zoom;
+    vec3 basePos=gl_Vertex.xyz;
+    vec3 baseNorm=gl_Normal;
+    if(hasSkin) {
+        ivec4 ji=ivec4(clamp(aJoints,0.,63.));
+        vec4 w=aWeights;
+        float wSum=w.x+w.y+w.z+w.w;
+        w=wSum>1e-5 ? w/wSum : vec4(1.,0.,0.,0.);
+        int j0=ji.x*3, j1=ji.y*3, j2=ji.z*3, j3=ji.w*3;
+        vec4 r0=jointRows[j0]*w.x+jointRows[j1]*w.y+jointRows[j2]*w.z+jointRows[j3]*w.w;
+        vec4 r1=jointRows[j0+1]*w.x+jointRows[j1+1]*w.y+jointRows[j2+1]*w.z+jointRows[j3+1]*w.w;
+        vec4 r2=jointRows[j0+2]*w.x+jointRows[j1+2]*w.y+jointRows[j2+2]*w.z+jointRows[j3+2]*w.w;
+        vec4 p4=vec4(basePos,1.);
+        basePos=vec3(dot(r0,p4),dot(r1,p4),dot(r2,p4));
+        baseNorm=vec3(dot(r0.xyz,baseNorm),dot(r1.xyz,baseNorm),dot(r2.xyz,baseNorm));
+    } else if(hasNodeMat) {
+        basePos=(nodeMat*vec4(basePos,1.)).xyz;
+        baseNorm=nodeNormalMat*baseNorm;
+    }
+    vec3 local=(basePos-origin)*zoom;
     fallbackUV=local.xy;
     point=rotateAxes(rotateAxes((local-pivot)*stretch,localAngles)+pivot+move,angles);
-    normal=rotateAxes(rotateAxes(gl_Normal/stretch,localAngles),angles);
+    normal=rotateAxes(rotateAxes(baseNorm/stretch,localAngles),angles);
     tint=vec4(pow(max(gl_Color.rgb,vec3(0.)),vec3(1./2.2)),gl_Color.a);
     uv0=gl_MultiTexCoord0.xy;
     uv1=gl_MultiTexCoord1.xy;
@@ -92,17 +120,18 @@ void main() {
     if(cutoff>=0. && alpha<cutoff) discard;
     vec3 color=paint.rgb*factor.rgb*tint.rgb;
     vec3 em=(hasTex[2]!=0 ? texture(emissiveMap,slotUV(2)).rgb : vec3(1.))*emissiveFactor;
+    float videoAlpha=0.;
     if(mapped) {
         // Embedded images are uploaded top row first. Rack video uses bottom-left UVs.
         vec2 videoUV=hasUV ? fract(cuv) : .5+.5*fallbackUV;
         if(hasUV) videoUV.y=1.-videoUV.y;
         vec4 feed=texture(videoMap,videoUV);
-        float fa=clamp(feed.a,0.,1.);
+        videoAlpha=clamp(feed.a,0.,1.);
         if(display) {
-            color*=1.-fa;
-            em+=feed.rgb*fa;
+            color*=1.-videoAlpha;
+            em+=feed.rgb*videoAlpha;
         } else {
-            color=mix(color,feed.rgb,fa);
+            color=mix(color,feed.rgb,videoAlpha);
         }
     }
     vec3 lit;
@@ -112,14 +141,16 @@ void main() {
         vec2 mrSample=hasTex[3]!=0 ? texture(mrMap,slotUV(3)).gb : vec2(1.);
         float rough=clamp(pbr.y*mrSample.x,.04,1.);
         float metal=clamp(pbr.x*mrSample.y,0.,1.);
+        if(mapped && !display) metal*=1.-videoAlpha;
         float occ=hasTex[4]!=0 ? mix(1.,texture(aoMap,slotUV(4)).r,pbr.z) : 1.;
-        float diffuse=(.57*occ+.48*max(0.,dot(n,keyDir)))*mix(1.,.45,metal);
+        float diffuse=(.57*occ+.48*max(0.,dot(n,keyDir)))*mix(1.,.72,metal);
         lit=color*diffuse+em;
         if(reflectGain>0.) {
             vec3 eye=normalize(vec3(0.,0.,10.)-point);
             float shininess=exp2(mix(7.5,2.5,rough));
-            float specPower=mix(.32,.06,rough)*pow(max(0.,dot(n,normalize(eye+keyDir))),shininess);
-            lit+=reflectGain*mix(vec3(1.),color,metal)*specPower;
+            float specPower=mix(.32,.06,rough)*mix(1.,1.85,metal)*pow(max(0.,dot(n,normalize(eye+keyDir))),shininess);
+            float metalRim=.18*metal*pow(1.-clamp(dot(n,eye),0.,1.),2.5);
+            lit+=reflectGain*mix(vec3(1.),color,metal)*(specPower+metalRim);
         }
     }
     if(blended) {
@@ -132,11 +163,13 @@ void main() {
 )GLSL";
 
     bool ensureProgram() {
-        if(!shader) shader=LinkedProgram::acquire("mesh-glb",[]{return VideoProgram::link(vs,fs);});
+        if(!shader) shader=LinkedProgram::acquire("mesh-glb-v2",[]{return VideoProgram::link(vs,fs);});
         if(!shader || !shader->id) return false;
         if(loc.program!=shader->id) {
             auto u=[&](const char* key){return glGetUniformLocation(shader->id,key);};
             loc={shader->id,
+                 glGetAttribLocation(shader->id,"aJoints"),glGetAttribLocation(shader->id,"aWeights"),
+                 u("hasNodeMat"),u("hasSkin"),u("nodeMat"),u("nodeNormalMat"),u("jointRows"),
                  u("origin"),u("angles"),u("move"),u("stretch"),u("localAngles"),u("pivot"),u("fit"),u("zoom"),
                  u("videoMap"),u("albedoMap"),u("normalMap"),u("emissiveMap"),u("mrMap"),u("aoMap"),
                  u("keyDir"),u("reflectGain"),u("factor"),u("emissiveFactor"),u("pbr"),u("normalScale"),u("cutoff"),
@@ -173,6 +206,15 @@ void main() {
         glGenBuffers(1,&fresh->vbo);
         glBindBuffer(GL_ARRAY_BUFFER,fresh->vbo);
         glBufferData(GL_ARRAY_BUFFER,scene->vertices.size()*sizeof(glb::Vertex),scene->vertices.data(),GL_STATIC_DRAW);
+        bool ok=fresh->vbo!=0;
+        if(ok && !scene->skinVertices.empty()) {
+            glGenBuffers(1,&fresh->skinVbo);
+            glBindBuffer(GL_ARRAY_BUFFER,fresh->skinVbo);
+            glBufferData(GL_ARRAY_BUFFER,scene->skinVertices.size()*sizeof(glb::SkinVertex),
+                scene->skinVertices.data(),GL_STATIC_DRAW);
+            ok=fresh->skinVbo!=0;
+        }
+        glBindBuffer(GL_ARRAY_BUFFER,0);
         glGenBuffers(1,&fresh->ebo);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,fresh->ebo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,scene->indices.size()*sizeof(uint32_t),scene->indices.data(),GL_STATIC_DRAW);
@@ -186,8 +228,8 @@ void main() {
         fresh->textures.resize(scene->images.size());
         fresh->textureWrap.assign(scene->images.size(),{GL_REPEAT,GL_REPEAT});
         if(!fresh->textures.empty()) glGenTextures(GLsizei(fresh->textures.size()),fresh->textures.data());
-        bool ok=fresh->vbo!=0 && fresh->ebo!=0;
-        for(size_t i=0;i<fresh->textures.size();i++) {
+        ok=ok && fresh->ebo!=0;
+        for(size_t i=0;ok && i<fresh->textures.size();i++) {
             const auto& image=scene->images[i];
             glBindTexture(GL_TEXTURE_2D,fresh->textures[i]);
             glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,image.width,image.height,0,GL_RGBA,GL_UNSIGNED_BYTE,image.rgba.data());
@@ -205,13 +247,13 @@ void main() {
         return true;
     }
 
-    static float toSrgb(float v) {
-        return v>0.f ? std::pow(v,1.f/2.2f) : 0.f;
-    }
-
     void draw(Size size,GLuint video,int solo,int material,const std::array<float,15>& v,
-              const std::vector<float>& reflections) {
+              const std::vector<float>& reflections,const glb::Pose* pose=nullptr) {
         const auto& loaded=gpu->scene;
+        if(loaded->dynamic() && !pose) {
+            glb::evaluatePose(*loaded,-1,0.f,fallbackPose);
+            pose=&fallbackPose;
+        }
         const auto& bounds=solo<0 ? loaded->bounds : loaded->parts.at(solo).bounds;
         ++stats.passes;
         glUseProgram(shader->id);
@@ -256,10 +298,21 @@ void main() {
         glClientActiveTexture(GL_TEXTURE1);
         glEnableClientState(GL_TEXTURE_COORD_ARRAY);
         glTexCoordPointer(2,GL_FLOAT,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,uv1)));
+        const bool bindSkin=gpu->skinVbo!=0 && loc.aJoints>=0 && loc.aWeights>=0;
+        if(bindSkin) {
+            glBindBuffer(GL_ARRAY_BUFFER,gpu->skinVbo);
+            glEnableVertexAttribArray(loc.aJoints);
+            glVertexAttribPointer(loc.aJoints,4,GL_UNSIGNED_BYTE,GL_FALSE,sizeof(glb::SkinVertex),nullptr);
+            glEnableVertexAttribArray(loc.aWeights);
+            glVertexAttribPointer(loc.aWeights,4,GL_UNSIGNED_BYTE,GL_TRUE,sizeof(glb::SkinVertex),
+                reinterpret_cast<void*>(offsetof(glb::SkinVertex,weights)));
+        }
         glFrontFace(GL_CCW);
         glCullFace(GL_BACK);
         std::array<GLuint,5> boundTex{~0u,~0u,~0u,~0u,~0u};
-        int lastMaterial=-1, lastPart=-1, lastUv=-1, lastCull=-1;
+        int lastMaterial=-1, lastPart=-1, lastUv=-1, lastCull=-1, lastSkin=-2, lastNode=-2, lastFront=GL_CCW;
+        glUniform1i(loc.hasSkin,0);
+        glUniform1i(loc.hasNodeMat,0);
         auto bindSlot=[&](int i,const glb::TexSlot& slot) {
             const GLuint texId=slot.image<0 ? 0 : gpu->textures[slot.image];
             if(boundTex[i]!=texId) {
@@ -294,8 +347,8 @@ void main() {
                     }
                     const float gain=size_t(batch.material)<reflections.size()?reflections[batch.material]:1.f;
                     glUniform1f(loc.reflectGain,std::max(0.f,v[5]*gain));
-                    glUniform4f(loc.factor,toSrgb(mat.factor[0]),toSrgb(mat.factor[1]),toSrgb(mat.factor[2]),mat.factor[3]);
-                    glUniform3f(loc.emissiveFactor,toSrgb(mat.emissiveFactor[0]),toSrgb(mat.emissiveFactor[1]),toSrgb(mat.emissiveFactor[2]));
+                    glUniform4fv(loc.factor,1,mat.factorSrgb.data());
+                    glUniform3fv(loc.emissiveFactor,1,mat.emissiveSrgb.data());
                     glUniform3f(loc.pbr,mat.metallic,mat.roughness,mat.aoStrength);
                     glUniform1f(loc.normalScale,mat.strength);
                     glUniform1f(loc.cutoff,mat.cutoff);
@@ -306,9 +359,7 @@ void main() {
                     float mat4[20], off2[10];
                     GLint set[5], has[5];
                     for(int i=0;i<5;i++) {
-                        const float c=std::cos(slots[i]->rotation), s=std::sin(slots[i]->rotation);
-                        const float sx=slots[i]->scale[0], sy=slots[i]->scale[1];
-                        mat4[4*i]=sx*c; mat4[4*i+1]=sy*s; mat4[4*i+2]=-sx*s; mat4[4*i+3]=sy*c;
+                        for(int k=0;k<4;k++) mat4[4*i+k]=slots[i]->uvMat[k];
                         off2[2*i]=slots[i]->offset[0]; off2[2*i+1]=slots[i]->offset[1];
                         set[i]=slots[i]->texcoord;
                         has[i]=slots[i]->image>=0;
@@ -318,6 +369,30 @@ void main() {
                     glUniform2fv(loc.uvOff,5,off2);
                     glUniform1iv(loc.uvSet,5,set);
                     glUniform1iv(loc.hasTex,5,has);
+                }
+                if(batch.skin!=lastSkin || batch.node!=lastNode) {
+                    lastSkin=batch.skin;
+                    lastNode=batch.node;
+                    int front=GL_CCW;
+                    if(batch.skin>=0 && pose && size_t(batch.skin)<pose->skinRows.size() && bindSkin) {
+                        const auto& rows=pose->skinRows[batch.skin];
+                        glUniform1i(loc.hasSkin,1);
+                        glUniform1i(loc.hasNodeMat,0);
+                        glUniform4fv(loc.jointRows,GLsizei(rows.size()/4),rows.data());
+                    } else if(batch.node>=0 && pose && size_t(batch.node)<pose->world.size()) {
+                        glUniform1i(loc.hasSkin,0);
+                        glUniform1i(loc.hasNodeMat,1);
+                        glUniformMatrix4fv(loc.nodeMat,1,GL_FALSE,pose->world[batch.node].data());
+                        glUniformMatrix3fv(loc.nodeNormalMat,1,GL_FALSE,pose->normalMat[batch.node].data());
+                        if(pose->worldDet[batch.node]<0.f) front=GL_CW;
+                    } else {
+                        glUniform1i(loc.hasSkin,0);
+                        glUniform1i(loc.hasNodeMat,0);
+                    }
+                    if(front!=lastFront) {
+                        glFrontFace(front);
+                        lastFront=front;
+                    }
                 }
                 if(batch.part!=lastPart) {
                     lastPart=batch.part;
@@ -342,9 +417,15 @@ void main() {
             glDepthMask(GL_TRUE);
             glDisable(GL_BLEND);
         }
+        if(lastFront!=GL_CCW) glFrontFace(GL_CCW);
         glDisable(GL_CULL_FACE);
+        if(bindSkin) {
+            glDisableVertexAttribArray(loc.aJoints);
+            glDisableVertexAttribArray(loc.aWeights);
+        }
         glDisableClientState(GL_TEXTURE_COORD_ARRAY);
         glClientActiveTexture(GL_TEXTURE0);
+        glBindBuffer(GL_ARRAY_BUFFER,0);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
         glPopClientAttrib();
     }
