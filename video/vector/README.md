@@ -1,6 +1,6 @@
 # Signal Cult Vector Core
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Architecture](../docs/architecture/vector/README.md)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Architecture](../docs/architecture/vector/README.md)
 
 Include `<scv/vector.hpp>` from the local include directory. This C++17 library has no Rack or
 graphics dependency. Construct scenes on a worker or render thread. Building snapshots allocates memory.

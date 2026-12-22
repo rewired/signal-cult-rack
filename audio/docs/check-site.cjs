@@ -10,7 +10,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
 const root = path.resolve('_site')
-const base = process.env.SC_PAGES_URL || 'https://rewired.github.io/signal-cult-audio-vcv/'
+const base = process.env.SC_PAGES_URL || 'https://rewired.github.io/signal-cult-rack/audio/'
 ;(async () => {
  const browser = await chromium.launch({executablePath:process.env.BROWSER_EXE})
  try {
@@ -50,7 +50,7 @@ const base = process.env.SC_PAGES_URL || 'https://rewired.github.io/signal-cult-
    }
    assert.equal(await page.locator('article').count(),2)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-   assert((await page.locator('nav a').last().getAttribute('href')).endsWith('/signal-cult-vcv/'))
+   assert((await page.locator('nav a').last().getAttribute('href')).endsWith('/signal-cult-rack/'))
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
    await page.goto(base+'plate/#tour')
    await page.waitForURL(base+'#plate')

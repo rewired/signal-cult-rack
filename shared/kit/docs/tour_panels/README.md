@@ -1,6 +1,6 @@
 # Manual tour panels
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 The manuals use checked-in SVG files under each product's docs tree. Normal site and offline builds only need those files. Edit the native panel or the generator to change a drawing. Keep the coordinate system at 380 Rack units high. Intrinsic image dimensions use twice the Rack size for the existing marker and zoom checks.
 

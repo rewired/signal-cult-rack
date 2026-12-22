@@ -2,13 +2,21 @@
 
 Use `SignalCult` for the combined plugin. An early Video beta used the same ID. Keep old installations in separate profiles and never infer compatibility from that ID alone. Preserve personal files and settings. Do not add aliases or automatic converters.
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 Keep Audio, Video, Link, Patchport, shared code and documentation together in this repository. Read shared/kit/guidelines before editing. Include dependent changes in the same branch. External Ableton Link and Asio remain pinned.
 
 Build SignalCult at the root. Preserve the root version, registered IDs and model order during structural changes. Run python assemble.py manifest after module edits and python assemble.py check before builds. Keep Patchport independent under patchport/ with its own version and worker. Never include it in the Library build.
 
 Author documentation in English first. Build and verify manuals locally with tools/local_manuals.py --check. Keep manual generation and deployment out of GitHub Actions. Retain the existing public URLs and offline navigation. Publish only on release or explicit request.
+
+## Website and archives
+
+Maintain all Rack code, manuals, website sources and releases in [rewired/signal-cult-rack](https://github.com/rewired/signal-cult-rack). Keep the Resolve/OpenFX repository separate. Use the [public site](https://rewired.github.io/signal-cult-rack/) and its audio/, video/, link/ and patchport/ paths. Preserve chapter fragments, query strings, language selection and offline navigation.
+
+Generate and verify the combined site locally with tools/pages.py as described in [the Pages guide](tools/PAGES.md). On explicit publication, append only the verified static site to the existing published-site branch of signal-cult-rack. Keep .nojekyll and check the deployed files. Preserve the active tour branch and any uncommitted website work. Never publish development release links before their assets exist.
+
+Keep signal-cult-vcv, signal-cult-audio-vcv, signal-cult-video-vcv, signal-cult-link-vcv and signal-cult-vst3-vcv archived with Pages, history, release tags and downloads intact. Verify old URLs after publication. Use patchport-vX.Y.Z tags with --latest=false and [stable Patchport downloads](https://rewired.github.io/signal-cult-rack/patchport/download/). Keep the combined plugin as the latest release.
 
 ## Signal Cult Video
 

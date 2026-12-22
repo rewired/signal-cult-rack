@@ -5,7 +5,7 @@
   "author": "Signal Cult",
   "version": "2.1.4",
   "license": "GPL-3.0-or-later",
-  "manualUrl": "https://rewired.github.io/signal-cult-vcv/",
+  "manualUrl": "https://rewired.github.io/signal-cult-rack/",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack",
   "modules": [
     {
@@ -18,7 +18,7 @@
         "Polyphonic",
         "Clock"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/drift/#all"
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/drift/#all"
     },
     {
       "slug": "FilterCult",
@@ -29,11 +29,11 @@
         "Polyphonic",
         "Visual"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour"
     },
     {
       "slug": "Plate4P",
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/#plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/#plate",
       "name": "Plate 4P",
       "description": "4 HP editable row label with row selection and navigation",
       "tags": [
@@ -49,11 +49,11 @@
         "Sequencer",
         "Utility"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/"
     },
     {
       "slug": "FormatMaster",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FormatMaster",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#FormatMaster",
       "name": "Format Master",
       "description": "Project folder, preview, offline output, recording controls, media sizing and clip clock",
       "tags": [
@@ -63,7 +63,7 @@
     },
     {
       "slug": "Splice",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Splice",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Splice",
       "name": "Theia Bridge",
       "description": "Experimental live RGB bridge tested with Theia 2.0.0 and 2.1.0. Place Output on the left and Source on the right.",
       "tags": [
@@ -73,7 +73,7 @@
     },
     {
       "slug": "VideoSend",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoSend",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VideoSend",
       "name": "Video Send",
       "description": "Share live video via Spout on Windows, Syphon on macOS or PipeWire on Linux",
       "tags": [
@@ -83,7 +83,7 @@
     },
     {
       "slug": "VideoReceive",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoReceive",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VideoReceive",
       "name": "Video Receive",
       "description": "Receive live video via Spout on Windows, Syphon on macOS or PipeWire on Linux",
       "tags": [
@@ -93,7 +93,7 @@
     },
     {
       "slug": "Pattern",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Pattern",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Pattern",
       "name": "Pattern",
       "description": "GPU video pattern generator",
       "tags": [
@@ -102,7 +102,7 @@
     },
     {
       "slug": "ColorSource",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ColorSource",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ColorSource",
       "name": "Color Source",
       "description": "Solid 16-bit RGBA video from RGB, CIELAB, HSV or HSL with per-channel CV and alpha",
       "tags": [
@@ -112,7 +112,7 @@
     },
     {
       "slug": "DistanceTransform",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#DistanceTransform",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#DistanceTransform",
       "name": "Distance Transform",
       "description": "Convert luminance or alpha into a distance field, edges and surface normals",
       "tags": [
@@ -122,7 +122,7 @@
     },
     {
       "slug": "TimeField",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#TimeField",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#TimeField",
       "name": "Time Field",
       "description": "Time-map delay, slit scan, RGB offsets, freeze and feedback",
       "tags": [
@@ -132,7 +132,7 @@
     },
     {
       "slug": "Filter",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Filter",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Filter",
       "name": "Filter",
       "description": "Gaussian blur, sharpen, Sobel, high pass, emboss and median filtering",
       "tags": [
@@ -142,7 +142,7 @@
     },
     {
       "slug": "Composite",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Composite",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Composite",
       "name": "Composite",
       "description": "PAL and NTSC composite video simulation with chroma delay and signal interference",
       "tags": [
@@ -152,7 +152,7 @@
     },
     {
       "slug": "Warp",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Warp",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Warp",
       "name": "Warp",
       "description": "Ten displacement modes with vector maps, contour flow and chromatic dispersion",
       "tags": [
@@ -162,7 +162,7 @@
     },
     {
       "slug": "Feedback",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Feedback",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Feedback",
       "name": "Feedback",
       "description": "Rotating video feedback with decay",
       "tags": [
@@ -172,7 +172,7 @@
     },
     {
       "slug": "Monitor",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Monitor",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Monitor",
       "name": "Monitor",
       "description": "Aspect-correct video preview",
       "tags": [
@@ -181,7 +181,7 @@
     },
     {
       "slug": "Blend",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Blend",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Blend",
       "name": "Blend",
       "description": "Compact A/B fader with eleven blend modes, mix CV and a luminance mask",
       "tags": [
@@ -191,7 +191,7 @@
     },
     {
       "slug": "BlendPlus",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#BlendPlus",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#BlendPlus",
       "name": "Blend+",
       "description": "Eight-layer RGBA mixer with two group buses, layer and group inserts, direct outputs and opacity CV",
       "tags": [
@@ -201,7 +201,7 @@
     },
     {
       "slug": "Key",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Key",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Key",
       "name": "Key",
       "description": "Create a soft luminance mask",
       "tags": [
@@ -211,7 +211,7 @@
     },
     {
       "slug": "Transform",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Transform",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Transform",
       "name": "Transform",
       "description": "Rotate, zoom, shift and mirror a video frame",
       "tags": [
@@ -221,7 +221,7 @@
     },
     {
       "slug": "Scatter",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Scatter",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Scatter",
       "name": "Scatter",
       "description": "Repeat an RGBA image from a regular grid to random placement with variable size and rotation",
       "tags": [
@@ -231,7 +231,7 @@
     },
     {
       "slug": "TileSampler",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#TileSampler",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#TileSampler",
       "name": "Tile Sampler",
       "description": "Repeat a source on a grid with per-tile scale, rotation, density, color, mask and flow maps",
       "tags": [
@@ -241,7 +241,7 @@
     },
     {
       "slug": "VideoQuantizer",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoQuantizer",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VideoQuantizer",
       "name": "Video Quantizer",
       "description": "Quantize RGB, luminance or a single channel into 2 to 64 levels with three output ranges",
       "tags": [
@@ -251,7 +251,7 @@
     },
     {
       "slug": "ReactionDiffusion",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ReactionDiffusion",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ReactionDiffusion",
       "name": "Reaction Diffusion",
       "description": "Grow Gray-Scott patterns with image seeds, triggered injection, masks and vector advection",
       "tags": [
@@ -260,7 +260,7 @@
     },
     {
       "slug": "FlowField",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FlowField",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#FlowField",
       "name": "Flow Field",
       "description": "Generate animated vector fields or derive directions from image gradients, contours and angle maps",
       "tags": [
@@ -269,7 +269,7 @@
     },
     {
       "slug": "Islands",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Islands",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Islands",
       "name": "Islands",
       "description": "Track connected mask regions and generate IDs, random values, colors, area, centroids, local UV, gradients and edges",
       "tags": [
@@ -278,7 +278,7 @@
     },
     {
       "slug": "Relief",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Relief",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Relief",
       "name": "Relief",
       "description": "Light height maps or RGB normals with separate diffuse, specular and shading passes",
       "tags": [
@@ -287,7 +287,7 @@
     },
     {
       "slug": "Media",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Media",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Media",
       "name": "Media",
       "description": "Play video, GIF, raster and SVG files with CV transport, stereo audio and up to eight polyphonic audio channels",
       "tags": [
@@ -296,7 +296,7 @@
     },
     {
       "slug": "Fractal",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Fractal",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Fractal",
       "name": "Fractal",
       "description": "Explore ten raymarched fractals with CV camera motion and seven render passes",
       "tags": [
@@ -305,7 +305,7 @@
     },
     {
       "slug": "DistanceField3D",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#DistanceField3D",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#DistanceField3D",
       "name": "Distance Field 3D",
       "description": "Combine two 3D primitives with Boolean operations, smooth blends and extrusion",
       "tags": [
@@ -314,7 +314,7 @@
     },
     {
       "slug": "FastBlur",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FastBlur",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#FastBlur",
       "name": "Fast Blur",
       "description": "Variable-radius GPU blur with independent axes, rotation and a wet mask",
       "tags": [
@@ -324,7 +324,7 @@
     },
     {
       "slug": "Pixelate",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Pixelate",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Pixelate",
       "name": "Pixelate",
       "description": "Square or rectangular mosaic with rotated grid, scroll and alpha-aware sampling",
       "tags": [
@@ -334,7 +334,7 @@
     },
     {
       "slug": "Recorder",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Recorder",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Recorder",
       "name": "Recorder",
       "description": "Capture performance takes and render video offline using Format Master settings",
       "tags": [
@@ -344,7 +344,7 @@
     },
     {
       "slug": "ChannelSplit",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ChannelSplit",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ChannelSplit",
       "name": "Split",
       "description": "Split video into RGB, CIELAB, HSV or HSL plus alpha",
       "tags": [
@@ -354,7 +354,7 @@
     },
     {
       "slug": "ChannelJoin",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ChannelJoin",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ChannelJoin",
       "name": "Join",
       "description": "Combine RGB, CIELAB, HSV or HSL plus alpha into one video signal",
       "tags": [
@@ -364,7 +364,7 @@
     },
     {
       "slug": "VideoToSignal",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VideoToSignal",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VideoToSignal",
       "name": "Video to Signal",
       "description": "Scan video to output CV, audio or a synchronized pixel stream",
       "tags": [
@@ -374,7 +374,7 @@
     },
     {
       "slug": "SignalToVideo",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#SignalToVideo",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#SignalToVideo",
       "name": "Signal to Video",
       "description": "Turn CV and audio into grayscale video or reconstruct a pixel stream",
       "tags": [
@@ -384,7 +384,7 @@
     },
     {
       "slug": "Grade",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Grade",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Grade",
       "name": "Grade",
       "description": "Black and white, hue, saturation, contrast and inversion with CV",
       "tags": [
@@ -394,7 +394,7 @@
     },
     {
       "slug": "Curves",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Curves",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Curves",
       "name": "Curves",
       "description": "Shape-preserving RGB, red, green, blue and alpha curves with mix CV",
       "tags": [
@@ -404,7 +404,7 @@
     },
     {
       "slug": "ColorRamp",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ColorRamp",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ColorRamp",
       "name": "Color Ramp",
       "description": "Map video levels to editable RGBA stops or a procedural cosine palette",
       "tags": [
@@ -414,7 +414,7 @@
     },
     {
       "slug": "BrokenFM",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#BrokenFM",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#BrokenFM",
       "name": "Broken FM",
       "description": "Spatial PM and FM with carrier instability, signal feedback and phosphor afterglow",
       "tags": [
@@ -424,7 +424,7 @@
     },
     {
       "slug": "Coordinates",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Coordinates",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Coordinates",
       "name": "Coordinates",
       "description": "Cartesian, polar, logarithmic and kaleidoscopic coordinates with perspective and tiling",
       "tags": [
@@ -433,7 +433,7 @@
     },
     {
       "slug": "TransferFunction",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#TransferFunction",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#TransferFunction",
       "name": "Transfer Function",
       "description": "RGB transfer functions, editable curves, quantization and live output histogram",
       "tags": [
@@ -443,7 +443,7 @@
     },
     {
       "slug": "FieldOscillator",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#FieldOscillator",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#FieldOscillator",
       "name": "Field Oscillator",
       "description": "Morph waves, audio and image wavetables with detuned voices, RGB phases and video modulation",
       "tags": [
@@ -453,7 +453,7 @@
     },
     {
       "slug": "ColorSynth",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#ColorSynth",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ColorSynth",
       "name": "Color Synth",
       "description": "Route video or RGBA into HSV, HSL, RGB or Lab with per-channel shaping and alpha output",
       "tags": [
@@ -462,7 +462,7 @@
     },
     {
       "slug": "DistanceField",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#DistanceField",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#DistanceField",
       "name": "Distance Field",
       "description": "Morph and combine 37 shapes with signed distance, contours and asymmetric feathering",
       "tags": [
@@ -471,7 +471,7 @@
     },
     {
       "slug": "SdfBoolean",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#SdfBoolean",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#SdfBoolean",
       "name": "SDF Boolean",
       "description": "Combine four signed distance fields, fit their contour and transform the result",
       "tags": [
@@ -480,7 +480,7 @@
     },
     {
       "slug": "Noise",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Noise",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Noise",
       "name": "Noise",
       "description": "21 textures including simplex, curl and Gabor with loopable motion, domain warp and tiling",
       "tags": [
@@ -490,7 +490,7 @@
     },
     {
       "slug": "VectorScope",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorScope",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorScope",
       "name": "Vector Scope",
       "description": "Polyphonic XYZ scope with internal oscillators, 3D rotation and phosphor trails",
       "tags": [
@@ -500,7 +500,7 @@
     },
     {
       "slug": "InterferenceField",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#InterferenceField",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#InterferenceField",
       "name": "Interference Field",
       "description": "Combine two wave fields with phase offsets, interference and beat output",
       "tags": [
@@ -509,7 +509,7 @@
     },
     {
       "slug": "RasterRupture",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#RasterRupture",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#RasterRupture",
       "name": "Raster Rupture",
       "description": "Directional raster damage, toner, Xerox memory and nine independent video-mask routes",
       "tags": [
@@ -519,7 +519,7 @@
     },
     {
       "slug": "GridRot",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#GridRot",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#GridRot",
       "name": "Grid Rot",
       "description": "Cell damage, moving clusters, fracture, infection and 13 spatial and temporal operators",
       "tags": [
@@ -529,7 +529,7 @@
     },
     {
       "slug": "BucketRot",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#BucketRot",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#BucketRot",
       "name": "Bucket Rot",
       "description": "64-stage clocked video delay with packet damage, independent waves and feedback",
       "tags": [
@@ -540,7 +540,7 @@
     },
     {
       "slug": "CrtSim",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#CrtSim",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#CrtSim",
       "name": "CRT SIM",
       "description": "Independent CRT and pixel stages with phosphor masks, analog signal damage and 26 factory looks",
       "tags": [
@@ -550,7 +550,7 @@
     },
     {
       "slug": "VectorText",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorText",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorText",
       "name": "Text",
       "description": "Shape editable text into vector characters, words, lines or blocks",
       "tags": [
@@ -559,7 +559,7 @@
     },
     {
       "slug": "VectorShape",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorShape",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorShape",
       "name": "Shape",
       "description": "Generate a vector circle, rectangle or triangle",
       "tags": [
@@ -568,7 +568,7 @@
     },
     {
       "slug": "VectorArray",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorArray",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorArray",
       "name": "Array",
       "description": "Instance a vector scene on a grid, line or ring",
       "tags": [
@@ -577,7 +577,7 @@
     },
     {
       "slug": "VectorTransform",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorTransform",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorTransform",
       "name": "Vector Transform",
       "description": "Shift, rotate, scale and skew vector objects with CV and attributes",
       "tags": [
@@ -586,7 +586,7 @@
     },
     {
       "slug": "VectorRender",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#VectorRender",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorRender",
       "name": "Vector Render",
       "description": "Rasterize vector objects to RGBA video and a coverage mask",
       "tags": [
@@ -595,7 +595,7 @@
     },
     {
       "slug": "Mesh",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Mesh",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Mesh",
       "name": "Mesh",
       "description": "Load a static GLB, isolate an object and map video to one material, or animate the Signal Cult logo with CV",
       "tags": [
@@ -604,7 +604,7 @@
     },
     {
       "slug": "Plate8P",
-      "manualUrl": "https://rewired.github.io/signal-cult-video-vcv/#Plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Plate",
       "name": "Plate 8P",
       "description": "8 HP row label with adaptive video preview and fullscreen view",
       "tags": [
@@ -618,7 +618,7 @@
       "tags": [
         "Clock generator"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#session",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#session",
       "description": "Connect encrypted polyphonic sessions and optionally share tempo and transport"
     },
     {
@@ -627,7 +627,7 @@
       "tags": [
         "External"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#send",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#send",
       "description": "Send CV, pitch, gates or triggers with up to 16 voices per input"
     },
     {
@@ -636,12 +636,12 @@
       "tags": [
         "External"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#receive",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#receive",
       "description": "Route eight polyphonic inputs from remote SEND banks with independent mutes"
     },
     {
       "slug": "Plate2P",
-      "manualUrl": "https://rewired.github.io/signal-cult-link-vcv/#plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/link/#plate",
       "name": "Plate 2P",
       "description": "2 HP spacer with a customizable accent line",
       "tags": [

@@ -1,6 +1,6 @@
 # Signal Cult Audio for VCV Rack
 
-[← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
+[← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-rack/)
 
 **Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCult`). Install the combined package once. This directory contains the Audio source and manual. Standalone builds are for development only.
 
@@ -8,21 +8,21 @@ Use the example patches from this revision. Earlier personal patches, presets an
 
 > **Open beta** · **Transparency** — This plugin was coded with AI assistance.
 
-**[Signal Cult](https://rewired.github.io/signal-cult-vcv/)** · [Manuals](https://rewired.github.io/signal-cult-audio-vcv/) · [Deutsch](README.de.md)
+**[Signal Cult](https://rewired.github.io/signal-cult-rack/)** · [Manuals](https://rewired.github.io/signal-cult-rack/audio/) · [Deutsch](README.de.md)
 
 | Drift · Eight-track sequencer · 50 HP | Filter Cult · 71 filter models · 30 HP |
 | --- | --- |
-| <a href="https://rewired.github.io/signal-cult-audio-vcv/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
+| <a href="https://rewired.github.io/signal-cult-rack/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
 | Write a melody and let a second voice answer it. Pin the notes you want to keep and let Drift vary the rest across eight tracks. | From transistor ladders and lowpass gates to vowel filters, modal resonators and Spectral Freeze. Shape up to 16 voices in stereo. |
-| [Panel tour](https://rewired.github.io/signal-cult-audio-vcv/drift/#all) · [Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) · [Patches](https://rewired.github.io/signal-cult-audio-vcv/drift/#patch) | [Panel tour](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab) · [First patch](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#start) |
+| [Panel tour](https://rewired.github.io/signal-cult-rack/audio/drift/#all) · [Melody Lab](https://rewired.github.io/signal-cult-rack/audio/drift/#lab) · [Patches](https://rewired.github.io/signal-cult-rack/audio/drift/#patch) | [Panel tour](https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour) · [Listening Lab](https://rewired.github.io/signal-cult-rack/audio/filtercult/#lab) · [First patch](https://rewired.github.io/signal-cult-rack/audio/filtercult/#start) |
 
 ## Listen in your browser
 
-**Filter Cult · [Hear all 71 filter models](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab)**
+**Filter Cult · [Hear all 71 filter models](https://rewired.github.io/signal-cult-rack/audio/filtercult/#lab)**
 
 Loop one phrase in the Listening Lab. Switch from **Acid Diode LP** to **Vowel Formant**, then try **Modal Resonator**. Use **Original** and **Filter** to hear what each model changes.
 
-**Drift · [Stereo Canon](https://rewired.github.io/signal-cult-audio-vcv/drift/#canon)**
+**Drift · [Stereo Canon](https://rewired.github.io/signal-cult-rack/audio/drift/#canon)**
 
 Follow eight notes from left to right. The second voice enters two beats later, an octave lower. Listen for the moving bass underneath the repeating melody.
 
@@ -36,7 +36,7 @@ All examples use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-Ca
 
 ## Cable colors
 
-[Download the **signal cult** preset](https://raw.githubusercontent.com/rewired/signal-cult-audio-vcv/main/docs/signal%20cult.vcvm) for [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Enable loading and saving colors and key mappings in Inklen, then load `signal cult.vcvm` from the module’s preset menu. This replaces Rack’s global cable palette.
+[Download the **signal cult** preset](https://raw.githubusercontent.com/rewired/signal-cult-rack/main/shared/kit/docs/signal%20cult.vcvm) for [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Enable loading and saving colors and key mappings in Inklen, then load `signal cult.vcvm` from the module’s preset menu. This replaces Rack’s global cable palette.
 
 The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds four colors for video. Press a number while dragging a cable.
 
@@ -67,4 +67,4 @@ The offline build writes the patches ZIP with both Audio manuals and `signal cul
 
 Signal Cult Audio by rewired-vfx. Code is licensed under [GPL-3.0-or-later](LICENSE). Music, sequences, MIDI and recordings are excluded from the software license. You may play, study and experiment with the examples. Anyone, including the VCV Library, may distribute complete, unmodified official example packages free of charge with all notices intact. Separate publication, sampling and commercial use of the supplied music and recordings require permission. See [notices](NOTICES.md) for graphics, fonts and screenshot credits. Thanks to VCV, the Oxanium authors, Chris Wellons, Valley and Vult.
 
-Sister project · [Signal Cult Video](https://github.com/rewired/signal-cult-video-vcv)
+Sister project · [Signal Cult Video](https://github.com/rewired/signal-cult-rack/tree/main/video)

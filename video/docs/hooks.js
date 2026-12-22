@@ -202,7 +202,7 @@ function streamGuide(k){
   <p>There is no alpha channel or guaranteed frame lock. Disconnecting can leave the last frame visible. Source can save an absolute path to the SC-Live.png placeholder. After moving a patch, clear Source if it reports SOURCE BUSY.</p>
   <h2>Tape Loop</h2><p>Flashing images. Turn down the volume first. Choose your device in Audio 2. RUN starts the score at 92 BPM. To restart, switch RUN off and tap RST. Change Pulse rings to Grid and turn ZOOM on Live input. Contrast processes blue, B R G reorders the channels and Trails adds feedback. Turn MIX down to see the direct return.</p>
   <p>Shift+1 · Result and RUN/RST<br>Shift+5 · Pulse rings<br>Shift+6 · Two-way (Bridge)<br>Shift+7 · Pulse score</p>
-  <p>Install <a href="https://library.vcvrack.com/Theia/Image">Source</a>, <a href="https://library.vcvrack.com/Theia/Proc">Proc</a>, <a href="https://library.vcvrack.com/Theia/Color">Color</a> and <a href="https://library.vcvrack.com/Theia/Output">Output</a> from Theia. Also required are <a href="https://rewired.github.io/signal-cult-vcv/">Signal Cult Audio (Drift)</a>, <a href="https://library.vcvrack.com/Fundamental/VCO">VCO</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Fundamental/Pulses">Pulses</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a> and <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>.</p>
+  <p>Install <a href="https://library.vcvrack.com/Theia/Image">Source</a>, <a href="https://library.vcvrack.com/Theia/Proc">Proc</a>, <a href="https://library.vcvrack.com/Theia/Color">Color</a> and <a href="https://library.vcvrack.com/Theia/Output">Output</a> from Theia. Also required are <a href="https://rewired.github.io/signal-cult-rack/">Signal Cult Audio (Drift)</a>, <a href="https://library.vcvrack.com/Fundamental/VCO">VCO</a>, <a href="https://library.vcvrack.com/Fundamental/ADSR">ADSR</a>, <a href="https://library.vcvrack.com/Fundamental/VCA-1">VCA</a>, <a href="https://library.vcvrack.com/Fundamental/Pulses">Pulses</a>, <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a> and <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a>.</p>
   <a class="cta" download="Tape Loop.vcv" href="data:application/json;base64,@@TAPE@@">Download Tape Loop ↓</a>`
   return
  }
@@ -305,11 +305,11 @@ function recordPerformance(){
  <p>Find <a href="#Recorder">Recorder</a> beside Monitor. Both receive the final Blend output. The stereo mix also feeds Audio 2 directly. Channels 1 and 2 of VCV 8vert lower the recording level before L / MONO and R. Adjust them together to preserve the stereo balance.</p>
  <p>Format Master sets 1920 × 1080 at 24 fps. With RUN off, tap RST. Check for a green project LED in Format Master, press REC / STOP, then press RUN. At the end, press REC / STOP again, stop RUN and tap RST. In Format Master choose MP4 with HEVC NVENC and Save and render before recording. If your GPU lacks a compatible encoder, choose HEVC (CPU) or MKV with FFV1.</p>`
 }
-const audioProject="https://github.com/rewired/signal-cult-audio-vcv"
+const audioProject="https://github.com/rewired/signal-cult-rack/tree/main/audio"
 const driftRequirement=`<div class="quicklinks">
 <b>Required for the patch</b>
 <a href="${audioProject}" target="_blank" rel="noopener">Signal Cult Audio · Drift ↗</a>
-<a href="${audioProject}/releases" target="_blank" rel="noopener">Download Drift ↗</a>
+<a href="https://github.com/rewired/signal-cult-rack/releases/latest" target="_blank" rel="noopener">Download Drift ↗</a>
 </div>`
 function druckkammer(){
  const beat=60/130,bar=beat*4

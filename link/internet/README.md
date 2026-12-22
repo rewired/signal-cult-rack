@@ -1,6 +1,6 @@
 # Signal Cult Link Internet MVP
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Link manual](https://rewired.github.io/signal-cult-link-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Link manual](https://rewired.github.io/signal-cult-rack/link/)
 
 Use one Rack instance and one copy of SignalCultLink.exe on each Windows PC. The desktop window uses the Microsoft Edge WebView2 Runtime. The host plays too. Each guest exchanges signals directly with the host. Guests cannot see one another.
 

@@ -63,7 +63,9 @@ async function browserChecks(browser, width) {
       await page.click('#close')
       await page.waitForSelector('#side.open',{state:'detached'})
     }
-    const refs = await page.evaluate(()=>[...document.querySelectorAll('a[href],link[href],[src],[poster]')]
+    const canonical = await page.locator('link[rel=canonical]').getAttribute('href', {timeout: 200}).catch(()=>null)
+    if (canonical) assert.equal(new URL(canonical, Object.keys(routes)[0]+path).href, Object.keys(routes)[0]+path)
+    const refs = await page.evaluate(()=>[...document.querySelectorAll('a[href],link[href]:not([rel=canonical]),[src],[poster]')]
       .flatMap(el=>['href','src','poster'].map(a=>el.getAttribute(a))).filter(Boolean)
       .filter(s=>!s.startsWith('data:') && !s.startsWith('blob:')).map(s=>new URL(s,location.href).href))
     refs.forEach(s=>links.add(s))

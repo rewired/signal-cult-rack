@@ -19,7 +19,7 @@ header,footer,label{display:flex;align-items:center;gap:18px}header{justify-cont
 strong{font-size:20px;letter-spacing:1px}b{color:#e5334b}canvas{width:100%;height:100%;min-height:0;cursor:grab;touch-action:none}
 footer{justify-content:center;flex-wrap:wrap}button{background:#242429;border:1px solid #444;color:inherit;padding:9px 18px;border-radius:20px;cursor:pointer}
 input{accent-color:#e5334b;width:min(24vw,180px)}a{color:inherit;text-decoration:none}
-</style><main><header><strong><a href="https://rewired.github.io/signal-cult-vcv/">SIGNAL CULT</a> <b>/</b> MESH</strong><span>Drag to rotate</span></header>
+</style><main><header><strong><a href="https://rewired.github.io/signal-cult-rack/">SIGNAL CULT</a> <b>/</b> MESH</strong><span>Drag to rotate</span></header>
 <canvas id="view"></canvas><footer>
 <input hidden id="clip" type="file" accept="video/*"><button id="choose">Load video</button>
 <button id="unplug" hidden>Remove video</button>

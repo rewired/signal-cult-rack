@@ -1,6 +1,6 @@
 # Cellular Current
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Video](https://rewired.github.io/signal-cult-video-vcv/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-audio-vcv/) · [Device-neutral patch](https://github.com/rewired/signal-cult-video-vcv/raw/v0.9.11/Cellular%20Current.vcv)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Signal Cult Video](https://rewired.github.io/signal-cult-rack/video/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-rack/audio/) · [Device-neutral patch](https://github.com/rewired/signal-cult-video-vcv/raw/v0.9.11/Cellular%20Current.vcv)
 
 Use Signal Cult Video 0.9.11 or later for **Reaction Diffusion** and **Flow Field**. You also need Drift from Signal Cult Audio. In the device-neutral patch, select your stereo output in Audio 2 and start with the volume low.
 

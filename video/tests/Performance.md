@@ -1,6 +1,6 @@
 # Signal Cult Video performance checks
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
 
 ## Reproduce an export comparison
 

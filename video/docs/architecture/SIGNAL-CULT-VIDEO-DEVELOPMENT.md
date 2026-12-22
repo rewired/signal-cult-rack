@@ -1,6 +1,6 @@
 # Signal Cult Video — Development Guidelines
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · Engineering standard · Revision 2
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · Engineering standard · Revision 2
 
 **Goal.** Live playback, take replay and automated tests should evaluate the same video graph independently of Rack panel lifetimes. Keep the existing OpenGL renderer as the reference. Graph decoupling is valuable even if no shaders are ever fused.
 

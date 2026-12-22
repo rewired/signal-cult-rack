@@ -1,6 +1,6 @@
 # Tidal Memory
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Video](https://rewired.github.io/signal-cult-video-vcv/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-audio-vcv/) · [Device-neutral patch](../Tidal%20Memory.vcv)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Signal Cult Video](https://rewired.github.io/signal-cult-rack/video/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-rack/audio/) · [Device-neutral patch](../Tidal%20Memory.vcv)
 
 Use Signal Cult Video 0.9.13 or later with **Islands** and Signal Cult Audio with **Drift**. In the device-neutral file select your stereo output in Audio 2 and start with the volume low.
 

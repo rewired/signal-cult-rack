@@ -1,5 +1,5 @@
 {
-  "releasesUrl": "https://rewired.github.io/signal-cult-vcv/",
+  "releasesUrl": "https://rewired.github.io/signal-cult-rack/",
   "outsideMarkers": true,
   "product": "audio",
   "productLabel": "Drift",
@@ -15,8 +15,8 @@
     },
     "home": {
       "site": "../",
-      "offline": "https://rewired.github.io/signal-cult-audio-vcv/",
-      "versioned": "https://rewired.github.io/signal-cult-audio-vcv/"
+      "offline": "https://rewired.github.io/signal-cult-rack/audio/",
+      "versioned": "https://rewired.github.io/signal-cult-rack/audio/"
     }
   },
   "headerLinks": [

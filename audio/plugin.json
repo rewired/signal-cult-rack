@@ -16,7 +16,7 @@
         "Polyphonic",
         "Clock"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/drift/#all"
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/drift/#all"
     },
     {
       "slug": "FilterCult",
@@ -27,11 +27,11 @@
         "Polyphonic",
         "Visual"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour"
     },
     {
       "slug": "Plate",
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/#plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/#plate",
       "name": "Plate",
       "description": "4 HP editable row label with row selection and navigation",
       "tags": [
@@ -47,11 +47,11 @@
         "Sequencer",
         "Utility"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
-  "changelogUrl": "https://github.com/rewired/signal-cult-audio-vcv/blob/main/CHANGELOG.md",
-  "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
+  "changelogUrl": "https://github.com/rewired/signal-cult-rack/blob/main/audio/CHANGELOG.md",
+  "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/"
 }

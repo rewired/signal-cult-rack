@@ -1,6 +1,6 @@
 # Signal Cult for VCV Rack
 
-[All manuals and downloads](https://rewired.github.io/signal-cult-vcv/) · [Audio](https://rewired.github.io/signal-cult-audio-vcv/) · [Video](https://rewired.github.io/signal-cult-video-vcv/) · [Link](https://rewired.github.io/signal-cult-link-vcv/)
+[All manuals and downloads](https://rewired.github.io/signal-cult-rack/) · [Audio](https://rewired.github.io/signal-cult-rack/audio/) · [Video](https://rewired.github.io/signal-cult-rack/video/) · [Link](https://rewired.github.io/signal-cult-rack/link/) · [Patchport](https://rewired.github.io/signal-cult-rack/patchport/) · [Patchport downloads](https://rewired.github.io/signal-cult-rack/patchport/download/)
 
 Audio, Video and Link ship together as SignalCult. Each has a directory with its own code, examples and manual. The root plugin.json controls the package version and model inventory. Patchport builds independently in [patchport/](patchport/) with its own worker, version and GitHub releases.
 

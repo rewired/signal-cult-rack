@@ -1,6 +1,6 @@
 # Quarter Turn
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Signal Cult Video](https://rewired.github.io/signal-cult-video-vcv/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-audio-vcv/) · [Download the device-neutral patch](https://github.com/rewired/signal-cult-video-vcv/raw/main/Quarter%20Turn.vcv)
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Signal Cult Video](https://rewired.github.io/signal-cult-rack/video/) · [Signal Cult Audio](https://rewired.github.io/signal-cult-rack/audio/) · [Download the device-neutral patch](https://github.com/rewired/signal-cult-video-vcv/raw/main/Quarter%20Turn.vcv)
 
 Use Signal Cult Video 0.9.10 or later with **Tile Sampler** and **Video Quantizer**. This demo also uses Drift from Signal Cult Audio. The public file leaves Audio 2 unassigned. Select your stereo output before starting, with the listening volume low.
 
