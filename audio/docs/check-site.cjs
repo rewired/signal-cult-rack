@@ -50,7 +50,7 @@ const base = process.env.SC_PAGES_URL || 'https://rewired.github.io/signal-cult-
    }
    assert.equal(await page.locator('article').count(),2)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-   assert((await page.locator('nav a').last().getAttribute('href')).endsWith('/signal-cult-rack/'))
+   assert.equal(await page.locator('nav a').last().getAttribute('href'), process.env.SC_PAGES_HOME || 'https://rewired.github.io/signal-cult-rack/')
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
    await page.goto(base+'plate/#tour')
    await page.waitForURL(base+'#plate')
