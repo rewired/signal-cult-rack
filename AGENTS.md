@@ -12,9 +12,9 @@ Author documentation in English first. Build and verify manuals locally with too
 
 ## Website and archives
 
-Maintain all Rack code, manuals, website sources and releases in [rewired/signal-cult-rack](https://github.com/rewired/signal-cult-rack). Keep the Resolve/OpenFX repository separate. Use the [public site](https://rewired.github.io/signal-cult-rack/) and its audio/, video/, link/ and patchport/ paths. Preserve chapter fragments, query strings, language selection and offline navigation.
+Maintain all Rack code, manuals, website sources and releases in [rewired/signal-cult-rack](https://github.com/rewired/signal-cult-rack). Keep the Resolve/OpenFX repository separate. Use the [public site](https://docs.signal-cult.works/) and its audio/, video/, link/ and patchport/ paths. Keep the former [GitHub Pages URL](https://rewired.github.io/signal-cult-rack/) working as a redirect. Preserve chapter fragments, query strings, language selection and offline navigation.
 
-Generate and verify the combined site locally with tools/pages.py as described in [the Pages guide](tools/PAGES.md). On explicit publication, append only the verified static site to the existing published-site branch of signal-cult-rack. Keep .nojekyll and check the deployed files. Preserve the active tour branch and any uncommitted website work. Never publish development release links before their assets exist.
+Generate and verify the combined site locally with tools/pages.py as described in [the Pages guide](tools/PAGES.md). On explicit publication, append only the verified static site to the existing published-site branch of signal-cult-rack. Keep .nojekyll and the CNAME for docs.signal-cult.works, and check the deployed files. Preserve the active tour branch and any uncommitted website work. Never publish development release links before their assets exist.
 
 Keep signal-cult-vcv, signal-cult-audio-vcv, signal-cult-video-vcv, signal-cult-link-vcv and signal-cult-vst3-vcv archived with Pages, history, release tags and downloads intact. Verify old URLs after publication. Use patchport-vX.Y.Z tags with --latest=false and [stable Patchport downloads](https://rewired.github.io/signal-cult-rack/patchport/download/). Keep the combined plugin as the latest release.
 
