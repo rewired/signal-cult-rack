@@ -22,6 +22,7 @@ struct Mesh : VectorControls<15> {
     Selection selection;
     std::shared_ptr<const glb::Scene> scene;
     std::string loadError;
+    std::string displayPath;
     uint64_t revision=0;
     std::atomic<uint64_t> historyClearRevision{0};
     static inline constexpr const char* importedLabels[]={
@@ -44,7 +45,7 @@ struct Mesh : VectorControls<15> {
         next.videoDelay=next.videoDelay>0 ? 1 : 0;
         try {
             if(next.path.empty()) model.reset();
-            else if(reload || next.path!=before.path || !model) model=glb::load(next.path);
+            else if(reload || next.path!=before.path || !model) model=glb::load(next.path,reload);
         } catch(const std::exception& e) {
             if(history) { osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,e.what());return; }
             error=e.what();
@@ -60,6 +61,8 @@ struct Mesh : VectorControls<15> {
         loadError=std::move(error);
         scene=std::move(model);
         selection=next;
+        displayPath=selection.path.empty() ? "" :
+            std::filesystem::u8path(selection.path).filename().u8string()+"  /  Restore logo";
         for(int i=6;i<15;i++) {
             std::string label=scene?importedLabels[i-6]:specs[i].name;
             auto* q=getParamQuantity(i);
@@ -126,16 +129,87 @@ struct Mesh : VectorControls<15> {
     }
 };
 
+// Shared transient color+depth surface per GL context so multiple Mesh modules
+// reuse one supersampled/thumbnail FBO+depth allocation instead of duplicating ~100 MiB each.
+struct MeshDepthScratch {
+    struct Surface {
+        RenderTarget color;
+        GLuint depth=0;
+        uint64_t depthBytes=0;
+        ~Surface() { release(); }
+        void release() {
+            if(depth) glDeleteRenderbuffers(1,&depth);
+            depth=0;
+            stats.bytes-=depthBytes; depthBytes=0;
+            color.release();
+        }
+        bool init(Size size,GLint format) {
+            color.shared=true;
+            if(!color.resize(size,format)) return false;
+            glBindFramebuffer(GL_FRAMEBUFFER,color.fbo);
+            GLint previous=0;
+            glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
+            glGenRenderbuffers(1,&depth);
+            glBindRenderbuffer(GL_RENDERBUFFER,depth);
+            glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,size.width,size.height);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
+            glBindRenderbuffer(GL_RENDERBUFFER,previous);
+            if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE) {
+                release();
+                return false;
+            }
+            depthBytes=uint64_t(size.width)*size.height*4;
+            stats.bytes+=depthBytes;
+            return true;
+        }
+    };
+    using Key=std::tuple<GLFWwindow*,int,int,GLint>;
+    Key current{};
+    std::shared_ptr<Surface> surface;
+    void release() { surface.reset(); }
+    Surface* get(Size size,GLint format) {
+        static thread_local std::map<Key,std::weak_ptr<Surface>> pool;
+        const Key key{glfwGetCurrentContext(),size.width,size.height,format};
+        if(surface && key==current) return surface.get();
+        surface.reset();
+        current=key;
+        if(auto found=pool.find(key); found!=pool.end()) surface=found->second.lock();
+        if(!surface) {
+            for(auto it=pool.begin();it!=pool.end();) {
+                if(it->second.expired()) it=pool.erase(it);
+                else ++it;
+            }
+            auto fresh=std::make_shared<Surface>();
+            if(!fresh->init(size,format)) return nullptr;
+            pool.emplace(key,fresh);
+            surface=std::move(fresh);
+        }
+        return surface.get();
+    }
+};
+
 // The three non-indexed meshes share the original logo origin and one VBO.
 // Only accept the private layout emitted by tools/sigil.cjs (9 floats per vertex).
 struct MeshEvaluator final : VideoEvaluator {
+    struct SigilGpu {
+        GLuint buffer=0;
+        std::array<GLint,4> first{};
+        ~SigilGpu() { if(buffer) glDeleteBuffers(1,&buffer); }
+    };
+    struct SigilUniforms {
+        GLuint program=0;
+        GLint videoMap=-1, textured=-1, fit=-1, angles=-1, light=-1, partAngles=-1;
+    } sigilLoc;
     GlbDraw imported;
+    std::shared_ptr<LinkedProgram> program;
+    std::shared_ptr<SigilGpu> sigil;
+    MeshDepthScratch supersampledScratch, thumbnailScratch;
     uint64_t lastRevision=0;
     Mesh& source;
-    RenderTarget target, supersampled, history;
-    GLuint program=0, buffer=0, depth=0, depthTarget=0;
+    RenderTarget target, history;
+    GLuint depth=0, depthTarget=0;
     Size depthSize{};
-    std::array<GLint,4> first{};
+    uint64_t depthBytes=0;
     std::array<float,15> last{};
     uint64_t version=0;
     uint64_t lastVideo=0;
@@ -150,6 +224,11 @@ struct MeshEvaluator final : VideoEvaluator {
     bool acceptsVideoInput(int port) const override { return port==Mesh::VIDEO; }
     bool samplesOnly(int port,const GraphSnapshot&) const override {
         return port==Mesh::VIDEO && !source.isBypassed();
+    }
+    void releaseDepth() {
+        if (depth) glDeleteRenderbuffers(1,&depth);
+        depth=0; depthTarget=0; depthSize={};
+        stats.bytes-=depthBytes; depthBytes=0;
     }
     void clearHistory() {
         hasHistory=false;
@@ -177,39 +256,49 @@ struct MeshEvaluator final : VideoEvaluator {
 
     explicit MeshEvaluator(Mesh& m) : source(m) {}
     ~MeshEvaluator() override {
-        if (depth) glDeleteRenderbuffers(1,&depth);
-        if (buffer) glDeleteBuffers(1,&buffer);
-        if (program) glDeleteProgram(program);
+        releaseDepth();
     }
 
-    bool load() {
+    static std::shared_ptr<SigilGpu> loadSigilGpu() {
+        static thread_local std::map<GLFWwindow*,std::weak_ptr<SigilGpu>> cache;
+        GLFWwindow* ctx=glfwGetCurrentContext();
+        if (auto found=cache.find(ctx); found!=cache.end()) {
+            if (auto existing=found->second.lock()) return existing;
+        }
+        for (auto it=cache.begin();it!=cache.end();) {
+            if (it->second.expired()) it=cache.erase(it);
+            else ++it;
+        }
         std::ifstream file(std::filesystem::u8path(asset::plugin(pluginInstance,"res/mesh/sigil.glb")),std::ios::binary);
         uint32_t header[5], chunk[2];
         if (!file.read(reinterpret_cast<char*>(header),sizeof(header)) || header[0]!=0x46546c67 ||
-            header[1]!=2 || header[3]>4096 || header[4]!=0x4e4f534a) return false;
+            header[1]!=2 || header[3]>4096 || header[4]!=0x4e4f534a) return {};
         std::string json(header[3],' ');
         if (!file.read(json.data(),json.size()) || json.find("Signal Cult Sigil 2")==std::string::npos ||
             !file.read(reinterpret_cast<char*>(chunk),sizeof(chunk)) || chunk[1]!=0x004e4942 ||
-            !chunk[0] || chunk[0]>8388608 || chunk[0]%108 || header[2]!=28+header[3]+chunk[0]) return false;
+            !chunk[0] || chunk[0]>8388608 || chunk[0]%108 || header[2]!=28+header[3]+chunk[0]) return {};
         std::unique_ptr<json_t,decltype(&json_decref)> doc(
             json_loadb(json.data(),json.size(),0,nullptr),json_decref);
-        if (!doc) return false;
+        if (!doc) return {};
         auto* accessors=json_object_get(doc.get(),"accessors");
-        if (json_array_size(accessors)!=9) return false;
+        if (json_array_size(accessors)!=9) return {};
+        auto fresh=std::make_shared<SigilGpu>();
         for (int i=0;i<3;i++) {
             auto* pos=json_array_get(accessors,3*i);
             auto count=json_integer_value(json_object_get(pos,"count"));
             if (count<=0 || count%3 || count>chunk[0]/36 ||
-                json_integer_value(json_object_get(pos,"byteOffset"))!=36*first[i]) return false;
-            first[i+1]=first[i]+int(count);
+                json_integer_value(json_object_get(pos,"byteOffset"))!=36*fresh->first[i]) return {};
+            fresh->first[i+1]=fresh->first[i]+int(count);
         }
-        if (first.back()!=int(chunk[0]/36)) return false;
+        if (fresh->first.back()!=int(chunk[0]/36)) return {};
         std::vector<char> bytes(chunk[0]);
-        if (!file.read(bytes.data(),bytes.size())) return false;
-        glGenBuffers(1,&buffer);
-        glBindBuffer(GL_ARRAY_BUFFER,buffer);
+        if (!file.read(bytes.data(),bytes.size())) return {};
+        glGenBuffers(1,&fresh->buffer);
+        glBindBuffer(GL_ARRAY_BUFFER,fresh->buffer);
         glBufferData(GL_ARRAY_BUFFER,bytes.size(),bytes.data(),GL_STATIC_DRAW);
-        return buffer!=0;
+        if (!fresh->buffer) return {};
+        cache[ctx]=fresh;
+        return fresh;
     }
 
     static constexpr auto vertex=R"GLSL(#version 130
@@ -233,7 +322,7 @@ void main() {
     localNormal=gl_Normal;
     pointView=rotateObject(gl_Vertex.xyz);
     normalView=rotateObject(gl_Normal);
-    paint=gl_Color.rgb;
+    paint=pow(max(gl_Color.rgb,vec3(0.)),vec3(1./2.2));
     gl_Position=vec4(pointView.xy*fit,-pointView.z*.5,1.-pointView.z*.19);
 }
 )GLSL";
@@ -261,36 +350,45 @@ vec3 material(vec3 original) {
 }
 void main() {
     vec3 n=normalize(normalView);
-    vec3 v=normalize(vec3(0.,0.,5.26)-pointView);
-    vec3 r=reflect(-v,n);
     vec2 axis=vec2(cos(light.x),sin(light.x));
     vec3 key=normalize(vec3(-axis.y,axis.x,1.35));
     float diffuse=.28+.73*max(0.,dot(n,key))+.12*max(0.,dot(n,-key));
-    // Two studio strip lights and a broad fill reflected in the rounded edge.
-    float u=dot(r.xy,axis);
-    float width=min(.55,.36*fwidth(u));
-    vec2 spread=sqrt(vec2(.0016,.0036)+width*width);
-    vec2 delta=(vec2(u)-vec2(.46,-.72))/spread;
-    float strips=dot(exp(-delta*delta),vec2(.04,.043)/spread);
-    float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
-    vec3 base=material(pow(paint,vec3(1./2.2)));
-    vec3 spec=mix(vec3(1.),base,.26)*light.y*(strips*(.6+.4*rim)+.13*rim);
+    vec3 base=material(paint);
+    vec3 spec=vec3(0.);
+    if (light.y>0.) {
+        vec3 v=normalize(vec3(0.,0.,5.26)-pointView);
+        vec3 r=reflect(-v,n);
+        // Two studio strip lights and a broad fill reflected in the rounded edge.
+        float u=dot(r.xy,axis);
+        float width=min(.55,.36*fwidth(u));
+        vec2 spread=sqrt(vec2(.0016,.0036)+width*width);
+        vec2 delta=(vec2(u)-vec2(.46,-.72))/spread;
+        float strips=dot(exp(-delta*delta),vec2(.04,.043)/spread);
+        float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+        spec=mix(vec3(1.),base,.26)*light.y*(strips*(.6+.4*rim)+.13*rim);
+    }
     gl_FragColor=vec4(base*diffuse+spec,1.);
 }
 )GLSL";
 
     bool prepareSigil() {
         imported.clear();
-        if (!program) program=VideoProgram::link(vertex,fragment);
-        if (!program) return false;
-        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
-        const bool ready=buffer || load();
-        glPopClientAttrib();
-        return ready;
+        if (!program) program=LinkedProgram::acquire("mesh-sigil",[]{return VideoProgram::link(vertex,fragment);});
+        if (!program || !program->id) return false;
+        if (sigilLoc.program!=program->id) {
+            auto u=[&](const char* key){return glGetUniformLocation(program->id,key);};
+            sigilLoc={program->id,u("videoMap"),u("textured"),u("fit"),u("angles"),u("light"),u("partAngles")};
+        }
+        if (!sigil) {
+            glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+            sigil=loadSigilGpu();
+            glPopClientAttrib();
+        }
+        return bool(sigil);
     }
 
     // Independent of the video graph and performance transforms. The widget caches
-    // the blit, while the VBO and material textures belong to the normal renderer.
+    // the blit, while the VBO, material textures and scratch tile are shared per GL context.
     void thumbnail(Vec viewport) {
         ScopedGlState state;
         glClearColor(.055f,.06f,.08f,1.f);
@@ -299,35 +397,26 @@ void main() {
         const auto& scene=source.scene;
         if (scene ? !imported.prepare(scene) : !prepareSigil()) return;
         constexpr Size size{208,208};
-        RenderTarget tile;
-        if (!tile.resize(size,GL_RGBA8)) return;
-        GLint previous;
-        glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
-        GLuint z=0;
-        glGenRenderbuffers(1,&z);
-        glBindRenderbuffer(GL_RENDERBUFFER,z);
-        glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,size.width,size.height);
-        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,z);
-        glBindRenderbuffer(GL_RENDERBUFFER,previous);
-        if (glCheckFramebufferStatus(GL_FRAMEBUFFER)==GL_FRAMEBUFFER_COMPLETE) {
-            glViewport(0,0,size.width,size.height);
-            glEnable(GL_DEPTH_TEST);
-            glDepthFunc(GL_LESS);
-            glDepthMask(GL_TRUE);
-            glClearDepth(1.);
-            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-            std::array<float,15> pose{0,0,0,.88f,-32,.75f};
-            if (scene) {
-                const int part=source.selection.part;
-                const auto& b=part<0 ? scene->bounds : scene->parts.at(part).bounds;
-                // Look down on flat XZ meshes such as floors.
-                if (b.high[1]-b.low[1] < .35f*(b.high[2]-b.low[2])) pose[0]=33.f;
-                imported.draw(size,0,part,-1,pose,source.selection.reflections);
-            } else drawSigil(size,0,pose);
-            glBindFramebuffer(GL_DRAW_FRAMEBUFFER,state.drawFramebuffer);
-            glBlitFramebuffer(0,0,size.width,size.height,0,0,viewport.x,viewport.y,GL_COLOR_BUFFER_BIT,GL_LINEAR);
-        }
-        glDeleteRenderbuffers(1,&z);
+        auto* tile=thumbnailScratch.get(size,GL_RGBA8);
+        if (!tile) return;
+        glBindFramebuffer(GL_FRAMEBUFFER,tile->color.fbo);
+        glViewport(0,0,size.width,size.height);
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LESS);
+        glDepthMask(GL_TRUE);
+        glClearDepth(1.);
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
+        std::array<float,15> pose{0,0,0,.88f,-32,.75f};
+        if (scene) {
+            const int part=source.selection.part;
+            const auto& b=part<0 ? scene->bounds : scene->parts.at(part).bounds;
+            // Look down on flat XZ meshes such as floors.
+            if (b.high[1]-b.low[1] < .35f*(b.high[2]-b.low[2])) pose[0]=33.f;
+            imported.draw(size,0,part,-1,pose,source.selection.reflections);
+        } else drawSigil(size,0,pose);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER,tile->color.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,state.drawFramebuffer);
+        glBlitFramebuffer(0,0,size.width,size.height,0,0,viewport.x,viewport.y,GL_COLOR_BUFFER_BIT,GL_LINEAR);
     }
 
     Frame evaluate(const RenderContext& context,int output) {
@@ -366,7 +455,7 @@ void main() {
             if (scene) {
                 if(!imported.prepare(scene)) return {{},"Cannot upload GLB model or textures"};
             } else if (!prepareSigil())
-                return {{},program ? "Cannot load the bundled Signal Cult GLB" : "Mesh shader unavailable"};
+                return {{},(program && program->id) ? "Cannot load the bundled Signal Cult GLB" : "Mesh shader unavailable"};
             const bool hasBlend=scene && std::any_of(scene->batches.begin(),scene->batches.end(),
                 [&](const auto& b){
                     return (selected.part<0 || b.part==selected.part) && scene->materials[b.material].blend;
@@ -374,30 +463,35 @@ void main() {
             const int factor=size.megapixels()<=2.1 ? 2 : 1;
             const bool separate=factor!=1 || hasBlend;
             const Size work{size.width*factor,size.height*factor};
-            auto& surface=separate ? supersampled : target;
-            if (!separate) {
-                if (depthTarget==supersampled.fbo) depthTarget=0;
-                supersampled.release();
-            }
             if (!target.resize(size,GL_RGBA16)) return {{},"Mesh target unavailable"};
-            if (separate && !surface.resize(work,GL_RGBA16)) return {{},"Mesh antialias buffer unavailable"};
-            glBindFramebuffer(GL_FRAMEBUFFER,surface.fbo);
-            if (depthTarget!=surface.fbo || depthSize!=work || !depth) {
-                GLint previous;
-                glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
-                if (!depth) glGenRenderbuffers(1,&depth);
-                glBindRenderbuffer(GL_RENDERBUFFER,depth);
-                glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,work.width,work.height);
-                glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
-                glBindRenderbuffer(GL_RENDERBUFFER,previous);
-                if (glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE) {
-                    surface.release();
-                    depthTarget=0;
-                    depthSize={};
-                    return {{},"Mesh depth buffer unavailable"};
+            MeshDepthScratch::Surface* scratch=nullptr;
+            if (separate) {
+                releaseDepth();
+                scratch=supersampledScratch.get(work,GL_RGBA16);
+                if (!scratch) return {{},"Mesh antialias buffer unavailable"};
+                glBindFramebuffer(GL_FRAMEBUFFER,scratch->color.fbo);
+            } else {
+                supersampledScratch.release();
+                glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+                if (depthTarget!=target.fbo || depthSize!=work || !depth) {
+                    GLint previous=0;
+                    glGetIntegerv(GL_RENDERBUFFER_BINDING,&previous);
+                    if (!depth) glGenRenderbuffers(1,&depth);
+                    glBindRenderbuffer(GL_RENDERBUFFER,depth);
+                    glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT24,work.width,work.height);
+                    glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,depth);
+                    glBindRenderbuffer(GL_RENDERBUFFER,previous);
+                    if (glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE) {
+                        releaseDepth();
+                        target.release();
+                        return {{},"Mesh depth buffer unavailable"};
+                    }
+                    stats.bytes-=depthBytes;
+                    depthBytes=uint64_t(work.width)*work.height*4;
+                    stats.bytes+=depthBytes;
+                    depthTarget=target.fbo;
+                    depthSize=work;
                 }
-                depthTarget=surface.fbo;
-                depthSize=work;
             }
             glViewport(0,0,work.width,work.height);
             glEnable(GL_DEPTH_TEST);
@@ -413,7 +507,7 @@ void main() {
                 glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
                 glViewport(0,0,size.width,size.height);
                 glDisable(GL_DEPTH_TEST);
-                context.program.draw(Pass::ScatterResolve,size,surface.texture);
+                context.program.draw(Pass::ScatterResolve,size,scratch->color.texture);
             }
         }
         last=values;
@@ -449,29 +543,29 @@ void main() {
     }
 
     void drawSigil(Size size,GLuint videoId,const std::array<float,15>& values) {
-        glUseProgram(program);
+        ++stats.passes;
+        glUseProgram(program->id);
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D,videoId);
-        glUniform1i(glGetUniformLocation(program,"videoMap"),0);
-        glUniform1i(glGetUniformLocation(program,"textured"),videoId!=0);
+        glUniform1i(sigilLoc.videoMap,0);
+        glUniform1i(sigilLoc.textured,videoId!=0);
         constexpr float rad=.01745329252f;
         const float scale=values[3]*std::min(size.width,size.height);
-        glUniform2f(glGetUniformLocation(program,"fit"),scale/size.width,scale/size.height);
-        glUniform3f(glGetUniformLocation(program,"angles"),values[0]*rad,values[1]*rad,values[2]*rad);
-        glUniform2f(glGetUniformLocation(program,"light"),values[4]*rad,values[5]);
+        glUniform2f(sigilLoc.fit,scale/size.width,scale/size.height);
+        glUniform3f(sigilLoc.angles,values[0]*rad,values[1]*rad,values[2]*rad);
+        glUniform2f(sigilLoc.light,values[4]*rad,values[5]);
         glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
-        glBindBuffer(GL_ARRAY_BUFFER,buffer);
+        glBindBuffer(GL_ARRAY_BUFFER,sigil->buffer);
         glEnableClientState(GL_VERTEX_ARRAY);
         glEnableClientState(GL_NORMAL_ARRAY);
         glEnableClientState(GL_COLOR_ARRAY);
         glVertexPointer(3,GL_FLOAT,36,nullptr);
         glNormalPointer(GL_FLOAT,36,reinterpret_cast<void*>(12));
         glColorPointer(3,GL_FLOAT,36,reinterpret_cast<void*>(24));
-        const auto rotation=glGetUniformLocation(program,"partAngles");
         for (int i=0;i<3;i++) {
             const auto* a=values.data()+6+i*3;
-            glUniform3f(rotation,a[0]*rad,a[1]*rad,a[2]*rad);
-            glDrawArrays(GL_TRIANGLES,first[i],first[i+1]-first[i]);
+            glUniform3f(sigilLoc.partAngles,a[0]*rad,a[1]*rad,a[2]*rad);
+            glDrawArrays(GL_TRIANGLES,sigil->first[i],sigil->first[i+1]-sigil->first[i]);
         }
         glPopClientAttrib();
     }
@@ -642,7 +736,7 @@ struct MeshPanel : VideoNode {
             auto* target=static_cast<Mesh*>(module);
             if(!target || target->selection.path.empty()) return "Signal Cult  /  Built-in logo";
             if(!target->loadError.empty()) return target->loadError;
-            return std::filesystem::u8path(target->selection.path).filename().u8string()+"  /  Restore logo";
+            return target->displayPath;
         },[this]{if(module) static_cast<Mesh*>(module)->apply({},true);})->menuIndicator=false;
         inputSection(1);
         videoIn(Mesh::VIDEO,0,"VIDEO");

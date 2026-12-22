@@ -24,7 +24,7 @@ struct Material {
     TexSlot color, normal, emissive, mr, ao;
     float strength=1.f, cutoff=-1.f;
     float metallic=0.f, roughness=.5f, aoStrength=1.f;
-    bool blend=false, unlit=false, display=false;
+    bool blend=false, unlit=false, display=false, doubleSided=false;
     std::array<float,4> factor{1,1,1,1};
     std::array<float,3> emissiveFactor{0,0,0};
 };
@@ -45,5 +45,5 @@ struct Scene {
     std::vector<Material> materials;
     std::vector<Image> images;
 };
-std::shared_ptr<const Scene> load(const std::string& path);
+std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache=false);
 }

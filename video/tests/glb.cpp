@@ -65,12 +65,24 @@ void testMirroredFlatNormalsEmptyNameAndUnusedSparse(const std::filesystem::path
 			{"componentType":5126,"count":3,"type":"VEC3"}
 		]
 	})";
-	const auto scene = video::glb::load(writeGlb(dir / "mirrored.glb", json, bin));
+	const auto path = writeGlb(dir / "mirrored.glb", json, bin);
+	const auto scene = video::glb::load(path);
 	check(scene->parts.size() == 1 && scene->parts[0].name == "Object 1", "Empty node name fallback failed");
-	check(scene->materials.size() == 1 && scene->materials[0].blend && scene->materials[0].cutoff < 0.f, "BLEND material flag failed");
-	check(scene->vertices.size() == 3, "Expected 3 vertices");
+	check(scene->materials.size() == 1 && scene->materials[0].blend && !scene->materials[0].doubleSided && scene->materials[0].cutoff < 0.f, "BLEND material flag failed");
+	check(scene->vertices.size() == 3 && scene->indices.size() == 3, "Expected 3 vertices and 3 indices");
 	for (const auto& v : scene->vertices)
 		check(v.normal[2] > 0.99f, "Mirrored flat normal pointed inward");
+	// Verify CCW winding in XY after mirroring (positive signed area)
+	const auto& p0 = scene->vertices[scene->indices[0]].point;
+	const auto& p1 = scene->vertices[scene->indices[1]].point;
+	const auto& p2 = scene->vertices[scene->indices[2]].point;
+	const float areaZ = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+	check(areaZ > 0.f, "Mirrored triangle winding was not normalized to CCW");
+	// Verify shared CPU scene cache hit and bypassCache reload
+	const auto cached = video::glb::load(path);
+	check(cached.get() == scene.get(), "GLB CPU scene cache did not share scene");
+	const auto reloaded = video::glb::load(path, true);
+	check(reloaded && reloaded.get() != scene.get(), "GLB bypassCache did not reload scene");
 }
 
 void testInvalidColorAttributeRejected(const std::filesystem::path& dir) {
@@ -182,6 +194,7 @@ void testIndexedPbrTransformUv1AndDisplay(const std::filesystem::path& dir) {
 		"textures":[{"source":0}],
 		"materials":[{
 			"name":"SC_DISPLAY_01",
+			"doubleSided":true,
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{"index":0,"texCoord":0,"extensions":{"KHR_texture_transform":{"offset":[0.1,0.2],"scale":[2.0,3.0],"rotation":0.5,"texCoord":1}}},
 				"metallicFactor":0.8,
@@ -217,7 +230,7 @@ void testIndexedPbrTransformUv1AndDisplay(const std::filesystem::path& dir) {
 	check(scene->vertices.size() == 4 && scene->indices.size() == 6, "Indexed geometry should share 4 vertices across 6 indices");
 	check(scene->materials.size() == 1, "Expected 1 material");
 	const auto& mat = scene->materials[0];
-	check(mat.display && mat.unlit, "SC_DISPLAY_01 and unlit flags failed");
+	check(mat.display && mat.unlit && mat.doubleSided, "SC_DISPLAY_01, unlit and doubleSided flags failed");
 	check(mat.color.texcoord == 1 && std::abs(mat.color.offset[0] - 0.1f) < 1e-5f &&
 	      std::abs(mat.color.scale[1] - 3.0f) < 1e-5f && std::abs(mat.color.rotation - 0.5f) < 1e-5f,
 	      "KHR_texture_transform failed");

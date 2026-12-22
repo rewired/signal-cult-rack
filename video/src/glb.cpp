@@ -4,7 +4,9 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <mutex>
 #include <stdexcept>
+#include <tuple>
 #define CGLTF_IMPLEMENTATION
 #include "../vendor/cgltf.h"
 #define STB_IMAGE_STATIC
@@ -130,6 +132,7 @@ struct Importer {
         const float emStrength=m.has_emissive_strength ? std::max(0.f,finiteOr(m.emissive_strength.emissive_strength,1.f)) : 1.f;
         for(int i=0;i<3;i++) result.emissiveFactor[i]=std::max(0.f,finiteOr(m.emissive_factor[i],0.f))*emStrength;
         result.unlit=m.unlit!=0;
+        result.doubleSided=m.double_sided!=0;
         if (m.alpha_mode==cgltf_alpha_mode_mask)
             result.cutoff=finiteOr(m.alpha_cutoff,.5f);
         else if (m.alpha_mode==cgltf_alpha_mode_blend)
@@ -194,14 +197,21 @@ struct Importer {
             return v;
         };
         auto triangleAt=[&](size_t t) -> std::array<size_t,3> {
+            std::array<size_t,3> tri;
             if (p.type==cgltf_primitive_type_triangles)
-                return {rawIndex(3*t),rawIndex(3*t+1),rawIndex(3*t+2)};
-            if (p.type==cgltf_primitive_type_triangle_strip)
-                return (t&1) ? std::array<size_t,3>{rawIndex(t+1),rawIndex(t),rawIndex(t+2)}
-                             : std::array<size_t,3>{rawIndex(t),rawIndex(t+1),rawIndex(t+2)};
-            return {rawIndex(0),rawIndex(t+1),rawIndex(t+2)};
+                tri={rawIndex(3*t),rawIndex(3*t+1),rawIndex(3*t+2)};
+            else if (p.type==cgltf_primitive_type_triangle_strip)
+                tri=(t&1) ? std::array<size_t,3>{rawIndex(t+1),rawIndex(t),rawIndex(t+2)}
+                          : std::array<size_t,3>{rawIndex(t),rawIndex(t+1),rawIndex(t+2)};
+            else
+                tri={rawIndex(0),rawIndex(t+1),rawIndex(t+2)};
+            // Normalize mirrored node transforms to CCW winding so GL_CULL_FACE and flat normals stay outward.
+            if (sign<0.f) std::swap(tri[1],tri[2]);
+            return tri;
         };
+        scene->indices.reserve(scene->indices.size()+indexCount);
         if (norm) {
+            scene->vertices.reserve(scene->vertices.size()+std::min<size_t>(pos->count,indexCount));
             std::vector<uint32_t> remap(pos->count,~0u);
             for (size_t t=0;t<triCount;t++) {
                 for (size_t idx : triangleAt(t)) {
@@ -216,6 +226,7 @@ struct Importer {
             }
         } else {
             require(indexCount<=6000000-scene->vertices.size(),"Invalid or oversized GLB triangle list");
+            scene->vertices.reserve(scene->vertices.size()+indexCount);
             for (size_t t=0;t<triCount;t++) {
                 const auto triIdx=triangleAt(t);
                 const uint32_t base=uint32_t(scene->vertices.size());
@@ -223,7 +234,7 @@ struct Importer {
                 Vertex* tri=scene->vertices.data()+base;
                 auto face=unit(cross(sub(tri[1].point,tri[0].point),sub(tri[2].point,tri[0].point)));
                 for (int k=0;k<3;k++) {
-                    tri[k].normal={sign*face[0],sign*face[1],sign*face[2]};
+                    tri[k].normal=face;
                     scene->indices.push_back(base+uint32_t(k));
                 }
             }
@@ -241,8 +252,30 @@ struct Importer {
     }
 };
 
-std::shared_ptr<const Scene> load(const std::string& path) {
-    std::ifstream in(std::filesystem::u8path(path),std::ios::binary|std::ios::ate);
+std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache) {
+    namespace fs=std::filesystem;
+    const auto fsPath=fs::u8path(path);
+    using CacheKey=std::tuple<std::string,uintmax_t,int64_t>;
+    static std::mutex cacheMutex;
+    static std::map<CacheKey,std::weak_ptr<const Scene>> cache;
+    std::error_code ec;
+    const auto normPath=fs::weakly_canonical(fsPath,ec);
+    const std::string keyPath=(ec ? fsPath.lexically_normal() : normPath).u8string();
+    ec.clear();
+    const auto fileSize=fs::file_size(fsPath,ec);
+    const bool hasSize=!ec;
+    ec.clear();
+    const auto mtime=fs::last_write_time(fsPath,ec);
+    const bool cacheable=hasSize && !ec;
+    const CacheKey key{keyPath,hasSize ? fileSize : 0,cacheable ? int64_t(mtime.time_since_epoch().count()) : 0};
+    if (!bypassCache && cacheable) {
+        std::lock_guard<std::mutex> lock(cacheMutex);
+        auto it=cache.find(key);
+        if (it!=cache.end()) {
+            if (auto existing=it->second.lock()) return existing;
+        }
+    }
+    std::ifstream in(fsPath,std::ios::binary|std::ios::ate);
     auto length=in.tellg();
     require(length>=28 && length<=256*1024*1024,"GLB missing or larger than 256 MiB");
     std::vector<char> bytes(static_cast<size_t>(length));
@@ -286,6 +319,19 @@ std::shared_ptr<const Scene> load(const std::string& path) {
         if(scene.vertices.size()==before) scene.parts.pop_back();
     }
     require(!scene.vertices.empty(),"GLB scene has no triangles");
-    return loader.scene;
+    std::stable_sort(scene.batches.begin(),scene.batches.end(),[&](const Batch& lhs,const Batch& rhs){
+        const bool lb=scene.materials[lhs.material].blend, rb=scene.materials[rhs.material].blend;
+        return std::tie(lb,lhs.material,lhs.part)<std::tie(rb,rhs.material,rhs.part);
+    });
+    std::shared_ptr<const Scene> result=loader.scene;
+    if (cacheable) {
+        std::lock_guard<std::mutex> lock(cacheMutex);
+        for (auto it=cache.begin();it!=cache.end();) {
+            if (it->second.expired()) it=cache.erase(it);
+            else ++it;
+        }
+        cache[key]=result;
+    }
+    return result;
 }
 }
