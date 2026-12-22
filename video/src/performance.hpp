@@ -89,7 +89,6 @@ struct Snapshot {
 	std::vector<MediaTrack> media;
 	ParamGroups params;
 	std::vector<engine::Input*> inputs;
-	std::vector<Mesh*> expandedMeshes;
 	std::map<int64_t,int> ids;
 	json_t* nodes=json_array();
 	json_t* wires=json_array();
@@ -149,6 +148,28 @@ struct Snapshot {
 					}
 				}
 				json_array_append_new(expanders,json_pack("[ii]",id,expId));
+			}
+		}
+		if(auto* sc=dynamic_cast<ShaderCult*>(m)) {
+			engine::Module* leftMod=sc;
+			int leftId=id;
+			for(int bank=0;bank<kShaderCultMaxBanks;++bank) {
+				auto* exp=dynamic_cast<ShaderCultCV*>(leftMod->rightExpander.module);
+				if(!exp || exp->isBypassed() || ids.count(exp->id)) break;
+				int expId=int(ids.size());
+				ids[exp->id]=expId;
+				guards.emplace_back(exp);
+				json_array_append_new(nodes,exp->toJson());
+				params.add(exp->params);
+				for(int p=0;p<int(exp->inputs.size());++p) {
+					if(exp->inputs[p].isConnected()) {
+						inputs.push_back(&exp->inputs[p]);
+						json_array_append_new(lanes,json_pack("[ii]",expId,p));
+					}
+				}
+				json_array_append_new(expanders,json_pack("[ii]",leftId,expId));
+				leftMod=exp;
+				leftId=expId;
 			}
 		}
 		return id;
@@ -366,7 +387,7 @@ struct Export {
 	std::vector<ReplayNode> nodes;
 	std::vector<engine::Param*> params;
 	std::vector<engine::Input*> inputs;
-	std::vector<Mesh*> expandedMeshes;
+	std::vector<std::pair<Module*,Module*>> expanderLinks;
 	ReplayRoutes links;
 	std::vector<std::unique_ptr<MediaReplay>> media;
 	ProjectFormat project;
@@ -441,7 +462,7 @@ struct Export {
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
 			else if(auto* mesh=dynamic_cast<Mesh*>(module))
 				node.evaluator=std::make_unique<MeshEvaluator>(*mesh);
-			else if(dynamic_cast<MeshCV*>(module)) {
+			else if(dynamic_cast<MeshCV*>(module) || dynamic_cast<ShaderCultCV*>(module)) {
 				struct ExpanderEvaluator final : VideoEvaluator {
 					Frame render(const RenderContext&,int) override { return {}; }
 				};
@@ -507,20 +528,43 @@ struct Export {
 		auto* lanes=json_object_get(root,"lanes");
 		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0)).module()->inputs.at(number(j,1)));
 		if(auto* exps=json_object_get(root,"expanders")) {
+			std::set<int> seenLeft, seenRight;
 			json_array_foreach(exps,i,j) {
 				check(json_array_size(j)==2,"Invalid take expander");
-				auto* host=dynamic_cast<Mesh*>(nodes.at(number(j,0)).module());
-				auto* exp=dynamic_cast<MeshCV*>(nodes.at(number(j,1)).module());
-				check(host && exp,"Invalid Mesh expander link");
-				host->rightExpander.module=exp;
-				exp->leftExpander.module=host;
-				// Prime expander message so Frame 0 sees initial MeshCV values on sample 0.
-				exp->process({float(rate),1.f/rate,0});
-				if(host->rightExpander.messageFlipRequested) {
-					std::swap(host->rightExpander.producerMessage,host->rightExpander.consumerMessage);
-					host->rightExpander.messageFlipRequested=false;
+				const int li=number(j,0), ri=number(j,1);
+				check(li!=ri && seenLeft.insert(li).second && seenRight.insert(ri).second,"Duplicate or cyclic expander link");
+				auto* leftMod=nodes.at(li).module();
+				auto* rightMod=nodes.at(ri).module();
+				const bool meshPair=dynamic_cast<Mesh*>(leftMod) && dynamic_cast<MeshCV*>(rightMod);
+				const bool shaderPair=(dynamic_cast<ShaderCult*>(leftMod) || dynamic_cast<ShaderCultCV*>(leftMod))
+					&& dynamic_cast<ShaderCultCV*>(rightMod);
+				check(meshPair || shaderPair,"Invalid expander link");
+				leftMod->rightExpander.module=rightMod;
+				rightMod->leftExpander.module=leftMod;
+				expanderLinks.emplace_back(leftMod,rightMod);
+			}
+			// Reject cycles and oversized chains (every valid chain terminates in <= kShaderCultMaxBanks hops).
+			for(const auto& [leftMod,rightMod]:expanderLinks) {
+				Module* cur=rightMod;
+				for(int hops=0;cur && hops<kShaderCultMaxBanks;++hops) {
+					check(cur!=leftMod,"Cyclic expander link");
+					cur=cur->rightExpander.module;
 				}
-				expandedMeshes.push_back(host);
+				check(!cur,"Cyclic or oversized expander chain");
+			}
+			// Prime expander chains (up to 4 hops) so Frame 0 sees initial values on sample 0.
+			for(int pass=0;pass<kShaderCultMaxBanks;++pass) {
+				for(auto it=expanderLinks.rbegin();it!=expanderLinks.rend();++it) {
+					it->second->process({float(rate),1.f/rate,0});
+					if(it->first->rightExpander.messageFlipRequested) {
+						std::swap(it->first->rightExpander.producerMessage,it->first->rightExpander.consumerMessage);
+						it->first->rightExpander.messageFlipRequested=false;
+					}
+					if(it->second->leftExpander.messageFlipRequested) {
+						std::swap(it->second->leftExpander.producerMessage,it->second->leftExpander.consumerMessage);
+						it->second->leftExpander.messageFlipRequested=false;
+					}
+				}
 			}
 		}
 	}
@@ -579,11 +623,31 @@ struct Export {
 			p->setValue(get<float>());
 		}
 		Module::ProcessArgs args{float(rate),1.f/rate,int64_t(processed)};
+		// On sample 0, propagate initial recorded expander CV lanes right-to-left before host process().
+		if(processed==0 && !expanderLinks.empty()) {
+			for(int pass=0;pass<kShaderCultMaxBanks;++pass) {
+				for(auto it=expanderLinks.rbegin();it!=expanderLinks.rend();++it) {
+					it->second->process(args);
+					if(it->first->rightExpander.messageFlipRequested) {
+						std::swap(it->first->rightExpander.producerMessage,it->first->rightExpander.consumerMessage);
+						it->first->rightExpander.messageFlipRequested=false;
+					}
+					if(it->second->leftExpander.messageFlipRequested) {
+						std::swap(it->second->leftExpander.producerMessage,it->second->leftExpander.consumerMessage);
+						it->second->leftExpander.messageFlipRequested=false;
+					}
+				}
+			}
+		}
 		for(auto& node:nodes) node.module()->process(args);
-		for(auto* host:expandedMeshes) {
-			if(host->rightExpander.messageFlipRequested) {
-				std::swap(host->rightExpander.producerMessage,host->rightExpander.consumerMessage);
-				host->rightExpander.messageFlipRequested=false;
+		for(auto& [leftMod,rightMod]:expanderLinks) {
+			if(leftMod->rightExpander.messageFlipRequested) {
+				std::swap(leftMod->rightExpander.producerMessage,leftMod->rightExpander.consumerMessage);
+				leftMod->rightExpander.messageFlipRequested=false;
+			}
+			if(rightMod->leftExpander.messageFlipRequested) {
+				std::swap(rightMod->leftExpander.producerMessage,rightMod->leftExpander.consumerMessage);
+				rightMod->leftExpander.messageFlipRequested=false;
 			}
 		}
 		++processed;

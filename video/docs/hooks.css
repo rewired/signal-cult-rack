@@ -8,6 +8,7 @@
  & .label, & summary {font-weight:600;letter-spacing:1px}
  & #filter {width:100%;margin:12px 0}
  & img,& video {max-width:100%}
+ & pre {max-width:100%;overflow-x:auto;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:7px;font-size:13px;line-height:1.5}
  & .hero {padding:20px;background:var(--sc-panel);border-radius:8px}
 .cvpic{position:relative;overflow:hidden;aspect-ratio:455/390;background:#111;border-radius:8px}
 /* The CV menu is a 455 x 390 crop of the 1920 x 850 Rack capture. */

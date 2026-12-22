@@ -75,6 +75,8 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<SharingState<false>>>(m);
 	if (auto* m = dynamic_cast<Splice*>(module))
 		return std::make_unique<ModuleEvaluator<SpliceState>>(m);
+	if (auto* m = dynamic_cast<ShaderCult*>(module))
+		return std::make_unique<ModuleEvaluator<ShaderCultState>>(m);
 	return {};
 }
 
