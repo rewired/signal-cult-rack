@@ -89,7 +89,6 @@ struct Snapshot {
 	std::vector<MediaTrack> media;
 	ParamGroups params;
 	std::vector<engine::Input*> inputs;
-	std::vector<std::pair<Module*,Module*>> expanderLinks;
 	std::map<int64_t,int> ids;
 	json_t* nodes=json_array();
 	json_t* wires=json_array();
@@ -529,10 +528,13 @@ struct Export {
 		auto* lanes=json_object_get(root,"lanes");
 		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0)).module()->inputs.at(number(j,1)));
 		if(auto* exps=json_object_get(root,"expanders")) {
+			std::set<int> seenLeft, seenRight;
 			json_array_foreach(exps,i,j) {
 				check(json_array_size(j)==2,"Invalid take expander");
-				auto* leftMod=nodes.at(number(j,0)).module();
-				auto* rightMod=nodes.at(number(j,1)).module();
+				const int li=number(j,0), ri=number(j,1);
+				check(li!=ri && seenLeft.insert(li).second && seenRight.insert(ri).second,"Duplicate or cyclic expander link");
+				auto* leftMod=nodes.at(li).module();
+				auto* rightMod=nodes.at(ri).module();
 				const bool meshPair=dynamic_cast<Mesh*>(leftMod) && dynamic_cast<MeshCV*>(rightMod);
 				const bool shaderPair=(dynamic_cast<ShaderCult*>(leftMod) || dynamic_cast<ShaderCultCV*>(leftMod))
 					&& dynamic_cast<ShaderCultCV*>(rightMod);
@@ -540,6 +542,14 @@ struct Export {
 				leftMod->rightExpander.module=rightMod;
 				rightMod->leftExpander.module=leftMod;
 				expanderLinks.emplace_back(leftMod,rightMod);
+			}
+			// Reject cycles in expander chains (every chain must terminate in <= kShaderCultMaxBanks hops).
+			for(const auto& [leftMod,rightMod]:expanderLinks) {
+				Module* cur=rightMod;
+				for(int hops=0;cur && hops<=kShaderCultMaxBanks;++hops) {
+					check(cur!=leftMod,"Cyclic expander link");
+					cur=cur->rightExpander.module;
+				}
 			}
 			// Prime expander chains (up to 4 hops) so Frame 0 sees initial values on sample 0.
 			for(int pass=0;pass<kShaderCultMaxBanks;++pass) {

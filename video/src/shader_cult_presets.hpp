@@ -2,11 +2,80 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
+#include <cmath>
+#include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 namespace video {
+
+// Lock-free SPSC stereo ring buffer for GPU mainSound() -> audio thread playback.
+// Kept header-only without Rack dependencies so production code is directly unit-tested.
+struct ShaderCultAudioRing {
+	static constexpr uint32_t kCap = 16384; // power of two (~341 ms at 48 kHz)
+	static constexpr uint32_t kMask = kCap - 1;
+	float left[kCap]{};
+	float right[kCap]{};
+	std::atomic<uint32_t> writePos{0};
+	std::atomic<uint32_t> readPos{0};
+	std::atomic<bool> clearPending{false};
+
+	// Producer-side queries (GL thread owns writePos, acquires consumer's readPos).
+	uint32_t available() const {
+		return writePos.load(std::memory_order_relaxed) - readPos.load(std::memory_order_acquire);
+	}
+	uint32_t freeSpace() const {
+		return kCap - available();
+	}
+	bool isClearPending() const {
+		return clearPending.load(std::memory_order_acquire);
+	}
+	void requestClear() {
+		clearPending.store(true, std::memory_order_release);
+	}
+	// Called unconditionally on audio thread (including HOLD / bypass) so resets never stall.
+	bool consumeClearIfPending() {
+		if (clearPending.exchange(false, std::memory_order_acquire)) {
+			readPos.store(writePos.load(std::memory_order_acquire), std::memory_order_release);
+			return true;
+		}
+		return false;
+	}
+	void pushStereo(const float* rgbaPixels, uint32_t count) {
+		if (isClearPending()) return;
+		uint32_t w = writePos.load(std::memory_order_relaxed);
+		const uint32_t r = readPos.load(std::memory_order_acquire);
+		const uint32_t space = kCap - (w - r);
+		const uint32_t n = std::min(count, space);
+		for (uint32_t i = 0; i < n; ++i) {
+			float l = rgbaPixels[i * 4 + 0];
+			float rv = rgbaPixels[i * 4 + 1];
+			if (!std::isfinite(l)) l = 0.f;
+			if (!std::isfinite(rv)) rv = 0.f;
+			left[(w + i) & kMask] = std::clamp(l, -1.f, 1.f);
+			right[(w + i) & kMask] = std::clamp(rv, -1.f, 1.f);
+		}
+		writePos.store(w + n, std::memory_order_release);
+	}
+	bool popStereo(float& l, float& r) {
+		if (consumeClearIfPending()) {
+			l = 0.f;
+			r = 0.f;
+			return false;
+		}
+		const uint32_t rp = readPos.load(std::memory_order_relaxed);
+		const uint32_t wp = writePos.load(std::memory_order_acquire);
+		if (rp == wp) return false;
+		l = left[rp & kMask];
+		r = right[rp & kMask];
+		readPos.store(rp + 1, std::memory_order_release);
+		return true;
+	}
+};
 
 // Sanitize arbitrary bytes to valid UTF-8 (strips BOM, CR, NUL and replaces invalid sequences with '?')
 // so Jansson json_string() can never return NULL and drop shader code on patch save.
@@ -59,22 +128,46 @@ inline std::string sanitizeShaderUtf8(const std::string& raw, bool* hadInvalid =
 	return out;
 }
 
-// Comment out standalone #version and precision directives while preserving exact line count for #line 1.
+// Comment out standalone #version, #extension, and precision directives while preserving exact line count for #line 1.
 inline std::string preprocessUserGlsl(const std::string& src) {
 	std::string out;
 	out.reserve(src.size() + 32);
+	bool inBlock = false;
 	size_t pos = 0;
 	while (pos <= src.size()) {
 		size_t nl = src.find('\n', pos);
 		std::string line = nl == std::string::npos ? src.substr(pos) : src.substr(pos, nl - pos);
-		size_t first = 0;
-		while (first < line.size() && (line[first] == ' ' || line[first] == '\t')) ++first;
-		const bool isVersion = line.compare(first, 8, "#version") == 0 &&
-			(first + 8 == line.size() || line[first + 8] == ' ' || line[first + 8] == '\t');
-		const bool isPrecision = line.compare(first, 9, "precision") == 0 &&
-			(first + 9 < line.size() && (line[first + 9] == ' ' || line[first + 9] == '\t')) &&
-			line.find(';', first + 9) != std::string::npos;
-		if (isVersion || isPrecision) out += "// ";
+		bool commentOut = false;
+		if (!inBlock) {
+			size_t first = 0;
+			while (first < line.size() && (line[first] == ' ' || line[first] == '\t')) ++first;
+			if (first < line.size() && line[first] == '#') {
+				size_t p = first + 1;
+				while (p < line.size() && (line[p] == ' ' || line[p] == '\t')) ++p;
+				auto matchDir = [&](const char* kw) {
+					const size_t klen = std::strlen(kw);
+					return line.compare(p, klen, kw) == 0 &&
+						(p + klen == line.size() || line[p + klen] == ' ' || line[p + klen] == '\t');
+				};
+				if (matchDir("version") || matchDir("extension")) commentOut = true;
+			} else if (line.compare(first, 9, "precision") == 0 &&
+				first + 9 < line.size() && (line[first + 9] == ' ' || line[first + 9] == '\t')) {
+				// Only comment out standalone `precision <qual> <type>;` lines (not shared with code or */).
+				size_t semi = line.find(';', first + 9);
+				if (semi != std::string::npos && line.find("*/", first) == std::string::npos) {
+					size_t tail = semi + 1;
+					while (tail < line.size() && (line[tail] == ' ' || line[tail] == '\t')) ++tail;
+					if (tail == line.size() || line.compare(tail, 2, "//") == 0) commentOut = true;
+				}
+			}
+		}
+		// Track block comment state across lines
+		for (size_t i = 0; i < line.size(); ++i) {
+			if (!inBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '/') break;
+			if (!inBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '*') { inBlock = true; ++i; }
+			else if (inBlock && i + 1 < line.size() && line[i] == '*' && line[i + 1] == '/') { inBlock = false; ++i; }
+		}
+		if (commentOut) out += "// ";
 		out += line;
 		if (nl != std::string::npos) out += '\n';
 		else break;
@@ -83,10 +176,10 @@ inline std::string preprocessUserGlsl(const std::string& src) {
 	return out;
 }
 
-// Strip // and /* */ comments while preserving newlines so entry-point checks never match comments.
+// Strip // comments, /* */ comments, #define lines, and #if 0 blocks while preserving newlines.
 inline std::string stripGlslComments(const std::string& src) {
-	std::string out;
-	out.reserve(src.size());
+	std::string noComments;
+	noComments.reserve(src.size());
 	const size_t n = src.size();
 	size_t i = 0;
 	while (i < n) {
@@ -96,13 +189,57 @@ inline std::string stripGlslComments(const std::string& src) {
 		} else if (i + 1 < n && src[i] == '/' && src[i + 1] == '*') {
 			i += 2;
 			while (i + 1 < n && !(src[i] == '*' && src[i + 1] == '/')) {
-				if (src[i] == '\n') out.push_back('\n');
+				if (src[i] == '\n') noComments.push_back('\n');
 				++i;
 			}
 			i = (i + 1 < n) ? (i + 2) : n;
 		} else {
-			out.push_back(src[i++]);
+			noComments.push_back(src[i++]);
 		}
+	}
+	// Filter #define lines and #if 0 ... #endif inactive blocks
+	std::string out;
+	out.reserve(noComments.size());
+	int skipDepth = 0;
+	bool prevBackslash = false;
+	size_t pos = 0;
+	while (pos <= noComments.size()) {
+		size_t nl = noComments.find('\n', pos);
+		std::string line = nl == std::string::npos ? noComments.substr(pos) : noComments.substr(pos, nl - pos);
+		bool dropLine = prevBackslash;
+		prevBackslash = !line.empty() && line.back() == '\\';
+		if (!dropLine) {
+			size_t f = 0;
+			while (f < line.size() && (line[f] == ' ' || line[f] == '\t')) ++f;
+			if (f < line.size() && line[f] == '#') {
+				size_t p = f + 1;
+				while (p < line.size() && (line[p] == ' ' || line[p] == '\t')) ++p;
+				if (line.compare(p, 6, "define") == 0 && (p + 6 == line.size() || line[p + 6] == ' ' || line[p + 6] == '\t')) {
+					dropLine = true;
+				} else if (line.compare(p, 2, "if") == 0 && (p + 2 < line.size() && (line[p + 2] == ' ' || line[p + 2] == '\t'))) {
+					size_t arg = p + 2;
+					while (arg < line.size() && (line[arg] == ' ' || line[arg] == '\t')) ++arg;
+					if (skipDepth > 0 || (arg < line.size() && line[arg] == '0' &&
+						(arg + 1 == line.size() || line[arg + 1] == ' ' || line[arg + 1] == '\t'))) {
+						++skipDepth;
+						dropLine = true;
+					}
+				} else if (skipDepth > 0 && (line.compare(p, 5, "ifdef") == 0 || line.compare(p, 6, "ifndef") == 0)) {
+					++skipDepth;
+					dropLine = true;
+				} else if (skipDepth > 0 && line.compare(p, 5, "endif") == 0) {
+					--skipDepth;
+					dropLine = true;
+				} else if (skipDepth == 1 && (line.compare(p, 4, "else") == 0 || line.compare(p, 4, "elif") == 0)) {
+					skipDepth = 0;
+					dropLine = true;
+				}
+			}
+		}
+		if (!dropLine && skipDepth == 0) out += line;
+		if (nl != std::string::npos) out += '\n';
+		else break;
+		pos = nl + 1;
 	}
 	return out;
 }
@@ -198,7 +335,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 col = 0.5 + 0.5 * cos(hue + vec3(0.0, 2.094, 4.188) + v * 4.2);
     col = pow(max(col, vec3(0.0)), vec3(1.1)) * glow;
 
-    if (iChannelConnected.x > 0) {
+    if (iChannelConnected.x > 0.5) {
         vec2 wuv = clamp(uv + (q * 0.03 * warp), 0.0, 1.0);
         vec4 src = texture(iChannel0, wuv);
         col = mix(col, src.rgb * (0.4 + 1.2 * col), chMix);
@@ -293,7 +430,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         float rim  = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
 
         vec3 base = matId < 1.5 ? mix(vec3(0.14), accent, 0.55) : vec3(0.07) * (0.7 + 0.3 * step(0.0, sin(p.x * 4.0) * sin(p.z * 4.0)));
-        if (iChannelConnected.x > 0 && matId < 1.5) {
+        if (iChannelConnected.x > 0.5 && matId < 1.5) {
             vec2 tuv = fract(p.xy * 0.45 + 0.5);
             base = mix(base, texture(iChannel0, tuv).rgb, 0.75);
         }
@@ -328,7 +465,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 col = mix(vec3(0.02), pal, pow(clamp(buf.r, 0.0, 1.0), mix(1.8, 0.45, iParam[5])));
     col += vec3(1.0, 0.24, 0.34) * edge * iParam[6] * 1.2;
 
-    if (iChannelConnected.x > 0 && iParam[7] > 0.001) {
+    if (iChannelConnected.x > 0.5 && iParam[7] > 0.001) {
         vec3 src = texture(iChannel0, uv).rgb;
         col = mix(col, max(col, src), iParam[7]);
     }
@@ -362,7 +499,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 emitter = vec2(sin(iTime * 1.7) * 0.55, cos(iTime * 1.13) * 0.35);
     float d = smoothstep(brush, brush * 0.15, length(p - emitter));
 
-    if (iChannelConnected.x > 0) {
+    if (iChannelConnected.x > 0.5) {
         vec4 src = texture(iChannel0, uv);
         float luma = dot(src.rgb, vec3(0.2126, 0.7152, 0.0722)) * src.a;
         d = max(d * 0.35, smoothstep(0.25, 0.85, luma) * 0.65);
@@ -400,7 +537,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 col = tint * (0.15 + 0.85 * diff) + vec3(1.0) * spec * mix(0.2, 2.0, iParam[5]);
     col += tint * abs(hL + hR + hD + hU - 4.0 * texture(iBufferA, uv).r) * 6.0 * iParam[7];
 
-    if (iChannelConnected.x > 0) {
+    if (iChannelConnected.x > 0.5) {
         vec2 ruv = clamp(uv + n.xy * 0.06, 0.0, 1.0);
         col = mix(texture(iChannel0, ruv).rgb * (0.6 + 0.6 * diff), col, 0.45) + spec * 0.6;
     }
@@ -440,7 +577,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float d = length((uv - dropPos) * vec2(iResolution.x / iResolution.y, 1.0));
     next += smoothstep(0.045, 0.0, d) * 0.45 * amp;
 
-    if (iChannelConnected.x > 0) {
+    if (iChannelConnected.x > 0.5) {
         float l = dot(texture(iChannel0, uv).rgb, vec3(0.299, 0.587, 0.114));
         next += (l - 0.5) * 0.08;
     }
@@ -451,7 +588,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 )GLSL",
 R"GLSL(// Custom CV Pass · Samples 8 wave heights across the tank for Shader Cult CV outputs
 float mainCV(int ch) {
-    float x = (float(ch % 8) + 0.5) / 8.0;
+    int colIdx = ch - (ch / 8) * 8;
+    float x = (float(colIdx) + 0.5) / 8.0;
     float y = (float(ch / 8) + 0.5) / 4.0;
     float h = texture(iBufferA, vec2(x, y)).r;
     return clamp(0.5 + 0.5 * h, 0.0, 1.0);
@@ -483,7 +621,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float tear = (sin(floor(uv.y * 48.0) * 19.1 + floor(iTime * 12.0) * 3.7)) * 0.08 * iParam[2];
     vec2 disp = vec2(tear, 0.0);
 
-    if (iChannelConnected.y > 0) {
+    if (iChannelConnected.y > 0.5) {
         vec2 m = texture(iChannel1, uv).rg * 2.0 - 1.0;
         disp += m * 0.14 * iParam[0];
     } else {
@@ -492,7 +630,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     vec2 off = (uv - 0.5) * 0.08 * iParam[1];
     vec3 col;
-    if (iChannelConnected.x > 0) {
+    if (iChannelConnected.x > 0.5) {
         col.r = texture(iChannel0, clamp(p + disp + off, 0.0, 1.0)).r;
         col.g = texture(iChannel0, clamp(p + disp, 0.0, 1.0)).g;
         col.b = texture(iChannel0, clamp(p + disp - off, 0.0, 1.0)).b;
@@ -507,7 +645,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
     col = hueShift(col, iParam[6] * 6.2831853);
 
-    vec3 dry = iChannelConnected.x > 0 ? texture(iChannel0, uv).rgb : col;
+    vec3 dry = iChannelConnected.x > 0.5 ? texture(iChannel0, uv).rgb : col;
     fragColor = vec4(clamp(mix(dry, col, mix(0.2, 1.0, iParam[7])), 0.0, 1.0), 1.0);
 }
 )GLSL",
@@ -540,7 +678,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float bands = 0.5 + 0.5 * sin(depth * 6.0 + grid * mix(0.5, 4.0, iParam[5]));
     vec3 col = 0.5 + 0.5 * cos(iParam[4] * 6.2831853 + vec3(0.0, 2.094, 4.188) + bands * 4.0);
 
-    if (iChannelConnected.x > 0) {
+    if (iChannelConnected.x > 0.5) {
         vec3 tex = texture(iChannel0, fract(tuv)).rgb;
         col = mix(col, tex, iParam[7]);
     }
@@ -582,7 +720,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     prev = rotHue(prev, hDr) * fb;
 
     vec3 seed;
-    if (iChannelConnected.x > 0) {
+    if (iChannelConnected.x > 0.5) {
         seed = texture(iChannel0, uv).rgb;
     } else {
         float rad = mix(0.06, 0.35, iParam[4]);
@@ -672,31 +810,62 @@ inline ShaderCultDoc shaderCultDocFromPreset(int index) {
 	return doc;
 }
 
-// Parse a single .glsl file with optional //@image, //@bufferA, //@cv, //@sound directives.
-// A plain Shadertoy .glsl without markers loads cleanly into imageCode.
-inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool* hadInvalidUtf8 = nullptr) {
-	std::string text = sanitizeShaderUtf8(raw, hadInvalidUtf8);
+// Match case-insensitive //@image, //@bufferA, //@cv, //@sound directives (allowing trailing comments/spaces).
+inline int matchShaderCultDirective(const std::string& line) {
+	size_t p = 0;
+	while (p < line.size() && (line[p] == ' ' || line[p] == '\t')) ++p;
+	if (line.compare(p, 3, "//@") != 0) return -1;
+	p += 3;
+	size_t end = p;
+	while (end < line.size() && std::isalnum(static_cast<unsigned char>(line[end]))) ++end;
+	if (end < line.size() && line[end] != ' ' && line[end] != '\t' && line[end] != '/') return -1;
+	std::string tok;
+	tok.reserve(end - p);
+	for (size_t k = p; k < end; ++k) tok.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(line[k]))));
+	if (tok == "image") return 0;
+	if (tok == "buffera") return 1;
+	if (tok == "cv") return 2;
+	if (tok == "sound") return 3;
+	return -1;
+}
 
-	auto findMarker = [&](const char* marker) {
-		size_t pos = 0;
-		const size_t len = std::strlen(marker);
-		while ((pos = text.find(marker, pos)) != std::string::npos) {
-			if (pos == 0 || text[pos - 1] == '\n') {
-				size_t end = pos + len;
-				if (end == text.size() || text[end] == '\n' || text[end] == ' ' || text[end] == '\t')
-					return pos;
-			}
-			pos += len;
+// Parse a single .glsl file with optional //@image, //@bufferA, //@cv, //@sound directives.
+// Clears stale passes from previous shaders and ignores directives inside /* ... */ block comments.
+inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool* hadInvalidUtf8 = nullptr) {
+	const std::string text = sanitizeShaderUtf8(raw, hadInvalidUtf8);
+
+	auto updateBlockComment = [](const std::string& line, bool& inBlock) {
+		for (size_t i = 0; i < line.size(); ++i) {
+			if (!inBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '/') break;
+			if (!inBlock && i + 1 < line.size() && line[i] == '/' && line[i + 1] == '*') { inBlock = true; ++i; }
+			else if (inBlock && i + 1 < line.size() && line[i] == '*' && line[i + 1] == '/') { inBlock = false; ++i; }
 		}
-		return std::string::npos;
 	};
 
-	const bool hasDirectives =
-		findMarker("//@image") != std::string::npos ||
-		findMarker("//@bufferA") != std::string::npos ||
-		findMarker("//@buffera") != std::string::npos ||
-		findMarker("//@cv") != std::string::npos ||
-		findMarker("//@sound") != std::string::npos;
+	bool hasDirectives = false;
+	{
+		bool inBlock = false;
+		size_t pos = 0;
+		while (pos <= text.size()) {
+			size_t nl = text.find('\n', pos);
+			std::string line = nl == std::string::npos ? text.substr(pos) : text.substr(pos, nl - pos);
+			if (!inBlock && matchShaderCultDirective(line) >= 0) {
+				hasDirectives = true;
+				break;
+			}
+			updateBlockComment(line, inBlock);
+			if (nl == std::string::npos) break;
+			pos = nl + 1;
+		}
+	}
+
+	// Reset all pass slots so removed passes or 1-pass imports never leave stale shaders active.
+	doc.imageCode.clear();
+	doc.bufferACode.clear();
+	doc.bufferAEnabled = false;
+	doc.imageFeedback = false;
+	doc.cvCode.clear();
+	doc.soundCode.clear();
 
 	if (!hasDirectives) {
 		doc.imageCode = text;
@@ -704,39 +873,75 @@ inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool
 	}
 
 	std::string img, bufA, cv, snd;
-	int target = 0; // 0=image, 1=bufferA, 2=cv, 3=sound
-	bool sawImage = false, sawBufA = false, sawCv = false, sawSnd = false;
-
+	int target = 0;
+	bool inBlock = false;
 	size_t pos = 0;
 	while (pos <= text.size()) {
 		size_t nl = text.find('\n', pos);
 		std::string line = nl == std::string::npos ? text.substr(pos) : text.substr(pos, nl - pos);
-		std::string trimmed = line;
-		while (!trimmed.empty() && (trimmed.back() == ' ' || trimmed.back() == '\t')) trimmed.pop_back();
-		if (trimmed == "//@image" || trimmed == "//@Image") {
-			target = 0; sawImage = true;
-		} else if (trimmed == "//@bufferA" || trimmed == "//@buffera" || trimmed == "//@BufferA") {
-			target = 1; sawBufA = true;
-		} else if (trimmed == "//@cv" || trimmed == "//@CV") {
-			target = 2; sawCv = true;
-		} else if (trimmed == "//@sound" || trimmed == "//@Sound") {
-			target = 3; sawSnd = true;
+		const int dir = !inBlock ? matchShaderCultDirective(line) : -1;
+		if (dir >= 0) {
+			target = dir;
 		} else {
 			std::string* dst = target == 0 ? &img : target == 1 ? &bufA : target == 2 ? &cv : &snd;
 			*dst += line;
 			if (nl != std::string::npos) *dst += '\n';
+			updateBlockComment(line, inBlock);
 		}
 		if (nl == std::string::npos) break;
 		pos = nl + 1;
 	}
 
-	if (sawImage || !img.empty()) doc.imageCode = img;
-	if (sawBufA) {
-		doc.bufferACode = bufA;
-		doc.bufferAEnabled = !bufA.empty();
+	doc.imageCode = std::move(img);
+	doc.bufferACode = std::move(bufA);
+	doc.bufferAEnabled = !doc.bufferACode.empty();
+	doc.cvCode = std::move(cv);
+	doc.soundCode = std::move(snd);
+}
+
+// Bounded, lock-safe file loader enforcing 128 KiB total and 64 KiB per-pass limits.
+inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& doc, std::string& errOut, bool* hadInvalidUtf8 = nullptr) {
+	static constexpr size_t kMaxFileBytes = 131072;
+	static constexpr size_t kMaxPassBytes = 65536;
+	std::error_code ec;
+	const auto fpath = std::filesystem::u8path(path);
+	if (!std::filesystem::is_regular_file(fpath, ec)) {
+		errOut = "File missing or not readable";
+		return false;
 	}
-	if (sawCv) doc.cvCode = cv;
-	if (sawSnd) doc.soundCode = snd;
+	const auto sz = std::filesystem::file_size(fpath, ec);
+	if (!ec && sz > kMaxFileBytes) {
+		errOut = "File exceeds 128 KiB limit";
+		return false;
+	}
+	std::ifstream f(fpath, std::ios::binary);
+	if (!f.is_open()) {
+		errOut = "File locked or unreadable";
+		return false;
+	}
+	std::string buf(kMaxFileBytes + 1, '\0');
+	f.read(buf.data(), std::streamsize(buf.size()));
+	const size_t got = size_t(std::max<std::streamsize>(0, f.gcount()));
+	if (f.bad()) {
+		errOut = "Read error";
+		return false;
+	}
+	if (got > kMaxFileBytes) {
+		errOut = "File exceeds 128 KiB limit";
+		return false;
+	}
+	buf.resize(got);
+
+	ShaderCultDoc parsed = doc;
+	parseShaderCultFile(buf, parsed, hadInvalidUtf8);
+	if (parsed.imageCode.size() > kMaxPassBytes || parsed.bufferACode.size() > kMaxPassBytes ||
+		parsed.cvCode.size() > kMaxPassBytes || parsed.soundCode.size() > kMaxPassBytes) {
+		errOut = "Shader pass exceeds 64 KiB limit";
+		return false;
+	}
+	doc = std::move(parsed);
+	errOut.clear();
+	return true;
 }
 
 inline std::string serializeShaderCultFile(const ShaderCultDoc& doc) {

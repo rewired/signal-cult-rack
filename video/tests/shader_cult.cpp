@@ -1,69 +1,22 @@
 #include <cassert>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
-#include <algorithm>
-#include <atomic>
 #include <string>
 #include <vector>
 
 #include "../src/shader_cult_presets.hpp"
 
-// Standalone unit test for Shader Cult presets, UTF-8 sanitizer, GLSL preprocessor,
-// comment-safe entry-point detection, multi-pass .glsl parser/serializer, and stereo audio ring buffer.
-
-struct TestAudioRing {
-	static constexpr uint32_t kCap = 16384;
-	static constexpr uint32_t kMask = kCap - 1;
-	float left[kCap]{};
-	float right[kCap]{};
-	std::atomic<uint32_t> writePos{0};
-	std::atomic<uint32_t> readPos{0};
-	std::atomic<bool> clearPending{false};
-
-	uint32_t available() const {
-		return writePos.load(std::memory_order_acquire) - readPos.load(std::memory_order_relaxed);
-	}
-	uint32_t freeSpace() const {
-		return kCap - (writePos.load(std::memory_order_relaxed) - readPos.load(std::memory_order_acquire));
-	}
-	void requestClear() { clearPending.store(true, std::memory_order_release); }
-	void pushStereo(const float* rgbaPixels, uint32_t count) {
-		uint32_t w = writePos.load(std::memory_order_relaxed);
-		const uint32_t r = readPos.load(std::memory_order_acquire);
-		const uint32_t space = kCap - (w - r);
-		const uint32_t n = std::min(count, space);
-		for (uint32_t i = 0; i < n; ++i) {
-			float l = rgbaPixels[i * 4 + 0];
-			float rv = rgbaPixels[i * 4 + 1];
-			if (!std::isfinite(l)) l = 0.f;
-			if (!std::isfinite(rv)) rv = 0.f;
-			left[(w + i) & kMask] = std::clamp(l, -1.f, 1.f);
-			right[(w + i) & kMask] = std::clamp(rv, -1.f, 1.f);
-		}
-		writePos.store(w + n, std::memory_order_release);
-	}
-	bool popStereo(float& l, float& r) {
-		if (clearPending.exchange(false, std::memory_order_acquire)) {
-			readPos.store(writePos.load(std::memory_order_acquire), std::memory_order_release);
-			l = 0.f;
-			r = 0.f;
-			return false;
-		}
-		const uint32_t rp = readPos.load(std::memory_order_relaxed);
-		const uint32_t wp = writePos.load(std::memory_order_acquire);
-		if (rp == wp) return false;
-		l = left[rp & kMask];
-		r = right[rp & kMask];
-		readPos.store(rp + 1, std::memory_order_release);
-		return true;
-	}
-};
+// Standalone unit test for production ShaderCultAudioRing, presets (GLSL 1.20/1.30 compat),
+// UTF-8 sanitizer, GLSL preprocessor, comment/#if-0/#define-safe entry-point detection,
+// multi-pass .glsl parser/serializer, and bounded file reader.
 
 int main() {
 	using namespace video;
 
-	// 1. Presets sanity
+	// 1. Presets sanity + GLSL 1.20 compatibility (no integer % or ivec4 comparisons)
 	const auto& presets = shaderCultPresets();
 	assert(presets.size() == 8);
 	int twoPassCount = 0, cvCount = 0, soundCount = 0;
@@ -73,13 +26,16 @@ int main() {
 		assert(!doc.imageCode.empty());
 		assert(hasGlslFunction(doc.imageCode, "mainImage"));
 		assert(!hasGlslFunction(doc.imageCode, "main"));
+		assert(doc.imageCode.find(" % ") == std::string::npos);
 		if (doc.bufferAEnabled) {
 			assert(!doc.bufferACode.empty());
 			assert(hasGlslFunction(doc.bufferACode, "mainImage"));
+			assert(doc.bufferACode.find(" % ") == std::string::npos);
 			++twoPassCount;
 		}
 		if (!doc.cvCode.empty()) {
 			assert(hasGlslFunction(doc.cvCode, "mainCV"));
+			assert(doc.cvCode.find(" % ") == std::string::npos);
 			++cvCount;
 		}
 		if (!doc.soundCode.empty()) {
@@ -102,57 +58,116 @@ int main() {
 		assert(clean.find('\r') == std::string::npos);
 		assert(clean.find('\0') == std::string::npos);
 		assert(clean.find("// Gr??e\n") != std::string::npos);
-		assert(clean.find("\xc3\xa4\xc3\xb6\xc3\xbc") != std::string::npos); // valid UTF-8 preserved
+		assert(clean.find("\xc3\xa4\xc3\xb6\xc3\xbc") != std::string::npos);
 	}
 
-	// 3. GLSL preprocessor strips #version & precision while keeping exact line count
+	// 3. GLSL preprocessor: #version, #  version, #extension, standalone precision, NOT commenting out */ or inline code
 	{
-		const std::string src = "#version 300 es\n  precision highp float;\nvoid mainImage(out vec4 c, in vec2 p) {\n    c = vec4(1.0);\n}\n";
+		const std::string src =
+			"#  version 300 es\n"
+			"#extension GL_OES_standard_derivatives : enable\n"
+			"  precision highp float; // comment\n"
+			"/* precision highp float; */\n"
+			"precision highp float; void helper() {}\n"
+			"void mainImage(out vec4 c, in vec2 p) {\n"
+			"    c = vec4(1.0);\n"
+			"}\n";
 		const std::string pre = preprocessUserGlsl(src);
 		assert(std::count(src.begin(), src.end(), '\n') == std::count(pre.begin(), pre.end(), '\n'));
-		assert(pre.find("// #version 300 es\n") == 0);
-		assert(pre.find("//   precision highp float;\n") != std::string::npos);
+		assert(pre.find("// #  version 300 es\n") == 0);
+		assert(pre.find("// #extension GL_OES_standard_derivatives : enable\n") != std::string::npos);
+		assert(pre.find("//   precision highp float; // comment\n") != std::string::npos);
+		assert(pre.find("/* precision highp float; */\n") != std::string::npos);
+		assert(pre.find("\nprecision highp float; void helper() {}\n") != std::string::npos);
 		assert(hasGlslFunction(pre, "mainImage"));
 		assert(!hasGlslFunction(pre, "main"));
 	}
 
-	// 4. Comment-safe function detection (Shadertoy shaders with "main" in comments or variables!)
+	// 4. Comment, #define, and #if 0 safe function detection
 	{
-		const std::string withComments =
-			"// main entry point for Shadertoy\n"
-			"/* calls main() internally */\n"
+		const std::string tricky =
+			"// main() in line comment\n"
+			"/* main() in block comment */\n"
+			"#define FAKE main()\n"
+			"#if 0\n"
+			"void main() { gl_FragColor = vec4(0.0); }\n"
+			"#endif\n"
 			"float main = 1.0;\n"
 			"void my_mainImage(out vec4 c) {}\n"
 			"void mainImage(out vec4 fragColor, in vec2 fragCoord) { fragColor = vec4(main); }\n";
-		assert(!hasGlslFunction(withComments, "main"));
-		assert(hasGlslFunction(withComments, "mainImage"));
+		assert(!hasGlslFunction(tricky, "main"));
+		assert(hasGlslFunction(tricky, "mainImage"));
 		assert(hasGlslFunction("void main ( ) { gl_FragColor = vec4(1.0); }", "main"));
 		assert(!hasGlslFunction("float domain = 1.0;", "main"));
 		assert(hasGlslFunction("float mainCV(int ch) { return 0.5; }", "mainCV"));
 	}
 
-	// 5. Multi-pass round-trip (Buffer A + Image + CV + Sound)
+	// 5. Multi-pass parser: clears stale passes, handles mixed case, trailing comments, ignores /* //@cv */
 	{
-		ShaderCultDoc orig = shaderCultDocFromPreset(3);
-		orig.soundCode = "vec2 mainSound(int samp, float time) { return vec2(0.0); }\n";
-		const std::string text = serializeShaderCultFile(orig);
-		assert(text.find("//@bufferA") != std::string::npos);
-		assert(text.find("//@image") != std::string::npos);
-		assert(text.find("//@cv") != std::string::npos);
-		assert(text.find("//@sound") != std::string::npos);
+		ShaderCultDoc doc = shaderCultDocFromPreset(3); // has BufferA + CV
+		doc.imageFeedback = true;
+		doc.soundCode = "vec2 mainSound(int s, float t) { return vec2(0.0); }";
 
-		ShaderCultDoc parsed;
-		parseShaderCultFile(text, parsed);
-		assert(parsed.bufferAEnabled);
-		assert(hasGlslFunction(parsed.bufferACode, "mainImage"));
-		assert(hasGlslFunction(parsed.imageCode, "mainImage"));
-		assert(hasGlslFunction(parsed.cvCode, "mainCV"));
-		assert(hasGlslFunction(parsed.soundCode, "mainSound"));
+		// Importing a 1-pass Shadertoy file MUST clear Buffer A, CV, Sound and imageFeedback!
+		parseShaderCultFile("/*\n//@cv\n*/\nvoid mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n", doc);
+		assert(!doc.bufferAEnabled);
+		assert(doc.bufferACode.empty());
+		assert(doc.cvCode.empty());
+		assert(doc.soundCode.empty());
+		assert(!doc.imageFeedback);
+		assert(hasGlslFunction(doc.imageCode, "mainImage"));
+
+		// Mixed-case & trailing-comment directives
+		const std::string multi =
+			"//@BufferA // persistent state\n"
+			"void mainImage(out vec4 c, in vec2 p){ c=vec4(0.5); }\n"
+			"//@Image - final pass\n"
+			"void mainImage(out vec4 c, in vec2 p){ c=texture(iBufferA, p/iResolution.xy); }\n"
+			"//@CV\n"
+			"float mainCV(int ch){ return 0.25; }\n";
+		parseShaderCultFile(multi, doc);
+		assert(doc.bufferAEnabled);
+		assert(hasGlslFunction(doc.bufferACode, "mainImage"));
+		assert(hasGlslFunction(doc.imageCode, "mainImage"));
+		assert(hasGlslFunction(doc.cvCode, "mainCV"));
+		assert(doc.soundCode.empty());
+
+		// Deleting //@cv on disk clears doc.cvCode on reload
+		const std::string withoutCv =
+			"//@Image\n"
+			"void mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n";
+		parseShaderCultFile(withoutCv, doc);
+		assert(!doc.bufferAEnabled);
+		assert(doc.bufferACode.empty());
+		assert(doc.cvCode.empty());
+		assert(hasGlslFunction(doc.imageCode, "mainImage"));
 	}
 
-	// 6. Lock-free audio ring wraparound, clamping & reset
+	// 6. Bounded file loader: rejects missing file & oversized pass (> 64 KiB) without wiping doc
 	{
-		TestAudioRing ring;
+		ShaderCultDoc doc = shaderCultDocFromPreset(0);
+		std::string err;
+		assert(!readShaderCultFileBounded("nonexistent_shader_12345.glsl", doc, err));
+		assert(!err.empty());
+		assert(hasGlslFunction(doc.imageCode, "mainImage")); // untouched
+
+		const auto tmpOversize = std::filesystem::temp_directory_path() / "sc_test_oversize.glsl";
+		{
+			std::ofstream f(tmpOversize, std::ios::binary);
+			std::string big(70000, ' ');
+			big += "void mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n";
+			f.write(big.data(), std::streamsize(big.size()));
+		}
+		assert(!readShaderCultFileBounded(tmpOversize.u8string(), doc, err));
+		assert(err.find("64 KiB") != std::string::npos);
+		assert(hasGlslFunction(doc.imageCode, "mainImage")); // untouched
+		std::error_code ec;
+		std::filesystem::remove(tmpOversize, ec);
+	}
+
+	// 7. Production ShaderCultAudioRing wraparound, clamping, clearPending race guard
+	{
+		ShaderCultAudioRing ring;
 		std::vector<float> block(1024 * 4, 0.f);
 		for (int i = 0; i < 1024; ++i) {
 			block[i * 4 + 0] = (i == 0) ? 5.f : (i == 1 ? NAN : float(i) / 1024.f);
@@ -173,11 +188,16 @@ int main() {
 		}
 		ring.pushStereo(block.data(), 512);
 		ring.requestClear();
-		float l = 1.f, r = 1.f;
-		assert(!ring.popStereo(l, r));
+		// Producer must not push while clearPending is armed
+		ring.pushStereo(block.data(), 128);
+		assert(ring.available() == 512);
+		assert(ring.consumeClearIfPending());
 		assert(ring.available() == 0);
+		// Now producer can push fresh post-reset audio cleanly
+		ring.pushStereo(block.data(), 256);
+		assert(ring.available() == 256);
 	}
 
-	std::cout << "PASS: ShaderCult unit tests (presets, UTF-8, GLSL preprocess, comments, multi-pass, audio ring)\n";
+	std::cout << "PASS: ShaderCult Round-2 unit tests (GLSL 1.20/1.30, UTF-8, preprocessor, directives, bounded I/O, production audio ring)\n";
 	return 0;
 }

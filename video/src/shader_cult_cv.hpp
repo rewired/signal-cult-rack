@@ -140,8 +140,28 @@ struct ShaderCultCV : StyledModule {
 		return m && m->model && m->model->slug == "ShaderCultCV";
 	}
 
+	void processBypass(const ProcessArgs&) override {
+		bankIndex.store(0, std::memory_order_relaxed);
+		for (int i = 0; i < 8; ++i) {
+			smoothedOut[i] = 0.f;
+			outputs[OUT0 + i].setVoltage(0.f);
+		}
+		if (isShaderCultCv(rightExpander.module) && rightExpander.module->leftExpander.producerMessage) {
+			auto* nextDown = static_cast<ShaderCultDownMsg*>(rightExpander.module->leftExpander.producerMessage);
+			*nextDown = ShaderCultDownMsg{};
+			rightExpander.module->leftExpander.messageFlipRequested = true;
+		}
+		if (isShaderCultHostOrCv(leftExpander.module) && leftExpander.module->rightExpander.producerMessage) {
+			auto* upOut = static_cast<ShaderCultUpMsg*>(leftExpander.module->rightExpander.producerMessage);
+			upOut->magic = ShaderCultUpMsg::kMagic;
+			upOut->bankCount = 0;
+			upOut->cvOutMask = 0;
+			std::fill_n(upOut->params, kShaderCultMaxCvOuts, 0.f);
+			leftExpander.module->rightExpander.messageFlipRequested = true;
+		}
+	}
+
 	void process(const ProcessArgs& args) override {
-		const bool bypassed = isBypassed();
 		const bool uiTick = uiDivider.process();
 
 		// 1. Sample local 8 CV inputs and check connected local CV outputs
@@ -158,10 +178,10 @@ struct ShaderCultCV : StyledModule {
 			if (outputs[OUT0 + i].isConnected()) localOutMask |= (1u << i);
 		}
 
-		// 2. Downstream (Left -> Right): receive bank index & CV outputs from ShaderCult or left ShaderCultCV
+		// 2. Downstream (Left -> Right): receive bank index & CV outputs from non-bypassed left neighbor
 		int myBank = 0;
 		ShaderCultDownMsg downIn{};
-		if (!bypassed && isShaderCultHostOrCv(leftExpander.module) && leftExpander.consumerMessage) {
+		if (isShaderCultHostOrCv(leftExpander.module) && !leftExpander.module->isBypassed() && leftExpander.consumerMessage) {
 			const auto* msg = static_cast<const ShaderCultDownMsg*>(leftExpander.consumerMessage);
 			if (msg->magic == ShaderCultDownMsg::kMagic && msg->bankIndex > 0) {
 				downIn = *msg;
@@ -170,10 +190,10 @@ struct ShaderCultCV : StyledModule {
 		}
 		bankIndex.store(myBank, std::memory_order_relaxed);
 
-		// Forward downstream to right ShaderCultCV if docked (break chain cleanly if bypassed)
+		// Forward downstream to right ShaderCultCV if docked
 		if (isShaderCultCv(rightExpander.module) && rightExpander.module->leftExpander.producerMessage) {
 			auto* nextDown = static_cast<ShaderCultDownMsg*>(rightExpander.module->leftExpander.producerMessage);
-			if (!bypassed && myBank > 0 && myBank < kShaderCultMaxBanks + 1) {
+			if (myBank > 0 && myBank < kShaderCultMaxBanks + 1) {
 				*nextDown = downIn;
 				nextDown->bankIndex = myBank + 1;
 			} else {
@@ -194,7 +214,7 @@ struct ShaderCultCV : StyledModule {
 		}
 		const float alpha = cachedAlpha;
 
-		if (myBank >= 1 && myBank <= kShaderCultMaxBanks && !bypassed) {
+		if (myBank >= 1 && myBank <= kShaderCultMaxBanks) {
 			const int baseCh = (myBank - 1) * 8;
 			for (int i = 0; i < 8; ++i) {
 				const float raw = downIn.cvOutputs[baseCh + i];
@@ -212,33 +232,27 @@ struct ShaderCultCV : StyledModule {
 			}
 		}
 
-		// 4. Upstream (Right -> Left): merge right neighbor's ShaderCultUpMsg with our own 8 params & output mask
+		// 4. Upstream (Right -> Left): merge non-bypassed right neighbor's ShaderCultUpMsg with our own 8 params & output mask
 		if (isShaderCultHostOrCv(leftExpander.module) && leftExpander.module->rightExpander.producerMessage) {
 			auto* upOut = static_cast<ShaderCultUpMsg*>(leftExpander.module->rightExpander.producerMessage);
 			upOut->magic = ShaderCultUpMsg::kMagic;
-			if (bypassed) {
-				upOut->bankCount = 0;
-				upOut->cvOutMask = 0;
-				std::fill_n(upOut->params, kShaderCultMaxCvOuts, 0.f);
-			} else {
-				int totalBanks = 1;
-				uint32_t mergedMask = localOutMask;
-				for (int i = 0; i < 8; ++i) upOut->params[i] = localParams[i];
-				for (int i = 8; i < kShaderCultMaxCvOuts; ++i) upOut->params[i] = 0.f;
+			int totalBanks = 1;
+			uint32_t mergedMask = localOutMask;
+			for (int i = 0; i < 8; ++i) upOut->params[i] = localParams[i];
+			for (int i = 8; i < kShaderCultMaxCvOuts; ++i) upOut->params[i] = 0.f;
 
-				if (isShaderCultCv(rightExpander.module) && rightExpander.consumerMessage) {
-					const auto* rMsg = static_cast<const ShaderCultUpMsg*>(rightExpander.consumerMessage);
-					if (rMsg->magic == ShaderCultUpMsg::kMagic && rMsg->bankCount > 0) {
-						const int rightBanks = clamp(rMsg->bankCount, 0, kShaderCultMaxBanks - 1);
-						totalBanks = 1 + rightBanks;
-						for (int i = 0; i < rightBanks * 8; ++i)
-							upOut->params[8 + i] = rMsg->params[i];
-						mergedMask |= (rMsg->cvOutMask << 8);
-					}
+			if (isShaderCultCv(rightExpander.module) && !rightExpander.module->isBypassed() && rightExpander.consumerMessage) {
+				const auto* rMsg = static_cast<const ShaderCultUpMsg*>(rightExpander.consumerMessage);
+				if (rMsg->magic == ShaderCultUpMsg::kMagic && rMsg->bankCount > 0) {
+					const int rightBanks = clamp(rMsg->bankCount, 0, kShaderCultMaxBanks - 1);
+					totalBanks = 1 + rightBanks;
+					for (int i = 0; i < rightBanks * 8; ++i)
+						upOut->params[8 + i] = rMsg->params[i];
+					mergedMask |= (rMsg->cvOutMask << 8);
 				}
-				upOut->bankCount = totalBanks;
-				upOut->cvOutMask = mergedMask;
 			}
+			upOut->bankCount = totalBanks;
+			upOut->cvOutMask = mergedMask;
 			leftExpander.module->rightExpander.messageFlipRequested = true;
 		}
 	}
