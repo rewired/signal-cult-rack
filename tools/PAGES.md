@@ -22,7 +22,7 @@ python tools/pages.py build
 python tools/pages.py preview
 ~~~
 
-Open [the preview](http://127.0.0.1:8765/signal-cult-rack/). Use --port to select a different local port. Stop with Ctrl+C. A running server stays on its original snapshot. Restart it after a new build.
+Open [the preview](http://127.0.0.1:8765/). Use --port to select a different local port. Stop with Ctrl+C. A running server stays on its original snapshot. Restart it after a new build.
 
 The default source is committed HEAD. Uncommitted manual edits are excluded. Use a full, trusted SHA to select another revision. The build executes local generator code from that revision. For revisions predating combined mode it uses the local copies of tools/local_manuals.py and shared/build_site.py. Their SHA-256 values are recorded separately. Fetch missing LFS objects for the chosen revision with git lfs fetch origin followed by its SHA. Enable LFS smudging for git archive.
 
@@ -47,7 +47,7 @@ The build exports to a fresh ignored build/pages/<revision>-<random>/src directo
 
 - Use build --web-only for a quick combined preview. Use build --offline-only to generate standalone files in a new export without changing the selected preview. Full QA needs both formats in one build.
 - For uncommitted authoring work, the existing python tools/local_manuals.py --check still builds and checks separate products in the working directory. It also accepts product names. Use --web-only or --offline-only without --check for a partial build.
-- The combined site uses the project prefix from [products.json](../shared/kit/docs/products.json) and one directory per product ID. Only the combined web output remaps existing Pages URLs. The landing generator omits its historical link/ redirect in combined mode. Offline Audio navigation stays relative. GitHub release links, plugin manifests, examples and the historical LAN16 UUID namespace remain unchanged.
+- The combined site uses the root of [docs.signal-cult.works](https://docs.signal-cult.works/) and one directory per product ID. Existing Pages URLs from [products.json](../shared/kit/docs/products.json) are mapped to these root paths in the combined web output. The site includes its GitHub Pages CNAME file. The landing generator omits its historical link/ redirect in combined mode. Offline Audio navigation stays relative.
 
 ## Local verification
 
@@ -55,7 +55,7 @@ Run python tools/test_pages.py for quick negative tests. The full check starts a
 
 The crawl retrieves every payload file, verifies its MIME type and SHA-256, follows local navigation and tests the project 404, mobile menus, query strings, chapter and marker links. The shared manual checks and product tests cover both formats at 390 and 1440 px, with additional layout widths. The legacy routes below are simulated by the preview server. GitHub Pages does not provide these redirects automatically.
 
-| Old site path | Combined path below /signal-cult-rack/ |
+| Old site path | Combined path at docs.signal-cult.works |
 | --- | --- |
 | /signal-cult-audio-vcv/drift/#lab | audio/drift/#lab |
 | /signal-cult-audio-vcv/filtercult/#lab | audio/filtercult/#lab |

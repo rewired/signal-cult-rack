@@ -6,7 +6,7 @@ const { chromium } = (() => {
   try { return require('playwright') } catch { return require('playwright-core') }
 })()
 const [origin, config] = process.argv.slice(2)
-const {routes, types, manuals, manifest} = JSON.parse(fs.readFileSync(config))
+const {routes, publicHome, types, manuals, manifest} = JSON.parse(fs.readFileSync(config))
 const [prefix, ...products] = Object.values(routes)
 const base = origin + prefix
 const pending = Object.keys(manifest)
@@ -64,7 +64,7 @@ async function browserChecks(browser, width) {
       await page.waitForSelector('#side.open',{state:'detached'})
     }
     const canonical = await page.locator('link[rel=canonical]').getAttribute('href', {timeout: 200}).catch(()=>null)
-    if (canonical) assert.equal(new URL(canonical, Object.keys(routes)[0]+path).href, Object.keys(routes)[0]+path)
+    if (canonical) assert.equal(new URL(canonical, publicHome+path).href, publicHome+path)
     const refs = await page.evaluate(()=>[...document.querySelectorAll('a[href],link[href]:not([rel=canonical]),[src],[poster]')]
       .flatMap(el=>['href','src','poster'].map(a=>el.getAttribute(a))).filter(Boolean)
       .filter(s=>!s.startsWith('data:') && !s.startsWith('blob:')).map(s=>new URL(s,location.href).href))

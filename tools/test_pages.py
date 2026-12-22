@@ -57,6 +57,7 @@ class SiteTest(unittest.TestCase):
     def test_manifest(self):
         pages.assemble(self.job)
         manifest = pages.verify(self.job)
+        self.assertEqual((self.site/'CNAME').read_text('ascii'), pages.CUSTOM_DOMAIN)
         self.assertEqual(pages.changes(manifest,manifest)['uniqueNewBytes'],0)
         (self.site/'index.html').write_text('changed')
         (self.site/'old.png').write_text('extra')
@@ -73,17 +74,17 @@ class SiteTest(unittest.TestCase):
         with pages.serving(self.job) as origin:
             conn = http.client.HTTPConnection(origin.split('//')[1],timeout=5)
             try:
-                for url, code in [('/signal-cult-rack/link/',200),('/signal-cult-link-vcv/?from=rack',302),
+                for url, code in [('/link/',200),('/signal-cult-rack/link/?from=rack',302),('/signal-cult-link-vcv/?from=rack',302),
                                   ('/signal-cult-vcv/link/?from=rack',302),
                                   ('/signal-cult-rack/%2e%2e/source.json',400),
                                   ('/signal-cult-rack/%5cprivate',400),('/src/',404),
-                                  ('/signal-cult-rack/manifest.json',404)]:
+                                  ('/manifest.json',404)]:
                     conn.request('GET',url)
                     response = conn.getresponse()
                     body = response.read()
                     self.assertEqual(response.status,code,url)
                     if code == 302:
-                        self.assertEqual(response.getheader('Location'),'/signal-cult-rack/link/?from=rack')
+                        self.assertEqual(response.getheader('Location'),'/link/?from=rack')
                     if code == 200:
                         self.assertEqual(body,b'link')
                     if code == 404:

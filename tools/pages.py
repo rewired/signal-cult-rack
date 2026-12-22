@@ -20,6 +20,8 @@ from contextlib import contextmanager
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/pages'
 CURRENT = OUT / 'current.txt'
+PUBLIC_HOME = 'https://docs.signal-cult.works/'
+CUSTOM_DOMAIN = urlsplit(PUBLIC_HOME).hostname
 
 
 def read(path):
@@ -109,13 +111,13 @@ TYPES.update(TOUR_TYPES)
 def routes(job):
     registry = read(job/'src/shared/kit/docs/products.json')
     home = registry['homeUrl']
-    prefix = urlsplit(home).path
+    prefix = '/'
     mapping = {home:prefix}
     for key, product in registry['products'].items():
         if not re.fullmatch('[a-z]+', key) or key != product['id']:
             sys.exit('Invalid product path')
         mapping[product.get('legacySiteUrl', product['siteUrl'])] = prefix + key + '/'
-    if len(mapping) != len(registry['products']) + 1 or not re.fullmatch('/[a-z0-9-]+/', prefix):
+    if len(mapping) != len(registry['products']) + 1 or not re.fullmatch('/(?:[a-z0-9-]+/)?', urlsplit(home).path):
         sys.exit('Duplicate or invalid project URLs')
     return mapping
 
@@ -146,6 +148,9 @@ def inventory(site):
         if path.name == '.nojekyll':
             if n:
                 sys.exit('Nonempty .nojekyll')
+        elif name == 'CNAME':
+            if path.read_text('ascii').strip() != CUSTOM_DOMAIN:
+                sys.exit('Incorrect Pages custom domain')
         else:
             if ext == 'vcv':
                 for module in read(path)['modules']:
@@ -191,7 +196,7 @@ def assemble(job):
                     text = text.replace(url, local)
                 if rel == 'index.html':
                     for attribute in ('rel="canonical" href', 'property="og:url" content', 'property="og:image" content'):
-                        text = text.replace(attribute + '="' + prefix, attribute + '="' + next(iter(mapping)))
+                        text = text.replace(attribute + '="' + prefix, attribute + '="' + PUBLIC_HOME)
                 if rel == 'audio/index.html':
                     text = text.replace("'drift/'+location.hash", "'drift/'+location.search+location.hash")
                 if rel == 'audio/plate/index.html':
@@ -203,6 +208,7 @@ def assemble(job):
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>Page not found · Signal Cult</title><h1>Page not found</h1>'
         f'<a href="{prefix}">Signal Cult manuals and downloads</a></html>', 'utf8')
+    (site/'CNAME').write_text(CUSTOM_DOMAIN, encoding='ascii')
     for route in ['', 'audio', 'audio/plate', *MANUALS]:
         if not (site/route/'index.html').is_file():
             sys.exit('Missing index: ' + route)
@@ -216,8 +222,8 @@ def server(job, port):
     mapping = routes(job)
     prefix = next(iter(mapping.values()))
     aliases = {urlsplit(k).path:v for k,v in mapping.items() if v != prefix}
-    if prefix == "/signal-cult-rack/":
-        aliases["/signal-cult-vcv/"] = prefix
+    aliases["/signal-cult-rack/"] = prefix
+    aliases["/signal-cult-vcv/"] = prefix
     manifest = read(job/'manifest.json')
 
     class Handler(SimpleHTTPRequestHandler):
@@ -240,7 +246,7 @@ def server(job, port):
                                      ('?' + url.query if url.query else ''))
                     self.end_headers()
                     return
-            if path == '/':
+            if path == '/' and prefix != '/':
                 path = prefix[:-1]
             rel = path.removeprefix(prefix)
             if path == prefix[:-1] or (path.startswith(prefix) and rel+'/index.html' in manifest):
@@ -330,7 +336,7 @@ def manual_tests(job, origin):
 
 def crawl(job, origin):
     config = job/'crawl.json'
-    save(config, dict(routes=routes(job), types=TYPES, manuals=list(MANUALS),
+    save(config, dict(routes=routes(job), publicHome=PUBLIC_HOME, types=TYPES, manuals=list(MANUALS),
                       manifest=read(job/'manifest.json')))
     with (job/'crawl.log').open('w', encoding='utf8') as stream:
         subprocess.run(['node', ROOT/'tools/check_pages.cjs', origin, config],
