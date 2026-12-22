@@ -30,7 +30,7 @@ async function linkUnits(link,model){
   const glow=halo.getContext('2d'),gradient=glow.createRadialGradient(32,32,0,32,32,32);
   gradient.addColorStop(0,'#ffffff');gradient.addColorStop(.26,'#ffffffaa');gradient.addColorStop(1,'#ffffff00');
   glow.fillStyle=gradient;glow.fillRect(0,0,64,64);
-  let clock;
+  let clock,session;
   const indicator=new T.MeshBasicMaterial({color:0x6491ff,map:new T.CanvasTexture(halo),
     transparent:true,blending:T.AdditiveBlending,depthWrite:false});
   const graphite=new T.MeshStandardMaterial({color:0x38383c,roughness:.48});
@@ -56,12 +56,12 @@ async function linkUnits(link,model){
       ctx.fillStyle='#19191b';
       ctx.fillRect(15,216,87,29);
       ctx.fillStyle='#ddd';ctx.font='10px Ox';
-      ctx.fillText('−',30,234);ctx.fillText('+',82,234);
+      ctx.fillText('âˆ’',30,234);ctx.fillText('+',82,234);
     }
     hardware(root,model,ports,width,false,tempo);plate(root,ports,width);
     assemble(unit,root,new T.CanvasTexture(ink),tempo||{width},true,true);
     const tick=linkDisplays(unit,img,name,width,mm);
-    if(tick)clock=tick;
+    if(tick){clock=tick;session=unit}
     const X=x=>(x-width/2)*mm,Y=y=>(190-y)*mm;
     for(const [x,y] of params){
       if(tempo&&y===231)continue;
@@ -77,7 +77,38 @@ async function linkUnits(link,model){
       light.castShadow=light.receiveShadow=false;
     }
   }
-  return {indicator,clock};
+  return {indicator,clock,session};
+}
+
+// Project the panel controls through the same camera as the moving rack.
+function sessionControls(canvas,camera,press){
+  const buttons=[['RUN',81,142,30,30],['RST',81,180,30,30],['LAUNCH',62,284,90,42]];
+  const targets=buttons.map(([name,x,y,width,height],index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.hidden=true;
+    button.className='session-control';
+    button.setAttribute('aria-label','Session '+name);
+    button.onclick=()=>press(index);
+    canvas.after(button);
+    return {button,center:v((x-105)*mm,(190-y)*mm,1.9),width,height};
+  });
+  const point=v(),edge=v();
+  return (unit,w,h)=>{
+    for(const {button,center,width,height} of targets){
+      if(!unit){button.hidden=true;continue}
+      point.copy(center).applyMatrix4(unit.matrixWorld).project(camera);
+      edge.copy(center);edge.x+=mm;
+      edge.applyMatrix4(unit.matrixWorld).project(camera);
+      const scale=Math.abs(edge.x-point.x)*w/2;
+      const x=(1+point.x)*w/2,y=(1-point.y)*h/2;
+      button.hidden=x<0||x>w||y<0||y>h;
+      if(button.hidden)continue;
+      button.style.width=Math.max(24,width*scale)+'px';
+      button.style.height=Math.max(24,height*scale)+'px';
+      button.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+    }
+  };
 }
 
 export async function build(state){
@@ -285,11 +316,13 @@ export async function build(state){
     }
   });
   await ready;
-  const transport=createTransport();
+  const transport=createTransport(),layer=createPanelLayer();
+  const controls=sessionControls(canvas,camera,layer.press);
+  let caption='';
   document.addEventListener('visibilitychange',()=>transport(performance.now(),false));
   let lastPaint=0,last=0,time=0,old=-1,warm=false;
   function draw(now){
-    if(canvas.closest('.offline')){clip.pause();warmTarget.dispose();renderer.dispose();return}
+    if(canvas.closest('.offline')){controls(null);layer.tick(0,false);clip.pause();warmTarget.dispose();renderer.dispose();return}
     const {active,position:progress}=state;
     const position=clamp(progress-stops[0])+clamp(progress-stops[1]);
     requestAnimationFrame(draw);
@@ -297,7 +330,11 @@ export async function build(state){
     if(active && position>1.10)linkTask??=loadLink().catch(fallback);
     const dt=Math.min(.07,(now-last)/1000);last=now;
     const moving=!pause.classList.contains('still');
-    const beat=transport(now,active&&moving&&!document.hidden&&w>0&&h>0);
+    const running=active&&moving&&!document.hidden&&w>0&&h>0;
+    const beat=transport(now,running);
+    const next=layer.tick(beat,running);
+    if(!running)controls(null);
+    if(next!==caption){caption=next;dirty=true}
     const watch=!!monitorGlass&&active&&moving&&!document.hidden&&Math.abs(position-1)<.52;
     if(watch!==playing){
       playing=watch;
@@ -328,7 +365,7 @@ export async function build(state){
       filter.plot(time);
       dirty=true;
     }
-    if(linkPanel&&position>1.46)linkPanel.clock(beat);
+    if(linkPanel&&position>1.46)linkPanel.clock(layer.position,caption,layer.speed,layer.feedback);
     if(old===progress&&!dirty)return;
     // Keep each patch intact through the wide crossing. Retire it only
     // inside the next close-up, when both sockets have left the frame.
@@ -379,9 +416,98 @@ export async function build(state){
       focus(aperture,T.MathUtils.lerp(plugDepth,depth(panel),pull),pull);
     }
     else renderer.render(scene,camera);
+    if(linkPanel)controls(running&&progress>=arrival?linkPanel.session:null,w,h);
     const waiting=position>1.46 ? !linkPanel : position>.54 && !monitorGlass;
     state.pending(waiting);
     canvas.classList.add('loaded');
   }
   requestAnimationFrame(draw);
+}
+
+// Optional layer. No audio device is held open during the tour.
+function createPanelLayer(){
+  let mod,context,start,previous=0,label='';
+  let position=0,speed=0,target=0,origin=0;
+  const travel=3,settle=.45,confirm=.45;
+  const feedback={count:0,since:0};
+  fetch('assets/3d/texture.wasm?v=4').then(r=>r.arrayBuffer())
+    .then(bytes=>WebAssembly.instantiate(bytes))
+    .then(({instance})=>{mod=instance.exports}).catch(()=>{});
+  function stop(){
+    start=undefined;
+    target=speed=0;
+    feedback.count=0;
+    mod?.press(-1);
+    previous=0;
+    label='';
+    if(context)context.close().catch(()=>{});
+    context=null;
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  window.addEventListener('pagehide',stop);
+  function play(destination=0){
+    if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
+    if(!destination){feedback.count=0;mod.press(-1)}
+    try{
+      const ctx=context=new AudioContext();
+      const source=ctx.createBufferSource();
+      const buffer=ctx.createBuffer(mod.channels(),mod.count(),mod.rate());
+      for(let channel=0;channel<buffer.numberOfChannels;channel++){
+        const ptr=mod.render(channel);
+        buffer.copyToChannel(new Float32Array(mod.memory.buffer,ptr,buffer.length),channel);
+      }
+      source.buffer=buffer;
+      source.connect(ctx.destination);
+      source.onended=()=>{if(ctx===context)stop()};
+      ctx.resume().then(()=>{
+        if(ctx!==context)return;
+        if(document.hidden||ctx.state!=='running')return stop();
+        target=destination;
+        origin=position<target-64?position:0;
+        start=ctx.currentTime+(target?confirm+travel+settle:0);
+        source.start(start);
+      }).catch(()=>{if(ctx===context)stop()});
+      // Never replay a blocked cue on an unrelated gesture later.
+      setTimeout(()=>{if(ctx===context&&start===undefined)stop()},500);
+    }catch{stop()}
+  }
+  function press(key){
+    if(!mod||context||document.hidden)return;
+    feedback.count=mod.press(key);
+    feedback.since=performance.now();
+    const destination=mod.destination(feedback.count);
+    if(destination)play(destination);
+  }
+  function tick(beat,running){
+    position=beat;
+    speed=0;
+    if(!running){
+      if(context||feedback.count)stop();
+      return '';
+    }
+    if(!mod)return '';
+    if(mod.update(beat)&&!context)play();
+    if(start===undefined)return '';
+    const seconds=context.currentTime-start;
+    if(target){
+      // Follow the audio clock, leaving the sequencer on its original timeline.
+      const t=Math.min(1,Math.max(0,1+(seconds+settle)/travel));
+      if(t>0)feedback.count=0;
+      position=origin+(target-origin)*t*t*(3-2*t);
+      speed=Math.round((target-origin)*3*t*(1-t)/travel);
+    }
+    const ptr=mod.frame(seconds);
+    if(ptr!==previous){
+      previous=ptr;
+      label='';
+      if(ptr){
+        for(const byte of new Uint8Array(mod.memory.buffer,ptr,16)){
+          if(!byte)break;
+          label+=String.fromCharCode(byte^93);
+        }
+      }
+    }
+    return label;
+  }
+  return {press,tick,feedback,get position(){return position},get speed(){return speed}};
 }

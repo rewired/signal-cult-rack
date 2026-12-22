@@ -53,10 +53,25 @@ export function tempoEncoder(width){
 // Session subscribes to the same fractional beat as Drift, even when loaded late.
 function sessionClock(d,x,y){
   const g=d.ctx;
-  let previous=-1;
-  return position=>{
+  const original=g.getImageData(0,0,g.canvas.width,g.canvas.height);
+  let previous=-1,lastLabel='',lastSpeed=0,wasActive=false;
+  return (position,caption='',speed=0,feedback)=>{
+    const age=feedback?(performance.now()-feedback.since)/1000:0;
+    const count=feedback?.count||0;
+    // Two full sweeps in 1.6 seconds with a fading tail behind the moving light.
+    const scanning=count<0&&age<1.6;
+    const active=scanning||count>0;
     const beat=Math.floor(position);
-    if(beat===previous)return;
+    if(!active&&!wasActive&&speed===lastSpeed&&caption===lastLabel&&(caption||beat===previous))return;
+    wasActive=active;
+    if(caption&&!lastLabel){
+      const material=d.material,level=material.emissiveIntensity;
+      material.emissiveIntensity=level*.48;
+      setTimeout(()=>{material.emissiveIntensity=level},115);
+    }
+    if(lastLabel||lastSpeed)g.putImageData(original,0,0);
+    lastSpeed=speed;
+    lastLabel=caption;
     previous=beat;
     const phrase=Math.floor(beat/16)+1;
     const label=String(phrase).padStart(2,'0')+'.'+(Math.floor(beat/4)%4+1)+'.'+(beat%4+1);
@@ -67,11 +82,41 @@ function sessionClock(d,x,y){
     g.fillRect(10,95,190,17);
     g.textAlign='right';g.textBaseline='middle';g.font='16px monospace';
     g.shadowColor='#4685ff';g.shadowBlur=7;g.fillStyle='#96c1ff';
-    g.fillText(label,194,82,84);
+    if(speed){
+      g.save();
+      g.shadowBlur=0;g.fillStyle='#000';g.fillRect(138,48,63,20);
+      g.fillStyle='#96c1ff';g.font='10px monospace';
+      g.fillText('>> '+speed+'x',194,59,54);
+      g.restore();
+    }
+    if(caption){
+      g.fillStyle='#000';
+      g.fillRect(8,48,194,49);
+      g.fillStyle='#96c1ff';
+      g.textAlign='center';
+      g.fillText(caption,105,73,182);
+    }else g.fillText(label,194,82,84);
+    const phase=(age/.8)%1;
+    const head=15*(1-Math.cos(phase*2*Math.PI))/2;
+    const pulse=.5+.5*Math.cos(age*3*Math.PI);
     for(let i=0;i<16;i++){
-      const on=i===beat%16;
+      const on=!!caption||i===beat%16;
       g.shadowBlur=on?9:0;
       g.fillStyle=on?'#c5edff':i%4===0?'#344d85':'#17233b';
+      if(scanning){
+        const delta=(i-head)*(phase<.5?1:-1);
+        const intensity=Math.exp(-Math.abs(delta)*(delta>0?2.8:.56));
+        g.shadowColor='#ff1428';
+        g.shadowBlur=12*intensity;
+        g.fillStyle='rgb('+(35+220*intensity)+','+(9+35*intensity)+','+(16+29*intensity)+')';
+      }else if(i<count){
+        const white=Math.round(164+91*pulse);
+        g.fillStyle='rgb('+white+','+white+','+white+')';
+        g.shadowColor='#fff';
+        g.shadowBlur=3+9*pulse;
+      }else if(count>0&&on){
+        g.shadowBlur=0;g.fillStyle='#5386dc';
+      }
       g.beginPath();
       g.roundRect(15+11*i+2*Math.floor(i/4),101,9,5,1);
       g.fill();
