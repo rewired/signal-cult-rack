@@ -187,20 +187,21 @@ struct VectorStyleState : VectorState {
 			float base, offset, depth;
 		};
 		std::array<Lane, 6> lanes;
-		std::vector<double> values;
-		values.reserve(40);
-		values.push_back(double(targetMode));
-		values.push_back(double(cap));
-		values.push_back(double(join));
+		keyScratch.clear();
+		keyScratch.reserve(40);
+		keyScratch.push_back(double(targetMode));
+		keyScratch.push_back(double(cap));
+		keyScratch.push_back(double(join));
 		for (int i = 0; i < 6; ++i) {
 			const auto& a = m.mappings[i];
 			lanes[i] = {sc::resolveAttribute(a, vectorSources(hasText)), scene->find(a.source),
 				m.base(i), m.offset(i), m.params[i + 12].getValue()};
 			const auto& lane = lanes[i];
-			values.insert(values.end(), {lane.base, lane.offset, lane.depth, double(lane.mapping.column),
+			keyScratch.insert(keyScratch.end(), {lane.base, lane.offset, lane.depth, double(lane.mapping.column),
 				double(lane.mapping.mode), double(lane.mapping.bipolar)});
 		}
-		if (cache[0].matches(sourceVersion, values)) return cache[0].frame;
+		if (cache[0].matches(sourceVersion, keyScratch)) return cache[0].frame;
+		std::vector<double> values = keyScratch;
 
 		return cache[0].store(sourceVersion, std::move(values), result(scene->style([&](size_t row, const scv::Style& cur) {
 			auto getNorm = [&](int i) {
@@ -383,8 +384,9 @@ struct VectorMergeState : EvaluationState {
 	static constexpr int outputCount = 1;
 	bool accepts(int port) const { return port >= 0 && port < 4; }
 	VectorState::Cache cache;
+	std::vector<double> keyScratch;
 
-	void releaseState() override { cache = {}; }
+	void releaseState() override { cache = {}; keyScratch.clear(); }
 
 	Frame renderNode(const RenderContext& context, int) override {
 		if (!module || module->isBypassed()) {
@@ -394,40 +396,48 @@ struct VectorMergeState : EvaluationState {
 					m.rowCounts[i].store(-1, std::memory_order_relaxed);
 				m.totalRows.store(0, std::memory_order_relaxed);
 			}
+			cache = {};
 			return {};
 		}
 		auto& m = *static_cast<VectorMerge*>(module);
 		const bool reverse = m.params[VectorMerge::ORDER_PARAM].getValue() >= .5f;
-		std::vector<double> key{double(reverse)};
+		keyScratch.clear();
+		keyScratch.reserve(9);
+		keyScratch.push_back(double(reverse));
+		std::array<std::shared_ptr<const scv::Scene>, 4> owners;
 		std::vector<const scv::Scene*> scenes;
-		std::vector<std::shared_ptr<const scv::Scene>> owners;
+		scenes.reserve(4);
 		uint64_t combinedVersion = 0x9e3779b97f4a7c15ULL;
 		for (int step = 0; step < 4; ++step) {
 			const int slot = reverse ? (3 - step) : step;
 			const bool on = m.params[VectorMerge::ON_A + slot].getValue() >= .5f &&
 			                m.gateHigh[slot].load(std::memory_order_relaxed);
-			key.push_back(double(on));
+			keyScratch.push_back(double(on));
 			if (!on) {
 				m.rowCounts[slot].store(-2, std::memory_order_relaxed); // muted
-				key.push_back(0.);
+				keyScratch.push_back(0.);
 				continue;
 			}
 			bool patched = false;
 			const Frame src = readGraphInput(getInput(VectorMerge::VEC_A + slot), context, &patched);
 			if (!patched) {
 				m.rowCounts[slot].store(-1, std::memory_order_relaxed);
-				key.push_back(0.);
+				keyScratch.push_back(0.);
 				continue;
 			}
 			if (src.error) return src;
 			if (!src.scene) return {{}, "Connect a VEC output"};
 			m.rowCounts[slot].store(int(src.scene->size()), std::memory_order_relaxed);
 			combinedVersion = scv::mix(combinedVersion ^ scv::mix(src.version + uint64_t(slot) * 17ULL));
-			key.push_back(double(src.version));
-			owners.push_back(src.scene);
+			keyScratch.push_back(double(src.version));
+			owners[step] = src.scene;
 			scenes.push_back(src.scene.get());
 		}
-		if (cache.matches(combinedVersion, key)) return cache.frame;
+		if (cache.matches(combinedVersion, keyScratch)) {
+			m.totalRows.store(int(cache.frame.scene ? cache.frame.scene->size() : 0), std::memory_order_relaxed);
+			return cache.frame;
+		}
+		std::vector<double> key = keyScratch;
 		try {
 			scv::Scene merged = scv::Scene::merge(scenes, 0);
 			m.totalRows.store(int(merged.size()), std::memory_order_relaxed);
@@ -553,6 +563,7 @@ struct VectorSelectState : VectorState {
 	std::string cachedSourceKey;
 	uint64_t cachedMaskVer = 0;
 	bool cachedHasMask = false;
+	double lastUnversionedRead = -1.;
 
 	void releaseState() override {
 		maskDown.release();
@@ -560,6 +571,7 @@ struct VectorSelectState : VectorState {
 		cachedSourceKey.clear();
 		cachedMaskVer = 0;
 		cachedHasMask = false;
+		lastUnversionedRead = -1.;
 		VectorState::releaseState();
 	}
 	~VectorSelectState() override { maskDown.release(); }
@@ -617,15 +629,29 @@ struct VectorSelectState : VectorState {
 			mf = readGraphInput(getInput(VectorSelect::maskIn), context, &maskPatched);
 			if (maskPatched && !mf.error && mf.texture.id) {
 				hasMask = true;
-				maskVer = mf.version ? mf.version : uint64_t(std::llround(context.time * 1000000.));
+				if (mf.version) {
+					maskVer = mf.version;
+				} else if (context.offline) {
+					maskVer = uint64_t(std::llround(context.time * 1000000.));
+				} else {
+					// Live upstream without content version: throttle readbacks to ~30 Hz.
+					if (lastUnversionedRead < 0. || context.time < lastUnversionedRead ||
+					    context.time - lastUnversionedRead >= (1. / 30.)) {
+						maskVer = cachedMaskVer + 1;
+						lastUnversionedRead = context.time;
+					} else {
+						maskVer = cachedMaskVer;
+					}
+				}
 			}
 		}
 
-		std::vector<double> values{double(mode), start, span, soft, rateY, amount,
-		                           double(combine), double(invert),
-		                           double(maskVer), mode == 4 || mode == 5 ? aspect : 0.};
-		if (cachedSourceKey == srcKey && cachedHasMask == hasMask && cache[0].matches(sourceVersion, values))
+		keyScratch.assign({double(mode), start, span, soft, rateY, amount,
+		                   double(combine), double(invert),
+		                   double(maskVer), mode == 4 || mode == 5 ? aspect : 0.});
+		if (cachedSourceKey == srcKey && cachedHasMask == hasMask && cache[0].matches(sourceVersion, keyScratch))
 			return cache[0].frame;
+		std::vector<double> values = keyScratch;
 
 		if (mode == 5 && hasMask && (!cachedHasMask || cachedMaskVer != maskVer)) {
 			ScopedGlState guard;
@@ -640,6 +666,10 @@ struct VectorSelectState : VectorState {
 				glPopClientAttrib();
 				cachedMaskVer = maskVer;
 				cachedHasMask = true;
+			} else {
+				hasMask = false;
+				cachedHasMask = false;
+				cachedMaskVer = 0;
 			}
 		} else if (!hasMask) {
 			cachedHasMask = false;
@@ -975,6 +1005,7 @@ struct VectorSvg : VectorControls<5> {
 			if (raw.size() <= kMaxSvgBytes) {
 				d.svg = vecui::sanitizeUtf8(raw, san);
 			} else {
+				d.svg.clear();
 				setError("SVG > 512 KiB");
 			}
 		}
@@ -1014,16 +1045,14 @@ struct VectorSvgState : VectorState {
 
 	uint64_t parsedRev = 0;
 	bool parsedOk = false;
-	scv::Topology parsedTopo;
-	std::vector<scv::Style> parsedStyles;
+	scv::Scene parsedBaseScene;
 	std::vector<float> parsedBaseStroke;
 	std::vector<scv::Vec> parsedPivots;
 
 	void releaseState() override {
 		parsedRev = 0;
 		parsedOk = false;
-		parsedTopo = {};
-		parsedStyles.clear();
+		parsedBaseScene = scv::Scene{};
 		parsedBaseStroke.clear();
 		parsedPivots.clear();
 		VectorState::releaseState();
@@ -1033,8 +1062,7 @@ struct VectorSvgState : VectorState {
 		if (parsedRev == rev) return parsedOk;
 		parsedRev = rev;
 		parsedOk = false;
-		parsedTopo = {};
-		parsedStyles.clear();
+		parsedBaseScene = scv::Scene{};
 		parsedBaseStroke.clear();
 		parsedPivots.clear();
 
@@ -1072,9 +1100,12 @@ struct VectorSvgState : VectorState {
 		const double extent = std::max({maxX - minX, maxY - minY, 1e-4});
 		const double normScale = 1.6 / extent;
 
+		scv::Topology topo;
+		std::vector<scv::Style> styles;
 		const bool combined = d.grouping == 1;
 		scv::Geometry combinedGeom;
 		bool hasCombinedStyle = false;
+		bool combinedHasFillColor = false;
 		scv::Style combinedStyle;
 		float combinedBaseStroke = 0.f;
 		bool combinedAnyOpen = false;
@@ -1146,10 +1177,17 @@ struct VectorSvgState : VectorState {
 					combinedStyle = makeStyle(sh, hasFill, fillCol, hasStroke, strokeCol, baseSw);
 					combinedBaseStroke = baseSw;
 					hasCombinedStyle = true;
-				} else if (baseSw > combinedBaseStroke && combinedBaseStroke <= 1e-6f) {
-					combinedStyle.stroke = d.keepColors ? strokeCol : scv::Color{1.f, 1.f, 1.f, 1.f};
-					combinedBaseStroke = baseSw;
-					combinedStyle.strokeWidth = baseSw;
+					if (hasFill) combinedHasFillColor = true;
+				} else {
+					if (hasFill && !combinedHasFillColor) {
+						combinedStyle.fill = d.keepColors ? fillCol : scv::Color{1.f, 1.f, 1.f, 1.f};
+						combinedHasFillColor = true;
+					}
+					if (baseSw > combinedBaseStroke && combinedBaseStroke <= 1e-6f) {
+						combinedStyle.stroke = d.keepColors ? strokeCol : scv::Color{1.f, 1.f, 1.f, 1.f};
+						combinedBaseStroke = baseSw;
+						combinedStyle.strokeWidth = baseSw;
+					}
 				}
 				if (shapeHasOpen) combinedAnyOpen = true;
 				if (hasFill) combinedAnyFill = true;
@@ -1158,10 +1196,10 @@ struct VectorSvgState : VectorState {
 			if (geom.paths.empty()) continue;
 
 			const scv::Style st = makeStyle(sh, hasFill, fillCol, hasStroke, strokeCol, baseSw);
-			const size_t geomIdx = parsedTopo.library.size();
-			parsedTopo.library.push_back(std::move(geom));
-			parsedTopo.rows.push_back({nextId++, geomIdx});
-			parsedStyles.push_back(st);
+			const size_t geomIdx = topo.library.size();
+			topo.library.push_back(std::move(geom));
+			topo.rows.push_back({nextId++, geomIdx});
+			styles.push_back(st);
 			parsedBaseStroke.push_back(baseSw);
 			parsedPivots.push_back({pivX, pivY});
 		}
@@ -1172,14 +1210,16 @@ struct VectorSvgState : VectorState {
 				combinedBaseStroke = 0.015f;
 				combinedStyle.strokeWidth = combinedBaseStroke;
 			}
-			parsedTopo.library.push_back(std::move(combinedGeom));
-			parsedTopo.rows.push_back({1, 0});
-			parsedStyles.push_back(combinedStyle);
+			topo.library.push_back(std::move(combinedGeom));
+			topo.rows.push_back({1, 0});
+			styles.push_back(combinedStyle);
 			parsedBaseStroke.push_back(combinedBaseStroke);
 			parsedPivots.push_back({0., 0.});
 		}
 
-		m.shapeCount.store(int(parsedTopo.rows.size()), std::memory_order_relaxed);
+		m.shapeCount.store(int(topo.rows.size()), std::memory_order_relaxed);
+		if (!topo.rows.empty())
+			parsedBaseScene = scv::Scene(std::move(topo), 0, std::move(styles));
 		m.setError("");
 		parsedOk = true;
 		return true;
@@ -1193,18 +1233,24 @@ struct VectorSvgState : VectorState {
 		const double ty = m.value(2);
 		const double rot = m.value(3);
 		const double strokeMul = m.value(4);
-		std::vector<double> values{scale, tx, ty, rot, strokeMul};
-		if (cache[0].matches(rev, values)) return cache[0].frame;
+		keyScratch.assign({scale, tx, ty, rot, strokeMul});
+		if (cache[0].matches(rev, keyScratch)) return cache[0].frame;
+		std::vector<double> values = keyScratch;
 
 		if (!ensureParsed(m, rev))
 			return {{}, "Invalid SVG file"};
-		if (parsedTopo.rows.empty())
+		if (parsedBaseScene.size() == 0)
 			return cache[0].store(rev, std::move(values), result(scv::Scene{}));
 
-		std::vector<scv::Style> styles = parsedStyles;
+		scv::Scene scene = parsedBaseScene;
 		const float sm = float(std::max(0., strokeMul));
-		for (size_t i = 0; i < styles.size(); ++i)
-			styles[i].strokeWidth = parsedBaseStroke[i] * sm;
+		if (std::abs(sm - 1.f) > 1e-5f) {
+			scene = scene.style([&](size_t i, const scv::Style& cur) {
+				scv::Style next = cur;
+				next.strokeWidth = parsedBaseStroke[i] * sm;
+				return next;
+			});
+		}
 
 		const double rad = rot * sc::kFullRotation / 360.;
 		scv::Transform globalXform;
@@ -1213,8 +1259,8 @@ struct VectorSvgState : VectorState {
 		globalXform.radians = rad;
 		const scv::Affine globalMat = globalXform.matrix(1.);
 
-		scv::Scene scene(parsedTopo, 0, std::move(styles));
 		// Place each shape at its own pivot transformed by global scale/rotation/shift
+		// without re-running Scene constructor validation.
 		scene = scene.transform([&](size_t i) {
 			const scv::Vec pos = globalMat(parsedPivots[i]);
 			scv::Transform t;

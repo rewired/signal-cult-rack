@@ -289,6 +289,9 @@ public:
         }
         if (active.empty())
             return Scene{};
+        if (active.size() == 1) {
+            return active[0]->with("layer", {Domain::Scene, {.5f}});
+        }
         Topology merged;
         merged.library.reserve(totalLib);
         merged.rows.reserve(totalRows);
