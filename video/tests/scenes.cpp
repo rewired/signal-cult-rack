@@ -253,6 +253,84 @@ static void cables() {
 	expect(out.getChannels() == 2 && about(out.getVoltage(0), 4.f) && about(out.getVoltage(1), -2.f), "REACT scales every channel");
 }
 
+static void sidecar() {
+	Rig r;
+	r.twoLooks();
+	auto& s = *r.scenes;
+	auto* plus = new ScenesPlus;
+	APP->engine->addModule(plus);
+	const auto dock = [&](Module* module) {
+		s.setExpanderModule(module, 1);
+		r.run(64);
+	};
+	const auto tap = [&](int pad) {
+		plus->params[pad].setValue(1.f);
+		r.run(64);
+		plus->params[pad].setValue(0.f);
+		r.run(64);
+	};
+	dock(plus);
+	r.turn(0, 6.f);
+	s.params[Scenes::FADE].setValue(0.f);
+	r.press(Scenes::STORE);
+	tap(1);
+	s.serviceStore();
+	r.press(Scenes::PAD);
+	tap(1);
+	expect(s.activeScene == 9 && r.value(0) == 6.f, "Scenes + stores and plays pad 10");
+	expect(about(s.outputs[Scenes::SCENE_OUT].getVoltage(), scenes::volts(1)), "Pad 10 sends Drift the same scene as pad 2");
+	auto& gates = s.inputs[Scenes::PADS_IN];
+	auto& active = s.outputs[Scenes::PADS_OUT];
+	active.channels = 1;
+	gates.channels = 16;
+	const auto hit = [&](std::vector<int> channels) {
+		for (int c : channels) gates.setVoltage(10.f, c);
+		r.run(20);
+		for (int c : channels) gates.setVoltage(0.f, c);
+		r.run(20);
+	};
+	r.run(20);
+	hit({0});
+	const bool first = s.activeScene == 0 && active.getChannels() == 16 && active.getVoltage(0) == 10.f && active.getVoltage(9) == 0.f;
+	hit({9});
+	expect(first && s.activeScene == 9 && active.getVoltage(9) == 10.f, "PADS plays by channel and reports the active pad");
+	hit({5});
+	const bool ignored = s.activeScene == 9;
+	hit({0, 1, 9});
+	expect(ignored && s.activeScene == 0, "Empty pads ignore gates and the lowest channel wins");
+	hit({1});
+	r.run(24000);
+	hit({1});
+	r.run(24500);
+	expect(r.value(0) == 9.f, "Repeated gates do not hold up a fade");
+	auto& cable = s.inputs[Scenes::SCENE_IN];
+	cable.channels = 1;
+	cable.setVoltage(1.5f * 10.f / 16.f);
+	s.steps = 16;
+	dock(nullptr);
+	const auto kept = s.document();
+	hit({9});
+	cable.setVoltage(9.5f * 10.f / 16.f);
+	r.run(20);
+	expect(s.activeScene == 1 && kept.looks[9].used && active.getChannels() == 8, "Without Scenes + its scenes stay stored but silent");
+	json_t* data = s.dataToJson();
+	dock(plus);
+	r.run(20);
+	expect(s.activeScene == 9, "Docking picks up a waiting SCENE voltage in sixteen steps");
+	dock(nullptr);
+	cable.channels = 0;
+	s.dataFromJson(data);
+	json_decref(data);
+	expect(s.document() == kept && s.steps == 16, "Sixteen scenes survive saving without Scenes +");
+	dock(plus);
+	plus->setBypassed(true);
+	r.press(Scenes::PAD);
+	tap(1);
+	expect(s.activeScene == 0, "Bypassing Scenes + silences its pads");
+	s.setExpanderModule(nullptr, 1);
+	Rig::remove(plus);
+}
+
 static void lifetime() {
 	Rig r;
 	r.twoLooks();
@@ -351,6 +429,7 @@ int main() {
 	playing();
 	clocked();
 	cables();
+	sidecar();
 	lifetime();
 	saving();
 	undoing();

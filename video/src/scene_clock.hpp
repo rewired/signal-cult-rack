@@ -4,13 +4,14 @@
 
 // Timing core for Scenes. No Rack types, no allocation. Call step() once per sample.
 namespace scenes {
-constexpr int count = 8, beatsPerBar = 4;
+// One module holds eight pads. Scenes + docks another eight.
+constexpr int count = 8, total = 16, beatsPerBar = 4;
 enum Grid { Now, Beat, Bar };
 
 // Centre of Drift's eight WT bins.
 inline float volts(int scene) { return (scene + .5f) * 10.f / count; }
-inline int fromVolts(float v) {
-    return std::isfinite(v) ? std::clamp(int(std::floor(v * count / 10.f)), 0, count - 1) : 0;
+inline int fromVolts(float v, int steps = count) {
+    return std::isfinite(v) ? std::clamp(int(std::floor(v * steps / 10.f)), 0, steps - 1) : 0;
 }
 // Score's current-section puts its first section at 0 V and its last at 10 V.
 inline int fromSection(float v, int sections) {

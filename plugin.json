@@ -692,6 +692,17 @@
       ]
     },
     {
+      "slug": "ScenesPlus",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Scenes",
+      "name": "Scenes +",
+      "description": "Expander for Scenes: dock on the right for pads 9 to 16",
+      "tags": [
+        "Visual",
+        "Controller",
+        "Expander"
+      ]
+    },
+    {
       "slug": "Plate8P",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Plate",
       "name": "Plate 8P",

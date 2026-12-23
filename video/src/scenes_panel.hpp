@@ -96,7 +96,7 @@ struct ColorEdit {
 	ColorEdit(Scenes* m, int pad, int index) : moduleId(m->id), entry(index), before(m->document()) {
 		if (index >= 0) {
 			color = m->palette[index];
-			for (int i = 0; i < scenes::count; ++i)
+			for (int i = 0; i < scenes::total; ++i)
 				if (m->colors[i] == color)
 					pads.push_back(i);
 		}
@@ -259,16 +259,26 @@ struct ScenePad : app::Switch {
 		momentary = true;
 	}
 
-	Scenes* scenes() const { return static_cast<Scenes*>(module); }
+	// Pads 9 to 16 sit on Scenes + and show the module it is docked to.
+	static Scenes* hostOf(Module* module) {
+		if (auto* direct = dynamic_cast<Scenes*>(module))
+			return direct;
+		return module ? dynamic_cast<Scenes*>(module->leftExpander.module) : nullptr;
+	}
+	Scenes* scenes() const { return hostOf(module); }
 	unsigned color() const {
 		static constexpr unsigned preview[] = {Scenes::gray, 0x3695ef, 0xffb437, Scenes::gray};
-		return module ? scenes()->colors[scene] : preview[scene % 4];
+		if (module)
+			return scenes() ? scenes()->colors[scene] : Scenes::gray;
+		return preview[scene % 4];
 	}
-	bool used() const { return module ? scenes()->available(scene) : scene < 5; }
-	bool queued() const { return module && scenes()->queuedScene.load(std::memory_order_relaxed) == scene; }
+	bool used() const { return module ? scenes() && scenes()->available(scene) : scene < 5 || scene == 8 || scene == 11; }
+	bool queued() const { return scenes() && scenes()->queuedScene.load(std::memory_order_relaxed) == scene; }
 	std::string name() const {
 		if (!module)
-			return used() ? sceneNames[std::array<int, 5>{0, 1, 6, 7, 9}[scene]] : "";
+			return used() ? scene < 5 ? sceneNames[std::array<int, 5>{0, 1, 6, 7, 9}[scene]] : "Scene " + std::to_string(scene + 1) : "";
+		if (!scenes())
+			return "";
 		const auto& given = scenes()->names[scene];
 		return !given.empty() ? given : used() ? "Scene " + std::to_string(scene + 1) : "";
 	}
@@ -366,7 +376,7 @@ struct ScenePad : app::Switch {
 			if (auto* art = PadArt::lit(color()))
 				art->draw(vg);
 			number(vg, nvgTransRGBAf(rgb(0x1b1608), .8f));
-			if (module && scenes()->activeScene.load() == scene && scenes()->edited()) {
+			if (scenes() && scenes()->activeScene.load() == scene && scenes()->edited()) {
 				nvgBeginPath(vg);
 				nvgCircle(vg, width - 9.f, 9.5f, 2.4f);
 				nvgFillColor(vg, rgb(0x1b1608));
@@ -376,14 +386,14 @@ struct ScenePad : app::Switch {
 		}
 		if (queued())
 			ring(vg, rgb(0x2f9dff), .45f + .55f * pulse());
-		else if (module && scenes()->storing.load())
+		else if (scenes() && scenes()->storing.load())
 			ring(vg, rgb(0xff3b4e), .3f + .5f * pulse());
 	}
 
 	void appendContextMenu(ui::Menu* menu) override {
-		if (!module)
+		if (!scenes())
 			return;
-		const int64_t id = module->id;
+		const int64_t id = scenes()->id;
 		const int slot = scene;
 		menu->addChild(new ui::MenuSeparator);
 		menu->addChild(createMenuLabel("Name"));
@@ -437,8 +447,8 @@ struct ScenePad : app::Switch {
 			}));
 		}));
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createSubmenuItem("Copy scene to", "", [id, slot](ui::Menu* sub) {
-			for (int i = 0; i < scenes::count; ++i)
+		menu->addChild(createSubmenuItem("Copy scene to", "", [id, slot, pads = scenes()->padCount()](ui::Menu* sub) {
+			for (int i = 0; i < pads; ++i)
 				sub->addChild(createMenuItem("Pad " + std::to_string(i + 1), "", [id, slot, i] {
 					if (auto* m = sc::findModule<Scenes>(id)) m->copyScene(slot, i);
 				}, i == slot));
@@ -505,12 +515,34 @@ struct LiveCaption : Caption {
 	}
 };
 
-struct ScenesPanel : Panel {
-	static constexpr float padTop = 48.f, padPitchX = 71.f, padPitchY = 73.f;
-	static constexpr float buttonY = 194.f, mixTop = 220.f, mixHeight = 61.f;
+// Moves the light of one row of eight pads.
+struct PadLights {
 	std::array<ScenePad*, scenes::count> pads{};
 	int shown = -1, previous = -1;
 	double lastFrame = -1.;
+
+	void step(const Scenes* m) {
+		const double now = APP->window->getFrameTime();
+		const float elapsed = lastFrame < 0. ? 1.f : clamp(float(now - lastFrame), 0.f, .2f);
+		lastFrame = now;
+		const int active = m ? m->activeScene.load(std::memory_order_relaxed) : -1;
+		if (active != shown) {
+			previous = shown;
+			shown = active;
+		}
+		const float progress = m ? m->progress.load(std::memory_order_relaxed) : 1.f;
+		for (auto* pad : pads) {
+			// During a fade the light travels with the picture.
+			const float target = pad->scene == active ? std::max(.25f, progress) : pad->scene == previous ? 1.f - progress : 0.f;
+			pad->light += (target - pad->light) * (1.f - std::exp(-elapsed / .05f));
+		}
+	}
+};
+
+struct ScenesPanel : Panel {
+	static constexpr float padTop = 48.f, padPitchX = 71.f, padPitchY = 73.f;
+	static constexpr float buttonY = 194.f, mixTop = 220.f, mixHeight = 61.f;
+	PadLights lights;
 
 	struct Touch {
 		int64_t module = -1;
@@ -529,7 +561,7 @@ struct ScenesPanel : Panel {
 			auto* pad = createParam<ScenePad>(Vec(inset + padPitchX * (i % 4), padTop + padPitchY * (1 - i / 4)), m, Scenes::PAD + i);
 			pad->scene = i;
 			pad->light = !m && i == 2 ? 1.f : 0.f;
-			pads[i] = pad;
+			lights.pads[i] = pad;
 			addParam(pad);
 		}
 		const auto button = [&](int column, int param) {
@@ -580,14 +612,16 @@ struct ScenesPanel : Panel {
 			addChild(new Caption(Vec(left + 88.f, wordY), letter, NVG_ALIGN_CENTER, true));
 		}
 
-		inputSection(4);
+		inputSection(5);
 		signalIn(Scenes::SCENE_IN, 0, "SCENE");
 		signalIn(Scenes::NEXT_IN, 1, "NEXT");
 		signalIn(Scenes::CLOCK_IN, 2, "CLOCK");
 		signalIn(Scenes::RST_IN, 3, "RST");
-		outputSection(2);
-		signalOut(Scenes::SCENE_OUT, 0, 2, "SCENE");
-		signalOut(Scenes::CHANGE_OUT, 1, 2, "CHANGE");
+		signalIn(Scenes::PADS_IN, 4, "PADS");
+		outputSection(3);
+		signalOut(Scenes::PADS_OUT, 0, 3, "PADS");
+		signalOut(Scenes::SCENE_OUT, 1, 3, "SCENE");
+		signalOut(Scenes::CHANGE_OUT, 2, 3, "CHG");
 	}
 
 	int learnedCount() const {
@@ -634,30 +668,14 @@ struct ScenesPanel : Panel {
 	void appendContextMenu(ui::Menu* menu) override {
 		auto* m = scenes();
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createSubmenuItem("SCENE input", m->sections ? "Score sections" : "Eight steps", [m](ui::Menu* sub) {
-			sub->addChild(createCheckMenuItem("Eight steps (Drift, Scenes)", "", [m] { return !m->sections; }, [m] { m->sections = 0; }));
+		menu->addChild(createSubmenuItem("SCENE input", m->sections ? "Score sections" : m->steps == scenes::total ? "Sixteen steps" : "Eight steps", [m](ui::Menu* sub) {
+			for (int count : {scenes::count, scenes::total})
+				sub->addChild(createCheckMenuItem(count == scenes::count ? "Eight steps (Drift, Scenes)" : "Sixteen steps", "",
+					[m, count] { return !m->sections && m->steps == count; }, [m, count] { m->sections = 0; m->steps = count; }));
 			sub->addChild(createMenuLabel("Score current-section"));
-			for (int n = 2; n <= scenes::count; ++n)
+			for (int n = 2; n <= scenes::total; ++n)
 				sub->addChild(createCheckMenuItem(string::f("%d sections", n), "", [m, n] { return m->sections == n; }, [m, n] { m->sections = n; }));
 		}));
-	}
-
-	void followLight() {
-		auto* m = scenes();
-		const double now = APP->window->getFrameTime();
-		const float elapsed = lastFrame < 0. ? 1.f : clamp(float(now - lastFrame), 0.f, .2f);
-		lastFrame = now;
-		const int active = m->activeScene.load(std::memory_order_relaxed);
-		if (active != shown) {
-			previous = shown;
-			shown = active;
-		}
-		const float progress = m->progress.load(std::memory_order_relaxed);
-		for (int i = 0; i < scenes::count; ++i) {
-			// During a fade the light travels with the picture.
-			const float target = i == active ? std::max(.25f, progress) : i == previous ? 1.f - progress : 0.f;
-			pads[i]->light += (target - pads[i]->light) * (1.f - std::exp(-elapsed / .05f));
-		}
 	}
 
 	void learnTouched() {
@@ -729,11 +747,40 @@ struct ScenesPanel : Panel {
 	void step() override {
 		if (module) {
 			scenes()->serviceStore();
-			followLight();
+			lights.step(scenes());
 			learnTouched();
 			askAboutCables();
 		}
 		Panel::step();
+	}
+};
+
+struct ScenesPlusPanel : Panel {
+	PadLights lights;
+
+	explicit ScenesPlusPanel(ScenesPlus* m) : Panel(m, 12, "Scenes +") {
+		const float left = (box.size.x - ScenesPanel::padPitchX - ScenePad::width) / 2.f;
+		for (int i = 0; i < scenes::count; ++i) {
+			auto* pad = createParam<ScenePad>(Vec(left + ScenesPanel::padPitchX * (i % 2),
+				ScenesPanel::padTop + 2.f + ScenesPanel::padPitchY * (3 - i / 2)), m, i);
+			pad->scene = scenes::count + i;
+			lights.pads[i] = pad;
+			addParam(pad);
+		}
+	}
+	bool alone() const { return module && !ScenePad::hostOf(module); }
+	void step() override {
+		if (module)
+			lights.step(ScenePad::hostOf(module));
+		Panel::step();
+	}
+	void draw(const DrawArgs& args) override {
+		Panel::draw(args);
+		if (!alone())
+			return;
+		sc::ui::drawDisplayGlass(args.vg, 24.f, 176.f, box.size.x - 48.f, 36.f);
+		drawText(args.vg, Vec(box.size.x / 2.f, 188.f), "PLACE ME RIGHT", 10.f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
+		drawText(args.vg, Vec(box.size.x / 2.f, 201.f), "OF SCENES", 10.f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
 	}
 };
 
