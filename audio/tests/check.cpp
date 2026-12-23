@@ -21,6 +21,7 @@ static void checkCondition(bool passed,const char* expr,const char* path,int lin
 #include "music.hpp"
 #include "phrases.hpp"
 #include "ensemble.hpp"
+#include "scene_cv.hpp"
 static void testDriftSeedTooltip() {
     Context ctx;
     ctx.engine = new engine::Engine;
@@ -58,7 +59,7 @@ int main(){
   test.process({48000,1.f/48000,1});
   assert(test.val(trackParamId(0,Seed))==500);
  }
- performanceTests();formTests();registerTests();stepTests();conditionTests();articulationTests();phrasingTests();musicTests();phraseTests();ensembleTests();
+ performanceTests();formTests();registerTests();stepTests();conditionTests();articulationTests();phrasingTests();musicTests();phraseTests();ensembleTests();sceneCvTests();
  for(int d=0;d<15;d++)for(int n=1;n<=64;n++){
   Line a,b;a.p[Direction]=b.p[Direction]=d;a.p[Length]=b.p[Length]=n;
   for(int j=0;j<260;j++){

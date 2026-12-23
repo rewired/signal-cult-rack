@@ -402,8 +402,10 @@ struct Drift : sc::ModuleBase {
         if (val(MacroInput) == 4 && inputs[WeightIn].isConnected()) {
             int slot = std::min(7, macroLevel() * 8 / 100);
             if (slot != lastCVScene) {
+                // Back to the active scene withdraws the queued change without a restart.
+                const bool returning = lastCVScene >= 0 && slot == activeScene;
                 lastCVScene = slot;
-                requested = slot;
+                requested = returning ? -1 : slot;
             }
         } else
             lastCVScene = -1;
