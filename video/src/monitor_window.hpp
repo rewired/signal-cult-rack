@@ -443,6 +443,11 @@ struct PixelPreviewWindow {
 			glWaitSync(ready, 0, GL_TIMEOUT_IGNORED);
 			glDeleteSync(ready);
 		}
+		// Rack's ScopedGlState only covers the main context. The preview must
+		// also work when the optional NanoVG title bar never runs.
+		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		glDrawBuffer(GL_BACK);
+		ScopedGlState::prepareVideoDraw();
 		glViewport(0, 0, width, height);
 		glClearColor(0.f, 0.f, 0.f, 1.f);
 		glClear(GL_COLOR_BUFFER_BIT);
@@ -450,6 +455,10 @@ struct PixelPreviewWindow {
 			const Size fit = previewWindow::fit({width, height}, canvas, texture.size);
 			glViewport((width - fit.width) / 2, (height - fit.height) / 2, fit.width, fit.height);
 			program.draw(Pass::Preview, texture.size, texture);
+			// Release shared objects before Rack updates them in its context.
+			glUseProgram(0);
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, 0);
 		}
 		GLsync done = nullptr;
 		if (texture.id) {

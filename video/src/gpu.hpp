@@ -176,6 +176,10 @@ struct ScopedGlState {
 		glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
 		glPushAttrib(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_ENABLE_BIT
 			| GL_TEXTURE_BIT | GL_VIEWPORT_BIT | GL_SCISSOR_BIT);
+		prepareVideoDraw();
+	}
+
+	static void prepareVideoDraw() {
 		glDisable(GL_BLEND);
 		glDisable(GL_DEPTH_TEST);
 		glDisable(GL_STENCIL_TEST);

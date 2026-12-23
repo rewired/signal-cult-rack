@@ -69,6 +69,26 @@ int main() {
 	window.update(canvas);
 	assert(glfwGetWindowAttrib(window.handle, GLFW_FLOATING));
 	checkImage();
+	// Suppress the title overlay even if the desktop pointer happens to be over it.
+	window.mouseButton(GLFW_PRESS, 639, 180);
+	assert(window.pressed == PixelPreviewWindow::Resize);
+	window.present(mainWindow, program, {});
+	window.present(mainWindow, program, {});
+	glfwMakeContextCurrent(window.handle);
+	glEnable(GL_SCISSOR_TEST);
+	glScissor(0, 0, 0, 0);
+	glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+	glfwMakeContextCurrent(mainWindow);
+	checkImage();
+	glfwMakeContextCurrent(window.handle);
+	GLint bound = -1;
+	glGetIntegerv(GL_CURRENT_PROGRAM, &bound);
+	assert(bound == 0);
+	glActiveTexture(GL_TEXTURE0);
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+	assert(bound == 0);
+	glfwMakeContextCurrent(mainWindow);
+	window.mouseButton(GLFW_RELEASE, 639, 180);
 	const int button = window.bar().buttonWidth;
 	auto checkPin = [&](bool pinned) {
 		// Holding the title reveals the overlay without moving the desktop pointer.
