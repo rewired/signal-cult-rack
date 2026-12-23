@@ -1,0 +1,17 @@
+64,57|Load .lrc / .srt|Open a UTF-8 .lrc lyrics file, .srt subtitle file or plain text file (up to 256 KiB and 2,000 cues). Parsed cue items are stored inside the patch for portability; the local file path stays session-only and is never saved into .vcv files.
+144,57|Reload|Re-read the last loaded file from disk during the current session after editing timestamps or lyrics externally.
+176,70|Link LED|Aligns with the left-edge LED on Text when docked immediately to its left. Glows red while linked, dims gray when detached or bypassed, and flashes briefly on every cue change.
+90,111|Cue preview|Displays the detected format badge (LRC, SRT, TXT or EMPTY), filename, active cue index and timestamp, and a three-line window showing the previous, current and next cues.
+64,164|Mode|Switch between Sync (drive cues from project time plus OFFSET when timestamps exist) and Trigger (step through cues manually or via NEXT, PREV and RST triggers). Plain text files automatically stay in Manual/Trigger mode.
+144,164|Clear|Remove all loaded cues and clear the session path. Uses Rack undo history.
+62,196|OFFSET|Shift cue timing from −10 to +10 seconds around project time. Drag the center for the base value and the outer ring for signed CV Influence (−100% to +100%). Patched voltage at the left CV jack (±10 V) modulates the effective offset live.
+40,228|PREV button|Step to the previous cue in Trigger mode (wraps around).
+89,228|NEXT button|Step to the next cue in Trigger mode (wraps around).
+139,228|RST button|Jump back to the first cue in Trigger mode.
+25,306|NEXT input|Rising-edge trigger (0.1 V / 1.0 V Schmitt gate) advances to the next cue.
+50,306|PREV input|Rising-edge trigger steps to the previous cue.
+75,306|RST input|Rising-edge trigger resets to cue 01.
+105,306|TRIG output|Outputs a 10 ms, 10 V pulse on every cue change. Also triggers the brief flash on both seam link LEDs.
+130,306|PROG output|Outputs normalized 0–10 V progress across the active cue in Sync mode. Outputs 0 V when idle or in Trigger mode.
+155,306|ACTV output|Outputs a 10 V gate while a non-empty cue is active, or 0 V during breaks and silence.
+58,345|Dock status|Reads TEXT LINKED with a red glowing LED when docked directly to the left of an unbypassed Text module, or DOCK LEFT OF TEXT otherwise.

@@ -501,6 +501,13 @@
       "tags": ["Visual"]
     },
     {
+      "slug": "TextCue",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#TextCue",
+      "name": "Text Cue",
+      "description": "Expander for Text: dock on the left to drive lines from .lrc lyrics, .srt subtitles or triggers with TRIG, PROG and ACTV outputs",
+      "tags": ["Visual", "Expander"]
+    },
+    {
       "slug": "VectorShape",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorShape",
       "name": "Shape",

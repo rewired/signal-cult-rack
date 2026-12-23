@@ -1,6 +1,7 @@
 #pragma once
 #include <future>
 #include <set>
+#include "text_cue.hpp"
 
 namespace video {
 using TextDoc=typography::Document;
@@ -698,12 +699,76 @@ struct VectorTextState : VectorState {
 		if (c.faces.empty()) return {{},"Missing bundled font"};
 		auto f=c.find(m.doc.font);
 		if (!f) f=&c.faces.front();
-		std::vector<double> values{double(c.version)};
+		// Check optional left-docked TextCue expander.
+		TextDoc activeDoc = m.doc;
+		uint64_t cueKey = 0;
+		int cueIdx = -2;
+		auto* exp = m.leftExpander.module;
+		if (exp && exp->model && exp->model->plugin == pluginInstance &&
+		    exp->model->slug == "TextCue" && !exp->isBypassed()) {
+			auto* cue = static_cast<TextCue*>(exp);
+			const auto resolved = cue->resolveForRender(context.time);
+			if (resolved.active) {
+				activeDoc.text = resolved.text;
+				cueKey = resolved.rev;
+				cueIdx = resolved.index;
+			}
+		}
+		std::vector<double> values{double(c.version), double(cueKey), double(cueIdx)};
 		for (int i=0;i<8;++i) values.push_back(m.value(i));
 		if (cache[0].matches(m.revision,values)) return cache[0].frame;
-		typography::Settings s{values[1]*.01,values[2],values[3],values[4]*.01,values[5]*.01};
-		for (int i=0;i<3;++i) s.axes[i]=float(values[i+6]*.01);
-		return cache[0].store(m.revision,std::move(values),result(layout.make(*f,m.doc,s)));
+		typography::Settings s{values[3]*.01,values[4],values[5],values[6]*.01,values[7]*.01};
+		for (int i=0;i<3;++i) s.axes[i]=float(values[i+8]*.01);
+		return cache[0].store(m.revision,std::move(values),result(layout.make(*f,activeDoc,s)));
+	}
+};
+
+struct TextCueLinkOverlay : widget::TransparentWidget {
+	bool linked = false;
+	float flash = 0.f;
+	void draw(const DrawArgs& args) override {
+		if (!linked && flash <= 0.01f) return;
+		auto* vg = args.vg;
+		const auto font = APP->window->uiFont;
+		nvgSave(vg);
+
+		// Subtle dim tint + accent outline around static text field
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, 12.f, 46.f, 258.f, 49.f, 3.f);
+		nvgFillColor(vg, nvgRGBA(16, 16, 20, 92));
+		nvgFill(vg);
+		nvgStrokeColor(vg, nvgRGBA(229, 51, 75, int(115 + flash * 140)));
+		nvgStrokeWidth(vg, 1.f + flash * .8f);
+		nvgStroke(vg);
+
+		// "<- CUE" pill in top-right corner of the text input field
+		const float px = 223.f, py = 49.5f, pw = 43.f, ph = 13.5f;
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, px, py, pw, ph, 2.5f);
+		const int g = int(51 + flash * 170);
+		const int b = int(75 + flash * 150);
+		nvgFillColor(vg, nvgRGB(std::min(255, int(229 + flash * 26)), std::min(255, g), std::min(255, b)));
+		nvgFill(vg);
+		if (font) {
+			nvgFontFaceId(vg, font->handle);
+			nvgFontSize(vg, 7.5f);
+			nvgFillColor(vg, flash > 0.5f ? nvgRGB(24, 24, 26) : nvgRGB(252, 252, 252));
+			nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+			nvgText(vg, px + pw * .5f, py + ph * .5f, "< CUE", nullptr);
+		}
+
+		// Left-edge seam bridge LED (aligns with TextCue's right-edge LED at y=70.5)
+		const float sy = 70.5f;
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, 0.f, sy - 11.f, 7.f, 22.f, 2.5f);
+		nvgFillColor(vg, nvgRGBA(229, 51, 75, int(48 + flash * 130)));
+		nvgFill(vg);
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, 1.f, sy - 8.f, 3.5f, 16.f, 1.5f);
+		nvgFillColor(vg, nvgRGB(std::min(255, int(229 + flash * 26)), std::min(255, int(51 + flash * 195)), std::min(255, int(75 + flash * 170))));
+		nvgFill(vg);
+
+		nvgRestore(vg);
 	}
 };
 
@@ -712,6 +777,7 @@ struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
 	inline static constexpr const char* groups[]={"Character","Word","Line","Block"};
 	inline static constexpr const char* horizontal[]={"Left","Center","Right"};
 	inline static constexpr const char* vertical[]={"Top","Middle","Bottom"};
+	TextCueLinkOverlay* cueOverlay = nullptr;
 	explicit VectorTextPanel(VectorText* m): Adapter(m,"Text",24) {
 		auto* input=new TextInput;
 		input->multiline=true;
@@ -719,6 +785,9 @@ struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
 		input->source=m;
 		input->setText(m?m->doc.text:"SIGNAL CULT");
 		addChild(input);
+		cueOverlay = new TextCueLinkOverlay;
+		cueOverlay->box = {{0.f, 0.f}, {box.size.x, 100.f}};
+		addChild(cueOverlay);
 		textButton(this,{{276,46},{72,49}},[]{return "Edit...";},[m]{if(m) APP->scene->addChild(new TextEditor(m));});
 		textButton(this,{{12,100},{336,24}},[this,m]{
 			if (!m) return std::string("Oxanium SemiBold");
@@ -800,7 +869,16 @@ struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
 		ports(-1);
 	}
 	void step() override {
-		if (module) renderer.catalog->poll();
+		if (module) {
+			renderer.catalog->poll();
+			if (cueOverlay) {
+				auto* exp = module->leftExpander.module;
+				const bool hasCue = exp && exp->model && exp->model->plugin == pluginInstance &&
+					exp->model->slug == "TextCue" && !exp->isBypassed();
+				cueOverlay->linked = hasCue;
+				cueOverlay->flash = hasCue ? static_cast<TextCue*>(exp)->trigFlash.load(std::memory_order_relaxed) : 0.f;
+			}
+		}
 		VectorPanel::step();
 	}
 };

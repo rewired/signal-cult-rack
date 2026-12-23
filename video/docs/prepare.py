@@ -183,7 +183,7 @@ def prepare(config, *, site, project_root):
  streams={}
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),('MeshCV',180),
                    ('ShaderCult',360),('ShaderCultCV',240),
-                   ('VectorText',360),('VectorShape',180),('VectorSvg',240),('VectorArray',180),('VectorMerge',180),
+                   ('TextCue',180),('VectorText',360),('VectorShape',180),('VectorSvg',240),('VectorArray',180),('VectorMerge',180),
                    ('VectorSelect',180),('VectorTransform',180),('VectorStyle',180),('VectorRender',240),
                    ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
   panels=[docs/'panels'/f'{key}-{theme}.svg' for theme in ('light','dark')]
@@ -214,7 +214,7 @@ def prepare(config, *, site, project_root):
   ('Pixelate','Processing',['VideoQuantizer','Relief']),
   ('GridRot','Live video',['VideoSend','VideoReceive','Splice']),
   ('Splice','Organization',['Plate']),
-  ('Plate','Vector',['VectorText','VectorShape','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle','VectorRender']),
+  ('Plate','Vector',['TextCue','VectorText','VectorShape','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle','VectorRender']),
   ('VectorRender','3D',['Mesh','MeshCV']),
   ('MeshCV','Shaders',['ShaderCult','ShaderCultCV'])
  ]:
