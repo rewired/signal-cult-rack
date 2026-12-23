@@ -11,10 +11,22 @@ const songParts=[
 ];
 const flacUrls=new Map();
 function audioLabel(link,data){
- if(data.startsWith('data:audio/mpeg')){
-  link.download=link.download.replace(/\.flac$/i,'.mp3');
-  link.textContent=link.textContent.replace(/FLAC/g,'MP3');
- }
+ if(!data.startsWith('data:audio/mpeg'))return;
+ link.download=link.download.replace(/\.flac$/i,'.mp3');
+ link.textContent=link.textContent.replace(/FLAC/g,'MP3');
+ const box=link.closest('section,.card');
+ if(!box)return;
+ box.querySelectorAll('.cap').forEach(el=>{
+  el.textContent=el.textContent
+   .replace(/Stereo FLAC\s*·\s*24-bit\s*\/\s*48\s*kHz/g,'Stereo MP3 · 128 kbps')
+   .replace(/24-bit\s*\/\s*48\s*kHz/g,'MP3 · 128 kbps')
+   .replace(/Stereo FLAC/g,'Stereo MP3');
+ });
+ box.querySelectorAll('.caption').forEach(el=>{
+  el.textContent=el.textContent
+   .replace(/The 24-bit stereo FLAC is a fixed render at 48 kHz\./g,'The 128 kbps stereo MP3 is a fixed render from the 48 kHz master.')
+   .replace(/\bFLAC\b/g,'MP3');
+ });
 }
 function flacUrl(key,data){
  if(!data.startsWith('data:'))return data;
@@ -81,7 +93,7 @@ function blacker(){
  audioLabel($('#songAudio'),songData);
  $('#songPatch').onclick=()=>download(songPatch,'Drift - Blacker Vespers');
  $('#songLoop').onchange=e=>audio.loop=e.target.checked;
- audio.onerror=()=>$('#songStatus').textContent='Download the FLAC to listen in an external player.';
+ audio.onerror=()=>$('#songStatus').textContent='Download the audio file to listen in an external player.';
  const [music,kit]=[1,2].map(id=>songPatch.modules.find(m=>m.id===id).data.scenes);
  let last=-1;
  function sync(){

@@ -63,7 +63,7 @@ function druckkammer(){
  audioLabel($('#techCut'),cutData);
  audio.src=full;
  $('#techPatch').onclick=()=>download(pressurePatch,'Drift - Druckkammer');
- audio.onerror=()=>$('#techStatus').textContent='Download the FLAC to listen in an external player.';
+ audio.onerror=()=>$('#techStatus').textContent='Download the audio file to listen in an external player.';
  const banks=[1,2].map(id=>pressurePatch.modules.find(m=>m.id===id).data.scenes);
  const lanes=[[['Bass',0,0],['Kick',1,0],['Snare',1,1],['Hat',1,2],['Metal',1,3],['Tom',1,4],['Ride',1,5]],
  [['Bass',0,0],['Stab 1',0,1],['Stab 2',0,2],['Acid',0,3],['Stab 3',0,4],['Bell',0,5],['Drone',0,6]]];

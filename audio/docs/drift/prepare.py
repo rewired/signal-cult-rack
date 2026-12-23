@@ -6,6 +6,7 @@ FLACs to cached 128 kbps MP3s via ffmpeg (cached in audio/build/offline-audio/).
 import base64
 import hashlib
 import json
+import shutil
 import subprocess
 from build_manual import write_site_asset
 from composition_patch import load_composition
@@ -25,8 +26,14 @@ def prepare(config, *, site, project_root):
         key = hashlib.sha256(f'{path.name}:{stat.st_size}:{stat.st_mtime_ns}:mp3-128k'.encode('utf-8')).hexdigest()[:16]
         out = cache / f'{path.stem}-{key}.mp3'
         if not out.exists():
+            ffmpeg = shutil.which('ffmpeg')
+            if not ffmpeg:
+                raise RuntimeError(
+                    'ffmpeg is required to build the compact offline Drift manual (128 kbps MP3). '
+                    'Install ffmpeg and add it to PATH, or build the web manual with --site.'
+                )
             subprocess.run(
-                ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(path),
+                [ffmpeg, '-hide_banner', '-loglevel', 'error', '-y', '-i', str(path),
                  '-codec:a', 'libmp3lame', '-b:a', '128k', str(out)],
                 check=True,
             )
