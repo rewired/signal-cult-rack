@@ -14,5 +14,3 @@ Studio lighting — [Studio Small 08](https://polyhaven.com/a/studio_small_08) b
 
 Three.js r180 [MIT license](Three-LICENSE.txt) · [meshoptimizer 0.24](Meshopt-LICENSE.md) (MIT).
 The Monitor loop comes from the Signal Cult Video Fractal manual.
-
-Signal Cult generates the scratches, wipe marks and fingerprints procedurally with tour/generate-patina.cjs.
