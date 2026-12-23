@@ -110,6 +110,9 @@ static void learning() {
 	APP->engine->removeParamHandle(&midi);
 	r.keep(0, 3.f, 0.f, 0.f);
 	r.turn(Picture::HUE, .7f);
+	s.learn(r.picture->id, Picture::MODE, 2.f);
+	expect(s.document().looks[0].values[1] == 2.f, "Scenes stored earlier keep the value from before learning");
+	s.forget(1);
 	s.learn(r.picture->id, Picture::HUE);
 	r.turn(Picture::HUE, .1f);
 	r.press(Scenes::PAD);

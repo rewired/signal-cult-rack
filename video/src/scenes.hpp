@@ -506,7 +506,8 @@ struct Scenes : StyledModule {
 			[](Scenes* m, const Document& doc) { m->setDocument(doc); });
 	}
 
-	Learned learn(int64_t moduleId, int paramId) {
+	// Scenes stored earlier get the value from before the user moved the knob.
+	Learned learn(int64_t moduleId, int paramId, float before = untouched) {
 		auto* target = dynamic_cast<StyledModule*>(APP->engine->getModule(moduleId));
 		if (!target || target == this || paramId < 0 || paramId >= int(target->params.size()))
 			return Learned::Refused;
@@ -519,10 +520,9 @@ struct Scenes : StyledModule {
 		for (int i = 0; i < maxTargets; ++i) {
 			if (handles[i].moduleId >= 0)
 				continue;
-			const float value = target->params[paramId].getValue();
+			const float value = std::isfinite(before) ? before : target->params[paramId].getValue();
 			edit("learn knob", [&](Document& doc) {
 				doc.targets[i] = {moduleId, paramId};
-				// Existing scenes start from the picture as it is.
 				for (auto& look : doc.looks)
 					look.values[i] = look.used ? value : untouched;
 			});

@@ -361,6 +361,9 @@ struct VideoPort : SignalPort {
 struct RoundAction : ui::Button {
 	std::function<void()> fire;
 	std::function<bool()> lit;
+	// Lets Scenes find the button of a parameter. A choice button also names its value.
+	int paramId = -1;
+	float paramValue = -1.f;
 
 	RoundAction() { box.size = Vec(24, 24); }
 

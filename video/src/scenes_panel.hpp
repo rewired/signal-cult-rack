@@ -584,8 +584,18 @@ struct ScenePreview : widget::TransparentWidget {
 		drawText(vg, center, text, size, NVG_ALIGN_CENTER, rgb(0x000000), "Nunito-Bold.ttf");
 	}
 
-	void knob(NVGcontext* vg, app::ParamWidget* widget, float now, float next, float value, NVGcolor tone) {
-		auto* quantity = widget->getParamQuantity();
+	// Some controls are plain buttons without a ParamWidget.
+	static widget::Widget* findControl(app::ModuleWidget* owner, int param, float value) {
+		if (auto* knob = owner->getParam(param))
+			return knob;
+		for (auto* child : owner->children)
+			if (auto* button = dynamic_cast<RoundAction*>(child))
+				if (button->paramId == param && (button->paramValue < 0.f || button->paramValue == value))
+					return button;
+		return nullptr;
+	}
+
+	void knob(NVGcontext* vg, widget::Widget* widget, engine::ParamQuantity* quantity, float now, float next, float value, NVGcolor tone) {
 		const float zoom = widget->getRelativeZoom(parent);
 		const Vec center = widget->getRelativeOffset(widget->box.size.div(2.f), parent);
 		const bool moves = now != next, round = widget->box.size.y < widget->box.size.x * 1.5f && dynamic_cast<app::Knob*>(widget);
@@ -651,24 +661,35 @@ struct ScenePreview : widget::TransparentWidget {
 		const auto tone = rgb(color);
 		const math::Rect view = APP->scene->rackScroll->box.shrink(Vec(26.f, 26.f));
 		std::map<app::ModuleWidget*, Vec> outside;
+		std::map<app::ModuleWidget*, int> listed;
 		nvgSave(vg);
 		nvgGlobalAlpha(vg, strength);
 		for (int i = 0; i < Scenes::maxTargets; ++i) {
 			const float value = host->stored[scene].values[i].load(std::memory_order_relaxed);
 			auto* owner = std::isfinite(value) && host->linked(i) ? APP->scene->rack->getModule(host->handles[i].moduleId) : nullptr;
-			auto* widget = owner ? owner->getParam(host->handles[i].paramId) : nullptr;
-			auto* quantity = widget ? widget->getParamQuantity() : nullptr;
+			const int param = host->handles[i].paramId;
+			auto* quantity = owner ? owner->module->getParamQuantity(param) : nullptr;
+			auto* widget = owner ? findControl(owner, param, value) : nullptr;
 			if (!quantity || quantity->maxValue == quantity->minValue)
 				continue;
-			const Vec center = widget->getRelativeOffset(widget->box.size.div(2.f), parent);
+			const Vec center = widget ? widget->getRelativeOffset(widget->box.size.div(2.f), parent)
+				: owner->getRelativeOffset(Vec(owner->box.size.x / 2.f, 52.f + 19.f * listed[owner]), parent);
 			const float current = host->linked(i)->getValue();
 			if (!view.contains(center)) {
 				if (current != value)
 					outside.emplace(owner, center);
 				continue;
 			}
+			if (!widget) {
+				// A menu choice has no place on the panel. Name it below the header.
+				if (current == value)
+					continue;
+				++listed[owner];
+				chip(vg, center, quantity->getLabel() + "  " + valueText(quantity, value), tone, clamp(8.6f * owner->getRelativeZoom(parent), 9.f, 17.f), 0.f);
+				continue;
+			}
 			const auto scaled = [&](float v) { return clamp((v - quantity->minValue) / (quantity->maxValue - quantity->minValue), 0.f, 1.f); };
-			knob(vg, widget, scaled(current), scaled(value), value, tone);
+			knob(vg, widget, quantity, scaled(current), scaled(value), value, tone);
 		}
 		for (const auto& entry : outside) {
 			// Point toward modules beyond the edge of the window.
@@ -696,11 +717,8 @@ struct ScenesPanel : Panel {
 	static constexpr float buttonY = 194.f, mixTop = 220.f, mixHeight = 61.f;
 	PadLights lights;
 
-	struct Touch {
-		int64_t module = -1;
-		int param = -1;
-		float value = 0.f;
-	} touch;
+	std::map<int64_t, std::vector<float>> watched;
+	app::ParamWidget* foreign = nullptr;
 	std::vector<std::pair<int64_t, int>> asking;
 	WeakPtr<ScenePreview> preview;
 	double restingSince = -1.;
@@ -862,46 +880,61 @@ struct ScenesPanel : Panel {
 		}));
 	}
 
-	void learnTouched() {
+	// Watches values instead of clicks. That covers knobs, faders, buttons and menus alike, and the
+	// Influence ring does not count.
+	void learnMoved() {
 		auto* m = scenes();
 		if (m->params[Scenes::LEARN].getValue() < .5f) {
-			touch = {-2, -1, 0.f};
+			watched.clear();
+			foreign = nullptr;
 			return;
 		}
 		auto* rack = APP->scene->rack;
-		if (touch.module == -2) {
-			// Ignore whatever was touched before LEARN.
+		if (watched.empty())
 			rack->setTouchedParam(nullptr);
-			touch = {};
-		}
-		auto* knob = rack->getTouchedParam();
-		if (!knob || !knob->module || knob->module == module)
-			return;
-		auto* button = dynamic_cast<app::Switch*>(knob);
-		if (button && button->momentary)
-			return;
-		const float value = knob->module->params[knob->paramId].getValue();
-		if (touch.module != knob->module->id || touch.param != knob->paramId) {
-			touch = {knob->module->id, knob->paramId, value};
-			if (!button)
-				return;
-		}
-		// The Influence ring also touches the knob. Wait until its own value moves.
-		else if (value == touch.value)
-			return;
-		touch.value = value;
-		switch (m->learn(touch.module, touch.param)) {
-			case Scenes::Learned::Added: {
-				say("LEARNED");
-				auto* video = dynamic_cast<CvParamWidget*>(knob);
-				if (video && video->modulation && video->modulation->connected.load() && !video->modulation->additive.load())
-					asking.push_back({touch.module, touch.param});
-				break;
+		auto* touched = rack->getTouchedParam();
+		if (touched && touched != foreign && touched->module && !dynamic_cast<StyledModule*>(touched->module))
+			say("NOT VIDEO");
+		foreign = touched;
+
+		struct Move { app::ModuleWidget* owner; int param; float before; };
+		std::vector<Move> moves;
+		for (auto* owner : rack->getModules()) {
+			auto* source = dynamic_cast<StyledModule*>(owner->module);
+			if (!source || dynamic_cast<Scenes*>(source) || dynamic_cast<ScenesPads*>(source))
+				continue;
+			auto& known = watched[source->id];
+			const bool first = known.size() != source->params.size();
+			known.resize(source->params.size());
+			for (size_t i = 0; i < known.size(); ++i) {
+				const float value = source->params[i].getValue();
+				if (!first && value != known[i])
+					moves.push_back({owner, int(i), known[i]});
+				known[i] = value;
 			}
-			case Scenes::Learned::Taken: say("IN USE"); break;
-			case Scenes::Learned::Full: say("64 IS FULL"); break;
-			case Scenes::Learned::Refused: say("NOT VIDEO"); break;
-			case Scenes::Learned::Already: break;
+		}
+		// A preset or Initialize moves many at once. Learning those would only fill the list.
+		if (moves.size() > 6)
+			return say("ONE BY ONE");
+		for (const auto& move : moves) {
+			auto* widget = move.owner->getParam(move.param);
+			auto* button = dynamic_cast<app::Switch*>(widget);
+			if (button && button->momentary)
+				continue;
+			switch (m->learn(move.owner->module->id, move.param, move.before)) {
+				case Scenes::Learned::Added: {
+					say("LEARNED");
+					auto* video = dynamic_cast<CvParamWidget*>(widget);
+					if (video && video->modulation && video->modulation->connected.load() && !video->modulation->additive.load())
+						asking.push_back({move.owner->module->id, move.param});
+					break;
+				}
+				// MIDI-Map may be moving its own knobs meanwhile.
+				case Scenes::Learned::Taken: if (widget && widget == touched) say("IN USE"); break;
+				case Scenes::Learned::Full: say("64 IS FULL"); break;
+				case Scenes::Learned::Refused: if (widget && widget == touched) say("NOT VIDEO"); break;
+				case Scenes::Learned::Already: break;
+			}
 		}
 	}
 
@@ -933,7 +966,7 @@ struct ScenesPanel : Panel {
 			scenes()->serviceStore();
 			lights.step(scenes());
 			previewHoveredPad();
-			learnTouched();
+			learnMoved();
 			askAboutCables();
 		}
 		Panel::step();
