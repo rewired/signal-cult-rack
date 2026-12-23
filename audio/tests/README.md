@@ -17,6 +17,8 @@ compile_test() {
 compile_test tests/relay.cpp -o build/mixdown.exe
 build/mixdown.exe "$RACK_HOME" "$PWD/build/profile" "$PWD/examples/Drift - Velvet Relay.vcv" 20
 compile_test tests/check.cpp -o build/check.exe
+compile_test tests/scenes_sync.cpp -o build/scenes_sync.exe
+build/scenes_sync.exe
 build/check.exe
 compile_test -DDRIFT_UI_TEST tests/render.cpp -o build/ui.exe
 build/ui.exe "$RACK_HOME" "$PWD/build/profile" "$PWD/tests/wired.vcv"
@@ -25,6 +27,8 @@ build/rackcheck.exe "$RACK_HOME" "$PWD/build/profile" "$PWD"/examples/*.vcv "$PW
 ```
 
 The Velvet Relay probe writes 48 kHz stereo float samples to `build/relay.f32` and checks parameter mapping, chord reconnection and state restore. The legacy fixture exercises the 2.0.0.1 manifest and cable layout. The UI probe logs individual checks. The patch probe requires all modules and cables and checks save/reset/restore for every Drift instance. Run on a desktop with working OpenGL.
+
+The scenes_sync program wires Drift to the planned Scenes timing core and compares the sample at which each changes scene. It needs no window or profile.
 
 For the manual, install Node.js and Playwright with Chromium or set BROWSER_EXE to the browser executable. Run `make manual` then `node docs/check.cjs`. Set MANUAL_URL to the deployed Drift manual URL (drift/), including its trailing slash, to test the online edition. The online server must support byte ranges for FLAC seeking.
 
