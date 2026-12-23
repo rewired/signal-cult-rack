@@ -744,11 +744,10 @@ struct Runtime {
                 double turn = c.phase / c.period, before = (c.phase - advance) / c.period;
                 bool step = fresh || std::floor(turn) != std::floor(before);
                 bool high = c.phase < 8 && turn - std::floor(turn) < .5;
-                const auto all = uint16_t((1u << out.notes.lanes) - 1);
                 out.notes.mask = high ? (fresh ? src.notes.mask : c.held) : 0;
                 if (fresh)
                     c.held = src.notes.mask;
-                out.notes.onset = step && high ? all : 0;
+                out.notes.onset = step && high ? out.notes.mask : 0;
                 out.notes.slide = 0;
                 c.phase += advance;
                 break;
@@ -769,20 +768,22 @@ struct Runtime {
                 const Notes& upper = n.aux < 0 ? silent.notes : values[n.aux].notes;
                 c.index = std::max({c.index, src.notes.lanes, n.src < 0 ? 0 : plan.width[n.src]});
                 int base = std::min(c.index, voices), extra = std::min(upper.lanes, voices - base);
+                Notes mixed{};
                 for (int k = 0; k < src.notes.lanes; ++k) {
-                    out.notes.pitch[k] = src.notes.pitch[k];
-                    out.notes.velocity[k] = src.notes.velocity[k];
+                    mixed.pitch[k] = src.notes.pitch[k];
+                    mixed.velocity[k] = src.notes.velocity[k];
                 }
                 for (int k = 0; k < extra; ++k) {
-                    out.notes.pitch[base + k] = upper.pitch[k];
-                    out.notes.velocity[base + k] = upper.velocity[k];
+                    mixed.pitch[base + k] = upper.pitch[k];
+                    mixed.velocity[base + k] = upper.velocity[k];
                 }
-                out.notes.span = std::max(src.notes.span, upper.span);
-                out.notes.lanes = std::max(base + extra, std::min(voices, plan.width[id]));
-                out.notes.mask = uint16_t(src.notes.mask | unsigned(upper.mask) << base);
-                out.notes.onset = uint16_t(src.notes.onset | unsigned(upper.onset) << base);
-                out.notes.slide = uint16_t(src.notes.slide | unsigned(upper.slide) << base);
-                out.notes.marc = uint16_t(src.notes.marc | unsigned(upper.marc) << base);
+                mixed.span = std::max(src.notes.span, upper.span);
+                mixed.lanes = std::max(base + extra, std::min(voices, plan.width[id]));
+                mixed.mask = uint16_t(src.notes.mask | unsigned(upper.mask) << base);
+                mixed.onset = uint16_t(src.notes.onset | unsigned(upper.onset) << base);
+                mixed.slide = uint16_t(src.notes.slide | unsigned(upper.slide) << base);
+                mixed.marc = uint16_t(src.notes.marc | unsigned(upper.marc) << base);
+                out.notes = mixed;
                 break;
             }
             case Level:

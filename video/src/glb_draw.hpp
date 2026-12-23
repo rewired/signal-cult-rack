@@ -26,6 +26,7 @@ struct GlbDraw {
         std::vector<GLuint> textures;
         std::vector<std::array<int,2>> textureWrap;
         ~GpuScene() {
+            if (!glfwGetCurrentContext()) return;
             if(ebo) glDeleteBuffers(1,&ebo);
             if(skinVbo) glDeleteBuffers(1,&skinVbo);
             if(vbo) glDeleteBuffers(1,&vbo);
@@ -54,7 +55,7 @@ struct GlbDraw {
     std::vector<std::vector<float>> lastMorphWeights;
     ~GlbDraw() { clearMorph(); }
     void clearMorph() {
-        if(morphVbo) glDeleteBuffers(1,&morphVbo);
+        if(morphVbo && glfwGetCurrentContext()) glDeleteBuffers(1,&morphVbo);
         morphVbo=0;
         morphOwner=nullptr;
         morphVerts.clear();

@@ -367,10 +367,19 @@ struct ShaderCult : StyledModule {
 			outputs[OUT_AUDIO_L].setVoltage(lastAudioL * 5.f);
 			outputs[OUT_AUDIO_R].setVoltage(lastAudioR * 5.f);
 		} else {
-			lastAudioL *= 0.98f;
-			lastAudioR *= 0.98f;
-			outputs[OUT_AUDIO_L].setVoltage(0.f);
-			outputs[OUT_AUDIO_R].setVoltage(0.f);
+			if (audConn) {
+				lastAudioL *= 0.98f;
+				lastAudioR *= 0.98f;
+				if (std::abs(lastAudioL) < 1e-5f) lastAudioL = 0.f;
+				if (std::abs(lastAudioR) < 1e-5f) lastAudioR = 0.f;
+				outputs[OUT_AUDIO_L].setVoltage(lastAudioL * 5.f);
+				outputs[OUT_AUDIO_R].setVoltage(lastAudioR * 5.f);
+			} else {
+				lastAudioL = 0.f;
+				lastAudioR = 0.f;
+				outputs[OUT_AUDIO_L].setVoltage(0.f);
+				outputs[OUT_AUDIO_R].setVoltage(0.f);
+			}
 		}
 
 		if (capture) {
@@ -1660,12 +1669,13 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			std::ofstream f(std::filesystem::u8path(p), std::ios::binary);
 			const std::string out = serializeShaderCultFile(draft);
 			f.write(out.data(), std::streamsize(out.size()));
-			if (f.good()) {
+			f.flush();
+			f.close();
+			if (!f.fail()) {
 				draft.filePath = p;
 				draft.name = std::filesystem::u8path(p).stem().u8string();
 				filePathEdited = true;
-				if (onExportedFile) onExportedFile(p);
-				infoMsg = "Exported & linked for hot-reload";
+				infoMsg = "Exported (click Apply to link)";
 			} else {
 				infoMsg = "Export failed";
 			}

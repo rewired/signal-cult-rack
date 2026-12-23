@@ -67,9 +67,15 @@ inline Mesh triangulate(const Geometry& g, double tolerance) {
         throw std::runtime_error("Invalid fill");
     auto vertices = tessGetVertices(tess.get());
     auto indices = tessGetElements(tess.get());
-    for (int i = 0; i < 3 * tessGetElementCount(tess.get()); ++i) {
-        const int n = indices[i] * 2;
-        result.push_back({vertices[n], vertices[n + 1]});
+    const int nTris = tessGetElementCount(tess.get());
+    for (int t = 0; t < nTris; ++t) {
+        const TESSindex i0 = indices[t * 3 + 0];
+        const TESSindex i1 = indices[t * 3 + 1];
+        const TESSindex i2 = indices[t * 3 + 2];
+        if (i0 == TESS_UNDEF || i1 == TESS_UNDEF || i2 == TESS_UNDEF) continue;
+        result.push_back({vertices[i0 * 2], vertices[i0 * 2 + 1]});
+        result.push_back({vertices[i1 * 2], vertices[i1 * 2 + 1]});
+        result.push_back({vertices[i2 * 2], vertices[i2 * 2 + 1]});
     }
     return result;
 }

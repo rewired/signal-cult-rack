@@ -290,7 +290,6 @@ struct Score : sc::ModuleBase {
         int in = 1, out = 1, eop = 0;
         if (json_unpack(json_object_get(root, "clock"), "[iii]", &in, &out, &eop))
             in = out = 1, eop = 0;
-        setClock({in, out, eop});
         if (auto r = json_object_get(root, "remote"))
             next.remote = json_integer_value(r);
         if (schema == 1) {
@@ -360,8 +359,10 @@ struct Score : sc::ModuleBase {
             warning = "Invalid take";
             return;
         }
-        if (apply(next))
+        if (apply(next)) {
+            setClock({in, out, eop});
             store(t);
+        }
     }
     Notes sample(bool& fault) {
         int count = inputs[Pitch].getChannels(), ng = inputs[Gate].getChannels(),
@@ -413,15 +414,15 @@ struct Score : sc::ModuleBase {
             eopLeft = 0;
             return;
         }
+        const int kind = eopAt.load(std::memory_order_relaxed);
         const int span = f.signal.notes.span ? f.signal.notes.span : 32;
         // Test the length that was running, so a change of phrase alone is not an end.
         auto turnOf = [&](int units) {
-            if (eopAt == 0)
+            if (kind == 0)
                 return plan.turns(f.at.now, rate, units);
             int64_t turn = plan.turns(f.at.now, rate, plan.formUnits());
-            return eopAt == 1 ? turn * 16 + plan.part(plan.barAt(f.at.now, rate)) : turn;
+            return kind == 1 ? turn * 16 + plan.part(plan.barAt(f.at.now, rate)) : turn;
         };
-        const int kind = eopAt;
         if (!f.first && kind == eopKind && turnOf(eopSpan) != eopTurn)
             eopLeft = .001f;
         eopTurn = turnOf(span);
@@ -441,6 +442,8 @@ struct Score : sc::ModuleBase {
             else
                 runtime.adopt(active.plan, c->plan);
             if (c->plan.tempo != active.plan.tempo || c->plan.formUnits() != active.plan.formUnits()) {
+                if (drive == Internal && c->plan.tempo > 0 && active.plan.tempo > 0)
+                    tick = int64_t(std::llround(double(tick) * active.plan.tempo / c->plan.tempo));
                 clock.rebase();
                 ramp.rebase();
             }

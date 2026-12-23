@@ -177,19 +177,36 @@ inline std::string stripSubtitleTags(const std::string& s) {
 }
 
 inline bool parseSrtTimestamp(const std::string& s, double& outSec) {
-    // Accepts HH:MM:SS,mmm or HH:MM:SS.mmm (also MM:SS,mmm fallback? No, standard SRT is HH:MM:SS,mmm).
+    // Accepts HH:MM:SS,mmm or HH:MM:SS.mmm (fractional part scaled by digit count, max 3 digits).
     const std::string t = trim(s);
-    int hh = 0, mm = 0, ss = 0, ms = 0;
-    char sep1 = 0, sep2 = 0, sep3 = 0;
-    int consumed = 0;
-    if (std::sscanf(t.c_str(), "%d%c%d%c%d%c%d%n", &hh, &sep1, &mm, &sep2, &ss, &sep3, &ms, &consumed) < 7)
-        return false;
-    if (sep1 != ':' || sep2 != ':' || (sep3 != ',' && sep3 != '.')) return false;
-    if (hh < 0 || mm < 0 || mm > 59 || ss < 0 || ss > 59 || ms < 0 || ms > 999) return false;
-    // Handle trailing whitespace only.
-    for (size_t i = size_t(consumed); i < t.size(); ++i)
-        if (!std::isspace(static_cast<unsigned char>(t[i]))) return false;
-    outSec = double(hh) * 3600.0 + double(mm) * 60.0 + double(ss) + double(ms) * 0.001;
+    size_t i = 0;
+    auto readDigits = [&](int minDigits, int maxDigits, int& outVal, int* outLen = nullptr) -> bool {
+        int val = 0;
+        int len = 0;
+        while (i < t.size() && len < maxDigits && t[i] >= '0' && t[i] <= '9') {
+            val = val * 10 + (t[i] - '0');
+            ++i;
+            ++len;
+        }
+        if (len < minDigits) return false;
+        outVal = val;
+        if (outLen) *outLen = len;
+        return true;
+    };
+    int hh = 0, mm = 0, ss = 0, frac = 0, fracLen = 0;
+    if (!readDigits(1, 5, hh)) return false;
+    if (i >= t.size() || t[i++] != ':') return false;
+    if (!readDigits(2, 2, mm) || mm > 59) return false;
+    if (i >= t.size() || t[i++] != ':') return false;
+    if (!readDigits(2, 2, ss) || ss > 59) return false;
+    if (i >= t.size() || (t[i] != ',' && t[i] != '.')) return false;
+    ++i;
+    if (!readDigits(1, 3, frac, &fracLen)) return false;
+    if (i != t.size()) return false;
+    double ms = double(frac);
+    if (fracLen == 1) ms *= 100.0;
+    else if (fracLen == 2) ms *= 10.0;
+    outSec = double(hh) * 3600.0 + double(mm) * 60.0 + double(ss) + ms * 0.001;
     return true;
 }
 

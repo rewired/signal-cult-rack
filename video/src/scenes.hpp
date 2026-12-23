@@ -389,8 +389,10 @@ struct Scenes : StyledModule {
 			heardBeat = true;
 			sinceBeat = 0.;
 		}
-		else if (heardBeat && sinceBeat > (period > 0. ? 2.5 * period : 3.))
+		else if (heardBeat && sinceBeat > (period > 0. ? 2.5 * period : 3.)) {
 			heardBeat = false;
+			period = 0.;
+		}
 		return heardBeat;
 	}
 

@@ -110,7 +110,10 @@ struct ColorEdit {
 		auto* m = sc::findModule<Scenes>(moduleId);
 		if (!m || entry < 0)
 			return;
-		sc::pushPropertyAction<Scenes, Scenes::Document>(m, "edit color", before, m->document(),
+		const auto after = m->document();
+		if (after == before)
+			return;
+		sc::pushPropertyAction<Scenes, Scenes::Document>(m, "edit color", before, after,
 			[](Scenes* target, const Scenes::Document& doc) { target->setDocument(doc); });
 	}
 	void readColor() {
@@ -552,7 +555,7 @@ struct ScenePreview : widget::TransparentWidget {
 				return choice->labels[index];
 		}
 		const float base = quantity->displayBase;
-		if (base < 0.f)
+		if (base < 0.f && base != -1.f && value > 0.f)
 			value = std::log(value) / std::log(-base);
 		else if (base > 0.f)
 			value = std::pow(base, value);

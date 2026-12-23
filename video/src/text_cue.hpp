@@ -301,11 +301,16 @@ struct TextCue : StyledModule {
 				const char* t = nullptr;
 				if (json_unpack(el, "{s:F,s:F,s:s}", "s", &s, "e", &e, "t", &t) == 0 && t) {
 					bool san = false;
-					d.items.push_back({std::isfinite(s) ? s : -1.0,
+					d.items.push_back({std::isfinite(s) ? std::max(0.0, s) : -1.0,
 					                   std::isfinite(e) ? e : -1.0,
 					                   textcue::sanitizeUtf8(t, san)});
 				}
 			}
+		}
+		if (d.hasTimestamps) {
+			std::stable_sort(d.items.begin(), d.items.end(), [](const textcue::CueItem& a, const textcue::CueItem& b) {
+				return a.startSec < b.startSec;
+			});
 		}
 		setDoc(d);
 	}
