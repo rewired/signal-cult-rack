@@ -8,6 +8,11 @@
 
 namespace video {
 
+// Names the scene and its note in the tooltip.
+struct PadQuantity : engine::SwitchQuantity {
+	std::string getString() override;
+};
+
 // More pads for Scenes, docked on its right in any order. Scenes owns all scenes and reads the
 // buttons here. Numbers continue from the module on the left.
 struct ScenesPads : StyledModule {
@@ -20,7 +25,7 @@ struct ScenesPads : StyledModule {
 	ScenesPads(int count, bool ports) : pads(count) {
 		config(count, ports, ports, 0);
 		for (int i = 0; i < count; ++i)
-			configButton(i, "Scene " + std::to_string(scenes::count + i + 1))->randomizeEnabled = false;
+			configButton<PadQuantity>(i, "Scene " + std::to_string(scenes::count + i + 1))->randomizeEnabled = false;
 		if (ports) {
 			configInput(0, "Pad gates (polyphonic, channel 1 is the first pad here)");
 			configOutput(0, "Active pad gate (polyphonic, channel 1 is the first pad here)");
@@ -88,14 +93,14 @@ struct Scenes : StyledModule {
 	};
 	struct Look {
 		bool used = false;
-		std::string name;
+		std::string name, note;
 		unsigned color = gray;
 		float fade = 0.f;
 		std::array<float, reacts> react{1.f, 1.f};
 		std::array<float, maxTargets> values;
 		Look() { values.fill(untouched); }
 		bool operator==(const Look& b) const {
-			return used == b.used && name == b.name && color == b.color && fade == b.fade && react == b.react
+			return used == b.used && name == b.name && note == b.note && color == b.color && fade == b.fade && react == b.react
 				&& std::equal(values.begin(), values.end(), b.values.begin(),
 					[](float x, float y) { return x == y || (std::isnan(x) && std::isnan(y)); });
 		}
@@ -116,7 +121,7 @@ struct Scenes : StyledModule {
 		std::array<std::atomic<float>, maxTargets> values;
 	};
 	std::array<Stored, scenes::total> stored;
-	std::array<std::string, scenes::total> names;
+	std::array<std::string, scenes::total> names, notes;
 	std::array<unsigned, scenes::total> colors;
 	std::vector<unsigned> palette = startPalette();
 	std::array<engine::ParamHandle, maxTargets> handles;
@@ -155,7 +160,7 @@ struct Scenes : StyledModule {
 	Scenes() {
 		config(PARAMS, INPUTS, OUTPUTS, 0);
 		for (int i = 0; i < scenes::count; ++i)
-			configButton(PAD + i, "Scene " + std::to_string(i + 1));
+			configButton<PadQuantity>(PAD + i, "Scene " + std::to_string(i + 1));
 		configButton(STORE, "Store. Then choose a scene");
 		configSwitch(LEARN, 0.f, 1.f, 0.f, "Learn knobs", {"Off", "On"});
 		configSwitch(GRID, 0.f, 2.f, 2.f, "Change", {"Now", "Beat", "Bar (4 beats)"});
@@ -445,6 +450,7 @@ struct Scenes : StyledModule {
 			auto& look = doc.looks[s];
 			look.used = stored[s].used.load(std::memory_order_acquire);
 			look.name = names[s];
+			look.note = notes[s];
 			look.color = colors[s];
 			look.fade = stored[s].fade.load(std::memory_order_relaxed);
 			for (int i = 0; i < reacts; ++i)
@@ -476,6 +482,7 @@ struct Scenes : StyledModule {
 		for (int s = 0; s < scenes::total; ++s) {
 			const auto& look = doc.looks[s];
 			names[s] = look.name;
+			notes[s] = look.note;
 			colors[s] = look.color;
 			stored[s].used.store(false, std::memory_order_release);
 			stored[s].fade.store(look.fade, std::memory_order_relaxed);
@@ -563,6 +570,9 @@ struct Scenes : StyledModule {
 		edit("rename scene", [&](Document& doc) { doc.looks[scene].name = name; });
 	}
 
+	void noteScene(int scene, const std::string& note) {
+		edit("note scene", [&](Document& doc) { doc.looks[scene].note = note; });
+	}
 	void colorScene(int scene, unsigned color) {
 		edit("color scene", [&](Document& doc) { doc.looks[scene].color = color & 0xffffff; });
 	}
@@ -636,6 +646,8 @@ struct Scenes : StyledModule {
 			auto* item = json_object();
 			if (!look.name.empty())
 				json_object_set_new(item, "name", json_string(look.name.c_str()));
+			if (!look.note.empty())
+				json_object_set_new(item, "note", json_string(look.note.c_str()));
 			if (look.color != gray)
 				json_object_set_new(item, "color", json_string(hexColor(look.color).c_str()));
 			if (look.used) {
@@ -711,6 +723,8 @@ struct Scenes : StyledModule {
 			auto& look = doc.looks[i];
 			if (const char* name = json_string_value(json_object_get(item, "name")))
 				look.name = name;
+			if (const char* note = json_string_value(json_object_get(item, "note")))
+				look.note = note;
 			if (const char* text = json_string_value(json_object_get(item, "color")))
 				if (const int color = parseColor(text); color >= 0)
 					look.color = color;
@@ -743,5 +757,40 @@ struct Scenes : StyledModule {
 		forgetPlayback();
 	}
 };
+
+// Docked pads show the scenes of the module at the left end of the chain.
+inline Scenes* scenesHost(Module* module) {
+	for (; module; module = module->leftExpander.module) {
+		if (auto* host = dynamic_cast<Scenes*>(module))
+			return host;
+		if (!dynamic_cast<ScenesPads*>(module) || module->isBypassed())
+			break;
+	}
+	return nullptr;
+}
+inline int firstPad(Module* module) {
+	int first = scenes::count;
+	if (dynamic_cast<Scenes*>(module))
+		return 0;
+	while (module && (module = module->leftExpander.module))
+		if (auto* dock = dynamic_cast<ScenesPads*>(module))
+			first += dock->pads;
+		else
+			break;
+	return first;
+}
+
+inline std::string PadQuantity::getString() {
+	const int scene = firstPad(module) + paramId;
+	std::string text = "Scene " + std::to_string(scene + 1);
+	const auto* host = scenesHost(module);
+	if (!host || scene >= scenes::total)
+		return text;
+	if (!host->names[scene].empty())
+		text = host->names[scene];
+	if (!host->notes[scene].empty())
+		text += "  ·  " + host->notes[scene];
+	return text;
+}
 
 } // namespace video

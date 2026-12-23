@@ -215,7 +215,8 @@ inline void addColorEditor(ui::Menu* menu, Scenes* m, int scene, int entry) {
 }
 
 // Applies on Enter and when the menu closes.
-struct PadNameField : ui::TextField {
+struct PadTextField : ui::TextField {
+	bool note = false;
 	int64_t moduleId = -1;
 	int scene = 0;
 	bool focused = false;
@@ -226,11 +227,11 @@ struct PadNameField : ui::TextField {
 			return;
 		initial = text;
 		if (auto* target = sc::findModule<Scenes>(moduleId))
-			target->renameScene(scene, string::trim(text));
+			note ? target->noteScene(scene, string::trim(text)) : target->renameScene(scene, string::trim(text));
 	}
-	~PadNameField() override { commit(); }
+	~PadTextField() override { commit(); }
 	void step() override {
-		if (!focused) {
+		if (!focused && !note) {
 			focused = true;
 			APP->event->setSelectedWidget(this);
 			selectAll();
@@ -259,26 +260,7 @@ struct ScenePad : app::Switch {
 		momentary = true;
 	}
 
-	// Docked pads show the scenes of the module at the left end of the chain.
-	static Scenes* hostOf(Module* module) {
-		for (; module; module = module->leftExpander.module) {
-			if (auto* host = dynamic_cast<Scenes*>(module))
-				return host;
-			if (!dynamic_cast<ScenesPads*>(module) || module->isBypassed())
-				break;
-		}
-		return nullptr;
-	}
-	static int firstPad(Module* module) {
-		int first = scenes::count;
-		while (module && (module = module->leftExpander.module))
-			if (auto* dock = dynamic_cast<ScenesPads*>(module))
-				first += dock->pads;
-			else
-				break;
-		return first;
-	}
-	Scenes* scenes() const { return scene < scenes::total ? hostOf(module) : nullptr; }
+	Scenes* scenes() const { return scene < scenes::total ? scenesHost(module) : nullptr; }
 	unsigned color() const {
 		static constexpr unsigned preview[] = {Scenes::gray, 0x3695ef, 0xffb437, Scenes::gray};
 		if (module)
@@ -410,15 +392,18 @@ struct ScenePad : app::Switch {
 		const int64_t id = scenes()->id;
 		const int slot = scene;
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createMenuLabel("Name"));
-		auto* field = new PadNameField;
-		field->box.size.x = 180.f;
-		field->moduleId = id;
-		field->scene = slot;
-		field->initial = scenes()->names[scene];
-		field->setText(field->initial);
-		menu->addChild(field);
-		menu->addChild(createSubmenuItem("Suggestions", "", [id, slot](ui::Menu* sub) {
+		for (bool note : {false, true}) {
+			auto* field = new PadTextField;
+			field->box.size.x = 220.f;
+			field->moduleId = id;
+			field->scene = slot;
+			field->note = note;
+			field->placeholder = note ? "Note, shown on hover" : "Name";
+			field->initial = note ? scenes()->notes[scene] : scenes()->names[scene];
+			field->setText(field->initial);
+			menu->addChild(field);
+		}
+		menu->addChild(createSubmenuItem("Name suggestions", "", [id, slot](ui::Menu* sub) {
 			for (const char* name : sceneNames)
 				sub->addChild(createMenuItem(name, "", [id, slot, name] {
 					if (auto* m = sc::findModule<Scenes>(id)) m->renameScene(slot, name);
@@ -553,6 +538,159 @@ struct PadLights {
 	}
 };
 
+// While the mouse rests on a pad, the knobs it would move show where they are going. Lives above
+// the rack, so it stays bright in a dark room and reaches knobs in any module.
+struct ScenePreview : widget::TransparentWidget {
+	Scenes* host = nullptr;
+	int scene = -1;
+	float strength = 0.f;
+
+	static std::string valueText(engine::ParamQuantity* quantity, float value) {
+		if (auto* choice = dynamic_cast<engine::SwitchQuantity*>(quantity)) {
+			const int index = int(std::floor(value - choice->minValue));
+			if (index >= 0 && index < int(choice->labels.size()))
+				return choice->labels[index];
+		}
+		const float base = quantity->displayBase;
+		if (base < 0.f)
+			value = std::log(value) / std::log(-base);
+		else if (base > 0.f)
+			value = std::pow(base, value);
+		value = value * quantity->displayMultiplier + quantity->displayOffset;
+		if (std::abs(value) < 5e-4f)
+			value = 0.f;
+		const auto unit = string::trim(quantity->getUnit());
+		return string::f(std::abs(value) >= 100.f ? "%.0f" : "%.3g", value) + (unit == "%" || unit == "°" ? unit : "");
+	}
+
+	static float textWidth(NVGcontext* vg, const std::string& text, float size) {
+		const auto font = APP->window->loadFont(asset::system("res/fonts/Nunito-Bold.ttf"));
+		nvgFontFaceId(vg, (font ? font : APP->window->uiFont)->handle);
+		nvgFontSize(vg, size);
+		return nvgTextBounds(vg, 0.f, 0.f, text.c_str(), nullptr, nullptr);
+	}
+
+	static void chip(NVGcontext* vg, Vec center, const std::string& text, NVGcolor tone, float size, float minimum) {
+		const float height = std::max(size * 1.75f, minimum), width = std::max(height, textWidth(vg, text, size) + size * 1.1f);
+		const Vec at = center.minus(Vec(width / 2.f, height / 2.f));
+		nvgBeginPath(vg);
+		nvgRect(vg, at.x - 10.f, at.y - 8.f, width + 20.f, height + 22.f);
+		nvgFillPaint(vg, nvgBoxGradient(vg, at.x, at.y + 3.f, width, height, height / 2.f, 9.f, nvgRGBA(0, 0, 0, 130), nvgRGBA(0, 0, 0, 0)));
+		nvgFill(vg);
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, at.x, at.y, width, height, height / 2.f);
+		nvgFillColor(vg, tone);
+		nvgFill(vg);
+		drawText(vg, center, text, size, NVG_ALIGN_CENTER, rgb(0x000000), "Nunito-Bold.ttf");
+	}
+
+	void knob(NVGcontext* vg, app::ParamWidget* widget, float now, float next, float value, NVGcolor tone) {
+		auto* quantity = widget->getParamQuantity();
+		const float zoom = widget->getRelativeZoom(parent);
+		const Vec center = widget->getRelativeOffset(widget->box.size.div(2.f), parent);
+		const bool moves = now != next, round = widget->box.size.y < widget->box.size.x * 1.5f && dynamic_cast<app::Knob*>(widget);
+		// Rows are 27 px apart. Stay on the knob's own ring so stacked knobs do not collide.
+		const float radius = (widget->box.size.x / 2.f - 1.6f) * zoom;
+		auto faint = tone, clear = tone;
+		faint.a = moves ? .35f : .5f;
+		clear.a = 0.f;
+		const auto outline = [&](float grow) {
+			nvgBeginPath(vg);
+			if (round)
+				nvgCircle(vg, center.x, center.y, radius + grow);
+			else {
+				const Vec half = widget->box.size.mult(zoom / 2.f).plus(Vec(1.5f * zoom + grow, 1.5f * zoom + grow));
+				nvgRoundedRect(vg, center.x - half.x, center.y - half.y, half.x * 2.f, half.y * 2.f, 5.f * zoom);
+			}
+		};
+		if (moves && round) {
+			auto glow = tone;
+			glow.a = .38f;
+			nvgBeginPath(vg);
+			nvgCircle(vg, center.x, center.y, radius * 1.45f);
+			nvgFillPaint(vg, nvgRadialGradient(vg, center.x, center.y, radius * .8f, radius * 1.45f, glow, clear));
+			nvgFill(vg);
+		}
+		outline(0.f);
+		nvgStrokeColor(vg, moves && !round ? tone : faint);
+		nvgStrokeWidth(vg, (moves ? 2.4f : 1.6f) * zoom);
+		nvgStroke(vg);
+		if (!moves)
+			return;
+		if (round) {
+			const auto angle = [](float amount) { return 3.14159265f * (.75f + 1.5f * amount); };
+			nvgBeginPath(vg);
+			nvgArc(vg, center.x, center.y, radius, angle(now), angle(next), next > now ? NVG_CW : NVG_CCW);
+			nvgStrokeColor(vg, tone);
+			nvgStrokeWidth(vg, 3.f * zoom);
+			nvgLineCap(vg, NVG_ROUND);
+			nvgStroke(vg);
+			nvgBeginPath(vg);
+			nvgCircle(vg, center.x + std::cos(angle(next)) * radius, center.y + std::sin(angle(next)) * radius, 3.f * zoom);
+			nvgFillColor(vg, tone);
+			nvgFill(vg);
+			nvgStrokeColor(vg, rgb(0x101012));
+			nvgStrokeWidth(vg, zoom);
+			nvgStroke(vg);
+			nvgLineCap(vg, NVG_BUTT);
+		}
+		Vec at = center;
+		if (!round && dynamic_cast<app::Knob*>(widget)) // A fader. Float at the target height.
+			at.y += (.5f - next) * (widget->box.size.y - 14.f) * zoom;
+		chip(vg, at, valueText(quantity, value), tone, clamp(8.6f * zoom, 9.f, 17.f), round ? 17.f * zoom : 0.f);
+	}
+
+	void draw(const DrawArgs& args) override {
+		if (!host || scene < 0 || strength < .01f)
+			return;
+		auto* vg = args.vg;
+		unsigned color = host->colors[scene];
+		const auto raw = rgb(color);
+		if (.3f * raw.r + .59f * raw.g + .11f * raw.b < .4f)
+			color = PadArt::mix(color, 0xffffff, .45f);
+		const auto tone = rgb(color);
+		const math::Rect view = APP->scene->rackScroll->box.shrink(Vec(26.f, 26.f));
+		std::map<app::ModuleWidget*, Vec> outside;
+		nvgSave(vg);
+		nvgGlobalAlpha(vg, strength);
+		for (int i = 0; i < Scenes::maxTargets; ++i) {
+			const float value = host->stored[scene].values[i].load(std::memory_order_relaxed);
+			auto* owner = std::isfinite(value) && host->linked(i) ? APP->scene->rack->getModule(host->handles[i].moduleId) : nullptr;
+			auto* widget = owner ? owner->getParam(host->handles[i].paramId) : nullptr;
+			auto* quantity = widget ? widget->getParamQuantity() : nullptr;
+			if (!quantity || quantity->maxValue == quantity->minValue)
+				continue;
+			const Vec center = widget->getRelativeOffset(widget->box.size.div(2.f), parent);
+			const float current = host->linked(i)->getValue();
+			if (!view.contains(center)) {
+				if (current != value)
+					outside.emplace(owner, center);
+				continue;
+			}
+			const auto scaled = [&](float v) { return clamp((v - quantity->minValue) / (quantity->maxValue - quantity->minValue), 0.f, 1.f); };
+			knob(vg, widget, scaled(current), scaled(value), value, tone);
+		}
+		for (const auto& entry : outside) {
+			// Point toward modules beyond the edge of the window.
+			const std::string label = entry.first->model ? entry.first->model->name : "Module";
+			const float half = textWidth(vg, label, 12.f) / 2.f + 10.f;
+			const Vec wanted = entry.second;
+			const Vec at(clamp(wanted.x, view.pos.x + half, view.pos.x + view.size.x - half), clamp(wanted.y, view.pos.y, view.pos.y + view.size.y));
+			chip(vg, at, label, tone, 12.f, 0.f);
+			const Vec way = wanted.minus(at).normalize();
+			const Vec tip = at.plus(Vec(way.x * (half + 11.f), way.y * 20.f)), side(-way.y * 5.f, way.x * 5.f), back = tip.minus(way.mult(8.f));
+			nvgBeginPath(vg);
+			nvgMoveTo(vg, tip.x, tip.y);
+			nvgLineTo(vg, back.x + side.x, back.y + side.y);
+			nvgLineTo(vg, back.x - side.x, back.y - side.y);
+			nvgClosePath(vg);
+			nvgFillColor(vg, tone);
+			nvgFill(vg);
+		}
+		nvgRestore(vg);
+	}
+};
+
 struct ScenesPanel : Panel {
 	static constexpr float padTop = 48.f, padPitchX = 71.f, padPitchY = 73.f;
 	static constexpr float buttonY = 194.f, mixTop = 220.f, mixHeight = 61.f;
@@ -564,6 +702,8 @@ struct ScenesPanel : Panel {
 		float value = 0.f;
 	} touch;
 	std::vector<std::pair<int64_t, int>> asking;
+	WeakPtr<ScenePreview> preview;
+	double restingSince = -1.;
 	std::string message;
 	double messageUntil = 0.;
 
@@ -635,6 +775,37 @@ struct ScenesPanel : Panel {
 		signalOut(Scenes::PADS_OUT, 0, 3, "PADS");
 		signalOut(Scenes::SCENE_OUT, 1, 3, "SCENE");
 		signalOut(Scenes::CHANGE_OUT, 2, 3, "CHG");
+	}
+
+	~ScenesPanel() override {
+		if (preview) {
+			preview->host = nullptr;
+			preview->requestDelete();
+		}
+	}
+
+	void previewHoveredPad() {
+		auto* pad = dynamic_cast<ScenePad*>(APP->event->getHoveredWidget());
+		const double now = APP->window->getFrameTime();
+		const bool wanted = pad && pad->scenes() == scenes() && scenes()->available(pad->scene) && !scenes()->storing.load();
+		if (!wanted)
+			restingSince = -1.;
+		else if (restingSince < 0.)
+			restingSince = now;
+		// A short rest keeps the rack calm while playing the pads.
+		const bool visible = wanted && now - restingSince > .18;
+		if (visible && !preview) {
+			auto* overlay = new ScenePreview;
+			overlay->host = scenes();
+			APP->scene->addChildAbove(overlay, APP->scene->rackScroll);
+			preview = overlay;
+		}
+		if (!preview)
+			return;
+		if (visible)
+			preview->scene = pad->scene;
+		preview->box.size = APP->scene->box.size;
+		preview->strength += ((visible ? 1.f : 0.f) - preview->strength) * .3f;
 	}
 
 	int learnedCount() const {
@@ -761,6 +932,7 @@ struct ScenesPanel : Panel {
 		if (module) {
 			scenes()->serviceStore();
 			lights.step(scenes());
+			previewHoveredPad();
 			learnTouched();
 			askAboutCables();
 		}
@@ -783,20 +955,20 @@ struct ScenesPadsPanel : Panel {
 	}
 	void step() override {
 		if (module) {
-			const int first = ScenePad::firstPad(module);
+			const int first = firstPad(module);
 			for (int i = 0; i < int(lights.pads.size()); ++i) {
 				if (lights.pads[i]->scene == first + i)
 					continue;
 				lights.pads[i]->scene = first + i;
 				module->getParamQuantity(i)->name = "SCENE " + std::to_string(first + i + 1);
 			}
-			lights.step(ScenePad::hostOf(module));
+			lights.step(scenesHost(module));
 		}
 		Panel::step();
 	}
 	void draw(const DrawArgs& args) override {
 		Panel::draw(args);
-		if (!module || ScenePad::hostOf(module))
+		if (!module || scenesHost(module))
 			return;
 		const float center = box.size.x / 2.f, y = top + 2.f * ScenesPanel::padPitchY - 9.f;
 		sc::ui::drawDisplayGlass(args.vg, center - 66.f, y - 18.f, 132.f, 36.f);

@@ -364,6 +364,8 @@ static void chain() {
 	in.setVoltage(10.f, 13);
 	run(20);
 	expect(s.padCount() == 32 && s.activeScene == 29 && out.getVoltage(13) == 10.f, "Numbers continue across + 8 and + 16, with own gates");
+	s.noteScene(29, "End");
+	expect(big->getParamQuantity(13)->getString() == "Scene 30  ·  End", "Docked pads find their scene for the tooltip");
 	in.setVoltage(0.f, 13);
 	big->params[13].setValue(1.f);
 	s.recall(0);
@@ -421,6 +423,9 @@ static void saving() {
 	r.twoLooks();
 	auto& s = *r.scenes;
 	s.renameScene(1, "Drop");
+	s.noteScene(1, "Kick takes over");
+	expect(s.getParamQuantity(Scenes::PAD + 1)->getString() == "Drop  ·  Kick takes over"
+		&& s.getParamQuantity(Scenes::PAD)->getString() == "Scene 1", "A pad names its scene and note on hover");
 	s.colorScene(0, 0xff8126);
 	s.colorScene(1, 0x3695ef);
 	s.recolor(1, 0x9f7bff, {0});
