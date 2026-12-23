@@ -148,7 +148,8 @@ vec2 slotUV(int slot) {
 }
 void main() {
     if(clipEnabled && point.z>clipPlane) discard;
-    vec3 n=normalize(normal);
+    float nLen=length(normal);
+    vec3 n=nLen>1e-6 ? normal/nLen : vec3(0.,0.,1.);
     if(!gl_FrontFacing) n=-n;
     if(hasTex[1]!=0 && normalScale!=0.) {
         vec2 nuv=slotUV(1);

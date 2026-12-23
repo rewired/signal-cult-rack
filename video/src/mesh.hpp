@@ -474,7 +474,7 @@ struct Mesh : VectorControls<15> {
         if(auto* j=json_object_get(data,"renderStyle")) next.renderStyle=int(json_integer_value(j));
         if(auto* j=json_object_get(data,"clockBeats")) next.clockBeats=int(json_integer_value(j));
         if(auto* j=json_object_get(data,"crossfade"); json_is_number(j)) next.crossfade=float(json_number_value(j));
-        if(auto* j=json_object_get(data,"sceneIndex"); json_is_integer(j)) next.sceneIndex=int(json_integer_value(j));
+        if(auto* j=json_object_get(data,"sceneIndex"); json_is_integer(j)) next.sceneIndex=std::max(-1,int(json_integer_value(j)));
         apply(next);
     }
     Mesh() : VectorControls({{{"Rotation X",-180,180,12},{"Rotation Y",-180,180,-28},

@@ -182,7 +182,7 @@ struct Screen : widget::OpaqueWidget {
             label(12, 184, "Add Macro in Studio", ink.mutedInk, 10);
         else if (used == 1) {
             label(34, 184, "M1   " + edit.ids[index + 1].substr(0, 13), a);
-            label(142, 184, rack::string::f("%.0f%%", m->params[Score::MacroBase].getValue() * 100), ink.panelInk, 10);
+            label(142, 184, rack::string::f("%.0f%%", m ? m->params[Score::MacroBase].getValue() * 100 : 0.f), ink.panelInk, 10);
         } else {
             for (int i = 0; i < 8; ++i)
                 if (used & (1 << i))

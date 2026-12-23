@@ -970,7 +970,8 @@ struct ScenesPanel : Panel {
 		if (!find() || !panel->module)
 			return;
 		auto* menu = createMenu();
-		menu->addChild(createMenuLabel(panel->module->getParamQuantity(target.second)->getLabel() + " is set by a cable"));
+		auto* pq = panel->module->getParamQuantity(target.second);
+		menu->addChild(createMenuLabel((pq ? pq->getLabel() : "Knob") + " is set by a cable"));
 		menu->addChild(createMenuLabel("Scenes can only move it if the cable adds to the knob."));
 		menu->addChild(createMenuItem("Add cable to knob", "Recommended", [find] {
 			if (auto* control = find()) control->additive.store(true, std::memory_order_relaxed);

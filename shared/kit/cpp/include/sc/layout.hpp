@@ -36,7 +36,11 @@ struct ConnectionPlugLight : rack::widget::Widget {
 
     void step() override {
         auto* plug = static_cast<rack::app::PlugWidget*>(parent);
+        if (!plug)
+            return;
         auto* cable = plug->getCable();
+        if (!cable)
+            return;
         auto* source = dynamic_cast<ConnectionLightSource*>(cable->getPort(plug->getType()));
         if (!source)
             return; // A dragged plug can now belong to a different plugin.

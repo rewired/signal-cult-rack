@@ -418,12 +418,13 @@ inline CueLookup cueAtTime(const CueDoc& doc, double timeSec, double offsetSec =
 
 inline std::string formatTime(double sec) {
     if (!(sec >= 0.0) || !std::isfinite(sec)) return "--:--.-";
-    const int totalTenths = int(std::round(sec * 10.0));
-    const int mins = totalTenths / 600;
-    const int secs = (totalTenths / 10) % 60;
-    const int tenths = totalTenths % 10;
+    const double clamped = std::min(sec, 3599999.9);
+    const int64_t totalTenths = int64_t(std::llround(clamped * 10.0));
+    const int64_t mins = totalTenths / 600;
+    const int secs = int((totalTenths / 10) % 60);
+    const int tenths = int(totalTenths % 10);
     char buf[32];
-    std::snprintf(buf, sizeof(buf), "%02d:%02d.%d", mins, secs, tenths);
+    std::snprintf(buf, sizeof(buf), "%02lld:%02d.%d", static_cast<long long>(mins), secs, tenths);
     return buf;
 }
 
