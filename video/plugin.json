@@ -592,6 +592,17 @@
       "tags": ["Visual", "Expander"]
     },
     {
+      "slug": "Scenes",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Scenes",
+      "name": "Scenes",
+      "description": "Eight pads that store and recall knob settings across the video patch, with fades, clocked changes and scene CV for Drift",
+      "tags": [
+        "Visual",
+        "Controller",
+        "Utility"
+      ]
+    },
+    {
       "slug": "Plate",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Plate",
       "name": "Plate",

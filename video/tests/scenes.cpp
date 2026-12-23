@@ -283,6 +283,13 @@ static void saving() {
 	r.twoLooks();
 	auto& s = *r.scenes;
 	s.renameScene(1, "Drop");
+	s.colorScene(0, 0xff8126);
+	s.colorScene(1, 0x3695ef);
+	s.recolor(1, 0x9f7bff, {0});
+	s.palette.push_back(0x123abc);
+	expect(s.colors[0] == 0x9f7bff && s.colors[1] == 0x3695ef && Scenes::colorName(0, s.palette[0]) == "Red"
+		&& Scenes::colorName(1, s.palette[1]) == "#9F7BFF" && Scenes::colorName(7, s.palette[7]) == "#123ABC",
+		"A changed or own color shows its hex value");
 	s.sections = 4;
 	const auto doc = s.document();
 	json_t* data = s.dataToJson();
@@ -301,12 +308,13 @@ static void saving() {
 	}
 	json_decref(data);
 	json_error_t error;
-	data = json_loads("{\"active\":7,\"sections\":-3,\"targets\":[5,{\"module\":\"x\",\"param\":-1}],\"scenes\":[{\"values\":[null,1e99,\"a\"],"
+	data = json_loads("{\"active\":7,\"palette\":[4,\"blue\",\"#010203\"],\"sections\":-3,\"targets\":[5,{\"module\":\"x\",\"param\":-1}],\"scenes\":[{\"color\":\"#12345\",\"values\":[null,1e99,\"a\"],"
 		"\"fade\":-5,\"react\":[9]},3,{},{},{},{},{},{},{},{}]}", 0, &error);
 	s.dataFromJson(data);
 	json_decref(data);
 	r.press(Scenes::PAD);
-	expect(s.activeScene == 0 && s.sections == 0 && s.params[Scenes::FADE].getValue() == 0.f && s.params[Scenes::REACT].getValue() == 1.f,
+	expect(s.activeScene == 0 && s.sections == 0 && s.params[Scenes::FADE].getValue() == 0.f && s.params[Scenes::REACT].getValue() == 1.f
+		&& s.colors[0] == Scenes::gray && s.palette.size() == 7 && s.palette[0] == 0xf3374b && s.palette[2] == 0x010203,
 		"Damaged data loads safely");
 	s.dataFromJson(nullptr);
 	expect(s.document() == Scenes::Document{}, "Missing data loads empty");

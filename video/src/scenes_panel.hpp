@@ -1,0 +1,740 @@
+#pragma once
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include "scenes.hpp"
+
+namespace video {
+
+// Pads are SVG drawings. Their marker tones are replaced before parsing, so any color stays a
+// crisp vector drawing. Rack paints the first and last stop of a gradient only.
+struct PadArt {
+	using Swap = std::pair<const char*, unsigned>;
+
+	static unsigned mix(unsigned a, unsigned b, float amount) {
+		unsigned result = 0;
+		for (int shift : {16, 8, 0}) {
+			const float from = (a >> shift) & 255, to = (b >> shift) & 255;
+			result |= unsigned(std::round(from + (to - from) * amount)) << shift;
+		}
+		return result;
+	}
+
+	static window::Svg* paint(const std::string& name, unsigned key, const std::vector<Swap>& swaps) {
+		static std::map<std::string, std::string> sources;
+		static std::map<std::pair<std::string, unsigned>, std::unique_ptr<window::Svg>> drawings;
+		// Dragging a color slider visits many tones.
+		if (drawings.size() > 256)
+			drawings.clear();
+		auto& drawing = drawings[{name, key}];
+		if (drawing)
+			return drawing.get();
+		drawing = std::make_unique<window::Svg>();
+		auto& source = sources[name];
+		if (source.empty()) {
+			std::ifstream file(std::filesystem::u8path(asset::plugin(pluginInstance, "res/scenes/" + name + ".svg")));
+			source.assign(std::istreambuf_iterator<char>(file), {});
+		}
+		auto text = source;
+		for (const auto& swap : swaps) {
+			const auto tone = string::f("#%06x", swap.second);
+			for (size_t at = 0; (at = text.find(swap.first, at)) != std::string::npos; at += tone.size())
+				text.replace(at, tone.size(), tone);
+		}
+		try {
+			drawing->loadString(text);
+		}
+		catch (const std::exception& error) {
+			WARN("Scenes pad %s: %s", name.c_str(), error.what());
+		}
+		return drawing.get();
+	}
+
+	static window::Svg* lit(unsigned color) {
+		return paint("PadLit", color, {{"#ffc21a", color}, {"#ffd35c", mix(color, 0xffffff, .45f)},
+			{"#fff2c6", mix(color, 0xffffff, .85f)}, {"#a87b05", mix(color, 0x000000, .5f)}});
+	}
+	// Stored pads carry a hint of their color. Empty ones are plain rubber.
+	static window::Svg* rubber(unsigned color, bool used) {
+		const bool dark = settings::preferDarkPanels;
+		const std::array<unsigned, 3> tones = dark ? std::array<unsigned, 3>{0x5c5c5e, 0x434345, 0x707072}
+			: std::array<unsigned, 3>{0xa9a9a8, 0x8e8e8d, 0xbcbcbb};
+		static constexpr const char* bright[] = {"#a9a9a8", "#8e8e8d", "#bcbcbb"};
+		static constexpr const char* dim[] = {"#5c5c5e", "#434345", "#707072"};
+		std::vector<Swap> swaps;
+		for (int i = 0; i < 3; ++i)
+			swaps.push_back({(dark ? dim : bright)[i], used ? mix(tones[i], color, .3f)
+				: mix(tones[i], dark ? 0x1c1c1d : 0xc4c4c3, .55f)});
+		return paint(dark ? "Pad-dark" : "Pad", used ? color : ~0u, swaps);
+	}
+};
+
+inline constexpr const char* sceneNames[] = {"Intro", "Verse", "Hook", "Chorus", "Bridge", "Build", "Drop",
+	"Break", "Solo", "Outro"};
+
+struct SwatchItem : ui::MenuItem {
+	unsigned color = 0;
+	void draw(const DrawArgs& args) override {
+		ui::MenuItem::draw(args);
+		nvgBeginPath(args.vg);
+		nvgRoundedRect(args.vg, box.size.x - 40.f, 4.f, 18.f, box.size.y - 8.f, 2.5f);
+		nvgFillColor(args.vg, rgb(color));
+		nvgFill(args.vg);
+	}
+};
+
+// Shared by the widgets of one color editor. The last one to close records a single undo step.
+struct ColorEdit {
+	int64_t moduleId;
+	int entry; // -1 until the first change of a new color.
+	Scenes::Document before;
+	unsigned color;
+	float hsv[3];
+	std::vector<int> pads; // Fixed on opening. A drag may pass the color of another pad.
+
+	ColorEdit(Scenes* m, int pad, int index) : moduleId(m->id), entry(index), before(m->document()) {
+		if (index >= 0) {
+			color = m->palette[index];
+			for (int i = 0; i < scenes::count; ++i)
+				if (m->colors[i] == color)
+					pads.push_back(i);
+		}
+		else {
+			color = m->colors[pad] == Scenes::gray ? Scenes::cableColors[0].value : m->colors[pad];
+			pads.push_back(pad);
+		}
+		readColor();
+	}
+	~ColorEdit() {
+		auto* m = sc::findModule<Scenes>(moduleId);
+		if (!m || entry < 0)
+			return;
+		sc::pushPropertyAction<Scenes, Scenes::Document>(m, "edit color", before, m->document(),
+			[](Scenes* target, const Scenes::Document& doc) { target->setDocument(doc); });
+	}
+	void readColor() {
+		const auto c = rgb(color);
+		const float high = std::max({c.r, c.g, c.b}), low = std::min({c.r, c.g, c.b}), span = high - low;
+		if (span > 0.f) {
+			const float sector = high == c.r ? (c.g - c.b) / span : high == c.g ? 2.f + (c.b - c.r) / span : 4.f + (c.r - c.g) / span;
+			hsv[0] = (sector < 0.f ? sector + 6.f : sector) / 6.f;
+		}
+		else
+			hsv[0] = 0.f;
+		hsv[1] = high > 0.f ? span / high : 0.f;
+		hsv[2] = high;
+	}
+	static unsigned fromHsv(const float* hsv) {
+		unsigned result = 0;
+		for (float offset : {5.f, 3.f, 1.f}) {
+			const float k = std::fmod(offset + hsv[0] * 6.f, 6.f);
+			const float level = hsv[2] * (1.f - hsv[1] * clamp(std::min(k, 4.f - k), 0.f, 1.f));
+			result = result << 8 | unsigned(std::round(level * 255.f));
+		}
+		return result;
+	}
+	void apply(unsigned next) {
+		auto* m = sc::findModule<Scenes>(moduleId);
+		if (!m || next == color)
+			return;
+		if (entry < 0) {
+			if (int(m->palette.size()) >= Scenes::maxColors)
+				return;
+			entry = m->palette.size();
+			m->palette.push_back(next);
+		}
+		if (entry < int(m->palette.size()))
+			m->recolor(entry, next, pads);
+		color = next;
+	}
+};
+
+struct ColorSlider : ui::Slider {
+	struct Part : Quantity {
+		std::shared_ptr<ColorEdit> edit;
+		int index;
+		float getValue() override { return edit->hsv[index]; }
+		void setValue(float value) override {
+			edit->hsv[index] = clamp(value, 0.f, 1.f);
+			edit->apply(ColorEdit::fromHsv(edit->hsv));
+		}
+		float getDefaultValue() override { return index ? 1.f : 0.f; }
+		std::string getLabel() override { return std::array<const char*, 3>{"Hue", "Saturation", "Brightness"}[index]; }
+		std::string getDisplayValueString() override { return string::f("%.0f", getValue() * (index ? 100.f : 360.f)); }
+		std::string getUnit() override { return index ? "%" : "°"; }
+	} part;
+	ColorSlider(std::shared_ptr<ColorEdit> edit, int index) {
+		part.edit = std::move(edit);
+		part.index = index;
+		quantity = &part;
+		box.size.x = 190.f;
+	}
+};
+
+struct ColorField : ui::TextField {
+	std::shared_ptr<ColorEdit> edit;
+	void step() override {
+		// Follow the sliders unless the user is typing here.
+		if (APP->event->getSelectedWidget() != this && text != Scenes::hexColor(edit->color))
+			text = Scenes::hexColor(edit->color);
+		ui::TextField::step();
+	}
+	void onChange(const ChangeEvent&) override {
+		const int color = Scenes::parseColor(string::trim(text));
+		if (color < 0 || unsigned(color) == edit->color)
+			return;
+		edit->apply(color);
+		edit->readColor();
+	}
+};
+
+struct ColorPreview : widget::Widget {
+	std::shared_ptr<ColorEdit> edit;
+	ColorPreview() { box.size = Vec(190.f, 22.f); }
+	void draw(const DrawArgs& args) override {
+		nvgBeginPath(args.vg);
+		nvgRoundedRect(args.vg, 6.f, 3.f, box.size.x - 12.f, box.size.y - 6.f, 3.f);
+		nvgFillColor(args.vg, rgb(edit->color));
+		nvgFill(args.vg);
+	}
+};
+
+inline void addColorEditor(ui::Menu* menu, Scenes* m, int scene, int entry) {
+	auto edit = std::make_shared<ColorEdit>(m, scene, entry);
+	auto* preview = new ColorPreview;
+	preview->edit = edit;
+	menu->addChild(preview);
+	auto* field = new ColorField;
+	field->box.size.x = 190.f;
+	field->edit = edit;
+	field->setText(Scenes::hexColor(edit->color));
+	menu->addChild(field);
+	for (int i = 0; i < 3; ++i)
+		menu->addChild(new ColorSlider(edit, i));
+}
+
+// Applies on Enter and when the menu closes.
+struct PadNameField : ui::TextField {
+	int64_t moduleId = -1;
+	int scene = 0;
+	bool focused = false;
+	std::string initial;
+
+	void commit() {
+		if (text == initial)
+			return;
+		initial = text;
+		if (auto* target = sc::findModule<Scenes>(moduleId))
+			target->renameScene(scene, string::trim(text));
+	}
+	~PadNameField() override { commit(); }
+	void step() override {
+		if (!focused) {
+			focused = true;
+			APP->event->setSelectedWidget(this);
+			selectAll();
+		}
+		ui::TextField::step();
+	}
+	void onSelectKey(const SelectKeyEvent& event) override {
+		if (event.action == GLFW_PRESS && (event.key == GLFW_KEY_ENTER || event.key == GLFW_KEY_KP_ENTER)) {
+			commit();
+			if (auto* overlay = getAncestorOfType<ui::MenuOverlay>())
+				overlay->requestDelete();
+			event.consume(this);
+			return;
+		}
+		ui::TextField::onSelectKey(event);
+	}
+};
+
+struct ScenePad : app::Switch {
+	static constexpr float width = 63.f, height = 56.f;
+	int scene = 0;
+	float light = 0.f;
+
+	ScenePad() {
+		box.size = Vec(width, height);
+		momentary = true;
+	}
+
+	Scenes* scenes() const { return static_cast<Scenes*>(module); }
+	unsigned color() const {
+		static constexpr unsigned preview[] = {Scenes::gray, 0x3695ef, 0xffb437, Scenes::gray};
+		return module ? scenes()->colors[scene] : preview[scene % 4];
+	}
+	bool used() const { return module ? scenes()->available(scene) : scene < 5; }
+	bool queued() const { return module && scenes()->queuedScene.load(std::memory_order_relaxed) == scene; }
+	std::string name() const {
+		if (!module)
+			return used() ? sceneNames[std::array<int, 5>{0, 1, 6, 7, 9}[scene]] : "";
+		const auto& given = scenes()->names[scene];
+		return !given.empty() ? given : used() ? "Scene " + std::to_string(scene + 1) : "";
+	}
+	bool pressed() { return module && getParamQuantity() && getParamQuantity()->getValue() > .5f; }
+	static float pulse() { return .5f + .5f * std::sin(float(std::fmod(system::getTime(), 1.) * 6.283185307)); }
+
+	static void ring(NVGcontext* vg, NVGcolor ink, float alpha) {
+		ink.a = alpha * .55f;
+		auto clear = ink;
+		clear.a = 0.f;
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, -8.f, -8.f, width + 16.f, height + 16.f, 10.f);
+		nvgRoundedRect(vg, 0.f, 0.f, width, height, 5.f);
+		nvgPathWinding(vg, NVG_HOLE);
+		nvgFillPaint(vg, nvgBoxGradient(vg, 0.f, 0.f, width, height, 5.f, 8.f, ink, clear));
+		nvgFill(vg);
+		ink.a = alpha;
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, -.9f, -.9f, width + 1.8f, height + 1.8f, 5.7f);
+		nvgStrokeColor(vg, ink);
+		nvgStrokeWidth(vg, 2.2f);
+		nvgStroke(vg);
+	}
+
+	void number(NVGcontext* vg, NVGcolor ink) {
+		drawText(vg, Vec(6.5f, 10.5f), std::to_string(scene + 1), 10.5f, NVG_ALIGN_LEFT, ink, "Nunito-Bold.ttf");
+	}
+
+	void title(NVGcontext* vg, NVGcolor ink) {
+		// Uppercase and shorten by characters. A name may contain umlauts.
+		auto letters = string::UTF8toUTF32(name());
+		for (auto& letter : letters)
+			if ((letter >= U'a' && letter <= U'z') || (letter >= 0xe0 && letter <= 0xfe && letter != 0xf7))
+				letter -= 0x20;
+		auto label = string::UTF32toUTF8(letters);
+		const auto measure = [&] {
+			const auto font = APP->window->loadFont(asset::system("res/fonts/Nunito-Bold.ttf"));
+			nvgFontFaceId(vg, (font ? font : APP->window->uiFont)->handle);
+			nvgFontSize(vg, 8.8f);
+			return nvgTextBounds(vg, 0.f, 0.f, label.c_str(), nullptr, nullptr);
+		};
+		while (letters.size() > 1 && measure() > width) {
+			letters.pop_back();
+			label = string::UTF32toUTF8(letters) + "…";
+		}
+		drawText(vg, Vec(width / 2.f, height + 7.f), label, 8.8f, NVG_ALIGN_CENTER, ink, "Nunito-Bold.ttf");
+	}
+
+	void draw(const DrawArgs& args) override {
+		auto* vg = args.vg;
+		nvgSave(vg);
+		if (pressed())
+			nvgTranslate(vg, 0.f, .8f);
+		if (auto* art = PadArt::rubber(color(), used()))
+			art->draw(vg);
+		number(vg, settings::preferDarkPanels ? rgb(used() ? 0xe4e4e4 : 0x858587) : rgb(used() ? 0x29292b : 0x7c7c7d));
+		nvgRestore(vg);
+
+		title(vg, panelInk());
+	}
+
+	// Rack keeps layer 1 bright when the room is dimmed.
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (layer == 1)
+			drawLight(args.vg);
+		app::Switch::drawLayer(args, layer);
+	}
+
+	void drawLight(NVGcontext* vg) {
+		const float level = std::max(light, pressed() ? .55f : 0.f);
+		const auto tone = rgb(color());
+		// Stored pads stay readable in a dark room.
+		if (const float ember = .75f * (1.f - settings::rackBrightness); ember > .01f && used()) {
+			number(vg, nvgTransRGBAf(tone, ember));
+			title(vg, nvgTransRGBAf(tone, ember));
+		}
+		if (level > .004f) {
+			for (const auto& glow : {std::pair<float, float>{24.f, .42f}, {9.f, .6f}}) {
+				const float reach = glow.first;
+				auto inner = tone, outer = tone;
+				inner.a = glow.second * level * (.7f + settings::haloBrightness);
+				outer.a = 0.f;
+				nvgBeginPath(vg);
+				nvgRect(vg, -reach, -reach, width + 2.f * reach, height + 2.f * reach);
+				nvgRoundedRect(vg, .5f, .5f, width - 1.f, height - 1.f, 5.f);
+				nvgPathWinding(vg, NVG_HOLE);
+				nvgFillPaint(vg, nvgBoxGradient(vg, reach * .3f, reach * .3f, width - reach * .6f, height - reach * .6f,
+					8.f, reach * 1.5f, inner, outer));
+				nvgFill(vg);
+			}
+			nvgSave(vg);
+			if (pressed())
+				nvgTranslate(vg, 0.f, .8f);
+			nvgGlobalAlpha(vg, level);
+			if (auto* art = PadArt::lit(color()))
+				art->draw(vg);
+			number(vg, nvgTransRGBAf(rgb(0x1b1608), .8f));
+			if (module && scenes()->activeScene.load() == scene && scenes()->edited()) {
+				nvgBeginPath(vg);
+				nvgCircle(vg, width - 9.f, 9.5f, 2.4f);
+				nvgFillColor(vg, rgb(0x1b1608));
+				nvgFill(vg);
+			}
+			nvgRestore(vg);
+		}
+		if (queued())
+			ring(vg, rgb(0x2f9dff), .45f + .55f * pulse());
+		else if (module && scenes()->storing.load())
+			ring(vg, rgb(0xff3b4e), .3f + .5f * pulse());
+	}
+
+	void appendContextMenu(ui::Menu* menu) override {
+		if (!module)
+			return;
+		const int64_t id = module->id;
+		const int slot = scene;
+		menu->addChild(new ui::MenuSeparator);
+		menu->addChild(createMenuLabel("Name"));
+		auto* field = new PadNameField;
+		field->box.size.x = 180.f;
+		field->moduleId = id;
+		field->scene = slot;
+		field->initial = scenes()->names[scene];
+		field->setText(field->initial);
+		menu->addChild(field);
+		menu->addChild(createSubmenuItem("Suggestions", "", [id, slot](ui::Menu* sub) {
+			for (const char* name : sceneNames)
+				sub->addChild(createMenuItem(name, "", [id, slot, name] {
+					if (auto* m = sc::findModule<Scenes>(id)) m->renameScene(slot, name);
+				}));
+		}));
+		menu->addChild(createSubmenuItem("Color", "", [id, slot](ui::Menu* sub) {
+			auto* m = sc::findModule<Scenes>(id);
+			if (!m)
+				return;
+			for (int i = 0; i < int(m->palette.size()); ++i) {
+				const unsigned color = m->palette[i];
+				auto* item = createMenuItem<SwatchItem>(Scenes::colorName(i, color), "          ", [id, slot, color] {
+					if (auto* m = sc::findModule<Scenes>(id)) m->colorScene(slot, color);
+				});
+				item->color = color;
+				sub->addChild(item);
+			}
+			sub->addChild(new ui::MenuSeparator);
+			sub->addChild(createSubmenuItem("Own color", "", [id, slot](ui::Menu* editor) {
+				if (auto* m = sc::findModule<Scenes>(id)) addColorEditor(editor, m, slot, -1);
+			}, int(m->palette.size()) >= Scenes::maxColors));
+			sub->addChild(createSubmenuItem("Edit palette", "", [id](ui::Menu* list) {
+				auto* m = sc::findModule<Scenes>(id);
+				if (!m)
+					return;
+				for (int i = 0; i < int(m->palette.size()); ++i)
+					list->addChild(createSubmenuItem(Scenes::colorName(i, m->palette[i]), "", [id, i](ui::Menu* editor) {
+						auto* m = sc::findModule<Scenes>(id);
+						if (!m || i >= int(m->palette.size()))
+							return;
+						addColorEditor(editor, m, -1, i);
+						if (i >= int(Scenes::cableColors.size()))
+							editor->addChild(createMenuItem("Remove from palette", "", [id, i] {
+								if (auto* m = sc::findModule<Scenes>(id)) m->removeColor(i);
+							}));
+					}));
+			}));
+			sub->addChild(createMenuItem("Reset pad to gray", "", [id, slot] {
+				if (auto* m = sc::findModule<Scenes>(id)) m->colorScene(slot, Scenes::gray);
+			}));
+		}));
+		menu->addChild(new ui::MenuSeparator);
+		menu->addChild(createSubmenuItem("Copy scene to", "", [id, slot](ui::Menu* sub) {
+			for (int i = 0; i < scenes::count; ++i)
+				sub->addChild(createMenuItem("Pad " + std::to_string(i + 1), "", [id, slot, i] {
+					if (auto* m = sc::findModule<Scenes>(id)) m->copyScene(slot, i);
+				}, i == slot));
+		}, !used()));
+		menu->addChild(createMenuItem("Clear scene", "", [id, slot] {
+			if (auto* m = sc::findModule<Scenes>(id)) m->clearScene(slot);
+		}, !used()));
+	}
+};
+
+struct SceneButton : app::Switch {
+	std::function<std::string()> label;
+	std::function<bool()> lit;
+
+	SceneButton() { box.size = Vec(ScenePad::width, 21.f); }
+	void face(NVGcontext* vg, NVGcolor fill, NVGcolor edge, NVGcolor ink) {
+		nvgBeginPath(vg);
+		nvgRoundedRect(vg, .5f, .5f, box.size.x - 1.f, box.size.y - 1.f, 3.5f);
+		nvgFillColor(vg, fill);
+		nvgFill(vg);
+		nvgStrokeColor(vg, edge);
+		nvgStrokeWidth(vg, .8f);
+		nvgStroke(vg);
+		drawText(vg, box.size.div(2.f), label ? label() : "", 8.8f, NVG_ALIGN_CENTER, ink, "Nunito-Bold.ttf");
+	}
+	void draw(const DrawArgs& args) override {
+		face(args.vg, themed(0xd9d9d8, 0x2b2b2d), themed(0xa6a6a6, 0x48484b), panelInk());
+	}
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (layer == 1 && lit && lit()) {
+			auto inner = rgb(0xe5334b), outer = inner;
+			inner.a = .55f;
+			outer.a = 0.f;
+			nvgBeginPath(args.vg);
+			nvgRect(args.vg, -8.f, -8.f, box.size.x + 16.f, box.size.y + 16.f);
+			nvgFillPaint(args.vg, nvgBoxGradient(args.vg, 0.f, 0.f, box.size.x, box.size.y, 4.f, 9.f, inner, outer));
+			nvgFill(args.vg);
+			face(args.vg, rgb(0xe5334b), rgb(0xff7384), rgb(0xffffff));
+		}
+		app::Switch::drawLayer(args, layer);
+	}
+};
+
+// Shows what to do next. Click for the list of learned knobs.
+struct SceneStatus : ui::Button {
+	std::function<std::string()> label;
+	std::function<void()> fire;
+	SceneStatus() { box.size = Vec(ScenePad::width, 21.f); }
+	void onAction(const ActionEvent&) override { fire(); }
+	void draw(const DrawArgs& args) override { sc::ui::drawDisplayGlass(args.vg, 0.f, 0.f, box.size.x, box.size.y); }
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (layer == 1 && label)
+			drawText(args.vg, box.size.div(2.f), label(), 8.6f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
+		ui::Button::drawLayer(args, layer);
+	}
+};
+
+struct LiveCaption : Caption {
+	std::function<std::string()> source;
+	using Caption::Caption;
+	void step() override {
+		text = source();
+		Caption::step();
+	}
+};
+
+struct ScenesPanel : Panel {
+	static constexpr float padTop = 48.f, padPitchX = 71.f, padPitchY = 73.f;
+	static constexpr float buttonY = 194.f, mixTop = 220.f, mixHeight = 61.f;
+	std::array<ScenePad*, scenes::count> pads{};
+	int shown = -1, previous = -1;
+	double lastFrame = -1.;
+
+	struct Touch {
+		int64_t module = -1;
+		int param = -1;
+		float value = 0.f;
+	} touch;
+	std::vector<std::pair<int64_t, int>> asking;
+	std::string message;
+	double messageUntil = 0.;
+
+	Scenes* scenes() const { return static_cast<Scenes*>(module); }
+
+	explicit ScenesPanel(Scenes* m) : Panel(m, 20, "Scenes") {
+		// As on drum machines, pad 1 is at the bottom left.
+		for (int i = 0; i < scenes::count; ++i) {
+			auto* pad = createParam<ScenePad>(Vec(inset + padPitchX * (i % 4), padTop + padPitchY * (1 - i / 4)), m, Scenes::PAD + i);
+			pad->scene = i;
+			pad->light = !m && i == 2 ? 1.f : 0.f;
+			pads[i] = pad;
+			addParam(pad);
+		}
+		const auto button = [&](int column, int param) {
+			auto* result = createParam<SceneButton>(Vec(inset + padPitchX * column, buttonY), m, param);
+			addParam(result);
+			return result;
+		};
+		auto* store = button(0, Scenes::STORE);
+		store->momentary = true;
+		store->label = [m] { return m && m->storing.load() ? "CANCEL" : "STORE"; };
+		store->lit = [m] { return m && m->storing.load(); };
+		auto* learn = button(1, Scenes::LEARN);
+		learn->label = [] { return "LEARN"; };
+		learn->lit = [m] { return m && m->params[Scenes::LEARN].getValue() > .5f; };
+		auto* grid = button(2, Scenes::GRID);
+		grid->label = [m] {
+			static constexpr const char* names[] = {"NOW", "BEAT", "BAR"};
+			return std::string("GRID  ") + names[m ? clamp(int(m->params[Scenes::GRID].getValue()), 0, 2) : 2];
+		};
+		auto* status = createWidget<SceneStatus>(Vec(inset + padPitchX * 3, buttonY));
+		status->label = [this] { return statusText(); };
+		status->fire = [this] { if (module) openTargets(); };
+		addChild(status);
+
+		const float knobY = mixTop + 24.f, wordY = mixTop + 50.f;
+		addChild(new Section({Vec(inset, mixTop), Vec(56.f, mixHeight)}, Section::Controls));
+		addParam(createParamCentered<CvKnob>(Vec(inset + 28.f, knobY), m, Scenes::FADE));
+		auto* fade = new LiveCaption(Vec(inset + 28.f, wordY), "FADE");
+		fade->source = [m]() -> std::string {
+			const float value = m ? m->params[Scenes::FADE].getValue() : 0.f;
+			if (value <= 0.f)
+				return m ? "CUT" : "FADE";
+			const bool beats = m->inputs[Scenes::CLOCK_IN].isConnected();
+			return string::f(value < 10.f ? "%.1f %s" : "%.0f %s", value, beats ? "BEATS" : "SEC");
+		};
+		addChild(fade);
+		addChild(new Caption(Vec(inset + 28.f, mixTop + 5.5f), "FADE"));
+		for (int i = 0; i < Scenes::reacts; ++i) {
+			const float left = inset + 61.f + 110.f * i;
+			const std::string letter(1, char('A' + i));
+			addChild(new Section({Vec(left, mixTop), Vec(105.f, mixHeight)}, Section::InputArea));
+			addChild(new Section({Vec(left + 71.f, mixTop), Vec(34.f, mixHeight)}, Section::OutputArea));
+			addInput(createInputCentered<CvPort>(Vec(left + 18.f, knobY), m, Scenes::REACT_IN + i));
+			addParam(createParamCentered<CvKnob>(Vec(left + 52.f, knobY), m, Scenes::REACT + i));
+			addOutput(createOutputCentered<CvPort>(Vec(left + 88.f, knobY), m, Scenes::REACT_OUT + i));
+			addChild(new Caption(Vec(left + 18.f, wordY), letter + " IN"));
+			addChild(new Caption(Vec(left + 52.f, wordY), "REACT"));
+			addChild(new Caption(Vec(left + 88.f, wordY), letter, NVG_ALIGN_CENTER, true));
+		}
+
+		inputSection(4);
+		signalIn(Scenes::SCENE_IN, 0, "SCENE");
+		signalIn(Scenes::NEXT_IN, 1, "NEXT");
+		signalIn(Scenes::CLOCK_IN, 2, "CLOCK");
+		signalIn(Scenes::RST_IN, 3, "RST");
+		outputSection(2);
+		signalOut(Scenes::SCENE_OUT, 0, 2, "SCENE");
+		signalOut(Scenes::CHANGE_OUT, 1, 2, "CHANGE");
+	}
+
+	int learnedCount() const {
+		return std::count_if(scenes()->handles.begin(), scenes()->handles.end(), [](const auto& handle) { return handle.moduleId >= 0; });
+	}
+	std::string statusText() const {
+		if (!module)
+			return "12 KNOBS";
+		if (system::getTime() < messageUntil)
+			return message;
+		if (scenes()->storing.load())
+			return "PICK A PAD";
+		const int count = learnedCount();
+		if (scenes()->params[Scenes::LEARN].getValue() > .5f)
+			return count ? string::f("TURN  %d", count) : "TURN KNOBS";
+		return count == 1 ? "1 KNOB" : string::f("%d KNOBS", count);
+	}
+	void say(std::string text) {
+		message = std::move(text);
+		messageUntil = system::getTime() + 1.8;
+	}
+
+	static std::string targetName(const engine::ParamHandle& handle) {
+		if (!handle.module)
+			return "Missing module";
+		auto* quantity = handle.module->getParamQuantity(handle.paramId);
+		return (handle.module->model ? handle.module->model->name : "Module") + "  ·  " + (quantity ? quantity->getLabel() : "Knob");
+	}
+
+	void openTargets() {
+		auto* menu = createMenu();
+		const int64_t id = module->id;
+		const int count = learnedCount();
+		menu->addChild(createMenuLabel(count ? "Learned knobs. Click one to forget it" : "No knobs yet. Press LEARN and turn some"));
+		for (int i = 0; i < Scenes::maxTargets; ++i) {
+			if (scenes()->handles[i].moduleId < 0)
+				continue;
+			menu->addChild(createMenuItem(targetName(scenes()->handles[i]), "Forget", [id, i] {
+				if (auto* m = sc::findModule<Scenes>(id)) m->forget(i);
+			}));
+		}
+	}
+
+	void appendContextMenu(ui::Menu* menu) override {
+		auto* m = scenes();
+		menu->addChild(new ui::MenuSeparator);
+		menu->addChild(createSubmenuItem("SCENE input", m->sections ? "Score sections" : "Eight steps", [m](ui::Menu* sub) {
+			sub->addChild(createCheckMenuItem("Eight steps (Drift, Scenes)", "", [m] { return !m->sections; }, [m] { m->sections = 0; }));
+			sub->addChild(createMenuLabel("Score current-section"));
+			for (int n = 2; n <= scenes::count; ++n)
+				sub->addChild(createCheckMenuItem(string::f("%d sections", n), "", [m, n] { return m->sections == n; }, [m, n] { m->sections = n; }));
+		}));
+	}
+
+	void followLight() {
+		auto* m = scenes();
+		const double now = APP->window->getFrameTime();
+		const float elapsed = lastFrame < 0. ? 1.f : clamp(float(now - lastFrame), 0.f, .2f);
+		lastFrame = now;
+		const int active = m->activeScene.load(std::memory_order_relaxed);
+		if (active != shown) {
+			previous = shown;
+			shown = active;
+		}
+		const float progress = m->progress.load(std::memory_order_relaxed);
+		for (int i = 0; i < scenes::count; ++i) {
+			// During a fade the light travels with the picture.
+			const float target = i == active ? std::max(.25f, progress) : i == previous ? 1.f - progress : 0.f;
+			pads[i]->light += (target - pads[i]->light) * (1.f - std::exp(-elapsed / .05f));
+		}
+	}
+
+	void learnTouched() {
+		auto* m = scenes();
+		if (m->params[Scenes::LEARN].getValue() < .5f) {
+			touch = {-2, -1, 0.f};
+			return;
+		}
+		auto* rack = APP->scene->rack;
+		if (touch.module == -2) {
+			// Ignore whatever was touched before LEARN.
+			rack->setTouchedParam(nullptr);
+			touch = {};
+		}
+		auto* knob = rack->getTouchedParam();
+		if (!knob || !knob->module || knob->module == module)
+			return;
+		auto* button = dynamic_cast<app::Switch*>(knob);
+		if (button && button->momentary)
+			return;
+		const float value = knob->module->params[knob->paramId].getValue();
+		if (touch.module != knob->module->id || touch.param != knob->paramId) {
+			touch = {knob->module->id, knob->paramId, value};
+			if (!button)
+				return;
+		}
+		// The Influence ring also touches the knob. Wait until its own value moves.
+		else if (value == touch.value)
+			return;
+		touch.value = value;
+		switch (m->learn(touch.module, touch.param)) {
+			case Scenes::Learned::Added: {
+				say("LEARNED");
+				auto* video = dynamic_cast<CvParamWidget*>(knob);
+				if (video && video->modulation && video->modulation->connected.load() && !video->modulation->additive.load())
+					asking.push_back({touch.module, touch.param});
+				break;
+			}
+			case Scenes::Learned::Taken: say("IN USE"); break;
+			case Scenes::Learned::Full: say("64 IS FULL"); break;
+			case Scenes::Learned::Refused: say("NOT VIDEO"); break;
+			case Scenes::Learned::Already: break;
+		}
+	}
+
+	// "CV sets value" ignores the knob, so a scene would change nothing.
+	void askAboutCables() {
+		if (asking.empty() || APP->event->getDraggedWidget())
+			return;
+		const auto target = asking.front();
+		asking.erase(asking.begin());
+		const auto find = [target]() -> CvControl* {
+			auto* panel = APP->scene->rack->getModule(target.first);
+			auto* knob = panel ? dynamic_cast<CvParamWidget*>(panel->getParam(target.second)) : nullptr;
+			return knob ? knob->modulation : nullptr;
+		};
+		auto* panel = APP->scene->rack->getModule(target.first);
+		if (!find() || !panel->module)
+			return;
+		auto* menu = createMenu();
+		menu->addChild(createMenuLabel(panel->module->getParamQuantity(target.second)->getLabel() + " is set by a cable"));
+		menu->addChild(createMenuLabel("Scenes can only move it if the cable adds to the knob."));
+		menu->addChild(createMenuItem("Add cable to knob", "Recommended", [find] {
+			if (auto* control = find()) control->additive.store(true, std::memory_order_relaxed);
+		}));
+		menu->addChild(createMenuItem("Leave as it is", "", [] {}));
+	}
+
+	void step() override {
+		if (module) {
+			scenes()->serviceStore();
+			followLight();
+			learnTouched();
+			askAboutCables();
+		}
+		Panel::step();
+	}
+};
+
+} // namespace video

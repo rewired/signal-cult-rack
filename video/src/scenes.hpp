@@ -1,7 +1,9 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cfloat>
 #include <limits>
+#include <vector>
 #include "scene_clock.hpp"
 
 namespace video {
@@ -13,11 +15,25 @@ struct Scenes : StyledModule {
 	static constexpr int fadeStride = 128;
 	static constexpr int controlStride = 32;
 	static constexpr int reacts = 2;
+	// Pads start gray. The palette begins with the chromatic cable colors from the shared Inklen
+	// preset. Each entry can be changed, and own colors are appended.
+	static constexpr unsigned gray = 0xc4c6c8;
+	struct PadColor { const char* name; unsigned value; };
+	static constexpr int maxColors = 16;
+	static constexpr std::array<PadColor, 7> cableColors{{{"Red", 0xf3374b}, {"Orange", 0xff8126}, {"Yellow", 0xffb437},
+		{"Green", 0x00b56e}, {"Turquoise", 0x24d9dc}, {"Blue", 0x3695ef}, {"Magenta", 0xe548d0}}};
 	static constexpr float untouched = std::numeric_limits<float>::quiet_NaN();
 
 	enum { PAD, STORE = PAD + scenes::count, LEARN, GRID, FADE, REACT, PARAMS = REACT + reacts };
 	enum { SCENE_IN, NEXT_IN, CLOCK_IN, RST_IN, REACT_IN, INPUTS = REACT_IN + reacts };
 	enum { SCENE_OUT, CHANGE_OUT, REACT_OUT, OUTPUTS = REACT_OUT + reacts };
+
+	static std::vector<unsigned> startPalette() {
+		std::vector<unsigned> result;
+		for (const auto& color : cableColors)
+			result.push_back(color.value);
+		return result;
+	}
 
 	// Edited on the UI thread and exchanged as a whole, which also makes every edit one undo step.
 	struct Target {
@@ -28,12 +44,13 @@ struct Scenes : StyledModule {
 	struct Look {
 		bool used = false;
 		std::string name;
+		unsigned color = gray;
 		float fade = 0.f;
 		std::array<float, reacts> react{1.f, 1.f};
 		std::array<float, maxTargets> values;
 		Look() { values.fill(untouched); }
 		bool operator==(const Look& b) const {
-			return used == b.used && name == b.name && fade == b.fade && react == b.react
+			return used == b.used && name == b.name && color == b.color && fade == b.fade && react == b.react
 				&& std::equal(values.begin(), values.end(), b.values.begin(),
 					[](float x, float y) { return x == y || (std::isnan(x) && std::isnan(y)); });
 		}
@@ -41,11 +58,12 @@ struct Scenes : StyledModule {
 	struct Document {
 		std::array<Target, maxTargets> targets;
 		std::array<Look, scenes::count> looks;
-		bool operator==(const Document& b) const { return targets == b.targets && looks == b.looks; }
+		std::vector<unsigned> palette = startPalette();
+		bool operator==(const Document& b) const { return targets == b.targets && looks == b.looks && palette == b.palette; }
 	};
 	enum class Learned { Added, Already, Taken, Full, Refused };
 
-	// The engine's copy of the looks. Names stay on the UI thread.
+	// The engine's copy of the looks. Names and colors stay on the UI thread.
 	struct Stored {
 		std::atomic<bool> used{false};
 		std::atomic<float> fade{0.f};
@@ -54,6 +72,8 @@ struct Scenes : StyledModule {
 	};
 	std::array<Stored, scenes::count> stored;
 	std::array<std::string, scenes::count> names;
+	std::array<unsigned, scenes::count> colors;
+	std::vector<unsigned> palette = startPalette();
 	std::array<engine::ParamHandle, maxTargets> handles;
 
 	// One moving knob. A value that differs from the last one written here came from the user.
@@ -109,6 +129,7 @@ struct Scenes : StyledModule {
 		configBypass(REACT_IN, REACT_OUT);
 		configBypass(REACT_IN + 1, REACT_OUT + 1);
 		controls.setDivision(controlStride);
+		colors.fill(gray);
 		for (auto& look : stored) {
 			for (auto& amount : look.react) amount.store(1.f, std::memory_order_relaxed);
 			for (auto& value : look.values) value.store(untouched, std::memory_order_relaxed);
@@ -313,6 +334,7 @@ struct Scenes : StyledModule {
 
 	Document document() const {
 		Document doc;
+		doc.palette = palette;
 		for (int i = 0; i < maxTargets; ++i)
 			if (handles[i].moduleId >= 0)
 				doc.targets[i] = {handles[i].moduleId, handles[i].paramId};
@@ -320,6 +342,7 @@ struct Scenes : StyledModule {
 			auto& look = doc.looks[s];
 			look.used = stored[s].used.load(std::memory_order_acquire);
 			look.name = names[s];
+			look.color = colors[s];
 			look.fade = stored[s].fade.load(std::memory_order_relaxed);
 			for (int i = 0; i < reacts; ++i)
 				look.react[i] = stored[s].react[i].load(std::memory_order_relaxed);
@@ -346,9 +369,11 @@ struct Scenes : StyledModule {
 		for (int i = 0; i < maxTargets; ++i)
 			if (doc.targets[i].module >= 0 && !bound(i))
 				bind(handles[i], doc.targets[i]);
+		palette = doc.palette;
 		for (int s = 0; s < scenes::count; ++s) {
 			const auto& look = doc.looks[s];
 			names[s] = look.name;
+			colors[s] = look.color;
 			stored[s].used.store(false, std::memory_order_release);
 			stored[s].fade.store(look.fade, std::memory_order_relaxed);
 			for (int i = 0; i < reacts; ++i)
@@ -422,13 +447,34 @@ struct Scenes : StyledModule {
 		adopt.store(scene);
 	}
 	void clearScene(int scene) {
-		edit("clear scene", [&](Document& doc) { doc.looks[scene] = {}; });
+		edit("clear scene", [&](Document& doc) {
+			const unsigned color = doc.looks[scene].color;
+			doc.looks[scene] = {};
+			doc.looks[scene].color = color;
+		});
 	}
 	void copyScene(int from, int to) {
 		edit("copy scene", [&](Document& doc) { doc.looks[to] = doc.looks[from]; });
 	}
 	void renameScene(int scene, const std::string& name) {
 		edit("rename scene", [&](Document& doc) { doc.looks[scene].name = name; });
+	}
+
+	void colorScene(int scene, unsigned color) {
+		edit("color scene", [&](Document& doc) { doc.looks[scene].color = color & 0xffffff; });
+	}
+
+	// Changes an entry and the pads that used it. Leaves undo to the caller, so a drag is one step.
+	void recolor(int entry, unsigned color, const std::vector<int>& pads) {
+		palette[entry] = color;
+		for (int pad : pads)
+			colors[pad] = color;
+	}
+	void removeColor(int entry) {
+		edit("remove color", [&](Document& doc) {
+			if (entry >= int(cableColors.size()) && entry < int(doc.palette.size()))
+				doc.palette.erase(doc.palette.begin() + entry);
+		});
 	}
 
 	// The panel calls this each frame. STORE itself may come from MIDI on the engine thread.
@@ -471,11 +517,19 @@ struct Scenes : StyledModule {
 			if (target.module >= 0)
 				json_array_append_new(targets, json_pack("{s:I,s:i}", "module", json_int_t(target.module), "param", target.param));
 		json_object_set_new(root, "targets", targets);
+		if (doc.palette != startPalette()) {
+			auto* colors = json_array();
+			for (unsigned color : doc.palette)
+				json_array_append_new(colors, json_string(hexColor(color).c_str()));
+			json_object_set_new(root, "palette", colors);
+		}
 		auto* looks = json_array();
 		for (const auto& look : doc.looks) {
 			auto* item = json_object();
 			if (!look.name.empty())
 				json_object_set_new(item, "name", json_string(look.name.c_str()));
+			if (look.color != gray)
+				json_object_set_new(item, "color", json_string(hexColor(look.color).c_str()));
 			if (look.used) {
 				json_object_set_new(item, "fade", json_real(look.fade));
 				json_object_set_new(item, "react", json_pack("[f,f]", look.react[0], look.react[1]));
@@ -489,6 +543,19 @@ struct Scenes : StyledModule {
 		}
 		json_object_set_new(root, "scenes", looks);
 		return root;
+	}
+
+	// Returns -1 unless the text is #RRGGBB. The # is optional.
+	static int parseColor(const std::string& text) {
+		const std::string digits = text.substr(!text.empty() && text[0] == '#');
+		if (digits.size() != 6 || digits.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)
+			return -1;
+		return int(std::strtoul(digits.c_str(), nullptr, 16));
+	}
+	static std::string hexColor(unsigned color) { return string::f("#%06X", color); }
+	// A changed entry no longer deserves its name.
+	static std::string colorName(int entry, unsigned color) {
+		return entry < int(cableColors.size()) && cableColors[entry].value == color ? cableColors[entry].name : hexColor(color);
 	}
 
 	static float number(json_t* value, float low, float high, float fallback) {
@@ -520,12 +587,25 @@ struct Scenes : StyledModule {
 			if (i < maxTargets && json_is_integer(module) && json_is_integer(param) && json_integer_value(param) >= 0)
 				doc.targets[i] = {json_integer_value(module), int(json_integer_value(param))};
 		}
+		json_array_foreach(json_object_get(root, "palette"), i, item) {
+			const char* text = json_string_value(item);
+			const int color = text ? parseColor(text) : -1;
+			if (i >= maxColors || color < 0)
+				continue;
+			if (i < cableColors.size())
+				doc.palette[i] = color;
+			else
+				doc.palette.push_back(color);
+		}
 		json_array_foreach(json_object_get(root, "scenes"), i, item) {
 			if (i >= scenes::count)
 				break;
 			auto& look = doc.looks[i];
 			if (const char* name = json_string_value(json_object_get(item, "name")))
 				look.name = name;
+			if (const char* text = json_string_value(json_object_get(item, "color")))
+				if (const int color = parseColor(text); color >= 0)
+					look.color = color;
 			auto* values = json_object_get(item, "values");
 			look.used = json_is_array(values);
 			if (!look.used)
