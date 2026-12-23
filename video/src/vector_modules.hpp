@@ -22,8 +22,43 @@ struct VectorParam {
 	float low, high, initial;
 };
 
-template<int N>
+template<int N, int Original = N>
 struct VectorControls : StyledModule {
+	// The first 2.1.4 builds already have patches using the expanded banks.
+	// Keep each patch's native IDs, including the ones used by MIDI mappings.
+	bool layout213 = false;
+	int baseId(int row) const { return layout213 && row >= Original ? Original + row : row; }
+	int influenceId(int row) const { return (layout213 && row < Original ? Original : N) + row; }
+	int cvId(int row) const { return layout213 && row >= Original && inputs.size() > N ? row + 1 : row; }
+
+	void fromJson(json_t* root) override {
+		if constexpr (Original < N) {
+			// Only select a layout when creating the module, before any widgets
+			// or cables bind to its parameters and ports.
+			const char* version = json_string_value(json_object_get(root, "version"));
+			if (id < 0 && !layout213 && ((version && std::string(version) == "2.1.3")
+					|| json_is_true(json_object_get(json_object_get(root, "data"), "layout213")))) {
+				layout213 = true;
+				// Move the added base controls behind the original Influence bank.
+				std::rotate(params.begin()+Original, params.begin()+N, params.begin()+N+Original);
+				std::rotate(paramQuantities.begin()+Original, paramQuantities.begin()+N, paramQuantities.begin()+N+Original);
+				for (int i = Original; i < N + Original; ++i)
+					paramQuantities[i]->paramId = i;
+				if (inputs.size() > N) {
+					std::rotate(inputInfos.begin()+Original, inputInfos.begin()+N, inputInfos.begin()+N+1);
+					for (int i = Original; i <= N; ++i)
+						inputInfos[i]->portId = i;
+				}
+			}
+		}
+		StyledModule::fromJson(root);
+	}
+
+	json_t* dataToJson() override {
+		auto* data = StyledModule::dataToJson();
+		if (layout213) json_object_set_new(data, "layout213", json_true());
+		return data;
+	}
 	std::array<VectorParam, N> specs;
 	std::vector<std::string> choiceNames;
 	std::array<TimedValue<float>, N> volts;
@@ -40,13 +75,13 @@ struct VectorControls : StyledModule {
 		for (int i = 0; i < N; ++i) {
 			const auto& p = specs[i];
 			if (!i && !choices.empty())
-				configSwitch(i, p.low, p.high, p.initial, p.name, choices);
+				configSwitch(baseId(i), p.low, p.high, p.initial, p.name, choices);
 			else
-				configParam(i, p.low, p.high, p.initial, p.name);
-			configParam(N+i, -1, 1, 0, std::string(p.name)+" CV influence", "%", 0, 100);
+				configParam(baseId(i), p.low, p.high, p.initial, p.name);
+			configParam(influenceId(i), -1, 1, 0, std::string(p.name)+" CV influence", "%", 0, 100);
 			if (attributes)
 				configParam(2*N+i, -1, 1, 0, std::string(p.name)+" attribute amount", "%", 0, 100);
-			configInput(i, std::string(p.name)+" CV");
+			configInput(cvId(i), std::string(p.name)+" CV");
 			connected[i].store(false);
 		}
 		if (input)
@@ -64,9 +99,9 @@ struct VectorControls : StyledModule {
 	void process(const ProcessArgs& args) override {
 		const bool capture = args.frame % CaptureClock::stride == 0 && CaptureClock::readers.load();
 		for (int i = 0; i < N; ++i) {
-			const bool patched = inputs[i].isConnected();
+			const bool patched = inputs[cvId(i)].isConnected();
 			connected[i].store(patched, std::memory_order_relaxed);
-			volts[i].store(patched ? inputs[i].getVoltage() : 0.f, std::memory_order_relaxed);
+			volts[i].store(patched ? inputs[cvId(i)].getVoltage() : 0.f, std::memory_order_relaxed);
 			if (capture)
 				volts[i].sampleAt(args.frame);
 		}
@@ -80,10 +115,10 @@ struct VectorControls : StyledModule {
 
 	float base(int i) {
 		const auto& p = specs[i];
-		return (params[i].getValue()-p.low)/(p.high-p.low);
+		return (params[baseId(i)].getValue()-p.low)/(p.high-p.low);
 	}
 	float offset(int i) {
-		return clamp(volts[i].load(std::memory_order_relaxed)*.1f, -1.f, 1.f)*params[N+i].getValue();
+		return clamp(volts[i].load(std::memory_order_relaxed)*.1f, -1.f, 1.f)*params[influenceId(i)].getValue();
 	}
 	float value(int i) {
 		const auto& p = specs[i];
@@ -92,7 +127,7 @@ struct VectorControls : StyledModule {
 	sc::ui::CvKnobVisualState visual(int i) {
 		sc::ui::CvKnobVisualState s;
 		s.baseNorm = base(i);
-		const auto range = sc::ui::evaluateCvModulation(s.baseNorm, params[N+i].getValue(),
+		const auto range = sc::ui::evaluateCvModulation(s.baseNorm, params[influenceId(i)].getValue(),
 			volts[i].load(std::memory_order_relaxed), -10, 10, false);
 		s.cvConnected = connected[i].load(std::memory_order_relaxed);
 		s.spanLow = range.spanLow;
@@ -102,7 +137,7 @@ struct VectorControls : StyledModule {
 	}
 };
 
-struct VectorShape : VectorControls<5> {
+struct VectorShape : VectorControls<5, 3> {
 	VectorShape() : VectorControls({{
 		{"Shape", 0, 9, 0},
 		{"Radius", .005f, 1.f, .08f},
@@ -113,7 +148,28 @@ struct VectorShape : VectorControls<5> {
 		"Circle", "Rectangle", "Triangle", "Polygon", "Star",
 		"Ring", "Rounded", "Line", "Arc", "Cross"
 	}) {
-		paramQuantities[3]->snapEnabled = true;
+		paramQuantities[baseId(3)]->snapEnabled = true;
+	}
+
+	// A full-scale CV sweep in 2.1.3 covered Circle through Triangle.
+	// Keep that response on reload, including after saving with a newer Rack.
+	bool originalRange(int row) {
+		return row == 0 && layout213 && params[0].getValue() <= 2.f;
+	}
+	float value(int row) {
+		if (!originalRange(row)) return VectorControls::value(row);
+		return 2.f * clamp(params[0].getValue() * .5f + offset(0), 0.f, 1.f);
+	}
+	sc::ui::CvKnobVisualState visual(int row) {
+		auto state = VectorControls::visual(row);
+		if (originalRange(row)) {
+			const auto range = sc::ui::evaluateCvModulation(params[0].getValue() * .5f,
+				params[influenceId(0)].getValue(), volts[0].load(std::memory_order_relaxed), -10, 10, false);
+			state.spanLow = range.spanLow * (2.f / 9.f);
+			state.spanHigh = range.spanHigh * (2.f / 9.f);
+			state.liveNorm = range.liveNorm * (2.f / 9.f);
+		}
+		return state;
 	}
 };
 
@@ -148,7 +204,8 @@ struct VectorTransform : VectorControls<6> {
 	}
 };
 
-struct VectorRender : VectorControls<5> {
+struct VectorRender : VectorControls<5, 4> {
+	int scenePort() const { return layout213 ? 4 : vecIn; }
 	VectorRender() : VectorControls({{
 		{"Red", 0, 1, 1},
 		{"Green", 0, 1, 1},
@@ -160,7 +217,8 @@ struct VectorRender : VectorControls<5> {
 
 struct VectorState : EvaluationState {
 	explicit VectorState(int input = -1) : inputId(input) {}
-	bool accepts(int port) const { return port == inputId; }
+	virtual int scenePort() const { return inputId; }
+	bool accepts(int port) const { return port == scenePort(); }
 	// Hold only the last successful result per outlet. Compare the exact values
 	// used for evaluation so automation and offline seeks cannot stale the cache.
 	struct Cache {
@@ -190,8 +248,9 @@ struct VectorState : EvaluationState {
 		try {
 			const scv::Scene* scene = nullptr;
 			Frame source;
-			if (inputId >= 0) {
-				source = readGraphInput(getInput(inputId),context,nullptr);
+			const int port = scenePort();
+			if (port >= 0) {
+				source = readGraphInput(getInput(port),context,nullptr);
 				if (source.error) return source;
 				if (!source.scene) return {{}, "Connect a VEC output"};
 				scene = source.scene.get();
@@ -220,6 +279,23 @@ struct VectorPanel : VideoNode {
 			if (reset)
 				signalIn(input+1, 1, "RESET");
 		}
+		if (render && box.size.x == 180.f) {
+			// Keep the two original outputs and 12 HP footprint in saved racks.
+			outlets.resize(4);
+			outputSection(2);
+			videoOutput(0, 0, 2, "VIDEO");
+			videoOutput(1, 1, 2, "MASK", VideoKind::Mask);
+			const float width = portGroupWidth(2);
+			addChild(new Section({{box.size.x - inset - width, 237.f}, {width, 46.f}}, Section::OutputArea));
+			for (int i = 0; i < 2; ++i) {
+				const float x = outputX(i, 2);
+				auto* port = createOutputCentered<VideoPort>({x, 254.f}, module, i + 2);
+				port->kind = i ? VideoKind::Distance : VideoKind::Image;
+				addOutput(port);
+				addChild(new Caption({x, 274.f}, i ? "DIST" : "ID", NVG_ALIGN_CENTER, true));
+			}
+			return;
+		}
 		outputSection(render ? 4 : 1);
 		if (render) {
 			outlets.resize(4);
@@ -231,15 +307,15 @@ struct VectorPanel : VideoNode {
 			videoOutput(0, 0, 1, "VEC", VideoKind::Vector);
 	}
 
-	template<int N>
-	void rows(VectorControls<N>* m, const std::array<const char*,N>& labels, bool selector = false) {
+	template<int N, class M>
+	void rows(M* m, const std::array<const char*,N>& labels, bool selector = false) {
 		const float bankW = box.size.x - 2.f * inset;
 		const float readW = std::max(78.f, bankW - 78.f);
 		addChild(new Section({{inset,64},{bankW,34.f*N}},Section::Controls,N));
 		for (int i=0; i<N; ++i) {
 			const float y = 81.f + 34.f*i;
-			addInput(createInputCentered<CvPort>({31,y}, m, i));
-			sc::ui::addCvKnobPair(*this, {62,y}, m, i, N+i,
+			addInput(createInputCentered<CvPort>({31,y}, m, m ? m->cvId(i) : i));
+			sc::ui::addCvKnobPair(*this, {62,y}, m, m ? m->baseId(i) : i, m ? m->influenceId(i) : N+i,
 				[m,i]{ return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accent);
 			addChild(new Caption({81,y-5}, labels[i], NVG_ALIGN_LEFT));
 			auto* readout = new sc::ui::Caption({81,y}, {readW,13}, "");
@@ -436,7 +512,9 @@ struct VectorTransformPanel : EvaluationPanel<VectorPanel, VectorTransformState>
 
 struct VectorRenderState : VectorState {
 	static constexpr int outputCount = 4;
-	VectorRenderState() : VectorState(VectorRender::vecIn) {}
+	int scenePort() const override {
+		return module ? static_cast<VectorRender*>(module)->scenePort() : VectorRender::vecIn;
+	}
 	GLuint batchProgram = 0;
 	GLuint resolveProgram = 0;
 	GLint resolveSrcLoc = -1;
@@ -950,9 +1028,9 @@ static Frame vectorHoverFrame(Frame source, Size canvas, Vec viewport,
 
 struct VectorRenderPanel : EvaluationPanel<VectorPanel, VectorRenderState> {
 	using Adapter = EvaluationPanel<VectorPanel, VectorRenderState>;
-	explicit VectorRenderPanel(VectorRender* m) : Adapter(m, "Vector Render", 16) {
+	explicit VectorRenderPanel(VectorRender* m) : Adapter(m, "Vector Render", m && m->layout213 ? 12 : 16) {
 		rows<5>(m, {"RED", "GREEN", "BLUE", "ALPHA", "DIST RANGE"});
-		ports(VectorRender::vecIn, false, true);
+		ports(m ? m->scenePort() : VectorRender::vecIn, false, true);
 	}
 };
 

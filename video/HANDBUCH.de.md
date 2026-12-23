@@ -16,6 +16,8 @@ Videoein- und -ausgänge haben einen roten Ring. Bei den Ausgängen ist er breit
 
 Mit aktivierten Rack-Tooltips erscheint beim Verweilen auf einem Videoausgang eine Live-Miniatur oberhalb des Mauszeigers. Sie zeigt das Bild und seine Pixelgröße. Über einem VEC-Ein- oder -Ausgang siehst du die Geometrie in neutraler Farbe und die Anzahl der Elemente. Die Miniatur behält das Seitenverhältnis des Projekts bei. Bei **No VEC scene** prüfe die Verbindung zur Quelle. Für die endgültigen Farben verbinde den VIDEO-Ausgang von Vector Render mit Monitor.
 
+**Patches aus 2.1.3** behalten die bisherigen Influence-Werte für Shape und Vector Render. Bei Shape bleibt die CV-Auswahl für Circle, Rectangle und Triangle auf diese drei Formen begrenzt. Wähle Polygon oder eine der weiteren Formen für den vollen CV-Bereich. Neu eingesetzte Shape-Module nutzen von Anfang an alle zehn Formen. Vector Render behält im alten Patch die VEC-Verbindung und die Breite von 12 HP. ID und DIST liegen über VIDEO und MASK. Neu eingesetzte Module sind 16 HP breit. Die Anordnung bleibt beim Speichern und erneuten Laden erhalten.
+
 ## Erster Patch
 
 Öffne [Rings.vcv](Rings.vcv) in Rack. Ein **Pattern** erzeugt Ringe, ein zweites liefert eine Maske für **Warp**. **Feedback** mischt das vorige Bild gedreht und gezoomt wieder ein. **Monitor** zeigt das Bild mit korrektem Seitenverhältnis. Für einen kleineren Patch genügt **Pattern → Monitor**.

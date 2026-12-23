@@ -153,6 +153,43 @@ void MonitorPanel::checkVectors() {
 			APP->engine->addCable(textCv);
 		}
 		if (frame == 20) {
+			auto* generator = static_cast<VectorShape*>(shape->module);
+			auto* raster = static_cast<VectorRender*>(render->module);
+			const bool old = std::string(std::getenv("SC_VECTOR_PROBE")) == "2.1.3";
+			requireVector(generator->layout213 == old && raster->layout213 == old, "Vector layout detection");
+			requireVector(render->box.size.x == (old ? 180.f : 240.f), "Vector Render width");
+			requireVector(raster->scenePort() == (old ? 4 : 5) && raster->cvId(4) == (old ? 5 : 4), "VEC and DIST CV ports");
+			requireVector(generator->value(3) == 5 && raster->value(4) == 64, "New control defaults");
+			if (old) {
+				requireVector(generator->params[generator->influenceId(1)].getValue() == .44f, "Radius Influence");
+				requireVector(raster->params[raster->influenceId(3)].getValue() == -.75f, "Alpha Influence");
+				for (auto* original : {shape->module, render->module}) {
+					std::unique_ptr<engine::Module> copy(original->model->createModule());
+					auto* saved = original->toJson();
+					copy->fromJson(saved);
+					json_decref(saved);
+					for (size_t i = 0; i < original->params.size(); ++i) {
+						const auto* before = original->paramQuantities[i];
+						const auto* after = copy->paramQuantities[i];
+						// Panel uppercases labels, but the reloaded copy has no widget.
+						if (copy->params[i].getValue() != original->params[i].getValue()
+								|| string::uppercase(after->name) != string::uppercase(before->name)
+								|| after->paramId != int(i)) {
+							log << original->model->slug << " param " << i << " " << before->name << "="
+								<< original->params[i].getValue() << " became " << after->name << "="
+								<< copy->params[i].getValue() << std::endl;
+							throw std::runtime_error("Vector reload");
+						}
+					}
+					if (auto* source = dynamic_cast<VectorShape*>(copy.get())) {
+						source->params[3].setValue(1.f);
+						source->volts[0].store(5.f, std::memory_order_relaxed);
+						requireVector(source->value(0) == 1.f, "2.1.3 Shape CV at 5 V");
+						source->volts[0].store(10.f, std::memory_order_relaxed);
+						requireVector(source->value(0) == 2.f, "2.1.3 Shape CV at 10 V");
+					}
+				}
+			}
 			auto live = preview->readSource(ctx);
 			const auto data = pixelsOf(live);
 			const Size dim = live.texture.size;
@@ -178,7 +215,7 @@ void MonitorPanel::checkVectors() {
 			TestRoutes links;
 			links.connect(array->module, VectorArray::vecIn, shape, 0);
 			links.connect(transform->module, VectorTransform::vecIn, array, 0);
-			links.connect(render->module, VectorRender::vecIn, transform, 0);
+			links.connect(render->module, raster->scenePort(), transform, 0);
 			links.connect(module, 0, render, 0);
 			// Verify ID (output 2) and DIST (output 3) passes on the 8x8 circle grid
 			// Bottom-left OpenGL origin: top-left circle is row 0 (y=675, x=325), bottom-right is row 63 (y=45, x=955).

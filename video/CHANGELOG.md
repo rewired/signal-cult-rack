@@ -6,6 +6,8 @@ The manual uses zoomable SVG panels in both themes. Panel lettering uses embedde
 
 Digital video cables now use a broad signal-color spiral with a narrower contrast stripe for all five signal types. The white sleeve markings use narrow and wide rings to identify Channel, Mask, Distance, Image and Vector connections independently of color. The nine-color Inklen preset introduces magenta for images, bright orange for signed distance, and turquoise for VEC on key 9.
 
+Shape and Vector Render retain their parameter assignments and VEC routing when opening 2.1.3 patches. Existing Vector Render instances stay at 12 HP so adjacent modules keep their positions. Newly added instances use the expanded 2.1.4 layout.
+
 ## 2.1.3
 
 The preview window supports aspect-preserving resizing and double-click fullscreen. Escape returns to windowed mode or closes a windowed preview. Video controls use the shared CV and preset lock widgets.
