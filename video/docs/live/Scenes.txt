@@ -1,0 +1,20 @@
+43,76|Pad|Click to recall a scene. The pad lights up when its scene is active and shows a black dot once you have changed something since storing. A blue ring marks a queued scene. Click it again to cancel. Right-click for name, note, color, copy and clear. Rest the mouse on a pad to preview it across the rack.
+43,204|STORE|Press STORE, then a pad. All pads show a red ring while Scenes waits. The pad keeps the learned knobs, FADE and both REACT amounts, and becomes the active scene. Press again to cancel.
+114,204|LEARN|Switch on and move the controls that belong to your scenes, up to 64. Knobs, faders, buttons and menus of Signal Cult Video modules count. A red dot marks each learned knob. Switch off when done. Scenes stored earlier keep the value from before you moved the control.
+185,204|GRID|Click to choose when a pad takes effect. NOW changes at once, BEAT on the next clock pulse, BAR on every fourth. Without a running clock all pads change at once.
+256,204|Status|Shows the number of learned knobs and what to do next. Click for the list, and click an entry to forget it. A deleted module stays listed as missing and returns with undo.
+40,244|FADE|Time to reach a scene, from CUT to 16. Counts beats with a clock at CLOCK, otherwise seconds. Each scene stores its own time. Switches and menus change with the first frame of the fade. A knob you move during a fade stays where you put it.
+91,244|A IN|Any signal, for example a kick envelope. Polyphonic cables pass through.
+125,244|REACT A|How much of A reaches the output, from 0 to 100%. Each scene stores its own amount. Use it to let the picture react to the music in some scenes and stay calm in others.
+161,244|A output|A IN scaled by REACT A. Patch it to a CV input of a video module.
+201,244|B IN|A second signal with the same behavior as A.
+235,244|REACT B|How much of B reaches the output. Stored per scene.
+271,244|B output|B IN scaled by REACT B.
+31,306|SCENE input|Selects a scene by voltage. By default 0–10 V covers pads 1 to 8 in steps of 1.25 V. Right-click the panel for sixteen steps or for Score’s current-section with 2 to 16 sections. Empty pads are ignored.
+63,306|NEXT input|A trigger moves on to the next stored scene and wraps around.
+95,306|CLOCK input|One pulse per beat. Four beats make a bar. After about two and a half silent beats the clock counts as stopped.
+127,306|RST input|A trigger makes the next clock pulse the first beat of a bar. The active scene stays.
+159,306|PADS input|One gate per pad on a polyphonic cable. Channel 1 plays pad 1, up to pad 16 with an expander. Bundle single gates with a merge module. With several gates at once the lowest channel wins. A repeated gate does not restart a fade.
+205,306|PADS output|Polyphonic gates. The channel of the active pad is at 10 V.
+237,306|SCENE output|Voltage of the queued scene, or the active one, in eight steps of 1.25 V starting at 0.625 V. Patch it to WT on Drift and set the WT assignment to Scene. Pads after 8 repeat the first eight voltages.
+269,306|CHG output|A 1 ms, 10 V trigger whenever the scene changes. Use it to reset Feedback, restart Media or step Text Cue.

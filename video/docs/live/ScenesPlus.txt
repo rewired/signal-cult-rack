@@ -1,0 +1,1 @@
+54,78|Pads|Eight more scenes that behave like the pads on Scenes. Numbers continue from the module on the left, so the first pad is 9 next to Scenes. They run from left to right and top to bottom.

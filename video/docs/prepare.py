@@ -184,6 +184,7 @@ def prepare(config, *, site, project_root):
  streams={}
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),('MeshCV',180),
                    ('ShaderCult',360),('ShaderCultCV',240),
+                   ('Scenes',300),('ScenesPlus',180),('ScenesPlus16',360),
                    ('TextCue',180),('VectorText',360),('VectorShape',180),('VectorSvg',240),('VectorArray',180),('VectorMerge',180),
                    ('VectorSelect',180),('VectorTransform',180),('VectorStyle',180),('VectorRender',240),
                    ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
@@ -205,10 +206,12 @@ def prepare(config, *, site, project_root):
   'Relief':['Lit surface','Normal map','Diffuse','Specular','Shade']
  }.items():
   streams[slug]['examples']=[[title,uri(docs/'live'/f'{slug}-{title}.png')] for title in examples]
+ streams['Scenes']['preview']=uri(docs/'live'/'Scenes-Preview.png')
  assert set(db).isdisjoint(streams) and set(db)|set(streams)==set(mods)
  # Keep the custom panel tours in the same chapter sequence as the captured examples.
  chapters=list(db)
  for after,group,slugs in [
+  ('FormatMaster','Project & playback',['Scenes','ScenesPlus','ScenesPlus16']),
   ('SdfBoolean','Masks & distance',['Islands']),
   ('Noise','Generators',['ReactionDiffusion','FlowField']),
   ('Scatter','Spatial',['TileSampler']),

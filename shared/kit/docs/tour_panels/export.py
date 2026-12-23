@@ -73,6 +73,85 @@ def link_labels(offline):
     return label
 
 
+# Scenes draws its pads through Rack's SVG renderer, outside NanoVG. Show a playable example.
+SCENES = {
+    0: ("INTRO", None),
+    1: ("VERSE", 0xFF8126),
+    2: ("DROP", 0xE548D0),
+    3: ("BREAK", 0x3695EF),
+    8: ("INTRO 2", None),
+    9: ("VERSE 2", 0xFF8126),
+    11: ("RISER", 0xFFB437),
+    14: ("FINALE", 0xF3374B),
+}
+
+
+def mix(a, b, amount):
+    return sum(
+        round((a >> k & 255) + ((b >> k & 255) - (a >> k & 255)) * amount) << k for k in (16, 8, 0)
+    )
+
+
+def scene_pads(export, dark, text):
+    """Match PadArt in scenes_panel.hpp."""
+    first = 0 if export["model"] == "Scenes" else 8
+    pads = [c for c in export["widgetTree"]["children"] if c["class"] == "video::ScenePad"]
+    gray = 0xC4C6C8
+    tones = (0x5C5C5E, 0x434345, 0x707072) if dark else (0xA9A9A8, 0x8E8E8D, 0xBCBCBB)
+    out = []
+    for pad in pads:
+        scene = first + pad["paramId"]
+        name, tint = SCENES.get(scene, ("", None))
+        lit = scene == 2
+        tint = tint or gray
+        if lit:
+            swaps = {
+                0xFFC21A: tint,
+                0xFFD35C: mix(tint, 0xFFFFFF, 0.45),
+                0xFFF2C6: mix(tint, 0xFFFFFF, 0.85),
+                0xA87B05: mix(tint, 0, 0.5),
+            }
+        elif name:
+            swaps = {tone: mix(tone, tint, 0.3) for tone in tones}
+        else:
+            swaps = {tone: mix(tone, 0x1C1C1D if dark else 0xC4C4C3, 0.55) for tone in tones}
+        file = "PadLit" if lit else "Pad-dark" if dark else "Pad"
+        art = vector(ROOT / f"video/res/scenes/{file}.svg")
+        art = re.sub(r"<!--.*?-->", "", art, flags=re.S)
+        for old, new in swaps.items():
+            art = art.replace(f"#{old:06x}", f"#@{new:06x}")
+        art = art.replace("#@", "#")
+        for name_id in re.findall(r'id="([^"]+)"', art):
+            art = art.replace(f'"{name_id}"', f'"s{scene}{name_id}"')
+            art = art.replace(f"#{name_id})", f"#s{scene}{name_id})")
+        x, y = pad["left"], pad["top"]
+        if lit:
+            for reach, alpha in ((13, 0.1), (9, 0.14), (5, 0.2), (2, 0.3)):
+                out.append(
+                    f'<rect x="{n(x - reach)}" y="{n(y - reach)}" width="{63 + 2 * reach}" '
+                    f'height="{56 + 2 * reach}" rx="{5 + reach}" fill="#{tint:06x}" fill-opacity="{alpha}"/>'
+                )
+        out.append(art.replace("<svg ", f'<svg x="{n(x)}" y="{n(y)}" ', 1))
+        if lit:
+            ink = "#000000"
+        elif dark:
+            ink = "#e4e4e4" if name else "#858587"
+        else:
+            ink = "#29292b" if name else "#7c7c7d"
+        family, size, offset = text.metrics("Nunito-Bold", str(scene + 1), 12.5, 16)
+        out.append(
+            f'<text x="{n(x + 6)}" y="{n(y + 11 + offset)}" font-size="{n(size)}" '
+            f'font-family="{family}" fill="{ink}">{scene + 1}</text>'
+        )
+        if name:
+            family, size, offset = text.metrics("Nunito-Bold", name, 8.8, 16)
+            out.append(
+                f'<text x="{n(x + 31.5)}" y="{n(y + 63 + offset)}" font-size="{n(size)}" text-anchor="middle" '
+                f'font-family="{family}" fill="{"#eeeeec" if dark else "#2b2b2d"}">{name}</text>'
+            )
+    return "".join(out)
+
+
 def extras(model, offline, dark, text):
     if model == "Receive":
         family, size, offset = text.metrics("Nunito-Bold", "MUTE", 7.5, 16)
@@ -151,7 +230,11 @@ def job(folder, file, theme, mode, fonts):
     lines = (folder / (file.stem[:-4] + theme + ".draw")).read_text().splitlines()
     text = PanelText(fonts, model)
     extra = (
-        plate(lines, mode, text) if model == "Plate8P" else extras(model, bool(mode), dark, text)
+        plate(lines, mode, text)
+        if model == "Plate8P"
+        else scene_pads(export, dark, text)
+        if model in ("Scenes", "ScenesPlus", "ScenesPlus16")
+        else extras(model, bool(mode), dark, text)
     )
     label = link_labels(bool(mode)) if component == "link" else lambda s: s
     content = drawing(lines, model, artwork, text, label)

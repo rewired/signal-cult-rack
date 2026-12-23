@@ -1,0 +1,3 @@
+43,78|Pads|Sixteen more scenes that behave like the pads on Scenes. Numbers continue from the module on the left.
+322,72|PADS input|One gate per pad of this module on a polyphonic cable. Channel 1 plays the first pad here. The PADS input on Scenes only reaches pads 1 to 16.
+322,291|PADS output|Polyphonic gates. The channel of the active pad on this module is at 10 V.

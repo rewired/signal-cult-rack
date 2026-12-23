@@ -604,7 +604,7 @@
     },
     {
       "slug": "ScenesPlus",
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Scenes",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ScenesPlus",
       "name": "Scenes + 8",
       "description": "Expander for Scenes: dock on the right for eight more pads. Combine with other Scenes expanders",
       "tags": [
@@ -615,7 +615,7 @@
     },
     {
       "slug": "ScenesPlus16",
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#Scenes",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ScenesPlus16",
       "name": "Scenes + 16",
       "description": "Expander for Scenes: dock on the right for sixteen more pads with their own polyphonic gates. Combine with other Scenes expanders",
       "tags": [
