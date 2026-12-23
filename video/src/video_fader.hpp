@@ -110,6 +110,7 @@ struct VideoFader : CvParamWidget {
 			drawRange(vg, center + railOffset, base, effective, patched, additive);
 		drawText(vg, Vec(center, box.size.y + 8.f), string::f("%.0f%%", effective * 100.f), 10.f, NVG_ALIGN_CENTER,
 			patched ? ink : panelInk(), "ShareTechMono-Regular.ttf");
+		drawMapping(vg);
 	}
 
 	void drawRange(NVGcontext* vg, float x, float base, float effective, bool patched, bool additive) {

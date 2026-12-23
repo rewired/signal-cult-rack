@@ -421,6 +421,7 @@ struct BlendPlusPanel : VideoNode {
 			insertPair(x, BlendPlus::LAYER_SEND + i, BlendPlus::LAYER_RETURN + i);
 			auto* mode = stripButton(x + insertOffset, 66.f, 38.f, "");
 			mode->label = [mixer, i] { return blendModeLabels[mixer ? mixer->mode(i) : 0]; };
+			mode->paramId = BlendPlus::MODE + i;
 			mode->fire = [mixer, i] { if (mixer) parameterMenu(mixer, BlendPlus::MODE + i, blendModes); };
 			toggle(mixer, BlendPlus::MUTE + i, x - 13.f, 22.f, "M");
 			toggle(mixer, BlendPlus::SOLO + i, x + 13.f, 22.f, "S", true);
@@ -565,6 +566,7 @@ struct BlendPlusPanel : VideoNode {
 	void toggle(BlendPlus* mixer, int param, float x, float width, const char* text, bool solo = false, float y = stripButtonY) {
 		auto* button = stripButton(x, y, width, text);
 		button->solo = solo;
+		button->paramId = param;
 		button->glow = true;
 		button->lit = [mixer, param] { return mixer && mixer->enabled(param); };
 		button->fire = [mixer, param] {
@@ -576,6 +578,8 @@ struct BlendPlusPanel : VideoNode {
 	void routeButton(BlendPlus* mixer, int layer, int route, float x, float width, const char* text) {
 		auto* button = stripButton(x, routeButtonY, width, text);
 		button->glow = true;
+		button->paramId = BlendPlus::ROUTE + layer;
+		button->paramValue = route;
 		button->lit = [mixer, layer, route] { return (mixer ? mixer->route(layer) : BlendPlus::MAIN) == route; };
 		button->fire = [mixer, layer, route] {
 			if (mixer)

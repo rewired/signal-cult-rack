@@ -1245,6 +1245,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "plate.hpp"
 #include "vector_text.hpp"
 #include "vector_extended.hpp"
+#include "scenes_panel.hpp"
 #include "replay_evaluators.hpp"
 void registerVideo(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
@@ -1322,6 +1323,9 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<MeshCV, MeshCVPanel>("MeshCV"));
 	plugin->addModel(createModel<ShaderCult, ShaderCultPanel>("ShaderCult"));
 	plugin->addModel(createModel<ShaderCultCV, ShaderCultCVPanel>("ShaderCultCV"));
+	plugin->addModel(createModel<Scenes, ScenesPanel>("Scenes"));
+	plugin->addModel(createModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
+	plugin->addModel(createModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));
     plugin->addModel(createModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
 }
 

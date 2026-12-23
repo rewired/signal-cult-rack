@@ -130,6 +130,20 @@ struct CvParamWidget : app::Knob {
 		APP->history->push(action);
 	}
 
+	// Knobs that replace ParamWidget::draw show their owner here, such as MIDI-Map or Scenes.
+	void drawMapping(NVGcontext* vg) {
+		const auto* handle = module ? APP->engine->getParamHandle(module->id, paramId) : nullptr;
+		if (!handle)
+			return;
+		nvgBeginPath(vg);
+		nvgCircle(vg, box.size.x - 2.5f, box.size.y - 2.5f, 2.8f);
+		nvgFillColor(vg, handle->color);
+		nvgFill(vg);
+		nvgStrokeColor(vg, themed(0xf4f4f3, 0x101010));
+		nvgStrokeWidth(vg, .8f);
+		nvgStroke(vg);
+	}
+
 	void clearInfluence() {
 		if (modulation)
 			pushDepthUndo(modulation->depth.exchange(0.f, std::memory_order_relaxed), 0.f);
@@ -255,6 +269,7 @@ struct CvKnob : CvParamWidget {
 				quantity->getMinValue(), quantity->getMaxValue(), 0.f, 1.f), 0.f, 1.f);
 		}
 		sc::ui::drawCvKnob(args.vg, sc::ui::CvKnobGeometry{}, st, settings::preferDarkPanels, sc::kSignalCultRed);
+		drawMapping(args.vg);
 	}
 };
 
@@ -346,6 +361,9 @@ struct VideoPort : SignalPort {
 struct RoundAction : ui::Button {
 	std::function<void()> fire;
 	std::function<bool()> lit;
+	// Lets Scenes find the button of a parameter. A choice button also names its value.
+	int paramId = -1;
+	float paramValue = -1.f;
 
 	RoundAction() { box.size = Vec(24, 24); }
 

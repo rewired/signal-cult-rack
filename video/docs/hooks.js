@@ -23,6 +23,9 @@ const keywords={
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing',
  ShaderCult:'glsl shadertoy custom shader buffer a 2-pass hot reload feedback mainimage maincv mainsound audio gpu',
  ShaderCultCV:'glsl shadertoy expander chainable sidecar cv output bank smoothed slew',
+ Scenes:'scene snapshot preset recall morph fade crossfade pads mpc launch cue learn automation drift score react hover preview note color palette',
+ ScenesPlus:'scenes expander sidecar eight 8 more pads',
+ ScenesPlus16:'scenes expander sidecar sixteen 16 more pads poly gates',
  TextCue:'text cue expander lrc srt lyrics subtitles timing sync trigger offset prog actv',
  VectorShape:'vector shape circle rectangle triangle polygon star ring rounded line arc cross',
  VectorSvg:'vector svg import path emblem logo preset embedded nanosvg stroke fill',
@@ -162,6 +165,33 @@ float mainCV(int ch) {
    <h2>Try it in Rack</h2><p>Place Mesh CV directly to the right of <a href="#Mesh">Mesh</a> and confirm the bottom badge reads <strong>MESH LINKED</strong>. Patch a drum envelope into <strong>EXPLODE</strong> with +40% Influence, or sweep <strong>SLICE</strong> downward to cut straight through the 3D geometry. On a model with blendshapes, patch a 4-channel polyphonic CV cable into <strong>MORPH</strong> to drive Morph Targets 1–4 independently.</p>
    <p><strong>CLIP</strong> and <strong>PART</strong> stay out of the way at 0% (unpatched) so Mesh’s own selectors remain in control; turning either knob above 0% or patching CV takes over seamlessly. Clip switches automatically use Mesh’s configured <strong>Clip crossfade</strong>. Every expander parameter and CV lane is captured and replayed deterministically by <a href="#Recorder">Recorder</a>.</p>
    <p>Each jack accepts −10 to +10 V. Drag a knob center vertically for Base and the outer ring for Influence (−100% to +100%).</p>`
+  return
+ }
+ if(k==='Scenes'){
+  document.title='Scenes · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Scenes</h1>
+   <p class="lead">Eight pads remember how your video patch is set. Tap one to cut or fade to that look, by hand, on the beat or together with Drift.</p>
+   <template data-panel></template>
+   <h2>Try it in Rack</h2><p>Press LEARN and move two knobs on any video module. Switch LEARN off, press STORE and pad 1. Move the knobs again, press STORE and pad 2. The picture now changes with the pads.</p>
+   <h2>See what a pad does</h2>
+   <figure><img style="width:100%" src="${streams[k].preview}" alt="The mouse rests on the Drop pad. Colored discs over the knobs of Pattern and Feedback show the values they will move to."><figcaption>Drop would move seven knobs. The first scene is still playing.</figcaption></figure>
+   <p>Rest the mouse on a pad. A disc in its color floats over each control and shows the value it will reach. The arc runs from the current position to the target. A thin ring marks a control that belongs to the scene and already has the right value. Arrows at the edge of the window point to modules outside the view. The tooltip shows the name and your note.</p>
+   <h2>Names, notes and colors</h2><p>Right-click a pad. Pads start gray. The palette begins with seven cable colors. Own color adds an entry. Edit palette changes an existing one, together with the pads that use it. Changed entries show their hex value. The active pad and the names of stored pads stay lit in a dark room.</p>
+   <h2>Cables on learned knobs</h2><p>A patched knob normally follows its cable alone, so a scene could not move it. LEARN asks whether to add the cable to the knob instead. Accept to keep both. See <a href="#cv">CV modulation</a>. To change how strongly a cable acts in each scene, run it through REACT A or B. Influence is not part of a scene.</p>
+   <h2>With Drift and Score</h2><p>Give Scenes and Drift the same clock and reset. Connect the SCENE output to WT on Drift, set the WT assignment to Scene and choose the same grid on both. A pad then queues picture and music together. A pad whose number is empty in Drift changes only the picture. After using HOLD in Drift, send a reset to line up the bars. For Score, send its current-section through the CV output to the SCENE input and choose the number of sections in the panel menu.</p>
+   <h2>More than eight scenes</h2><p>Dock <a href="#ScenesPlus">Scenes + 8</a> or <a href="#ScenesPlus16">Scenes + 16</a> on the right. Combine them in a row for up to 40 pads. Scenes stores everything, so an expander can be removed and added again without losing its scenes. Storing, learning, names and colors all support undo.</p>
+   <h2>Not part of a scene</h2><p>Scenes learns controls of Signal Cult Video modules except <a href="#FormatMaster">Format Master</a> and <a href="#Recorder">Recorder</a>. Bypass, cables and loaded files stay as they are. A knob mapped with MIDI-Map or another Scenes module stays with its first owner.</p>`
+  return
+ }
+ if(k==='ScenesPlus'||k==='ScenesPlus16'){
+  const large=k==='ScenesPlus16'
+  document.title=streams[k].name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
+   <p class="lead">${large?'Sixteen more pads with their own polyphonic gates':'Eight more pads'} for <a href="#Scenes">Scenes</a>.</p>
+   <template data-panel></template>
+   <h2>Docking</h2><p>Place the module directly to the right of Scenes or another Scenes expander. Until then the panel reads PLACE ME RIGHT OF SCENES. Numbers continue across the row, up to 40 pads in total.</p>
+   <p>The scenes themselves live in Scenes and belong to their number. If you rearrange the row, the pads are numbered again and show the scenes for their new numbers. Removing or bypassing an expander silences its pads and keeps their scenes in the patch.</p>
+   <h2>Try it in Rack</h2><p>Dock the module, press STORE on Scenes and choose a pad here. ${large?'Send a polyphonic gate cable to PADS and give channel 1 a trigger. It plays the first pad on this panel.':'Switch between this pad and pad 1. Drift would hear the same scene number for pads 1 and 9.'}</p>`
   return
  }
  if(streams[k].group==='Vector'){
