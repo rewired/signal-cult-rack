@@ -12,7 +12,7 @@ make -C .. dist
 cp -r ../dist/SignalCult build/profile/plugins/
 export PATH="$RACK_HOME:$PATH"
 compile_test() {
-  g++ -D_USE_MATH_DEFINES -std=c++17 -O2 -I"$RACK_DIR/include" -I"$RACK_DIR/dep/include" -L"$RACK_DIR" "$@" -lRack
+  g++ -D_USE_MATH_DEFINES -std=c++17 -O2 -I../shared/kit/cpp/include -I"$RACK_DIR/include" -I"$RACK_DIR/dep/include" -L"$RACK_DIR" "$@" -lRack
 }
 compile_test tests/relay.cpp -o build/mixdown.exe
 build/mixdown.exe "$RACK_HOME" "$PWD/build/profile" "$PWD/examples/Drift - Velvet Relay.vcv" 20
