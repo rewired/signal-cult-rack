@@ -865,6 +865,9 @@ struct FeedbackPanel : VideoNode {
 
 // Only monitors patched to the same output as an exporting recorder opt in.
 Frame offlinePreview(PortWidget* input);
+struct VectorRenderState;
+static Frame vectorHoverFrame(Frame source, Size canvas, Vec viewport,
+	std::shared_ptr<VectorRenderState>& renderer);
 
 struct Preview : widget::OpenGlWidget {
 	VideoProgram program;
@@ -872,6 +875,8 @@ struct Preview : widget::OpenGlWidget {
 	std::function<Frame(const RenderContext&)> source;
 	Frame frame;
 	bool fullscreen = false;
+	bool vectorScenePreview = false;
+	std::shared_ptr<VectorRenderState> vectorRenderer;
 
 	Frame readSource(const RenderContext& context) {
 		if ((!input || !input->module) && !source)
@@ -893,6 +898,8 @@ struct Preview : widget::OpenGlWidget {
 		const Vec viewport = getFramebufferSize();
 		const RenderContext context{program, APP->window->getFrameTime()};
 		frame = readSource(context);
+		if (vectorScenePreview && frame.scene)
+			frame = vectorHoverFrame(std::move(frame), context.format.canvas({1280, 720}), viewport, vectorRenderer);
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, state.drawFramebuffer);
 		glViewport(0, 0, viewport.x, viewport.y);
 		if (fullscreen)
@@ -912,6 +919,7 @@ struct Preview : widget::OpenGlWidget {
 	}
 
 	void onContextDestroy(const ContextDestroyEvent& event) override {
+		vectorRenderer.reset();
 		program.release();
 		OpenGlWidget::onContextDestroy(event);
 	}
@@ -979,7 +987,11 @@ struct VideoHoverPreview : widget::TransparentWidget {
 		nvgStroke(vg);
 		TransparentWidget::draw(args);
 		const auto& frame = preview->frame;
-		const std::string info = frame.texture.id ? sizeLabel(frame.texture.size) : (frame.error ? "Video error" : "No video frame");
+		const size_t count = frame.scene ? frame.scene->size() : 0;
+		const std::string info = preview->vectorScenePreview
+			? (frame.scene && frame.texture.id ? string::f("VEC · %zu %s", count, count == 1 ? "element" : "elements")
+				: (frame.error ? "Vector error" : "No VEC scene"))
+			: (frame.texture.id ? sizeLabel(frame.texture.size) : (frame.error ? "Video error" : "No video frame"));
 		drawText(vg, Vec(box.size.x / 2.f, 103.f), info, 10.f, NVG_ALIGN_CENTER, panelInk(), "ShareTechMono-Regular.ttf");
 	}
 };
@@ -992,12 +1004,13 @@ void VideoPort::closeHoverPreview() {
 
 void VideoPort::onEnter(const EnterEvent& event) {
 	SignalPort::onEnter(event);
-	if (kind == VideoKind::Vector)
-		return;
-	if (type != engine::Port::OUTPUT || !module || !settings::tooltips || APP->event->getDraggedWidget() || hoverPreview)
+	if ((type != engine::Port::OUTPUT && kind != VideoKind::Vector) || !module || !settings::tooltips || APP->event->getDraggedWidget() || hoverPreview)
 		return;
 	new VideoHoverPreview(hoverPreview);
+	hoverPreview->preview->vectorScenePreview = kind == VideoKind::Vector;
 	hoverPreview->preview->source = [this](const RenderContext& context) {
+		if (type == engine::Port::INPUT)
+			return readSignal(this, context, nullptr);
 		auto* node = getAncestorOfType<VideoNode>();
 		return module && node ? node->render(context, portId) : Frame{};
 	};
@@ -1248,6 +1261,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<Pattern, PatternPanel>("Pattern"));
 	plugin->addModel(createModel<ColorSource, ColorSourcePanel>("ColorSource"));
 	plugin->addModel(createModel<VectorText, VectorTextPanel>("VectorText"));
+	plugin->addModel(createModel<TextCue, TextCuePanel>("TextCue"));
 	plugin->addModel(createModel<VectorShape, VectorShapePanel>("VectorShape"));
 	plugin->addModel(createModel<VectorSvg, VectorSvgPanel>("VectorSvg"));
 	plugin->addModel(createModel<VectorArray, VectorArrayPanel>("VectorArray"));

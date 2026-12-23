@@ -150,6 +150,24 @@ struct Snapshot {
 				json_array_append_new(expanders,json_pack("[ii]",id,expId));
 			}
 		}
+		if(m->model && m->model->plugin==pluginInstance && m->model->slug=="VectorText") {
+			auto* exp=m->leftExpander.module;
+			if(exp && exp->model && exp->model->plugin==pluginInstance && exp->model->slug=="TextCue" &&
+				!exp->isBypassed() && !ids.count(exp->id)) {
+				int expId=int(ids.size());
+				ids[exp->id]=expId;
+				guards.emplace_back(static_cast<StyledModule*>(exp));
+				json_array_append_new(nodes,exp->toJson());
+				params.add(exp->params);
+				for(int p=0;p<int(exp->inputs.size());++p) {
+					if(exp->inputs[p].isConnected()) {
+						inputs.push_back(&exp->inputs[p]);
+						json_array_append_new(lanes,json_pack("[ii]",expId,p));
+					}
+				}
+				json_array_append_new(expanders,json_pack("[ii]",expId,id));
+			}
+		}
 		if(auto* sc=dynamic_cast<ShaderCult*>(m)) {
 			engine::Module* leftMod=sc;
 			int leftId=id;
@@ -462,7 +480,8 @@ struct Export {
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
 			else if(auto* mesh=dynamic_cast<Mesh*>(module))
 				node.evaluator=std::make_unique<MeshEvaluator>(*mesh);
-			else if(dynamic_cast<MeshCV*>(module) || dynamic_cast<ShaderCultCV*>(module)) {
+			else if(dynamic_cast<MeshCV*>(module) || dynamic_cast<ShaderCultCV*>(module) ||
+				(module->model && module->model->plugin==pluginInstance && module->model->slug=="TextCue")) {
 				struct ExpanderEvaluator final : VideoEvaluator {
 					Frame render(const RenderContext&,int) override { return {}; }
 				};
@@ -536,9 +555,11 @@ struct Export {
 				auto* leftMod=nodes.at(li).module();
 				auto* rightMod=nodes.at(ri).module();
 				const bool meshPair=dynamic_cast<Mesh*>(leftMod) && dynamic_cast<MeshCV*>(rightMod);
+				const bool textPair=leftMod->model && leftMod->model->plugin==pluginInstance && leftMod->model->slug=="TextCue" &&
+					rightMod->model && rightMod->model->plugin==pluginInstance && rightMod->model->slug=="VectorText";
 				const bool shaderPair=(dynamic_cast<ShaderCult*>(leftMod) || dynamic_cast<ShaderCultCV*>(leftMod))
 					&& dynamic_cast<ShaderCultCV*>(rightMod);
-				check(meshPair || shaderPair,"Invalid expander link");
+				check(meshPair || textPair || shaderPair,"Invalid expander link");
 				leftMod->rightExpander.module=rightMod;
 				rightMod->leftExpander.module=leftMod;
 				expanderLinks.emplace_back(leftMod,rightMod);

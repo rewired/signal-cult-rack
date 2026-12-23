@@ -23,6 +23,7 @@ const keywords={
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing',
  ShaderCult:'glsl shadertoy custom shader buffer a 2-pass hot reload feedback mainimage maincv mainsound audio gpu',
  ShaderCultCV:'glsl shadertoy expander chainable sidecar cv output bank smoothed slew',
+ TextCue:'text cue expander lrc srt lyrics subtitles timing sync trigger offset prog actv',
  VectorShape:'vector shape circle rectangle triangle polygon star ring rounded line arc cross',
  VectorSvg:'vector svg import path emblem logo preset embedded nanosvg stroke fill',
  VectorMerge:'vector merge combine layers gate order painter vec',
@@ -150,6 +151,7 @@ float mainCV(int ch) {
  }
  if(streams[k].group==='Vector'){
   const [lead,exercise]={
+   TextCue:['Left-docked expander for Text that loads .lrc lyrics, .srt subtitles or plain text lines and drives Text by project time or trigger pulses.','Dock Text Cue directly to the left of Text until both seam LEDs glow red and Text shows < CUE. Click Load .lrc / .srt to import a timed file (or switch to Trigger mode for manual stepping). Patch TRIG into a visual effect envelope or ACTV into a gate to sync visuals to each line.'],
    VectorText:['Shape editable text into vector characters, words, lines or blocks before converting it to pixels.','Enter MOON LIGHT. Set Group By to Word. On Vector Transform switch to ATTR, choose Word under Rotate and raise the outer ring slightly. The two words turn around separate centers. Return to Character and sweep Reveal to uncover one cluster at a time.'],
    VectorShape:['Create a single procedural outline in the center of the canvas — closed shapes or open stroked paths.','Start with Circle and raise Radius to 0.3. Switch to Star or Polygon, adjust Sides and Detail, or choose Line or Arc to see open stroked paths rendered directly.'],
    VectorSvg:['Load an external SVG file or pick a built-in preset to feed multi-shape vector artwork into the VEC pipeline.','Pick Signal Emblem or click Load SVG to embed a local .svg file in the patch. With Group set to Per Shape, route VEC through Vector Transform and map Index to Rotate so each element turns around its own center.'],
@@ -163,7 +165,7 @@ float mainCV(int ch) {
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
    <p class="lead">${lead}</p><template data-panel></template>
-   <h2>Try it in Rack</h2><p>Connect the pink VEC ports in order through ${k==='VectorText'?'Text':k==='VectorSvg'?'SVG':'<a href="#VectorShape">Shape</a> → <a href="#VectorArray">Array</a>'} → <a href="#VectorSelect">Vector Select</a> → <a href="#VectorTransform">Vector Transform</a> → <a href="#VectorStyle">Vector Style</a> → <a href="#VectorRender">Vector Render</a>. Connect VIDEO to <a href="#Monitor">Monitor</a>.</p>
+   <h2>Try it in Rack</h2><p>${k==='TextCue'?'Dock <a href="#TextCue">Text Cue</a> directly to the left of <a href="#VectorText">Text</a> so the matching seam LEDs line up. Connect Text’s pink VEC output to <a href="#VectorRender">Vector Render</a> and VIDEO to <a href="#Monitor">Monitor</a>.':'Connect the pink VEC ports in order through '+(k==='VectorText'?'Text':k==='VectorSvg'?'SVG':'<a href="#VectorShape">Shape</a> → <a href="#VectorArray">Array</a>')+' → <a href="#VectorSelect">Vector Select</a> → <a href="#VectorTransform">Vector Transform</a> → <a href="#VectorStyle">Vector Style</a> → <a href="#VectorRender">Vector Render</a>. Connect VIDEO to <a href="#Monitor">Monitor</a>.'}</p>
    <p>${exercise}</p>
    ${k==='VectorText'?'<h2>Moving a patch</h2><p>The bundled Oxanium faces travel with the plugin. To share another typeface, make the identical font file available on both systems if its license allows it. Put it in Fonts inside the current Format Master project folder or select Add font file on each computer. The browser remembers local paths and favorites on this computer only. A missing character may display a placeholder. Use a font with outlines covering the required writing systems.</p>':''}
    <p>Each jack on the left of a knob accepts CV from −10 to +10 V. Drag the center vertically for Base and the outer ring for Influence (−100% to +100%). Negative Influence reverses the response. One scene unit equals half the picture height.</p>
