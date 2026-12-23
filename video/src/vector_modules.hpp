@@ -804,6 +804,25 @@ struct VectorRenderState : VectorState {
 		return true;
 	}
 
+	bool resolveSurface(RenderTarget& target, Size size, bool mask) {
+		if (!target.resize(size, GL_RGBA16)) return false;
+		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+		glViewport(0, 0, size.width, size.height);
+		glDisable(GL_BLEND);
+		glUseProgram(resolveProgram);
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, workSurface.texture.id);
+		glUniform1i(resolveSrcLoc, 0);
+		glUniform1i(resolveMaskModeLoc, mask ? 1 : 0);
+		glBegin(GL_TRIANGLE_STRIP);
+		glVertex2f(-1.f, -1.f);
+		glVertex2f(1.f, -1.f);
+		glVertex2f(-1.f, 1.f);
+		glVertex2f(1.f, 1.f);
+		glEnd();
+		return true;
+	}
+
 	Frame evaluateVector(const RenderContext& context, int output, const scv::Scene* scene) override {
 		auto& m = *static_cast<VectorRender*>(module);
 		const Size size = context.format.canvas({1280, 720});
@@ -898,24 +917,36 @@ struct VectorRenderState : VectorState {
 		if (!renderWorkSurface(*scene, size, r, g, b, a))
 			return {{}, "Vector antialias buffer unavailable"};
 		auto& target = targets[output];
-		if (!target.resize(size, GL_RGBA16)) return {{}, "Vector target allocation failed"};
-		glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
-		glViewport(0, 0, size.width, size.height);
-		glDisable(GL_BLEND);
-		glUseProgram(resolveProgram);
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, workSurface.texture.id);
-		glUniform1i(resolveSrcLoc, 0);
-		glUniform1i(resolveMaskModeLoc, output == 1 ? 1 : 0);
-		glBegin(GL_TRIANGLE_STRIP);
-		glVertex2f(-1.f, -1.f);
-		glVertex2f(1.f, -1.f);
-		glVertex2f(-1.f, 1.f);
-		glVertex2f(1.f, 1.f);
-		glEnd();
+		if (!resolveSurface(target, size, output == 1)) return {{}, "Vector target allocation failed"};
 		return cached.store(sourceVersion, std::move(values), {target.texture});
 	}
 };
+
+static Frame vectorHoverFrame(Frame source, Size canvas, Vec viewport,
+	std::shared_ptr<VectorRenderState>& renderer) {
+	if (!source.scene || canvas.width <= 0 || canvas.height <= 0 || viewport.x <= 0.f || viewport.y <= 0.f)
+		return source;
+	// Rasterize only the thumbnail, keeping the project's aspect ratio and
+	// original graph resolution. The tooltip owns its buffers and mesh cache.
+	const float scale = std::min({viewport.x / canvas.width, viewport.y / canvas.height,
+		320.f / std::max(canvas.width, canvas.height)});
+	const Size size{std::max(1, int(canvas.width * scale)), std::max(1, int(canvas.height * scale))};
+	try {
+		ScopedGlState guard;
+		if (!renderer) renderer = std::make_shared<VectorRenderState>();
+		renderer->sourceVersion = source.version ? source.version : contentVersion();
+		auto& target = renderer->targets[0];
+		// Use the same fill, stroke, compositing and resolve as Vector Render,
+		// with a neutral tint because the connector contains geometry, not RGB video.
+		if (!renderer->ensurePrograms() || !renderer->renderWorkSurface(*source.scene, size, 1.f, 1.f, 1.f, 1.f)
+				|| !renderer->resolveSurface(target, size, false))
+			return {{}, "Vector preview unavailable"};
+		source.texture = target.texture;
+		return source;
+	} catch (const std::exception&) {
+		return {{}, "Invalid vector scene or instance limit exceeded"};
+	}
+}
 
 struct VectorRenderPanel : EvaluationPanel<VectorPanel, VectorRenderState> {
 	using Adapter = EvaluationPanel<VectorPanel, VectorRenderState>;
