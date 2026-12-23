@@ -8,14 +8,50 @@
 
 namespace video {
 
-// Pads 9 to 16. Scenes on its left owns the scenes and reads these buttons.
-struct ScenesPlus : StyledModule {
-	ScenesPlus() {
-		config(scenes::count, 0, 0, 0);
-		for (int i = 0; i < scenes::count; ++i)
+// More pads for Scenes, docked on its right in any order. Scenes owns all scenes and reads the
+// buttons here. Numbers continue from the module on the left.
+struct ScenesPads : StyledModule {
+	static constexpr int lanes = PORT_MAX_CHANNELS;
+	const int pads;
+	std::atomic<ScenesPads*> next{nullptr};
+	std::atomic<int> gateRequest{-1}, active{-1}, hosted{0};
+	std::array<sc::SchmittGate, lanes> gates;
+
+	ScenesPads(int count, bool ports) : pads(count) {
+		config(count, ports, ports, 0);
+		for (int i = 0; i < count; ++i)
 			configButton(i, "Scene " + std::to_string(scenes::count + i + 1))->randomizeEnabled = false;
+		if (ports) {
+			configInput(0, "Pad gates (polyphonic, channel 1 is the first pad here)");
+			configOutput(0, "Active pad gate (polyphonic, channel 1 is the first pad here)");
+		}
+	}
+	void onExpanderChange(const ExpanderChangeEvent& event) override {
+		StyledModule::onExpanderChange(event);
+		if (event.side == 1)
+			next.store(dynamic_cast<ScenesPads*>(rightExpander.module), std::memory_order_release);
+	}
+	void process(const ProcessArgs&) override {
+		if (inputs.empty())
+			return;
+		// Scenes renews this each sample. Without it the pads are silent.
+		const int left = hosted.load(std::memory_order_relaxed);
+		if (left > 0)
+			hosted.store(left - 1, std::memory_order_relaxed);
+		else
+			gateRequest.store(-1, std::memory_order_relaxed);
+		const int channels = inputs[0].getChannels();
+		for (int i = lanes - 1; i >= 0; --i)
+			if (gates[i].process(i < channels ? inputs[0].getVoltage(i) : 0.f) && left > 0)
+				gateRequest.store(i, std::memory_order_relaxed);
+		outputs[0].setChannels(lanes);
+		const int lit = left > 0 ? active.load(std::memory_order_relaxed) : -1;
+		for (int i = 0; i < lanes; ++i)
+			outputs[0].setVoltage(i == lit ? 10.f : 0.f, i);
 	}
 };
+struct ScenesPlus : ScenesPads { ScenesPlus() : ScenesPads(8, false) {} };
+struct ScenesPlus16 : ScenesPads { ScenesPlus16() : ScenesPads(16, true) {} };
 
 // Stores the values of learned knobs and recalls them on the grid. The engine writes ordinary
 // Rack parameters, so the Recorder captures every change without knowing this module.
@@ -100,7 +136,7 @@ struct Scenes : StyledModule {
 	scenes::SceneClock clock;
 	sc::SchmittGate clockGate, resetGate, nextGate;
 	std::array<dsp::BooleanTrigger, scenes::total> pads;
-	std::array<sc::SchmittGate, scenes::total> padGates;
+	std::array<sc::SchmittGate, PORT_MAX_CHANNELS> padGates;
 	dsp::BooleanTrigger storeButton;
 	dsp::ClockDivider controls;
 	dsp::PulseGenerator change;
@@ -108,7 +144,7 @@ struct Scenes : StyledModule {
 	bool heardBeat = false;
 	int lastVoltage = -1;
 
-	std::atomic<ScenesPlus*> plus{nullptr};
+	std::atomic<ScenesPads*> plus{nullptr};
 	std::atomic<int> steps{scenes::count}; // SCENE input. Drift uses eight.
 	std::atomic<int> sections{0}; // Above 1 reads Score's current-section instead.
 	std::atomic<int> activeScene{-1}, queuedScene{-1};
@@ -135,7 +171,7 @@ struct Scenes : StyledModule {
 		configInput(REACT_IN, "Signal A");
 		configInput(REACT_IN + 1, "Signal B");
 		configInput(PADS_IN, "Pad gates (polyphonic, channel 1 is pad 1). Bundle single gates with a merge module");
-		configOutput(SCENE_OUT, "Scene (0-10 V in eight steps, queued scene first). Pads 9-16 repeat 1-8");
+		configOutput(SCENE_OUT, "Scene (0-10 V in eight steps, queued scene first). Pads after 8 repeat 1-8");
 		configOutput(PADS_OUT, "Active pad gate (polyphonic, channel 1 is pad 1)");
 		configOutput(CHANGE_OUT, "Scene change trigger");
 		configOutput(REACT_OUT, "Signal A scaled by React A");
@@ -229,16 +265,23 @@ struct Scenes : StyledModule {
 		progress.store(amount, std::memory_order_relaxed);
 	}
 
-	// Scenes 9 to 16 stay stored while Scenes + is away, but cannot be played.
-	bool docked() const {
-		const auto* module = plus.load(std::memory_order_acquire);
-		return module && !const_cast<ScenesPlus*>(module)->isBypassed();
+	// Calls visit(dock, first pad) from left to right. A bypassed dock ends the chain.
+	template <class Visit>
+	int eachDock(Visit visit) const {
+		int first = scenes::count;
+		for (auto* dock = plus.load(std::memory_order_acquire); dock && !dock->isBypassed() && first < scenes::total;
+				dock = dock->next.load(std::memory_order_acquire)) {
+			visit(dock, first);
+			first += dock->pads;
+		}
+		return std::min(first, scenes::total);
 	}
-	int padCount() const { return docked() ? scenes::total : scenes::count; }
+	// Scenes of an absent dock stay stored, but cannot be played.
+	int padCount() const { return eachDock([](ScenesPads*, int) {}); }
 	void onExpanderChange(const ExpanderChangeEvent& event) override {
 		StyledModule::onExpanderChange(event);
 		if (event.side == 1)
-			plus.store(dynamic_cast<ScenesPlus*>(rightExpander.module), std::memory_order_release);
+			plus.store(dynamic_cast<ScenesPads*>(rightExpander.module), std::memory_order_release);
 	}
 
 	bool available(int scene) const {
@@ -279,9 +322,16 @@ struct Scenes : StyledModule {
 		auto& in = inputs[PADS_IN];
 		const int channels = in.getChannels();
 		int request = -1;
-		for (int i = scenes::total - 1; i >= 0; --i)
+		for (int i = PORT_MAX_CHANNELS - 1; i >= 0; --i)
 			if (padGates[i].process(i < channels ? in.getVoltage(i) : 0.f) && available(i))
 				request = i;
+		eachDock([&](ScenesPads* dock, int first) {
+			const int gate = dock->gateRequest.exchange(-1, std::memory_order_relaxed);
+			if (request < 0 && gate >= 0 && gate < dock->pads && available(first + gate))
+				request = first + gate;
+			dock->active.store(clock.active - first, std::memory_order_relaxed);
+			dock->hosted.store(2, std::memory_order_relaxed);
+		});
 		if (request >= 0 && request == clock.active) {
 			clock.queued = -1;
 			return -1;
@@ -295,12 +345,9 @@ struct Scenes : StyledModule {
 		if (storeButton.process(params[STORE].getValue() > .5f))
 			storing.store(!storing.load());
 		int request = -1;
-		for (int i = 0; i < scenes::total; ++i) {
-			auto* right = i < scenes::count || !docked() ? nullptr : plus.load(std::memory_order_acquire);
-			const bool down = i < scenes::count ? params[PAD + i].getValue() > .5f
-				: right && right->params[i - scenes::count].getValue() > .5f;
-			if (!pads[i].process(down))
-				continue;
+		const auto check = [&](int i, Module* owner, int param) {
+			if (i >= scenes::total || !pads[i].process(owner->params[param].getValue() > .5f))
+				return;
 			if (storing.load()) {
 				storing.store(false);
 				storeRequest.store(i);
@@ -309,7 +356,13 @@ struct Scenes : StyledModule {
 				clock.queued = -1;
 			else
 				request = i;
-		}
+		};
+		for (int i = 0; i < scenes::count; ++i)
+			check(i, this, PAD + i);
+		eachDock([&](ScenesPads* dock, int first) {
+			for (int i = 0; i < dock->pads; ++i)
+				check(first + i, dock, i);
+		});
 		return request;
 	}
 
@@ -365,8 +418,8 @@ struct Scenes : StyledModule {
 		queuedScene.store(clock.queued, std::memory_order_relaxed);
 		outputs[SCENE_OUT].setVoltage(scenes::volts(clock.out() % scenes::count));
 		auto& gates = outputs[PADS_OUT];
-		gates.setChannels(padCount());
-		for (int i = 0; i < scenes::total; ++i)
+		gates.setChannels(std::min(padCount(), PORT_MAX_CHANNELS));
+		for (int i = 0; i < PORT_MAX_CHANNELS; ++i)
 			gates.setVoltage(i == clock.active ? 10.f : 0.f, i);
 		outputs[CHANGE_OUT].setVoltage(change.process(args.sampleTime) ? 10.f : 0.f);
 		for (int i = 0; i < reacts; ++i) {
@@ -451,7 +504,7 @@ struct Scenes : StyledModule {
 		if (!target || target == this || paramId < 0 || paramId >= int(target->params.size()))
 			return Learned::Refused;
 		if (target->model)
-			for (const char* slug : {"Scenes", "ScenesPlus", "FormatMaster", "Recorder"})
+			for (const char* slug : {"Scenes", "ScenesPlus", "ScenesPlus16", "FormatMaster", "Recorder"})
 				if (target->model->slug == slug)
 					return Learned::Refused;
 		if (auto* owner = APP->engine->getParamHandle(moduleId, paramId))
@@ -575,7 +628,11 @@ struct Scenes : StyledModule {
 			json_object_set_new(root, "palette", colors);
 		}
 		auto* looks = json_array();
-		for (const auto& look : doc.looks) {
+		int count = scenes::total;
+		while (count > scenes::count && doc.looks[count - 1] == Look{})
+			--count;
+		for (int s = 0; s < count; ++s) {
+			const auto& look = doc.looks[s];
 			auto* item = json_object();
 			if (!look.name.empty())
 				json_object_set_new(item, "name", json_string(look.name.c_str()));
@@ -669,7 +726,7 @@ struct Scenes : StyledModule {
 		}
 		setDocument(doc, true);
 		sections = clamp(int(json_integer_value(json_object_get(root, "sections"))), 0, 16);
-		steps = json_integer_value(json_object_get(root, "steps")) == scenes::total ? scenes::total : scenes::count;
+		steps = json_integer_value(json_object_get(root, "steps")) == 16 ? 16 : scenes::count;
 		auto* active = json_object_get(root, "active");
 		const int scene = json_is_integer(active) ? int(json_integer_value(active)) : -1;
 		// Scenes + docks after loading.

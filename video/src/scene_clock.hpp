@@ -4,8 +4,8 @@
 
 // Timing core for Scenes. No Rack types, no allocation. Call step() once per sample.
 namespace scenes {
-// One module holds eight pads. Scenes + docks another eight.
-constexpr int count = 8, total = 16, beatsPerBar = 4;
+// Scenes holds eight pads and docks up to 32 more.
+constexpr int count = 8, total = 40, beatsPerBar = 4;
 enum Grid { Now, Beat, Bar };
 
 // Centre of Drift's eight WT bins.

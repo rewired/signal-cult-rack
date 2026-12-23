@@ -2,7 +2,7 @@
 
 ## 2.1.4 (unreleased)
 
-Scenes stores knob settings across a video patch on eight pads and recalls them as cuts or fades. Pads change at once, on the beat or on the bar and can lead or follow Drift through one CV cable. Each pad has its own name and color and stays lit in a dark room. The palette starts with the cable colors and accepts changes and own colors. PADS takes one gate per pad through a polyphonic cable and sends a gate for the active pad. Dock Scenes + on the right for pads 9 to 16.
+Scenes stores knob settings across a video patch on eight pads and recalls them as cuts or fades. Pads change at once, on the beat or on the bar and can lead or follow Drift through one CV cable. Each pad has its own name and color and stays lit in a dark room. The palette starts with the cable colors and accepts changes and own colors. PADS takes one gate per pad through a polyphonic cable and sends a gate for the active pad. Dock Scenes + 8 and Scenes + 16 on the right, alone or in a row, for up to 40 pads.
 
 Video knobs and faders now show a dot when MIDI-Map or Scenes controls them.
 

@@ -1325,6 +1325,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<ShaderCultCV, ShaderCultCVPanel>("ShaderCultCV"));
 	plugin->addModel(createModel<Scenes, ScenesPanel>("Scenes"));
 	plugin->addModel(createModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
+	plugin->addModel(createModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));
     plugin->addModel(createModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
 }
 

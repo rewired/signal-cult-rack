@@ -331,6 +331,66 @@ static void sidecar() {
 	Rig::remove(plus);
 }
 
+static void chain() {
+	Rig r;
+	r.twoLooks();
+	auto& s = *r.scenes;
+	ScenesPads* small = new ScenesPlus;
+	ScenesPads* big = new ScenesPlus16;
+	APP->engine->addModule(small);
+	APP->engine->addModule(big);
+	const auto run = [&](int samples) {
+		for (int i = 0; i < samples; ++i) {
+			r.step();
+			small->process({48000.f, 1.f / 48000, i});
+			big->process({48000.f, 1.f / 48000, i});
+		}
+	};
+	const auto dock = [&](Module* left, Module* right) {
+		left->setExpanderModule(right, 1);
+		if (right) right->setExpanderModule(left, 0);
+	};
+	dock(&s, small);
+	dock(small, big);
+	run(64);
+	s.store(29);
+	s.store(12);
+	run(64);
+	auto& in = big->inputs[0];
+	auto& out = big->outputs[0];
+	in.channels = 16;
+	out.channels = 1;
+	run(20);
+	in.setVoltage(10.f, 13);
+	run(20);
+	expect(s.padCount() == 32 && s.activeScene == 29 && out.getVoltage(13) == 10.f, "Numbers continue across + 8 and + 16, with own gates");
+	in.setVoltage(0.f, 13);
+	big->params[13].setValue(1.f);
+	s.recall(0);
+	s.clock.active = 0;
+	run(64);
+	expect(s.activeScene == 29, "A pad at the end of the row plays its scene");
+	big->params[13].setValue(0.f);
+	run(64);
+	const auto doc = s.document();
+	json_t* data = s.dataToJson();
+	const int saved = json_array_size(json_object_get(data, "scenes"));
+	s.dataFromJson(data);
+	json_decref(data);
+	expect(saved == 30 && s.document() == doc && s.activeScene == 29, "Saving keeps scenes up to the last one in use");
+	dock(small, nullptr);
+	dock(&s, big);
+	run(64);
+	in.setVoltage(10.f, 4);
+	run(20);
+	expect(s.padCount() == 24 && s.activeScene == 12, "Rearranged modules renumber their pads");
+	dock(&s, nullptr);
+	run(64);
+	expect(out.getVoltage(4) == 0.f, "An undocked module drops its gate");
+	Rig::remove(big);
+	Rig::remove(small);
+}
+
 static void lifetime() {
 	Rig r;
 	r.twoLooks();
@@ -430,6 +490,7 @@ int main() {
 	clocked();
 	cables();
 	sidecar();
+	chain();
 	lifetime();
 	saving();
 	undoing();
