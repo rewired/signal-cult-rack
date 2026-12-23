@@ -317,7 +317,7 @@ struct ScenePad : app::Switch {
 	}
 
 	void number(NVGcontext* vg, NVGcolor ink) {
-		drawText(vg, Vec(6.5f, 10.5f), std::to_string(scene + 1), 10.5f, NVG_ALIGN_LEFT, ink, "Nunito-Bold.ttf");
+		drawText(vg, Vec(6.f, 11.f), std::to_string(scene + 1), 12.5f, NVG_ALIGN_LEFT, ink, "Nunito-Bold.ttf");
 	}
 
 	void title(NVGcontext* vg, NVGcolor ink) {
@@ -388,11 +388,12 @@ struct ScenePad : app::Switch {
 			nvgGlobalAlpha(vg, level);
 			if (auto* art = PadArt::lit(color()))
 				art->draw(vg);
-			number(vg, nvgTransRGBAf(rgb(0x1b1608), .8f));
+			// The lit body is always light enough for black, even with a dark own color.
+			number(vg, rgb(0x000000));
 			if (scenes() && scenes()->activeScene.load() == scene && scenes()->edited()) {
 				nvgBeginPath(vg);
 				nvgCircle(vg, width - 9.f, 9.5f, 2.4f);
-				nvgFillColor(vg, rgb(0x1b1608));
+				nvgFillColor(vg, rgb(0x000000));
 				nvgFill(vg);
 			}
 			nvgRestore(vg);
