@@ -87,9 +87,9 @@ def build(personal=False):
         drift["params"].extend([dict(id=25+28*i, value=8), dict(id=26+28*i, value=17)])
     for label in labels:
         if label["moduleId"] == 1:
-            label["text"] = "DRIFT / BASS   -   TRACK 1"
-            label["width"] = 168.0
-            label["x"] = 291.0
+            label["text"] = "Bass sequence"
+            label["width"] = 88.0
+            label["x"] = 331.0
 
     for i, x, y in [(1, 0, 1), (10, 50, 1), (11, 59, 1), (12, 68, 1),
                     (14, 88, 1), (15, 97, 1), (16, 106, 1), (8, 77, 1),

@@ -91,5 +91,6 @@ def prepare(config, *, site, project_root):
     assets['KEYNOTEPATCHES'] = js([load_composition(scores / f'Keynote - {name}.vcv') for name in names])
     assets['KEYNOTEAUDIO'] = js([uri(media / f'keynote-{name.lower()}.mp3', 'audio/mpeg') for name in names])
     assets['CROSSINGPATCH'] = js(load_composition(scores / 'Crossing.vcv'))
+    assets['TIDEPATCH'] = js(load_composition(scores / 'Tide.vcv'))
     assets['INSTALL'] = read(root / 'docs/install.html')
     return assets

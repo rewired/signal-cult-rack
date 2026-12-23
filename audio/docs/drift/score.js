@@ -1,5 +1,5 @@
 {
-const patches=@@KEYNOTEPATCHES@@,audio=@@KEYNOTEAUDIO@@,crossing=@@CROSSINGPATCH@@;
+const patches=@@KEYNOTEPATCHES@@,audio=@@KEYNOTEAUDIO@@,crossing=@@CROSSINGPATCH@@,tide=@@TIDEPATCH@@;
 const dark=['C♯ minor','A major'],light=['A minor','F major 7'];
 // Name, description, clip times of the two played chords.
 const rigs=[
@@ -32,5 +32,6 @@ SCManual.registerPageHook('score-play',({$})=>{
 });
 SCManual.registerPageHook('score-send',({$})=>{
  $('#crossingPatch').onclick=()=>SCManual.download('Crossing.vcv',crossing);
+ $('#tidePatch').onclick=()=>SCManual.download('Tide.vcv',tide);
 });
 }

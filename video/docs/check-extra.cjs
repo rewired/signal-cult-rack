@@ -7,6 +7,23 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   }
   await visit('start')
   assert.match(await page.innerText('article'), /Apple Software Renderer/)
+  for (const id of ['VectorSvg', 'VectorMerge', 'VectorSelect', 'VectorStyle', 'TextCue', 'MeshCV', 'ShaderCult', 'ShaderCultCV']) {
+    assert.ok(await page.locator(`article a[href="#${id}"]`).count(), `Missing quick-start link to ${id}`)
+    await visit(id)
+    assert.ok(await page.locator('article .figure img').count(), `Missing panel tour for ${id}`)
+    await visit('start')
+  }
+  for (const [id, words] of [
+    ['ShaderCult', ['Ctrl+Enter', 'Raymarching Monolith', 'iBufferA', 'mainSound', 'hot-reload']],
+    ['Mesh', ['Ping-Pong', 'Clip crossfade', 'SC_DISPLAY_01', 'Part / Material ID']],
+    ['VectorShape', ['Rounded Rectangle', 'Sides', 'Detail']],
+    ['VectorRender', ['VIDEO', 'MASK', 'ID', 'DIST', 'signed distance field']],
+    ['TextCue', ['LRC', 'SRT', 'Trigger', 'PROG']]
+  ]) {
+    await visit(id)
+    const article = await page.innerText('article')
+    for (const word of words) assert.ok(article.includes(word), `${id} is missing ${word}`)
+  }
   for (const id of ['VideoSend', 'VideoReceive']) {
     await visit(id)
     const sharing = await page.innerText('article')
