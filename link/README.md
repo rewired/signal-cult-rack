@@ -1,6 +1,6 @@
-# Signal Cult Link · 2.1.4 (in development)
+# Signal Cult Link · 2.1.4
 
-[First connection with panel pictures](https://docs.signal-cult.works/link/#start) · [Erste Verbindung mit Bildern](https://docs.signal-cult.works/link/#start-de)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [First connection with panel pictures](https://docs.signal-cult.works/link/#start) · [Erste Verbindung mit Bildern](https://docs.signal-cult.works/link/#start-de)
 
 Link creates a session key automatically on first use. Two Rack instances using the same profile already share it. For two computers, right-click SESSION on A and choose **Session key → Copy session key**. Transfer the key privately and copy it to B’s clipboard. On B choose **Session key → Paste session key** to replace B’s key. Leave **Custom passphrase** blank. No key generator is required.
 

@@ -99,7 +99,8 @@ if not site and not args.manuals_only:
                 z.write(path, path.relative_to(root))
             z.write(kit / 'assets/brand/Signal-Cult.txt', 'licenses/Signal-Cult.txt')
             z.write(root / 'docs' / 'START HERE.txt', 'START HERE.txt')
-            z.write(kit / 'docs' / 'signal cult.vcvm', 'signal cult.vcvm')
+            z.write(kit / 'docs' / 'classic' / 'signal cult.vcvm', 'signal cult.vcvm')
+            z.write(kit / 'docs' / 'signal cult.vcvm', 'VEC/signal cult.vcvm')
             for name in manuals:
                 z.write(root / f'{name}.html', f'{name}.html')
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.4 (unreleased)
+## 2.1.4
 
 The manual uses zoomable SVG panels in both themes. Panel lettering uses embedded Rack and Signal Cult fonts.
 
