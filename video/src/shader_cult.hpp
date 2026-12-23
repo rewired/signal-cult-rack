@@ -1556,6 +1556,8 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			if (filePathEdited) {
 				merged.filePath = draft.filePath;
 				merged.name = draft.name;
+				if (onExportedFile && !draft.filePath.empty())
+					onExportedFile(draft.filePath);
 			}
 			fileImported = false;
 			filePathEdited = false;
