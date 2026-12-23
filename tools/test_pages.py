@@ -99,6 +99,9 @@ class SiteTest(unittest.TestCase):
         self.assertIn('href="/video/#Fractal"', output)
 
     def test_http(self):
+        audio = self.job/'src/audio/_site/drift/assets/keynote-body-123456789abc.mp3'
+        audio.parent.mkdir(parents=True)
+        audio.write_bytes(b'ID3 test audio')
         pages.assemble(self.job)
         with pages.serving(self.job) as origin:
             conn = http.client.HTTPConnection(origin.split('//')[1],timeout=5)
@@ -118,6 +121,11 @@ class SiteTest(unittest.TestCase):
                         self.assertEqual(body,b'link')
                     if code == 404:
                         self.assertIn(b'Page not found',body)
+                conn.request('GET', '/audio/drift/assets/keynote-body-123456789abc.mp3')
+                response = conn.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader('Content-Type'), 'audio/mpeg')
+                self.assertEqual(response.read(), audio.read_bytes())
             finally:
                 conn.close()
 

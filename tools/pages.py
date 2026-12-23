@@ -97,9 +97,9 @@ MANUALS = {
     'patchport': 'Patchport.html',
 }
 TYPES = dict(zip(
-    'html css js svg jpg png webp ttf mp4 webm wav flac mid txt vcv vcvm'.split(),
+    'html css js svg jpg png webp ttf mp4 webm wav flac mp3 mid txt vcv vcvm'.split(),
     ('text/html text/css application/javascript image/svg+xml image/jpeg image/png image/webp '
-     'font/ttf video/mp4 video/webm audio/wav audio/flac audio/midi text/plain '
+     'font/ttf video/mp4 video/webm audio/wav audio/flac audio/mpeg audio/midi text/plain '
      'application/octet-stream application/octet-stream').split(), strict=True))
 
 
