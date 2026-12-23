@@ -7,6 +7,12 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   }
   await visit('start')
   assert.match(await page.innerText('article'), /Apple Software Renderer/)
+  const nav = await page.locator('nav a').evaluateAll(links => links.map(link => link.getAttribute('href')))
+  for (const [main, expander] of [['VectorText', 'TextCue'], ['Mesh', 'MeshCV'], ['ShaderCult', 'ShaderCultCV']]) {
+    const index = nav.indexOf('#' + main)
+    assert.ok(index >= 0, `Missing chapter for ${main}`)
+    assert.equal(nav[index + 1], '#' + expander, `${expander} must follow ${main}`)
+  }
   for (const id of ['VectorSvg', 'VectorMerge', 'VectorSelect', 'VectorStyle', 'TextCue', 'MeshCV', 'ShaderCult', 'ShaderCultCV']) {
     assert.ok(await page.locator(`article a[href="#${id}"]`).count(), `Missing quick-start link to ${id}`)
     await visit(id)
