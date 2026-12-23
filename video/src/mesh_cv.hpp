@@ -89,6 +89,7 @@ struct MeshCV : StyledModule {
             volts[i].store(v[i], std::memory_order_relaxed);
         }
         const bool docked = leftExpander.module && leftExpander.module->model &&
+            leftExpander.module->model->plugin == pluginInstance &&
             leftExpander.module->model->slug == "Mesh";
         linked.store(docked, std::memory_order_relaxed);
         if (!docked || !leftExpander.module->rightExpander.producerMessage) return;

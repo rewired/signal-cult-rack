@@ -173,6 +173,7 @@ struct Mesh : VectorControls<15> {
         // Read optional right-docked Mesh CV expander.
         MeshExpanderMessage expMsg{};
         if (rightExpander.module && rightExpander.module->model &&
+            rightExpander.module->model->plugin == pluginInstance &&
             rightExpander.module->model->slug == "MeshCV" && rightExpander.consumerMessage) {
             const auto* msg = static_cast<const MeshExpanderMessage*>(rightExpander.consumerMessage);
             if (msg->magic == MeshExpanderMessage::kMagic && msg->active) expMsg = *msg;
@@ -221,7 +222,7 @@ struct Mesh : VectorControls<15> {
         const int mode = animModeAtomic.load(std::memory_order_relaxed);
         const float cf = crossfadeAtomic.load(std::memory_order_relaxed);
         const uint64_t resetSerial = animResetSerial.load(std::memory_order_relaxed);
-        const uint64_t ms = modelSerial.load(std::memory_order_relaxed);
+        const uint64_t ms = modelSerial.load(std::memory_order_acquire);
         const float clockedPrev = lastClockedAnimSec.load(std::memory_order_relaxed);
         const float prevEvalT = clockedPrev >= 0.f ? clockedPrev : float(animTime.live.load(std::memory_order_relaxed));
 
@@ -394,7 +395,7 @@ struct Mesh : VectorControls<15> {
         animModeAtomic.store(selection.animMode,std::memory_order_relaxed);
         crossfadeAtomic.store(selection.crossfade,std::memory_order_relaxed);
         if (modelChanged) {
-            modelSerial.fetch_add(1, std::memory_order_relaxed);
+            modelSerial.fetch_add(1, std::memory_order_release);
             lastClockedAnimSec.store(-1.f, std::memory_order_relaxed);
             liveClip.store(selection.animation, std::memory_order_relaxed);
             livePrevClip.store(-1, std::memory_order_relaxed);

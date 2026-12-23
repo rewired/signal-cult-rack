@@ -49,6 +49,7 @@ struct TextCue : StyledModule {
 	std::atomic<int> lastShownIndex{-1};
 	std::atomic<float> lastProgress{0.f};
 	std::atomic<bool> lastActive{false};
+	std::atomic<double> lastRenderWallTime{-1.0};
 	std::atomic<int> liveTrigFlag{0};
 	std::atomic<float> trigFlash{0.f};
 	dsp::PulseGenerator trigPulse;
@@ -239,7 +240,9 @@ struct TextCue : StyledModule {
 		std::string text;
 	};
 
-	ResolvedCue resolveForRender(double projectTime) {
+	ResolvedCue resolveForRender(double projectTime, bool fromRender = true) {
+		if (fromRender && APP && APP->window)
+			lastRenderWallTime.store(APP->window->getFrameTime(), std::memory_order_relaxed);
 		auto snap = getDoc();
 		const uint64_t rev = docRevision.load(std::memory_order_relaxed);
 		if (!snap || snap->items.empty()) {
@@ -463,6 +466,12 @@ struct TextCuePanel : Panel {
 	void step() override {
 		if (offsetReadout) offsetReadout();
 		if (auto* m = static_cast<TextCue*>(module)) {
+			if (m->syncMode() && APP && APP->window && APP->engine) {
+				const double now = APP->window->getFrameTime();
+				const double lastRender = m->lastRenderWallTime.load(std::memory_order_relaxed);
+				if (!m->linked.load(std::memory_order_relaxed) || lastRender < 0.0 || now - lastRender > 0.25)
+					m->resolveForRender(double(APP->engine->getFrame()) * double(APP->engine->getSampleTime()), false);
+			}
 			previewLinked = m->linked.load(std::memory_order_relaxed);
 			previewFlash = m->trigFlash.load(std::memory_order_relaxed);
 			previewError = m->getError();

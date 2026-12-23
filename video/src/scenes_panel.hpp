@@ -869,14 +869,28 @@ struct ScenesPanel : Panel {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		auto* m = scenes();
+		const int64_t id = m->id;
 		menu->addChild(new ui::MenuSeparator);
-		menu->addChild(createSubmenuItem("SCENE input", m->sections ? "Score sections" : m->steps == 16 ? "Sixteen steps" : "Eight steps", [m](ui::Menu* sub) {
+		menu->addChild(createSubmenuItem("SCENE input", m->sections ? "Score sections" : m->steps == 16 ? "Sixteen steps" : "Eight steps", [id](ui::Menu* sub) {
 			for (int count : {8, 16})
 				sub->addChild(createCheckMenuItem(count == 8 ? "Eight steps (Drift, Scenes)" : "Sixteen steps", "",
-					[m, count] { return !m->sections && m->steps == count; }, [m, count] { m->sections = 0; m->steps = count; }));
+					[id, count] {
+						auto* t = sc::findModule<Scenes>(id);
+						return t && !t->sections && t->steps == count;
+					},
+					[id, count] {
+						if (auto* t = sc::findModule<Scenes>(id)) { t->sections = 0; t->steps = count; }
+					}));
 			sub->addChild(createMenuLabel("Score current-section"));
 			for (int n = 2; n <= 16; ++n)
-				sub->addChild(createCheckMenuItem(string::f("%d sections", n), "", [m, n] { return m->sections == n; }, [m, n] { m->sections = n; }));
+				sub->addChild(createCheckMenuItem(string::f("%d sections", n), "",
+					[id, n] {
+						auto* t = sc::findModule<Scenes>(id);
+						return t && t->sections == n;
+					},
+					[id, n] {
+						if (auto* t = sc::findModule<Scenes>(id)) t->sections = n;
+					}));
 		}));
 	}
 

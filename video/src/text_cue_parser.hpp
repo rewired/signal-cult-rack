@@ -153,8 +153,12 @@ inline std::string stripSubtitleTags(const std::string& s) {
     size_t i = 0;
     while (i < s.size()) {
         if (s[i] == '<') {
-            const size_t close = s.find('>', i + 1);
-            if (close != std::string::npos && close - i <= 64) {
+            const size_t limit = std::min(s.size(), i + 65);
+            size_t close = std::string::npos;
+            for (size_t k = i + 1; k < limit; ++k) {
+                if (s[k] == '>') { close = k; break; }
+            }
+            if (close != std::string::npos) {
                 const std::string inner = toLowerAscii(trim(s.substr(i + 1, close - i - 1)));
                 if (inner == "i" || inner == "/i" || inner == "b" || inner == "/b" ||
                     inner == "u" || inner == "/u" || inner == "s" || inner == "/s" ||

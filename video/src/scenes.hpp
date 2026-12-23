@@ -150,6 +150,7 @@ struct Scenes : StyledModule {
 	int lastVoltage = -1;
 
 	std::atomic<ScenesPads*> plus{nullptr};
+	std::atomic<int> dockedPads{scenes::count};
 	std::atomic<int> steps{scenes::count}; // SCENE input. Drift uses eight.
 	std::atomic<int> sections{0}; // Above 1 reads Score's current-section instead.
 	std::atomic<int> activeScene{-1}, queuedScene{-1};
@@ -271,18 +272,21 @@ struct Scenes : StyledModule {
 	}
 
 	// Calls visit(dock, first pad) from left to right. A bypassed dock ends the chain.
+	// Engine thread only (plus/next are raw expander pointers).
 	template <class Visit>
-	int eachDock(Visit visit) const {
+	int eachDock(Visit visit) {
 		int first = scenes::count;
 		for (auto* dock = plus.load(std::memory_order_acquire); dock && !dock->isBypassed() && first < scenes::total;
 				dock = dock->next.load(std::memory_order_acquire)) {
 			visit(dock, first);
 			first += dock->pads;
 		}
-		return std::min(first, scenes::total);
+		const int total = std::min(first, scenes::total);
+		dockedPads.store(total, std::memory_order_relaxed);
+		return total;
 	}
-	// Scenes of an absent dock stay stored, but cannot be played.
-	int padCount() const { return eachDock([](ScenesPads*, int) {}); }
+	// Scenes of an absent dock stay stored, but cannot be played. Safe from UI thread.
+	int padCount() const { return dockedPads.load(std::memory_order_relaxed); }
 	void onExpanderChange(const ExpanderChangeEvent& event) override {
 		StyledModule::onExpanderChange(event);
 		if (event.side == 1)

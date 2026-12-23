@@ -2108,7 +2108,7 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 				const double now = APP->window->getFrameTime();
 				if (renderer.lastVideoRenderWallTime < 0.0) {
 					renderer.lastVideoRenderWallTime = now;
-				} else if (now - renderer.lastVideoRenderWallTime > 0.1) {
+				} else if (now - renderer.lastVideoRenderWallTime > 0.5) {
 					if (m->cvOutMask.load(std::memory_order_relaxed) != 0) {
 						renderer.pumpHeadlessCv(*m);
 					}

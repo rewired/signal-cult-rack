@@ -657,6 +657,8 @@ struct Importer {
     }
 
     void loadAnimations(const cgltf_data& doc) {
+        constexpr size_t kMaxTotalAnimFloats = 16u * 1024u * 1024u;
+        size_t totalAnimFloats = 0;
         std::vector<uint8_t> isJointNode(scene->nodes.size(),0);
         for(const auto& sk:scene->skins)
             for(int jn:sk.joints)
@@ -672,7 +674,7 @@ struct Importer {
                 if (it==nodeIds.end()) continue;
                 const auto* in=ch.sampler->input;
                 const auto* out=ch.sampler->output;
-                if (in->is_sparse || !in->buffer_view || out->is_sparse || !out->buffer_view) continue;
+                try { checkAccessor(in); checkAccessor(out); } catch (const std::exception&) { continue; }
                 if (in->type!=cgltf_type_scalar || in->count==0 || in->count>1000000) continue;
                 AnimChannel::Interp interp=AnimChannel::Linear;
                 size_t mult=1;
@@ -701,13 +703,18 @@ struct Importer {
                     comps=int(wc);
                     dst.weightCount=comps;
                 } else continue;
+                const size_t valueFloats=in->count*mult*size_t(comps);
+                if (in->count>kMaxTotalAnimFloats || valueFloats>kMaxTotalAnimFloats-in->count ||
+                    totalAnimFloats>kMaxTotalAnimFloats-(in->count+valueFloats)) continue;
                 dst.times.resize(in->count);
-                dst.values.resize(in->count*mult*size_t(comps));
+                dst.values.resize(valueFloats);
                 bool ok=true;
                 for(size_t k=0;k<in->count;k++) {
                     float t=0.f;
                     if (!cgltf_accessor_read_float(in,k,&t,1) || !std::isfinite(t)) { ok=false; break; }
-                    dst.times[k]=std::max(0.f,t);
+                    t=std::max(0.f,t);
+                    if (k>0 && t<dst.times[k-1]) { ok=false; break; }
+                    dst.times[k]=t;
                 }
                 if (!ok) continue;
                 if (dst.path==AnimChannel::Weights) {
@@ -725,6 +732,7 @@ struct Importer {
                     }
                 }
                 if (!ok) continue;
+                totalAnimFloats += in->count + valueFloats;
                 anim.duration=std::max(anim.duration,dst.times.back());
                 if (dst.path==AnimChannel::Weights) anim.hasMorph=true;
                 else if (dst.node>=0 && size_t(dst.node)<isJointNode.size() && isJointNode[dst.node]) anim.hasSkin=true;
