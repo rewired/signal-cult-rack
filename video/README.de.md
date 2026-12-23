@@ -54,7 +54,9 @@ Media konvertiert geeignetes BT.709-Material mit 4:2:0 und begrenztem Werteberei
 
 1. Lade das Windows-Plugin aus dem [aktuellen Release](https://github.com/rewired/signal-cult-video-vcv/releases/latest) herunter. Dort findest du auch das Offline-Handbuch als HTML-Datei und die Beispielpatches als ZIP.
 2. Wähle in Rack **Help → Open user folder** und beende Rack. Kopiere die Datei mit der Endung `.vcvplugin` nach `plugins-win-x64` und starte Rack neu.
-3. Füge **Pattern** und **Monitor** hinzu. Wähle in Pattern **Rings** und verbinde **OUT** mit **IN** am Monitor. Rote Ringe kennzeichnen die Videobuchsen. Drehe **Speed** über den Nullpunkt, um die Bewegung umzukehren.
+3. Füge **Pattern** und **Monitor** hinzu. Wähle in Pattern **Rings** und verbinde **OUT** mit **IN** am Monitor. Magentafarbene Ringe kennzeichnen die Bildbuchsen. Drehe **Speed** über den Nullpunkt, um die Bewegung umzukehren.
+
+Die Buchsenringe zeigen die Grundfarbe des Signaltyps. Die Stecker-LED leuchtet bei vollständig verbundenem Kabel konstant in dessen Grundfarbe.
 
 Installiere für die Beispiele den [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Öffne [Rings.vcv](Rings.vcv). Ein zweites Pattern verformt die Ringe über **Warp**. Drehe das Feedback zurück und beobachte, welche Spuren der vorherigen Bilder verschwinden.
 

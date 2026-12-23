@@ -315,7 +315,8 @@ struct ImageEffectPanel : VideoNode {
 			videoIn(Effect::image);
 			resetIn(effect, Effect::resetInput, 1);
 		}
-		videoOut();
+		outputSection(1);
+		videoOutput(0, 0, 1, "OUT", pass == Pass::Key ? VideoKind::Mask : VideoKind::Image);
 	}
 
 	Frame renderNode(const RenderContext& context, int output) override {

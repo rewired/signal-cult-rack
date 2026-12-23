@@ -64,7 +64,7 @@ Wait for Media to show the source before recording. Keep each original file unch
 
 1. Choose the combined `SignalCult` build matching your Rack platform and architecture.
 2. In Rack, choose **Help → Open user folder** and quit Rack. Copy the packed `.vcvplugin` to the matching `plugins-<platform>-<architecture>` folder, restart Rack and search for **Signal Cult**.
-3. Add **Pattern** and **Monitor**. Select **Rings** in Pattern and connect **OUT** to Monitor **IN**. Red rings mark video ports. Turn **Speed** through zero to reverse the motion.
+3. Add **Pattern** and **Monitor**. Select **Rings** in Pattern and connect **OUT** to Monitor **IN**. Magenta rings mark image ports. Turn **Speed** through zero to reverse the motion.
 
 Install [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey) for the examples. Open [Rings.vcv](Rings.vcv) to see how a second Pattern bends the rings through **Warp**. Turn down **Feedback** to see how much of the image comes from previous frames.
 
@@ -73,6 +73,8 @@ Install [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColour
 [Download the **signal cult** preset](https://raw.githubusercontent.com/rewired/signal-cult-rack/main/video/docs/signal%20cult.vcvm) for [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Enable loading and saving colors and key mappings in Inklen, then load `signal cult.vcvm` from the module’s preset menu. This replaces Rack’s global cable palette.
 
 The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds five colors for video. Press a number while dragging a cable.
+
+Video sockets use the corresponding primary cable color as a ring, with a wider ring on outputs. The ring identifies the socket's signal type even when no cable is connected. On Signal Cult sockets, the plug LED lights steadily in the cable's primary color once both ends are connected.
 
 | Key | Color | Signal | Key | Color | Signal |
 | --- | --- | --- | --- | --- | --- |

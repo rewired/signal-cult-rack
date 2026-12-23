@@ -7,11 +7,11 @@ namespace video {
 struct DigitalCableLayer : widget::TransparentWidget {
 	// Either the panel or the rack may be destroyed first during patch teardown.
 	struct Owner {
-		std::vector<std::pair<app::CableWidget*, NVGcolor>> originalColors;
-		void restoreColors() {
-			for (const auto& entry : originalColors)
-				entry.first->color = entry.second;
-			originalColors.clear();
+		std::vector<app::CableWidget*> hiddenCables;
+		void restoreVisibility() {
+			for (auto* cable : hiddenCables)
+				cable->visible = true;
+			hiddenCables.clear();
 		}
 	};
 
@@ -27,12 +27,12 @@ struct DigitalCableLayer : widget::TransparentWidget {
 		}
 	}
 
-	// Rack draws its native cable before the markings. Tint that body only
-	// during the synchronous draw pass so its color cannot bleed through the
-	// translucent markings. The layer above the cable container restores it.
-	struct NativeTintLayer : widget::TransparentWidget {
+	// Rack draws its native cable and shadow before the digital jacket. Hide
+	// that widget only during the synchronous native draw pass. The layer
+	// above the cable container restores its visibility before drawing ours.
+	struct NativeCableLayer : widget::TransparentWidget {
 		std::weak_ptr<Owner> owner;
-		explicit NativeTintLayer(const std::shared_ptr<Owner>& token) : owner(token) {}
+		explicit NativeCableLayer(const std::shared_ptr<Owner>& token) : owner(token) {}
 		void step() override {
 			if (owner.expired()) { requestDelete(); return; }
 			box.size = parent->box.size;
@@ -49,10 +49,8 @@ struct DigitalCableLayer : widget::TransparentWidget {
 				auto* out = dynamic_cast<VideoPort*>(cable->outputPort);
 				auto* in = dynamic_cast<VideoPort*>(cable->inputPort);
 				if (!out || !in) continue;
-				token->originalColors.emplace_back(cable, cable->color);
-				// The spiral fills the digital jacket. Suppress the native body
-				// so its stored color does not bleed through either stripe.
-				cable->color.a = 0.f;
+				token->hiddenCables.push_back(cable);
+				cable->visible = false;
 			}
 		}
 	};
@@ -70,7 +68,8 @@ struct DigitalCableLayer : widget::TransparentWidget {
 		box.size = parent->box.size;
 	}
 
-	void connector(NVGcontext* vg, Vec pos, Vec direction, NVGcolor color) {
+	void connector(const DrawArgs& args, app::PlugWidget* rackPlug, Vec pos, Vec direction, NVGcolor color) {
+		auto* vg = args.vg;
 		// Reuse Rack's plug artwork on its plug layer. This only changes its
 		// appearance; the native cable color is still available to Inklen.
 		nvgSave(vg);
@@ -86,6 +85,18 @@ struct DigitalCableLayer : widget::TransparentWidget {
 		nvgTranslate(vg, pos.x - portSize.x / 2.f, pos.y - portSize.y / 2.f);
 		plugPort->draw(vg);
 		nvgRestore(vg);
+		// Our replacement plug artwork is drawn after Rack's plug lights.
+		// Redraw the light itself above the socket insert. Rack's original halo
+		// is already visible around the plug.
+		if (auto* light = rackPlug->getFirstDescendantOfType<app::MultiLightWidget>()) {
+			if (light->isVisible()) {
+				nvgSave(vg);
+				nvgGlobalTint(vg, rack::color::WHITE);
+				nvgTranslate(vg, pos.x + light->box.pos.x, pos.y + light->box.pos.y);
+				light->drawLight(args);
+				nvgRestore(vg);
+			}
+		}
 	}
 
 	void spiral(NVGcontext* vg, Vec start, Vec control, Vec end, NVGcolor base, NVGcolor stripe) {
@@ -117,30 +128,40 @@ struct DigitalCableLayer : widget::TransparentWidget {
 			return point(t).plus(normal.mult(offset));
 		};
 		constexpr float pitch = 16.f, baseWidth = 11.f, skew = 7.f, half = 3.85f;
-		// The signal color occupies most of the jacket; the narrower contrast
-		// ribbon keeps the spiral distinct at small zoom levels.
-		for (int color = 0; color < 2; ++color) {
-			const float offset = color ? baseWidth : 0.f;
-			const float band = color ? pitch - baseWidth : baseWidth;
-			nvgBeginPath(vg);
-			for (float s = offset - pitch; s < length; s += pitch) {
-				const Vec a = edge(s, -half), b = edge(s + band, -half);
-				const Vec c = edge(s + band + skew, half), d = edge(s + skew, half);
-				nvgMoveTo(vg, a.x, a.y);
-				nvgLineTo(vg, b.x, b.y);
-				nvgLineTo(vg, c.x, c.y);
-				nvgLineTo(vg, d.x, d.y);
-				nvgClosePath(vg);
+		// A continuous base prevents gaps between alternating ribbons at tight
+		// bends. Sample the stripe edges along the curve instead of drawing
+		// straight chords around its outside and inside.
+		nvgBeginPath(vg);
+		nvgMoveTo(vg, start.x, start.y);
+		nvgQuadTo(vg, control.x, control.y, end.x, end.y);
+		nvgStrokeWidth(vg, 2.f * half);
+		nvgStrokeColor(vg, base);
+		nvgStroke(vg);
+		constexpr float band = pitch - baseWidth;
+		auto lineAlong = [&](float from, float to, float offset) {
+			const int segments = std::max(1, int(std::ceil(std::abs(to - from) / 2.f)));
+			for (int i = 0; i <= segments; ++i) {
+				const Vec p = edge(from + (to - from) * float(i) / segments, offset);
+				nvgLineTo(vg, p.x, p.y);
 			}
-			nvgFillColor(vg, color ? stripe : base);
-			nvgFill(vg);
+		};
+		nvgBeginPath(vg);
+		for (float s = baseWidth - pitch; s < length; s += pitch) {
+			const Vec a = edge(s, -half);
+			nvgMoveTo(vg, a.x, a.y);
+			lineAlong(s, s + band, -half);
+			lineAlong(s + band + skew, s + skew, half);
+			nvgClosePath(vg);
 		}
+		nvgFillColor(vg, stripe);
+		nvgFill(vg);
 	}
 
-	static void sleeve(NVGcontext* vg, Vec pos, Vec direction, VideoKind kind) {
+	static void sleeve(NVGcontext* vg, Vec pos, Vec direction, VideoKind kind, float lengthScale) {
 		nvgSave(vg);
 		nvgTranslate(vg, pos.x, pos.y);
 		nvgRotate(vg, direction.arg());
+		nvgScale(vg, lengthScale, 1.f);
 		nvgBeginPath(vg);
 		nvgRoundedRect(vg, 10.f, -5.7f, 18.f, 11.4f, 1.5f);
 		nvgFillColor(vg, rgb(0x080809));
@@ -177,7 +198,7 @@ struct DigitalCableLayer : widget::TransparentWidget {
 		if (layer != 2 && layer != 3) return;
 		auto token = owner.lock();
 		if (!token) return;
-		if (layer == 3) token->restoreColors();
+		if (layer == 3) token->restoreVisibility();
 		auto* rack = APP->scene->rack;
 		auto* container = rack->getCableContainer();
 		if (!container->visible) return;
@@ -194,22 +215,33 @@ struct DigitalCableLayer : widget::TransparentWidget {
 			float opacity = hover == out || hover == in ? 1.f : settings::cableOpacity;
 			if (cable->color.a <= 0.f || (layer == 3 && opacity <= 0.f)) continue;
 
-			// Match Rack 2's quadratic sag and 14 px plug inset.
+			// Follow Rack's sag on normal spans. Limit the sag and sleeve length
+			// between nearby sockets so the jacket cannot fold back on itself.
 			Vec a = cable->getOutputPos(), b = cable->getInputPos();
+			const float span = b.minus(a).norm();
+			if (span < .001f) continue;
+			const float lengthScale = std::min(1.f, span / 64.f);
 			Vec control = a.plus(b).mult(.5f);
-			control.y += (1.f - settings::cableTension) * (150.f + b.minus(a).norm());
+			const float maxSag = std::max(.45f * span, span * span / 128.f);
+			control.y += std::min((1.f - settings::cableTension) * (150.f + span), maxSag);
 			Vec da = control.minus(a), db = control.minus(b);
 			if (da.norm() < .001f || db.norm() < .001f) continue;
 			if (layer == 2) {
 				// Only recolor the top plug at a stacked port.
-				if (rack->getTopCable(out) == cable) connector(vg, a, da, color);
-				if (rack->getTopCable(in) == cable) connector(vg, b, db, color);
+				if (rack->getTopCable(out) == cable) connector(args, cable->outputPlug, a, da, color);
+				if (rack->getTopCable(in) == cable) connector(args, cable->inputPlug, b, db, color);
 				continue;
 			}
-			Vec start = a.plus(da.normalize().mult(14.f));
-			Vec end = b.plus(db.normalize().mult(14.f));
+			Vec start = a.plus(da.normalize().mult(14.f * lengthScale));
+			Vec end = b.plus(db.normalize().mult(14.f * lengthScale));
 			nvgSave(vg);
 			nvgGlobalAlpha(vg, std::pow(opacity, 1.5f) * cable->color.a);
+			nvgBeginPath(vg);
+			nvgMoveTo(vg, start.x, start.y);
+			nvgQuadTo(vg, control.x, control.y + std::min(30.f, .2f * span), end.x, end.y);
+			nvgStrokeWidth(vg, 8.f);
+			nvgStrokeColor(vg, nvgRGBAf(0.f, 0.f, 0.f, .1f));
+			nvgStroke(vg);
 			nvgBeginPath(vg);
 			nvgMoveTo(vg, start.x, start.y);
 			nvgQuadTo(vg, control.x, control.y, end.x, end.y);
@@ -223,8 +255,8 @@ struct DigitalCableLayer : widget::TransparentWidget {
 			// cable opacity, while retaining Rack's fully hidden/opaque endpoints.
 			nvgGlobalAlpha(vg, std::sqrt(opacity) * cable->color.a);
 			spiral(vg, start, control, end, color, spiralInk(kind));
-			sleeve(vg, a, da, kind);
-			sleeve(vg, b, db, kind);
+			sleeve(vg, a, da, kind, lengthScale);
+			sleeve(vg, b, db, kind, lengthScale);
 			nvgRestore(vg);
 		}
 	}

@@ -10,9 +10,9 @@ Das englische Handbuch und die Beispielpatches werden mit `python -X utf8 docs/b
 
 Die HTML-Datei lässt sich lokal im Browser öffnen. Jedes Modulkapitel enthält auch den passenden Einzelpatch. Für Media wählst du eine eigene Datei aus.
 
-Ein modularer Videosynth für VCV Rack 2. Die Buchsen mit rotem Ring verbinden die GPU-Texturen der Signal-Cult-Module. CV-Buchsen nehmen die normalen Spannungen aus Rack an.
+Ein modularer Videosynth für VCV Rack 2. Die Buchsen mit farbigem Ring verbinden die GPU-Texturen und Vektorszenen der Signal-Cult-Module. CV-Buchsen nehmen die normalen Spannungen aus Rack an.
 
-Videoein- und -ausgänge haben einen roten Ring. Bei den Ausgängen ist er breiter. Ein Video-Patchkabel verbindet zwei Signal-Cult-Videobuchsen, die auf dieselbe GPU-Textur zugreifen. Signal Cult prüft beim Einstecken an seinen Buchsen, ob die Gegenseite zum Signaltyp passt. Videoausgänge geben keine Steuerspannung aus.
+Videoein- und -ausgänge haben einen Ring in der Grundfarbe des Signaltyps: Magenta für Bilder, Anthrazit für Masken und Keys, Orange für Distanzfelder, Hellgrau für Farbkanäle und Alpha sowie Türkis für Vektorszenen. Bei Ausgängen ist der Ring breiter und auch ohne Kabel bleibt die Signalfarbe sichtbar. Die Stecker-LED leuchtet bei vollständig verbundenem Kabel konstant in dessen Grundfarbe. Ein Video-Patchkabel verbindet zwei Signal-Cult-Videobuchsen, die auf dieselbe GPU-Textur zugreifen. Signal Cult prüft beim Einstecken an seinen Buchsen, ob die Gegenseite zum Signaltyp passt. Videoausgänge geben keine Steuerspannung aus.
 
 Mit aktivierten Rack-Tooltips erscheint beim Verweilen auf einem Videoausgang eine Live-Miniatur oberhalb des Mauszeigers. Sie zeigt das Bild und seine Pixelgröße. Über einem VEC-Ein- oder -Ausgang siehst du die Geometrie in neutraler Farbe und die Anzahl der Elemente. Die Miniatur behält das Seitenverhältnis des Projekts bei. Bei **No VEC scene** prüfe die Verbindung zur Quelle. Für die endgültigen Farben verbinde den VIDEO-Ausgang von Vector Render mit Monitor.
 

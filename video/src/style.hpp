@@ -279,7 +279,7 @@ struct LockableCvKnob : sc::ui::LockableCvKnob<CvKnob> {
     }
 };
 
-struct SignalPort : PJ301MPort {
+struct SignalPort : sc::ui::ConnectionPort<PJ301MPort> {
 	const bool videoSignal;
 
 	explicit SignalPort(bool video) : videoSignal(video) {}
@@ -345,15 +345,29 @@ struct VideoPort : SignalPort {
 	void onDragStart(const DragStartEvent& event) override;
 	void closeHoverPreview();
 
+	NVGcolor connectionLightColor(app::CableWidget* cable) const override {
+		const auto* input = dynamic_cast<const VideoPort*>(cable->inputPort);
+		const auto* output = dynamic_cast<const VideoPort*>(cable->outputPort);
+		if (input && output)
+			return videoSignalInk(input->kind == VideoKind::Image ? output->kind : input->kind);
+		return videoSignalInk(kind);
+	}
+
 	void draw(const DrawArgs& args) override {
 		PJ301MPort::draw(args);
 		const Vec center = box.size.div(2);
 		const float stroke = type == engine::Port::OUTPUT ? 3.5f : 2.25f;
+		const NVGcolor ink = videoSignalInk(kind);
+		const float luminance = .2126f * ink.r + .7152f * ink.g + .0722f * ink.b;
+		// Keep charcoal and light gray identifiable against both panel themes.
+		constexpr float outline = .8f;
 		nvgBeginPath(args.vg);
-		nvgCircle(args.vg, center.x, center.y, std::min(center.x, center.y) - stroke / 2.f);
+		nvgCircle(args.vg, center.x, center.y, std::min(center.x, center.y) - (stroke + outline) / 2.f);
+		nvgStrokeWidth(args.vg, stroke + outline);
+		nvgStrokeColor(args.vg, luminance < .25f ? rgb(0xeeeeee) : rgb(0x101012));
+		nvgStroke(args.vg);
 		nvgStrokeWidth(args.vg, stroke);
-		nvgStrokeColor(args.vg, kind == VideoKind::Vector || kind == VideoKind::Distance
-			? videoSignalInk(kind) : brandRed());
+		nvgStrokeColor(args.vg, ink);
 		nvgStroke(args.vg);
 	}
 };
@@ -564,14 +578,14 @@ struct Panel : ModuleWidget {
 	}
 
 	template <size_t count>
-	std::array<Caption*, count> videoInputColumn(const std::array<const char*, count>& labels) {
+	std::array<Caption*, count> videoInputColumn(const std::array<const char*, count>& labels,
+		VideoKind kind = VideoKind::Image) {
 		std::array<Caption*, count> captions{};
 		addChild(new Section({Vec(inset, bodyTop), Vec(box.size.x - 2.f * inset, rowPitch * count)}, Section::InputArea));
 		for (size_t i = 0; i < count; ++i) {
 			const float y = rowY(i);
 			auto* input = createInputCentered<VideoPort>(Vec(portOffset, y), module, i);
-			if (std::strcmp(labels[i], "MASK") == 0)
-				input->kind = VideoKind::Mask;
+			input->kind = std::strcmp(labels[i], "MASK") == 0 ? VideoKind::Mask : kind;
 			addInput(input);
 			captions[i] = new Caption(Vec(portOffset + 20.f, y), labels[i], NVG_ALIGN_LEFT);
 			addChild(captions[i]);

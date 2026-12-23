@@ -72,15 +72,17 @@ def drawing(lines, prefix, artwork, fonts, replace_text=lambda text: text):
             state["Fill"] = gradients[tuple(args[6:])]
         elif op == "BeginPath":
             shapes, path = [], []
-        elif op in ("Rect", "RoundedRect", "IntersectScissor"):
+        elif op in ("Rect", "RoundedRect", "Scissor", "IntersectScissor"):
             left, top, w, h, *rad = values
             rect = f'<rect x="{n(min(left, left + w))}" y="{n(min(top, top + h))}" width="{n(abs(w))}" height="{n(abs(h))}" rx="{n(rad[0] if rad else 0)}"'
-            if op == "IntersectScissor":
+            if op in ("Scissor", "IntersectScissor"):
                 key = f"{prefix}c{index}"
                 out.append(f'<clipPath id="{key}">{rect}{tr}/></clipPath>')
                 state["clip"] = key
             else:
                 shapes.append(rect)
+        elif op == "ResetScissor":
+            state["clip"] = ""
         elif op == "Circle":
             shapes.append('<circle cx="{}" cy="{}" r="{}"'.format(*map(n, values)))
         elif op in ("MoveTo", "LineTo", "ClosePath"):

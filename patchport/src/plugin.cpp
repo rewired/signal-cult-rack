@@ -2769,16 +2769,16 @@ struct PluginHostWidget : ModuleWidget {
 		clockStatus->box.size = Vec(100.f, 31.f);
 		clockStatus->host = module;
 		addChild(clockStatus);
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(cvJackX, stereoLeftRow), module, PluginHost::LEFT_INPUT));
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(cvJackX, stereoRightRow), module, PluginHost::RIGHT_INPUT));
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(178.f, 66.f), module, PluginHost::PITCH_INPUT));
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(178.f, 104.f), module, PluginHost::GATE_INPUT));
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(178.f, 142.f), module, PluginHost::VELOCITY_INPUT));
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(178.f, 218.f), module, PluginHost::CLOCK_INPUT));
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(178.f, 256.f), module, PluginHost::RESET_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(cvJackX, stereoLeftRow), module, PluginHost::LEFT_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(cvJackX, stereoRightRow), module, PluginHost::RIGHT_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(178.f, 66.f), module, PluginHost::PITCH_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(178.f, 104.f), module, PluginHost::GATE_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(178.f, 142.f), module, PluginHost::VELOCITY_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(178.f, 218.f), module, PluginHost::CLOCK_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(178.f, 256.f), module, PluginHost::RESET_INPUT));
 		for (int i = 0; i < hostSlots; ++i) {
 			const Vec position(cvJackX, cvRowTop + cvRowSpacing * i);
-			addInput(createInputCentered<ThemedPJ301MPort>(position, module, PluginHost::CV_INPUTS + i));
+			addInput(createInputCentered<sc::ui::InputPort>(position, module, PluginHost::CV_INPUTS + i));
 			addChild(createLightCentered<SmallLight<WhiteLight>>(Vec(15.f, position.y + 9.f), module, PluginHost::CV_SLOT_LIGHTS + i));
 			cvKnobs[i] = addCvKnob<hostSlots>(*this, Vec(62.f, position.y), module ? &module->mappings : nullptr, i);
 			auto* caption = createWidget<CvPortCaption>(Vec(79.f, position.y - 13.f));
@@ -2890,7 +2890,7 @@ struct CvSidecarWidget : ModuleWidget {
 		addPanelBrand(*this, "cv in", 16.f, 105.f);
 		for (int i = 0; i < sidecarSlots; ++i) {
 			const float y = cvRowTop + cvRowSpacing * i;
-			addInput(createInputCentered<ThemedPJ301MPort>(Vec(cvJackX, y), module, i));
+			addInput(createInputCentered<sc::ui::InputPort>(Vec(cvJackX, y), module, i));
 			addChild(createLightCentered<SmallLight<WhiteLight>>(Vec(15.f, y + 9.f), module, CvSidecar::CV_LIGHTS + i));
 			cvKnobs[i] = addCvKnob<sidecarSlots>(*this, Vec(62.f, y), module ? &module->mappings : nullptr, i);
 			auto* caption = createWidget<CvPortCaption>(Vec(79.f, y - 13.f));
@@ -3393,7 +3393,7 @@ struct TriggerNotesWidget : ModuleWidget {
 		for (int channel = 0; channel < bridge::voices; ++channel)
 			addParam(createParam<TriggerNoteDisplay>(Vec(29.f + (channel / 8) * 86.f, 53.f + (channel % 8) * 30.f),
 				module, channel));
-		addInput(createInputCentered<ThemedPJ301MPort>(Vec(34.f, 335.f), module, TriggerNotes::TRIG_INPUT));
+		addInput(createInputCentered<sc::ui::InputPort>(Vec(34.f, 335.f), module, TriggerNotes::TRIG_INPUT));
 		addOutput(createOutputCentered<OutputPort>(Vec(97.f, 335.f), module, TriggerNotes::GATE_OUTPUT));
 		addOutput(createOutputCentered<OutputPort>(Vec(146.f, 335.f), module, TriggerNotes::PITCH_OUTPUT));
 	}

@@ -17,6 +17,8 @@ def record(rack, build, directory):
     profile = directory / "profile"
     plugin = profile / "plugins/SignalCult"
     plugin.mkdir(parents=True)
+    palette = json.loads((ROOT / "shared/kit/docs/signal cult.vcvm").read_text("utf8"))["data"]
+    (profile / "settings.json").write_text(json.dumps({"cableColors": palette["cableColors"]}))
     (directory / "draw").mkdir()
     manifest = json.loads((build / "plugin.json").read_text("utf8"))
     assert manifest == json.loads((ROOT / "plugin.json").read_text("utf8"))

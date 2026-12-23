@@ -21,15 +21,55 @@ inline constexpr float kCardRadius = 5.f;
 
 inline float rowY(int row) { return kFirstRowY + static_cast<float>(row) * kRowPitch; }
 
+// Rack updates the voltage-dependent plug light before stepping its children.
+// Apply our connection indicator afterwards, without changing engine voltages,
+// Rack's global settings or the plug's native top-of-stack visibility.
+struct ConnectionLightSource {
+    virtual ~ConnectionLightSource() = default;
+    virtual NVGcolor connectionLightColor(rack::app::CableWidget* cable) const {
+        return cable->color;
+    }
+};
+
+struct ConnectionPlugLight : rack::widget::Widget {
+    ConnectionPlugLight() { box.size = rack::math::Vec(0.f, 0.f); }
+
+    void step() override {
+        auto* plug = static_cast<rack::app::PlugWidget*>(parent);
+        auto* cable = plug->getCable();
+        auto* source = dynamic_cast<ConnectionLightSource*>(cable->getPort(plug->getType()));
+        if (!source)
+            return; // A dragged plug can now belong to a different plugin.
+        auto* light = plug->getFirstDescendantOfType<rack::app::MultiLightWidget>();
+        if (light)
+            light->color = cable->isComplete() ? source->connectionLightColor(cable) : nvgRGBA(0, 0, 0, 0);
+    }
+};
+
+template <typename Port>
+struct ConnectionPort : Port, ConnectionLightSource {
+    void step() override {
+        Port::step();
+        if (!this->module || !APP || !APP->scene || !APP->scene->rack)
+            return;
+        auto* cable = APP->scene->rack->getTopCable(this);
+        if (!cable)
+            return;
+        auto* plug = cable->getPlug(this->type);
+        if (plug && !plug->template getFirstDescendantOfType<ConnectionPlugLight>())
+            plug->addChild(new ConnectionPlugLight);
+    }
+};
+
 // Inverted-contrast output port for dark output cards in Light mode and light output cards in Dark mode.
-struct OutputPort : rack::app::ThemedSvgPort {
+struct OutputPort : ConnectionPort<rack::app::ThemedSvgPort> {
     OutputPort() {
         setSvg(rack::window::Svg::load(rack::asset::system("res/ComponentLibrary/PJ301M-dark.svg")),
                rack::window::Svg::load(rack::asset::system("res/ComponentLibrary/PJ301M.svg")));
     }
 };
 
-using InputPort = rack::componentlibrary::ThemedPJ301MPort;
+using InputPort = ConnectionPort<rack::componentlibrary::ThemedPJ301MPort>;
 
 // Procedural panel section card (input/cv/output surface) with optional row dividers.
 struct SectionCard : rack::widget::TransparentWidget {

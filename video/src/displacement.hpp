@@ -158,7 +158,7 @@ struct DistanceTransformPanel : EvaluationPanel<VideoSynthPanel<DistanceTransfor
 		}
 		outputSection(6);
 		const char* names[]={"DIST","IN","OUT","EDGE","NX","NY"};
-		for(int i=0;i<6;i++)videoOutput(i,i,6,names[i],i==0 ? VideoKind::Distance : VideoKind::Image);
+		for(int i=0;i<6;i++)videoOutput(i,i,6,names[i],i==0 ? VideoKind::Distance : i==3 ? VideoKind::Mask : VideoKind::Image);
 	}
 };
 } // namespace video

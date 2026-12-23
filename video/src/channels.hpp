@@ -173,7 +173,7 @@ struct ChannelSplitPanel : ChannelPanel<ChannelSplitEvaluator> {
 
 struct ChannelJoinPanel : ChannelPanel<ChannelJoinEvaluator> {
 	explicit ChannelJoinPanel(ChannelJoin* module) : ChannelPanel(module, 8, "Join") {
-		captions = videoInputColumn(labels[0]);
+		captions = videoInputColumn(labels[0], VideoKind::Channel);
 		channelSpaceButton(*this, module, lowerChoiceY);
 		videoOut();
 	}

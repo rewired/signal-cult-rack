@@ -835,6 +835,8 @@ struct VideoGeneratorPanel : EvaluationPanel<VideoSynthPanel<Generator>, VideoGe
 			auto* port = this->videoIn(i, i, Generator::inputLabels[i]);
 			if constexpr (std::is_same_v<Generator, SdfBoolean>)
 				port->kind = VideoKind::Distance;
+			if constexpr (std::is_same_v<Generator, ColorSynth>)
+				if (i < 4) port->kind = VideoKind::Channel;
 		}
 		this->outputSection(Generator::outputLabels.size());
 		for (size_t i = 0; i < Generator::outputLabels.size(); ++i) {
