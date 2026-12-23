@@ -302,6 +302,21 @@ struct VideoHoverPreview;
 
 enum class VideoKind { Channel = 1, Mask, Distance, Image, Vector };
 
+inline NVGcolor videoSignalInk(VideoKind kind) {
+	// The Signal Cult Inklen preset assigns video to Rack palette slots 5–9.
+	// Read Rack's palette without changing its colors or Inklen's settings.
+	size_t index = 4;
+	unsigned fallback = 0xe548d0;
+	switch (kind) {
+		case VideoKind::Mask: index = 5; fallback = 0x343438; break;
+		case VideoKind::Distance: index = 6; fallback = 0xff8126; break;
+		case VideoKind::Channel: index = 7; fallback = 0xd1d1d5; break;
+		case VideoKind::Vector: index = 8; fallback = 0x24d9dc; break;
+		default: break;
+	}
+	return index < settings::cableColors.size() ? settings::cableColors[index] : rgb(fallback);
+}
+
 struct VideoNode;
 struct VideoPort : SignalPort {
 	VideoKind kind = VideoKind::Image;
@@ -322,8 +337,8 @@ struct VideoPort : SignalPort {
 		nvgBeginPath(args.vg);
 		nvgCircle(args.vg, center.x, center.y, std::min(center.x, center.y) - stroke / 2.f);
 		nvgStrokeWidth(args.vg, stroke);
-		nvgStrokeColor(args.vg, kind == VideoKind::Vector
-			? sc::accentColor(sc::ui::kAttributeInk, settings::preferDarkPanels) : brandRed());
+		nvgStrokeColor(args.vg, kind == VideoKind::Vector || kind == VideoKind::Distance
+			? videoSignalInk(kind) : brandRed());
 		nvgStroke(args.vg);
 	}
 };

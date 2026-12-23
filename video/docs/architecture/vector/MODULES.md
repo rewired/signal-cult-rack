@@ -79,8 +79,9 @@ line breaks. It does not automatically wrap paragraphs or composite color bitmap
 
 Keep the Signal Cult Video header and footer. Place the CV / ◆ ATTR switch above six fixed rows.
 Each row has a left CV input, the combined knob and a two-line label. Bottom left holds VEC input
-and reset. Put VEC output on the contrasting right surface. Keep existing cable colors unchanged
-until the VEC cable convention is agreed.
+and reset. Put VEC output on the contrasting right surface. VEC connections use the turquoise
+signal color from Rack palette slot 9 with a narrower near-black spiral and a narrow–wide–narrow
+sleeve pattern at both ends. The stored Rack cable colors remain available when digital markings are disabled.
 
 | Parameter | Example source | Amount |
 | --- | --- | --- |

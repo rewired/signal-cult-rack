@@ -23,6 +23,7 @@ struct FormatMasterPanel : Panel {
 		if (!cableOwner) {
 			auto* rack = APP->scene->rack;
 			cableOwner = std::make_shared<DigitalCableLayer::Owner>();
+			rack->addChildBelow(new DigitalCableLayer::NativeTintLayer(cableOwner), rack->getCableContainer());
 			rack->addChildAbove(new DigitalCableLayer(cableOwner), rack->getCableContainer());
 		}
 	}

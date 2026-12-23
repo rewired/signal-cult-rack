@@ -40,26 +40,27 @@ def prepare(config, *, site, project_root):
   return 'data:'+typ+';base64,'+base64.b64encode(data).decode()
  ex=json.loads((d/'examples.json').read_text(encoding='utf-8'))
  # The captured examples predate the shared Rack cable palette.
- AUDIO,PITCH,TIMING,CV,VIDEO='#f3374b','#ffb437','#3695ef','#00b56e','#8b4ade'
- MASK,SDF,CHANNEL='#343438','#bf702e','#d1d1d5'
+ palette=json.loads((root.parent/'shared/kit/docs/signal cult.vcvm').read_text(encoding='utf-8'))['data']
+ AUDIO,PITCH,CV,TIMING,VIDEO,MASK,SDF,CHANNEL,VECTOR=palette['cableColors']
  def add_key(patch):
   modules=patch['modules']
   assert not any(m['id']==8200 or m['model']=='CableColourKey' for m in modules)
   x,y=min((m['pos'] for m in modules),key=lambda p:(p[1],p[0]))
   modules.append(dict(id=8200,plugin='Inklen-CableColourKey',model='CableColourKey',version='2.0.3',
-                      pos=[x-4,y],params=[],data=dict(theme=3,keyMappings=list(range(49,58))+[48],
-                      cableColors=[AUDIO,PITCH,CV,TIMING,VIDEO,MASK,SDF,CHANNEL])))
+                      pos=[x-4,y],params=[],data=dict(theme=palette['theme'],keyMappings=palette['keyMappings'],
+                      cableColors=palette['cableColors'])))
  def cable_color(source,port,target,inlet):
   model=source['model']
   dest=target['model']
   if source['plugin']=='SignalCult':
+   if model in ('VectorShape','VectorText','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle'):return VECTOR
    if model=='VectorScope' and port>=2:return CV
    if model=='Media' and port in (1,2,3):return AUDIO
    if model=='VideoToSignal':return (CV,AUDIO,TIMING)[port]
    if (dest,inlet) in (('Blend',2),('Feedback',6),('DistanceTransform',0)) or (dest=='BlendPlus' and inlet in range(1,16,2)):return MASK
-   if (model in ('DistanceField','SdfBoolean') and port==3) or (model=='DistanceTransform' and port==0) or (dest=='SdfBoolean' and inlet<4):return SDF
+   if (model in ('DistanceField','SdfBoolean','VectorRender') and port==3) or (model=='DistanceTransform' and port==0) or (dest=='SdfBoolean' and inlet<4):return SDF
    if model=='ChannelSplit' or (dest in ('ChannelJoin','ColorSynth') and inlet<4):return CHANNEL
-   if model=='Key' or (model in ('DistanceField','SdfBoolean') and port==0) or (model in ('Fractal','DistanceField3D','DistanceTransform') and port==3):return MASK
+   if model=='Key' or (model in ('DistanceField','SdfBoolean') and port==0) or (model in ('Fractal','DistanceField3D','DistanceTransform') and port==3) or (model=='VectorRender' and port==1):return MASK
    return VIDEO
   if model=='8vert':
    if dest=='Merge':return PITCH
@@ -311,6 +312,8 @@ def prepare(config, *, site, project_root):
   'TUTORIALS':js(tutorials), 'TUTORIALIMAGES':js(tutorialImages),
   'WORKSHOP':js(lessons), 'SOURCE':source, 'DATA':js(db),
   'INTRO':uri(docs/'cables/intro.png',lossless=True),
+  'DIGITAL_CABLES_DARK':uri(docs/'cables/digital-comparison-dark.png',lossless=True),
+  'DIGITAL_CABLES_LIGHT':uri(docs/'cables/digital-comparison-light.png',lossless=True),
   'INTERNAL':meta['version'], 'CV':uri(d/'cv.png',lossless=True),
   'CHAPTERS':js(chapters), 'STREAMS':js(streams),
   'PALETTE':'data:application/json;base64,'+base64.b64encode((kit/'docs'/'signal cult.vcvm').read_bytes()).decode(),

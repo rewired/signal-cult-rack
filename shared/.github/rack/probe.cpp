@@ -120,7 +120,7 @@ struct Driver : widget::Widget {
         x = 0;
         auto* drift = add("SignalCultAudio", "Drift", x, 1);
         auto* filter = add("SignalCultAudio", "FilterCult", x, 1);
-        if (!peer) cable(pattern, 0, monitor, 0, "#8b4ade");
+        if (!peer) cable(pattern, 0, monitor, 0, "#e548d0");
         cable(drift, 32, rig, 0, "#3695ef");
         cable(rig, 0, filter, 7, "#f3374b");
         cable(filter, 0, rig, 1, "#f3374b");

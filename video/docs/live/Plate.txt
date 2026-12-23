@@ -1,4 +1,4 @@
 60,78|Video preview|Connect a video source to IN. The upper window fits the frame without stretching it. Double-click the picture for fullscreen and press Escape to return. Disable Preview in the context menu to reclaim the space for the label.
 60,206|Row name|Double-click the label and type a name. Press Enter to close the editor. The name turns horizontal when the picture leaves too little room for vertical text. With no cable the label fills the available area.
 60,291|Accent and size|Right-click the panel for Accent and Font size. Pick a preset or enter a six-digit hex color. Auto adapts to the space. Long names shrink to fit even with a fixed maximum size.
-60,334|IN|Patch a purple Signal Cult Video cable here. The input stays in place for every aspect ratio. A source must supply a valid image for the preview to appear.
+60,334|IN|Patch a magenta Signal Cult Video cable here. The input stays in place for every aspect ratio. A source must supply a valid image for the preview to appear.

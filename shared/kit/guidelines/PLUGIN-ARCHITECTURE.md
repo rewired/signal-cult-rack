@@ -40,6 +40,7 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 - **Caching:** Wrap static NanoVG chrome (headers, footers, static labels, `Plate` faces) in `sc::ui::ThemeFramebuffer` so theme or revision changes invalidate cleanly without redrawing every frame.
 - **Header & Footer:** Use `sc::ui::PanelBrand` (`30 px` signet + `Oxanium-SemiBold` `12.2 px` title at baseline `Y = 25.3`, tracking ≤ `0.8`; footer `13 px` signet + `Nunito-Bold` `7.5 px` uppercase product label).
 - **Signal Flow & Outputs:** Inputs on the left (`sc::ui::InputPort`), controls beside them, outputs on the right inside a contrasting surface (`#242425` Light / `#F3F3F0` Dark) using inverted-contrast `sc::ui::OutputPort` jacks.
+- **Cable colors:** Use the nine-color [Signal Cult Inklen preset](../docs/signal%20cult.vcvm), in key order. The Video `DigitalCableLayer` reads the main colors from slots 5–9. IMAGE (magenta), DIST (orange) and VEC (turquoise) use a near-black contrast stripe (`#101012`), MASK (charcoal) uses off-white (`#eeeeee`), and CHANNEL (silver) uses dark violet (`#492252`). Each spiral has an 11:5 primary-to-contrast width ratio. Use two wide sleeve rings for IMAGE, two narrow for MASK, three narrow for DIST, one narrow for CHANNEL, and narrow–wide–narrow for VEC. The visual override leaves the stored Rack colors intact.
 
 ---
 

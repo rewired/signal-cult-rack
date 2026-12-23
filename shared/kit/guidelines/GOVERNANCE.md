@@ -29,7 +29,7 @@ During beta, schema and parameter unifications (such as moving to canonical `"sc
 
 Whenever a change breaks existing patches in a plugin repo:
 1. Update **all** affected demo, example, and tutorial patches (and their generators) in the same task.
-2. Verify every updated patch in Rack (stopped state, Reset on beat 1, RUN toggle, PackOne GLUE real tokens, GOTO `Shift+1..0` shortcuts, 8-color Inklen cable palette).
+2. Verify every updated patch in Rack (stopped state, Reset on beat 1, RUN toggle, PackOne GLUE real tokens, GOTO `Shift+1..0` shortcuts, 9-color Inklen cable palette).
 3. Rebuild and verify the updated manual captures, online site, and offline HTML.
 4. Document the breaking change and migration steps in the GitHub release notes.
 

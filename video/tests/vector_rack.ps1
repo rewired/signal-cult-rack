@@ -23,7 +23,8 @@ $modules = foreach ($i in 0..5) {
 }
 $inputs = 6,6,5,0
 $wires = foreach ($i in 0..3) {
-    @{id=$i+1;outputModuleId=$i+1;outputId=0;inputModuleId=$i+2;inputId=$inputs[$i];color='#8b4ade'}
+    $color = if ($i -eq 3) {'#e548d0'} else {'#24d9dc'}
+    @{id=$i+1;outputModuleId=$i+1;outputId=0;inputModuleId=$i+2;inputId=$inputs[$i];color=$color}
 }
 if ($Text) {
     # Use the same private fixture for visual inspection and automated patch loading.

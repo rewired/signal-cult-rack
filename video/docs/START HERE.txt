@@ -14,14 +14,15 @@ Use the combined Signal Cult plugin (SignalCult). Keep the previous beta plugins
 
 To apply the Signal Cult palette, enable loading colors and key mappings in Inklen Cable Colour Key and load "signal cult.vcvm" from its preset menu. This changes the global Rack palette.
 
-Keys 1-4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5-8 for video.
+Keys 1-4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5-9 for video.
 1 Red - audio
 2 Yellow - pitch
 3 Green - modulation and other CV
 4 Blue - clocks, gates and triggers
-5 Purple - video
+5 Magenta - video
 6 Charcoal - masks and key
-7 Burnt orange - distance fields
+7 Orange - distance fields
 8 Light gray - color channels and alpha
+9 Turquoise - vector scenes and attributes
 
 Tape Loop.vcv uses the experimental Theia Bridge. Read Theia Bridge in the manual before opening the patch. Save your work first. Updates to Theia or Rack can break the connection or cause a crash. Tested with Theia 2.0.0 and 2.1.0 from the VCV Library. Other versions are untested.

@@ -24,7 +24,7 @@ Use the example patches from this revision. Earlier personal patches, presets an
 
 **[Theia Bridge](https://docs.signal-cult.works/video/#Splice) is experimental.** Tested with Theia 2.0.0 and 2.1.0. The bridge checks each direction separately. Other versions are untested and changes to display internals can crash Rack. Save a copy before trying [Tape Loop](docs/Tape%20Loop.vcv). Live preview only.
 
-**PipeWire for Linux** · Connect a purple output to Video Send and give the source a unique name. In Video Receive, select that source and patch OUT to Monitor. Use a running PipeWire session with a session manager such as WirePlumber. The status shows DMA-BUF on compatible EGL contexts and SHM for the shared-memory fallback, including GLX. Both modes use packed BGRA with alpha. See [Linux setup and tests](tests/VideoSharing.md#linux-pipewire).
+**PipeWire for Linux** · Connect a video output to Video Send and give the source a unique name. In Video Receive, select that source and patch OUT to Monitor. Use a running PipeWire session with a session manager such as WirePlumber. The status shows DMA-BUF on compatible EGL contexts and SHM for the shared-memory fallback, including GLX. Both modes use packed BGRA with alpha. See [Linux setup and tests](tests/VideoSharing.md#linux-pipewire).
 
 **Syphon for macOS** · In native Intel and Apple Silicon packages, connect a video output to Video Send and select its name in a Syphon client. In Video Receive, select a running Syphon server and patch OUT to Monitor. Active sender picks the first available server and stays with it until it disconnects. Use distinct names. See [build and test instructions](tests/VideoSharing.md#macos-build-and-test).
 
@@ -72,14 +72,15 @@ Install [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColour
 
 [Download the **signal cult** preset](https://raw.githubusercontent.com/rewired/signal-cult-rack/main/video/docs/signal%20cult.vcvm) for [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Enable loading and saving colors and key mappings in Inklen, then load `signal cult.vcvm` from the module’s preset menu. This replaces Rack’s global cable palette.
 
-The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds four colors for video. Press a number while dragging a cable.
+The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds five colors for video. Press a number while dragging a cable.
 
 | Key | Color | Signal | Key | Color | Signal |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Red | Audio | 5 | Purple | Video |
+| 1 | Red | Audio | 5 | Magenta | Video |
 | 2 | Yellow | Pitch (V/oct) | 6 | Charcoal | Masks and key |
-| 3 | Green | Modulation and other CV | 7 | Burnt orange | Distance fields |
+| 3 | Green | Modulation and other CV | 7 | Orange | Distance fields |
 | 4 | Blue | Clock, gates and triggers | 8 | Light gray | Color channels and alpha |
+| | | | 9 | Turquoise | Vector scenes and attributes |
 
 ## Explore the visual manual
 

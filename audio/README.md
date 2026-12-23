@@ -38,14 +38,15 @@ All examples use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-Ca
 
 [Download the **signal cult** preset](https://raw.githubusercontent.com/rewired/signal-cult-rack/main/shared/kit/docs/signal%20cult.vcvm) for [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Enable loading and saving colors and key mappings in Inklen, then load `signal cult.vcvm` from the module’s preset menu. This replaces Rack’s global cable palette.
 
-The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds four colors for video. Press a number while dragging a cable.
+The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds five colors for video. Press a number while dragging a cable.
 
 | Key | Color | Signal | Key | Color | Signal |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Red | Audio | 5 | Purple | Video |
+| 1 | Red | Audio | 5 | Magenta | Video |
 | 2 | Yellow | Pitch (V/oct) | 6 | Charcoal | Masks and key |
-| 3 | Green | Modulation and other CV | 7 | Burnt orange | Distance fields |
+| 3 | Green | Modulation and other CV | 7 | Orange | Distance fields |
 | 4 | Blue | Clock, gates and triggers | 8 | Light gray | Color channels and alpha |
+| | | | 9 | Turquoise | Vector scenes and attributes |
 
 ## Component development build
 

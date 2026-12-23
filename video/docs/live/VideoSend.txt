@@ -1,4 +1,4 @@
-31,306|IN · Video to share|Connect the final purple video output of your patch here. Bypass Video Send or unplug IN to stop sharing.
+31,306|IN · Video to share|Connect the final video output of your patch here. Bypass Video Send or unplug IN to stop sharing.
 130,72|Sender name|Click the name in Rack, type a unique name and press Enter. Use a different name for each Video Send on this computer.
 90,141|Preview|Check the outgoing picture here. If it arrives upside down, choose Flip vertically in the right-click menu on one end of the connection.
 26,207|Sending · Stream name|Select the name shown below Sending in the receiving application. The stream stays active even when the panel scrolls out of view.

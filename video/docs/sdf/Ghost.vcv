@@ -203,10 +203,11 @@
           "#ffb437",
           "#00b56e",
           "#3695ef",
-          "#8b4ade",
+          "#e548d0",
           "#343438",
-          "#bf702e",
-          "#d1d1d5"
+          "#ff8126",
+          "#d1d1d5",
+          "#24d9dc"
         ]
       }
     },
@@ -400,7 +401,7 @@
       "outputId": 0,
       "inputModuleId": 14,
       "inputId": 0,
-      "color": "#bf702e"
+      "color": "#ff8126"
     },
     {
       "id": 82,
@@ -408,7 +409,7 @@
       "outputId": 3,
       "inputModuleId": 14,
       "inputId": 1,
-      "color": "#bf702e"
+      "color": "#ff8126"
     },
     {
       "id": 83,
@@ -416,7 +417,7 @@
       "outputId": 3,
       "inputModuleId": 15,
       "inputId": 0,
-      "color": "#bf702e"
+      "color": "#ff8126"
     },
     {
       "id": 84,
@@ -424,7 +425,7 @@
       "outputId": 0,
       "inputModuleId": 16,
       "inputId": 0,
-      "color": "#8b4ade"
+      "color": "#e548d0"
     }
   ]
 }

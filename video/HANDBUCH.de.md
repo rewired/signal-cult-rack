@@ -109,22 +109,27 @@ Schalte zum Vergleich zurück auf 4. Drehst du SCALE auf 0 %, sind alle Keile gl
 
 Klicke mit der rechten Maustaste auf den Format Master mit der Anzeige **Active in this patch**. **Digital video cables** ist standardmäßig eingeschaltet. Schalte die Option aus, um die ursprünglichen Rack-Farben zu sehen. Der Patch speichert die Einstellung.
 
-Nur Kabel zwischen zwei Signal-Cult-Videobuchsen bekommen eine schwarze Innenlinie. Zähle die weißen Striche an einem der beiden Stecker.
+Kabel zwischen Signal-Cult-Videobuchsen haben eine breite Wicklung in der Signalfarbe und einen schmaleren Kontraststreifen. Schmale Ringe kennzeichnen skalare Rasterdaten, breite Ringe strukturierte Bild- oder Vektordaten. Beide Muffen tragen dasselbe Muster.
 
-| Striche | Farbe | Signal |
+| Ringe | Farbkombination | Signal |
 |---|---|---|
-| 1 | Hellgrau | Einzelkanal aus Split oder Alpha aus Color Synth |
-| 2 | Anthrazit | Maske oder KEY aus Distance Field und SDF Boolean |
-| 3 | Rotorange | DIST oder einer der vier Operanden von SDF Boolean |
-| 4 | Violett | Vollbild, Koordinaten oder Feedback |
+| 1 schmal | Silber + Dunkelviolett | Einzelkanal aus Split oder Alpha aus Color Synth |
+| 2 schmal | Anthrazit + Weiß | Maske oder KEY aus Distance Field und SDF Boolean |
+| 3 schmal | Orange + Schwarz | DIST oder einer der vier Operanden von SDF Boolean |
+| 2 breit | Magenta + Schwarz | Vollbild, Koordinaten oder Feedback |
+| Schmal–breit–schmal | Türkis + Schwarz | VEC-Szene mit Geometrie und Attributen |
+
+![Alle fünf digitalen Kabeltypen im Rack](docs/cables/digital-comparison-dark.png)
+
+[Vergleich mit hellen Panels](docs/cables/digital-comparison-light.png)
 
 ![Rack-Beispiel mit Pattern, Split, Join und Monitor](docs/cables/join.png)
 
-Im Beispiel **Join** kreuzen sich Rot und Blau. Die vier hellgrauen Kabel tragen je einen Strich. Am Ausgang von Join läuft wieder ein vollständiges Bild mit vier Strichen zum Monitor. Die Zifferntasten für die Rack-Palette sind davon unabhängig.
+Im Beispiel **Join** kreuzen sich Rot und Blau. Die vier Kanalkabel tragen je einen schmalen Ring. Am Ausgang von Join läuft wieder ein vollständiges Bild mit zwei breiten Ringen zum Monitor. Die Zifferntasten für die Rack-Palette sind davon unabhängig.
 
-Normalerweise bestimmt der Ausgang die Kennzeichnung. Ziehst du ein Bild zu **MASK**, erscheinen an beiden Enden zwei Striche. An den Eingängen **A–D** von SDF Boolean sind es drei.
+Normalerweise bestimmt der Ausgang die Kennzeichnung. Ziehst du ein Bild zu **MASK**, erscheinen an beiden Enden zwei schmale Ringe. An den Eingängen **A–D** von SDF Boolean sind es drei schmale Ringe.
 
-**Wireworks** zeichnet gebündelte Kabel selbst. Löse den Kabelbinder, um die Striche wieder zu sehen. Falls bewegte Striche die schwarze Innenlinie überdecken, schalte in **Clarity** die Option **Animate cable directions** aus.
+**Wireworks** zeichnet gebündelte Kabel selbst. Löse den Kabelbinder, um die Markierungen wieder zu sehen. Falls bewegte Striche die Spiralwicklung überdecken, schalte in **Clarity** die Option **Animate cable directions** aus.
 
 ### Auflösung und Bildrate
 
@@ -253,7 +258,7 @@ Generatoren und die meisten Effekte arbeiten mit **RGBA16F**. Diese Texturen run
 
 ## Video Send und Video Receive unter Windows
 
-**Video Send** veröffentlicht das Bild am violetten Eingang IN in der Auflösung der Quelle. Klicke oben auf den Sendernamen, gib einen eindeutigen Namen ein und bestätige mit Enter. Wähle den angezeigten Namen in der empfangenden Spout-Anwendung. Ein Monitor ist dafür nicht nötig. Bypass oder das Abziehen des Kabels beendet die Übertragung.
+**Video Send** veröffentlicht das Bild am Videoeingang IN in der Auflösung der Quelle. Klicke oben auf den Sendernamen, gib einen eindeutigen Namen ein und bestätige mit Enter. Wähle den angezeigten Namen in der empfangenden Spout-Anwendung. Ein Monitor ist dafür nicht nötig. Bypass oder das Abziehen des Kabels beendet die Übertragung.
 
 **Video Receive** zeigt unter „Active sender“ den aktiven Spout-Sender. Wähle im Menü einen konkreten Namen für eine feste Zuordnung. Wenn der Sender pausiert oder verschwindet, bleibt der Name gespeichert. Sobald der Sender wieder verfügbar ist, verbindet sich das Modul erneut. Verbinde OUT mit Monitor oder einem Effekt.
 

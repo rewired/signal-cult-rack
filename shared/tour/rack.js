@@ -35,7 +35,7 @@ export function buildCase(parent,extra=0){
   }
 }
 
-const colors=[0xffb437,0x3695ef,0x00b56e,0x3695ef,0x00b56e,0x3695ef,0xf3374b,0x8b4ade];
+const colors=[0xffb437,0x3695ef,0x00b56e,0x3695ef,0x00b56e,0x3695ef,0xf3374b,0xe548d0];
 const kinds=['V/OCT','GATE','DRIFT','EOS','VEL'];
 const source=(x,y,name,channel,lane)=>({p:new T.Vector3(x,y,0),name,channel,lane,out:true});
 function sockets(seq){

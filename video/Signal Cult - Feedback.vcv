@@ -2849,10 +2849,11 @@
           "#ffb437",
           "#00b56e",
           "#3695ef",
-          "#8b4ade",
+          "#e548d0",
           "#343438",
-          "#bf702e",
-          "#d1d1d5"
+          "#ff8126",
+          "#d1d1d5",
+          "#24d9dc"
         ]
       }
     },
@@ -3080,7 +3081,7 @@
       "outputId": 0,
       "inputModuleId": 855653446267111,
       "inputId": 0,
-      "color": "#8b4ade",
+      "color": "#e548d0",
       "inputPlugOrder": 12,
       "outputPlugOrder": 11
     },
@@ -3100,7 +3101,7 @@
       "outputId": 1,
       "inputModuleId": 1320047229971121,
       "inputId": 0,
-      "color": "#8b4ade",
+      "color": "#e548d0",
       "inputPlugOrder": 4,
       "outputPlugOrder": 3
     },
@@ -3110,7 +3111,7 @@
       "outputId": 1,
       "inputModuleId": 1320047229971121,
       "inputId": 1,
-      "color": "#8b4ade",
+      "color": "#e548d0",
       "inputPlugOrder": 2,
       "outputPlugOrder": 1
     },
@@ -3130,7 +3131,7 @@
       "outputId": 0,
       "inputModuleId": 3311082313362815,
       "inputId": 0,
-      "color": "#8b4ade",
+      "color": "#e548d0",
       "inputPlugOrder": 8,
       "outputPlugOrder": 7
     },
@@ -3140,7 +3141,7 @@
       "outputId": 1,
       "inputModuleId": 3653560809017088,
       "inputId": 0,
-      "color": "#8b4ade",
+      "color": "#e548d0",
       "inputPlugOrder": 15,
       "outputPlugOrder": 13
     },
@@ -3150,7 +3151,7 @@
       "outputId": 0,
       "inputModuleId": 8512754429681762,
       "inputId": 0,
-      "color": "#8b4ade",
+      "color": "#e548d0",
       "inputPlugOrder": 10,
       "outputPlugOrder": 9
     },
@@ -3160,7 +3161,7 @@
       "outputId": 0,
       "inputModuleId": 8512754429681762,
       "inputId": 5,
-      "color": "#8b4ade",
+      "color": "#e548d0",
       "inputPlugOrder": 14,
       "outputPlugOrder": 16
     }
