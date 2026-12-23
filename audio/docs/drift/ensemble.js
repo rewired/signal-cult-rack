@@ -114,6 +114,7 @@ function recordChapter(i){
  </section>`;
  const player=$('#record audio'),buttons=$$('.songSections button');
  player.src=$('#recordAudio').href=flacUrl(song.slug,ensembleAudio[i]);
+ audioLabel($('#recordAudio'),ensembleAudio[i]);
  $('#recordPatch').onclick=()=>download(ensemblePatches[i],'Drift - '+song.title);
  buttons.forEach((b,j)=>b.onclick=()=>{player.currentTime=j*step;player.play().catch(()=>{})});
  const mark=()=>buttons.forEach((b,j)=>b.classList.toggle('selected',!player.paused&&Math.min(7,Math.floor((player.currentTime+.001)/step))===j));

@@ -58,9 +58,10 @@ function albumPlayer(i,box,compact=false){
  <div class="caption" role="status"></div>`;
  const audio=box.querySelector('audio');
  audio.src=box.querySelector('a').href=recordings[i];
+ audioLabel(box.querySelector('a'),recordings[i]);
  box.querySelector('button').onclick=()=>download(patches[i],'Drift - '+name);
  box.querySelector('input').onchange=e=>audio.loop=e.target.checked;
- audio.onerror=()=>box.querySelector('[role=status]').textContent='Download the FLAC to listen in an external player.';
+ audio.onerror=()=>box.querySelector('[role=status]').textContent='Download the audio file to listen in an external player.';
  return audio;
 }
 function arrangement(i){

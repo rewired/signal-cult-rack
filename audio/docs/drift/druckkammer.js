@@ -56,8 +56,11 @@ function druckkammer(){
  <p>Store each variation in the matching BANK slot on both Drifts. In FORM enter scenes 01–08 in order, set every BARS field to 16 and leave DEG empty. Enable CHAIN and LOOP on both. A 64-step bass phrase at ×4 repeats four times per scene, while the 64-step kick at ×1 spans the entire scene. That lets you cut the kick in the last bar without interrupting the bass pattern.</p>
  <p class="caption">The player follows the rendered mix. The full FLAC has a 25 Hz high-pass filter, compression, peak limiting and a short fade. The Rack patch repeats. The separate loop is the 16-bar drop with a short edge fade.</p>`;
  const audio=view.querySelector('audio'),buttons=$$('.songParts button'),repeat=$('#techRepeat');
- const full=$('#techFull').href=flacUrl('druck','@@TECHAUDIO@@');
- const cut=$('#techCut').href=flacUrl('drop','@@TECHCUT@@');
+ const techData='@@TECHAUDIO@@',cutData='@@TECHCUT@@';
+ const full=$('#techFull').href=flacUrl('druck',techData);
+ const cut=$('#techCut').href=flacUrl('drop',cutData);
+ audioLabel($('#techFull'),techData);
+ audioLabel($('#techCut'),cutData);
  audio.src=full;
  $('#techPatch').onclick=()=>download(pressurePatch,'Drift - Druckkammer');
  audio.onerror=()=>$('#techStatus').textContent='Download the FLAC to listen in an external player.';

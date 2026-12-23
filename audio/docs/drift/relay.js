@@ -35,7 +35,9 @@ function relayExercise(){
  <p>In Arrangement, label parts and scenes, set Plays and choose a last-bar transition. For an intro, loop and outro, fill parts 1–4, loop 2 through 3, then choose Exit loop into outro. Set Stop after part on part 4 for silence. Jump on next bar overrides the current position. Jump to 0 means advance normally.</p>
  <p>For adjacent Drift instances, enable Follow Drift on left under CV &amp; link on the right instance. It follows transport and launch events one sample later. Store corresponding scenes locally. For separated modules use the clock and reset cables in this patch.</p></details>`;
  const player=el.querySelector('audio');
- player.src=$('#relayFile').href=flacUrl('relay','@@RELAYAUDIO@@');
+ const relayData='@@RELAYAUDIO@@';
+ player.src=$('#relayFile').href=flacUrl('relay',relayData);
+ audioLabel($('#relayFile'),relayData);
  $('#relayPatch').onclick=()=>download(relayPatch,'Drift - Velvet Relay');
  function listen(t){stopAudio();player.currentTime=t;player.play().catch(()=>{});}
  $('#openGroove').onclick=()=>listen(6.7);

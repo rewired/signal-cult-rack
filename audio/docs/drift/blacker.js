@@ -10,16 +10,24 @@ const songParts=[
  ['Outro','B♭ · Dm · A · Dm','The percussion thins out. A final kick and D bass note arrive together in bar 63. The last bar leaves space for the effects to decay.']
 ];
 const flacUrls=new Map();
+function audioLabel(link,data){
+ if(data.startsWith('data:audio/mpeg')){
+  link.download=link.download.replace(/\.flac$/i,'.mp3');
+  link.textContent=link.textContent.replace(/FLAC/g,'MP3');
+ }
+}
 function flacUrl(key,data){
  if(!data.startsWith('data:'))return data;
  if(!flacUrls.has(key)){
+  const comma=data.indexOf(','),header=data.slice(5,comma);
+  const mime=(header.split(';')[0])||'audio/flac';
   const chunks=[];
-  for(let i=data.indexOf(',')+1;i<data.length;i+=65536){
+  for(let i=comma+1;i<data.length;i+=65536){
    const raw=atob(data.slice(i,i+65536)),bytes=new Uint8Array(raw.length);
    for(let j=0;j<raw.length;j++)bytes[j]=raw.charCodeAt(j);
    chunks.push(bytes);
   }
-  flacUrls.set(key,URL.createObjectURL(new Blob(chunks,{type:'audio/flac'})));
+  flacUrls.set(key,URL.createObjectURL(new Blob(chunks,{type:mime})));
  }
  return flacUrls.get(key);
 }
@@ -68,7 +76,9 @@ function blacker(){
  <div class="try"><b>Try a different entrance</b><p>In a copy of the patch, disable CHAIN on both Drifts and recall scene 04 on both. Add a low B♭1 to the first empty step on the upper bass track. Compare the kick with and without that note. Press REST on that step to bring back the half-beat gap.</p></div>
  <p class="caption">The player follows a fixed recording. The FLAC has a 23 Hz high-pass filter, light compression, peak limiting and a five-second fade. The Rack patch repeats without that fade.</p>`;
  const audio=view.querySelector('audio'),buttons=$$('.songParts button');
- audio.src=$('#songAudio').href=flacUrl('blacker','@@SONGAUDIO@@');
+ const songData='@@SONGAUDIO@@';
+ audio.src=$('#songAudio').href=flacUrl('blacker',songData);
+ audioLabel($('#songAudio'),songData);
  $('#songPatch').onclick=()=>download(songPatch,'Drift - Blacker Vespers');
  $('#songLoop').onchange=e=>audio.loop=e.target.checked;
  audio.onerror=()=>$('#songStatus').textContent='Download the FLAC to listen in an external player.';

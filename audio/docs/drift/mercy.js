@@ -74,7 +74,9 @@ function mercy(anchor){
  <p>On each Drift, use BANK slots 01–08 in order. Set each FORM part to eight bars and enable CHAIN and LOOP. The percussion patterns repeat twice per scene. The lead spans all eight bars. Compare Break with Return to hear the same chords take on a different pulse.</p>
  <p>For a final listening test, jump to the last two chords in Peak. D resolves to C♯ and B♭ adds the flat ninth over A. Leave the low A in place until the first D of the next section.</p>`;
  const a=view.querySelector('audio');
- a.src=$('#mercyFile').href=flacUrl('mercy','@@MERCYAUDIO@@');
+ const mercyData='@@MERCYAUDIO@@';
+ a.src=$('#mercyFile').href=flacUrl('mercy',mercyData);
+ audioLabel($('#mercyFile'),mercyData);
  $('#mercyPatch').onclick=()=>download(mercyPatch,'Drift - Mercy Circuit');
  const parts=$$('#mcParts button'),chords=$$('#mcChords button');
  let last=-1,frame=0;

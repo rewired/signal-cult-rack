@@ -1,6 +1,8 @@
 """Collect the compositions and lesson downloads for Drift."""
 import base64
+import hashlib
 import json
+import subprocess
 from build_manual import write_site_asset
 from composition_patch import load_composition
 
@@ -11,9 +13,27 @@ def prepare(config, *, site, project_root):
     docs = root / 'docs/drift'
     examples = root / 'examples'
     media = docs / 'media'
+    cache = root / 'build/offline-audio'
+
+    def offline_mp3(path):
+        cache.mkdir(parents=True, exist_ok=True)
+        stat = path.stat()
+        key = hashlib.sha256(f'{path.name}:{stat.st_size}:{stat.st_mtime_ns}:mp3-128k'.encode('utf-8')).hexdigest()[:16]
+        out = cache / f'{path.stem}-{key}.mp3'
+        if not out.exists():
+            subprocess.run(
+                ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(path),
+                 '-codec:a', 'libmp3lame', '-b:a', '128k', str(out)],
+                check=True,
+            )
+        return out
+
     def uri(path, mime='image/png'):
         if site:
             return write_site_asset(site, path.read_bytes(), path.stem, path.suffix[1:])
+        if mime == 'audio/flac':
+            path = offline_mp3(path)
+            mime = 'audio/mpeg'
         data = base64.b64encode(path.read_bytes()).decode('ascii')
         return f'data:{mime};base64,{data}'
 
