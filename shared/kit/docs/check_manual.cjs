@@ -59,7 +59,7 @@ function parseArgs(argv) {
     else if (k === '--full') args.full = true;
   }
   if (!args.site && !args.offline) {
-    throw new Error('Usage: node check_manual.cjs [--site <dir>] [--offline <file.html>] [--extra <extra.cjs>]');
+    throw new Error('Usage: node check_manual.cjs [--site <dir>] [--offline <file.html>] [--extra <extra.cjs>] [--full]');
   }
   return args;
 }

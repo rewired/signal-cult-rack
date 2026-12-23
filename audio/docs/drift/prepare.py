@@ -1,4 +1,8 @@
-"""Collect the compositions and lesson downloads for Drift."""
+"""Collect the compositions and lesson downloads for Drift.
+
+Web builds serve lossless FLAC assets. Offline single-file builds transcode
+FLACs to cached 128 kbps MP3s via ffmpeg (cached in audio/build/offline-audio/).
+"""
 import base64
 import hashlib
 import json

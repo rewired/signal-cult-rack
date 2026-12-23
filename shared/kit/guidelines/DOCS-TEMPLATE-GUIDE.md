@@ -184,8 +184,10 @@ Every plugin manual builds **both** outputs from the exact same `docs/manual.jso
 Before publishing any manual update or plugin release, run:
 
 ```bash
-node shared/kit/docs/check_manual.cjs --site _site --offline <Manual>.html [--extra docs/check-extra.cjs]
+node shared/kit/docs/check_manual.cjs --site _site --offline <Manual>.html [--extra docs/check-extra.cjs] [--full]
 ```
+
+The checker runs the `--site` and `--offline` targets at both **390 px** and **1440 px** in parallel browser contexts. By default, every numbered marker is clicked on the primary desktop pass (online `1440 px`, or offline `1440 px` when run without `--site`), while the remaining contexts sample the first marker per panel after verifying layout, margins, decoded images, and zoom dialogs. Pass `--full` to click every marker in all four contexts. Set `BROWSER_EXE` if Playwright should use an existing Chromium/Chrome binary.
 
 The shared browser test runs `check_layout.cjs` for every chapter and language in both builds. It measures text after fonts and responsive layouts settle. It checks the original and expanded disclosure states at 390 and 1440 px, with additional layout passes at 320, 761 and 1051 px. The test rejects split short Latin words, text or controls cut off by hidden overflow, and overlapping control labels and fields. It permits ordinary line breaks between words and content reachable by scrolling. Inspect custom graphics, native menu contents and interactive states separately.
 
