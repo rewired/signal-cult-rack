@@ -12,6 +12,9 @@ Audio, Video and Link ship together as SignalCult. Each has a directory with its
 | Landing page | [shared](shared/) |
 | VST3 host for Windows | [patchport](patchport/) |
 
+## Testing the 2.2.0 development branch
+
+The [development guide](docs/2.2.0.md) covers the three Scenes patches, the optional Link desktop bridge and local verification. These changes are under test. The public downloads remain on the latest published version.
 
 ## Breaking beta change
 
