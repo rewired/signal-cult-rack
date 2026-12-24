@@ -2,7 +2,7 @@
 
 **[Open the manuals and downloads](https://docs.signal-cult.works/)**
 
-Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. Use Audio and Video in one patch, or use Link to play in time with another Rack session. Download [Signal Cult 2.1.3](https://github.com/rewired/signal-cult-rack/releases/tag/v2.1.3) for Windows, macOS or Linux. Audio, Video and Link share one package (`SignalCult`) and keep their own manuals and patch downloads. Keep earlier builds for older projects.
+Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. Use Audio and Video in one patch, or use Link to play in time with another Rack session. Download [the latest Signal Cult release](https://github.com/rewired/signal-cult-rack/releases/latest) for Windows, macOS or Linux. Audio, Video and Link share one package (`SignalCult`) and keep their own manuals and patch downloads. Keep earlier builds for older projects.
 
 | Project | Try it | Download |
 | --- | --- | --- |

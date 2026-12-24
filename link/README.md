@@ -1,4 +1,4 @@
-# Signal Cult Link · 2.1.4
+# Signal Cult Link for VCV Rack
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [First connection with panel pictures](https://docs.signal-cult.works/link/#start) · [Erste Verbindung mit Bildern](https://docs.signal-cult.works/link/#start-de)
 
@@ -8,11 +8,11 @@ Link creates a session key automatically on first use. Two Rack instances using 
 
 **Rack 2** · [Polyphony](https://docs.signal-cult.works/link/#poly) · [Polyphonie auf Deutsch](https://docs.signal-cult.works/link/#poly-de) · [Test two computers on a LAN](https://docs.signal-cult.works/link/#lan) · [LAN-Test auf Deutsch](https://docs.signal-cult.works/link/#lan-de)
 
-[Download the LAN16 test patches (ZIP)](https://github.com/rewired/signal-cult-link-vcv/releases/download/v0.0.6/SignalCultLink-0.0.6-LAN16.zip) · [English instructions](https://docs.signal-cult.works/link/#lan) · [Deutsche Anleitung](https://docs.signal-cult.works/link/#lan-de)
+[LAN16 test patches for Signal Cult 2.1.4 (ZIP)](https://github.com/rewired/signal-cult-rack/releases/download/v2.1.4/SignalCultLink-2.1.4-LAN16.zip) · [English instructions](https://docs.signal-cult.works/link/#lan) · [Deutsche Anleitung](https://docs.signal-cult.works/link/#lan-de)
 
 Extract the archive and open the matching PC A or PC B patch on each computer. The saved routes carry 16 channels each of CV, V/OCT, gates and triggers in both directions. Select a private adapter on each computer and share the key privately.
 
-Upgrade both computers together. The polyphonic signal format and SCLD v3 discovery require 0.0.4 or later on every participant. SCL2 encryption is unchanged. Existing patches retain their routing. Select the adapter and share a session key before connecting. Enable Ableton Link separately for shared playback.
+Use the same combined Signal Cult build and matching LAN16 patches on both computers. Select the adapter and share a session key before connecting. Enable Ableton Link separately for shared playback.
 
 [← Signal Cult · All manuals and downloads](https://docs.signal-cult.works/)
 
@@ -100,7 +100,7 @@ connecting. A second connection claiming the same identity is ignored.
 - **Dedicated binary transport**: Unencrypted HTTP, OSCQuery and WebSocket endpoints have been removed. Unauthenticated probes and browser CSWSH attempts fail `ClientHello` MAC verification on the first 133 bytes and are disconnected with zero bytes returned.
 - **Authenticated, interface-scoped discovery (`SCLD`)**: Discovery beacons (`239.255.77.77:53549`, TTL 1) are bound strictly to the chosen interface (`127.0.0.1` by default, or one selected private IPv4 adapter) and signed with HMAC-SHA256 using the room key. Unauthenticated or cross-subnet beacons are silently dropped without sending replies.
 - **Session locking & peer revocation**: Enabling **Lock session** freezes membership to currently approved artists (allowing existing peers to reconnect while rejecting all new peers, even with the key). Individual peers can be revoked and disconnected immediately from **SESSION → Approved peers**.
-- **Secrets never enter `.vcv` patches**: The Session Key, chosen bind interface, and Ableton Link toggle live strictly in `%LOCALAPPDATA%/Rack2/SignalCultLink-security.json`. SESSION patch data contains the artist identity and appearance. Connecting requires a local action.
+- **Session keys stay out of patches.** Rack stores the bind address, Ableton Link setting and protected key or key reference in `SignalCultLink-security.json` in the Rack user folder. Link uses DPAPI on Windows, Keychain on macOS and Secret Service on Linux. SESSION patch data contains the artist identity and appearance. Connecting requires a local action.
 - **Optional IPv4 allowlist**: Setting `SIGNAL_CULT_LINK_PEERS` (comma-separated exact IPv4 addresses) adds an extra IP filter on top of subnet scoping and cryptographic authentication.
 - **DoS & hardware safety bounds**:
   - CV and V/OCT voltages are clamped to `±10 V` (non-finite values zeroed) on send, receive, and DSP output.
@@ -127,8 +127,7 @@ connecting. A second connection claiming the same identity is ignored.
 
 ## Build and verification
 
-In MSYS2 MinGW64 with Rack SDK 2.6.6 and `RACK_DIR` configured, run
-`git submodule update --init --recursive` and `make -j4`. Run `make dist` to package the plugin and offline manual. The test tools also use MinGW Jansson and an installed Rack Free 2.6.6.
+Follow the [combined build instructions](../README.md#build) from the repository root. Build the [offline manuals](../README.md#local-manuals) separately. Run the Link tests below from `link/` with `RACK_DIR` set to the Rack SDK. On Windows, use MSYS2 MinGW64, MinGW Jansson and Rack Free 2.6.6.
 
 On Linux and macOS, make dep downloads and verifies OpenSSL 3.5.10 and builds static libcrypto for the target. It requires curl, Perl, shasum, tar and a C++20 toolchain. Python 3 builds the manual. Linux loads libsecret-1.so.0 at runtime. If the desktop keyring is unavailable, protected settings cannot be saved or restored. The build never cleans dep/link, which contains the pinned Ableton Link and Asio sources.
 

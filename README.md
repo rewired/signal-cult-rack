@@ -2,7 +2,7 @@
 
 [All manuals and downloads](https://docs.signal-cult.works/) · [Audio](https://docs.signal-cult.works/audio/) · [Video](https://docs.signal-cult.works/video/) · [Link](https://docs.signal-cult.works/link/) · [Patchport](https://docs.signal-cult.works/patchport/) · [Patchport downloads](https://docs.signal-cult.works/patchport/download/)
 
-Audio, Video and Link ship together as SignalCult. Each has a directory with its own code, examples and manual. The root plugin.json controls the package version and model inventory. Patchport builds independently in [patchport/](patchport/) with its own worker, version and GitHub releases.
+[Download Signal Cult for Rack 2](https://github.com/rewired/signal-cult-rack/releases/latest) for Windows x64, Linux x64, macOS Intel or Apple Silicon. Install one `SignalCult` package for Audio, Video and Link. Each has its own manual and examples. [Patchport](patchport/) is an optional Windows VST3 host with its own [GitHub release](https://github.com/rewired/signal-cult-rack/releases/tag/patchport-v2.0.42).
 
 | Work | Directory |
 |---|---|
@@ -12,11 +12,14 @@ Audio, Video and Link ship together as SignalCult. Each has a directory with its
 | Landing page | [shared](shared/) |
 | VST3 host for Windows | [patchport](patchport/) |
 
-## Testing the 2.2.0 development branch
+## Testing 2.2.0 on main
 
-The [development guide](docs/2.2.0.md) covers the three Scenes patches, the optional Link desktop bridge and local verification. These changes are under test. The public downloads remain on the latest published version.
+The [development guide](docs/2.2.0.md) covers the changes under test on `main`. The [root manifest](plugin.json) lists 77 modules across Audio (4), Video (69) and Link (4), including the three plates. It also sets the package version. Use the commit hash to identify a development build.
 
-## Breaking beta change
+- **Scenes** stores and recalls visual settings. Try the [three guided patches](docs/scenes/TUTORIAL.md) to switch pictures from Drift, change Drift banks from Scenes or fade between layers with Blend+. Scenes + 8 and Scenes + 16 add more pads.
+- **Link** works on a private LAN from Rack. For Internet sessions, build and run the [optional desktop bridge](link/internet/README.md) on both computers. It carries control signals over WebRTC or direct TCP. Audio, video and Ableton Link clock sync stay local.
+
+## Opening patches from earlier betas
 
 Install one `SignalCult` package for your Rack platform. The combined plugin ID changes from `SignalCultRack` to `SignalCult`. Model IDs stay the same. Use the examples and manuals from the same build.
 
@@ -24,7 +27,7 @@ An early Video beta also used `SignalCult`. Keep that installation in a separate
 
 ## Build
 
-Use the Rack 2.6.6 SDK, GNU Make, Python 3.9+, jq, tar and zstd. Use MinGW64 on Windows. The Video and Link dependency targets prepare platform libraries. Native Linux builds need the PipeWire, EGL and GBM development headers.
+Use the Rack 2.6.6 SDK, a C++20 compiler, GNU Make, Python 3.9+, curl, jq, tar, unzip and zstd. Use MinGW64 on Windows. The Video and Link dependency targets prepare platform libraries. Native Linux builds need the PipeWire, EGL and GBM development headers.
 
 ```sh
 git submodule update --init --recursive
@@ -33,6 +36,7 @@ python3 assemble.py check
 make dep
 make -j3 dist
 python3 verify.py dist/*.vcvplugin
+python3 shared/kit/check_licenses.py dist/*.vcvplugin
 ```
 
 Local and CI package builds treat compiler warnings in Signal Cult sources and Shared Kit headers as errors. The [compiler rules](shared/kit/mk/compiler-warnings.mk) keep SDK headers on system include paths and track them for incremental builds. The [Video Makefile](video/Makefile) limits exceptions to third-party code. To review warnings from those translation units, run `make -j3 SC_VENDOR_WARNINGS=1 dist` in a fresh build tree. External headers still use system include paths.
