@@ -49,10 +49,14 @@ struct ScenesPads : StyledModule {
 		for (int i = lanes - 1; i >= 0; --i)
 			if (gates[i].process(i < channels ? inputs[0].getVoltage(i) : 0.f) && left > 0)
 				gateRequest.store(i, std::memory_order_relaxed);
-		outputs[0].setChannels(lanes);
+		// The gate output only needs to grow to Rack's channel limit on connection.
+		auto& out = outputs[0];
+		const int width = out.getChannels();
+		if (width > 0 && width < lanes)
+			out.setChannels(lanes);
 		const int lit = left > 0 ? active.load(std::memory_order_relaxed) : -1;
 		for (int i = 0; i < lanes; ++i)
-			outputs[0].setVoltage(i == lit ? 10.f : 0.f, i);
+			out.setVoltage(i == lit ? 10.f : 0.f, i);
 	}
 };
 struct ScenesPlus : ScenesPads { ScenesPlus() : ScenesPads(8, false) {} };
