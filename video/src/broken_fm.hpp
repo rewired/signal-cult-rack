@@ -576,8 +576,8 @@ struct BrokenFmPanel : EvaluationPanel<VideoNode, BrokenFmState> {
 			const auto* preset = effect ? effect->preset.load() : nullptr;
 			if (!preset)
 				return std::string("Factory presets");
-			return preset->name.size() <= 22 ? preset->name : preset->name.substr(0, 21) + "…";
-		}, [this] { if (module) presetMenu(createMenu()); });
+			return preset->name;
+		}, [this] { if (module) presetMenu(createMenu()); })->symbol("library_books");
 		selectionButton(*this, Vec(163, lowerChoiceY), Vec(65, choiceHeight), [effect] {
 			return brokenFmCarriers[effect ? effect->carrierShape(effect->preset.load()) + 1 : 1];
 		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::CARRIER, brokenFmCarriers); });

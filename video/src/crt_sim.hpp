@@ -296,7 +296,7 @@ struct CrtSimPanel : EvaluationPanel<VideoNode, CrtSimState> {
 		videoOut();
 		selectionButton(*this, Vec(87, footerChoiceY), Vec(229, choiceHeight), [crt] {
 			return crt && !crt->presetName.empty() ? crt->presetName : std::string("Factory presets");
-		}, [this] { if (module) presetMenu(createMenu()); });
+		}, [this] { if (module) presetMenu(createMenu()); })->symbol("library_books");
 		addChoice(crt, 328, 212, CrtParam::maskType, crtMasks);
 		addChoice(crt, 551, 165, CrtParam::noiseType, crtNoiseTypes);
 		addChoice(crt, 727, 142, CrtParam::pixelPattern, crtPixelPatterns);

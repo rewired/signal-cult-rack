@@ -191,6 +191,10 @@ struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 			return link->name.empty() ? "Active sender" : link->name;
 		};
 		choice->open = [this] { if (link) selectSource(); };
+		if (sending) {
+			choice->symbol("edit");
+			choice->menuIndicator = false;
+		}
 		this->addChild(choice);
 		this->addChild(new Section({Vec(this->inset, 96), Vec(156, 158)}, Section::Glass));
 #if defined(ARCH_MAC) && !defined(SC_SYPHON)

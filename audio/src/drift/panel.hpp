@@ -31,6 +31,7 @@ void label(NVGcontext* g, float x, float y, std::string_view s, NVGcolor color, 
     nvgText(g, x, y, s.data(), s.data() + s.size());
 }
 struct Field : app::Knob {
+    sc::ui::PanelIcon arrow{pluginInstance, "expand_more"};
     int control = -1;
     std::string title;
     Field() {
@@ -125,6 +126,20 @@ struct Field : app::Knob {
         if (paramId == Bpm && m && m->patched(0))
             s = "EXT";
         float w = box.size.x;
+        if (control == Rate || control == Direction || control == Follow ||
+            paramId == Target || paramId == Root || paramId == Scale) {
+            const bool track = control >= 0;
+            if (track)
+                label(g, 9, 10, title, ink(), parameterLabelSize, NVG_ALIGN_LEFT);
+            nvgSave(g);
+            if (track)
+                nvgTranslate(g, 5.f, 16.f);
+            sc::ui::drawPanelControl(g, {track ? w - 9.f : w, 20.f}, track ? s : title + s,
+                                     {}, arrow, accent(m), true, APP->event->getHoveredWidget() == this,
+                                     APP->event->getDraggedWidget() == this);
+            nvgRestore(g);
+            return;
+        }
         if (control >= 0) {
             label(g, 9, 10, title, ink(), parameterLabelSize, NVG_ALIGN_LEFT);
             label(g, 7, 25, s, accent(m), (control == Seed && s.size() > 6) || s.size() > 8 ? 11 : 13,

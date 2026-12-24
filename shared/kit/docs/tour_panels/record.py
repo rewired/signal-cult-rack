@@ -33,6 +33,8 @@ def record(rack, build, directory):
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dst)
     shutil.copytree(ROOT / "shared/kit/assets/brand", plugin / "res/brand", dirs_exist_ok=True)
+    # The component trees need not contain the staged root icon directory.
+    shutil.copytree(build / "res/panel-icons", plugin / "res/panel-icons", dirs_exist_ok=True)
     modules = [
         dict(id=i + 1, pos=[0, i], model=m["slug"], plugin=manifest["slug"])
         for i, m in enumerate(manifest["modules"])

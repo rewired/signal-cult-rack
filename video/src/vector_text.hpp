@@ -788,7 +788,7 @@ struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
 		cueOverlay = new TextCueLinkOverlay;
 		cueOverlay->box = {{0.f, 0.f}, {box.size.x, 100.f}};
 		addChild(cueOverlay);
-		textButton(this,{{276,46},{72,49}},[]{return "Edit...";},[m]{if(m) APP->scene->addChild(new TextEditor(m));});
+		textButton(this,{{276,46},{72,49}},[]{return "Edit...";},[m]{if(m) APP->scene->addChild(new TextEditor(m));})->symbol("edit",true);
 		textButton(this,{{12,100},{336,24}},[this,m]{
 			if (!m) return std::string("Oxanium SemiBold");
 			auto& c=*renderer.catalog;

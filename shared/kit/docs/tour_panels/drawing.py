@@ -27,10 +27,25 @@ def drawing(lines, prefix, artwork, fonts, replace_text=lambda text: text):
         tr = "" if m == "1 0 0 1 0 0" else f' transform="matrix({m})"'
         if op == "Save":
             stack.append(state.copy())
+        elif op == "PanelIcon":
+            # Keep all contours of a symbol together so counters remain open.
+            state["panel_icon"] = True
+            ink = color([v / 255 for v in values[:4]])
+            points = iter(values[4:])
+            curves = []
+            for count in points:
+                if count < 1 or (count - 1) % 3:
+                    raise ValueError("Invalid NanoSVG cubic path")
+                curves.append(f"M{n(next(points))} {n(next(points))}")
+                for _ in range((int(count) - 1) // 3):
+                    curves.append("C" + " ".join(n(next(points)) for _ in range(6)))
+                curves.append("Z")
+            out.append(f'<path class="panel-icon" d="{"".join(curves)}"{tr} fill="{ink}" fill-rule="evenodd"/>')
         elif op == "Restore":
+            symbol = state.get("panel_icon")
             state = stack.pop()
             # Rack's SVG draw is outside NanoVG. Its final transform identifies the brand asset.
-            if b == c == 0 and 0 < a < 0.3 and a == d:
+            if not symbol and b == c == 0 and 0 < a < 0.3 and a == d:
                 key = (
                     "logo"
                     if abs(a - 30 / 432) < 0.0001

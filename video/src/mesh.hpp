@@ -1537,13 +1537,13 @@ struct MeshPanel : VideoNode {
             const int i=(live>=0 && size_t(live)<target->scene->animations.size()) ? live : target->selection.animation;
             if(i<0 || size_t(i)>=target->scene->animations.size()) return "Anim: Off";
             return target->scene->animations[i].name;
-        },[this]{if(module) chooseAnimation(module->id);});
+        },[this]{if(module) chooseAnimation(module->id);})->symbol("animation");
 
         addChild(new Section({{62,286},{52,52}},Section::Glass));
         if (m) addChild(tile=new ModelTile(*this));
-        selectionButton(*this,{120,286},{82,24},[]{return "Load GLB";},
-            [this]{if(module) browse(module->id);})->menuIndicator=false;
-        selectionButton(*this,{208,286},{120,24},[this]()->std::string{
+        selectionButton(*this,{120,286},{24,24},[]{return "Load GLB";},
+            [this]{if(module) browse(module->id);})->symbol("folder_open",true);
+        selectionButton(*this,{150,286},{142,24},[this]()->std::string{
             auto* target=static_cast<Mesh*>(module);
             if(!target || !target->scene) return "Signal Cult";
             const int live=target->currentLivePart();
@@ -1552,8 +1552,8 @@ struct MeshPanel : VideoNode {
             if(target->scene->sceneNames.size()>1)
                 return target->scene->sceneNames[target->scene->activeScene];
             return "All objects";
-        },[this]{if(module) choose(module->id,true);});
-        selectionButton(*this,{334,286},{144,24},[this]()->std::string{
+        },[this]{if(module) choose(module->id,true);})->symbol("category");
+        selectionButton(*this,{298,286},{150,24},[this]()->std::string{
             auto* target=static_cast<Mesh*>(module);
             if(!target || !target->scene) return "Video: Logo";
             int i=target->selection.material;
@@ -1567,13 +1567,33 @@ struct MeshPanel : VideoNode {
                 : target->selection.videoMode==GlbDraw::VIDEO_DISPLACE ? "Displace: "
                 : "Video: ";
             return std::string(prefix)+target->scene->materials[i].name;
-        },[this]{if(module) choose(module->id,false);});
-        selectionButton(*this,{120,315},{358,23},[this]()->std::string{
-            auto* target=static_cast<Mesh*>(module);
-            if(!target || target->selection.path.empty()) return "Signal Cult  /  Built-in logo";
-            if(!target->loadError.empty()) return target->loadError;
-            return target->displayPath;
-        },[this]{if(module) restoreLogo(static_cast<Mesh*>(module));})->menuIndicator=false;
+        },[this]{if(module) choose(module->id,false);})->symbol("palette");
+        selectionButton(*this,{454,286},{24,24},[]{return "Model resources";},[id=m?m->id:-1]{
+            if(id<0) return;
+            auto* menu=createMenu();
+            menu->addChild(createMenuItem("Restore Signal Cult logo","",[id]{
+                restoreLogo(sc::findModule<Mesh>(id));
+            }));
+        })->symbol("more_horiz",true);
+        struct ModelStatus : widget::TransparentWidget {
+            Mesh* target=nullptr;
+            sc::ui::PanelIcon info{pluginInstance,"info"};
+            void draw(const DrawArgs& args) override {
+                const auto color=sc::surfacePalette().mutedInk;
+                info.draw(args.vg,{12,11.5f},14,color);
+                std::string name="Signal Cult  /  Built-in logo";
+                if(target && !target->loadError.empty()) name=target->loadError;
+                else if(target && !target->selection.path.empty()) name=target->displayPath;
+                nvgSave(args.vg);
+                nvgIntersectScissor(args.vg,22,0,336,23);
+                drawText(args.vg,{22,11.5f},name,9.5f,NVG_ALIGN_LEFT,color);
+                nvgRestore(args.vg);
+            }
+        };
+        auto* status=new ModelStatus;
+        status->box={{120,315},{358,23}};
+        status->target=m;
+        addChild(status);
         inputSection(1);
         videoIn(Mesh::VIDEO,0,"VIDEO");
         videoOut();

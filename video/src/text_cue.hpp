@@ -316,60 +316,12 @@ struct TextCue : StyledModule {
 	}
 };
 
-struct TextCueButton : ui::Button {
-	std::function<std::string()> labelFn;
-	std::function<void()> actionFn;
-	std::function<bool()> activeFn;
-
-	void onAction(const ActionEvent&) override {
-		if (actionFn) actionFn();
-	}
-
-	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		const bool dark = settings::preferDarkPanels;
-		const bool active = activeFn && activeFn();
-		nvgSave(vg);
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, 0.f, 0.f, box.size.x, box.size.y, 3.f);
-		nvgFillColor(vg, active ? brandRed() : (dark ? nvgRGB(38, 38, 41) : nvgRGB(224, 224, 226)));
-		nvgFill(vg);
-		nvgStrokeColor(vg, dark ? nvgRGB(68, 68, 72) : nvgRGB(178, 178, 182));
-		nvgStrokeWidth(vg, .75f);
-		nvgStroke(vg);
-		const std::string text = labelFn ? labelFn() : std::string();
-		const auto font = APP->window->uiFont;
-		if (font && !text.empty()) {
-			nvgScissor(vg, 3.f, 0.f, std::max(0.f, box.size.x - 6.f), box.size.y);
-			nvgFontFaceId(vg, font->handle);
-			nvgFontSize(vg, 9.f);
-			nvgFillColor(vg, active ? nvgRGB(252, 252, 252) : (dark ? nvgRGB(234, 234, 236) : nvgRGB(24, 24, 26)));
-			nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-			nvgText(vg, box.size.x * .5f, box.size.y * .5f, text.c_str(), nullptr);
-		}
-		nvgRestore(vg);
-	}
-};
-
 struct TextCuePanel : Panel {
 	std::string previewName, previewBadge, previewPrev, previewNow, previewNext, previewStatus, previewError;
 	bool previewLinked = false;
 	float previewFlash = 0.f;
 	std::string previewCueCounter = "00 / 00";
 	static const sc::AccentSpec& accent() { return sc::kSignalCultRed; }
-
-	static TextCueButton* addBtn(widget::Widget* parent, math::Rect rect,
-	                             std::function<std::string()> label,
-	                             std::function<void()> action,
-	                             std::function<bool()> active = {}) {
-		auto* b = new TextCueButton;
-		b->box = rect;
-		b->labelFn = std::move(label);
-		b->actionFn = std::move(action);
-		b->activeFn = std::move(active);
-		parent->addChild(b);
-		return b;
-	}
 
 	static void loadFile(TextCue* m, const std::string& path) {
 		if (!m || path.empty()) return;
@@ -387,7 +339,7 @@ struct TextCuePanel : Panel {
 
 	explicit TextCuePanel(TextCue* m) : Panel(m, 12, "Text Cue") {
 		// Row 1: Loader + Reload
-		addBtn(this, {{inset, 46.f}, {104.f, 22.f}},
+		selectionButton(*this, {inset,45}, {24,24},
 			[] { return "Load .lrc / .srt"; },
 			[m] {
 				if (!m) return;
@@ -398,8 +350,8 @@ struct TextCuePanel : Panel {
 				std::string path(p);
 				std::free(p);
 				loadFile(m, path);
-			});
-		addBtn(this, {{120.f, 46.f}, {48.f, 22.f}},
+			})->symbol("folder_open", true);
+		auto* reload = selectionButton(*this, {40,45}, {24,24},
 			[] { return "Reload"; },
 			[m] {
 				if (!m) return;
@@ -407,27 +359,30 @@ struct TextCuePanel : Panel {
 				if (!p.empty()) loadFile(m, p);
 			});
 
-		// Row 2: Mode toggle + Clear
-		addBtn(this, {{inset, 154.f}, {104.f, 20.f}},
-			[m] {
-				if (!m) return "Mode: Sync";
-				const bool trig = m->params[TextCue::MODE_PARAM].getValue() >= .5f;
-				return trig ? "Mode: Trigger" : (m->docHasTimestamps.load(std::memory_order_relaxed) ? "Mode: Sync" : "Mode: Manual");
-			},
-			[m] {
-				if (!m) return;
-				auto* q = m->getParamQuantity(TextCue::MODE_PARAM);
-				q->setValue(q->getValue() >= .5f ? 0.f : 1.f);
-			},
-			[m] { return m && m->syncMode(); });
-		addBtn(this, {{120.f, 154.f}, {48.f, 20.f}},
-			[] { return "Clear"; },
-			[m] {
-				if (!m) return;
-				m->setRuntimePath("");
-				m->setError("");
-				m->editDoc({});
-			});
+		reload->symbol("refresh", true);
+		reload->enabled = [m] { return m && !m->getRuntimePath().empty(); };
+		addChild(new Caption({104,57}, "LRC / SRT"));
+		selectionButton(*this, {144,45}, {24,24}, [] { return "Cue resources"; },
+			[id=m ? m->id : -1] {
+				if (id < 0) return;
+				auto* menu = createMenu();
+				menu->addChild(createMenuItem("Clear cues", "", [id] {
+					if (auto* target = sc::findModule<TextCue>(id)) {
+						target->setRuntimePath("");
+						target->setError("");
+						target->editDoc({});
+					}
+				}));
+			})->symbol("more_horiz", true);
+
+		// Timed and untimed files use the same zero-valued advance mode.
+		selectionButton(*this, {inset,152}, {156,24}, [m] {
+			if (m && m->params[TextCue::MODE_PARAM].getValue() >= .5f) return "Mode · Trigger";
+			return m && m->docHasTimestamps.load() ? "Mode · Sync" : "Mode · Manual";
+		}, [m] {
+			if (m) parameterMenu(m, TextCue::MODE_PARAM,
+			                     {m->docHasTimestamps.load() ? "Sync" : "Manual", "Trigger"});
+		});
 
 		// Controls section: OFFSET CV knob + Cue readout
 		addChild(new Section({{inset, 180.f}, {156.f, 64.f}}, Section::Controls, 2));
@@ -445,9 +400,9 @@ struct TextCuePanel : Panel {
 		};
 
 		// Trigger buttons inside row 2 of controls section
-		addBtn(this, {{18.f, 219.f}, {45.f, 19.f}}, [] { return "< PREV"; }, [m] { if (m) m->pendingPrev.fetch_add(1, std::memory_order_relaxed); });
-		addBtn(this, {{67.f, 219.f}, {45.f, 19.f}}, [] { return "NEXT >"; }, [m] { if (m) m->pendingNext.fetch_add(1, std::memory_order_relaxed); });
-		addBtn(this, {{116.f, 219.f}, {46.f, 19.f}}, [] { return "RST"; }, [m] { if (m) m->pendingRst.fetch_add(1, std::memory_order_relaxed); });
+		selectionButton(*this, {18,217}, {45,24}, [] { return "Previous cue"; }, [m] { if (m) m->pendingPrev.fetch_add(1, std::memory_order_relaxed); })->symbol("chevron_left", true);
+		selectionButton(*this, {67,217}, {45,24}, [] { return "Next cue"; }, [m] { if (m) m->pendingNext.fetch_add(1, std::memory_order_relaxed); })->symbol("chevron_right", true);
+		selectionButton(*this, {116,217}, {46,24}, [] { return "Reset cues"; }, [m] { if (m) m->pendingRst.fetch_add(1, std::memory_order_relaxed); })->symbol("restart_alt", true);
 
 		// Bottom I/O (custom 25 px pitch so 3 inputs + 3 outputs fit cleanly on 12 HP without overlap)
 		addChild(new Section({{inset, ioTop}, {76.f, ioHeight}}, Section::InputArea));

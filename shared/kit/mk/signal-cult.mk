@@ -30,7 +30,7 @@ sc-sync-brand: $(SC_BRAND_TARGETS) $(SC_BRAND_NOTICE)
 
 SC_PANEL_ICON_FILES := folder_open refresh save upload_file download close library_books search \
 	edit content_copy add tune open_in_new more_horiz expand_more delete animation category palette \
-	link link_off sync info warning
+	link link_off sync info warning fit_screen open_in_full chevron_left chevron_right restart_alt
 SC_PANEL_ICON_TARGETS := $(addprefix res/panel-icons/,$(addsuffix .svg,$(SC_PANEL_ICON_FILES)))
 SC_PANEL_ICON_NOTICES := res/panel-icons/LICENSE res/panel-icons/NOTICE
 res/panel-icons/%: $(SC_KIT_DIR)/assets/manual-icons/%

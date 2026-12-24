@@ -1912,13 +1912,13 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		addChild(new Section({{inset, 44.f}, {336.f, 34.f}}, Section::Glass));
 		addChild(new StatusDisplay({inset, 44.f}, {336.f, 34.f}, m));
 
-		// Action button strip (y=82..102)
-		actionButton(*this, {{12.f, 82.f}, {80.f, 20.f}}, [] { return "EDIT"; }, [this] { openEditor(); });
-		actionButton(*this, {{97.f, 82.f}, {80.f, 20.f}}, [] { return "PRESET"; }, [this] { openPresetMenu(); }, true);
-		actionButton(*this, {{182.f, 82.f}, {80.f, 20.f}}, [m] {
-			return (m && m->hasFilePathAtomic.load(std::memory_order_relaxed)) ? "FILE •" : "FILE";
-		}, [this] { openFileMenu(); }, true);
-		actionButton(*this, {{268.f, 82.f}, {80.f, 20.f}}, [m] {
+		// Action button strip (y=80..104)
+		actionButton(*this, {{12.f, 80.f}, {24.f, 24.f}}, [] { return "EDIT"; }, [this] { openEditor(); })->symbol("edit", true);
+		actionButton(*this, {{42.f, 80.f}, {127.f, 24.f}}, [] { return "Presets"; }, [this] { openPresetMenu(); }, true)->symbol("library_books");
+		actionButton(*this, {{175.f, 80.f}, {96.f, 24.f}}, [m] {
+			return (m && m->hasFilePathAtomic.load(std::memory_order_relaxed)) ? "File •" : "File";
+		}, [this] { openFileMenu(); }, true)->symbol("folder_open");
+		actionButton(*this, {{277.f, 80.f}, {71.f, 24.f}}, [m] {
 			return (m && m->bufferAEnabledAtomic.load(std::memory_order_relaxed)) ? "BUF A ON" : "BUF A OFF";
 		}, [id = m ? m->id : -1] {
 			toggleBufferA(sc::findModule<ShaderCult>(id));

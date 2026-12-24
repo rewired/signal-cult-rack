@@ -145,6 +145,16 @@ struct VideoFader : CvParamWidget {
 };
 
 struct BlendStripButton : RoundAction {
+	sc::ui::PanelIcon arrow{pluginInstance, "expand_more"};
+	sc::ui::TooltipOwner tip;
+	void onEnter(const EnterEvent& e) override {
+		RoundAction::onEnter(e);
+		if (label && settings::tooltips) tip.open(label());
+	}
+	void onLeave(const LeaveEvent& e) override {
+		tip.close();
+		RoundAction::onLeave(e);
+	}
 	std::function<std::string()> label;
 	bool solo = false;
 	bool glow = false;
@@ -152,6 +162,11 @@ struct BlendStripButton : RoundAction {
 	void draw(const DrawArgs& args) override {
 		auto* vg = args.vg;
 		const bool active = lit && lit();
+		if (label) {
+			sc::ui::drawPanelControl(vg, box.size, label(), {}, arrow, sc::panelAccent(sc::kSignalCultRed),
+			                         true, APP->event->getHoveredWidget() == this, APP->event->getDraggedWidget() == this);
+			return;
+		}
 		const auto accent = solo ? rgb(0xf4cb53) : brandRed();
 		if (active && glow) {
 			auto inner = accent;
@@ -172,18 +187,7 @@ struct BlendStripButton : RoundAction {
 		nvgStroke(vg);
 		const auto ink = active ? (solo ? rgb(0x19191a) : rgb(0xffffff)) : panelInk();
 		const Vec center = box.size.div(2.f);
-		drawText(vg, center.minus(Vec(label ? 3.f : 0.f, 0.f)), label ? label() : text, label ? 8.f : 8.5f,
-			NVG_ALIGN_CENTER, ink, "Nunito-Bold.ttf");
-		if (label) {
-			const float x = box.size.x - 7.f;
-			nvgBeginPath(vg);
-			nvgMoveTo(vg, x - 2.f, center.y - 1.f);
-			nvgLineTo(vg, x + 2.f, center.y - 1.f);
-			nvgLineTo(vg, x, center.y + 2.f);
-			nvgClosePath(vg);
-			nvgFillColor(vg, ink);
-			nvgFill(vg);
-		}
+		drawText(vg, center, text, 8.5f, NVG_ALIGN_CENTER, ink, "Nunito-Bold.ttf");
 	}
 };
 

@@ -1,0 +1,36 @@
+# Existing local widget declarations, not a list of reusable styles.
+# Remove entries when migrating. Do not extend to bypass the kit review.
+audio/src/drift/editor.hpp Editor
+audio/src/drift/editor.hpp Tabs
+audio/src/drift/panel.hpp Field
+audio/src/drift/panel.hpp KeyButton
+audio/src/drift/panel.hpp Lane
+audio/src/drift/panel.hpp RegisterField
+audio/src/filtercult/browser.hpp FilterBrowser
+audio/src/filtercult/browser.hpp UnitsButton
+audio/src/filtercult/display.hpp SumButton
+audio/src/filtercult/display.hpp VoiceDot
+audio/src/score/panel.hpp Screen
+audio/src/score/studio.hpp Studio
+link/src/panels.inc Hotspot
+patchport/src/plugin.cpp ClockStatus
+patchport/src/plugin.cpp CvPicker
+patchport/src/plugin.cpp CvPickerButton
+patchport/src/plugin.cpp CvPortCaption
+patchport/src/plugin.cpp TriggerNoteDisplay
+patchport/src/plugin.cpp VirtualRowList
+patchport/src/plugin.cpp Vst3Browser
+video/src/bucket_rot.hpp Matrix
+video/src/map_panel.hpp MapSwitch
+video/src/plugin.cpp FullscreenPreview
+video/src/scenes_panel.hpp SceneButton
+video/src/scenes_panel.hpp ScenePad
+video/src/shader_cult.hpp Card
+video/src/shader_cult.hpp MomentaryRoundButton
+video/src/sharing_panel.hpp SyphonManualButton
+video/src/style.hpp CvParamWidget
+video/src/style.hpp RoundAction
+video/src/tone_panel.hpp ToneEditor
+video/src/vector_text.hpp Card
+video/src/vector_text.hpp TextScrollBar
+video/src/video_fader.hpp BlendStripButton

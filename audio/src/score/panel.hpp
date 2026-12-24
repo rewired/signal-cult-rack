@@ -106,6 +106,8 @@ inline void routes(ui::Menu* menu, int64_t id) {
 }
 #include "studio.hpp"
 struct Screen : widget::OpaqueWidget {
+    sc::ui::PanelIcon arrow{pluginInstance, "expand_more"};
+    sc::ui::PanelIcon studio{pluginInstance, "open_in_new"};
     Score* m = nullptr;
     void onButton(const ButtonEvent& e) override {
         if (!m || e.action != GLFW_PRESS || e.button != GLFW_MOUSE_BUTTON_LEFT)
@@ -153,12 +155,14 @@ struct Screen : widget::OpaqueWidget {
         int mask = m ? m->lanes.load() : 0;
         for (int i = 0; i < voices; ++i)
             rect(10 + i * 10.75f, 223, 8, 4, mask & (1 << i) ? a : ink.divider);
-        rect(6, 27, w - 12, 24, ink.panelTop);
-        label(12, 39, edit.mode == Follow ? "Receive  " + number(edit.source) : modes[edit.mode],
-              ink.panelInk);
-        label(w - 25, 39, "+", a, 14);
-        rect(6, 57, w - 12, 26, a);
-        label(18, 70, "OPEN STUDIO    /    PATCH + CODE", ink.displayGlass, 10);
+        nvgSave(vg);
+        nvgTranslate(vg, 6, 27);
+        sc::ui::drawPanelControl(vg, {w - 12, 24},
+            edit.mode == Follow ? "Receive  " + number(edit.source) : modes[edit.mode],
+            {}, arrow, sc::panelAccent(m ? m->getAccentIndex() : 4));
+        nvgTranslate(vg, 0, 31);
+        sc::ui::drawPanelControl(vg, {w - 12, 24}, "Open Studio  /  Patch + Code", studio, {}, a);
+        nvgRestore(vg);
         int row = 0;
         for (int i = 1; i <= slots && row < 3; ++i)
             if (edit.present(i)) {

@@ -54,14 +54,16 @@ struct FormatMasterPanel : Panel {
 		selectionButton(*this,{165,197},{93,24},[out]{return out().gate?"RUN gate":"Manual";},
 			[master]{if(master) parameterMenu(master,M::GATE,{"Manual / trigger","Arm for RUN gate"});});
 		selectionButton(*this,{12,226},{246,24},[master]{return "Media · "+mediaFits[master?master->fitIndex():0];},
-			[master]{if(master) parameterMenu(master,M::MEDIA_FIT,mediaFits);});
-		selectionButton(*this, Vec(inset+22, 49), Vec(width-22, choiceHeight), [master] {
+			[master]{if(master) parameterMenu(master,M::MEDIA_FIT,mediaFits);})->symbol("fit_screen");
+		auto* project = selectionButton(*this, Vec(inset+22, 49), Vec(width-22, choiceHeight), [master] {
 			return std::string(master && projectStorage().ready ? "Project folder" : "Set project folder…");
 		}, [this] {
 			if (!module) return;
 			if (!projectStorage().ready) projectStorage().choose();
 			else projectMenu(createMenu());
 		});
+		project->symbol("folder_open");
+		project->showMenu = [master] { return master && projectStorage().ready; };
 		addChild(new Section({Vec(inset, lowerChoiceY), Vec(width, 24.f)}, Section::Glass));
 		inputSection(2);
 		signalIn(FormatMaster::CLOCK, 0, "CLOCK");

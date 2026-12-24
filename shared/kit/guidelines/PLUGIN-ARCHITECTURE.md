@@ -91,6 +91,14 @@ Use the same [Material Symbols Sharp](DOCS-TEMPLATE-GUIDE.md#manual-interface-ic
 
 Show the current name or value in a selector and use the trailing chevron to indicate the menu. Preserve the full value in the tooltip when the name extends beyond the field. Keep an action label visible when its icon has no established meaning or the action needs an explicit consequence. Use the existing round hardware controls for transport and signal actions.
 
+### Panel selectors and button alignment
+
+Follow the [control catalogue and required review](PANEL-CONTROLS.md) for every new or revised interactive area, including pads and controls drawn inside editors.
+
+Use E for value selectors on every product. Show the current value on the recessed neutral surface and a right-aligned Material `expand_more` in the product accent. Use C + E for a recognisable resource, preset, grouping or paint menu. Add the leading symbol only when there is room for the value. Treat the whole field as one target. Show the full value on hover. A direct action has no disclosure arrow. Use a named toggle for persistent modes and keep passive status lines free of actions. Put destructive resource actions in the resource menu.
+
+Use `sc::ui::PanelActionButton` or `drawPanelControl` for native controls that retain their own event handling. Align symbol, capital letters and arrow to one optical centerline. Leave 7 px between the leading 16 px symbol box and the text. In a standard icon selector the symbol is centered at X 12, the text starts at X 27 and its right edge stays at least 5 px clear of the chevron. Use 24 px standard height and 9.5 px Nunito Bold. Compact 20 px and existing mixer 14 px rows may omit the leading symbol. Preserve transport buttons, routing strips, drag behaviour and the established signal layout. Check both themes at 100% with short and long values.
+
 ## 4. Combined CV Knob Contract
 
 All CV-modulatable parameters follow the Signal Cult combined CV knob design (`styleguide/LEGENDE.md`):

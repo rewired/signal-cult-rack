@@ -30,50 +30,6 @@ void label(NVGcontext* g,float x,float y,std::string_view s,NVGcolor c,float sz=
 constexpr float sweep=2.55f;
 float angle(float v){return (v*2-1)*sweep;}
 #include "browser.hpp"
-struct BrowseButton:widget::OpaqueWidget {
-    FilterCult* m=nullptr;
-    bool hovered=false;
-    int direction=0;
-    BrowseButton(){box.size={72,21};}
-    void onEnter(const EnterEvent&) override {hovered=true;}
-    void onLeave(const LeaveEvent&) override {hovered=false;}
-    void onButton(const ButtonEvent& e) override {
-        if(e.button==GLFW_MOUSE_BUTTON_LEFT&&e.action==GLFW_PRESS){
-            e.consume(this);
-            if(!direction)openBrowser(m);
-            else if(m){
-                int current=std::lround(m->params[TYPE].getValue());
-                selectFilter(m,(current+direction+ModeCount)%ModeCount);
-            }
-        }else OpaqueWidget::onButton(e);
-    }
-    void drawLayer(const DrawArgs& args,int layer) override {
-        if(layer!=1)return;
-        auto g=args.vg;
-        auto color=accent(m,true);
-        nvgBeginPath(g);
-        if(direction){
-            nvgSave(g);nvgScale(g,22.f/18,22.f/18);
-            if(hovered){
-                nvgRoundedRect(g,0,0,18,18,3);
-                nvgFillColor(g,nvgLerpRGBA(rgb(0x19191a),color,.24f));nvgFill(g);
-                nvgBeginPath(g);
-            }
-            nvgMoveTo(g,9+3*direction,9);
-            nvgLineTo(g,9-3*direction,4.5f);
-            nvgLineTo(g,9-3*direction,13.5f);
-            nvgClosePath(g);nvgFillColor(g,color);nvgFill(g);nvgRestore(g);
-            return;
-        }
-        nvgRoundedRect(g,.5f,.5f,71,20,3);
-        nvgFillColor(g,nvgLerpRGBA(rgb(0x19191a),color,hovered?.24f:.07f));
-        nvgFill(g);
-        nvgStrokeWidth(g,.75f);
-        nvgStrokeColor(g,nvgLerpRGBA(rgb(0x383838),color,hovered?1.f:.55f));
-        nvgStroke(g);
-        label(g,36,10.5,"change type",color,11,NVG_ALIGN_CENTER,true);
-    }
-};
 struct Dial:sc::ui::BaseCenterKnob {
     void onAction(const ActionEvent&) override {
         if(paramId==TYPE)openBrowser(static_cast<FilterCult*>(module));
@@ -222,10 +178,22 @@ struct FilterWidget:ModuleWidget {
         sc::ui::addPanelScrews(*this, m);
         sc::ui::addPanelBrand(*this, pluginInstance, "filter cult", 20.f, 220.f, true, "SIGNAL CULT AUDIO");
         auto print=new Print;print->m=m;print->box.size=box.size;addChild(print);
-        auto browse=createWidgetCentered<BrowseButton>({225,62});browse->m=m;addChild(browse);
-        for(int dir:{-1,1}){
-            auto arrow=createWidget<BrowseButton>({214.f+49*dir,51});
-            arrow->box.size={22,22};arrow->direction=dir;arrow->m=m;addChild(arrow);
+        for(int dir : {-1,0,1}){
+            auto* button=new sc::ui::PanelActionButton;
+            button->box.size={dir?22.f:72.f,22.f};
+            button->box.pos={225.f+49*dir-button->box.size.x*.5f,51.f};
+            button->text=dir<0?"Previous filter":dir>0?"Next filter":"Browse filter types";
+            if(dir)
+                button->icon=sc::ui::PanelIcon(pluginInstance,dir<0?"chevron_left":"chevron_right");
+            else
+                button->value=[] {return "Change type";};
+            button->activate=[m,dir]{
+                if(!m)return;
+                if(!dir){openBrowser(m);return;}
+                int current=std::lround(m->params[TYPE].getValue());
+                selectFilter(m,(current+dir+ModeCount)%ModeCount);
+            };
+            addChild(button);
         }
         auto display=new Display;display->m=m;display->box.pos={10,46};display->box.size={430,201};addChild(display);
         for(int ch=0;ch<16;ch++){

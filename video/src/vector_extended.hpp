@@ -13,53 +13,17 @@ namespace video {
 
 namespace vecui {
 
-struct CompactButton : ui::Button {
-	std::function<std::string()> labelFn;
-	std::function<void()> actionFn;
-	std::function<bool()> activeFn;
-	bool alignLeft = false;
-
-	void onAction(const ActionEvent&) override {
-		if (actionFn) actionFn();
-	}
-
-	void draw(const DrawArgs& args) override {
-		auto* vg = args.vg;
-		const bool dark = settings::preferDarkPanels;
-		const bool active = activeFn && activeFn();
-		nvgSave(vg);
-		nvgBeginPath(vg);
-		nvgRoundedRect(vg, 0.f, 0.f, box.size.x, box.size.y, 3.f);
-		nvgFillColor(vg, active ? brandRed() : (dark ? nvgRGB(38, 38, 41) : nvgRGB(224, 224, 226)));
-		nvgFill(vg);
-		nvgStrokeColor(vg, dark ? nvgRGB(68, 68, 72) : nvgRGB(178, 178, 182));
-		nvgStrokeWidth(vg, .75f);
-		nvgStroke(vg);
-		const std::string text = labelFn ? labelFn() : std::string();
-		const auto font = APP->window->uiFont;
-		if (font && !text.empty()) {
-			nvgScissor(vg, 3.f, 0.f, std::max(0.f, box.size.x - 6.f), box.size.y);
-			nvgFontFaceId(vg, font->handle);
-			nvgFontSize(vg, 9.5f);
-			nvgFillColor(vg, active ? nvgRGB(252, 252, 252) : (dark ? nvgRGB(234, 234, 236) : nvgRGB(24, 24, 26)));
-			nvgTextAlign(vg, (alignLeft ? NVG_ALIGN_LEFT : NVG_ALIGN_CENTER) | NVG_ALIGN_MIDDLE);
-			nvgText(vg, alignLeft ? 6.f : box.size.x * .5f, box.size.y * .5f, text.c_str(), nullptr);
-		}
-		nvgRestore(vg);
-	}
-};
-
-inline CompactButton* addButton(widget::Widget* parent, math::Rect rect,
+inline Choice* addButton(widget::Widget* parent, math::Rect rect,
                                 std::function<std::string()> label,
                                 std::function<void()> action,
                                 std::function<bool()> active = {},
-                                bool alignLeft = false) {
-	auto* b = new CompactButton;
+                                bool menu = false) {
+	auto* b = new Choice;
 	b->box = rect;
-	b->labelFn = std::move(label);
-	b->actionFn = std::move(action);
-	b->activeFn = std::move(active);
-	b->alignLeft = alignLeft;
+	b->label = std::move(label);
+	b->open = std::move(action);
+	b->selected = std::move(active);
+	b->menuIndicator = menu;
 	parent->addChild(b);
 	return b;
 }
@@ -217,7 +181,7 @@ struct VectorStylePanel : EvaluationPanel<VectorPanel, VectorStyleState> {
 							if (auto* t = sc::findModule<VectorStyle>(id))
 								t->getParamQuantity(VectorStyle::TARGET_PARAM)->setValue(float(i));
 						}));
-			});
+			}, {}, true);
 		auto* toggle = new sc::ui::AttributeSwitch;
 		toggle->box.pos = {88.f, 49.f};
 		addChild(toggle);
@@ -266,7 +230,7 @@ struct VectorStylePanel : EvaluationPanel<VectorPanel, VectorStyleState> {
 							if (auto* t = sc::findModule<VectorStyle>(id))
 								t->getParamQuantity(VectorStyle::CAP_PARAM)->setValue(float(i));
 						}));
-			});
+			}, {}, true);
 		vecui::addButton(this, {{85.f, 314.f}, {42.f, 20.f}},
 			[m] {
 				const int j = m ? clamp(int(std::round(m->params[VectorStyle::JOIN_PARAM].getValue())), 0, 2) : 1;
@@ -284,7 +248,7 @@ struct VectorStylePanel : EvaluationPanel<VectorPanel, VectorStyleState> {
 							if (auto* t = sc::findModule<VectorStyle>(id))
 								t->getParamQuantity(VectorStyle::JOIN_PARAM)->setValue(float(i));
 						}));
-			});
+			}, {}, true);
 		ports(VectorStyle::vecIn, true);
 	}
 };
@@ -755,7 +719,7 @@ struct VectorSelectPanel : EvaluationPanel<VectorPanel, VectorSelectState> {
 									[](VectorSelect* mod, const std::string& v) { mod->setSource(v); });
 							}
 						}));
-			});
+			}, {}, true);
 		vecui::addButton(this, {{81.f, 47.f}, {50.f, 19.f}},
 			[m] {
 				static const char* abbr[] = {"Repl", "Mult", "Add", "Max", "Sub"};
@@ -773,7 +737,7 @@ struct VectorSelectPanel : EvaluationPanel<VectorPanel, VectorSelectState> {
 							if (auto* t = sc::findModule<VectorSelect>(id))
 								t->getParamQuantity(VectorSelect::COMBINE_PARAM)->setValue(float(i));
 						}));
-			});
+			}, {}, true);
 		vecui::addButton(this, {{134.f, 47.f}, {34.f, 19.f}},
 			[] { return "INV"; },
 			[m] {
@@ -1201,7 +1165,7 @@ struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 		constexpr float previewHeight = 3.f * rowHeight;
 		const auto buttonTop = [](int row) { return sc::ui::rowY(row, grid) - buttonSize / 2.f; };
 
-		panelButton({inset, buttonTop(0)}, right - inset, nullptr, "Built-in SVG presets",
+		panelButton({inset, buttonTop(0)}, right - inset, "library_books", "Built-in SVG presets",
 			[m] { if (m) showPresets(m); }, [m] { return m ? m->getName() : std::string("Signal Emblem"); });
 		panelButton({inset, buttonTop(1)}, buttonSize, "folder_open", "Open SVG…",
 			[m] { if (m) browse(m->id, SvgFileLoader::source); });
