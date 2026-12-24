@@ -15,11 +15,50 @@
 #endif
 #endif
 #include <jansson.h>
+#include <cstdio>
 #include <filesystem>
 #include "settings.hpp"
 #include "engine.hpp"
 
 namespace {
+// Rack supplies UTF-8 paths. Use the same native name for JSON I/O and
+// atomic replacement, including when the Windows profile contains non-ASCII text.
+std::filesystem::path settingsPath(const std::string& path) {
+#ifdef _WIN32
+    int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.c_str(), -1, nullptr, 0);
+    if (!size)
+        return {};
+    std::wstring wide(size, L'\0');
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path.c_str(), -1, wide.data(), size))
+        return {};
+    wide.pop_back();
+    return wide;
+#else
+    return path;
+#endif
+}
+
+json_t* readSettings(const std::string& path) {
+#ifdef _WIN32
+    const auto native = settingsPath(path);
+    auto* file = native.empty() ? nullptr : _wfopen(native.c_str(), L"rb");
+    if (!file)
+        return nullptr;
+    // Keep FILE operations in the plugin's C runtime, even when Rack supplies Jansson.
+    auto* doc = json_load_callback([](void* data, size_t size, void* context) {
+        return std::fread(data, 1, size, static_cast<FILE*>(context));
+    }, file, JSON_REJECT_DUPLICATES, nullptr);
+    if (std::ferror(file)) {
+        json_decref(doc);
+        doc = nullptr;
+    }
+    std::fclose(file);
+    return doc;
+#else
+    return json_load_file(path.c_str(), JSON_REJECT_DUPLICATES, nullptr);
+#endif
+}
+
 #ifdef _WIN32
 struct LocalBlob : DATA_BLOB {
     LocalBlob() : DATA_BLOB{} {}
@@ -175,7 +214,7 @@ static bool writeSettings(Engine& engine, const std::string& path, bool replace)
 #ifndef _WIN32
     std::string previous;
     if (replace) {
-        auto* current = json_load_file(path.c_str(), JSON_REJECT_DUPLICATES, nullptr);
+        auto* current = readSettings(path);
         auto* id = json_string_value(json_object_get(current, "protectedKey"));
         if (id && validId(id)) previous = id;
         json_decref(current);
@@ -189,10 +228,20 @@ static bool writeSettings(Engine& engine, const std::string& path, bool replace)
     auto* doc = json_pack("{s:i,s:s,s:s,s:b}", "version", 3, "protectedKey", encoded.c_str(),
                           "bindAddress", engine.currentBindAddress().c_str(),
                           "abletonLink", int(engine.abletonLinkEnabled.load()));
+    const auto tempPath = settingsPath(tmp);
+#ifdef _WIN32
+    auto* file = doc && !tempPath.empty() ? _wfopen(tempPath.c_str(), L"wb") : nullptr;
+    bool wrote = file && json_dump_callback(doc, [](const char* data, size_t size, void* context) {
+        return std::fwrite(data, 1, size, static_cast<FILE*>(context)) == size ? 0 : -1;
+    }, file, JSON_INDENT(2)) == 0;
+    if (file && std::fclose(file) != 0)
+        wrote = false;
+#else
     bool wrote = doc && json_dump_file(doc, tmp.c_str(), JSON_INDENT(2)) == 0;
+#endif
     json_decref(doc);
 #ifdef _WIN32
-    if (wrote && MoveFileExW(std::filesystem::u8path(tmp).c_str(), std::filesystem::u8path(path).c_str(),
+    if (wrote && MoveFileExW(tempPath.c_str(), settingsPath(path).c_str(),
                              (replace ? MOVEFILE_REPLACE_EXISTING : 0) | MOVEFILE_WRITE_THROUGH))
         return true;
 #else
@@ -202,7 +251,7 @@ static bool writeSettings(Engine& engine, const std::string& path, bool replace)
     if (saved && replace) return true;
 #endif
     std::error_code ec;
-    std::filesystem::remove(std::filesystem::u8path(tmp), ec);
+    std::filesystem::remove(tempPath, ec);
 #ifdef _WIN32
     return false;
 #else
@@ -225,10 +274,10 @@ bool saveSecuritySettings(Engine& engine, const std::string& path) {
 
 // Only called during initialization. Preserve unreadable files for recovery.
 bool loadSecuritySettings(Engine& engine, const std::string& path) {
-    auto* doc = json_load_file(path.c_str(), JSON_REJECT_DUPLICATES, nullptr);
+    auto* doc = readSettings(path);
     if (!doc) {
         std::error_code ec;
-        if (std::filesystem::exists(std::filesystem::u8path(path), ec) || ec)
+        if (std::filesystem::exists(settingsPath(path), ec) || ec)
             return false;
         auto key = crypto::generateRoomKey();
         bool ok = engine.setSessionKey(key);
@@ -237,7 +286,7 @@ bool loadSecuritySettings(Engine& engine, const std::string& path) {
             return true;
         engine.clearSessionKey();
         // Another Rack process may have initialized this profile concurrently.
-        doc = json_load_file(path.c_str(), JSON_REJECT_DUPLICATES, nullptr);
+        doc = readSettings(path);
         if (!doc)
             return false;
     }

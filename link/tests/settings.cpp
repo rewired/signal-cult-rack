@@ -1,6 +1,7 @@
 #include "../src/engine.hpp"
 #include "../src/settings.hpp"
 #include <cassert>
+#include <cstdio>
 #include <fstream>
 #include <iostream>
 
@@ -10,6 +11,16 @@ static std::string readFile(const std::string& path) {
 }
 
 int main() {
+#ifdef _WIN32
+    const std::string prefix = "build/settings-" + newId();
+    const std::string utf8 = prefix + "-Bj\xc3\xb6rn-\xe6\x97\xa5.json";
+    const std::wstring native = std::wstring(prefix.begin(), prefix.end()) + L"-Bj\u00f6rn-\u65e5.json";
+    Engine unicode, reloaded;
+    assert(loadSecuritySettings(unicode, utf8));
+    assert(saveSecuritySettings(unicode, utf8));
+    assert(loadSecuritySettings(reloaded, utf8) && reloaded.sessionKeyCopy() == unicode.sessionKeyCopy());
+    assert(_wremove(native.c_str()) == 0);
+#endif
     const std::string path = "build/settings-" + newId() + ".json";
     Engine first, next, legacy, migrated, broken;
     assert(loadSecuritySettings(first, path));

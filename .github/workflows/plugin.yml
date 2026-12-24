@@ -114,7 +114,7 @@ jobs:
           tar xzf jansson.tar.gz
           (cd jansson-2.12 && ./configure --disable-shared --enable-static CFLAGS="-O2 -std=gnu11" && make -C src -j3)
           powershell.exe -NoProfile -NonInteractive -File link/tests/test-transport-watchdog.ps1
-          make -C link RACK_DIR="$PWD/Rack-SDK" TEST_JANSSON="$PWD/jansson-2.12/src/.libs/libjansson.a" test-transport
+          make -C link RACK_DIR="$PWD/Rack-SDK" TEST_JANSSON="$PWD/jansson-2.12/src/.libs/libjansson.a" settings-test test-transport
       - name: Test the packaged plugin in Rack Free, including shutdown
         if: runner.os != 'Windows'
         uses: ./shared/.github/rack
