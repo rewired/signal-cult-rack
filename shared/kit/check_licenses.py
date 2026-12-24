@@ -8,6 +8,18 @@ import tarfile
 import zipfile
 
 
+def check_plugin_licenses(path, files, slug):
+    def require_at(relative, *markers):
+        name = f"{slug}/{relative}"
+        data = files.get(name, b"")
+        if not all(marker.encode() in data for marker in markers):
+            raise ValueError(f"{path}: missing or incomplete {name}")
+
+    require_at("LICENSE", "GNU GENERAL PUBLIC LICENSE", "END OF TERMS AND CONDITIONS")
+    require_at("res/panel-icons/LICENSE", "Apache License", "Version 2.0", "END OF TERMS AND CONDITIONS")
+    require_at("res/panel-icons/NOTICE", "Google Material Symbols", "Apache License")
+
+
 def check(path):
     plugin = path.suffix == ".vcvplugin"
     if plugin:
@@ -24,7 +36,10 @@ def check(path):
             raise ValueError(f"{path}: missing or incomplete {name} ({markers})")
 
     slug = json.loads(Path("plugin.json").read_text("utf8"))["slug"]
-    require("LICENSE", "GNU GENERAL PUBLIC LICENSE", "END OF TERMS AND CONDITIONS")
+    if plugin:
+        check_plugin_licenses(path, files, slug)
+    else:
+        require("LICENSE", "GNU GENERAL PUBLIC LICENSE", "END OF TERMS AND CONDITIONS")
     require("NOTICE.md" if slug == "Patchport" else "NOTICES.md", "GPL")
     if plugin or slug != "SignalCultLink":
         require("Oxanium-OFL.txt", "The Oxanium Project Authors", "SIL OPEN FONT LICENSE")
