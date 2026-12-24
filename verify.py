@@ -82,6 +82,10 @@ require(patch(lab.read_bytes(), lab, allowed=models | {'TakeLab'}) == 4, 'Take L
 for archive in args.archives:
     if archive.suffix == '.zip':
         with zipfile.ZipFile(archive) as z:
+            preset = json.loads(z.read('signal cult.vcvm'))
+            require(preset['plugin'] == 'Inklen-CableColourKey' and preset['model'] == 'CableColourKey'
+                    and preset['data']['cableColors'] == ['#f3374b', '#ffb437', '#00b56e', '#3695ef',
+                    '#e548d0', '#343438', '#ff8126', '#d1d1d5', '#24d9dc'], f'Invalid palette in {archive}')
             names = [name for name in z.namelist() if name.endswith('.vcv')]
             require(names, f'No examples in {archive}')
             print(archive.name, len(names), 'patches,', sum(patch(z.read(n), n) for n in names), 'references')

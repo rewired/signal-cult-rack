@@ -77,8 +77,11 @@ if not args.site and not args.preview:
    z.write(quarter,quarter.name)
    z.write(docs/'Quarter Turn.md','Quarter Turn.md')
    z.write(drumFile,drumFile.name)
-   z.write(kit/'docs'/'classic'/'signal cult.vcvm','signal cult.vcvm')
-   z.write(kit/'docs'/'signal cult.vcvm','VEC/signal cult.vcvm')
+   z.write(kit/'docs'/'signal cult.vcvm','signal cult.vcvm')
+   z.write(kit/'docs'/'classic'/'signal cult.vcvm','classic/signal cult.vcvm')
+   scenes=root.parent/'docs'/'scenes'
+   for path in [scenes/'TUTORIAL.md',*sorted(scenes.glob('Scenes - *.vcv'))]:
+    z.write(path,'Scenes/'+path.name)
    z.write(docs/'labyrinth'/'The Architecture of Silence.vcv','The Architecture of Silence.vcv')
    z.write(docs/'druckkammer'/'Druckkammer.vcv','Druckkammer.vcv')
    z.write(docs/'vespers'/'Blacker Vespers.vcv','Blacker Vespers.vcv')

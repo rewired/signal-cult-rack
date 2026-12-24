@@ -1,6 +1,8 @@
-# Signal Cult Link Internet MVP
+# Signal Cult Link desktop · Internet sessions (experimental)
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Link manual](https://docs.signal-cult.works/link/)
+
+Download the optional `SignalCultLink-2.2.0-Desktop` archive for your platform from the [combined 2.2.0 release](https://github.com/rewired/signal-cult-rack/releases/tag/v2.2.0). Extract the archive and run Signal Cult Link alongside Rack. Keep the application outside the Rack plugins folder. The separate `sc-link` executable is the command-line interface.
 
 ## Start a session
 
