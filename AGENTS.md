@@ -10,6 +10,8 @@ Build SignalCult at the root. Preserve the root version, registered IDs and mode
 
 Author documentation in English first. Build and verify manuals locally with tools/local_manuals.py --check. Keep manual generation and deployment out of GitHub Actions. Retain the existing public URLs and offline navigation. Publish only on release or explicit request.
 
+Use context-specific Stoermelder GLUE labels in patches, generators, demos, tutorials and connected visual manual overviews. Label the actual role or configured result, such as `Circle` for a Shape set to Circle, `Kick decay` for the kick envelope, or `Cyan fill` for its Vector Render. Avoid labels that simply repeat the printed module name. Preserve the actual module name in reference documentation and control descriptions. On Signal Cult panels, place and size the GLUE label so the native module title and signet remain fully visible. Check the rendered bounds on narrow panels and in both themes.
+
 ## Website and archives
 
 Maintain all Rack code, manuals, website sources and releases in [rewired/signal-cult-rack](https://github.com/rewired/signal-cult-rack). Keep the Resolve/OpenFX repository separate. Use the [public site](https://docs.signal-cult.works/) and its audio/, video/, link/ and patchport/ paths. Keep the former [GitHub Pages URL](https://rewired.github.io/signal-cult-rack/) working as a redirect. Preserve chapter fragments, query strings, language selection and offline navigation.

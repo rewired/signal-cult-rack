@@ -52,7 +52,7 @@ Each plugin keeps only its **content and captures** under `docs/`:
 | `"rail"` | Narrow panels and text-heavy panels of any width. Place numbers outside the image and connect them to field edges. | `[x, y, "Name", "Description"]` |
 | `"rect"` | Wide rack overviews or dense multi-control zones (e.g., Drift, Filter Cult) | `[x, y, width, height, "Name", "Description"]` |
 
-Capture individual modules in an isolated Rack session with no Stoermelder GLUE overlays. Hiding the GLUE panel alone can leave labels visible. Keep GLUE labels in connected patch overviews, tutorials and downloadable patches.
+Capture individual modules in an isolated Rack session with no Stoermelder GLUE overlays. Hiding the GLUE panel alone can leave labels visible. Keep GLUE labels in connected patch overviews, tutorials and downloadable patches. In those contexts, use a short label describing the module's specific purpose or configured output in the example, such as `Circle` on Shape, `Cyan fill` on Vector Render, or `Kick decay` on an envelope. Avoid repeating the name already printed on the module. Keep GLUE label bounds clear of the native Signal Cult module title and signet, including on narrow panels. Use the actual module name in reference headings and control explanations.
 
 **Readability with markers visible** determines the mode. Leave labels, values, units, arrows, status lights and previews clear. Automatic marker spacing cannot tell whether a value is readable.
 
