@@ -1,6 +1,14 @@
 # Signal Cult Video source review
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Component notices](../NOTICES.md)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Component notices](../NOTICES.md)
+
+## Visual guide media
+
+The Pattern, palette, 3D operation and camera studies in `visual/` are standalone renders of the in-tree GLSL, with no external footage. Run `python video/docs/render_guides.py` from the repository root with ModernGL, Pillow, FFmpeg and an OpenGL driver that supports GLSL 1.20. Normal manual builds use the stored media. The script reads control defaults from the Rack metadata in `volume/`, samples the beauty pass at 480 × 270 and records one 72-frame cycle per path at 24 fps. Labyrinth retains the existing performance excerpt. The Shape CV cards use schematic outlines at the default aspect, side count and detail.
+
+Distance Field and SDF Boolean share the `combineField` implementation in `src/distance.glsl.hpp`. Both chapters use the same eight reference images. The signature effect comparison uses the common input and five named outputs from `captures/factory.tsv`.
+
+## Source notices
 
 The rights holder confirmed the additional GPL-3.0-or-later grant for the Rack ports,
 artwork, shaders and presets on 20 December 2026. The five intense Grid Rot presets

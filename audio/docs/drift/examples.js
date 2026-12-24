@@ -94,17 +94,13 @@ function arrangement(i){
  <div class="parts">${album.chords.map((chord,j)=>`<button><span>Bars ${2*j+1}–${2*j+2}</span>${chord}</button>`).join('')}</div>
  <p id="cue" aria-live="polite"></p></section>
  <h2>1. Find your way around the rack</h2>
- <p>Install Drift, VCV Free and Valley. Download the patch above, open it in Rack and select a device in AUDIO. Start at low volume and press RST. For a closer look, solo one track at a time in ALL.</p>
+ <p>Install the combined Signal Cult plugin, VCV Free and Valley. Download the patch above, open it in Rack and select a device in AUDIO. Start at low volume and press RST. For a closer look, solo one track at a time in ALL.</p>
  <div class="rackphoto demo"><div><img src="${rackImages[i]}" alt="${exampleNames[i]} in Rack, with lead, answer and bass above the two pads, pulse rhythm, accents and stereo mixer"></div></div>
  <p class="caption">Read left to right. Tracks 1–3 sit beside Drift. Tracks 4–7 run along the lower row. Green is pitch, orange is gate or envelope, blue carries individual voices and purple carries the stereo mix.</p>
  <h2>2. Set up ${['the scene changes','the canon','the conversation'][i]}</h2>
  <p>Use the internal clock at <b>${bpm} BPM</b>, Mono output grouping and forward playback. Mute track 8. Use 100% Chance, zero Mutation and zero Cycle Chance on the remaining tracks. ${album.setup}</p><p>${album.craft}</p>
  <h2>3. Wire the seven voices</h2>
- <p>Start with the centered bass on track 3. Add a VCO, ADSR, VCF and VCA-1. Set the VCA to linear. Use the same Drift row for pitch and gate.</p>
- <div class="signal"><b>V/OCT 3</b> → VCO V/OCT &nbsp; · &nbsp; <b>GATE 3</b> → ADSR GATE</div>
- <div class="signal"><b>VCO SAW</b> → VCF IN → LPF output → VCA IN</div>
- <p>Split ADSR ENV to VCA CV and VCF frequency CV. The start of each note now opens both the level and the filter. Repeat for tracks 1 and 2 using the waveforms below. For tracks 6 and 7 skip the filter and connect the oscillator directly to VCA IN.</p>
- <p><b>For each pad</b>, connect one pitch output to two VCOs. Feed both saws into a VCV MIX at 52% and patch its output into the filter. Use a single ADSR to open the filter and VCA together. The slight tuning difference creates a slow swell inside each sustained note. Tune the oscillators before patching pitch.</p>
+ <p>Use the shared bass, two pads and four melodic or rhythm voices. ${SCManual.helpButton("wiring")}</p>
  <h2>4. Program the score</h2>
  <p>Open each track below for its settings. In <a href="#edit">EDIT</a> draw named pitches and set dashes to REST. Use CLEAR STEP for Auto cells. At /4 one step lasts a bar, at ×1 a beat and at ×2 half a beat. Step numbers continue across pages of 16. C4 corresponds to 0 V.</p>
  ${album.voices.map(voice).join('')}
@@ -113,8 +109,7 @@ function arrangement(i){
  <div class="cards"><div class="card"><div class="cap">Left · channels 1–4</div><h3>Bass · Lower pad · Lead · Pulse rhythm</h3>Tracks 3, 4, 1, 6 · Dotted eighth · ${45000/bpm} ms</div>
  <div class="card"><div class="cap">Right · channels 1–4</div><h3>Bass · Upper pad · Answer · High accents</h3>Tracks 3, 5, 2, 7 · Eighth · ${30000/bpm} ms</div></div>
  <h2>6. Set the depth</h2>
- <p>On both delays set feedback to 32%, tone to −24% and mix to 26%. Connect their MIX outputs to Plateau L and R. Set Dry to 78%, Wet to 32%, Pre-delay to 43 ms, Size to 71%, Diffusion to 90% and Decay to 65%. The dry attack keeps the rhythm clear before the tail arrives.</p>
- <p>Set input low and high cut to 880 Hz and 5.52 kHz. Set reverb low and high cut to 1.33 kHz and 4.33 kHz. Use 13% modulation rate, 50% shape and 15% depth. Send Plateau L and R to AUDIO 1 and 2.</p>
+ <p>Keep the left and right times shown above. ${SCManual.helpButton("depth")}</p>
  <div class="try"><b>Try it in Rack</b><p>${album.try}</p></div>
  <p class="caption">The 24-bit stereo FLAC is a fixed render at 48 kHz. A 20 Hz high-pass filter removes DC. The opening includes the previous pass’s effect tails. Starting Rack with empty delays and reverb sounds drier at first.</p>`;
  const audio=albumPlayer(i,$('#preview')),buttons=$$('.parts button');
@@ -135,3 +130,124 @@ function arrangement(i){
 document.addEventListener('play',e=>{
  if(e.target instanceof HTMLAudioElement)$$('audio').forEach(a=>{if(a!==e.target)a.pause()});
 },true);
+
+;SCManual.registerHelp("wiring",{
+ lesson:true, icon:'@@ICON:schema@@', summary:'Trace pitch, gates and envelopes through the seven voices.',
+ example:wiringExample, title:"Wire the seven voices",html:()=>` <p>Start with the centered bass on track 3. Add a VCO, ADSR, VCF and VCA-1. Set the VCA to linear. Use the same Drift row for pitch and gate.</p>
+ <div class="signal"><b>V/OCT 3</b> → VCO V/OCT &nbsp; · &nbsp; <b>GATE 3</b> → ADSR GATE</div>
+ <div class="signal"><b>VCO SAW</b> → VCF IN → LPF output → VCA IN</div>
+ <p>Split ADSR ENV to VCA CV and VCF frequency CV. The start of each note now opens both the level and the filter. Repeat for tracks 1 and 2 using the waveforms shown in the track comparison. For tracks 6 and 7 skip the filter and connect the oscillator directly to VCA IN.</p>
+ <p><b>For each pad</b>, connect one pitch output to two VCOs. Feed both saws into a VCV MIX at 52% and patch its output into the filter. Use a single ADSR to open the filter and VCA together. The slight tuning difference creates a slow swell inside each sustained note. Tune the oscillators before patching pitch.</p>
+`});
+
+;SCManual.registerHelp("depth",{
+ lesson:true, icon:'@@ICON:av_timer@@', summary:'Set the two delay channels and route their outputs to the reverb.',
+ example:delayExample, title:"Set up both delays and Plateau",html:()=>` <p>On both delays set feedback to 32%, tone to −24% and mix to 26%. Connect their MIX outputs to Plateau L and R. Set Dry to 78%, Wet to 32%, Pre-delay to 43 ms, Size to 71%, Diffusion to 90% and Decay to 65%. The dry attack keeps the rhythm clear before the tail arrives.</p>
+ <p>Set input low and high cut to 880 Hz and 5.52 kHz. Set reverb low and high cut to 1.33 kHz and 4.33 kHz. Use 13% modulation rate, 50% shape and 15% depth. Send Plateau L and R to AUDIO 1 and 2.</p>
+`});
+// Resolve the actual lesson from the current chapter. Search can open these
+// examples from anywhere, so outside the three arrangements use Four Scenes.
+function arrangementIndex(state) {
+  return Math.max(0,albums.slice(0,3).findIndex(album=>album.key===state.active.id));
+}
+function lessonChoices(){
+  return exampleNames.slice(0,3).map((name,i)=>[i,name]);
+}
+function wiringExample(root,state) {
+  const names=['Lead','Answer','Bass','Lower pad','Upper pad','Pulse rhythm','High accents'];
+  const signals=['Pitch','Gate','Envelope','Audio'];
+  const ui=SCManual.examples.signalFlow(root,{
+    title:'Trace a Drift voice',
+    hint:'Choose a track and highlight one signal. Compare the shared bass with a two-oscillator pad or an unfiltered rhythm voice.',
+    initial:{lesson:arrangementIndex(state),track:2,highlight:'All'},
+    ends:['Drift','VCA MIX'],paths:signals
+  });
+  ui.stage.classList.add('sc-rig');
+  const graph=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  graph.setAttribute('viewBox','0 0 400 240');
+  graph.setAttribute('role','img');
+  ui.stage.querySelector('.sc-ex-lanes').before(graph);
+  ui.choices('highlight','Highlight',['All',...signals].map(s=>[s,s]));
+  ui.choices('track','Track',names.map((name,i)=>[i,(i+1)+' · '+name]));
+  ui.choices('lesson','Patch',lessonChoices());
+  ui.start(({lesson,track,highlight})=>{
+    const {modules,cables}=patches[lesson];
+    const model=id=>modules.find(m=>m.id===id).model;
+    const outgoing=id=>cables.filter(c=>c.outputModuleId===id);
+    const fromDrift=outgoing(1);
+    const oscs=fromDrift.filter(c=>c.outputId===4*track).map(c=>c.inputModuleId);
+    const env=fromDrift.find(c=>c.outputId===4*track+1).inputModuleId;
+    const vca=outgoing(env).find(c=>model(c.inputModuleId)==='VCA-1').inputModuleId;
+    const filtered=outgoing(env).some(c=>model(c.inputModuleId)==='VCF');
+    const waves=oscs.map(id=>['Sine','Triangle','Saw','Pulse'][outgoing(id)[0].outputId]);
+    const destinations=outgoing(vca).map(c=>(c.inputModuleId===40?'L':'R')+' · Ch '+c.inputId);
+    const chains=[
+      ['V/OCT '+(track+1),oscs.length===2?'VCO ×2':'VCO'],
+      ['GATE '+(track+1),'ADSR'],
+      ['ENV',filtered?'VCF cutoff + VCA CV':'VCA CV'],
+      [waves.join(' + '),...(oscs.length===2?['MIX']:[]),...(filtered?['VCF LPF']:[]),'VCA']
+    ];
+    chains.forEach((path,i)=>ui.paths[i](highlight==='All'||highlight===signals[i],signals[i]+' · '+path.join(' → ')));
+    ui.stage.classList.toggle('sc-one-wire',highlight!=='All');
+    const pad=oscs.length===2;
+    const wireColors=['#ffb437','#3695ef','#00b56e','#f3374b'];
+    const wire=(i,path)=>{
+      const color=wireColors[i];
+      return `<path d="${path}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"
+        opacity="${highlight==='All'||highlight===signals[i]?1:.16}"/>`;
+    };
+    const box=(x,y,w,name)=>`<g transform="translate(${x} ${y})">
+      <rect width="${w}" height="34" rx="5" fill="#20222a" stroke="#61636b"/>
+      <text x="${w/2}" y="22" text-anchor="middle" fill="#fff" font-size="15">${name}</text></g>`;
+    const diagram=ui.stage.querySelector('svg');
+    diagram.setAttribute('aria-label',chains.map((path,i)=>signals[i]+' · '+path.join(' to ')).join('. '));
+    diagram.innerHTML=`
+      ${wire(0,'M76 37H103'+(pad?' M89 37V91H103':''))}
+      ${wire(1,'M76 179H103')}
+      ${wire(2,'M181 179H350V54'+(filtered?' M299 179V54':''))}
+      ${wire(3,pad?'M181 37H195V78H205 M181 91H205 M267 85H283V54 M304 37H321':
+        filtered?'M181 37H240 M304 37H321':'M181 37H321')}
+      ${wire(3,'M379 37H393V217H199V235')}
+      ${box(2,20,74,'V/OCT '+(track+1))}
+      ${box(2,162,74,'GATE '+(track+1))}
+      ${box(103,20,78,waves[0])}
+      ${pad?box(103,74,78,waves[1])+box(205,68,62,'MIX'):''}
+      ${filtered?box(240,20,64,'VCF'):''}
+      ${box(321,20,58,'VCA')}
+      ${box(103,162,78,'ADSR')}
+      <text x="192" y="168" fill="#55df9b" font-size="14">ENV</text>
+      <text x="142" y="14" fill="#bcbec6" text-anchor="middle" font-size="13">${pad?'Two VCOs':'VCO'}</text>
+      <path d="M193 229L199 237L205 229" fill="#f3374b"/>
+    `;
+    ui.stage.firstElementChild.textContent='Drift · '+names[track];
+    ui.stage.lastElementChild.textContent='VCA MIX · '+destinations.join(' / ');
+    return (oscs.length===2?'Two saws share one pitch input and meet at MIX before the filter. ':
+      filtered?'The envelope opens both the filter and the amplifier. ':'The oscillator feeds the VCA directly. There is no filter in this path. ')+
+      (destinations.length===2?'The bass feeds channel 1 on both sides.':'The output feeds the '+(destinations[0].startsWith('L')?'left':'right')+' mixer.');
+  });
+}
+
+function delayExample(root,state) {
+  const tempos=lessonChoices().map(([i])=>patches[i].modules.find(m=>m.id===1).params.find(p=>p.id===5).value);
+  const index=arrangementIndex(state);
+  const ui=SCManual.examples.interactiveControl(root,{
+    title:'Two taps inside one beat',
+    hint:'Move the tempo slider. The left delay lands three sixteenths after the input. The right delay lands two sixteenths after it.',
+    initial:{bpm:tempos[index]}
+  });
+  ui.stage.classList.add('sc-delay-grid');
+  ui.choices('bpm','Tempo',lessonChoices().map(([i,name])=>[tempos[i],name]).concat([[120,'120 BPM']]));
+  ui.range('bpm','Tempo',40,200,' BPM');
+  ui.start(({bpm})=>{
+    const ms=n=>Number((n/bpm).toFixed(2))+' ms';
+    ui.stage.innerHTML=`
+      <div class="sc-beat"><span>Input</span><span>¼</span><span>½</span><span>¾</span><span>Beat 2</span></div>
+      ${[['L · Dotted eighth',75,45000],['R · Eighth',50,30000]].map(([label,pos,t])=>`
+        <div class="sc-tap">
+          <div class="sc-tap-track"><i style="width:${pos}%"></i></div>
+          <div class="sc-tap-info">${label}<strong>${ms(t)}</strong></div>
+        </div>`).join('')}
+      <div class="sc-tap-output">Delay MIX L + R → Plateau → Audio 2</div>`;
+    return 'One beat lasts '+ms(60000)+'. The right tap arrives '+ms(15000)+' before the left. Changing tempo here leaves the lesson patch untouched.';
+  });
+}

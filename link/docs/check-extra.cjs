@@ -5,6 +5,16 @@ module.exports = async function linkExtraChecks({ page, targetUrl, assert }) {
   for (const lang of ['de', 'en']) {
     if (lang === 'en') await page.click('[data-action="lang"][data-lang="en"]');
     assert.match(await page.locator('article').innerText(), /Copy session key.*Paste session key/s);
+    await page.click('article [data-help=counters]');
+    const dialog = page.locator('dialog.sc-help[open]');
+    assert.equal((await dialog.locator('h2').innerText()).trim(), lang === 'de' ? 'LINK und RX' : 'LINK and RX');
+    assert.match(await dialog.innerText(), /LINK 1.*RX 0/s);
+    const example = dialog.locator('.sc-ex-flow');
+    assert.match(await example.innerText(), lang === 'de' ? /Signalempfang/ : /Incoming channels/);
+    await example.locator('.sc-ex-choices').first().locator('[data-choice=true]').click();
+    assert.match(await example.innerText(), /LINK 1.*RX 1/s);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'detached'});
     await page.waitForFunction(() => {
       const steps = [...document.querySelectorAll('[data-link-zone]')];
       return steps.length === 5 && steps.every(box => {

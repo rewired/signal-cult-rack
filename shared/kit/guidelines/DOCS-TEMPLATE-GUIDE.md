@@ -121,7 +121,40 @@ SCManual.registerPageHook('lab', ({ $, path, page, state }) => {
 
 Register hooks before boot in a file listed in `hooksJs`. Read `path` as the segments after the chapter ID. Validate indices against the available models. Use `registerStateHook(({ reason, page, state }) => ...)` to react to selection or zoom without installing new listeners on each visit. Keep custom dialogs separate from the shell dialog.
 
+### Shared help dialogs
+
+Keep the purpose of each control, its specific range and any exceptions in the chapter. When the same procedure appears on multiple panels, define it once with `SCManual.registerHelp(id, {title, keywords, applies, render})`. The template adds a button to matching panel tours, indexes the topic once in search and opens a native modal dialog without changing the selected marker or chapter. Use `SCManual.helpButton(id)` for a related exercise or quick start. Check Escape, focus return and offline media.
+
+The `applies(page, state)` predicate selects panel chapters. The `render(root, state)` callback fills the dialog body on demand. Put cross-product topics in the shared kit. Keep product-specific topics in the product hook. Use one canonical explanation and include module-specific details only where they change the procedure.
+
+Give each registered help topic an `icon` token and a one-sentence `summary` in its registration. The toolbar, dialog heading and searchable **Icon guide** use those definitions. Set `lesson: true` for patch walkthroughs and exercises. The guide groups these separately from panel controls. Localized topics may provide a `summary(state)` alongside `title(state)`. Keep names visible in prose and search results. Use `swap_horiz` for CV input position, `speed` for Base and Influence, `my_location` for Controls & sockets, `waves` for CV modulation and `gradient` for Video field modulation.
+
+The interactive Base and Influence diagrams use the shared 270° sweep and additive CV with a ±10 V range. Keep their geometry and clipping consistent with `cpp/include/sc/cv_knob.hpp`. The two pictures share the saved value. A center drag changes Base and a rim drag changes Influence. Retain the labeled sliders as keyboard alternatives.
+
+For static markup, use `html(state)` in place of `render` and return trusted manual HTML only. A localized topic can supply `title(state)` and choose the same language as the current chapter. Keep downloads, patch-specific shortcuts, expected readings and warnings close to the relevant step. Link long tutorials from related chapters. Use `@@COMBINED_INSTALL@@` once per combined-plugin manual for the English installation procedure. Patchport ships separately.
+
+For CV input position and Base and Influence, set `cvInputBanks` in the manual configuration to a map of chapter IDs to positive bank counts. Verify this against the actual Rack context menu. A single bank has no Bank submenu. Count the numbered entries for larger panels. Omit panels without the command, including panels with fixed CV jacks. The shared captures in `assets/cv-help/` show Pattern and Noise in Rack 2.6.6 with Signal Cult 2.1.4. Recheck the counts when panel layouts change.
+
+### Interactive help examples
+
+Set `"interactiveExamples": true` in the manual configuration. Register `example(root, state)` on a help topic to place a fresh exercise before its reference text. The builder embeds `examples.js` and `examples.css` in both editions. Keep calculations and sample material in product hooks. Each exercise owns its controls and resets independently of the active panel, chapter and language.
+
+| Shared Kit factory | Use | Current example |
+| --- | --- | --- |
+| `SCManual.examples.interactiveControl` | Drive multiple readouts from one control | Pattern frequency, Vector Transform Shift Y, CRT locks, paired camera playback and Drift delay timing |
+| `SCManual.examples.imageComparison` | Compare labeled input, field and result canvases | Pixelate MIX |
+| `SCManual.examples.signalFlow` | Show independent paths between two endpoints | Link tempo and reception, Drift voice routing |
+| `SCManual.examples.stepByStep` | Select a step or advance through a sequence | FilterCult voice focus and solo, Patchport Learn and Assign |
+
+Each factory takes a root and options with a title, a short hint and a flat initial state. Add labeled ranges and choices, then call `start(render)`. The render callback updates the stage and returns a short text explanation. Use `update(patch)` for direct manipulation. Keep the keyboard controls usable without dragging or double-clicking. Include a reset and check the initial state, edge cases, focus return and narrow layout. Label simulations and keep them independent of external connections.
+
 ### Image galleries and before/after comparisons
+
+Place the visual guide after the panel and before the example patch. Link to it from the introduction with `SCManual.guideLinks([['Visual guide', section]])`. Pass mounted elements as destinations and add a separate link for each long comparison. This keeps the chapter hash available for offline navigation.
+
+Use `SCManual.visualGrid(items)` inside a `section.sc-guide`. Each item takes a plain `name`, a media URL in `src` and an optional `note`. Supply `poster` for video and set `sound: true` only for clips intended to play sound. Use `SCManual.visualCard(item)` within a `div.sc-grid` for a mixed layout. Keep the menu order and the actual names. State the common settings once above the grid. For voltage targets include the base value and Influence.
+
+For paired comparisons pass `{pair: true}` as the second argument to `visualGrid`. List each pair consecutively with labels that still identify both examples on a phone. To enable the comparison slider put one visible `img[data-original]` inside the same guide as the result cards. Keep unrelated grids in separate sections. Give each motion study a poster, playback controls and a short observation.
 
 Use the same helper for a single preview or a comparison. Pass image URLs from the assets map for both output formats. Keep preview names and alternative text as plain strings. The engine escapes them, adds the keyboard-accessible comparison slider when an original is present and removes the dialog on close.
 

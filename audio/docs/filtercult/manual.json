@@ -112,6 +112,7 @@
       "bodyFile": "chapters/help.html"
     }
   ],
+  "interactiveExamples": true,
   "hooksJs": [
     "../../../shared/kit/docs/panel.js",
     "hooks.js",

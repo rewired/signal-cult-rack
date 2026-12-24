@@ -165,8 +165,29 @@ def prepare(config, *, site, project_root):
   if slug!='Fractal':
    item['demoClip']=uri(volume/f'{slug}{count}.webm','video/webm')
  db['Fractal']['labyrinth']=dict(poster=uri(volume/'Labyrinth.jpg','image/jpeg'),clip=uri(volume/'Labyrinth.webm','video/webm'))
- db['Fractal']['paths']=[dict(name=name,poster=uri(volume/f'{name}.jpg','image/jpeg'),
-  clip=uri(volume/f'{name}.webm','video/webm')) for name in ('Zoom','Flight')]
+ visual=docs/'visual'
+ def preview(name):
+  return uri(visual/(name+'.webp'),'image/webp')
+ def choices(slug,param,count):
+  names=db[slug]['ref'][param][7:]
+  assert len(names)==count,(slug,param,names)
+  return names
+ db['Pattern']['gallery']=[dict(name=name,images=[preview(f'pattern{i}')])
+                            for i,name in enumerate(choices('Pattern','P0',3))]
+ assert choices('DistanceField','P23',8)==choices('SdfBoolean','P23',8)
+ solid=db['DistanceField3D']
+ solid['operations']=[dict(name=name,src=preview(f'op{i}'))
+                      for i,name in enumerate(choices('DistanceField3D','P56',7))]
+ solid['box']=preview('box')
+ for slug in ('Fractal','DistanceField3D'):
+  db[slug]['palettes']=[dict(name=name,src=preview(f'{slug}-palette{i}'))
+                        for i,name in enumerate(choices(slug,'P54',5))]
+  paths=choices(slug,'P53',5 if slug=='Fractal' else 4)
+  db[slug]['paths']=[dict(name=name,poster=preview(f'{slug}-path{i}'),
+                           src=uri(visual/f'{slug}-path{i}.webm','video/webm'))
+                      for i,name in enumerate(paths[:4])]
+ assert choices('Fractal','P54',5)==choices('DistanceField3D','P54',5)
+ assert choices('Fractal','P53',5)[:4]==choices('DistanceField3D','P53',4)
  db['Feedback']['clip']=db['Feedback'].pop('demoClip')
  db['Media']['demoPoster']=uri(d/'demo-Pilz.png')
  # Several guides share the same visible output. Embed each video only once.
@@ -180,6 +201,16 @@ def prepare(config, *, site, project_root):
   if i=='0':source=picture
   else:db[slug].setdefault('looks',[]).append([title,picture])
  assert sum(len(m.get('looks',[])) for m in db.values())==150
+ # Keep the lock example tied to the same factory settings as the previews.
+ presets=json.loads((root/'res/crt-sim/presets.json').read_text(encoding='utf-8'))
+ crt=db['CrtSim']
+ crt['lockExamples']=[]
+ for title in ('Studio / PVM','PC VGA / 1998'):
+  look=next(p for p in presets if p['name']==title)
+  assert any(name==title for name,_ in crt['looks'])
+  assert look['params']['tubeEnabled'] and look['maskType'] in (0,6)
+  crt['lockExamples'].append(dict(name=title,mask=look['maskType'],pitch=look['params']['pitch'],lines=look['params']['lines']))
+ assert crt['lockExamples'][0]['mask']!=crt['lockExamples'][1]['mask']
  # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
  streams={}
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),('MeshCV',180),
@@ -323,12 +354,27 @@ def prepare(config, *, site, project_root):
   'LABSCRIPT':(docs/'labyrinth'/'tutorial.js').read_text(encoding='utf-8'),
   'LABDATA':js(lab), 'PREVIEW_FPS':'24' if site else '15',
  }
+ lesson_controls={}
  for key,path in [('TAPE',docs/'Tape Loop.vcv'),('TIDAL',root/'Tidal Memory.vcv'),
                   ('MOLTEN',root/'Molten Tide.vcv'),('CELLULAR',root/'Cellular Current.vcv'),
                   ('QUARTER',root/'Quarter Turn.vcv')]:
   raw=path.read_bytes()
-  check_public_patch(json.loads(raw))
+  patch=json.loads(raw)
+  check_public_patch(patch)
   data[key]=base64.b64encode(raw).decode('ascii')
+  if key=='TAPE':
+   continue
+  controls=lesson_controls[key.lower()]={}
+  for module in patch['modules']:
+   model=module['model']
+   if model=='ColorRamp':
+    controls['palette']=module['data']['stops']
+   elif model in ('ReactionDiffusion','VideoQuantizer','TileSampler','TimeField','Relief','FlowField'):
+    params={str(p['id']):p['value'] for p in module['params']}
+    if model=='FlowField':
+     model={0:'Vortex',6:'Contour'}[params['0']]
+    controls[model]=params
+ data['LESSONCONTROLS']=js(lesson_controls)
  if 'exportExamples' in config:
   for key,m in db.items():
    (config['exportExamples']/(m['name']+'.vcv')).write_bytes(json.dumps(ex[key],indent=2).encode('utf8'))

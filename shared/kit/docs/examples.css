@@ -1,0 +1,46 @@
+/* Examples use the modal width, including when a desktop window is narrow. */
+.sc-example {container-type:inline-size;margin-bottom:20px;padding:0 0 18px;border-bottom:1px solid var(--sc-line)}
+.sc-example .sc-ex-head,.sc-ex-actions,.sc-ex-choices {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.sc-example .sc-ex-head {justify-content:space-between;margin-bottom:8px}
+.sc-example .sc-ex-head h3 {margin:0}
+.sc-example button {font-size:14px;min-height:40px;padding:7px 12px}
+.sc-example button:disabled {opacity:.45;cursor:default}
+.sc-example button[aria-pressed=true] {background:var(--a-tint);box-shadow:inset 0 -2px var(--a)}
+.sc-ex-stage {display:grid;gap:12px;padding:14px;background:#0a0b0e;border:1px solid var(--sc-line);border-radius:8px}
+.sc-ex-stage > * {min-width:0}
+.sc-ex-stage svg,.sc-ex-stage canvas {display:block;width:100%;height:auto}
+.sc-ex-controls {display:grid;gap:10px;margin-top:12px}
+.sc-ex-range {display:flex;gap:12px;align-items:center;min-height:36px;font-size:15px}
+.sc-ex-range span,.sc-ex-choices > span {min-width:94px;font-size:15px}
+.sc-ex-range input {margin:0;min-width:0;flex:1;height:32px}
+.sc-ex-range strong {min-width:66px;color:var(--a-text);font-variant-numeric:tabular-nums;text-align:right}
+.sc-ex-note {margin-top:12px;border-left:3px solid var(--a);padding-left:12px;font-size:15px}
+.sc-ex-images .sc-ex-stage {grid-template-columns:repeat(3,minmax(0,1fr))}
+.sc-ex-images figcaption {margin:6px 0 0;text-align:center;color:var(--sc-ink)}
+.sc-ex-flow .sc-ex-stage {grid-template-columns:auto 1fr auto;align-items:center}
+.sc-ex-lanes {display:grid;gap:16px;text-align:center}
+.sc-ex-path {padding-bottom:5px;border-bottom:2px dashed var(--sc-muted);font-variant-numeric:tabular-nums}
+.sc-ex-path[data-active=true] {border-bottom:3px solid var(--a);color:var(--a-text)}
+.sc-ex-actions {justify-content:space-between}
+@container (max-width:560px) {
+  .sc-ex-stage {gap:8px;padding:8px}
+  .sc-ex-choices > span {width:100%}
+  .sc-ex-range span {min-width:76px}
+  .sc-ex-range {gap:6px}
+  .sc-ex-images .sc-ex-stage {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sc-ex-images figure:last-child:nth-child(odd) {grid-column:1/-1}
+  .sc-ex-flow .sc-ex-stage {font-size:14px}
+}
+
+/* Rack landmarks in reading order, with the patch's GLUE label colours. */
+.sc-patch-map {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sc-patch-map > div {display:grid;grid-template-rows:auto 1fr auto;text-align:center;background:#202124;border:1px solid #45464a;border-radius:4px;padding:6px;gap:12px;color:#eee;font-size:15px;overflow-wrap:anywhere}
+.sc-patch-map strong {background:#84e6ec;color:#111;padding:3px;border-radius:2px}
+.sc-patch-map [data-kind=timing] strong {background:#ffe27c}
+.sc-patch-map [data-kind=audio] strong {background:#ffbc9b}
+.sc-patch-map span {color:#ced0d5;font-size:14px}
+@container (max-width:440px) {
+  .sc-patch-map {gap:4px;padding:5px}
+  .sc-patch-map > div {padding:3px;font-size:13px;gap:8px}
+  .sc-patch-map span {font-size:12px}
+}

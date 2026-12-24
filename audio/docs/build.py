@@ -28,7 +28,7 @@ manifest = json.loads(read(root.parent / 'plugin.json'))
 
 
 def with_intro(page):
-    return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html'))
+    return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
 for key, name in [('drift', 'Drift'), ('filtercult', 'FilterCult')]:

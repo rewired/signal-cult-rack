@@ -202,3 +202,42 @@
     }
   });
 })();
+
+;SCManual.registerHelp('counters',{
+ icon:'@@ICON:compare_arrows@@', summary:state=>state.lang==='de' && state.active?.body?.de ? 'Unterscheide Teilnehmer am gemeinsamen Tempo von Verbindungen zum Empfang von Signalen.' : 'Distinguish tempo peers from incoming Signal Cult Link connections.',
+ title:state=>state.lang==='de' && state.active?.body?.de ? 'LINK und RX' : 'LINK and RX',
+ keywords:'Ableton LAN sync clock tempo peers participants Empfang Teilnehmer Takt',
+ example:connectionExample, applies:p=>p.id==='session',
+ html:state=>state.lang==='de' && state.active?.body?.de
+  ? '<p lang="de">Bei LINK OFF läuft die Uhr lokal. Bei aktiver Synchronisation zählt LINK die anderen Ableton-Link-Teilnehmer. RX zählt die Verbindungen zu anderen Signal Cult Link-Instanzen für den Empfang von Kanälen.</p><p lang="de">Mit einem Partner erwartest du RX 1. Aktiviert beide die Synchronisation für LINK 1. LINK 1 bei RX 0 bedeutet, dass ihr das Tempo teilen könnt, ohne Kanäle zu empfangen.</p>'
+  : '<p>LINK OFF means the clock is local. With sync on, LINK counts other Ableton Link participants. RX counts remote Signal Cult Link connections for receiving channels. With one partner expect RX 1. Both must opt into sync for LINK 1. LINK 1 and RX 0 means you may share tempo without any incoming channels.</p>'
+});
+
+function connectionExample(root, state) {
+  const de = state.lang==='de' && state.active?.body?.de;
+  const text = (en, german) => de ? german : en;
+  const ui = SCManual.examples.signalFlow(root, {
+    title:text('Two independent connections','Zwei unabhängige Verbindungen'),
+    hint:text('One partner, two paths. Switch shared tempo and incoming channels independently. This example does not connect to a network.',
+      'Ein Partner, zwei Wege. Schalte Tempo und Signalempfang getrennt um. Das Beispiel baut keine Netzwerkverbindung auf.'),
+    initial:{sync:false,receive:true},
+    reset:text('Reset example','Zurücksetzen'),
+    ends:[text('Local','Lokal'),text('Peer','Partner')],
+    paths:['LINK','RX']
+  });
+  const switchLabels=[[false,text('Off','Aus')],[true,text('On','An')]];
+  ui.choices('sync',text('Shared tempo','Gemeinsames Tempo'),switchLabels);
+  ui.choices('receive',text('Incoming channels','Signalempfang'),switchLabels);
+  ui.start(({sync,receive})=>{
+    ui.paths[0](sync,sync?'↔ LINK 1':'LINK OFF');
+    ui.paths[1](receive,receive?'← RX 1':'RX 0');
+    if(sync && receive) return text('Both paths are active. The partner shares tempo and sends channels.',
+      'Beide Wege sind aktiv. Der Partner teilt das Tempo und sendet Signale.');
+    if(sync) return text('Tempo is shared, but there is no incoming Signal Cult connection.',
+      'Das Tempo ist synchron, aber es gibt keine eingehende Signal-Cult-Verbindung.');
+    return receive ? text('Channels arrive while the local clock runs independently.',
+      'Signale kommen an, während die lokale Uhr unabhängig läuft.') :
+      text('Timing stays local. No partner is connected for incoming channels.',
+      'Die Uhr läuft lokal. Es besteht keine Verbindung zum Empfang von Signalen.');
+  });
+}

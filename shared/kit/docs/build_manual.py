@@ -112,6 +112,18 @@ def collect_assets(
             if p.is_file() and p.suffix.lower() in (".png", ".webp", ".jpg", ".jpeg", ".svg"):
                 raw_assets.append((p.stem, p))
 
+    banks = cfg.get("cvInputBanks", {})
+    if banks:
+        if not all(type(count) is int and 1 <= count <= 32 for count in banks.values()):
+            raise ValueError("Invalid CV bank count")
+        for example, states in (("pattern", ("left", "right", "menu")),
+                                ("noise", ("left", "right", "menu", "bank"))):
+            if (example == "pattern" and 1 not in banks.values()) or (example == "noise" and max(banks.values()) == 1):
+                continue
+            for state in states:
+                name = f"{example}-{state}"
+                raw_assets.append(("cv-help-" + name, KIT_ROOT / "assets" / "cv-help" / (name + ".webp")))
+
     for key, rel in cfg.get("assets", {}).items():
         p = (config_dir / rel).resolve()
         if not p.exists():
@@ -222,6 +234,9 @@ def render_manual(
         prepare = runpy.run_path(str(config_dir / cfg["prepareContent"]))["prepare"]
         content = prepare(cfg, site=site_dir if not offline else None, project_root=project_root)
 
+    if cfg.get("product") in ("audio", "video", "link"):
+        content["COMBINED_INSTALL"] = (KIT_DOCS / "install.html").read_text("utf-8").strip()
+
     def expand(text):
         def replace(m):
             key = m.group(1)
@@ -263,10 +278,17 @@ def render_manual(
     accent_ring = hex_to_rgba(accent, 0.28)
 
     custom_css = ""
+    custom_js = ""
+    if cfg.get("interactiveExamples"):
+        custom_css = (KIT_DOCS / "examples.css").read_text("utf-8")
+        custom_js = (KIT_DOCS / "examples.js").read_text("utf-8") + "\n;"
     for rel in cfg.get("hooksCss", []):
         custom_css += "\n" + (config_dir / rel).resolve().read_text("utf-8")
 
-    custom_js = ""
+    if cfg.get("cvInputBanks"):
+        custom_js += (KIT_DOCS / "cv-help.js").read_text("utf-8") + "\n;"
+    if cfg.get("examplePatchHelp"):
+        custom_js += (KIT_DOCS / "example-help.js").read_text("utf-8") + "\n;"
     for rel in cfg.get("hooksJs", []):
         custom_js += "\n" + (config_dir / rel).resolve().read_text("utf-8")
 
@@ -328,6 +350,7 @@ def render_manual(
 
     runtime_config = {
         "identity": identity,
+        "cvInputBanks": cfg.get("cvInputBanks", {}),
         "productId": product_id,
         "productLabel": cfg.get("productLabel") or prod["name"],
         "brandTitle": cfg.get("brandTitle") or prod["name"].lower(),

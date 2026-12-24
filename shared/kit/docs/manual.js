@@ -28,6 +28,58 @@
       '"><i></i><input aria-label="' + esc(label) + '" type="range" min="0" max="100" value="40"></div>';
   }
 
+  // Keep the media URL on the media element only, including embedded offline assets.
+  function visualCard({name, src, poster, note, sound = false}) {
+    const title = '<b>' + esc(name) + '</b>' + (note ? '<small>' + esc(note) + '</small>' : '');
+    if (poster) return '<figure class="sc-card"><video controls loop playsinline preload="none"' +
+      (sound ? '' : ' muted') + ' aria-label="' + esc(name) + '" poster="' + esc(poster) +
+      '" src="' + esc(src) + '"></video><figcaption>' + title + '</figcaption></figure>';
+    return '<button type="button" class="sc-card" aria-haspopup="dialog"><img loading="lazy" alt="" src="' +
+      esc(src) + '">' + title + '</button>';
+  }
+
+  function visualGrid(items, {pair = false} = {}) {
+    return '<div class="sc-grid samples' + (pair ? ' sc-pair' : '') + '">' +
+      items.map(visualCard).join('') + '</div>';
+  }
+
+  document.addEventListener('click', event => {
+    const card = event.target.closest('button.sc-card');
+    if (!card) return;
+    const section = card.closest('.sc-guide');
+    const original = section?.querySelector('[data-original]')?.src;
+    const variant = section?.querySelector('[aria-pressed="true"]')?.textContent;
+    const caption = card.querySelector('b').textContent + (variant ? ' · ' + variant : '');
+    openGallery({src: card.querySelector('img').src, caption, original,
+      label: 'Compare original with ' + caption,
+      note: original ? ['Left · Original / Right · ' + caption, card.querySelector('small')?.textContent].filter(Boolean).join(' · ') : card.querySelector('small')?.textContent});
+  });
+
+  // Keep each label and its value together when the available width changes.
+  function settingsRow(entries) {
+    return '<dl class="sc-settings">' + entries.map(([label, value]) =>
+      '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>'
+    ).join('') + '</dl>';
+  }
+
+  // Keep the chapter hash intact when jumping within a visual guide.
+  function guideLinks(targets) {
+    const links = document.createElement('div');
+    links.className = 'sc-guide-links';
+    for (const [label, target] of targets) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.onclick = () => {
+        target.tabIndex = -1;
+        target.focus({preventScroll: true});
+        target.scrollIntoView({block: 'start'});
+      };
+      links.append(button);
+    }
+    return links;
+  }
+
   function openGallery(options) {
     const {src, caption, alt = caption, original, note} = options;
     const modal = document.createElement('dialog');
@@ -423,6 +475,99 @@
     if (plate) plate.scrollIntoView({ block: 'nearest' });
   }
 
+  // One definition per topic. Chapter controls and search open the same dialog.
+  const helpTopics = new Map();
+  function helpTitle(topic) {
+    return typeof topic.title === 'function' ? topic.title(state) : topic.title;
+  }
+
+  function germanChapter() {
+    return state.lang === 'de' && state.active?.body?.de;
+  }
+
+  function iconGuide() {
+    const de = germanChapter();
+    const groups = [[], []];
+    for (const item of helpTopics.values()) {
+      if (!item.icon) continue;
+      const summary = typeof item.summary === 'function' ? item.summary(state) : item.summary;
+      groups[item.lesson ? 1 : 0].push('<div><dt>' + item.icon + esc(helpTitle(item)) +
+        '</dt><dd>' + esc(summary) + '</dd></div>');
+    }
+    const headings = de ? ['Bedienelemente', 'Patches und Anleitungen'] : ['Panel controls', 'Patches and tutorials'];
+    return groups.map((items, i) => items.length ?
+      (groups.every(group => group.length) ? '<h3>' + headings[i] + '</h3>' : '') +
+      '<dl class="sc-icon-key">' + items.join('') + '</dl>' : '').join('');
+  }
+
+  function registerHelp(id, topic) {
+    helpTopics.set(id, topic);
+    if (topic.icon && !helpTopics.has('icon-guide')) {
+      helpTopics.set('icon-guide', {
+        title: () => germanChapter() ? 'Symbolübersicht' : 'Icon guide',
+        keywords: 'panel help icons symbols legend Symbolübersicht Symbole Legende',
+        html: iconGuide
+      });
+    }
+  }
+
+  // Authored chapter fragments can contain plain help buttons with localized labels.
+  function completeInlineHelp() {
+    const article = $('#content');
+    const buttons = article.querySelectorAll('button[data-help]');
+    if (!buttons.length) return;
+    for (const button of buttons) {
+      const icon = helpIcon(button.dataset.help);
+      if (icon && !button.querySelector('svg')) button.insertAdjacentHTML('afterbegin', icon + ' ');
+    }
+    if (!article.querySelector('[data-help="icon-guide"]') && helpTopics.has('icon-guide')) {
+      article.querySelector('h1')?.insertAdjacentHTML('afterend',
+        '<div class="tools sc-topics">' + helpButton('icon-guide') + '</div>');
+    }
+  }
+
+  function helpIcon(id) {
+    return id === 'icon-guide' ? '@@ICON:info@@' : helpTopics.get(id)?.icon || '';
+  }
+
+  function helpButton(id, compact = false) {
+    const topic = helpTopics.get(id);
+    const title = esc(helpTitle(topic));
+    const iconOnly = compact && topic.icon;
+    const label = iconOnly ? ' class="sc-topic-icon" aria-label="' + title + '" title="' + title + '"' : '';
+    const icon = helpIcon(id);
+    return '<button type="button" aria-haspopup="dialog" data-help="' + esc(id) + '"' + label + '>' +
+      icon + (iconOnly ? '' : (icon ? ' ' : '') + title) + '</button>';
+  }
+
+  let helpSerial = 0;
+  function openHelp(id) {
+    const topic = helpTopics.get(id);
+    const modal = document.createElement('dialog');
+    modal.className = 'sc-help';
+    // Native close events can run after a subsequent dialog has opened.
+    const titleId = 'sc-help-title-' + (++helpSerial);
+    modal.setAttribute('aria-labelledby', titleId);
+    modal.innerHTML = '<div class="row"><h2 id="' + titleId + '">' + helpIcon(id) + '<span>' + esc(helpTitle(topic)) + '</span>' +
+      '</h2><button type="button" autofocus>@@ICON:close@@ ' + (germanChapter() ? 'Schließen' : 'Close') + '</button></div><div class="sc-help-body"></div>';
+    modal.querySelector('button').onclick = () => modal.close();
+    const body = modal.querySelector('.sc-help-body');
+    if (topic.html) body.innerHTML = topic.html(state);
+    else topic.render(body, state);
+    if (topic.example) {
+      const example = document.createElement("section");
+      example.className = "sc-example";
+      body.prepend(example);
+      topic.example(example, state);
+    }
+    modal.addEventListener('click', event => {
+      if (event.target.closest('a[href^="#"]')) modal.close();
+    });
+    modal.addEventListener('close', () => modal.remove(), {once: true});
+    $('#content').append(modal);
+    modal.showModal();
+  }
+
   function buildTools(p) {
     if (!p.image) return '';
     const parts = [];
@@ -441,7 +586,15 @@
       parts.push(toolBtn(state.pins ? 'Hide markers' : 'Show markers', 'pins'));
     }
     parts.push(toolBtn('Enlarge', 'zoom'));
-    return '<div class="tools">' + parts.join('') + '</div>';
+    const icons = [], topics = [];
+    for (const [id, topic] of helpTopics) {
+      if (!topic.applies?.(p, state)) continue;
+      if (topic.icon) icons.push(helpButton(id, true));
+      else topics.push(helpButton(id));
+    }
+    if (icons.length) topics.unshift(...icons, helpButton('icon-guide'));
+    const help = topics.length ? '<div class="tools sc-topics">' + (icons.length ? '' : '<b>How it works</b>') + topics.join('') + '</div>' : '';
+    return '<div class="tools">' + parts.join('') + '</div>' + help;
   }
 
   function refreshFigureImage() {
@@ -521,6 +674,7 @@
 
     const hook = pageHooks.get(p.id);
     if (hook) cleanup = hook({ page: p, state, $, path: raw.split('/').slice(1) });
+    completeInlineHelp();
     notifyState('page');
 
     window.scrollTo(0, 0);
@@ -537,6 +691,9 @@
     const items = [];
     $('nav').hidden = Boolean(q);
     if (q) {
+      for (const [id, topic] of helpTopics) {
+        if (normalize(helpTitle(topic) + ' ' + (topic.keywords || '')).includes(q)) items.push(helpButton(id));
+      }
       for (const p of state.pages) {
         if (p.hiddenInNav) continue;
         for (const hit of p.searchItems || []) {
@@ -620,6 +777,7 @@
       const b = e.target.closest('button');
       if (!b) return;
 
+      if (b.dataset.help) return openHelp(b.dataset.help);
       if (b.hasAttribute('data-index')) {
         select(Number(b.dataset.index));
         history.replaceState(null, '', pageLink(state.active, state.point));
@@ -691,6 +849,7 @@
     });
 
     document.addEventListener('keydown', e => {
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === 'Escape') closeMenu();
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
         e.preventDefault();
@@ -702,7 +861,7 @@
     $('#search').oninput = e => runSearch(e.target.value);
     $('#search').onkeydown = e => {
       if (e.key === 'Enter') {
-        const first = $('#results a');
+        const first = $('#results a, #results [data-help]');
         if (first) first.click();
       }
     };
@@ -715,10 +874,13 @@
     boot,
     comparison,
     openGallery,
+    visualCard, visualGrid, guideLinks, settingsRow,
     download,
     go,
     select,
     getState: () => state,
+    helpButton,
+    registerHelp,
     registerPageHook: (pageId, fn) => pageHooks.set(pageId, fn),
     registerAction: (actionName, fn) => actionHooks.set(actionName, fn),
     registerStateHook: fn => stateHooks.push(fn),

@@ -21,7 +21,7 @@ function panel(arg){
  <p class="lead">Drift tells other modules which notes to play and when. Keep the notes you like, vary the rest and add a bass line on another track. In Rack, connect Drift to an instrument to hear it.</p>
  <p>Try it in your browser without installing anything. Press <b>Listen</b> in the Melody Lab, then change the scale from C major to C minor.</p>
  <div class="begin"><a href="#lab">Try the Melody Lab →</a><a href="#patch">First Rack patch →</a></div>
- @@INSTALL@@
+ @@INSTALL@@@@COMBINED_INSTALL@@
  <h2>Tracks &amp; melodies</h2><p>${c[2]}</p>`:title(c[2]))+`
  <div class="group">${chapters.map((a,i)=>`<button class="${i===page?'selected':''}" onclick="go('${pages[i]}')">${a[0]}</button>`).join('')}</div>
  <p class="caption">Click any numbered stop, jack or knob. The six buttons along the bottom switch views.</p>
@@ -47,7 +47,7 @@ function panel(arg){
   if(arg==='phrase')requestAnimationFrame(()=>$('#phraseLab')?.scrollIntoView({block:'start'}));
  }
  if(page===2){
-  relayExercise();
+  view.insertAdjacentHTML("beforeend",'<a id="relay" class="try fullSong" href="#relay"><b>Velvet Relay →</b> Try the PLAY controls with a four-chord groove in D minor.</a>');
   $('#relay').insertAdjacentHTML('beforebegin','<a class="try fullSong" href="#ensemble"><b>Ensemble &amp; arp →</b> Hear all sixteen patterns and try three octave ranges.</a>');
  }
  if(page===5){
@@ -125,9 +125,9 @@ function panel(arg){
 }
 function patch(){
  view.innerHTML=title('Drift sends pitch, gates and motion. Add an oscillator, an envelope and a VCA to hear the first track.')+`
- @@INSTALL@@
+ <p><a href="#all">Installation and compatibility notes</a></p>
  <div class="patchbox"><img src="${rackImages[0]}" alt="Four Scenes with seven Drift voices, two delays and Plateau"></div>
- <div class="try"><b>Before you play</b><p>Listen here without installing anything. To play Four Scenes in Rack, install Signal Cult Audio, VCV Free, Valley, MindMeld, Stoermelder PackOne and Inklen Cable Colour Key. The module links are below. Open the downloaded .vcv file with File → Open, choose your device in Audio 2 and turn the volume down. Press Shift+1, then RUN. Listen for new instruments every four bars.</p></div>
+ <div class="try"><b>Before you play</b><p>Listen here without installing anything. To play Four Scenes in Rack, install the combined Signal Cult plugin, VCV Free, Valley, MindMeld, Stoermelder PackOne and Inklen Cable Colour Key. The module links are below. Open the downloaded .vcv file with File → Open, choose your device in Audio 2 and turn the volume down. Press Shift+1, then RUN. Listen for new instruments every four bars.</p></div>
  <div class="cards patches">${exampleNames.map((name,i)=>`<section class="card vesper"><div class="cap">Patch 0${i+1} · VCV Free + Valley</div><h3>${name}</h3><p>${albums[i].intro}</p><div id="mix${i}"></div></section>`).join('')}</div>
  <a class="try fullSong" href="#blacker"><div class="cap">Full track · 4:00 · VCV Free + Valley + Vult Modules Free</div><h3>Blacker Vespers</h3>Hear the four-minute arrangement with two Drifts and five drum voices. Follow the bass and drums bar by bar, then download the Rack patch, FLAC and bass MIDI. <b>Open the track →</b></a>
  <a class="try fullSong" href="#relay"><div class="cap">Hands-on · 105 BPM · Atomic + VCV Free + Valley + Vult Modules Free</div><h3>Velvet Relay</h3>Hear four chords in D minor, borrow the hi-hat groove for the snare and trigger a fill. <b>Open the patch and listening exercise →</b></a>
@@ -312,7 +312,7 @@ function render({page:chapter,path}){
   const links=[['MindMeldModular','PatchMaster','PatchMaster'],['Stoermelder-P1','Glue','GLUE'],['Stoermelder-P1','Goto','GOTO'],['Inklen-CableColourKey','CableColourKey','Inklen Cable Colour Key'],['SurgeXTRack','SurgeXTOSCFM2','Surge XT FM2'],['PUNOVintage','SWIRL','PUNO SWIRL'],['PUNOVintage','KELVORDIST','PUNO KELVOR DIST'],...['CV','CRV','ATN'].map(id=>['Atomic',id,'Atomic '+id]),['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
   const required=new Set((recordIndex>=0?[ensemblePatches[recordIndex]]:key==='patch'?patches:key==='lab'?[]:key==='relay'?[relayPatch]:[tracks?(key==='blacker'?songPatch:key==='mercy'?mercyPatch:pressurePatch):patches[page-8]]).flatMap(p=>p.modules.map(m=>m.plugin+'/'+m.model)));
   if(key==='lab')['MindMeldModular/PatchMaster','Stoermelder-P1/Glue','Stoermelder-P1/Goto','Inklen-CableColourKey/CableColourKey','Core/AudioInterface2','Fundamental/VCO','Fundamental/VCA-1','Fundamental/ADSR'].forEach(id=>required.add(id));
-  view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>Select a device in Audio 2. Press Shift+1 to find PatchMaster, then RUN once to start from the first beat. RST restarts playback on the next beat. Peach labels mark the voices and mixers. Yellow labels mark timing and modulation. ${required.has('Fundamental/Pulses')?'Shift+2 jumps to Drums, Shift+3 to the drum voices and Shift+4 to the drum bus. ':''}Audio 2 comes with Rack. Install Drift and the other modules used in this example${key==='patch'?' collection':''}.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
+  view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>${SCManual.helpButton("example-patches")}<br>Lower the volume and select your device in Audio 2. Shift+1 · PatchMaster · RUN / RST. Reset takes effect on the next beat. ${required.has('Fundamental/Pulses')?'Shift+2 jumps to Drums, Shift+3 to the drum voices and Shift+4 to the drum bus. ':''}Audio 2 comes with Rack. The combined Signal Cult plugin includes Drift. Use the links below for the other modules.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
  }
 
  return ()=>{chooseHotspot=null;stopAudio()}

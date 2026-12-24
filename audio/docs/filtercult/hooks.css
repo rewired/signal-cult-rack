@@ -6,3 +6,11 @@ section{scroll-margin-top:120px}
 .guide{row-gap:12px}
 #family + #models{margin-top:12px}
 }
+
+.sc-ex-steps .sc-ex-stage {text-align:center}
+.sc-ex-steps .sc-ex-stage svg {max-width:510px;margin:auto}
+.sc-voice-dots {display:flex;justify-content:center;gap:14px;padding:4px 0}
+.sc-voice-dots button {position:relative;width:44px;height:44px;border-radius:50%;font-weight:700;border:2px solid #101012}
+.sc-voice-dots button,.sc-voice-dots button[aria-pressed=true] {background:var(--voice);color:#101012}
+.sc-voice-dots button[aria-pressed=true] {box-shadow:0 0 0 2px white}
+.sc-voice-dots .is-hidden::after {content:"";position:absolute;inset:47% 3%;background:black;transform:rotate(-45deg)}

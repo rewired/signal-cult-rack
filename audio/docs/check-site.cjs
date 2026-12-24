@@ -74,8 +74,17 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await roll.click()
    assert.equal(await page.innerText('.guide h2'),'ROLL')
    assert.match(await page.innerText('.guide'),/selected track/)
+   const rollText=await page.locator('.guide').evaluate(el =>
+    ['h2','.exercise-value','p','.tip'].map(selector=>el.querySelector(selector).textContent.trim()))
    const hash=new URL(page.url()).hash
    assert.equal(hash,'#all/92')
+   await page.goto(base+'drift/#ref')
+   const entry=page.locator('details.entry').filter({has:page.locator('a[href="#all/92"]')})
+   assert.equal(await entry.locator('summary').textContent(),rollText[0]+rollText[1])
+   assert.equal(await entry.locator('p').textContent(),rollText.slice(2).join(' '))
+   await entry.locator('summary').click()
+   await entry.locator('a').click()
+   await page.waitForSelector('article .hot.active[title="ROLL"]')
    await page.click('article .hotspot[data-value="18"]')
    assert.equal(await page.innerText('.guide h2'),'ALL')
    await page.goto(base+'drift/'+hash)
