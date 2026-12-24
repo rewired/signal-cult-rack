@@ -58,6 +58,23 @@ struct CodeField : ui::TextField {
                 apply();
             return;
         }
+        // Keep navigation and deletion on UTF-8 boundaries, including key repeats.
+        if ((e.action == GLFW_PRESS || e.action == GLFW_REPEAT) &&
+            !(e.mods & (RACK_MOD_CTRL | GLFW_MOD_ALT | GLFW_MOD_SUPER))) {
+            if (e.key == GLFW_KEY_LEFT || e.key == GLFW_KEY_RIGHT) {
+                const bool left = e.key == GLFW_KEY_LEFT;
+                if (cursor != selection && !(e.mods & GLFW_MOD_SHIFT))
+                    cursor = left ? std::min(cursor, selection) : std::max(cursor, selection);
+                else
+                    cursor = left ? prevChar(text, cursor) : nextChar(text, cursor);
+                if (!(e.mods & GLFW_MOD_SHIFT))
+                    selection = cursor;
+                e.consume(this);
+                return;
+            }
+            if (cursor == selection && (e.key == GLFW_KEY_BACKSPACE || e.key == GLFW_KEY_DELETE))
+                selection = e.key == GLFW_KEY_BACKSPACE ? prevChar(text, cursor) : nextChar(text, cursor);
+        }
         TextField::onSelectKey(e);
     }
     int getTextPosition(Vec p) override {
@@ -70,7 +87,10 @@ struct CodeField : ui::TextField {
             start = end + 1;
         }
         int col = std::max(0, int((p.x + sx - 37) / 8));
-        return int(std::min({start + col, text.size(), text.find('\n', start)}));
+        int pos = int(start);
+        while (col-- && pos < int(text.size()) && text[pos] != '\n')
+            pos = nextChar(text, pos);
+        return pos;
     }
     void onHoverScroll(const HoverScrollEvent& e) override {
         e.consume(this);
@@ -92,7 +112,7 @@ struct CodeField : ui::TextField {
             previous = cursor;
             auto pre = text.substr(0, std::max(0, cursor));
             float y = 20 * std::count(pre.begin(), pre.end(), '\n'),
-                  x = 8 * (pre.size() - (pre.rfind('\n') + 1));
+                  x = 8 * columns(pre, int(pre.rfind('\n') + 1), int(pre.size()));
             sy = std::max(0.f, std::max(y + 30 - box.size.y, std::min(sy, y)));
             sx = std::max(0.f, std::max(x + 60 - box.size.x, std::min(sx, x)));
         }
@@ -113,18 +133,18 @@ struct CodeField : ui::TextField {
                     r = std::min(end, std::max(cursor, selection));
                 float x = 41 - sx;
                 if (r > l)
-                    p.rect(std::max(38.f, x + 8 * (l - start)), y - 9,
-                           std::max(0.f, x + 8 * (r - start) - std::max(38.f, x + 8 * (l - start))), 19,
+                    p.rect(std::max(38.f, x + 8 * columns(text, start, l)), y - 9,
+                           std::max(0.f, x + 8 * columns(text, start, r) - std::max(38.f, x + 8 * columns(text, start, l))), 19,
                            p.rule, 0);
                 bool literal = false, comment = false;
-                for (int i = start; i < end; ++i) {
+                for (int i = start, col = 0; i < end; i = nextChar(text, i), ++col) {
                     if (text[i] == '"')
                         literal = !literal;
                     if (!literal && text.compare(i, 2, "//") == 0)
                         comment = true;
-                    float left = x + 8 * (i - start);
+                    float left = x + 8 * col;
                     if (left >= 38 && left < box.size.x)
-                        p.label(left, y, text.substr(i, 1),
+                        p.label(left, y, text.substr(i, nextChar(text, i) - i),
                                 comment                            ? p.muted
                                 : literal || text[i] == '"'        ? p.note
                                 : text[i] == '(' || text[i] == ')' ? p.accent
@@ -132,7 +152,7 @@ struct CodeField : ui::TextField {
                                 14);
                 }
                 if (focused && cursor >= start && cursor <= end)
-                    p.rect(x + 8 * (cursor - start), y - 8, 1.4f, 17, p.accent, 0);
+                    p.rect(x + 8 * columns(text, start, cursor), y - 8, 1.4f, 17, p.accent, 0);
             }
             start = end + 1;
         }
@@ -376,7 +396,7 @@ struct Studio : widget::OpaqueWidget {
             return;
         }
         if (op == Omn)
-            next.omn[i] = phraseText.empty() ? "q d4 mp e f4 a4 q c5 f -q" : phraseText;
+            next.omn[i] = phraseText.empty() ? "q d4 mp e f4 a4 q c5 f -q" : flatOmn(phraseText);
         Vec pos = point.minus(pan).div(zoom);
         next.place(i, {pos.x - 75, pos.y - 35});
         if (commit(next)) {

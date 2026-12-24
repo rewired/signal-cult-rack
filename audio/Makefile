@@ -16,8 +16,8 @@ manual:
 site:
 	python -X utf8 docs/build.py --site _site
 
-.PHONY: test-native
-test-native:
+.PHONY: test-native test-score
+test-score:
 	@mkdir -p build
 	$(CXX) -std=c++17 -O2 tests/score.cpp -o build/check-score
 	./build/check-score
@@ -29,6 +29,10 @@ test-native:
 	./build/check-score-transport
 	$(CXX) -std=c++17 -O2 tests/score_fuzz.cpp -o build/check-score-fuzz
 	./build/check-score-fuzz
+	$(CXX) -std=c++17 -O2 tests/score_regression.cpp -o build/check-score-regression
+	./build/check-score-regression
+
+test-native: test-score
 	$(CXX) -std=gnu++20 -fno-char8_t -O2 tests/filtercult/check.cpp -o build/check-filter
 	./build/check-filter
 	$(CXX) -std=c++17 $(FLAGS) -c tests/check.cpp -o build/check-drift.o

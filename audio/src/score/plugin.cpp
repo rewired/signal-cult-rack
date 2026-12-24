@@ -118,6 +118,13 @@ struct Score : sc::ModuleBase {
     uint16_t sounding = 0;
     OutputLanes lane;
     int pulses = 1;
+    bool clockConnected = false;
+    std::atomic<bool> clockCableChanged{false};
+    void onPortChange(const PortChangeEvent& e) override {
+        sc::ModuleBase::onPortChange(e);
+        if (e.type == engine::Port::INPUT && e.portId == ClockIn)
+            clockCableChanged.store(true, std::memory_order_release);
+    }
     std::atomic<bool> transport{false};
     Score() {
 
@@ -202,8 +209,14 @@ struct Score : sc::ModuleBase {
             warning = msg;
             return false;
         }
-        if (next.mode < Live || next.mode > Follow)
+        if (auto msg = validateProgram(next); !msg.empty()) {
+            warning = msg;
             return false;
+        }
+        if (next.mode < Live || next.mode > Follow) {
+            warning = "Invalid Score source";
+            return false;
+        }
         bool same = edit.graph == next.graph && edit.omn == next.omn && edit.tempo == next.tempo && edit.swing == next.swing &&
                     edit.sections == next.sections && edit.curves == next.curves &&
                     edit.mode == next.mode && edit.source == next.source && edit.remote == next.remote;
@@ -267,14 +280,15 @@ struct Score : sc::ModuleBase {
         auto notes = json_array();
         for (int i = 0; i < kept.size; ++i) {
             auto e = kept.events[i];
-            json_array_append_new(
-                notes, json_pack("[iiiff]", e.start, e.end, e.lane, double(e.pitch), double(e.vel)));
+            auto row = json_pack("[iiiff]", e.start, e.end, e.lane, double(e.pitch), double(e.vel));
+            if (e.slide)
+                json_array_append_new(row, json_true());
+            json_array_append_new(notes, row);
         }
         json_object_set_new(root, "take", json_pack("[iio]", kept.span, kept.rate, notes));
         return root;
     }
     void dataFromJson(json_t* root) override {
-        sc::ModuleBase::dataFromJson(root);
         Edit next;
         auto& g = next.graph;
         json_int_t source = -1;
@@ -322,7 +336,7 @@ struct Score : sc::ModuleBase {
                 next.graph.nodes[i - 1].op = !name || op < 0 || (schema == 2 && op >= Latch) ? Empty : Held;
             }
             try {
-                static_cast<Document&>(next) = Reader(next).read(code);
+                static_cast<Document&>(next) = Reader(next).read(code, true);
             } catch (const std::exception& e) {
                 warning = e.what();
                 return;
@@ -335,8 +349,7 @@ struct Score : sc::ModuleBase {
             }
         }
         auto savedDraft = json_string_value(json_object_get(root, "draft"));
-        pending = savedDraft;
-        draft = savedDraft ? savedDraft : "";
+        std::string nextDraft = savedDraft ? savedDraft : "";
         Take t;
         json_t* a = nullptr;
         if (json_unpack(json_object_get(root, "take"), "[iio]", &t.span, &t.rate, &a) || !json_is_array(a) ||
@@ -352,6 +365,7 @@ struct Score : sc::ModuleBase {
                 warning = "Invalid note";
                 return;
             }
+            v.slide = json_is_true(json_array_get(json_array_get(a, i), 5));
             v.pitch = float(p);
             v.vel = float(w);
         }
@@ -360,6 +374,9 @@ struct Score : sc::ModuleBase {
             return;
         }
         if (apply(next)) {
+            sc::ModuleBase::dataFromJson(root);
+            pending = savedDraft != nullptr;
+            draft = std::move(nextDraft);
             setClock({in, out, eop});
             store(t);
         }
@@ -469,15 +486,27 @@ struct Score : sc::ModuleBase {
         Signal input;
         Moment at;
         int status = 0, hops = 0;
+        const bool connected = inputs[ClockIn].isConnected();
+        const int ppqn = clockIn.load(std::memory_order_relaxed);
+        const bool newCable = clockCableChanged.load(std::memory_order_acquire) || connected != clockConnected;
+        const bool newClock = newCable || pulses != ppqn;
+        if (newClock) {
+            clock.forgetSource();
+            if (newCable) {
+                clockCableChanged.store(false, std::memory_order_relaxed);
+                clockGate.reset();
+            }
+            clockConnected = connected;
+            pulses = ppqn;
+        }
         clock.listen(clockGate.process(inputs[ClockIn]), a.sampleTime);
         int source = ed.mode == Follow ? Received
                      : inputs[PhaseIn].isConnected() ? Phased
                      : inputs[ClockIn].isConnected() ? Clocked
                                                      : Internal;
         // Positions counted at another pulse rate are meaningless, so start over.
-        if (source != drive || (source == Clocked && pulses != clockIn)) {
+        if (source != drive || (source == Clocked && newClock)) {
             drive = source;
-            pulses = clockIn;
             clear();
         }
         bool stalled = false;
@@ -591,7 +620,7 @@ struct Score : sc::ModuleBase {
             clockRate = rate;
             lanes = n.mask;
             held = n.count();
-            level = f.signal.value;
+            level = outputs[CvOut].getVoltage() * .1f;
             transport = play;
             state = status;
         }

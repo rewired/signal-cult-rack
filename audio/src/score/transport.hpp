@@ -10,7 +10,7 @@ inline int64_t framesAt(double beats, int tempo, int rate) {
 // Round down. An early attack would still read the previous chord.
 inline Moment convert(Moment m, int from, int to) {
     auto turn = [&](int64_t x) { return x < 0 ? x : x * from / to; };
-    return from == to ? m : Moment{turn(m.last), turn(m.now), turn(m.next)};
+    return from == to ? m : Moment{turn(m.last), turn(m.now), turn(m.next), m.backward};
 }
 // The look-ahead closes a gate just before the next attack. It must not fall back while moving on,
 // or the same note would sound twice.
@@ -39,6 +39,12 @@ struct ClockFollower {
         horizon = {};
         count = 0;
         last = -1;
+    }
+    // A musical reset keeps the measured pace. A new cable or PPQN does not.
+    void forgetSource() {
+        restart();
+        since = period = gap = 0;
+        seen = false;
     }
     // The document changed its tempo, so old frame positions no longer compare.
     void rebase() {
@@ -84,9 +90,7 @@ struct PhaseFollower {
     int64_t round = 0, last = -1;
     double previous = -1;
     int heading = 1;
-    Horizon horizon;
     void restart() {
-        horizon = {};
         round = 0;
         last = -1;
         previous = -1;
@@ -94,14 +98,15 @@ struct PhaseFollower {
     }
     void rebase() {
         last = -1;
-        horizon = {};
     }
     void step(double phase, int units, int tempo, int rate, Moment& at) {
-        phase = std::clamp(phase, 0., 1 - 1e-7);
+        phase = std::clamp(phase, 0., 1.);
         if (previous >= 0) {
-            if (phase - previous < -.5)
+            if (phase - previous < -.5) {
                 ++round;
-            else if (phase - previous > .5) {
+                heading = 1;
+            } else if (phase - previous > .5) {
+                heading = -1;
                 if (round)
                     --round;
             } else if (phase != previous) {
@@ -114,8 +119,12 @@ struct PhaseFollower {
             }
         }
         previous = phase;
-        int64_t now = framesAt((round + phase) * units / 8, tempo, rate), delta = last < 0 ? 1 : now - last;
-        at = {last, now, horizon.from(now, delta)};
+        // Rounding up near 10 V must never move into the following traversal.
+        const auto end = framesAt((double(round) + 1.) * units / 8, tempo, rate);
+        const auto now = std::min(end - 1, framesAt((round + phase) * units / 8, tempo, rate));
+        // A position input can stop at any sample. GateEdge supplies the
+        // retrigger gap on an actual crossing, without predicting a future one.
+        at = {last, now, now, heading < 0};
         last = now;
     }
 };

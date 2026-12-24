@@ -4,10 +4,43 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <utility>
 #include <stdexcept>
 
 namespace score {
 using std::string;
+inline bool singleMacro(unsigned mask) { return mask && !(mask & (mask - 1)); }
+
+// Rack stores byte offsets. The fixed-width editor draws one cell per code point.
+inline int nextChar(const string& s, int pos) {
+    if (pos < int(s.size()))
+        ++pos;
+    while (pos < int(s.size()) && (uint8_t(s[pos]) & 0xc0) == 0x80)
+        ++pos;
+    return pos;
+}
+inline int prevChar(const string& s, int pos) {
+    if (pos)
+        --pos;
+    while (pos > 0 && (uint8_t(s[pos]) & 0xc0) == 0x80)
+        --pos;
+    return pos;
+}
+inline int columns(const string& s, int start, int end) {
+    int count = 0;
+    for (int i = start; i < end && i < int(s.size()); i = nextChar(s, i))
+        ++count;
+    return count;
+}
+constexpr size_t maxProgramBytes = 32768;
+
+// OMN separates events with whitespace. Score strings occupy one source line.
+inline string flatOmn(string text) {
+    for (char& ch : text)
+        if (ch == '\r' || ch == '\n' || ch == '\t')
+            ch = ' ';
+    return text;
+}
 constexpr int notesJack = ports, cvJack = ports + 1, blocks = ports + 2;
 constexpr const char* keyword[] = {"held",   "transpose", "chance",  "count", "divide",   "clamp",   "delay",
                                    "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv", "curve", "current-section", "macro",
@@ -125,7 +158,7 @@ struct Document {
                 else if (n.op == Section || n.op == Form) {
                     // Positions in the form have no inlet.
                 } else if (n.op == Omn)
-                    s << "\"" << omn[i] << "\"";
+                    s << "\"" << flatOmn(omn[i]) << "\"";
                 else {
                     if (n.op == Transpose)
                         s << n.arg << " ";
@@ -398,8 +431,12 @@ struct Reader {
     [[noreturn]] void error(string msg) const {
         throw std::runtime_error("Line " + std::to_string(line) + " / " + msg);
     }
-    void tokenize(const string& s) {
-        if (s.size() > 32768)
+    void tokenize(string& s, bool saved) {
+        // Older patches could contain a full set of individually valid imported
+        // phrases plus the original source and generated declarations.
+        if (saved && s.size() > 256 * 1024)
+            error("Saved program exceeds 256 KB");
+        if (!saved && s.size() > maxProgramBytes)
             error("Maximum 32 KB");
         for (size_t i = 0; i < s.size();) {
             if (std::isspace((unsigned char)s[i])) {
@@ -414,9 +451,16 @@ struct Reader {
                 continue;
             }
             if (s[i] == '"') {
-                auto end = s.find_first_of("\"\n", i + 1);
+                // Repair old clipboard imports only inside a saved OMN literal.
+                const bool imported = saved && tokens.size() >= 2 && tokens.back().word == "omn" &&
+                                      tokens[tokens.size() - 2].word == "(";
+                auto end = imported ? s.find('"', i + 1) : s.find_first_of("\"\n", i + 1);
                 if (end == string::npos || s[end] != '"')
                     error("Close the string on this line");
+                if (imported)
+                    for (size_t j = i + 1; j < end; ++j)
+                        if (s[j] == '\r' || s[j] == '\n')
+                            s[j] = ' ';
                 tokens.push_back({s.substr(i + 1, end - i - 1), line, true});
                 i = end + 1;
             } else if (s[i] == '(' || s[i] == ')')
@@ -537,8 +581,8 @@ struct Reader {
         expect(")");
         return name;
     }
-    Document read(const string& s) {
-        tokenize(s);
+    Document read(string s, bool saved = false) {
+        tokenize(s, saved);
         for (size_t i = 0; i + 1 < tokens.size(); ++i)
             if (tokens[i].word == "let") {
                 int id = previous.find(tokens[i + 1].word);
@@ -667,8 +711,21 @@ struct Reader {
                 d.pos[notesJack].x = std::max(d.pos[notesJack].x, x);
                 d.pos[cvJack].x = std::max(d.pos[cvJack].x, x);
             }
-        d.textCode = s;
+        d.textCode = std::move(s);
         return d;
     }
 };
+
+// A patch stores the program as its authoritative representation. A graph edit
+// can expand short code into a longer program, including generated declarations.
+inline string validateProgram(const Document& d) {
+    if (!d.textCode.empty())
+        return {}; // Already parsed by Reader.
+    try {
+        Reader(d).read(d.print());
+    } catch (const std::exception& e) {
+        return e.what();
+    }
+    return {};
+}
 } // namespace score

@@ -168,7 +168,8 @@ int main() {
             assert(played[i] == notes[i % 8]);
         played.clear();
         to(1.999, 1.0, 30000);
-        assert((played == std::vector<int>{11, 9, 7, 5, 4, 2, 0}) || played.size() == 8);
+        assert((played == std::vector<int>{11, 9, 7, 5, 4, 2, 0}) ||
+               (played == std::vector<int>{12, 11, 9, 7, 5, 4, 2, 0}));
         played.clear();
         for (int i = 0; i < 48000; ++i) {
             ramp.step(.3, 16, 120, 48000, at);

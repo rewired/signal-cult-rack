@@ -180,9 +180,10 @@ struct Screen : widget::OpaqueWidget {
             }
         if (!used)
             label(12, 184, "Add Macro in Studio", ink.mutedInk, 10);
-        else if (used == 1) {
-            label(34, 184, "M1   " + edit.ids[index + 1].substr(0, 13), a);
-            label(142, 184, rack::string::f("%.0f%%", m ? m->params[Score::MacroBase].getValue() * 100 : 0.f), ink.panelInk, 10);
+        else if (singleMacro(used)) {
+            const int macro = g.nodes[index].arg;
+            label(34, 184, "M" + std::to_string(macro) + "   " + edit.ids[index + 1].substr(0, 13), a);
+            label(142, 184, rack::string::f("%.0f%%", m ? m->params[Score::MacroBase + macro - 1].getValue() * 100 : 0.f), ink.panelInk, 10);
         } else {
             for (int i = 0; i < 8; ++i)
                 if (used & (1 << i))
@@ -228,7 +229,8 @@ struct Panel : sc::ui::PanelBase {
         }
         for (int i = 0; i < 8; ++i) {
             knobs[i]->setVisible(used & (1 << i));
-            knobs[i]->box.pos.y = (used == 1 ? 233.f : 239.f) - knobs[i]->box.size.y / 2;
+            knobs[i]->box.pos.x = (singleMacro(used) ? 74.f : 74.f + i * 22.f) - knobs[i]->box.size.x / 2;
+            knobs[i]->box.pos.y = (singleMacro(used) ? 233.f : 239.f) - knobs[i]->box.size.y / 2;
         }
         sc::ui::PanelBase::step();
     }

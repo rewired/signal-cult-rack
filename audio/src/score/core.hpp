@@ -9,6 +9,7 @@ constexpr int voices = 16, capacity = 256;
 // Three neighbouring positions in frames at the written tempo. An external clock can repeat or skip some.
 struct Moment {
     int64_t last = -1, now = 0, next = 1;
+    bool backward = false;
 };
 struct Notes {
     int span = 0; // Length of the phrase behind these notes in OMN units, zero for live input.
@@ -44,6 +45,7 @@ inline Notes demo(int64_t frame, int rate) {
 struct Event {
     int start = 0, end = 0, lane = 0;
     float pitch = 0, vel = 0;
+    bool slide = false;
 };
 struct Take {
     std::array<Event, capacity> events{};
@@ -86,17 +88,20 @@ struct Recorder {
             overflow = true;
         for (int k = 0; k < voices && !overflow; ++k) {
             int bit = 1 << k;
-            if (!((prev ^ n.mask) & bit))
+            const bool retrigger = (prev & n.mask & n.onset & bit) != 0;
+            if (!retrigger && !((prev ^ n.mask) & bit))
                 continue;
+            if (prev & bit)
+                take.events[active[k]].end = elapsed;
             if (n.mask & bit) {
                 if (take.size == capacity) {
                     overflow = true;
                     break;
                 }
                 active[k] = take.size;
-                take.events[take.size++] = {elapsed, 0, k, n.pitch[k], n.velocity[k]};
-            } else
-                take.events[active[k]].end = elapsed;
+                take.events[take.size++] = {elapsed, 0, k, n.pitch[k], n.velocity[k],
+                                            retrigger && (n.slide & bit)};
+            }
         }
         prev = n.mask;
         if (overflow)
@@ -111,12 +116,16 @@ struct Recorder {
 };
 struct Player {
     int cursor = 0, last = -1, ends[voices]{};
+    int eventId[voices]{};
     Notes state;
     Notes at(const Take& t, int64_t frame, int rate) {
         if (!t.span)
             return {};
         int pos = int((frame * int64_t(t.rate) / rate) % t.span);
-        if (pos < last) {
+        const bool backwards = pos < last;
+        const auto previousMask = state.mask;
+        state.onset = state.slide = 0;
+        if (backwards) {
             cursor = 0;
             state = {};
         }
@@ -128,6 +137,15 @@ struct Player {
             state.pitch[e.lane] = e.pitch;
             state.velocity[e.lane] = e.vel;
             ends[e.lane] = e.end;
+            if (pos < e.end) {
+                const int bit = 1 << e.lane;
+                if (!(previousMask & bit) || eventId[e.lane] != cursor) {
+                    state.onset |= bit;
+                    if ((previousMask & bit) && (backwards ? t.events[eventId[e.lane] - 1].slide : e.slide))
+                        state.slide |= bit;
+                }
+                eventId[e.lane] = cursor;
+            }
         }
         for (int i = 0; i < state.lanes; ++i)
             if (ends[i] <= pos)
@@ -365,7 +383,7 @@ struct Plan {
     }
     // The three swung positions are the same for every phrase in a step.
     Moment warp(const Moment& at, int rate) const {
-        return {clock(at.last, rate), clock(at.now, rate), clock(at.next, rate)};
+        return {clock(at.last, rate), clock(at.now, rate), clock(at.next, rate), at.backward};
     }
     Notes render(int id, const Moment& at, int rate) const {
         auto p = phrases[id];
@@ -404,7 +422,9 @@ struct Plan {
             n.mask = all;
         if (first)
             n.onset = n.mask;
-        if (groups[lo == p.first ? p.first + p.size - 1 : lo - 1].legato)
+        const int preceding = at.backward ? (lo + 1 == p.first + p.size ? p.first : lo + 1)
+                                          : (lo == p.first ? p.first + p.size - 1 : lo - 1);
+        if (groups[preceding].legato)
             n.slide = n.onset;
         if (e.marcato)
             n.marc = all;
@@ -457,10 +477,29 @@ struct Runtime {
         double phase = 0, period = 0;
         float level = 0;
     } cells[ports]{};
-    // An edit keeps the memory of every node whose operation is unchanged. A node that rested starts fresh.
+    // Retain unrelated live state and parameter edits. A rewired path must
+    // forget old lane assignments, held chords and pending rolls.
     void adopt(const Plan& before, const Plan& after) {
+        bool changed[ports]{};
+        for (int i = 1; i <= slots; ++i) {
+            const auto& a = before.graph.nodes[i - 1];
+            const auto& b = after.graph.nodes[i - 1];
+            changed[i] = !before.reached[i] || a.op != b.op || a.src != b.src || a.aux != b.aux;
+        }
+        // Delay can close a cycle, so propagate until stable, at most once per slot.
+        for (int pass = 0; pass < after.liveCount; ++pass) {
+            bool more = false;
+            for (int j = 0; j < after.liveCount; ++j) {
+                const int i = after.live[j];
+                const auto& n = after.graph.nodes[i - 1];
+                if (!changed[i] && ((n.src > 0 && changed[n.src]) || (n.aux > 0 && changed[n.aux])))
+                    changed[i] = more = true;
+            }
+            if (!more)
+                break;
+        }
         for (int i = 1; i <= slots; ++i)
-            if (before.graph.nodes[i - 1].op != after.graph.nodes[i - 1].op || !before.reached[i]) {
+            if (changed[i]) {
                 values[i] = {};
                 memory[i] = 0;
                 serial[i] = 0;
@@ -679,7 +718,8 @@ struct Runtime {
                 auto& colour = plan.groups[p.first + c.index];
                 float strength = 0;
                 for (int k = 0; k < src.notes.lanes; ++k)
-                    strength = std::max(strength, src.notes.velocity[k]);
+                    if (src.notes.mask & (1 << k))
+                        strength = std::max(strength, src.notes.velocity[k]);
                 out.notes.lanes = colour.count;
                 const auto all = uint16_t((1u << colour.count) - 1);
                 out.notes.mask = src.notes.mask ? all : 0;
@@ -763,11 +803,11 @@ struct Runtime {
                 break;
             }
             case Mix: {
-                // Keep every part on fixed lanes, also during its rests.
-                auto& c = cells[id];
                 const Notes& upper = n.aux < 0 ? silent.notes : values[n.aux].notes;
-                c.index = std::max({c.index, src.notes.lanes, n.src < 0 ? 0 : plan.width[n.src]});
-                int base = std::min(c.index, voices), extra = std::min(upper.lanes, voices - base);
+                // Written chords reserve their maximum width through rests.
+                // Live cables reserve only the channels that are still present.
+                const int base = std::max(src.notes.lanes, n.src < 0 ? 0 : plan.width[n.src]);
+                const int extra = std::min(upper.lanes, voices - base);
                 Notes mixed{};
                 for (int k = 0; k < src.notes.lanes; ++k) {
                     mixed.pitch[k] = src.notes.pitch[k];
@@ -780,8 +820,17 @@ struct Runtime {
                 mixed.span = std::max(src.notes.span, upper.span);
                 mixed.lanes = std::max(base + extra, std::min(voices, plan.width[id]));
                 mixed.mask = uint16_t(src.notes.mask | unsigned(upper.mask) << base);
+                mixed.down = uint16_t(src.notes.down | unsigned(upper.down) << base);
                 mixed.onset = uint16_t(src.notes.onset | unsigned(upper.onset) << base);
                 mixed.slide = uint16_t(src.notes.slide | unsigned(upper.slide) << base);
+                // A reassigned channel may still carry the previous part's gate.
+                auto& priorBase = cells[id].index;
+                if (priorBase >= 0 && priorBase != base) {
+                    const unsigned moved = mixed.mask & out.notes.mask & (0xffffu << std::min(priorBase, base));
+                    mixed.onset |= moved;
+                    mixed.slide &= ~moved;
+                }
+                priorBase = base;
                 mixed.marc = uint16_t(src.notes.marc | unsigned(upper.marc) << base);
                 out.notes = mixed;
                 break;
