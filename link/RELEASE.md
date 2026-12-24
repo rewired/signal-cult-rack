@@ -1,6 +1,8 @@
 # Signal Cult Link releases
 
-## Unreleased
+## 2.2.0
+
+The optional [desktop bridge](internet/README.md) connects Rack sessions over WebRTC or direct TCP. See the [combined changelog](../CHANGELOG.md) for setup and compatibility notes.
 
 LAN16 limits CV and V/OCT to ±10 V per voice on transmission and reception, including
 connections to earlier versions. Values inside this range are unchanged. Patches that

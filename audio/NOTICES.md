@@ -2,7 +2,7 @@
 
 ## Software
 
-Copyright © 2026 rewired-vfx and contributors. The Signal Cult Audio source for Drift, Filter Cult and Plate, manual code, original written documentation and technical patch wiring are licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). The software comes without warranty. For published builds, use the matching tag in the [source repository](https://github.com/rewired/signal-cult-audio-vcv/tags).
+Copyright © 2026 rewired-vfx and contributors. The Signal Cult Audio source for Drift, Filter Cult, Score and Plate, manual code, original written documentation and technical patch wiring are licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). The software comes without warranty. For published builds, use the matching tag in the [source repository](https://github.com/rewired/signal-cult-rack/tags).
 
 ## Music and recordings
 
