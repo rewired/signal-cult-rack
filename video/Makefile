@@ -43,6 +43,8 @@ endif
 endif
 
 ifdef ARCH_MAC
+# Rack and the Syphon adapter share a native OpenGL context on macOS.
+EXTRA_CXXFLAGS += -DGL_SILENCE_DEPRECATION
 # Native builds use Xcode. Keep Linux-hosted Rack cross builds dependency-free.
 SYPHON ?= $(if $(filter Darwin,$(shell uname -s)),1,0)
 ifeq ($(SYPHON),1)
