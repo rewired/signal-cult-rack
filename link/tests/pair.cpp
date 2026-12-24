@@ -16,8 +16,8 @@ int main() {
     a.abletonLinkEnabled = true; b.abletonLinkEnabled = true;
     auto& atx=*a.addSend();
     auto& btx=*b.addSend();
-    auto& arx=*a.source(b.artistId,btx.id);
-    auto& brx=*b.source(a.artistId,atx.id);
+    auto arxOwner=a.source(b.artistId,btx.id); auto& arx=*arxOwner;
+    auto brxOwner=b.source(a.artistId,atx.id); auto& brx=*brxOwner;
     atx.configure(1,"Kick",Trigger);
     atx.configure(7,"Bass",Pitch);
     atx.signal[0].volts[0]=2.25f; atx.signal[7].volts[0]=-1.75f; atx.signal[4].volts[0]=6;

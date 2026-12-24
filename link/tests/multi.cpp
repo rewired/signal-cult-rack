@@ -21,10 +21,10 @@ int main() {
     auto kit=a.addSend(),mix=a.addSend(),synth=b.addSend(kit->id),visual=c.addSend();
     kit->rename("Main"); synth->rename("Main");
     kit->signal[0].volts[0]=1; mix->signal[0].volts[0]=2; synth->signal[0].volts[0]=3; visual->signal[0].volts[0]=4;
-    auto& x=*c.source(a.artistId,kit->id);
-    auto& y=*c.source(a.artistId,mix->id);
-    auto& z=*c.source(b.artistId,synth->id);
-    auto& v=*a.source(c.artistId,visual->id);
+    auto xOwner=c.source(a.artistId,kit->id); auto& x=*xOwner;
+    auto yOwner=c.source(a.artistId,mix->id); auto& y=*yOwner;
+    auto zOwner=c.source(b.artistId,synth->id); auto& z=*zOwner;
+    auto vOwner=a.source(c.artistId,visual->id); auto& v=*vOwner;
     a.start(); b.start(); c.start();
     auto mesh=[&]{return a.connected==2 && b.connected==2 && c.connected==2;};
     expect("Three artists",[&]{return mesh() && x.online && y.online && z.online && v.online &&
@@ -35,7 +35,7 @@ int main() {
     expect("Rename",[&]{return x.author()=="Percussion" && x.title()=="Kick" && y.signal[0].volts[0]==-3;});
     auto added=a.addSend(kit->id);
     added->signal[0].volts[0]=7;
-    auto& extra=*c.source(a.artistId,added->id);
+    auto extraOwner=c.source(a.artistId,added->id); auto& extra=*extraOwner;
     expect("Live duplicate",[&]{return added->id!=kit->id && extra.online && extra.signal[0].volts[0]==7;});
     a.removeSend(added->id);
     expect("Live removal",[&]{return !extra.online && extra.signal[0].volts[0]==0 && x.online && y.online;});
@@ -44,7 +44,7 @@ int main() {
     replacement->signal[0].volts[0]=6;
     expect("Rapid replacement",[&]{return y.online && y.signal[0].volts[0]==6;});
     expect("Link discovery",[&]{return a.peers==2 && b.peers==2 && c.peers==2;});
-    a.toggle=true;
+    a.submit(true, false);
     expect("Three playing",[&]{return a.position>=0 && b.position>=0 && c.position>=0;});
     expect("Three on bar two",[&]{return a.position>=4000000 && b.position>=4000000 && c.position>=4000000;});
     b.stop();
@@ -54,6 +54,6 @@ int main() {
     expect("Restore by identity",[&]{return mesh() && z.online && z.signal[0].volts[0]==3 && z.signal[1].events[0]==2;});
     expect("Rejoin transport",[&]{return b.position>=0 && std::abs(a.position-b.position)<120000 &&
         std::abs(c.position-b.position)<120000;});
-    c.toggle=true;
+    c.submit(true, false);
     expect("Three stopped",[&]{return a.position==-1 && b.position==-1 && c.position==-1;});
 }

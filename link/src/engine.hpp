@@ -6,6 +6,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <cstdlib>
 #include <map>
 #include <memory>
@@ -23,7 +24,7 @@ inline bool validId(const std::string& id) {
     return id.size() == 32 && id.find_first_not_of("0123456789abcdef") == std::string::npos;
 }
 
-constexpr float maxVoltage = 12.f;
+constexpr float maxVoltage = 10.f;
 
 inline float clampVoltage(float v) {
     if (!std::isfinite(v))
@@ -87,6 +88,8 @@ inline constexpr const char* types[] = {"CV", "TRIG", "GATE", "V/OCT"};
 // Single writer per jack (SEND audio thread or subscriber). Readers can skip
 // a concurrent update without waiting or allocating on the Rack audio thread.
 struct SignalFrame {
+    int type = -1;
+    unsigned baseline[maxVoices]{}, generation[maxVoices]{};
     int width = 0;
     float volts[maxVoices]{};
     unsigned events[maxVoices]{};
@@ -96,8 +99,16 @@ struct PolySignal {
     std::atomic<int> width{1};
     std::atomic<float> volts[maxVoices]{};
     std::atomic<unsigned> events[maxVoices]{};
-    // Baseline for a newly active TRIG voice, including hits in its first packet.
-    std::atomic<unsigned> triggerStart[maxVoices]{};
+    // Type and per-voice activation belong to the same snapshot as the counters.
+    std::atomic<int> type{-1};
+    std::atomic<unsigned> baseline[maxVoices]{}, generation[maxVoices]{};
+    void activate(int v, int nextType) {
+        // Old trigger counts have arbitrary parity. A new gate starts low.
+        if (nextType == Gate && (events[v].load(std::memory_order_relaxed) & 1))
+            events[v].fetch_add(1, std::memory_order_relaxed);
+        baseline[v].store(events[v].load(std::memory_order_relaxed), std::memory_order_relaxed);
+        generation[v].fetch_add(1, std::memory_order_relaxed);
+    }
     std::atomic<unsigned> serial{0};
 
     void beginWrite() {
@@ -112,8 +123,11 @@ struct PolySignal {
         unsigned before = serial.load(std::memory_order_acquire);
         if (before & 1)
             return false;
+        frame.type = type.load(std::memory_order_relaxed);
         frame.width = width.load(std::memory_order_relaxed);
         for (int v = 0; v < frame.width; ++v) {
+            frame.baseline[v] = baseline[v].load(std::memory_order_relaxed);
+            frame.generation[v] = generation[v].load(std::memory_order_relaxed);
             frame.volts[v] = volts[v].load(std::memory_order_relaxed);
             frame.events[v] = events[v].load(std::memory_order_relaxed);
         }
@@ -134,9 +148,28 @@ struct Channel {
     Bank* bank;
     int index;
 };
+struct TriggerActivity {
+    Channel* source = nullptr;
+    SignalFrame last{};
+    bool update(Channel* next, const SignalFrame& frame) {
+        bool hit = false;
+        if (next && next == source) {
+            for (int i = 0; i < frame.width; ++i) {
+                unsigned start = i < last.width && frame.generation[i] == last.generation[i]
+                                     ? last.events[i]
+                                     : frame.baseline[i];
+                hit |= frame.events[i] != start;
+            }
+        }
+        last = frame;
+        source = next;
+        return hit;
+    }
+};
 struct Bank {
     Channel channels[lanes];
-    std::atomic<bool> online{false};
+    std::atomic<bool> online{false}, published{false};
+    uint64_t order = 0; // guarded by Engine::guard
     std::string artistId, id, artist, name;
     std::atomic<unsigned>* changes = nullptr;
     void rename(std::string title, std::string who = "") {
@@ -239,9 +272,10 @@ struct Engine : Transport {
     std::string artistId = newId(), artist = "Artist " + artistId.substr(0, 4);
     std::atomic<unsigned> revision{1};
     Sends sends;
+    uint64_t nextOrder = 0;
     std::set<std::string> claimed;
     // Entries stay at stable addresses while routes are read by Rack DSP.
-    std::map<std::string, Bank> sources;
+    std::map<std::string, std::shared_ptr<Bank>> sources;
     std::atomic<int> connected{0};
 
     // Security & network policy (local only — NEVER serialized into Rack patches).
@@ -390,6 +424,8 @@ struct Engine : Transport {
         b->id = id;
         b->name = "Send " + id.substr(0, 4);
         b->changes = &revision;
+        b->order = nextOrder++;
+        b->published = sends.size() < maxSendsPerArtist;
         sends[id] = b;
         ++revision;
         return b;
@@ -414,43 +450,64 @@ struct Engine : Transport {
     }
     void removeSend(const std::string& id) {
         std::lock_guard lock(guard);
-        sends.erase(id);
+        auto it = sends.find(id);
+        if (it == sends.end())
+            return;
+        bool promote = it->second->published;
+        sends.erase(it);
+        if (promote) {
+            Bank* first = nullptr;
+            for (auto& entry : sends) {
+                auto* bank = entry.second.get();
+                if (!bank->published && (!first || bank->order < first->order))
+                    first = bank;
+            }
+            if (first)
+                first->published = true;
+        }
         ++revision;
     }
-    // Never evict a Channel* used by DSP. Reserve additional slots for saved
-    // offline routes so network churn cannot exhaust the whole registry.
+    // The directory, menus and routed outputs retain their own references.
+    // Reclamation only happens off the audio thread, under guard.
     static constexpr size_t discoveryLimit = 512, sourceLimit = 1024;
-    Bank* source(const std::string& who, const std::string& id, bool saved = false) {
+    std::shared_ptr<Bank> source(const std::string& who, const std::string& id, bool saved = false) {
         if (!validId(who) || !validId(id))
-            return nullptr;
+            return {};
         std::lock_guard lock(guard);
         const auto key = who + "/" + id;
         auto found = sources.find(key);
         if (found != sources.end())
-            return &found->second;
-        if (sources.size() >= (saved ? sourceLimit : discoveryLimit))
-            return nullptr;
-        if (!saved) {
-            size_t artistCount = 0;
-            for (const auto& entry : sources)
-                if (entry.second.artistId == who)
+            return found->second;
+        size_t activeCount = 0, artistCount = 0;
+        for (auto it = sources.begin(); it != sources.end();) {
+            auto& bank = it->second;
+            if (bank->online) {
+                ++activeCount;
+                if (bank->artistId == who)
                     ++artistCount;
-            if (artistCount >= maxSendsPerArtist)
-                return nullptr;
+            } else if (bank.use_count() == 1) {
+                it = sources.erase(it);
+                continue;
+            }
+            ++it;
         }
-        auto& bank = sources[key];
-        for (auto& jack : bank.signal)
+        if (sources.size() >= sourceLimit ||
+            (!saved && (activeCount >= discoveryLimit || artistCount >= maxSendsPerArtist)))
+            return {};
+        auto bank = std::make_shared<Bank>();
+        for (auto& jack : bank->signal)
             jack.width = 0;
-        bank.artistId = who;
-        bank.id = id;
-        return &bank;
+        bank->artistId = who;
+        bank->id = id;
+        sources.emplace(key, bank);
+        return bank;
     }
-    std::vector<Bank*> available() {
+    std::vector<std::shared_ptr<Bank>> available() {
         std::lock_guard lock(guard);
-        std::vector<Bank*> result;
+        std::vector<std::shared_ptr<Bank>> result;
         for (auto& item : sources)
-            if (item.second.online)
-                result.push_back(&item.second);
+            if (item.second->online)
+                result.push_back(item.second);
         return result;
     }
     void identify(std::string id, std::string name) {
@@ -501,8 +558,55 @@ struct Engine : Transport {
         listeningPort = 0;
         clear();
     }
-    ~Engine() {
+    // Rack UI submits lifecycle changes. Only the controller joins workers.
+    // Headless clients can still use synchronous start/stop directly.
+    std::mutex control;
+    std::condition_variable wake;
+    std::thread controller;
+    bool pending = false, quit = false;
+    std::atomic<bool> busy{false}, requested{false};
+    void request(bool connect) {
+        std::lock_guard lock(control);
+        if (!controller.joinable()) {
+            if (!connect && !active)
+                return;
+            controller = std::thread([this] {
+                std::unique_lock lock(control);
+                for (;;) {
+                    wake.wait(lock, [this] { return pending || quit; });
+                    if (quit)
+                        return;
+                    pending = false;
+                    lock.unlock();
+                    stop();
+                    lock.lock();
+                    if (!quit && !pending && requested)
+                        start();
+                    if (!pending)
+                        busy = false;
+                }
+            });
+        }
+        requested = connect;
+        pending = true;
+        busy = true;
+        active = false;
+        wake.notify_one();
+    }
+    void restartIfConnected() {
+        if (active || (busy && requested))
+            request(true);
+    }
+    void shutdown() {
+        {
+            std::lock_guard lock(control);
+            quit = true;
+            wake.notify_one();
+        }
+        if (controller.joinable())
+            controller.join();
         stop();
         clearSessionKey();
     }
+    ~Engine() { shutdown(); }
 };

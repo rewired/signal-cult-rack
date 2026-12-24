@@ -1,5 +1,15 @@
 # Signal Cult Link releases
 
+## Unreleased
+
+LAN16 limits CV and V/OCT to ±10 V per voice on transmission and reception, including
+connections to earlier versions. Values inside this range are unchanged. Patches that
+used larger excursions should attenuate them before SEND. For pitch, transpose by whole
+octaves into range at the source and restore the octave after RECEIVE if needed.
+Trigger, gate and transport outputs stay within 0–10 V. Bypass clears outgoing signals
+and discards incoming events. Local tempo survives reconnects. Additional SESSION panels
+mirror the first one and excess SEND banks wait for a free slot.
+
 ## 2.1.0 · VCV Library candidate
 
 The Rack manifest, package and manual now share one version. Routine updates increment the final number, starting with 2.1.1 and 2.1.2. A larger version change requires an explicit milestone. Existing module IDs and patch connections stay unchanged.

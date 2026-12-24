@@ -32,7 +32,7 @@ Each SEND input accepts 1–16 voices. Choose one type per jack. All eight input
 
 SEND shows `POLY 16` and RECEIVE shows `CV x16` for that cable. Both follow width changes automatically. The light responds to any active voice. Muting preserves the live width and outputs zero on every voice. An unplugged source or lost connection leaves a single zero channel at a connected output. Removed voices are cleared. Triggers received while muted or disconnected are discarded.
 
-For chords, use separate V/OCT and GATE cables in the same voice order. CV and pitch are limited to ±12 V per voice and sampled about every 8 ms. TRIG and GATE track edges per voice. Bursts may be shortened to bound playback queues. Use this for control signals, not audio.
+For chords, use separate V/OCT and GATE cables in the same voice order. CV and pitch are limited to ±10 V per voice and sampled about every 8 ms. TRIG and GATE track edges per voice. Bursts may be shortened to bound playback queues. Use this for control signals, not audio.
 
 ## Live panels
 
@@ -53,7 +53,14 @@ For chords, use separate V/OCT and GATE cables in the same voice order. CV and p
 
 ## Try it
 
-Use one SESSION in each Rack instance. On first run, Signal Cult Link generates
+Use one SESSION in each Rack instance. Extra SESSION panels display MIRROR and follow
+the first one. Removing the controller promotes the next mirror. Reconnecting keeps
+the local tempo unless an active Ableton Link session supplies its own tempo.
+SEND banks beyond the first 32 show LIMIT 32 until a slot opens. Bypassing SEND
+releases its gates and clears its signals. Bypassing RECEIVE discards queued hits.
+When exchanging CV or pitch with older versions, values beyond ±10 V are clipped.
+
+On first run, Signal Cult Link generates
 a 100-bit random Session Key. Storage uses DPAPI on Windows, Keychain on macOS and the Secret Service via libsecret on Linux
 (never inside `.vcv` patches). By default it binds only to `127.0.0.1` so local
 Rack instances connect securely without opening any LAN port.
@@ -94,7 +101,7 @@ connecting. A second connection claiming the same identity is ignored.
 - **Secrets never enter `.vcv` patches**: The Session Key, chosen bind interface, and Ableton Link toggle live strictly in `%LOCALAPPDATA%/Rack2/SignalCultLink-security.json`. SESSION patch data contains the artist identity and appearance. Connecting requires a local action.
 - **Optional IPv4 allowlist**: Setting `SIGNAL_CULT_LINK_PEERS` (comma-separated exact IPv4 addresses) adds an extra IP filter on top of subnet scoping and cryptographic authentication.
 - **DoS & hardware safety bounds**:
-  - CV and V/OCT voltages are clamped to `±12 V` (non-finite values zeroed) on send, receive, and DSP output.
+  - CV and V/OCT voltages are clamped to `±10 V` (non-finite values zeroed) on send, receive, and DSP output.
   - Trigger/gate catch-up queues are capped so rapid bursts cannot cause runaway firing.
   - Names and labels are UTF-8 validated with ASCII/C1 control characters and Unicode BiDi overrides stripped.
   - Inbound connections are capped (16 total, 4 per LAN IP / 8 on loopback) with automatic temporary penalties after repeated failed handshakes.
@@ -123,6 +130,7 @@ In MSYS2 MinGW64 with Rack SDK 2.6.6 and `RACK_DIR` configured, run
 
 On Linux and macOS, make dep downloads and verifies OpenSSL 3.5.10 and builds static libcrypto for the target. It requires curl, Perl, shasum, tar and a C++20 toolchain. Python 3 builds the manual. Linux loads libsecret-1.so.0 at runtime. If the desktop keyring is unavailable, protected settings cannot be saved or restored. The build never cleans dep/link, which contains the pinned Ableton Link and Asio sources.
 
+- Run `make test-lan16 RACK_DIR=/path/to/Rack-SDK` for the headless Rack regressions and loopback tests. Put Rack Free on PATH on Windows. Set RACK_RUNTIME to the directory containing the matching libRack on macOS and Linux. Ableton Link LAN sync remains off for this target. Use `test-lan16-core` for the DSP, local clock and directory checks without network discovery.
 - Run `make registry` to test SEND identity restoration, per-artist and global source limits, and IPv4 peer filtering without opening sockets.
 - Run `make handshake` to verify Windows CNG crypto primitives (ECDH P-256, PBKDF2, AES-256-GCM tamper detection), CSWSH/wrong-key/forged-beacon rejection, voltage clamping, string sanitization, session locking and peer revocation.
 - Run `make build/poly.exe && ./build/poly.exe` for full-width CV, mixed signals, dynamic widths, malformed records and reconnects. With the installed Rack runtime on PATH, run `make build/rack-poly.exe && ./build/rack-poly.exe` to test the SEND and RECEIVE DSP at 48 kHz.

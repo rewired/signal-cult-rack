@@ -134,7 +134,7 @@ static void testNetworkSecurityAndLocking() {
     a.identify("", "StudioA");
     auto sendA = a.addSend();
     sendA->rename("Synth");
-    sendA->signal[0].volts[0] = 99999.f; // Unclamped input must arrive clamped to +12 V.
+    sendA->signal[0].volts[0] = 99999.f; // Unclamped input must arrive clamped to +10 V.
     assert(a.setSessionKey(keyA));
     assert(a.start());
     assert(waitUntil([&] { return a.listeningPort.load() > 0; }));
@@ -231,7 +231,7 @@ static void testNetworkSecurityAndLocking() {
         closesocket(trap);
     }
 
-    // Legitimate encrypted peer B connects and receives clamped voltage (+12 V).
+    // Legitimate encrypted peer B connects and receives clamped voltage (+10 V).
     Engine b;
     b.identify("", "StudioB");
     auto sendB = b.addSend();
@@ -239,12 +239,12 @@ static void testNetworkSecurityAndLocking() {
     assert(b.setSessionKey(keyA));
     assert(b.start());
 
-    auto* rxAonB = b.source(a.artistId, sendA->id);
-    auto* rxBonA = a.source(b.artistId, sendB->id);
+    auto rxAonB = b.source(a.artistId, sendA->id);
+    auto rxBonA = a.source(b.artistId, sendB->id);
     assert(rxAonB && rxBonA);
     assert(waitUntil([&] {
         return a.connected == 1 && b.connected == 1 && rxAonB->online && rxBonA->online &&
-               rxAonB->signal[0].volts[0] == 12.f && rxBonA->signal[0].volts[0] == -12.f;
+               rxAonB->signal[0].volts[0] == 10.f && rxBonA->signal[0].volts[0] == -10.f;
     }));
     // Ableton Link must remain OFF by default.
     assert(a.peers == 0 && b.peers == 0);
@@ -266,7 +266,7 @@ static void testNetworkSecurityAndLocking() {
     auto sendC = c.addSend();
     sendC->signal[0].volts[0] = 3.5f;
     assert(c.setSessionKey(keyA));
-    auto* rxConA = a.source(c.artistId, sendC->id);
+    auto rxConA = a.source(c.artistId, sendC->id);
     assert(rxConA);
     assert(c.start());
     std::this_thread::sleep_for(700ms);

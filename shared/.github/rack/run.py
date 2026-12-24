@@ -226,6 +226,8 @@ if 'SignalCult' in VERSIONS:
     runtime = next(EXE.parent.parent.rglob(library)) if MAC else EXE.parent / library
     sp.run(['make', '-j2', 'test-drift', 'test-filtercult', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime.parent}'],
            cwd=WORK / 'audio', check=True)
+    sp.run(['make', '-j2', 'test-lan16', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime.parent}'],
+           cwd=WORK / 'link', check=True)
 prepare()
 try:
     live()

@@ -85,6 +85,7 @@ template <class M> struct Panel : ModuleWidget {
     static constexpr bool session = std::is_same_v<M, Session>;
     static constexpr bool send = std::is_same_v<M, Send>;
     unsigned last[lanes]{};
+    TriggerActivity activity[lanes];
     double flash[lanes]{};
     void hit(float x, float y, float w, float h, std::function<void()> action,
              std::function<std::string()> hint) {
@@ -118,16 +119,18 @@ template <class M> struct Panel : ModuleWidget {
                 return;
             hit(
                 131, 9, 62, 26,
-                [] {
+                [m] {
+                    if (!m->primary() || bridge.busy)
+                        return;
                     if (!bridge.active) {
-                        bridge.start();
+                        bridge.request(true);
                     } else {
                         auto* menu = createMenu();
                         menu->addChild(createCheckMenuItem(
                             "Lock session", "Block new peers", [] { return bridge.sessionLocked.load(); },
                             [] { bridge.setSessionLocked(!bridge.sessionLocked.load()); }));
                         menu->addChild(createMenuItem("Disconnect", bridge.currentBindAddress(),
-                                                      [] { bridge.stop(); }));
+                                                      [] { bridge.request(false); }));
                     }
                 },
                 [] {
@@ -139,7 +142,9 @@ template <class M> struct Panel : ModuleWidget {
                 });
             hit(
                 7, 47, 196, 69,
-                [] {
+                [m] {
+                    if (!m->primary())
+                        return;
                     editName(createMenu(), "Artist", bridge.artistName(),
                              [](std::string s) { bridge.identify("", s); });
                 },
@@ -171,7 +176,7 @@ template <class M> struct Panel : ModuleWidget {
                     hit(
                         7, y - 18, 99, 36, [m, i] { selectSource(createMenu(), m, i); },
                         [m, i] {
-                            auto* ch = m->route[i].load();
+                            auto ch = m->selected(i);
                             return ch ? describe(ch->bank) + " / " + ch->bank->label(ch->index)
                                       : std::string("Choose a source");
                         });
@@ -201,12 +206,16 @@ template <class M> struct Panel : ModuleWidget {
         if (!m)
             return;
         if constexpr (session) {
+            if (!m->primary()) {
+                menu->addChild(createMenuLabel("Mirror — use the first SESSION for controls"));
+                return;
+            }
             menu->addChild(createMenuItem(bridge.active ? "Disconnect" : "Connect encrypted session",
                                           bridge.currentBindAddress(), [] {
                                               if (bridge.active)
-                                                  bridge.stop();
+                                                  bridge.request(false);
                                               else
-                                                  bridge.start();
+                                                  bridge.request(true);
                                           }));
             menu->addChild(createCheckMenuItem(
                 "Lock session", bridge.sessionLocked.load() ? "ON" : "OFF",
@@ -238,10 +247,7 @@ template <class M> struct Panel : ModuleWidget {
                     std::string trimmed = raw.substr(a, b - a + 1);
                     if (bridge.setSessionKey(trimmed)) {
                         saveLocalSecurity();
-                        if (bridge.active) {
-                            bridge.stop();
-                            bridge.start();
-                        }
+                        bridge.restartIfConnected();
                     }
                     crypto::secureZero(raw.data(), raw.size());
                     crypto::secureZero(trimmed.data(), trimmed.size());
@@ -251,10 +257,7 @@ template <class M> struct Panel : ModuleWidget {
                     [](std::string s) {
                         if (bridge.setSessionKey(s)) {
                             saveLocalSecurity();
-                            if (bridge.active) {
-                                bridge.stop();
-                                bridge.start();
-                            }
+                            bridge.restartIfConnected();
                         }
                         if (!s.empty())
                             crypto::secureZero(s.data(), s.size());
@@ -264,10 +267,7 @@ template <class M> struct Panel : ModuleWidget {
                     std::string fresh = crypto::generateRoomKey();
                     if (bridge.setSessionKey(fresh)) {
                         saveLocalSecurity();
-                        if (bridge.active) {
-                            bridge.stop();
-                            bridge.start();
-                        }
+                        bridge.restartIfConnected();
                     }
                     if (!fresh.empty())
                         crypto::secureZero(fresh.data(), fresh.size());
@@ -285,10 +285,7 @@ template <class M> struct Panel : ModuleWidget {
                         [addr] {
                             if (bridge.setBindAddress(addr)) {
                                 saveLocalSecurity();
-                                if (bridge.active) {
-                                    bridge.stop();
-                                    bridge.start();
-                                }
+                                bridge.restartIfConnected();
                             }
                         }));
                 }
@@ -342,8 +339,8 @@ template <class M> struct Panel : ModuleWidget {
                 menu->addChild(createMenuItem("New artist ID for copied patch", "",
                                               [] { bridge.identify(newId(), bridge.artistName()); }));
             menu->addChild(createMenuLabel("Online sources"));
-            for (auto* b : bridge.available())
-                menu->addChild(createMenuLabel(describe(b)));
+            for (auto& b : bridge.available())
+                menu->addChild(createMenuLabel(describe(b.get())));
         } else if constexpr (send) {
             auto bank = m->bank;
             editName(menu, "SEND name", bank->title(), [bank](std::string s) { bank->rename(s); });
@@ -363,18 +360,13 @@ template <class M> struct Panel : ModuleWidget {
             menu->addChild(
                 createSubmenuItem("All eight outputs", "", [m](Menu* sub) { selectSource(sub, m, -1); }));
             for (int i = 0; i < lanes; i++) {
-                Channel* ch = m->route[i].load();
+                auto ch = m->selected(i);
                 auto source = ch ? describe(ch->bank) + " / " + ch->bank->label(ch->index) : "Unassigned";
                 menu->addChild(createSubmenuItem("Output " + std::to_string(i + 1), source,
                                                  [m, i](Menu* sub) { selectSource(sub, m, i); }));
             }
         }
     }
-    ~Panel() override {
-        if (session && module)
-            bridge.stop();
-    }
-
     void draw(const DrawArgs& a) override {
         ModuleWidget::draw(a);
         auto* m = static_cast<M*>(module);
@@ -387,19 +379,23 @@ template <class M> struct Panel : ModuleWidget {
         std::string action;
         if constexpr (session) {
             bool local = bridge.isLoopback();
-            if (!bridge.active)
+            if (m && !m->primary())
+                action = "MIRROR";
+            else if (bridge.busy)
+                action = bridge.requested ? "START" : "STOP";
+            else if (!bridge.active)
                 action = local ? "LOC OFF" : "LAN OFF";
             else if (bridge.sessionLocked.load())
                 action = "LOCKED";
             else
                 action = local ? "LOC ON" : "LAN ON";
         } else if constexpr (send)
-            action = m ? m->bank->title() : "Send 1";
+            action = !m ? "Send 1" : m->bank->published ? m->bank->title() : "LIMIT 32";
         else
             action = "ALL 8";
         g.label((right + left) / 2.f, 21, action, 11, g.glass, g.mono, NVG_ALIGN_CENTER, right - left - 6);
         if constexpr (session) {
-            auto pos = bridge.position.load();
+            auto pos = bridge.active ? bridge.position.load() : Transport::stopped;
             auto beat = std::max<int64_t>(0, pos) / Transport::unit;
             bool live = pos >= 0;
             g.label(15, 59, m ? bridge.artistName() : "Artist", 11, g.glass, g.mono, NVG_ALIGN_LEFT, 116);
@@ -434,6 +430,8 @@ template <class M> struct Panel : ModuleWidget {
             g.label(71, 231, "+", 12, g.text, g.title);
             g.label(77, 271, "LAUNCH", 8, g.dim, g.title);
             int grid = m ? int(m->params[Session::GRID].getValue()) : 1;
+            if (m && !m->primary())
+                grid = bridge.quantum == 1 ? 0 : bridge.quantum == 4 ? 1 : 2;
             g.label(77, 290, grid == 0 ? "BEAT" : grid == 1 ? "BAR" : "PHRASE", 12, g.color, g.mono);
             std::string status = bridge.abletonLinkEnabled.load()
                                      ? string::f("LINK %d  RX %d", int(bridge.peers), int(bridge.connected))
@@ -441,34 +439,37 @@ template <class M> struct Panel : ModuleWidget {
             g.label(60, 332, status, 11, g.text, g.mono);
         } else {
             for (int i = 0; i < lanes; i++) {
+                std::shared_ptr<Channel> selection;
                 Channel* ch = nullptr;
                 bool muted = false;
                 if constexpr (send) {
                     if (m)
                         ch = &m->bank->channels[i];
                 } else if (m) {
-                    ch = m->route[i];
+                    selection = m->selected(i);
+                    ch = selection.get();
                     muted = m->muted[i];
                 }
                 float y = 66 + 38 * i;
                 int type = ch ? ch->bank->mode[ch->index].load() : i % 4;
                 bool available = ch && (send ? m->inputs[i].isConnected() : ch->bank->online.load());
                 SignalFrame frame;
-                if (ch) {
-                    auto& jack = ch->bank->signal[ch->index];
-                    if (!jack.read(frame) && !jack.read(frame))
-                        frame.width = 0;
-                }
-                unsigned count = 0;
+                bool valid = ch && ch->bank->signal[ch->index].read(frame);
+                if (!valid)
+                    frame = {};
+                if (frame.type >= 0)
+                    type = frame.type;
                 bool high = false;
-                for (int v = 0; v < frame.width; ++v) {
-                    count += frame.events[v];
+                for (int v = 0; v < frame.width; ++v)
                     high |= type == Gate ? bool(frame.events[v] & 1) : std::abs(frame.volts[v]) > .01f;
-                }
                 double now = system::getTime();
-                if (count != last[i])
-                    flash[i] = now + 0.12;
-                last[i] = count;
+                if (valid || !available) {
+                    auto& led = activity[i];
+                    if (!available || muted || type != Trigger || ch != led.source)
+                        flash[i] = 0;
+                    if (led.update(available && !muted && type == Trigger ? ch : nullptr, frame))
+                        flash[i] = now + .12;
+                }
                 if (type == Trigger)
                     high = flash[i] > now;
                 bool poly = frame.width > 1;

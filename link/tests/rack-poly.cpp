@@ -9,7 +9,7 @@ int main() {
         Send tx;
         Receive rx;
         tx.bank->online = true;
-        rx.assign(tx.bank.get());
+        rx.assign(tx.bank);
         Module::ProcessArgs args{48000, 1.f / 48000, 0};
         auto step = [&] {
             tx.process(args);
@@ -34,7 +34,7 @@ int main() {
         tx.inputs[3].setVoltage(-18.f, 14);
         tx.inputs[3].setVoltage(NAN, 13);
         step();
-        assert(rx.outputs[3].getVoltage(15) == 12 && rx.outputs[3].getVoltage(14) == -12);
+        assert(rx.outputs[3].getVoltage(15) == 10 && rx.outputs[3].getVoltage(14) == -10);
         assert(rx.outputs[3].getVoltage(13) == 0 && rx.outputs[3].getVoltage(5) == -1.375f);
         tx.bank->configure(1, "Hits", Trigger);
         tx.bank->configure(2, "Keys", Gate);
@@ -82,9 +82,9 @@ int main() {
             for (int v = n; v < maxVoices; ++v)
                 assert(!rx.outputs[0].getVoltage(v) && !rx.outputs[2].getVoltage(v));
         }
-        rx.route[0] = &tx.bank->channels[3];
+        rx.setRoute(0, tx.bank, 3);
         step();
-        assert(rx.outputs[0].getVoltage(15) == 12);
+        assert(rx.outputs[0].getVoltage(15) == 10);
         tx.bank->disconnect();
         rx.process(args);
         for (auto& out : rx.outputs) {

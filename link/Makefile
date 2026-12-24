@@ -51,7 +51,7 @@ SC_PREFIX := $(patsubst %gcc,%,$(filter %gcc,$(CC)))$(patsubst %clang,%,$(filter
 SC_AR := $(SC_PREFIX)ar
 SC_RANLIB := $(SC_PREFIX)ranlib
 dep: $(CRYPTO_LIB)
-build/src/crypto.cpp.o build/registry.exe: | $(CRYPTO_LIB)
+build/src/crypto.cpp.o: | $(CRYPTO_LIB)
 DISTRIBUTABLES += OpenSSL-license.txt
 dist: OpenSSL-license.txt
 OpenSSL-license.txt: $(CRYPTO_LIB)
@@ -76,9 +76,35 @@ probes: build/poly.exe build/process.exe build/pair.exe build/transport.exe buil
 build/%.exe: tests/%.cpp build/src/crypto.cpp.o build/src/clock.cpp.o build/src/network.cpp.o
 	$(CXX) -std=c++17 $^ $(LINK_LIBS) $(TEST_JANSSON) -o $@
 
-# Local Rack DSP probe. Put the installed Rack runtime on PATH before running.
-build/rack-poly.exe: tests/rack-poly.cpp build/src/crypto.cpp.o build/src/clock.cpp.o build/src/network.cpp.o build/src/settings.cpp.o build/src/plugin.cpp.o
-	$(CXX) -std=gnu++17 -D_USE_MATH_DEFINES -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include $(filter-out build/src/plugin.cpp.o,$^) -L$(RACK_DIR) -lRack -lws2_32 -liphlpapi -lcrypt32 -lbcrypt -lavrt -o $@
+# Native tests use the same platform libraries as the module. Rack supplies
+# Jansson, including on macOS where the runtime lives inside the app bundle.
+RACK_RUNTIME ?= $(RACK_DIR)
+LAN_TESTS := $(addprefix build/,rack-poly.exe lan16.exe)
+LAN_OBJS := $(addprefix build/src/,crypto.cpp.o clock.cpp.o settings.cpp.o)
+LAN_FLAGS := -std=gnu++20 -fno-char8_t -O2 -fno-fast-math -D_USE_MATH_DEFINES -pthread \
+    -I$(SC_KIT_DIR)/cpp/include -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include
+ifdef ARCH_MAC
+LAN_FLAGS += $(MAC_SDK_FLAGS) -Wl,-rpath,"$(RACK_RUNTIME)"
+LAN_ENV := DYLD_LIBRARY_PATH="$(RACK_RUNTIME)"
+endif
+ifdef ARCH_LIN
+LAN_ENV := LD_LIBRARY_PATH="$(RACK_RUNTIME):$$LD_LIBRARY_PATH"
+endif
+ifdef ARCH_WIN
+LAN_FLAGS += -D_WIN32_WINNT=0x0A00
+endif
+build/rack-poly.exe: tests/rack-poly.cpp build/src/network.cpp.o
+build/lan16.exe: tests/lan16.cpp
+$(LAN_TESTS): $(LAN_OBJS)
+	$(CXX) $(LAN_FLAGS) -MMD -MP -MF $@.d -MT $@ tests/$(basename $(@F)).cpp $(filter %.o,$^) \
+	    -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack $(LINK_LIBS) -o $@
+-include $(addsuffix .d,$(LAN_TESTS))
+.PHONY: build-lan16-tests test-lan16 test-lan16-core
+build-lan16-tests: $(LAN_TESTS)
+test-lan16: test-lan16-core
+	$(LAN_ENV) ./build/lan16.exe --loopback
+test-lan16-core: build-lan16-tests
+	@set -e; for test in $(LAN_TESTS); do $(LAN_ENV) ./$$test; done
 
 .PHONY: settings-test
 settings-test: build/settings.exe
@@ -89,9 +115,8 @@ build/settings.exe: tests/settings.cpp build/src/settings.cpp.o build/src/crypto
 .PHONY: registry handshake
 registry: build/registry.exe
 	./build/registry.exe
-build/registry.exe: tests/registry.cpp src/crypto.cpp src/crypto.hpp src/discovery.hpp src/engine.hpp src/transport.hpp
-	@mkdir -p $(@D)
-	$(CXX) -std=c++17 tests/registry.cpp src/crypto.cpp $(FLAGS) $(LINK_LIBS) -o $@
+build/registry.exe: tests/registry.cpp build/src/crypto.cpp.o src/discovery.hpp src/engine.hpp src/transport.hpp
+	$(CXX) -std=c++17 tests/registry.cpp build/src/crypto.cpp.o $(LINK_LIBS) -o $@
 
 handshake: build/handshake.exe
 	./build/handshake.exe

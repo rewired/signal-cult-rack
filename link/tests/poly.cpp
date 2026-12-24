@@ -44,7 +44,7 @@ int main() {
     auto key = crypto::generateRoomKey();
     assert(a.setSessionKey(key) && b.setSessionKey(key));
     std::vector<std::shared_ptr<Bank>> tx;
-    std::vector<Bank*> rx;
+    std::vector<std::shared_ptr<Bank>> rx;
     for (size_t n = 0; n < Engine::maxSendsPerArtist; ++n) {
         auto bank = a.addSend();
         tx.push_back(bank);
@@ -87,7 +87,7 @@ int main() {
         return in.mode[1] == Trigger && in.mode[2] == Gate && in.mode[3] == Pitch &&
                in.signal[1].width == 16 && in.signal[2].width == 16 &&
                in.signal[3].volts[15] == 0.375f && in.signal[0].volts[14] == 0 &&
-               in.signal[0].volts[15] == 12;
+               in.signal[0].volts[15] == 10;
     });
     trig.beginWrite();
     gate.beginWrite();

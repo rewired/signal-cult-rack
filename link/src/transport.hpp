@@ -10,12 +10,22 @@ struct Transport {
     std::atomic<int64_t> position{stopped};
     std::atomic<int> quantum{bar}, tempoRequest{0};
     std::atomic<float> bpm{120};
-    std::atomic<bool> toggle{false}, resetRequest{false};
+    std::atomic<int> tempoSteps{0};
+    enum : unsigned { toggleBit = 1, resetBit = 2 };
+    std::atomic<unsigned> commands{0};
+    // Toggle parity matters. Resets on the same downbeat are idempotent.
+    // Publish a simultaneous RUN/RST as one command to the clock worker.
+    void submit(bool toggle, bool reset) {
+        unsigned old = commands.load();
+        while (!commands.compare_exchange_weak(old,
+                                               (old ^ (toggle ? toggleBit : 0u)) | (reset ? resetBit : 0u))) {
+        }
+    }
     std::atomic<unsigned> stoppedResets{0};
     void clear() {
         position = stopped;
-        toggle = false;
-        resetRequest = false;
+        commands = 0;
+        tempoSteps = 0;
         tempoRequest = 0;
     }
 };

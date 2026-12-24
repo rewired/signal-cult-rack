@@ -53,21 +53,14 @@ bool sendAllWithTimeout(SOCKET s, const uint8_t* data, size_t len, int timeoutMs
         auto now = std::chrono::steady_clock::now();
         if (now >= deadline)
             return false;
-        auto remUs = std::chrono::duration_cast<std::chrono::microseconds>(deadline - now).count();
-        timeval tv{};
-        tv.tv_sec = long(remUs / 1000000);
-        tv.tv_usec = long(remUs % 1000000);
-        fd_set wfds;
-        FD_ZERO(&wfds);
-        FD_SET(s, &wfds);
-        int r = select(int(s) + 1, nullptr, &wfds, nullptr, &tv);
+        int r = waitSocket(s, true, deadline);
         if (r <= 0)
             return false;
         int chunk = int(std::min<size_t>(len - sent, 65536));
         int n = send(s, reinterpret_cast<const char*>(data + sent), chunk, sendFlags);
         if (n <= 0) {
             int err = WSAGetLastError();
-            if (err == WSAEWOULDBLOCK)
+            if (retrySocket(err))
                 continue;
             return false;
         }
@@ -84,14 +77,7 @@ RecvStatus recvExactWithTimeout(SOCKET s, uint8_t* out, size_t len, int initialT
         auto now = std::chrono::steady_clock::now();
         if (now >= deadline)
             return got == 0 ? RecvStatus::Timeout : RecvStatus::Closed;
-        auto remUs = std::chrono::duration_cast<std::chrono::microseconds>(deadline - now).count();
-        timeval tv{};
-        tv.tv_sec = long(remUs / 1000000);
-        tv.tv_usec = long(remUs % 1000000);
-        fd_set rfds;
-        FD_ZERO(&rfds);
-        FD_SET(s, &rfds);
-        int r = select(int(s) + 1, &rfds, nullptr, nullptr, &tv);
+        int r = waitSocket(s, false, deadline);
         if (r == 0)
             return got == 0 ? RecvStatus::Timeout : RecvStatus::Closed;
         if (r < 0)
@@ -102,7 +88,7 @@ RecvStatus recvExactWithTimeout(SOCKET s, uint8_t* out, size_t len, int initialT
             return RecvStatus::Closed;
         if (n < 0) {
             int err = WSAGetLastError();
-            if (err == WSAEWOULDBLOCK)
+            if (retrySocket(err))
                 continue;
             return RecvStatus::Closed;
         }

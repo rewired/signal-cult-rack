@@ -11,7 +11,7 @@ extern "C" HRESULT WINAPI SetThreadDescription(HANDLE, PCWSTR);
 using namespace std::chrono_literals;
 
 void Engine::clockLoop() {
-    ableton::Link link(120.);
+    ableton::Link link(std::clamp(double(bpm.load()), 20., 300.));
     link.enableArrangementSync(true);
     bool linkOn = abletonLinkEnabled.load();
     link.enable(linkOn);
@@ -69,10 +69,14 @@ void Engine::clockLoop() {
             state.setIsPlaying(true, now);
         }
         int tempo = tempoRequest.exchange(0);
+        int steps = tempoSteps.exchange(0);
+        if (steps)
+            tempo = int(std::clamp(std::round(tempo ? double(tempo) : incoming) + steps, 20., 300.));
         if (tempo >= 20 && tempo <= 300)
             state.setTempo(tempo, now);
-        bool change = toggle.exchange(false);
-        bool reset = resetRequest.exchange(false);
+        unsigned pending = commands.exchange(0);
+        bool change = pending & toggleBit;
+        bool reset = pending & resetBit;
         if (change) {
             if (state.isPlaying())
                 state.setIsPlaying(false, now);
@@ -86,7 +90,11 @@ void Engine::clockLoop() {
                 }
                 state.setIsPlayingAndRequestBeatAtTime(true, launch, 0., q);
             }
-        } else if (reset) {
+        }
+        // Launch already resets to zero. A simultaneous stop still owes RST.
+        if (reset && change && !state.isPlaying())
+            ++stoppedResets;
+        if (reset && !change) {
             if (!state.isPlaying()) {
                 state.setIsPlaying(false, now);
                 state.setArrangementBeatAtTime(0., now);

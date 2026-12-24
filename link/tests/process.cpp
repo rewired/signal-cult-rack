@@ -29,15 +29,15 @@ int main(int argc,char** argv) {
         }
         return true;
     };
-    if(first) node.toggle=true;
+    if(first) node.submit(true, false);
     if(!waitFor([&]{return node.position>=1250000;})) return 5;
-    if(!first) node.resetRequest=true;
+    if(!first) node.submit(false, true);
     if(!waitFor([&]{return node.position>=0 && node.position<300000;})) return 6;
     if(!waitFor([&]{return node.position>=4000000;})) return 7;
     std::cout<<argv[1]<<" reached second bar at "<<node.position<<std::endl;
     if(first) {
         std::this_thread::sleep_for(250ms);
-        node.toggle=true;
+        node.submit(true, false);
     }
     if(!waitFor([&]{return node.position==Transport::stopped;})) return 8;
     std::cout<<argv[1]<<" peers "<<node.peers<<" volts "<<rx.signal[0].volts[0]

@@ -47,12 +47,15 @@ int main() {
     assert(!e.source("bad", first->id));
 
     // Per-artist discovery cap prevents one peer from exhausting the whole discovery registry.
-    auto* pinned = e.source(e.artistId, second->id);
+    auto pinned = e.source(e.artistId, second->id);
     assert(pinned);
+    pinned->online = true;
     for (size_t i = 1; i < Engine::maxSendsPerArtist; ++i) {
         char id[33];
         std::snprintf(id, sizeof(id), "%032x", unsigned(i));
-        assert(e.source(e.artistId, id));
+        auto found = e.source(e.artistId, id);
+        assert(found);
+        found->online = true;
     }
     assert(!e.source(e.artistId, old, false)); // Hits per-artist cap.
 
@@ -62,7 +65,9 @@ int main() {
         char artist[33], sendId[33];
         std::snprintf(artist, sizeof(artist), "%032x", unsigned(1000 + idx / Engine::maxSendsPerArtist));
         std::snprintf(sendId, sizeof(sendId), "%032x", unsigned(idx));
-        assert(e.source(artist, sendId, false));
+        auto found = e.source(artist, sendId, false);
+        assert(found);
+        found->online = true;
         ++idx;
     }
     {
@@ -72,10 +77,12 @@ int main() {
         assert(!e.source(artist, sendId, false));
         assert(e.source(artist, sendId, true));
     }
+    std::vector<std::shared_ptr<Bank>> saved;
     while (e.sources.size() < Engine::sourceLimit) {
         char id[33];
         std::snprintf(id, sizeof(id), "%032x", unsigned(50000 + idx++));
-        assert(e.source(e.artistId, id, true));
+        saved.push_back(e.source(e.artistId, id, true));
+        assert(saved.back());
     }
     assert(!e.source(e.artistId, old, true));
     assert(e.source(e.artistId, second->id) == pinned);

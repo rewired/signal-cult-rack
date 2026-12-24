@@ -100,6 +100,7 @@ jobs:
           python3 verify.py dist/*.vcvplugin
           python3 shared/kit/check_licenses.py dist/*.vcvplugin
           make -C audio RACK_DIR="$RACK_DIR" test-score build-drift-tests build-filtercult-tests
+          make -C link -j2 RACK_DIR="$RACK_DIR" build-lan16-tests
           make -C video -j3 RACK_DIR="$RACK_DIR" test-svg-document test-vector-mesh test-shader-cult test-glb
       - name: Test the packaged plugin in Rack Free, including shutdown
         if: runner.os != 'Windows'

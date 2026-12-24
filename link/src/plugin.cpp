@@ -23,6 +23,19 @@ void saveLocalSecurity() {
 
 using FaceModule = sc::ModuleBase;
 struct Session : FaceModule {
+    inline static std::mutex membership;
+    inline static std::vector<Session*> sessions;
+    inline static std::atomic<Session*> owner{nullptr};
+    bool primary() const { return owner.load() == this; }
+    ~Session() override {
+        std::lock_guard lock(membership);
+        sessions.erase(std::remove(sessions.begin(), sessions.end(), this), sessions.end());
+        if (!primary())
+            return;
+        owner = sessions.empty() ? nullptr : sessions.front();
+        if (sessions.empty())
+            bridge.request(false);
+    }
     enum { RUN, RST, GRID, DOWN, UP, PARAMS };
     enum { CLK, BAR, RUN_OUT, PHASE, PHRASE, RESET_OUT, OUTPUTS };
     json_t* dataToJson() override {
@@ -32,6 +45,8 @@ struct Session : FaceModule {
                          bridge.artist.c_str(), "accent", sc::kAccentColors[idx].id);
     }
     void dataFromJson(json_t* data) override {
+        if (!primary())
+            return;
         if (const int idx = sc::findAccentIndexById(json_string_value(json_object_get(data, "accent")));
             idx >= 0)
             accent.store(static_cast<size_t>(idx), std::memory_order_relaxed);
@@ -39,19 +54,18 @@ struct Session : FaceModule {
         if (!json_unpack(data, "{s:s,s:s}", "artistId", &id, "artist", &name))
             bridge.identify(id, name);
     }
-    dsp::SchmittTrigger run, reset, down, up;
+    sc::SchmittGate run, reset, down, up;
     dsp::PulseGenerator beat, bar, phrase, rst;
     Edges edges;
     std::atomic<unsigned> resetCount{0};
+    inline static std::once_flag loadOnce;
     Session() {
-        static std::once_flag loadOnce;
         std::call_once(loadOnce, [] {
             settingsError = !loadSecuritySettings(bridge, securityConfigPath());
             if (settingsError)
                 WARN("Signal Cult Link could not load local security settings. Session disabled.");
         });
-        auto id = newId();
-        bridge.identify(id, "Artist " + id.substr(0, 4));
+
         config(PARAMS, 2, OUTPUTS, 0);
         configButton(RUN, "Toggle shared transport");
         configButton(RST, "Reset shared position");
@@ -67,22 +81,29 @@ struct Session : FaceModule {
         configOutput(PHRASE, "Phrase (4 bars)");
         configOutput(RESET_OUT, "Reset");
         edges.resets = bridge.stoppedResets;
+        std::lock_guard lock(membership);
+        sessions.push_back(this);
+        if (!owner.load()) {
+            owner = this;
+            auto id = newId();
+            bridge.identify(id, "Artist " + id.substr(0, 4));
+        }
     }
     void process(const ProcessArgs& a) override {
         int grid = int(params[GRID].getValue());
-        bridge.quantum = grid == 0 ? 1 : grid == 1 ? Transport::bar : Transport::phrase;
-        bool start = run.process(std::max(inputs[0].getVoltage(), params[RUN].getValue()), 0.1f, 1.f);
-        bool rewind = reset.process(std::max(inputs[1].getVoltage(), params[RST].getValue()), 0.1f, 1.f);
+        bool master = primary();
+        if (master)
+            bridge.quantum = grid == 0 ? 1 : grid == 1 ? Transport::bar : Transport::phrase;
+        bool start = run.process(std::max(clampVoltage(inputs[0].getVoltage()), params[RUN].getValue()));
+        bool rewind = reset.process(std::max(clampVoltage(inputs[1].getVoltage()), params[RST].getValue()));
         int delta = int(up.process(params[UP].getValue())) - int(down.process(params[DOWN].getValue()));
-        if (bridge.active) {
-            if (start)
-                bridge.toggle = true;
-            if (rewind)
-                bridge.resetRequest = true;
+        if (master && bridge.active) {
+            if (start || rewind)
+                bridge.submit(start, rewind);
             if (delta)
-                bridge.tempoRequest = std::clamp(int(std::round(bridge.bpm.load())) + delta, 20, 300);
+                bridge.tempoSteps += delta;
         }
-        edges.update(bridge.position, bridge.stoppedResets);
+        edges.update(bridge.active ? bridge.position.load() : Transport::stopped, bridge.stoppedResets);
         if (edges.clock)
             beat.trigger();
         if (edges.bar)
@@ -104,9 +125,12 @@ struct Session : FaceModule {
 struct Send : FaceModule {
     const std::shared_ptr<Bank> bank = bridge.addSend();
     static_assert(maxVoices == rack::engine::PORT_MAX_CHANNELS);
-    dsp::SchmittTrigger edge[lanes][maxVoices];
+    sc::SchmittGate edge[lanes][maxVoices];
+    bool bypassed = false;
     Send() {
         config(0, lanes, 0, 0);
+        for (auto& signal : bank->signal)
+            signal.width = 0;
         for (int i = 0; i < lanes; i++)
             configInput(i, "Channel " + std::to_string(i + 1));
     }
@@ -133,21 +157,41 @@ struct Send : FaceModule {
                 bank->configure(i, name, type);
         }
     }
+    void processBypass(const ProcessArgs&) override {
+        if (bypassed)
+            return;
+        bypassed = true;
+        for (auto& jack : bank->signal) {
+            jack.beginWrite();
+            jack.clearFrom(0, jack.type);
+            jack.endWrite(0);
+        }
+    }
     void process(const ProcessArgs&) override {
         for (int i = 0; i < lanes; i++) {
             auto& jack = bank->signal[i];
             int width = std::clamp(inputs[i].getChannels(), 0, maxVoices);
             int old = jack.width.load(std::memory_order_relaxed);
-            if (!width && !old)
-                continue;
             int type = bank->mode[i];
+            int oldType = jack.type.load(std::memory_order_relaxed);
+            if (!width && !old && type == oldType)
+                continue;
             jack.beginWrite();
             for (int v = width; v < old; ++v)
                 edge[i][v].reset();
-            jack.clearFrom(width, type);
+            jack.clearFrom(width, oldType);
+            jack.type.store(type, std::memory_order_relaxed);
             for (int v = 0; v < width; ++v) {
                 float value = clampVoltage(inputs[i].getVoltage(v));
-                bool rise = edge[i][v].process(value, 0.1f, 1.f);
+                if (v >= old || oldType != type) {
+                    jack.activate(v, type);
+                    edge[i][v].reset();
+                    // A growing cable may start with a real hit. Never retrigger
+                    // a held level when resuming bypass or changing signal type.
+                    if (v >= old && !bypassed && oldType >= 0)
+                        edge[i][v].process(0.f);
+                }
+                bool rise = edge[i][v].process(value);
                 if (type == Trigger) {
                     if (rise)
                         ++jack.events[v];
@@ -160,15 +204,44 @@ struct Send : FaceModule {
             }
             jack.endWrite(width);
         }
+        bypassed = false;
     }
 };
 struct Receive : FaceModule {
     std::atomic<bool> muted[lanes]{};
     std::atomic<Channel*> route[lanes]{};
-    Channel* previous[lanes]{};
+    // A single DSP reader per module. The UI retains the old owner if a
+    // reader has announced it. No shared_ptr or mutex work in process().
+    std::atomic<Channel*> reading[lanes]{};
+    std::shared_ptr<Bank> owners[lanes], retired[lanes];
+    std::mutex routing;
+    std::atomic<unsigned> changes[lanes]{};
+    unsigned seen[lanes]{};
+    std::atomic<bool> assignedOffline[lanes]{};
+    std::shared_ptr<Channel> selected(int i) {
+        std::lock_guard lock(routing);
+        return std::shared_ptr<Channel>(owners[i], route[i].load());
+    }
+    bool initialized[lanes]{}, suppress[lanes]{};
+    void setRoute(int i, std::shared_ptr<Bank> bank, int k) {
+        std::lock_guard lock(routing);
+        Channel* next = bank ? &bank->channels[k] : nullptr;
+        if (route[i].load() == next)
+            return;
+        ++changes[i];
+        assignedOffline[i] = bank && !bank->online;
+        auto* old = route[i].exchange(next);
+        auto* busy = reading[i].load();
+        if (!busy)
+            retired[i].reset();
+        else if (old == busy)
+            retired[i] = std::move(owners[i]);
+        owners[i] = std::move(bank);
+        ++changes[i];
+    }
     int mode[lanes]{}, width[lanes]{};
     struct Voice {
-        unsigned cursor = 0;
+        unsigned cursor = 0, generation = 0;
         int gap = 0;
         dsp::PulseGenerator pulse;
         float process(int type, unsigned count, const ProcessArgs& args) {
@@ -195,12 +268,13 @@ struct Receive : FaceModule {
         for (int i = 0; i < lanes; i++)
             configOutput(i, "Channel " + std::to_string(i + 1));
     }
-    void assign(Bank* bank) {
+    void assign(std::shared_ptr<Bank> bank) {
         for (int i = 0; i < lanes; i++)
-            route[i] = bank ? &bank->channels[i] : nullptr;
+            setRoute(i, bank, i);
     }
     json_t* dataToJson() override {
         auto* list = json_array();
+        std::lock_guard lock(routing);
         for (auto& selection : route) {
             Channel* ch = selection.load();
             if (!ch) {
@@ -223,7 +297,7 @@ struct Receive : FaceModule {
     void dataFromJson(json_t* data) override {
         for (int i = 0; i < lanes; i++) {
             muted[i] = json_integer_value(json_object_get(data, "muteMask")) & (1 << i);
-            route[i] = nullptr;
+            setRoute(i, nullptr, 0);
             auto* item = json_array_get(json_object_get(data, "routes"), i);
             const char *artistId, *sendId, *artist, *title, *name;
             int k, type;
@@ -231,7 +305,7 @@ struct Receive : FaceModule {
                             "channel", &k, "artist", &artist, "send", &title, "name", &name, "type", &type) ||
                 !validId(artistId) || !validId(sendId) || k < 0 || k >= lanes)
                 continue;
-            auto* restored = bridge.source(artistId, sendId, true);
+            auto restored = bridge.source(artistId, sendId, true);
             if (!restored) {
                 WARN("Signal Cult Link source limit reached. Cannot restore output %d", i + 1);
                 continue;
@@ -241,29 +315,60 @@ struct Receive : FaceModule {
                 b.rename(title, artist);
                 b.configure(k, name, type);
             }
-            route[i] = &b.channels[k];
+            setRoute(i, restored, k);
+        }
+    }
+    void silence(int i, int n = 0) {
+        auto& out = outputs[i];
+        out.setChannels(std::max(1, n));
+        out.clearVoltages();
+        out.setVoltage(0.f);
+    }
+    void processBypass(const ProcessArgs&) override {
+        for (int i = 0; i < lanes; ++i) {
+            suppress[i] = true;
+            silence(i);
         }
     }
     void process(const ProcessArgs& a) override {
         for (int i = 0; i < lanes; i++) {
+            const unsigned version = changes[i].load();
             Channel* ch = route[i].load();
-            auto& out = outputs[i];
-            bool online = ch && ch->bank->online;
-            if (!online || muted[i]) {
-                previous[i] = nullptr;
-                int n = online ? ch->bank->signal[ch->index].width.load() : 0;
-                out.setChannels(std::max(1, n));
-                out.clearVoltages();
-                out.setVoltage(0.f);
+            reading[i].store(ch);
+            bool offlineRoute = assignedOffline[i];
+            struct Release {
+                std::atomic<Channel*>& slot;
+                ~Release() { slot.store(nullptr); }
+            } release{reading[i]};
+            if (!ch || (version & 1) || changes[i].load() != version) {
+                initialized[i] = false;
+                silence(i);
                 continue;
             }
             auto& bank = *ch->bank;
             int k = ch->index;
-            int type = bank.mode[k];
+            auto& jack = bank.signal[k];
+            bool online = bank.online.load();
+            if (muted[i]) {
+                suppress[i] = true;
+                silence(i, online ? jack.width.load() : 0);
+                continue;
+            }
+            if (!online) {
+                // A saved route was listening before the first packet arrived.
+                initialized[i] = true;
+                seen[i] = version;
+                width[i] = 0;
+                suppress[i] = false;
+                silence(i);
+                continue;
+            }
             SignalFrame frame;
-            if (!bank.signal[k].read(frame))
-                continue; // Keep the last complete set until the next sample.
-            bool reset = previous[i] != ch || mode[i] != type;
+            if (!jack.read(frame))
+                continue;
+            int type = frame.type;
+            bool routed = suppress[i] || ((!initialized[i] || seen[i] != version) && !offlineRoute);
+            auto& out = outputs[i];
             out.setChannels(std::max(1, frame.width));
             if (!frame.width)
                 out.setVoltage(0.f);
@@ -271,17 +376,19 @@ struct Receive : FaceModule {
                 float value = clampVoltage(frame.volts[v]);
                 if (type == Trigger || type == Gate) {
                     auto& voice = voices[i][v];
-                    if (reset || v >= width[i]) {
+                    if (routed || seen[i] != version || type != mode[i] || v >= width[i] ||
+                        voice.generation != frame.generation[v]) {
                         voice = Voice{};
-                        voice.cursor = !reset && type == Trigger
-                                           ? bank.signal[k].triggerStart[v].load()
-                                           : frame.events[v];
+                        voice.generation = frame.generation[v];
+                        voice.cursor = routed ? frame.events[v] : frame.baseline[v];
                     }
                     value = voice.process(type, frame.events[v], a);
                 }
                 out.setVoltage(value, v);
             }
-            previous[i] = ch;
+            initialized[i] = true;
+            seen[i] = version;
+            suppress[i] = false;
             mode[i] = type;
             width[i] = frame.width;
         }
@@ -330,10 +437,10 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
         if (output < 0)
             receiver->assign(nullptr);
         else
-            receiver->route[output] = nullptr;
+            receiver->setRoute(output, nullptr, 0);
     }));
-    std::map<std::string, std::vector<Bank*>> artists;
-    for (auto* b : bridge.available())
+    std::map<std::string, std::vector<std::shared_ptr<Bank>>> artists;
+    for (auto& b : bridge.available())
         artists[b->artistId].push_back(b);
     if (artists.empty())
         menu->addChild(createMenuLabel("No SEND online"));
@@ -342,7 +449,7 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
         menu->addChild(createSubmenuItem(
             banks.front()->author() + " [" + entry.first.substr(0, 4) + "]", "",
             [banks, receiver, output](Menu* artist) {
-                for (auto* b : banks) {
+                for (auto& b : banks) {
                     auto name = b->title() + " [" + b->id.substr(0, 4) + "]";
                     if (output < 0)
                         artist->addChild(createMenuItem(name, "1-8", [receiver, b] { receiver->assign(b); }));
@@ -353,7 +460,7 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
                                 channels->addChild(createCheckMenuItem(
                                     std::to_string(k + 1) + "  " + b->label(k), types[b->mode[k]],
                                     [receiver, output, ch] { return receiver->route[output] == ch; },
-                                    [receiver, output, ch] { receiver->route[output] = ch; }));
+                                    [receiver, output, b, k] { receiver->setRoute(output, b, k); }));
                             }
                         }));
                 }
@@ -385,9 +492,13 @@ void init(rack::Plugin* plugin) {
 }
 #endif
 
-#ifdef __linux__
-// Rack callback shared by the standalone and combined builds.
-void destroy() {
-    shutdownLinkKeyring();
-}
+// Join the controller before Rack unloads the library (outside the DLL loader lock).
+#ifdef _WIN32
+__declspec(dllexport)
 #endif
+void destroy() {
+    bridge.shutdown();
+#ifdef __linux__
+    shutdownLinkKeyring();
+#endif
+}

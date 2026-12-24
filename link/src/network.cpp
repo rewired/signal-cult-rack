@@ -69,11 +69,7 @@ struct WsaGuard {
 struct SocketHandle {
     SOCKET s = INVALID_SOCKET;
     SocketHandle() = default;
-    explicit SocketHandle(SOCKET sock) : s(sock) {
-#ifndef _WIN32
-        if (s >= FD_SETSIZE) close();
-#endif
-    }
+    explicit SocketHandle(SOCKET sock) : s(sock) {}
     ~SocketHandle() { close(); }
     SocketHandle(const SocketHandle&) = delete;
     SocketHandle& operator=(const SocketHandle&) = delete;
@@ -170,11 +166,10 @@ bool isAllowedPeerIp(uint32_t peerIp, uint32_t bindIp, uint32_t subnetMask, cons
     return filter.allows(ipv4ToString(peerIp));
 }
 
-void configureSocket(SOCKET s) {
+bool configureSocket(SOCKET s) {
     int yes = 1;
     setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&yes), sizeof(yes));
-    u_long nonBlocking = 1;
-    ioctlsocket(s, FIONBIO, &nonBlocking);
+    return nonblockingSocket(s);
 }
 
 bool connectWithTimeout(SOCKET s, const std::string& ip, uint16_t port, int timeoutMs) {
@@ -183,23 +178,15 @@ bool connectWithTimeout(SOCKET s, const std::string& ip, uint16_t port, int time
     addr.sin_port = htons(port);
     if (inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) != 1)
         return false;
-    configureSocket(s);
+    if (!configureSocket(s))
+        return false;
     int r = connect(s, reinterpret_cast<sockaddr*>(&addr), sizeof(addr));
     if (r == 0)
         return true;
     int err = WSAGetLastError();
     if (err != WSAEWOULDBLOCK && err != WSAEINPROGRESS)
         return false;
-    fd_set wfds, efds;
-    FD_ZERO(&wfds);
-    FD_ZERO(&efds);
-    FD_SET(s, &wfds);
-    FD_SET(s, &efds);
-    timeval tv{};
-    tv.tv_sec = timeoutMs / 1000;
-    tv.tv_usec = (timeoutMs % 1000) * 1000;
-    r = select(int(s) + 1, nullptr, &wfds, &efds, &tv);
-    if (r <= 0 || FD_ISSET(s, &efds) || !FD_ISSET(s, &wfds))
+    if (waitSocket(s, true, std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs)) <= 0)
         return false;
     int soErr = 0;
     SocketLength soLen = sizeof(soErr);
@@ -288,8 +275,8 @@ struct BeaconDiscovery {
             setsockopt(s.s, IPPROTO_IP, IP_MULTICAST_LOOP, reinterpret_cast<const char*>(&loop), sizeof(loop)))
             return;
 
-        u_long nonBlocking = 1;
-        ioctlsocket(s.s, FIONBIO, &nonBlocking);
+        if (!nonblockingSocket(s.s))
+            return;
         sock = std::move(s);
     }
 
@@ -454,10 +441,9 @@ std::string buildDirectoryJson(Engine& e, unsigned& outRev) {
     std::lock_guard lock(e.guard);
     outRev = e.revision.load();
     auto* sendsObj = json_object();
-    size_t count = 0;
     for (auto& [id, bank] : e.sends) {
-        if (++count > Engine::maxSendsPerArtist)
-            break;
+        if (!bank->published)
+            continue;
         std::lock_guard bankLock(bank->guard);
         auto* chArr = json_array();
         for (int i = 0; i < lanes; ++i) {
@@ -483,12 +469,31 @@ struct StreamState {
     int index = 0;
     int width = -1;
     int type = -1;
-    std::array<unsigned, maxVoices> cursor{};
+    std::array<unsigned, maxVoices> cursor{}, generation{};
+    bool initialized = false;
+
+    void subscribe(const SignalFrame& frame) {
+        for (int v = 0; v < frame.width; ++v) {
+            generation[v] = frame.generation[v];
+            cursor[v] = frame.events[v];
+        }
+        initialized = true;
+    }
+    unsigned consume(const SignalFrame& frame, int v) {
+        if (generation[v] != frame.generation[v]) {
+            generation[v] = frame.generation[v];
+            cursor[v] = frame.baseline[v];
+        }
+        unsigned delta = frame.events[v] - cursor[v];
+        cursor[v] = frame.events[v];
+        return delta;
+    }
 };
 
 void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::keySize], uint32_t peerIp,
                  AdmissionGuard& admission) {
-    configureSocket(sock.s);
+    if (!configureSocket(sock.s))
+        return;
     crypto::SecureChannel channel;
     if (!channel.handshakeAsServer(uintptr_t(sock.s), roomPsk, 1500)) {
         admission.recordFailure(peerIp);
@@ -530,10 +535,9 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
     auto rebuildStreams = [&](bool subscribeAll, const std::set<std::string>& keys) {
         std::lock_guard lock(e.guard);
         std::map<std::string, StreamState> updated;
-        size_t published = 0;
         for (auto& [id, bank] : e.sends) {
-            if (++published > Engine::maxSendsPerArtist)
-                break;
+            if (!bank->published)
+                continue;
             uint8_t raw[16]{};
             if (!hexIdToBytes(id, raw))
                 continue;
@@ -552,8 +556,9 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
                 } else {
                     // Start at the current counters. A new subscriber never receives old hits.
                     st.type = bank->mode[i];
-                    for (int v = 0; v < maxVoices; ++v)
-                        st.cursor[v] = bank->signal[i].events[v];
+                    SignalFrame frame;
+                    if (bank->signal[i].read(frame))
+                        st.subscribe(frame);
                 }
                 updated.emplace(k, std::move(st));
             }
@@ -635,17 +640,18 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
                 SignalFrame frame;
                 if (!jack.read(frame) && !jack.read(frame))
                     continue;
+                if (frame.type >= 0 && frame.type != type)
+                    continue;
+                if (revision != e.revision.load())
+                    break;
                 bool changed = stream.width != frame.width || type != stream.type;
-                if (type != stream.type || frame.width < stream.width) {
-                    int first = type != stream.type ? 0 : frame.width;
-                    for (int v = first; v < maxVoices; ++v)
-                        stream.cursor[v] = jack.events[v];
-                }
+                if (!stream.initialized)
+                    stream.subscribe(frame);
                 std::array<uint32_t, maxVoices> data;
                 for (int v = 0; v < frame.width; ++v) {
                     if (type == Trigger || type == Gate) {
                         unsigned cur = frame.events[v];
-                        unsigned delta = cur - stream.cursor[v];
+                        unsigned delta = stream.consume(frame, v);
                         changed |= delta != 0;
                         if (type == Trigger) {
                             data[v] = std::min(delta, maxTriggerDeltaPerPacket);
@@ -653,7 +659,6 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
                             // Include the final state so held gates survive joining mid-note.
                             data[v] = (std::min(delta, 8u) << 1) | (cur & 1);
                         }
-                        stream.cursor[v] = cur;
                     } else {
                         float voltage = clampVoltage(frame.volts[v]);
                         memcpy(&data[v], &voltage, sizeof(voltage));
@@ -700,7 +705,7 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
 struct RemoteState {
     Engine& engine;
     std::string artist;
-    std::map<std::string, Bank*> banks;
+    std::map<std::string, std::shared_ptr<Bank>> banks;
     int revision = 0;
 
     explicit RemoteState(Engine& owner) : engine(owner) {}
@@ -757,12 +762,12 @@ struct RemoteState {
                 json_unpack(node, "{s:s,s:o}", "name", &name, "channels", &chArr) != 0 ||
                 !json_is_array(chArr) || json_array_size(chArr) != lanes)
                 return false;
-            auto* source = engine.source(artist, sendKey);
+            auto source = engine.source(artist, sendKey);
             if (!source)
                 continue;
             auto& bank = *source;
             bank.rename(name, cleanWho);
-            banks.emplace(sendKey, &bank);
+            banks.emplace(sendKey, source);
             for (int i = 0; i < lanes; ++i) {
                 const char* label = nullptr;
                 int type = 0;
@@ -773,6 +778,7 @@ struct RemoteState {
                     auto& jack = bank.signal[i];
                     jack.beginWrite();
                     jack.clearFrom(0, bank.mode[i]);
+                    jack.type = type;
                     jack.endWrite(0);
                 }
                 bank.configure(i, label, type);
@@ -796,12 +802,13 @@ struct RemoteState {
                 continue;
             auto& jack = it->second->signal[lane];
             jack.beginWrite();
+            jack.type = type;
             jack.clearFrom(width, type);
             for (int v = 0; v < width; ++v) {
                 uint32_t data = readBe32(rec + recordHeader + v * 4);
+                if (v >= jack.width.load(std::memory_order_relaxed))
+                    jack.activate(v, type);
                 if (type == Trigger) {
-                    if (v >= jack.width.load(std::memory_order_relaxed))
-                        jack.triggerStart[v] = jack.events[v].load();
                     if (data)
                         jack.events[v] += std::min(data, maxTriggerDeltaPerPacket);
                 } else if (type == Gate) {
@@ -1043,9 +1050,11 @@ void Engine::networkLoop() {
         return;
     }
     uint16_t port = ntohs(boundSin.sin_port);
+    if (!nonblockingSocket(listenSock.s)) {
+        active = false;
+        return;
+    }
     listeningPort = int(port);
-    u_long nonBlocking = 1;
-    ioctlsocket(listenSock.s, FIONBIO, &nonBlocking);
 
     AdmissionGuard admission;
     std::list<std::unique_ptr<Worker>> inboundWorkers;
@@ -1057,7 +1066,7 @@ void Engine::networkLoop() {
         active = false;
         return;
     }
-    int ticks = 0;
+    auto nextBeacon = std::chrono::steady_clock::now();
 
     while (active) {
         // Reap finished inbound and outbound workers.
@@ -1092,6 +1101,7 @@ void Engine::networkLoop() {
             Worker* wPtr = w.get();
             SOCKET raw = client.release();
             w->thread = std::thread([this, raw, &psk, peerIp, &admission, wPtr] {
+                socketRunning = &active;
                 publishPeer(*this, SocketHandle(raw), psk.data(), peerIp, admission);
                 admission.release(peerIp);
                 wPtr->done = true;
@@ -1100,27 +1110,26 @@ void Engine::networkLoop() {
         }
 
         // Authenticated multicast discovery (every ~200ms).
-        auto discovered = discovery.poll((ticks++ % 40) == 0, filter);
+        auto now = std::chrono::steady_clock::now();
+        const bool due = now >= nextBeacon;
+        if (due)
+            nextBeacon = now + 200ms;
+        auto discovered = discovery.poll(due, filter);
         for (const auto& endpoint : discovered) {
             if (outboundWorkers.count(endpoint) || outboundWorkers.size() >= maxOutboundPeers)
                 continue;
             auto w = std::make_unique<Worker>();
             Worker* wPtr = w.get();
             w->thread = std::thread([this, endpoint, &psk, wPtr] {
+                socketRunning = &active;
                 subscribePeer(*this, endpoint, psk.data());
                 wPtr->done = true;
             });
             outboundWorkers.emplace(endpoint, std::move(w));
         }
 
-        // Short select wait on listening socket so accepts are instant and CPU stays idle.
-        fd_set rfds;
-        FD_ZERO(&rfds);
-        FD_SET(listenSock.s, &rfds);
-        timeval tv{};
-        tv.tv_sec = 0;
-        tv.tv_usec = 5000;
-        select(int(listenSock.s) + 1, &rfds, nullptr, nullptr, &tv);
+        if (waitSocket(listenSock.s, false, std::chrono::steady_clock::now() + 5ms) < 0)
+            active = false;
     }
 
     listenSock.close();
