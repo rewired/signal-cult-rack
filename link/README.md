@@ -2,6 +2,8 @@
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [First connection with panel pictures](https://docs.signal-cult.works/link/#start) · [Erste Verbindung mit Bildern](https://docs.signal-cult.works/link/#start-de)
 
+For Internet sessions, run the optional [Link desktop bridge](internet/README.md) alongside Rack on each computer. WebRTC uses a signaling service and supports an optional TURN relay. Direct TCP is available separately. The Rack plugin works on a private LAN without the bridge. See [Internet setup](https://docs.signal-cult.works/link/#internet) and [Internet-Einrichtung](https://docs.signal-cult.works/link/#internet-de).
+
 Link creates a session key automatically on first use. Two Rack instances using the same profile already share it. For two computers, right-click SESSION on A and choose **Session key → Copy session key**. Transfer the key privately and copy it to B’s clipboard. On B choose **Session key → Paste session key** to replace B’s key. Leave **Custom passphrase** blank. No key generator is required.
 
 **Rack 2** · [Polyphony](https://docs.signal-cult.works/link/#poly) · [Polyphonie auf Deutsch](https://docs.signal-cult.works/link/#poly-de) · [Test two computers on a LAN](https://docs.signal-cult.works/link/#lan) · [LAN-Test auf Deutsch](https://docs.signal-cult.works/link/#lan-de)

@@ -2,7 +2,7 @@ name: Link desktop
 on:
   push:
     branches: ['main', 'feature/link-internet', 'integration/**', 'release/**']
-    paths: ['link/internet/**', 'link/src/**', '.github/workflows/link-internet.yml']
+    paths: ['link/internet/**', 'link/src/**', 'shared/kit/docs/tokens.css', 'shared/kit/assets/brand/**', '.github/workflows/link-internet.yml']
   workflow_dispatch:
 permissions:
   contents: read
