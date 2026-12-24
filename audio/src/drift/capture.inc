@@ -2,6 +2,7 @@
 static constexpr int historySize = 65 * 16;
 int tape[8][historySize]{};
 int writePos = -1, subdivision = -1, barStart = -1;
+sc::SchmittGate captureGate[8];
 bool lastGate[8]{}, recordingExternal = false;
 std::atomic<int> recordedBars{0};
 void resetHistory() {
@@ -15,6 +16,10 @@ void resetHistory() {
             f.end = -1;
         }
     std::fill_n(lastGate, 8, false);
+    for (auto& gate : captureGate) {
+        gate.reset();
+        gate.process(0.f);
+    }
 }
 void stepHistory(bool tick, bool ext) {
     bool mode = val(RecordExternal);
@@ -48,7 +53,9 @@ void recordHit(int t, bool gate, float pitch, float velocity) {
     if (recordingExternal) {
         auto& cv = inputs[ChordIn];
         auto& triggers = inputs[FillIn];
-        gate = cv.getChannels() > t && triggers.getPolyVoltage(t) >= 1.f;
+        float volts = cv.getChannels() > t && triggers.isConnected() ? triggers.getPolyVoltage(t) : 0.f;
+        captureGate[t].process(safeVoltage(volts, -10.f, 10.f));
+        gate = captureGate[t].isHigh();
         pitch = cv.getVoltage(t);
         velocity = 8.f;
     }
@@ -79,19 +86,20 @@ void recallBars(int t) {
     put(trackParamId(t, Length), bars * 16);
     put(trackParamId(t, Rate), 20);
     put(trackParamId(t, Direction), 0);
-    v[t].line.lastSeed = -1;
+    restartLine(t);
 }
 struct Transport {
     bool valid = false, run = false, freeze = false, pulse = false, restart = false;
     int slot = -1;
     double period = .5;
     uint64_t frame = 0;
+    bool external = false, locked = false, clockRunning = false;
+    double beat = 0, elapsed = 0;
 };
 Transport linkBuffers[2];
 uint64_t lastUpstreamFrame = 0;
 bool linked() {
-    return val(LinkLeft) && leftExpander.module && leftExpander.module->model == model &&
-           !leftExpander.module->isBypassed();
+    return val(LinkLeft) && leftExpander.module && leftExpander.module->model == model;
 }
 void sendTransport(const Transport& data) {
     auto neighbor = rightExpander.module;

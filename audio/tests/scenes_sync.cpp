@@ -124,17 +124,22 @@ static void sweepResets(bool leads) {
 static void testVoltages() {
     bool good = true;
     for (int i = 0; i < scenes::count; i++) {
-        Drift d;
-        d.inputs[WeightIn].setVoltage(scenes::volts(i));
-        good &= std::min(7, d.macroLevel() * 8 / 100) == i && scenes::fromVolts(scenes::volts(i)) == i;
+        good &= Drift::sceneFromVolts(scenes::volts(i)) == i && scenes::fromVolts(scenes::volts(i)) == i;
     }
     expect(good, "Eight scene voltages match Drift");
+    good = true;
+    for (int mv = -1000; mv <= 11000; ++mv) {
+        float v = mv / 1000.f;
+        good &= Drift::sceneFromVolts(v) == scenes::fromVolts(v);
+    }
+    expect(good, "Drift and Scenes agree across all WT boundaries");
     good = true;
     for (int n = 2; n <= 16; n++)
         for (int i = 0; i < n; i++)
             good &= scenes::fromSection(float(i) / (n - 1) * 10, n) == i;
     expect(good, "Score current-section, 2 to 16 sections");
-    expect(scenes::fromVolts(-5.f) == 0 && scenes::fromVolts(12.f) == 7 && scenes::fromVolts(NAN) == 0 &&
+    expect(Drift::sceneFromVolts(NAN) == 0 && Drift::sceneFromVolts(INFINITY) == 0 &&
+               scenes::fromVolts(-5.f) == 0 && scenes::fromVolts(12.f) == 7 && scenes::fromVolts(NAN) == 0 &&
                scenes::fromSection(INFINITY, 4) == 0,
            "Out-of-range and non-finite voltages");
 }

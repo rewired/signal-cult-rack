@@ -1,6 +1,7 @@
 // Commands from the display are executed on the engine thread at control rate.
 PatternData pattern[8];
 SceneSlot bank[8];
+std::atomic<unsigned> sceneRevision{0};
 ScaleMap map;
 InputChord chord;
 InnerVoices inner;
@@ -20,7 +21,7 @@ void readChord() {
 }
 int clipboard[perTrack + 5 + lanes]{}, clipPhrasing[64]{};
 std::atomic<int> copied{-1}, requested{-1}, activeScene{-1}, liveRoot{0}, liveWeight{0};
-dsp::RingBuffer<int, 32> commands;
+dsp::RingBuffer<int, 256> commands;
 int clockCount = 0;
 std::atomic<int> formPos{-1}, formBar{0}, chordDegree{0};
 #include "phrases.inc"
@@ -45,12 +46,17 @@ int endForm(bool stop) {
     if (stop || val(Ending)) {
         put(Run, 0);
         waiting = true;
+        beat = 0;
+        clockCount = 0;
         finished = true;
     }
     return -1;
 }
 int advanceForm() {
     int pos = formPos.load();
+    const bool looping = val(FormLoop) && !exitLoop;
+    const int through = val(LoopThrough) - 1;
+    const int from = std::min(val(LoopFrom) - 1, through);
     if (nextPart >= 0) {
         pos = nextPart - 1;
         nextPart = -1;
@@ -70,19 +76,23 @@ int advanceForm() {
             return endForm(true);
         if (val(JumpAt + pos) && !exitLoop)
             pos = val(JumpAt + pos) - 2;
-        else if (val(FormLoop) && !exitLoop && pos == val(LoopThrough) - 1)
-            pos = std::min(val(LoopFrom), val(LoopThrough)) - 2;
+        else if (looping && pos == through)
+            pos = from - 1;
     }
     for (int k = 0; k < 8; k++) {
         if (++pos >= 8) {
-            if (!val(FormLoop) || exitLoop)
+            if (!looping)
                 return endForm(false);
-            pos = std::min(val(LoopFrom), val(LoopThrough)) - 1;
+            pos = from;
         }
         int scene = val(SceneAt + pos) - 1, degree = val(ChordAt + pos);
         bool saved = scene >= 0 && bank[scene].valid;
-        if (!saved && !degree)
+        if (!saved && !degree) {
+            // Empty parts still delimit the loop. Explicit jumps may enter the outro.
+            if (looping && pos == through)
+                pos = from - 1;
             continue;
+        }
         formPos = pos;
         formBar = 1;
         partRepeat = 1;
@@ -92,9 +102,13 @@ int advanceForm() {
     rewindForm();
     return -1;
 }
-void send(int op, int t, int arg = 0) {
-    if (!commands.full())
-        commands.push((arg << 8) | (t << 4) | op);
+bool send(int op, int t, int arg = 0) {
+    if (commands.full()) {
+        WARN("Drift command queue full. Retry operation %d on track or slot %d.", op, t + 1);
+        return false;
+    }
+    commands.push((arg << 8) | (t << 4) | op);
+    return true;
 }
 void resetPerformance() {
     resetComposition();
@@ -216,18 +230,19 @@ void loadTrack(int t, const int* src) {
         cell = Cell::unpack(*src++).pack();
     for (int j = 0; j < 64; j++)
         pattern[t].loadB(j, *src++);
-    v[t].resetRules();
+    restartLine(t);
     v[t].pending = -1;
-    v[t].line.lastSeed = -1;
 }
 void storeScene(int slot) {
     auto& s = bank[slot];
-    s.valid = false;
     int data[sceneSize];
     for (int t = 0; t < 8; t++)
         storeTrack(t, data + t * perTrack);
     for (int i = 0; i < 10; i++)
         data[8 * perTrack + i] = val(currentGlobals[i]);
+    sceneRevision.fetch_add(1, std::memory_order_relaxed);
+    std::atomic_thread_fence(std::memory_order_release);
+    s.valid = false;
     for (int i = 0; i < sceneSize; i++)
         s.data[i].store(data[i], std::memory_order_relaxed);
     for (int t = 0; t < 8; t++)
@@ -239,12 +254,13 @@ void storeScene(int slot) {
     for (int t = 0; t < 8; t++)
         saveComposition(t, s.composition[t]);
     s.valid = true;
+    sceneRevision.fetch_add(1, std::memory_order_release);
     activeScene = slot;
 }
-void launch(int slot) {
+bool launch(int slot) {
     auto& s = bank[slot];
     if (!s.valid)
-        return;
+        return false;
     int data[sceneSize];
     for (int i = 0; i < sceneSize; i++)
         data[i] = s.data[i].load(std::memory_order_relaxed);
@@ -257,14 +273,11 @@ void launch(int slot) {
             put(grooveIds[k] + t, s.groove[k * 8 + t]);
         for (int j = 0; j < 64; j++)
             pattern[t].loadPhrasing(j, s.phrasing[t * 64 + j]);
-        v[t].started = false;
-        v[t].count = 0;
-        v[t].phase = 0;
-        v[t].noteEvent = {};
     }
     for (int i = 0; i < 10; i++)
         put(currentGlobals[i], data[8 * perTrack + i]);
     activeScene = slot;
+    return true;
 }
 bool allows(int t, const Line& line) {
     const auto& x = v[t];

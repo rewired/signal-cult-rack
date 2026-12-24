@@ -404,8 +404,8 @@ struct Editor : widget::OpaqueWidget {
             for (int i = 0; i < 8; i++)
                 if (scenePad(i).contains(e.pos)) {
                     if (storing) {
-                        m->send(SaveScene, i);
-                        storing = false;
+                        if (m->send(SaveScene, i))
+                            storing = false;
                     } else if (m->bank[i].valid)
                         m->requested = m->requested == i ? -1 : i;
                     return;

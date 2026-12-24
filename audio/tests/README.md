@@ -2,7 +2,7 @@
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/)
 
-The Windows workflow packages both modules, runs the Filter Cult model checks and compiles the Drift regression program. Run the latter locally with Rack on PATH. The SDK supplies an import library only. Use clang-format 19.1.7 with the repository configuration for files under `src/drift`.
+Run `make test-drift RACK_DIR=/path/to/Rack-SDK` in audio/ for the DSP, transport and Scenes checks. These tests run without a window or audio device. On Windows, put Rack Free on PATH as the SDK supplies only an import library. On macOS and Linux, set `RACK_RUNTIME` to the directory containing the matching libRack.dylib or libRack.so. CI builds the test binaries on Windows and runs them against Rack Free on Linux and both macOS architectures. Use clang-format 19.1.7 with the repository configuration for files under `src/drift`.
 
 Run from the audio directory in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built SignalCult folder, Inklen-CableColourKey, MindMeldModular, Stoermelder-P1, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
 
@@ -16,10 +16,7 @@ compile_test() {
 }
 compile_test tests/relay.cpp -o build/mixdown.exe
 build/mixdown.exe "$RACK_HOME" "$PWD/build/profile" "$PWD/examples/Drift - Velvet Relay.vcv" 20
-compile_test tests/check.cpp -o build/check.exe
-compile_test tests/scenes_sync.cpp -o build/scenes_sync.exe
-build/scenes_sync.exe
-build/check.exe
+make test-drift RACK_DIR="$RACK_DIR"
 compile_test -DDRIFT_UI_TEST tests/render.cpp -o build/ui.exe
 build/ui.exe "$RACK_HOME" "$PWD/build/profile" "$PWD/tests/wired.vcv"
 compile_test -DDRIFT_PATCH_TEST tests/render.cpp -o build/rackcheck.exe
@@ -28,7 +25,7 @@ build/rackcheck.exe "$RACK_HOME" "$PWD/build/profile" "$PWD"/examples/*.vcv "$PW
 
 The Velvet Relay probe writes 48 kHz stereo float samples to `build/relay.f32` and checks parameter mapping, chord reconnection and state restore. The legacy fixture exercises the 2.0.0.1 manifest and cable layout. The UI probe logs individual checks. The patch probe requires all modules and cables and checks save/reset/restore for every Drift instance. Run on a desktop with working OpenGL.
 
-The scenes_sync program wires Drift to the planned Scenes timing core and compares the sample at which each changes scene. It needs no window or profile.
+The scenes_sync program wires Drift to the Scenes timing core and compares the sample at which each changes scene. It needs no window or profile.
 
 For the manual, install Node.js and Playwright with Chromium or set BROWSER_EXE to the browser executable. Run `make manual` then `node docs/check.cjs`. Set MANUAL_URL to the deployed Drift manual URL (drift/), including its trailing slash, to test the online edition. The online server must support byte ranges for FLAC seeking.
 

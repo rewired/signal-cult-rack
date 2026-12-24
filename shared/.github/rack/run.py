@@ -220,6 +220,12 @@ assert platform.machine() == ('arm64' if ARCH == 'mac-arm64' else 'x86_64')
 SDK = sdk_path()
 EXE, SYSTEM = install()
 VERSIONS = packages()
+if 'SignalCult' in VERSIONS:
+    # Use the verified Rack Free runtime already extracted for the integration test.
+    library = 'libRack.dylib' if MAC else 'libRack.so'
+    runtime = next(EXE.parent.parent.rglob(library)) if MAC else EXE.parent / library
+    sp.run(['make', '-j2', 'test-drift', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime.parent}'],
+           cwd=WORK / 'audio', check=True)
 prepare()
 try:
     live()

@@ -86,8 +86,13 @@ void takeCommand(int t, int action) {
 void restartLine(int t) {
     auto& x = v[t];
     x.started = false;
-    x.phase = 0;
+    x.phase = x.edgePhase = 0;
+    x.lastRate = -1;
     x.line.lastSeed = -1;
+    x.line.index = 0;
+    x.count = 0;
+    x.eos = x.tieIn = x.odd = x.onset = x.hasPitch = false;
+    x.noteEvent = {};
     x.resetRules();
     x.chordWait = 0;
     for (auto& why : view[t].why)

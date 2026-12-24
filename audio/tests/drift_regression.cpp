@@ -1,0 +1,313 @@
+#include <engine/Engine.hpp>
+#undef PRIVATE
+#include "../src/drift/plugin.cpp"
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <thread>
+
+#define CHECK(condition)                                                                                     \
+    do {                                                                                                     \
+        if (!(condition)) {                                                                                  \
+            std::fprintf(stderr, "%s:%d failed %s\n", __FILE__, __LINE__, #condition);                       \
+            std::exit(EXIT_FAILURE);                                                                         \
+        }                                                                                                    \
+    } while (false)
+
+static void step(Drift& d, int frame, int rate = 48000) {
+    d.process({float(rate), 1.f / rate, frame});
+}
+
+static void pulse(Drift& d, int frame, bool high, int rate) {
+    d.inputs[0].channels = 1;
+    d.inputs[0].setVoltage(high ? 10.f : 0.f);
+    step(d, frame, rate);
+}
+
+static void transport(int rate, int bpm) {
+    Drift d;
+    d.put(Bpm, bpm);
+    d.put(FormOn, 1);
+    d.put(FormLoop, 0);
+    d.put(ChordAt, 1);
+    d.put(Ending, 1);
+    int f = 0;
+    while (d.val(Run) && f < rate * 3)
+        step(d, f++, rate);
+    CHECK(!d.val(Run) && d.waiting && d.clockCount == 0 && d.beat == 0);
+    d.put(Run, 1);
+    step(d, f++, rate);
+    CHECK(d.v[0].line.head == 0 && d.clockCount == 1 && !d.waiting);
+    d.put(FormOn, 1);
+    d.put(ChordAt + 2, 3);
+    d.perform(QueuePart | (2 << 4));
+    d.inputs[4].channels = 1;
+    d.inputs[4].setVoltage(5.f);
+    d.put(Run, 0);
+    d.put(Reset, 1);
+    step(d, f++, rate);
+    d.put(Reset, 0);
+    d.put(Run, 1);
+    step(d, f, rate);
+    CHECK(d.formPos == 0 && d.nextPart == -1);
+    CHECK(d.val(trackParamId(0, Seed)) == 500 && d.v[0].pending == -1);
+}
+
+static void clockGap(int rate, int gap) {
+    Drift d;
+    d.put(trackParamId(0, Rate), 20);
+    const int beat = rate / 2, resume = beat * (1 + gap);
+    for (int i = 0; i <= resume; ++i)
+        pulse(d, i, i == 0 || i == beat || i == resume, rate);
+    CHECK(std::abs(d.period - .5) < 1e-5);
+    int start = d.v[0].line.index;
+    for (int i = resume + 1; i < resume + beat; ++i)
+        pulse(d, i, false, rate);
+    CHECK(d.v[0].line.index == start + 3);
+    // A real tempo change must lock after the second slow interval.
+    for (int i = resume + beat; i <= resume * 2 - beat; ++i)
+        pulse(d, i, i == resume * 2 - beat, rate);
+    CHECK(std::abs(d.period - .5 * gap) < 1e-5);
+    d.put(trackParamId(0, Length), 1);
+    d.put(trackParamId(0, Rate), 0);
+    d.resetPlayback();
+    pulse(d, 0, true, rate);
+    CHECK(d.outputs[3].getVoltage() == 10);
+    for (int i = 1; i <= rate; ++i)
+        pulse(d, i, false, rate);
+    for (int jack : {1, 3, 32})
+        CHECK(d.outputs[jack].getVoltage() == 0);
+}
+
+static void form() {
+    Drift d;
+    d.put(FormOn, 1);
+    d.put(LoopThrough, 2);
+    d.put(ChordAt, 1);
+    d.put(ChordAt + 2, 3);
+    for (int i = 0; i < 10; ++i) {
+        d.advanceForm();
+        CHECK(d.formPos == 0);
+    }
+    d.perform(FinishLoop);
+    d.advanceForm();
+    CHECK(d.formPos == 2);
+    d.rewindForm();
+    d.put(JumpAt, 3);
+    d.advanceForm();
+    d.advanceForm();
+    CHECK(d.formPos == 2);
+    d.rewindForm();
+    d.put(ChordAt, 0);
+    d.advanceForm();
+    CHECK(d.formPos == -1);
+    d.put(ChordAt, 1);
+    d.put(SceneAt, 1);
+    d.storeScene(0);
+    d.put(Bpm, 140);
+    d.put(MacroInput, 4);
+    d.inputs[WeightIn].channels = 1;
+    d.inputs[WeightIn].setVoltage(1.875f);
+    step(d, 0);
+    CHECK(d.val(Bpm) == 120 && !d.launch(1));
+}
+
+static void capture() {
+    for (int gain : {5, 50, 100, 150, 200}) {
+        for (int offset : {-20, 0, 10, 100}) {
+            Drift d;
+            d.put(trackParamId(0, Offset), offset);
+            d.put(trackParamId(0, Gain), gain);
+            d.put(Scale, 12);
+            d.pattern[0].cell[0] = Cell{140}.pack();
+            for (int pass = 0; pass < 3; ++pass) {
+                d.resetPlayback();
+                step(d, 0);
+                CHECK(std::abs(d.outputs[0].getVoltage() - std::min(10.f, gain * .01f + offset * .1f)) <
+                      .0001f);
+                CHECK(Cell::unpack(d.tape[0][0]).pitch == 140);
+                d.recordedBars = 1;
+                d.barStart = 16;
+                d.recallBars(0);
+                CHECK(Cell::unpack(d.pattern[0].cell[0]).pitch == 140);
+            }
+        }
+    }
+    Drift d;
+    d.put(Scale, 12);
+    d.pattern[0].cell[0] = Cell{128}.pack();
+    d.pattern[0].cell[1] = Cell{140}.pack();
+    d.pattern[0].art[1] = Articulation{0, 0, 0, 0, 0, 0, 7}.pack();
+    for (int i = 0; i <= 24000; ++i)
+        step(d, i);
+    CHECK(d.outputs[0].getVoltage() == 0 && Cell::unpack(d.tape[0][4]).pitch == 140);
+    d.recordedBars = 2;
+    d.barStart = 32;
+    d.takeCommand(0, Grab);
+    CHECK(Cell::unpack(d.takes[0].cells[4]).pitch == 140);
+    d.put(RecordExternal, 1);
+    d.resetPlayback();
+    d.inputs[ChordIn].channels = 2;
+    d.inputs[FillIn].channels = 1;
+    int frame = 0;
+    for (float v : {0.f, 1.1f, .8f, 1.1f, .1f, 1.f}) {
+        d.inputs[FillIn].setVoltage(v);
+        step(d, frame++);
+    }
+    for (int t : {0, 1})
+        CHECK(Cell::unpack(d.tape[t][0]).repeats == 2);
+}
+
+static void takesAndReset() {
+    Drift d;
+    step(d, 0);
+    d.v[0].count = 12;
+    d.v[0].noteEvent.tied = d.v[0].noteEvent.hit = true;
+    d.takes[0].ready = true;
+    d.takes[0].queued = Audition;
+    d.switchTakes();
+    d.readControls(0);
+    CHECK(!d.v[0].noteEvent.tied && !d.v[0].count);
+    for (int i = 0; i <= 31 * 6000; ++i) {
+        step(d, i + 1);
+        CHECK((d.outputs[3].getVoltage() > 0) == (i == 31 * 6000));
+    }
+    d.takes[0].queued = Original;
+    d.switchTakes();
+    CHECK(!d.v[0].eos && !d.v[0].count);
+    d.put(Hold, 1);
+    d.put(FillButton, 1);
+    step(d, 200000);
+    CHECK(d.frozen && d.filling && d.view[0].gate);
+    d.resetPlayback();
+    CHECK(!d.frozen && !d.filling && !d.view[0].gate);
+    step(d, 200001);
+    CHECK(d.frozen && d.filling && d.view[0].gate && d.outputs[1].getVoltage() == 10);
+}
+
+static void linkedChain(bool stopClock, bool external) {
+    auto chain = std::make_unique<Drift[]>(4);
+    auto& leader = chain[0];
+    leader.put(StopClock, stopClock);
+    for (int k = 0; k < 4; ++k) {
+        chain[k].put(trackParamId(1, Rate), 20);
+        chain[k].put(trackParamId(2, Rate), 6);
+    }
+    leader.put(Bpm, 60);
+    leader.storeScene(1);
+    leader.put(Bpm, 120);
+    leader.requested = 1;
+    for (int k = 1; k < 4; ++k) {
+        chain[k].put(LinkLeft, 1);
+        chain[k - 1].rightExpander.module = &chain[k];
+        chain[k].leftExpander.module = &chain[k - 1];
+    }
+    chain[3].storeScene(1);
+    chain[3].activeScene = -1;
+    for (int i = 0; i <= 4200; ++i) {
+        leader.put(Hold, (i >= 250 && i < 1280) || (i >= 1500 && i < 1700));
+        leader.put(Reset, i == 2800);
+        if (external)
+            pulse(leader, i, i % 500 == 0, 1000);
+        else
+            step(leader, i, 1000);
+        for (int k = 1; k < 4; ++k) {
+            auto& link = chain[k].leftExpander;
+            std::swap(link.consumerMessage, link.producerMessage);
+            step(chain[k], i + k, 1000);
+            CHECK(chain[k].period == leader.period && chain[k].clockCount == leader.clockCount);
+            CHECK(chain[k].outputs[32].getVoltage() == leader.outputs[32].getVoltage());
+            for (int t = 0; t < 3; ++t) {
+                CHECK(chain[k].v[t].line.head == leader.v[t].line.head);
+                CHECK(std::abs(chain[k].v[t].phase - leader.v[t].phase) < 1e-8);
+            }
+        }
+    }
+    CHECK(chain[3].activeScene == 1);
+    for (int k = 0; k < 4; ++k)
+        chain[k].leftExpander.module = chain[k].rightExpander.module = nullptr;
+}
+
+static void earlySeedAndLinkLoss() {
+    Drift d;
+    d.put(trackParamId(0, Length), 2);
+    d.pattern[0].cell[0] = Cell{128, 0, 0, 0, 5, -5}.pack();
+    d.pattern[0].cell[1] = 1;
+    for (int f = 0; f <= 1000; ++f) {
+        if (f == 600)
+            d.perform(RecallSeed | (500 << 8));
+        step(d, f, 1000);
+        if (f >= 600 && f < 1000)
+            CHECK(!d.view[0].gate);
+    }
+    CHECK(d.view[0].gate && d.v[0].line.lastSeed == 500);
+    auto follower = std::make_unique<Drift>();
+    follower->put(LinkLeft, 1);
+    follower->leftExpander.module = &d;
+    d.rightExpander.module = follower.get();
+    step(*follower, 0);
+    CHECK(!follower->v[0].started);
+    d.processBypass({1000, .001f, 1001});
+    auto& link = follower->leftExpander;
+    std::swap(link.consumerMessage, link.producerMessage);
+    step(*follower, 1002, 1000);
+    CHECK(!follower->v[0].started && !follower->outputs[32].getVoltage());
+    d.rightExpander.module = link.module = nullptr;
+    step(*follower, 1003, 1000);
+    CHECK(follower->v[0].started);
+}
+
+static void snapshotAndQueue() {
+    Drift d;
+    for (int i = 0; i < 256; ++i)
+        CHECK(d.send(QueuePart, i % 8));
+    CHECK(!d.send(SaveScene, 1));
+    for (int i = 0; i < 256; ++i) {
+        d.perform(d.commands.shift());
+        CHECK(d.nextPart == i % 8);
+    }
+    CHECK(d.send(SaveScene, 1));
+    auto store = [&](int n) {
+        d.put(GrooveTime, n);
+        d.put(music(0, Energy), n);
+        d.pattern[0].art[0] = n << 7;
+        d.storeScene(0);
+    };
+    store(1);
+    std::thread writer([&] {
+        for (int i = 0; i < 1000; ++i)
+            store(1 + i % 80);
+    });
+    for (int i = 0; i < 20; ++i) {
+        auto json = d.dataToJson();
+        auto row = [&](const char* name, int j) { return json_array_get(json_object_get(json, name), j); };
+        CHECK(json_array_size(row("scenes", 0)) == sceneSize);
+        auto n = json_integer_value(json_array_get(row("sceneGrooves", 0), 8));
+        CHECK(n > 0 && n == json_integer_value(json_array_get(row("scenePhrasing", 0), 0)));
+        CHECK(n == json_integer_value(json_array_get(row("motifs", 8), Energy)));
+        json_decref(json);
+    }
+    writer.join();
+}
+
+int main() {
+    Context context;
+    contextSet(&context);
+    random::init();
+    for (int rate : {44100, 48000, 96000}) {
+        for (int bpm : {120, 127})
+            transport(rate, bpm);
+        for (int gap : {2, 4})
+            clockGap(rate, gap);
+    }
+    form();
+    capture();
+    takesAndReset();
+    for (bool stop : {false, true})
+        for (bool ext : {false, true})
+            linkedChain(stop, ext);
+    earlySeedAndLinkLoss();
+    snapshotAndQueue();
+    contextSet(nullptr);
+    std::puts("PASS Drift transport, clock recovery, FORM, capture, takes, linked HOLD, queue and snapshots");
+}

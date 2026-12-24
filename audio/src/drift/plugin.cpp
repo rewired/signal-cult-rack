@@ -1,6 +1,7 @@
 #include "../shared/plugin.hpp"
 #include "../shared/panel.hpp"
 #include <atomic>
+#include <thread>
 #include "line.hpp"
 using namespace rack;
 using namespace drift;
@@ -69,6 +70,8 @@ struct Voice {
     double phase = 0, edgePhase = 0;
     int lastRate = -1;
     int pending = -1, count = 0, chordWait = 0;
+    bool seedDue() const { return pending >= 0 && (!line.index || line.freeWalk()); }
+    float capturePitch = 0;
     float pitch = 0, start = 0, current = 0, end = 0, next = 0;
     Line::Event noteEvent{};
     bool tieIn = false, eos = false, started = false;
@@ -110,6 +113,7 @@ struct Drift : sc::ModuleBase {
     dsp::BooleanTrigger resetButton, oneButton, allButton;
     double elapsed = 0, period = .5, beat = 0;
     bool external = false, locked = false, waiting = true;
+    bool measured = false, following = false;
     bool lastFrozen = false, lastFilling = false;
     int lastBpm = -1, lastScaleMask = -1;
     double cachedBpmPeriod = .5;
@@ -151,7 +155,13 @@ struct Drift : sc::ModuleBase {
         std::fill_n(hasEarlyTiming, 8, true);
         seedCV = seedTrack = -1;
         clockCount = 0;
-        frozen = false;
+        lastFrozen = lastFilling = measured = following = false;
+        frozen = filling = false;
+        lastUpstreamFrame = 0;
+        for (auto& track : view) {
+            track.gate = track.sleeping = false;
+            track.pending = track.head = -1;
+        }
         clockTrig.reset();
         clockTrig.process(0);
         rstTrig.reset();
@@ -233,9 +243,20 @@ struct Drift : sc::ModuleBase {
         }
     }
     json_t* dataToJson() override {
-        auto j = json_object();
-        writePerformance(j);
-        return j;
+        // Only the serializer retries. Storing a scene on the engine thread never waits for JSON.
+        for (;;) {
+            unsigned before = sceneRevision.load(std::memory_order_acquire);
+            if (before & 1u) {
+                std::this_thread::yield();
+                continue;
+            }
+            auto j = json_object();
+            writePerformance(j);
+            std::atomic_thread_fence(std::memory_order_acquire);
+            if (sceneRevision.load(std::memory_order_relaxed) == before)
+                return j;
+            json_decref(j);
+        }
     }
     void dataFromJson(json_t* j) override {
         resetPlayback();
@@ -243,6 +264,9 @@ struct Drift : sc::ModuleBase {
     }
     static inline float safeVoltage(float v, float lo, float hi) {
         return std::isfinite(v) ? clamp(v, lo, hi) : 0.f;
+    }
+    static int sceneFromVolts(float volts) {
+        return std::min(7, int(std::floor(safeVoltage(volts, 0.f, 10.f) * 8.f / 10.f)));
     }
     void processBypass(const ProcessArgs&) override {
         sendTransport(Transport{});
@@ -318,14 +342,18 @@ struct Drift : sc::ModuleBase {
     }
     void process(const ProcessArgs& a) override {
         auto& upstream = *static_cast<Transport*>(leftExpander.consumerMessage);
-        bool sync = linked() && upstream.valid;
+        const bool hasLeader = linked();
+        // A bypassed leader must not silently switch a follower to its local RUN setting.
+        bool sync = hasLeader && upstream.valid && !leftExpander.module->isBypassed();
         bool freshUpstream = sync && (upstream.frame != lastUpstreamFrame);
         if (sync)
             lastUpstreamFrame = upstream.frame;
         else
             lastUpstreamFrame = 0;
-        bool ext = sync || inputs[0].isConnected(), run = sync ? upstream.run : flag(Run);
-        bool freeze = flag(Hold) || inputs[3].getVoltage() >= 1;
+        bool ext = sync ? upstream.external : inputs[0].isConnected();
+        bool run = hasLeader ? (sync && upstream.run) : flag(Run);
+        // HOLD and FILL are level controls, unlike edge-triggered external capture.
+        bool freeze = flag(Hold) || inputs[3].getVoltage() >= 1.f;
         if (sync)
             freeze = upstream.freeze;
         if (freeze != lastFrozen) {
@@ -333,33 +361,44 @@ struct Drift : sc::ModuleBase {
             frozen.store(freeze, std::memory_order_relaxed);
         }
         bool fill = flag(FillButton) || (!flag(RecordExternal) && inputs[FillIn].getVoltage() >= 1.f);
-        if (ext != external) {
-            locked = false;
+        if (ext != external || sync != following) {
+            following = sync;
+            locked = measured = false;
             external = ext;
             elapsed = 0;
             beat = 0;
             waiting = true;
         }
         bool pulse = sync ? (freshUpstream && upstream.pulse) : clockTrig.process(inputs[0].getVoltage(), .1f, 1.f);
-        if (ext) {
+        if (sync) {
+            // A linked internal clock must resume at the same fractional step after HOLD.
+            period = upstream.period;
+            locked = upstream.locked;
+            elapsed = upstream.elapsed;
+            beat = upstream.beat;
+            if (freshUpstream && upstream.restart) {
+                nextPart = -1;
+                waiting = true;
+                if (!run)
+                    beat = 0;
+            }
+        } else if (ext) {
             elapsed += a.sampleTime;
             if (pulse) {
-                if (locked)
+                // Keep the last prediction across a long gap. Accept the next full
+                // interval unconditionally, including a real change to a slower clock.
+                if (locked && (!measured || elapsed < period * 1.75)) {
                     period = std::max(elapsed, double(a.sampleTime));
+                    measured = true;
+                } else
+                    measured = false;
                 locked = true;
                 elapsed = 0;
             }
         } else
             period = bpmPeriod();
-        if (sync) {
-            period = upstream.period;
-            if (freshUpstream && upstream.restart) {
-                waiting = true;
-                if (!run)
-                    beat = 0;
-            }
-        }
         if (rstTrig.process(inputs[1].getVoltage(), .1f, 1.f) | resetButton.process(val(Reset))) {
+            nextPart = -1;
             waiting = true;
             if (!run)
                 beat = 0;
@@ -379,15 +418,12 @@ struct Drift : sc::ModuleBase {
             }
         } else
             seedCV = -1;
-        bool clk = run && !(freeze && val(StopClock));
-        bool tick = ext ? pulse : beat >= 1. - 1e-10 || (!beat && waiting);
-        if (clk && tick)
+        bool clk = sync ? upstream.clockRunning : run && !(freeze && val(StopClock));
+        bool tick = (sync || ext) ? pulse : beat >= 1. - 1e-10 || (beat == 0 && waiting);
+        if (!sync && clk && tick)
             beat = ext ? 0 : std::max(0., beat - 1.);
         bool restart = run && !freeze && waiting && tick;
         if (restart) {
-            for (auto& track : view)
-                for (auto& w : track.why)
-                    w = Unheard;
             resetHistory();
             waiting = false;
             clockCount = 0;
@@ -400,7 +436,7 @@ struct Drift : sc::ModuleBase {
         bool launched = false;
         int launchedSlot = -1;
         if (val(MacroInput) == 4 && inputs[WeightIn].isConnected()) {
-            int slot = std::min(7, macroLevel() * 8 / 100);
+            int slot = sceneFromVolts(inputs[WeightIn].getVoltage());
             if (slot != lastCVScene) {
                 // Back to the active scene withdraws the queued change without a restart.
                 const bool returning = lastCVScene >= 0 && slot == activeScene;
@@ -415,23 +451,27 @@ struct Drift : sc::ModuleBase {
                 slot = advanceForm();
             if (requested >= 0 && (!val(Quant) || clockCount == 0)) {
                 int manual = requested.exchange(-1);
-                if (manual >= 0)
-                    slot = manual;
+                if (manual >= 0) {
+                    launchedSlot = manual;
+                    if (bank[manual].valid)
+                        slot = manual;
+                }
             }
-            if (freshUpstream && upstream.slot >= 0)
-                slot = upstream.slot;
-            if (slot >= 0) {
-                launch(slot);
-                launched = true;
+            // Relay the request even when only a downstream bank holds that scene.
+            if (freshUpstream && upstream.slot >= 0) {
+                launchedSlot = upstream.slot;
+                if (bank[upstream.slot].valid)
+                    slot = upstream.slot;
+            }
+            if (launchedSlot < 0)
                 launchedSlot = slot;
-            }
+            launched = slot >= 0 && launch(slot);
             if (finished) {
                 run = clk = restart = false;
                 finished = false;
-            }
-            clockCount = (clockCount + 1) % 4;
+            } else
+                clockCount = (clockCount + 1) % 4;
         }
-        sendTransport({true, run, freeze, run && !freeze && tick, restart, launchedSlot, period, uint64_t(a.frame) + 1});
         int transition = lastPartBar() ? val(TransitionAt + formPos.load(std::memory_order_relaxed)) : 0;
         bool fillNow = fill || transition == 1;
         if (fillNow != lastFilling) {
@@ -439,12 +479,12 @@ struct Drift : sc::ModuleBase {
             filling.store(fillNow, std::memory_order_relaxed);
         }
         bool motion = run && !freeze && (!waiting || v[0].started) && (!ext || (locked && elapsed < period));
+        if (launched && !ext && !sync)
+            period = bpmPeriod();
         double delta = ext ? a.sampleTime / period : 1. / (a.sampleRate * period);
         outputs[32].setVoltage(clk && (ext ? locked && elapsed < period * .5 : beat < .5) ? 10 : 0);
-        if (launched && !ext) {
-            period = bpmPeriod();
-            delta = 1. / (a.sampleRate * period);
-        }
+        sendTransport({true, run, freeze, run && !freeze && tick, restart, launchedSlot, period,
+                       uint64_t(a.frame) + 1, ext, locked, clk, beat, elapsed});
         if (clk && !ext)
             beat += delta;
         if (motion || restart)
@@ -501,14 +541,8 @@ struct Drift : sc::ModuleBase {
         for (int t = 0; t < 8; t++) {
             auto& x = v[t];
             auto& l = x.line;
-            if (restart) {
-                l.lastSeed = -1;
-                x.phase = 0;
-                x.started = false;
-                x.count = 0;
-                x.noteEvent = {};
-                x.odd = false;
-            }
+            if (restart)
+                restartLine(t);
             // Use measured time only between pulses. At each edge recompute the
             // fractional position so prediction errors cannot accumulate across beats.
             bool stepNow = !x.started || x.phase >= 1. - 1e-10;
@@ -534,8 +568,11 @@ struct Drift : sc::ModuleBase {
                 }
                 x.odd = x.started ? !x.odd : false;
                 x.started = true;
-                if (x.pending >= 0 && (!l.index || l.freeWalk())) {
+                if (x.seedDue()) {
                     params[trackParamId(t, Seed)].setValue(x.pending);
+                    // A preview made with the old seed cannot stand in for the new step.
+                    x.earlyHead = -1;
+                    x.earlyBlocked = false;
                     l.p[Seed] = x.pending;
                     x.pending = -1;
                 }
@@ -692,7 +729,7 @@ struct Drift : sc::ModuleBase {
             }
             float f = std::min(1., x.phase);
             bool retrigger = false;
-            if (motion && f >= x.earlyAt) {
+            if (motion && f >= x.earlyAt && !x.seedDue()) {
                 x.earlyAt = 2.f;
                 Line next = l;
                 next.advance(x.nextNoise);
@@ -705,7 +742,7 @@ struct Drift : sc::ModuleBase {
                     x.earlyHead = next.head;
                     x.earlyBlocked = true;
                 } else if (s.timing < 0 && s.event.hit && !next.sleeping) {
-                    retrigger = ui.gate.load() && !x.noteEvent.tied;
+                    retrigger = liveGate[t] && !x.noteEvent.tied;
                     x.earlyHead = next.head;
                     x.fillPending = false;
                     startEvent(s, s.timing);
@@ -750,6 +787,8 @@ struct Drift : sc::ModuleBase {
                         ui.why[x.earlyHead >= 0 ? x.earlyHead : l.head] = audible ? Played : muteReason();
                     if (audible && x.noteEvent.hit) {
                         if (x.onset) {
+                            // Record the musical target, before gain, offset, clipping and glide.
+                            x.capturePitch = x.noteEvent.semi / 12.f;
                             x.onset = false;
                             x.glideFrom = x.pitch;
                             x.glidePos = x.hasPitch && x.glideMs ? 0.f : 1.f;
@@ -781,7 +820,7 @@ struct Drift : sc::ModuleBase {
                     else {
                         x.graceStart = local;
                         x.mainStart = local + gap;
-                        retrigger |= ui.gate.load();
+                        retrigger |= liveGate[t];
                     }
                 }
                 if (local < x.mainStart) {
@@ -804,13 +843,13 @@ struct Drift : sc::ModuleBase {
             if (ext && (!locked || elapsed >= period) && !freeze)
                 gate = false;
             if (motion)
-                recordHit(t, gate, x.pitch, x.vel);
+                recordHit(t, gate, x.capturePitch, x.vel);
             if (liveGate[t] != gate) {
                 liveGate[t] = gate;
                 ui.gate.store(gate, std::memory_order_relaxed);
             }
             float data[] = {x.pitch, gate ? float(l.p[drift::Level]) : 0.f, x.current - driftOffset,
-                            run && !freeze && x.eos && f < .5f ? 10.f : 0.f, x.vel};
+                            motion && x.eos && f < .5f ? 10.f : 0.f, x.vel};
             const bool hub = ((t + 1) & groupMask) == 0;
             const int chCount = hub ? group : 1;
             const int hubTrack = t | groupMask;
