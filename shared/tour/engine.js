@@ -5,7 +5,7 @@ import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {sceneTools} from './scene.js';
-import {prepare,hardware,plate} from './drift.js';
+import {prepare,hardware,plate,videoTitle} from './drift.js';
 import {patchInputs,displays,displayUploads} from './oled.js';
 
 import {wire} from './rack.js';
@@ -121,6 +121,7 @@ export async function build(state){
     const paint=panel.getContext('2d',{willReadFrequently:true});
     paint.drawImage(fractalImage,0,0);
     paint.scale(2,2);
+    videoTitle(paint,'fractal');
   
     function erase(x,y,r,offset){
       const sample=paint.getImageData(2*(x+offset),2*y,1,1).data;
@@ -159,6 +160,7 @@ export async function build(state){
     const g=face.getContext('2d',{willReadFrequently:true});
     g.drawImage(monitorImage,0,0);
     g.scale(2,2);
+    videoTitle(g,'monitor');
     g.fillStyle='#080809';g.fillRect(15,61,330,217);
     for(const [x,y,r] of [[31,306,13],[7.5,7.5,7.5],[352.5,7.5,7.5],[7.5,372.5,7.5],[352.5,372.5,7.5]]){
       const sample=g.getImageData(2*(x+(x<180?14:-14)),2*y,1,1).data;

@@ -28,3 +28,9 @@ Review both themes after UI changes. Extend drawing.py if the native UI adds a n
 Rebuild the matching panel code and run the recorder after changing a control, spacing, font or icon. A normal manual build consumes the saved illustrations and does not record Rack. The recorder stages the panel icons from the build. Its Windows linker wrapper records tinted 960-unit Material paths, including holes, at their native transform. The exporter writes these as vector paths with the class `panel-icon`. Keep the font baseline and icon coordinates from the same trace. Verify the resulting Light and Dark assets against Rack at 100%, including the narrowest selectors. Patchport currently uses separate Rack captures.
 
 The VectorSvg preview is a separate OpenGL surface. The exporter places the original Signal Emblem preset from svg_document.hpp inside the recorded preview bounds. If the default preset or canvas scale changes, verify this illustration against Rack in both themes.
+
+## Panel titles
+
+Record the title and signet from the same Rack build as the controls. Use the Shared Kit `PanelBrand` ink in both manual formats and on 3D panel textures. Light uses `#141414` and Dark uses `#f4f4f4`. The Oxanium SemiBold title is 12.2 Rack units high with its baseline at y = 25.3. Leave 7 units between the signet and text. Keep the dedicated Broken FM, Raster Rupture and CRT Sim wordmarks and the three Plate layouts.
+
+Run `python tools/local_manuals.py --check audio video` after refreshing the drawings. It checks the Drift views and standard Video titles before building the manuals. Compare both themes with Rack at 100% and check Bridge beside the THEIA label. Rebuild the website tour bundle if its canvas print changes.

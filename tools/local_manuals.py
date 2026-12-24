@@ -4,9 +4,30 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "shared/kit/docs"
+
+
+def check_panel_titles(product):
+    """Catch stale panel exports before embedding them in either manual."""
+    if product not in ("audio", "video"):
+        return
+    folder = ROOT / product / ("docs/drift/panels" if product == "audio" else "docs/panels")
+    # Plates have no horizontal title. These three effects use dedicated wordmarks.
+    exceptions = {"BrokenFM", "CrtSim", "RasterRupture", "Plate"}
+    names = {path.stem.rsplit("-", 1)[0] for path in folder.glob("*.svg")}
+    for name in sorted(names):
+        if name.split("-")[0] in exceptions:
+            continue
+        for theme, ink in (("light", "#141414"), ("dark", "#f4f4f4")):
+            path = folder / f"{name}-{theme}.svg"
+            labels = ElementTree.parse(path).iter("{http://www.w3.org/2000/svg}text")
+            titles = [label for label in labels if label.get("y") == "25.3"
+                      and label.get("font-size") == "12.2" and label.text]
+            if len(titles) != 1 or titles[0].get("fill") != ink:
+                raise ValueError(f"Expected a PanelBrand title in {ink} in {path}. Refresh the Rack tour panels.")
 
 
 def run(cwd, *args):
@@ -15,6 +36,8 @@ def run(cwd, *args):
 
 
 def build(name, check, web=True, offline=True, combined=False, full_check=False):
+    if check:
+        check_panel_titles(name)
     path = ROOT / name
     python = [sys.executable, "-X", "utf8"]
     full = ["--full"] if full_check else []

@@ -326,7 +326,7 @@ struct VideoHoverPreview;
 enum class VideoKind { Channel = 1, Mask, Distance, Image, Vector };
 
 inline NVGcolor videoSignalInk(VideoKind kind) {
-	// The Signal Cult Inklen preset assigns video to Rack palette slots 5–9.
+	// The Signal Cult Inklen preset assigns video to Rack palette slots 5â€“9.
 	// Read Rack's palette without changing its colors or Inklen's settings.
 	size_t index = 4;
 	unsigned fallback = 0xe548d0;
@@ -436,8 +436,6 @@ struct PanelMark {
 };
 
 struct Panel : sc::ui::CvBankPanel {
-	std::string title;
-	PanelMark brandMark;
 	PanelMark faviconMark;
 	PanelMark headerMark;
 	static constexpr float inset = sc::ui::kPanelInset;
@@ -458,8 +456,7 @@ struct Panel : sc::ui::CvBankPanel {
 	static constexpr float lowerChoiceY = 254.f;
 	static constexpr float footerChoiceY = 294.f;
 
-	Panel(StyledModule* module, int hp, std::string name, const char* headerLogo = nullptr)
-		: title(string::lowercase(name)) {
+	Panel(StyledModule* module, int hp, std::string name, const char* headerLogo = nullptr) {
 		setModule(module);
 		if (module) {
 			for (int i = 0; i < module->getNumParams(); ++i) {
@@ -467,13 +464,14 @@ struct Panel : sc::ui::CvBankPanel {
 					quantity->name = string::uppercase(quantity->name);
 			}
 		}
-		brandMark.load("signal-cult");
 		faviconMark.load("signal-cult-favicon");
 		if (headerLogo)
 			headerMark.load(headerLogo);
 		const std::string assetName = "res/Panel" + std::to_string(hp * 15);
 		setPanel(createPanel(asset::plugin(pluginInstance, assetName + ".svg"),
 			asset::plugin(pluginInstance, assetName + "-dark.svg")));
+		if (!headerMark.light || !headerMark.dark)
+			sc::ui::addPanelBrand(*this, pluginInstance, string::lowercase(name).c_str(), titleX, box.size.x - 16.f, false);
 		sc::ui::addPanelScrews(*this, module);
 	}
 
@@ -482,26 +480,8 @@ struct Panel : sc::ui::CvBankPanel {
 		nvgSave(args.vg);
 		const float center = box.size.x / 2;
 		nvgTextLetterSpacing(args.vg, 1);
-		constexpr float markHeight = 30.f;
-		if (!headerMark.draw(args.vg, Vec(titleX, titleY), markHeight, true)) {
-			auto* vg = args.vg;
-			// Match the wordmark's 9 px ascenders and 6.4 px x-height.
-			constexpr float titleSize = 12.2f;
-			const auto font = APP->window->loadFont(sc::ui::brandTitleFontPath(pluginInstance));
-			nvgFontFaceId(vg, (font ? font : APP->window->uiFont)->handle);
-			nvgFontSize(vg, titleSize);
-			nvgTextLetterSpacing(vg, 0.f);
-			nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
-			const float available = box.size.x - titleX - 16.f;
-			const float width = nvgTextBounds(vg, 0.f, 0.f, title.c_str(), nullptr, nullptr);
-			const float signetW = brandMark.drawWidth(vg, Vec(titleX, titleY), markHeight, true);
-			const float offset = signetW > 0.f ? signetW + 7.f : 0.f;
-			// Keep the same type size and baseline on narrow panels.
-			const float tracking = (available - offset - width) / std::max(1.f, float(title.size()));
-			nvgTextLetterSpacing(vg, std::min(.8f, tracking));
-			nvgFillColor(vg, themed(0xc8102e, 0xf4f3ef));
-			nvgText(vg, titleX + offset, titleY + 4.3f, title.c_str(), nullptr);
-		}
+		if (headerMark.light && headerMark.dark)
+			headerMark.draw(args.vg, Vec(titleX, titleY), 30.f, true);
 		const bool narrow = box.size.x < 135.f;
         nvgTextLetterSpacing(args.vg, narrow ? .4f : 1.1f);
         const bool mark = faviconMark.draw(args.vg, Vec(center - (narrow ? 36.f : 46.f), 368), narrow ? 13.f : 16.f);

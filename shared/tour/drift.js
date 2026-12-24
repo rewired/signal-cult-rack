@@ -13,6 +13,21 @@ function text(g,x,y,s,size=8.5,color=white,align='center',family='Arial',width=1
 function rect(g,x,y,w,h,c,r=1){
   g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill();
 }
+export function panelTitle(g,x,title,theme='dark'){
+  g.save();
+  g.font='12.2px Ox';g.letterSpacing='.8px';
+  g.textAlign='left';g.textBaseline='alphabetic';
+  g.fillStyle=theme==='light'?'#141414':'#f4f4f4';
+  g.fillText(title,x,25.3);
+  g.restore();
+}
+// The original Fractal and Monitor textures include their old printed titles.
+export function videoTitle(g,title){
+  g.save();
+  g.fillStyle='#252527';g.fillRect(40,12,65,18);
+  panelTitle(g,16+30*70/108+7,title);
+  g.restore();
+}
 function print(data,svg,logo){
   const c=document.createElement('canvas');c.width=3750;c.height=1900;
   const g=c.getContext('2d');g.scale(5,5);g.drawImage(svg,0,0,750,380);
@@ -20,9 +35,11 @@ function print(data,svg,logo){
   g.save();
   g.beginPath();g.arc(750-3.498/mm,3.343/mm,10.6,0,Math.PI*2);g.clip();
   g.fillStyle='#252527';g.fillRect(728,0,22,22);g.restore();
-  g.drawImage(logo,76,6,19.44,30);g.drawImage(logo,589,361,9,14);
+  // Match sc::ui::PanelBrand on the dark Rack panel.
+  const markWidth=30*logo.width/logo.height;
+  g.drawImage(logo,76,6,markWidth,30);g.drawImage(logo,589,361,9,14);
+  panelTitle(g,76+markWidth+7,'drift');
   g.letterSpacing='.9px';
-  text(g,102,21,'drift',13,mint,'left','Ox');
   text(g,604,368,'SIGNAL CULT AUDIO',8,white,'left','Ox');g.letterSpacing='0px';
   for(const [x,y,name] of data.inputPlaces)text(g,x,y+19,name);
   for(const [x,y,name] of data.buttons)text(g,x,y+(name==='ROLL'?-14:19),name);

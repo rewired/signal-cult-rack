@@ -1,9 +1,8 @@
 #pragma once
 namespace video {
 struct SpliceFace : widget::TransparentWidget {
-    PanelMark mark;
     std::function<std::string()> send,receive;
-    SpliceFace(){box.size=Vec(210,380);mark.load("signal-cult");}
+    SpliceFace(){box.size=Vec(210,380);}
     static void tape(NVGcontext* v,float x,float y,float a,float w,float h,bool paper){
         nvgSave(v);nvgTranslate(v,x,y);nvgRotate(v,a);
         unsigned seed=paper?573:991;
@@ -61,12 +60,6 @@ struct SpliceFace : widget::TransparentWidget {
         block(105,0,105,380,rgb(0x1b1c22));
         block(105,0,105,3.5f,green);
         block(103,0,3,380,rgb(0x09090b));block(106,0,.8f,380,rgb(0x555761));
-        mark.draw(v,Vec(16,21),30,true);
-        const auto font=APP->window->loadFont(asset::plugin(pluginInstance,"res/brand/Oxanium-SemiBold.ttf"));
-        if(font){
-            nvgFontFaceId(v,font->handle);nvgTextAlign(v,NVG_ALIGN_LEFT|NVG_ALIGN_MIDDLE);nvgFontSize(v,12);
-            nvgFillColor(v,panelInk());nvgText(v,50,21,"bridge",nullptr);
-        }
         nvgTextLetterSpacing(v,1.1f);mono(157,22,"THEIA",14,green);nvgTextLetterSpacing(v,0);
         block(114,40,87,1,rgb(0x3a3d4a));
         block(12,82,80,54,themed(0xc8c8c8,0x303031),4);

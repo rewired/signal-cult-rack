@@ -365,25 +365,14 @@ struct Print : widget::TransparentWidget {
         window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-favicon-light.svg"));
     std::shared_ptr<window::Svg> faviconDark =
         window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-favicon-dark.svg"));
-    void drawBrand(NVGcontext* g, NVGcolor color) {
+    void drawFooter(NVGcontext* g) {
         const bool isDark = settings::preferDarkPanels;
-        const auto& mark = isDark ? dark : light;
         const auto& mini = isDark ? (faviconDark ? faviconDark : dark) : (faviconLight ? faviconLight : light);
         nvgSave(g);
-        float signetW = 0.f;
-        if (mark)
-            signetW = sc::ui::drawSignet(g, *mark, Vec(76.f, 21.f), 30.f);
-        auto font = APP->window->loadFont(sc::ui::brandTitleFontPath(pluginInstance));
-        nvgFontFaceId(g, (font ? font : APP->window->uiFont)->handle);
-        nvgFontSize(g, 12.2f);
-        nvgTextLetterSpacing(g, .8f);
-        nvgTextAlign(g, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
-        nvgFillColor(g, color);
-        nvgText(g, 76.f + (signetW > 0.f ? signetW + 7.f : 0.f), 25.3f, "drift", nullptr);
         float miniW = 0.f;
         if (mini)
             miniW = sc::ui::drawSignet(g, *mini, Vec(589.f, 368.f), 14.f);
-        font = APP->window->loadFont(sc::ui::brandFooterFontPath());
+        auto font = APP->window->loadFont(sc::ui::brandFooterFontPath());
         nvgFontFaceId(g, (font ? font : APP->window->uiFont)->handle);
         nvgFontSize(g, 8);
         nvgTextLetterSpacing(g, 1.1f);
@@ -395,8 +384,7 @@ struct Print : widget::TransparentWidget {
     Drift* m = nullptr;
     void draw(const DrawArgs& args) override {
         auto g = args.vg;
-        auto color = accent(m);
-        drawBrand(g, color);
+        drawFooter(g);
         label(g, 36, 57, "SYNC", ink(), headerLabelSize);
         label(g, 36, 173, "KEY", ink(), headerLabelSize);
         label(g, 36, 246, "CV", ink(), headerLabelSize);
@@ -425,23 +413,18 @@ struct Print : widget::TransparentWidget {
               outInk, headerLabelSize);
     }
 };
-struct PrintBuffer : widget::FramebufferWidget {
+struct PrintBuffer : sc::ui::ThemeFramebuffer {
     Drift* m = nullptr;
-    bool lastDark = false;
-    int lastColor = -1, lastPoly = -1, lastMacro = -1;
+    int lastPoly = -1, lastMacro = -1;
     void step() override {
-        bool dark = settings::preferDarkPanels;
-        int color = m ? m->val(Color) : 4;
         int poly = m ? m->val(Poly) : 0;
         int macro = m ? m->val(MacroInput) : 0;
-        if (dark != lastDark || color != lastColor || poly != lastPoly || macro != lastMacro) {
-            lastDark = dark;
-            lastColor = color;
+        if (poly != lastPoly || macro != lastMacro) {
             lastPoly = poly;
             lastMacro = macro;
             setDirty();
         }
-        FramebufferWidget::step();
+        sc::ui::ThemeFramebuffer::step();
     }
 };
 } // namespace panel
@@ -450,6 +433,8 @@ struct DriftWidget : sc::ui::CvBankPanel {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Drift.svg"),
                              asset::plugin(pluginInstance, "res/Drift-dark.svg")));
+        // Drift's bottom row has controls in the center, so keep its footer on the right.
+        sc::ui::addPanelBrand(*this, pluginInstance, "drift", 76.f, 167.f, false);
         auto fb = new panel::PrintBuffer;
         fb->m = m;
         auto print = new panel::Print;
