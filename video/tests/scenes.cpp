@@ -361,12 +361,21 @@ static void chain() {
 	run(64);
 	auto& in = big->inputs[0];
 	auto& out = big->outputs[0];
+	expect(out.getChannels() == 0, "Scenes + 16 leaves an unpatched gate output disconnected");
 	in.channels = 16;
 	out.channels = 1;
 	run(20);
+	expect(out.getChannels() == 16, "Scenes + 16 opens all gate channels on connection");
 	in.setVoltage(10.f, 13);
 	run(20);
 	expect(s.padCount() == 32 && s.activeScene == 29 && out.getVoltage(13) == 10.f, "Numbers continue across + 8 and + 16, with own gates");
+	out.channels = 0;
+	run(1);
+	expect(out.getChannels() == 0, "Unplugging the active gate output keeps it disconnected");
+	out.channels = 1;
+	run(1);
+	expect(out.getChannels() == 16 && out.getVoltage(13) == 10.f && out.getVoltage(15) == 0.f,
+		"Reconnecting restores all 16 channels and the active gate on the first sample");
 	s.noteScene(29, "End");
 	expect(big->getParamQuantity(13)->getString() == "Scene 30  ·  End", "Docked pads find their scene for the tooltip");
 	in.setVoltage(0.f, 13);
