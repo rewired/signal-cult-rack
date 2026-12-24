@@ -397,13 +397,17 @@ struct Drift : sc::ui::CvBankModule {
             }
         } else
             period = bpmPeriod();
-        if (rstTrig.process(inputs[1].getVoltage(), .1f, 1.f) | resetButton.process(val(Reset))) {
+        // Advance both edge detectors even when the input and button fire together.
+        const bool resetInput = rstTrig.process(inputs[1].getVoltage(), .1f, 1.f);
+        const bool resetPressed = resetButton.process(val(Reset));
+        if (resetInput || resetPressed) {
             nextPart = -1;
             waiting = true;
             if (!run)
                 beat = 0;
         }
-        bool all = rollTrig.process(inputs[2].getVoltage(), .1f, 1.f) | allButton.process(val(All));
+        const bool rollInput = rollTrig.process(inputs[2].getVoltage(), .1f, 1.f);
+        const bool all = allButton.process(val(All)) || rollInput;
         int sel = val(Selected);
         if (oneButton.process(val(Roll)) || all)
             for (int t = 0; t < 8; t++)

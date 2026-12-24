@@ -104,7 +104,20 @@ bool restore(Engine& engine, const char* text) {
 #else
 // Store only an opaque, randomly generated keychain reference in the Rack profile.
 #ifdef __APPLE__
-constexpr char service[] = "Signal Cult Link";
+// Keep the service and account of existing generic-password items.
+CFMutableDictionaryRef keychainQuery(const char* id) {
+    auto account = CFStringCreateWithCString(nullptr, id, kCFStringEncodingUTF8);
+    if (!account) return nullptr;
+    auto query = CFDictionaryCreateMutable(nullptr, 0, &kCFTypeDictionaryKeyCallBacks,
+                                           &kCFTypeDictionaryValueCallBacks);
+    if (query) {
+        CFDictionarySetValue(query, kSecClass, kSecClassGenericPassword);
+        CFDictionarySetValue(query, kSecAttrService, CFSTR("Signal Cult Link"));
+        CFDictionarySetValue(query, kSecAttrAccount, account);
+    }
+    CFRelease(account);
+    return query;
+}
 #else
 // The VCV Linux cross sysroot has no GNOME headers. Resolve the public
 // libsecret-1 ABI lazily. Missing services must never enable plaintext storage.
@@ -158,8 +171,16 @@ std::string protect(std::string& key) {
     auto id = newId();
     if (!validId(id)) return {};
 #ifdef __APPLE__
-    if (SecKeychainAddGenericPassword(nullptr, sizeof(service)-1, service, id.size(), id.data(),
-                                      key.size(), key.data(), nullptr) != errSecSuccess) return {};
+    auto query = keychainQuery(id.c_str());
+    if (!query) return {};
+    auto data = CFDataCreate(nullptr, reinterpret_cast<const UInt8*>(key.data()), key.size());
+    if (data) {
+        CFDictionarySetValue(query, kSecValueData, data);
+        CFRelease(data);
+    }
+    const bool stored = data && SecItemAdd(query, nullptr) == errSecSuccess;
+    CFRelease(query);
+    if (!stored) return {};
 #else
     auto& api = keyring();
     if (!api.schema || !api.store(api.schema, "default", "Signal Cult Link", key.c_str(),
@@ -171,12 +192,19 @@ std::string protect(std::string& key) {
 bool restore(Engine& engine, const char* text) {
     if (!text || !validId(text)) return false;
 #ifdef __APPLE__
-    UInt32 size = 0;
-    void* bytes = nullptr;
-    if (SecKeychainFindGenericPassword(nullptr, sizeof(service)-1, service, strlen(text), text,
-                                        &size, &bytes, nullptr) != errSecSuccess) return false;
-    std::string key(static_cast<char*>(bytes), size);
-    SecKeychainItemFreeContent(nullptr, bytes);
+    auto query = keychainQuery(text);
+    if (!query) return false;
+    CFDictionarySetValue(query, kSecReturnData, kCFBooleanTrue);
+    CFTypeRef result = nullptr;
+    const auto status = SecItemCopyMatching(query, &result);
+    CFRelease(query);
+    if (status != errSecSuccess || !result) return false;
+    auto data = static_cast<CFDataRef>(result);
+    std::string key;
+    if (CFGetTypeID(result) == CFDataGetTypeID() && CFDataGetLength(data) > 0)
+        key.assign(reinterpret_cast<const char*>(CFDataGetBytePtr(data)), CFDataGetLength(data));
+    CFRelease(result);
+    if (key.empty()) return false;
 #else
     auto& api = keyring();
     if (!api.schema) return false;
@@ -193,11 +221,9 @@ bool restore(Engine& engine, const char* text) {
 void discard(const std::string& id) {
     if (!validId(id)) return;
 #ifdef __APPLE__
-    SecKeychainItemRef item = nullptr;
-    if (SecKeychainFindGenericPassword(nullptr, sizeof(service)-1, service, id.size(), id.data(),
-                                        nullptr, nullptr, &item) == errSecSuccess) {
-        SecKeychainItemDelete(item);
-        CFRelease(item);
+    if (auto query = keychainQuery(id.c_str())) {
+        SecItemDelete(query);
+        CFRelease(query);
     }
 #else
     auto& api = keyring();

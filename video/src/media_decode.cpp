@@ -210,7 +210,7 @@ std::shared_ptr<MediaPixels> loadImage(const std::filesystem::path& path, std::s
 	int w, h, channels;
 	if (!stbi_info(path.c_str(), &w, &h, &channels)) return {};
 	if (w <= 0 || h <= 0 || w > dimensionLimit || h > dimensionLimit) {
-		error = "Image dimensions must be 1–4096 px";
+		error = "Image dimensions must be 1 to 4096 px";
 		return {};
 	}
 	std::unique_ptr<unsigned char, decltype(&stbi_image_free)> data(
