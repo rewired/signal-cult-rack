@@ -209,7 +209,11 @@ int main() {
         assert(scene.size() == size_t(count) && vertices >= size_t(count)*3);
         std::cout << "SVG " << count << "-shape interpolation + triangulation: " << ms << " ms\n";
         if (count == 10000) {
-            heavy.morphFrames.assign(8,heavy.morphFrames.front());
+            // Keep the source independent of the vector that assign() replaces.
+            const auto target = heavy.morphFrames.front();
+            heavy.morphFrames.assign(8, target);
+            assert(heavy.svg.size() + 8 * target.svg.size() <= SvgDocumentParser::maxMorphBytes);
+            assert(dense[0].points + 8 * dense[1].points > scv::maxPoints);
             const auto limited = SvgDocumentParser::parse(heavy);
             assert(limited.frames.size()==1 && limited.error=="Morph path point limit");
         }
