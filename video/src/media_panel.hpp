@@ -534,7 +534,7 @@ struct MediaPanel : EvaluationPanel<VideoNode, MediaState> {
 			10.f, NVG_ALIGN_CENTER, brandRed(), "ShareTechMono-Regular.ttf");
 		nvgSave(args.vg);
 		nvgIntersectScissor(args.vg, 20.f, 101.f, 200.f, 62.f);
-		const auto line = [this, &args](float y, const std::string& value) {
+		const auto line = [&args](float y, const std::string& value) {
 			drawText(args.vg, Vec(20, y), value, 11, NVG_ALIGN_LEFT, brandRed(true), "ShareTechMono-Regular.ttf");
 		};
 		const auto format = currentProjectFormat();

@@ -208,7 +208,7 @@ struct VideoSynthPanel : VideoNode, SynthInputs<ModuleType, VideoSynthPanel<Modu
 		for(int i=0;i<int(ModuleType::specs.size());i++)
 			cvRow(synth,ModuleType::knobParam(i),ModuleType::INPUT_COUNT+ModuleType::cvIndex(i),synth?&synth->cv[i]:nullptr,
 				i%rows,ModuleType::specs[i].caption,1.f,180*(i/rows));
-		if(!columns)selectionButton(*this,Vec(inset,254),Vec(box.size.x-24,choiceHeight),[this,synth] {
+		if(!columns)selectionButton(*this,Vec(inset,254),Vec(box.size.x-24,choiceHeight),[synth] {
 			auto project=currentProjectFormat();
 			if(project.master>=0)return "Master  "+sizeLabel(project.size);
 			int mode=synth?synth->resolutionMode():0;
