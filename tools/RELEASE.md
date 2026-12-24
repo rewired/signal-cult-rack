@@ -42,6 +42,37 @@ The local CI monitor waits two minutes for the handler before checking again
 and acting as a fallback. Build errors, timeouts, user cancellations and
 superseded commits require review.
 
+## Rehearse the current main commit
+
+```powershell
+python tools/release.py rehearse --head
+```
+
+Run on Windows from a clean tracked checkout of the pushed main commit.
+The version comes from plugin.json. A tag is optional and may point to an older
+commit. Use this command without a version or a reference directory. It checks
+the release notes and README, source, submodules and LFS, then rebuilds all
+manuals and examples while collecting verified CI archives. It can wait for an
+existing run. If a required build is missing, use the separate CI command above.
+
+The rehearsal verifies packages and licenses, stages a temporary Pages tree and
+rechecks the evidence. It copies all assets to a local draft and checks them
+against the release notes, checksums and commit. The real Windows installer runs
+against a disposable profile seeded with a previous plugin and test settings.
+It checks the installed files, backup and preserved settings, then removes the
+test profile. The active Rack profile and current release candidate stay intact.
+When the public latest release has the same version, read-only browser checks
+also exercise the existing site. Local Pages checks always run.
+
+Each invocation creates a fresh `build/releases/rehearsal-head/<short-sha>-*/`.
+Inspect `timing.json` for progress, `site-plan.json` for proposed changes,
+`simulated-release.json` and `test-install.json` for receipts, and `result.json`
+for a successful run. Use `elapsed_seconds` for wall time. The parallel stage
+overlaps CI collection with rendering and QA. It includes any wait for ongoing
+jobs and excludes time spent on builds completed before the command started.
+Real network uploads and deployment delays are outside the measurement.
+The command never pushes, tags, dispatches CI, posts to the Library or publishes.
+
 ## Rehearse a published version
 
 ```powershell

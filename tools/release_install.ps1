@@ -1,6 +1,12 @@
 # Run from the verified extraction directory supplied by release_delivery.install.
-param([Parameter(Mandatory)][ValidatePattern('^2\.\d+\.\d+$')][string]$Version)
+param([Parameter(Mandatory)][ValidatePattern('^2\.\d+\.\d+$')][string]$Version, [switch]$Rehearsal)
 $ErrorActionPreference = 'Stop'
+if ($Rehearsal) {
+    $expected = Join-Path (Get-Location).Path 'profile'
+    if ($env:LOCALAPPDATA -ne $expected -or (Get-Item -LiteralPath $expected).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw 'Rehearsal requires the temporary profile under the extraction folder'
+    }
+}
 $root = Join-Path $env:LOCALAPPDATA 'Rack2'
 $plugins = Join-Path $root 'plugins-win-x64'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -11,7 +17,7 @@ $dest = Join-Path $plugins SignalCult
 $table = Get-Content 'windows.json' -Raw | ConvertFrom-Json -AsHashtable
 
 function Assert-RackClosed {
-    if (Get-Process -Name Rack -ErrorAction SilentlyContinue) {
+    if (!$Rehearsal -and (Get-Process -Name Rack -ErrorAction SilentlyContinue)) {
         throw 'Close Rack before installing. Run the install command again after saving your work.'
     }
 }

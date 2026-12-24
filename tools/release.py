@@ -2,6 +2,7 @@
 import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 import io
 import json
 import os
@@ -9,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
+import tempfile
 import time
 from urllib.parse import unquote
 
@@ -40,6 +42,38 @@ def verify_source(sha, version):
     return dict(link=link, asio=asio)
 
 
+def assemble(folder, state, *, dispatch):
+    sha, version = state['sha'], state['version']
+    timings = state.setdefault('timings', {})
+
+    def collect():
+        start = time.monotonic()
+        evidence = ci.collect(sha, folder, dispatch)
+        timings['ci_collect'] = round(time.monotonic()-start, 2)
+        return evidence
+
+    start = time.monotonic()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        builds = pool.submit(collect)
+        job = docs.build(sha, folder)
+        evidence = builds.result()
+    timings['parallel'] = round(time.monotonic()-start, 2)
+    start = time.monotonic()
+    run(job/'src', '-c', 'from tools.local_manuals import check_panel_titles as check\n'
+                         'check("audio")\ncheck("video")')
+    files = assets.assemble(job, folder, version)
+    assets.checksums(folder/'assets')
+    body = delivery.notes(job/'src', version)
+    (folder/'notes.md').write_text(body, encoding='utf8')
+    require(read(job/'source.json')['source'] == sha, 'Wrong export')
+    info = read(folder/'docs.json')
+    state.update(files=files, notes=digest(folder/'notes.md'), ci=evidence,
+                 qa=info['checked'], job=job.name, build_seconds=info['build_seconds'],
+                 check_seconds=info['check_seconds'])
+    timings['package'] = round(time.monotonic()-start, 2)
+    return job
+
+
 def candidate(sha, version, rehearsal=False, reference=None):
     start = time.monotonic()
     folder = BASE/('rehearsal' if rehearsal else 'candidate')/sha
@@ -47,21 +81,9 @@ def candidate(sha, version, rehearsal=False, reference=None):
     state = dict(sha=sha, version=version, mode=folder.parent.name)
     if not rehearsal:
         write(BASE/'current.json', state)
-    pins = verify_source(sha, version)
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        builds = pool.submit(ci.collect, sha, folder, not rehearsal)
-        job = docs.build(sha, folder)
-        evidence = builds.result()
-    run(job/'src', '-c', 'from tools.local_manuals import check_panel_titles as check\n'
-                         'check("audio")\ncheck("video")')
-    files = assets.assemble(job, folder, version)
-    body = delivery.notes(job/'src', version)
-    (folder/'notes.md').write_text(body, encoding='utf8')
-    require(read(job/'source.json')['source'] == sha, 'Wrong export')
-    info = read(folder/'docs.json')
-    state.update(files=files, notes=digest(folder/'notes.md'), ci=evidence, pins=pins,
-                 qa=info['checked'], job=job.name, build_seconds=info['build_seconds'],
-                 check_seconds=info['check_seconds'])
+    state['pins'] = verify_source(sha, version)
+    job = assemble(folder, state, dispatch=not rehearsal)
+    files = state['files']
     delivery.site_tree(job, folder)
     if rehearsal:
         published = delivery.release_info(version)
@@ -87,6 +109,11 @@ def ready(version):
     state = read(folder/'result.json')
     require(state['version'] == version and state['sha'] == sha and state['mode'] == 'candidate',
             'Run prepare first. A rehearsal cannot be published.')
+    return verify_bundle(folder, state)
+
+
+def verify_bundle(folder, state):
+    sha, version = state['sha'], state['version']
     job = pages.OUT/state['job']
     require(read(folder/'docs.json')['driver'] == docs.driver_key(), 'Release tooling changed. Run resume.')
     require(read(job/'source.json')['source'] == sha and digest(job/'qa.json') == state['qa'],
@@ -109,14 +136,72 @@ def ready(version):
     return sha, folder, job, state
 
 
+def rehearse_head():
+    start = time.monotonic()
+    require(os.name == 'nt', 'HEAD rehearsal includes the Windows installer')
+    sha = ci.git('rev-parse', 'HEAD')
+    version = read(ROOT/'plugin.json')['version']
+    parent = BASE/'rehearsal-head'
+    parent.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix=sha[:8]+'-', dir=parent))
+    print('Local rehearsal', folder, flush=True)
+    state = dict(sha=sha, version=version, mode='rehearsal-head', timings={},
+                 started=datetime.now(timezone.utc).isoformat(), passed=False)
+    timings = state['timings']
+
+    def mark(name, since):
+        now = time.monotonic()
+        timings[name] = round(now-since, 2)
+        state['elapsed_seconds'] = round(now-start, 2)
+        write(folder/'timing.json', state)
+        print(name, timings[name], 'seconds, elapsed', state['elapsed_seconds'], flush=True)
+        return now
+
+    require(preflight(version, head_only=True) == (sha, version), 'Source changed during preflight')
+    state['pins'] = verify_source(sha, version)
+    t = mark('preflight', start)
+    job = assemble(folder, state, dispatch=False)
+    timings.update(render=state['build_seconds'], qa=state['check_seconds'])
+    t = mark('build_and_package', t)
+    site_parent = delivery.site_tree(job, folder, push=False)
+    state['site'] = read(folder/'site-plan.json')
+    t = mark('site_stage', t)
+    verify_bundle(folder, state)
+    t = mark('recheck', t)
+    delivery.simulate_upload(folder, state)
+    state['simulated_upload'] = True
+    t = mark('local_draft', t)
+    delivery.install(folder, version, state['files'], rehearsal=True)
+    state['test_install'] = read(folder/'test-install.json')
+    t = mark('sandbox_install', t)
+    # A future version's download links cannot exist on the public site yet.
+    state['public_site_checked'] = ci.api('releases/latest')['tag_name'] == 'v'+version
+    if state['public_site_checked']:
+        subprocess.run(['node', ROOT/'tools/release_live.cjs', job], check=True)
+        t = mark('public_browser_check', t)
+    require(ci.api('commits/published-site')['sha'] == site_parent, 'Published site changed during rehearsal')
+    require(ci.api('commits/main')['sha'] == ci.git('rev-parse', 'HEAD') == sha, 'Source advanced')
+    state['passed'] = True
+    mark('final_checks', t)
+    write(folder/'result.json', state)
+    print('Stage durations in seconds', json.dumps(timings, indent=2))
+    print('HEAD rehearsal passed', sha, state['elapsed_seconds'], 'seconds', folder)
+    return folder
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['rehearse', 'prepare', 'status', 'resume', 'publish', 'install', 'library'])
     parser.add_argument('version', nargs='?')
+    parser.add_argument('--head', action='store_true', help='Rehearse the pushed main commit in a fresh test profile')
     parser.add_argument('--reference', type=Path, help='Directory of downloaded public assets for rehearsal')
     args = parser.parse_args()
     require(not os.environ.get('GITHUB_ACTIONS'), 'Manuals and delivery are local only')
     version = args.version
+    if args.head:
+        if args.action != 'rehearse' or version or args.reference:
+            parser.error('Use rehearse --head alone, without VERSION or --reference')
+        return rehearse_head()
     if args.action in ('status', 'resume'):
         if args.action == 'status' and not (BASE/'current.json').exists():
             print('No active release candidate.')
@@ -158,7 +243,7 @@ def main():
     delivery.install(folder, version, state['files'])
 
 
-def preflight(version):
+def preflight(version, *, head_only=False):
     check_version(version)
     require(ci.git('branch', '--show-current') == 'main', 'Prepare from main')
     require(not ci.git('status', '--porcelain', '--untracked-files=no'), 'Commit tracked edits first')
@@ -166,7 +251,10 @@ def preflight(version):
                          ci.git('remote', 'get-url', '--push', 'origin')), 'Wrong origin')
     require(ci.gh('api', 'user', '--jq', '.login') == 'rewired', 'Check the active gh account')
     head = ci.git('rev-parse', 'HEAD')
-    require(not ci.git('ls-remote', 'origin', 'refs/tags/v'+version), 'Version is already tagged')
+    if head_only:
+        require(ci.api('commits/main')['sha'] == head, 'Rehearse the pushed main commit')
+    else:
+        require(not ci.git('ls-remote', 'origin', 'refs/tags/v'+version), 'Version is already tagged')
     require(ci.git('rev-list', '--count', 'HEAD..origin/main') == '0', 'Local main is behind')
     require(not any(line.startswith(('-', '+', 'U')) for line in
                     subprocess.check_output(['git', 'submodule', 'status', '--recursive'], cwd=ROOT,

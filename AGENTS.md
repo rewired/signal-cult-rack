@@ -16,7 +16,7 @@ Use context-specific Stoermelder GLUE labels in patches, generators, demos, tuto
 
 Follow [the release guide](tools/RELEASE.md) for every combined release. Use `python tools/release.py prepare VERSION` for the reviewed main commit, `status` for progress and `resume` after interruptions. Verify all four Rack jobs, package checks, license checks and local QA on the exact candidate SHA. Only Link desktop may reuse a complete successful four-platform build from a main ancestor with identical build inputs and verified artifact digests. Record both commits and recheck provenance before publishing. Use `python tools/release_ci.py` for CI alone. Automatically retry only confirmed GitHub-hosted runner allocation failures, up to three retries.
 
-Use `publish VERSION` only for an authorized release. Verify public downloads before updating Pages, then verify the installed Windows package and backup. Run `library VERSION` only for a requested Library submission. Keep Patchport separate. For a dry run always use `rehearse VERSION` and leave tags, releases, branches, Pages, Rack and the Library untouched.
+Use `publish VERSION` only for an authorized release. Verify public downloads before updating Pages, then verify the installed Windows package and backup. Run `library VERSION` only for a requested Library submission. Keep Patchport separate. For a timed dry run of pushed main use `python tools/release.py rehearse --head` with local publication simulation and a disposable installation profile. Use `rehearse VERSION` to compare a published tag with its downloads. Leave tags, releases, branches, Pages, the active Rack profile and the Library untouched during either rehearsal.
 
 ## Required panel design review
 

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -53,15 +54,44 @@ Use win-x64 for Windows, lin-x64 for Linux, mac-x64 for Intel Macs or mac-arm64 
 Separate HTML downloads are optional. Keep the two versioned Audio downloads together. SHA256SUMS.txt covers all other downloads. [Patchport]({PUBLIC_HOME}patchport/download/) is independent."""
 
 
-def check_published(sha, version, files, body=None):
-    info = release_info(version)
-    require(not info['draft'] and not info['prerelease'] and api('commits/v'+version)['sha'] == sha,
+def verify_delivery(info, tag_sha, sha, version, files, body):
+    require(not info['draft'] and not info['prerelease'] and tag_sha == sha and info['tag_name'] == 'v'+version,
             'Tag or release mismatch')
     require(remote_hashes(info) == files, 'Published assets differ')
     if body is not None:
         require(info['body'].replace('\r\n', '\n').strip() == body.strip(), 'Release notes differ')
+
+
+def check_published(sha, version, files, body=None):
+    info = release_info(version)
+    verify_delivery(info, api('commits/v'+version)['sha'], sha, version, files, body)
+    if body is not None:
         require(api('releases/latest')['id'] == info['id'], 'Release is not latest')
     return info
+
+
+def simulate_upload(folder, state):
+    """Local draft, asset transfer and readback. No GitHub client or Git commands."""
+    from release_assets import checksums
+    require(state['mode'] == 'rehearsal-head', 'Expected a HEAD rehearsal')
+    receipt = folder/'simulated-release.json'
+    body = (folder/'notes.md').read_text('utf8')
+    require(digest(folder/'notes.md') == state['notes'], 'Changed release notes')
+    draft = dict(simulated=True, draft=True, prerelease=False, body=body, assets=[],
+                 target_commitish=state['sha'], tag_name='v'+state['version'])
+    write(receipt, draft)
+    with tempfile.TemporaryDirectory(dir=folder) as temp:
+        target = Path(temp)
+        for src in sorted((folder/'assets').iterdir()):
+            dest = target/src.name
+            shutil.copyfile(src, dest)
+            draft['assets'].append(dict(name=src.name, state='uploaded', digest='sha256:'+digest(dest)))
+        checksums(target)
+        require(remote_hashes(draft) == state['files'], 'Simulated upload differs')
+        draft['draft'] = False
+        write(receipt, draft)
+        result = read(receipt)
+        verify_delivery(result, result['target_commitish'], state['sha'], state['version'], state['files'], body)
 
 
 def upload(folder, sha, version, files):
@@ -183,7 +213,7 @@ def live(job, commit, release):
     subprocess.run(['node', ROOT/'tools/release_live.cjs', job], check=True)
 
 
-def install(folder, version, files):
+def install(folder, version, files, *, rehearsal=False):
     require(os.name == 'nt', 'Local installation requires Windows')
     package = folder/'assets'/f'SignalCult-{version}-win-x64.vcvplugin'
     require(digest(package) == files[package.name], 'Invalid Windows package')
@@ -203,4 +233,23 @@ def install(folder, version, files):
                 out.write_bytes(content)
                 table[item.name.split('/',1)[1]] = hashlib.sha256(content).hexdigest()
         write(root/'windows.json', table)
-        subprocess.run(['pwsh', '-NoProfile', '-File', ROOT/'tools/release_install.ps1', version], cwd=root, check=True)
+        cmd = ['pwsh', '-NoProfile', '-File', ROOT/'tools/release_install.ps1', version]
+        if not rehearsal:
+            subprocess.run(cmd, cwd=root, check=True)
+            return
+        profile = root/'profile'
+        rack = profile/'Rack2'
+        dest = rack/'plugins-win-x64/SignalCult'
+        dest.mkdir(parents=True)
+        fixture = dict(slug='SignalCult', version='2.0.0-test')
+        write(dest/'plugin.json', fixture)
+        sentinel = rack/'settings.json'
+        write(sentinel, {'preserve': True})
+        # Scope the alternate profile to this child, even if the user's Rack is open.
+        subprocess.run([*cmd, '-Rehearsal'], cwd=root, check=True, env=dict(os.environ, LOCALAPPDATA=str(profile)))
+        backups = list((rack/'Backups').glob('*/SignalCult/plugin.json'))
+        require(len(backups) == 1 and read(backups[0]) == fixture, 'Test backup missing or incorrect')
+        require(read(sentinel) == {'preserve': True}, 'Test settings changed')
+        require(read(dest/'plugin.json')['version'] == version, 'Test installation failed')
+        write(folder/'test-install.json', dict(simulated_profile=True, version=version, files=len(table),
+                                               backup_verified=True, settings_preserved=True))
