@@ -69,8 +69,19 @@ jobs:
           sudo apt-get install -y ccache clang libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq libpipewire-0.3-dev libegl-dev libgbm-dev
       - name: Configure macOS tools
         if: runner.os == 'macOS'
+        timeout-minutes: 3
+        shell: bash
         run: |
-          for tool in jq zstd ccache; do command -v "$tool" || brew install "$tool"; done
+          set -euo pipefail
+          # Avoid Homebrew building ccache's dependencies from source on Intel.
+          command -v jq
+          command -v zstd
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz -o ccache.tar.gz
+          echo "de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72  ccache.tar.gz" | shasum -a 256 -c -
+          tar -xzf ccache.tar.gz ccache-4.14.4-darwin/ccache
+          ./ccache-4.14.4-darwin/ccache --version
+          echo "$RUNNER_TEMP/ccache-4.14.4-darwin" >> "$GITHUB_PATH"
       - name: Cache compiled objects
         uses: actions/cache@v4
         with:
