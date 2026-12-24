@@ -314,7 +314,7 @@ struct Studio : widget::OpaqueWidget {
     }
     Vec origin(int i) const { return pan.plus(Vec(doc.pos[i].x, doc.pos[i].y).mult(zoom)); }
     Vec socket(int i, bool output) const {
-        if (i > blocks)
+        if (i >= blocks)
             return origin(i - blocks).plus(Vec(0, 59).mult(zoom));
         bool dual = i > 0 && i < bus && doc.graph.nodes[i - 1].dual();
         return origin(i).plus(Vec(output ? 150 : 0, !output && dual ? 26 : 49).mult(zoom));
