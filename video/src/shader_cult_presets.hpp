@@ -9,20 +9,27 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <string>
+#include <chrono>
 
 namespace video {
 
 // Lock-free SPSC stereo ring buffer for GPU mainSound() -> audio thread playback.
 // Kept header-only without Rack dependencies so production code is directly unit-tested.
 struct ShaderCultAudioRing {
-	static constexpr uint32_t kCap = 16384; // power of two (~341 ms at 48 kHz)
+	static constexpr uint32_t kCap = 32768; // enough for a 100 ms frame at 192 kHz plus jitter
 	static constexpr uint32_t kMask = kCap - 1;
 	float left[kCap]{};
 	float right[kCap]{};
 	std::atomic<uint32_t> writePos{0};
 	std::atomic<uint32_t> readPos{0};
-	std::atomic<bool> clearPending{false};
+	std::atomic<uint32_t> generation{0}, acknowledged{0};
+	// Each published slot carries its generation, including a write that races a clear.
+	uint32_t tags[kCap]{};
+	static constexpr uint32_t chunk = 1024;
+	static uint32_t target(float rate, double interval) {
+		const double seconds = std::clamp(interval * 1.4, .085, .5);
+		return std::clamp(uint32_t(std::ceil(rate * seconds)), 4096u, kCap - chunk);
+	}
 
 	// Producer-side queries (GL thread owns writePos, acquires consumer's readPos).
 	uint32_t available() const {
@@ -32,21 +39,21 @@ struct ShaderCultAudioRing {
 		return kCap - available();
 	}
 	bool isClearPending() const {
-		return clearPending.load(std::memory_order_acquire);
+		return generation.load(std::memory_order_acquire) != acknowledged.load(std::memory_order_acquire);
 	}
 	void requestClear() {
-		clearPending.store(true, std::memory_order_release);
+		generation.fetch_add(1, std::memory_order_release);
 	}
-	// Called unconditionally on audio thread (including HOLD / bypass) so resets never stall.
 	bool consumeClearIfPending() {
-		if (clearPending.exchange(false, std::memory_order_acquire)) {
-			readPos.store(writePos.load(std::memory_order_acquire), std::memory_order_release);
-			return true;
-		}
-		return false;
+		const auto gen = generation.load(std::memory_order_acquire);
+		if (acknowledged.load(std::memory_order_relaxed) == gen) return false;
+		readPos.store(writePos.load(std::memory_order_acquire), std::memory_order_release);
+		acknowledged.store(gen, std::memory_order_release);
+		return true;
 	}
-	void pushStereo(const float* rgbaPixels, uint32_t count) {
-		if (isClearPending()) return;
+	bool pushStereo(const float* rgbaPixels, uint32_t count, uint32_t gen) {
+		if (gen != generation.load(std::memory_order_acquire) ||
+			gen != acknowledged.load(std::memory_order_acquire)) return false;
 		uint32_t w = writePos.load(std::memory_order_relaxed);
 		const uint32_t r = readPos.load(std::memory_order_acquire);
 		const uint32_t space = kCap - (w - r);
@@ -56,20 +63,23 @@ struct ShaderCultAudioRing {
 			float rv = rgbaPixels[i * 4 + 1];
 			if (!std::isfinite(l)) l = 0.f;
 			if (!std::isfinite(rv)) rv = 0.f;
+			tags[(w + i) & kMask] = gen;
 			left[(w + i) & kMask] = std::clamp(l, -1.f, 1.f);
 			right[(w + i) & kMask] = std::clamp(rv, -1.f, 1.f);
 		}
+		if (gen != generation.load(std::memory_order_acquire)) return false;
 		writePos.store(w + n, std::memory_order_release);
+		return n == count;
 	}
+	// Consumer acknowledges clears once per engine step, including hold and bypass.
 	bool popStereo(float& l, float& r) {
-		if (consumeClearIfPending()) {
-			l = 0.f;
-			r = 0.f;
-			return false;
-		}
 		const uint32_t rp = readPos.load(std::memory_order_relaxed);
 		const uint32_t wp = writePos.load(std::memory_order_acquire);
 		if (rp == wp) return false;
+		if (tags[rp & kMask] != generation.load(std::memory_order_acquire)) {
+			readPos.store(rp + 1, std::memory_order_release);
+			return false;
+		}
 		l = left[rp & kMask];
 		r = right[rp & kMask];
 		readPos.store(rp + 1, std::memory_order_release);
@@ -128,7 +138,7 @@ inline std::string sanitizeShaderUtf8(const std::string& raw, bool* hadInvalid =
 	return out;
 }
 
-// Comment out standalone #version, #extension, and precision directives while preserving exact line count for #line 1.
+// Comment out standalone #version, #extension, and precision directives while preserving the user source line count.
 inline std::string preprocessUserGlsl(const std::string& src) {
 	std::string out;
 	out.reserve(src.size() + 32);
@@ -253,7 +263,7 @@ inline std::string stripGlslComments(const std::string& src) {
 					size_t arg = p + 2;
 					while (arg < line.size() && (line[arg] == ' ' || line[arg] == '\t')) ++arg;
 					if (skipDepth > 0 || (arg < line.size() && line[arg] == '0' &&
-						(arg + 1 == line.size() || line[arg + 1] == ' ' || line[arg + 1] == '\t'))) {
+						line.find_first_not_of(" \t", arg + 1) == std::string::npos)) {
 						++skipDepth;
 						dropLine = true;
 					}
@@ -862,10 +872,47 @@ inline int matchShaderCultDirective(const std::string& line) {
 	return -1;
 }
 
-// Parse a single .glsl file with optional //@image, //@bufferA, //@cv, //@sound directives.
-// Clears stale passes from previous shaders and ignores directives inside /* ... */ block comments.
-inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool* hadInvalidUtf8 = nullptr) {
-	const std::string text = sanitizeShaderUtf8(raw, hadInvalidUtf8);
+inline constexpr size_t kShaderPassBytes = 65536;
+inline constexpr size_t kShaderFileBytes = 131072;
+
+inline bool validShaderPassSizes(const ShaderCultDoc& d) {
+	return d.imageCode.size() <= kShaderPassBytes && d.bufferACode.size() <= kShaderPassBytes &&
+		d.cvCode.size() <= kShaderPassBytes && d.soundCode.size() <= kShaderPassBytes;
+}
+
+inline bool mergeShaderEdits(const ShaderCultDoc& base, const ShaderCultDoc& draft, ShaderCultDoc& live) {
+	auto next = live;
+	for (auto field : {&ShaderCultDoc::imageCode, &ShaderCultDoc::bufferACode,
+			&ShaderCultDoc::cvCode, &ShaderCultDoc::soundCode}) {
+		if (draft.*field == base.*field) continue;
+		if (live.*field != base.*field && live.*field != draft.*field) return false;
+		next.*field = draft.*field;
+	}
+	if (next.bufferACode.empty()) next.bufferAEnabled = false;
+	else if (live.bufferACode.empty()) next.bufferAEnabled = true;
+	live = std::move(next);
+	return true;
+}
+
+// Replace the pass set on import. A linked file without flags inherits the live switches.
+inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
+	std::string text = sanitizeShaderUtf8(raw, hadInvalidUtf8);
+	const bool hadBuffer = !doc.bufferACode.empty();
+	bool enabled = !reload || !hadBuffer || doc.bufferAEnabled;
+	bool feedback = reload && doc.imageFeedback;
+	if (!reload) doc.cvProbeSource = 0;
+	// Optional first-line flags. Plain Shadertoy imports retain the legacy defaults.
+	const std::string prefix = "//@shadercult ";
+	if (text.compare(0, prefix.size(), prefix) == 0) {
+		const auto flags = text.substr(prefix.size(), 3);
+		if (flags.size() == 3 && flags.find_first_not_of("01") == std::string::npos &&
+				text.substr(prefix.size()+3, 1) == "\n") {
+			enabled = flags[0] == '1';
+			feedback = flags[1] == '1';
+			doc.cvProbeSource = flags[2] == '1';
+			text.erase(0, prefix.size()+4);
+		}
+	}
 
 	auto updateBlockComment = [](const std::string& line, bool& inBlock) {
 		for (size_t i = 0; i < line.size(); ++i) {
@@ -896,7 +943,7 @@ inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool
 	doc.imageCode.clear();
 	doc.bufferACode.clear();
 	doc.bufferAEnabled = false;
-	doc.imageFeedback = false;
+	doc.imageFeedback = feedback;
 	doc.cvCode.clear();
 	doc.soundCode.clear();
 
@@ -914,6 +961,11 @@ inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool
 		std::string line = nl == std::string::npos ? text.substr(pos) : text.substr(pos, nl - pos);
 		const int dir = !inBlock ? matchShaderCultDirective(line) : -1;
 		if (dir >= 0) {
+			// A separator newline belongs to the marker only for an unterminated previous pass.
+			if (line.size() >= 10 && line.compare(line.size()-10, 10, " // sc-eol") == 0) {
+				auto& prev = target == 0 ? img : target == 1 ? bufA : target == 2 ? cv : snd;
+				if (!prev.empty() && prev.back() == '\n') prev.pop_back();
+			}
 			target = dir;
 		} else {
 			std::string* dst = target == 0 ? &img : target == 1 ? &bufA : target == 2 ? &cv : &snd;
@@ -927,15 +979,13 @@ inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool
 
 	doc.imageCode = std::move(img);
 	doc.bufferACode = std::move(bufA);
-	doc.bufferAEnabled = !doc.bufferACode.empty();
+	doc.bufferAEnabled = enabled && !doc.bufferACode.empty();
 	doc.cvCode = std::move(cv);
 	doc.soundCode = std::move(snd);
 }
 
 // Bounded, lock-safe file loader enforcing 128 KiB total and 64 KiB per-pass limits.
-inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& doc, std::string& errOut, bool* hadInvalidUtf8 = nullptr) {
-	static constexpr size_t kMaxFileBytes = 131072;
-	static constexpr size_t kMaxPassBytes = 65536;
+inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& doc, std::string& errOut, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
 	std::error_code ec;
 	const auto fpath = std::filesystem::u8path(path);
 	if (!std::filesystem::is_regular_file(fpath, ec)) {
@@ -943,7 +993,7 @@ inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& do
 		return false;
 	}
 	const auto sz = std::filesystem::file_size(fpath, ec);
-	if (!ec && sz > kMaxFileBytes) {
+	if (!ec && sz > kShaderFileBytes) {
 		errOut = "File exceeds 128 KiB limit";
 		return false;
 	}
@@ -952,23 +1002,22 @@ inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& do
 		errOut = "File locked or unreadable";
 		return false;
 	}
-	std::string buf(kMaxFileBytes + 1, '\0');
+	std::string buf(kShaderFileBytes + 1, '\0');
 	f.read(buf.data(), std::streamsize(buf.size()));
 	const size_t got = size_t(std::max<std::streamsize>(0, f.gcount()));
 	if (f.bad()) {
 		errOut = "Read error";
 		return false;
 	}
-	if (got > kMaxFileBytes) {
+	if (got > kShaderFileBytes) {
 		errOut = "File exceeds 128 KiB limit";
 		return false;
 	}
 	buf.resize(got);
 
 	ShaderCultDoc parsed = doc;
-	parseShaderCultFile(buf, parsed, hadInvalidUtf8);
-	if (parsed.imageCode.size() > kMaxPassBytes || parsed.bufferACode.size() > kMaxPassBytes ||
-		parsed.cvCode.size() > kMaxPassBytes || parsed.soundCode.size() > kMaxPassBytes) {
+	parseShaderCultFile(buf, parsed, hadInvalidUtf8, reload);
+	if (!validShaderPassSizes(parsed)) {
 		errOut = "Shader pass exceeds 64 KiB limit";
 		return false;
 	}
@@ -978,29 +1027,30 @@ inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& do
 }
 
 inline std::string serializeShaderCultFile(const ShaderCultDoc& doc) {
-	const bool multi = !doc.bufferACode.empty() || !doc.cvCode.empty() || !doc.soundCode.empty();
-	if (!multi) return doc.imageCode;
 	std::string out;
-	if (!doc.bufferACode.empty()) {
-		out += "//@bufferA\n";
-		out += doc.bufferACode;
-		if (!out.empty() && out.back() != '\n') out += '\n';
+	if (doc.imageFeedback || doc.cvProbeSource || !doc.bufferACode.empty()) {
+		out = "//@shadercult ";
+		out += doc.bufferAEnabled ? '1' : '0';
+		out += doc.imageFeedback ? '1' : '0';
+		out += doc.cvProbeSource ? '1' : '0';
 		out += '\n';
 	}
-	out += "//@image\n";
-	out += doc.imageCode;
-	if (!out.empty() && out.back() != '\n') out += '\n';
-	if (!doc.cvCode.empty()) {
-		out += "\n//@cv\n";
-		out += doc.cvCode;
-		if (!out.empty() && out.back() != '\n') out += '\n';
-	}
-	if (!doc.soundCode.empty()) {
-		out += "\n//@sound\n";
-		out += doc.soundCode;
-		if (!out.empty() && out.back() != '\n') out += '\n';
-	}
+	if (doc.bufferACode.empty() && doc.cvCode.empty() && doc.soundCode.empty())
+		return out + doc.imageCode;
+	auto append = [&](const char* marker, const std::string& code) {
+		const bool join = !out.empty() && out.back() != '\n';
+		if (join) out += '\n';
+		out += marker;
+		out += join ? " // sc-eol\n" : "\n";
+		out += code;
+	};
+	if (!doc.bufferACode.empty()) append("//@bufferA", doc.bufferACode);
+	append("//@image", doc.imageCode);
+	if (!doc.cvCode.empty()) append("//@cv", doc.cvCode);
+	if (!doc.soundCode.empty()) append("//@sound", doc.soundCode);
 	return out;
 }
+
+bool writeShaderCultFile(const std::string& path, const ShaderCultDoc& doc, std::string& error);
 
 } // namespace video

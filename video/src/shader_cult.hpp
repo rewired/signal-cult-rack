@@ -195,6 +195,7 @@ struct ShaderCult : StyledModule {
 		clean.soundCode = sanitizeShaderUtf8(clean.soundCode);
 		{
 			std::lock_guard<std::mutex> lock(docMutex);
+			if (doc.soundCode != clean.soundCode) audioRing.requestClear();
 			doc = std::move(clean);
 			syncDocAtomics(doc);
 		}
@@ -249,10 +250,13 @@ struct ShaderCult : StyledModule {
 
 	void processBypass(const ProcessArgs& args) override {
 		StyledModule::processBypass(args);
+		if (soundConnected.load(std::memory_order_relaxed)) {
+			soundConnected.store(false, std::memory_order_release);
+			audioRing.requestClear();
+		}
 		audioRing.consumeClearIfPending();
 		expanderBanks.store(0, std::memory_order_relaxed);
 		cvOutMask.store(0, std::memory_order_relaxed);
-		soundConnected.store(false, std::memory_order_relaxed);
 		for (int i = kShaderCultOnboardParams; i < kShaderCultTotalParams; ++i)
 			paramValues[i].store(0.f, std::memory_order_relaxed);
 		lastAudioL = 0.f;
@@ -270,8 +274,10 @@ struct ShaderCult : StyledModule {
 	}
 
 	void process(const ProcessArgs& args) override {
-		sampleRateAtomic.store(args.sampleRate, std::memory_order_relaxed);
-		audioRing.consumeClearIfPending();
+		if (sampleRateAtomic.load(std::memory_order_relaxed) != args.sampleRate) {
+			sampleRateAtomic.store(args.sampleRate, std::memory_order_relaxed);
+			audioRing.requestClear();
+		}
 		const bool capture = args.frame % CaptureClock::stride == 0 && CaptureClock::readers.load();
 		const bool uiTick = uiDivider.process();
 
@@ -353,7 +359,11 @@ struct ShaderCult : StyledModule {
 
 		// Stereo audio output from GPU mainSound() ring buffer
 		const bool audConn = outputs[OUT_AUDIO_L].isConnected() || outputs[OUT_AUDIO_R].isConnected();
-		soundConnected.store(audConn, std::memory_order_relaxed);
+		if (soundConnected.load(std::memory_order_relaxed) != audConn) {
+			soundConnected.store(audConn, std::memory_order_release);
+			if (!audConn) audioRing.requestClear();
+		}
+		if (audioRing.consumeClearIfPending()) lastAudioL = lastAudioR = 0.f;
 		if (audConn && !hold) {
 			float l = 0.f, r = 0.f;
 			if (audioRing.popStereo(l, r)) {
@@ -417,10 +427,10 @@ struct ShaderCult : StyledModule {
 		};
 		readStr("name", d.name, 256);
 		readStr("filePath", d.filePath, 4096);
-		readStr("imageCode", d.imageCode, 65536);
-		readStr("bufferACode", d.bufferACode, 65536);
-		readStr("cvCode", d.cvCode, 65536);
-		readStr("soundCode", d.soundCode, 65536);
+		readStr("imageCode", d.imageCode, kShaderPassBytes);
+		readStr("bufferACode", d.bufferACode, kShaderPassBytes);
+		readStr("cvCode", d.cvCode, kShaderPassBytes);
+		readStr("soundCode", d.soundCode, kShaderPassBytes);
 		if (json_t* v = json_object_get(root, "bufferAEnabled"); json_is_boolean(v))
 			d.bufferAEnabled = json_boolean_value(v);
 		if (json_t* v = json_object_get(root, "imageFeedback"); json_is_boolean(v))
@@ -522,7 +532,7 @@ uniform int uSoundSampleOffset;
 uniform float uSoundTimeOffset;
 uniform int uProbeSource;
 #define texture2D texture
-#line 1
+#line 0
 )GLSL";
 
 	static constexpr const char* kPreamble120 = R"GLSL(#version 120
@@ -560,7 +570,7 @@ uniform int uSoundSampleOffset;
 uniform float uSoundTimeOffset;
 uniform int uProbeSource;
 #define texture texture2D
-#line 1
+#line 0
 )GLSL";
 
 	enum class Kind { Image, BufferA, Cv, Sound };
@@ -616,9 +626,10 @@ float mainCV(int ch) {
 )GLSL";
 
 	// Returns true if ready (even when unchanged). Keeps previous valid program if compile fails.
-	bool compileIfChanged(const std::string& userCode, Kind kind) {
-		const std::string effective = (kind == Kind::Cv && userCode.empty()) ? std::string(kDefaultAutoCv) : userCode;
-		if (attempted && effective == compiledSource) return program != 0;
+	bool compileIfChanged(const std::string& userCode, Kind kind, bool forceWrapper = false) {
+		static const std::string autoCv(kDefaultAutoCv);
+		const auto& effective = (kind == Kind::Cv && userCode.empty()) ? autoCv : userCode;
+		if (!forceWrapper && attempted && effective == compiledSource) return program != 0;
 		if (effective.empty()) {
 			release();
 			return false;
@@ -630,7 +641,7 @@ float mainCV(int ch) {
 		frag += pre;
 		frag += "\n";
 
-		const bool hasMain = hasGlslFunction(pre, "main");
+		const bool hasMain = !forceWrapper && hasGlslFunction(pre, "main");
 		if (kind == Kind::Cv) {
 			if (hasGlslFunction(pre, "mainCV") && !hasMain) {
 				frag += "void main() { int sc_ch = int(gl_FragCoord.x); float sc_v = mainCV(sc_ch); gl_FragColor = vec4(sc_v, sc_v, sc_v, 1.0); }\n";
@@ -689,6 +700,10 @@ float mainCV(int ch) {
 		if (vs) glDeleteShader(vs);
 		if (fs) glDeleteShader(fs);
 
+		// A conditional main() may have been removed by the driver preprocessor.
+		if (!prog && hasMain && pre.find('#') != std::string::npos &&
+				(hasGlslFunction(pre, "mainImage") || hasGlslFunction(pre, "mainCV") || hasGlslFunction(pre, "mainSound")))
+			return compileIfChanged(userCode, kind, true);
 		attempted = true;
 		compiledSource = effective;
 		if (!prog) {
@@ -770,11 +785,13 @@ struct ShaderCultState : SampledState {
 	bool pendingVideoDocSync = false;
 	uint64_t seenDocRev = 0;
 	unsigned seenReset = 0;
-	unsigned seenSoundReset = 0;
+	uint32_t soundGeneration = 0;
+	double lastPump = -1.;
+	double pumpInterval = .1;
 	int frameCounter = 0;
 	double lastRenderTime = std::numeric_limits<double>::quiet_NaN();
 	double lastShaderTime = 0.0;
-	double lastVideoRenderWallTime = -1.0;
+	VideoProgram liveProgram;
 	uint64_t soundSampleCursor = 0;
 	ShaderCultDoc cachedDoc;
 	Frame cachedOut{}, cachedBufA{};
@@ -830,10 +847,10 @@ struct ShaderCultState : SampledState {
 		frameCounter = 0;
 		lastRenderTime = std::numeric_limits<double>::quiet_NaN();
 		lastShaderTime = 0.0;
-		soundSampleCursor = 0;
 	}
 
 	void releaseState() override {
+		liveProgram.release();
 		imageProg.release();
 		bufAProg.release();
 		cvProg.release();
@@ -905,6 +922,7 @@ struct ShaderCultState : SampledState {
 			cachedDoc = m.getDoc();
 			seenDocRev = rev;
 			pendingVideoDocSync = true;
+			cvPboPrimed = false;
 			imageProg.compileIfChanged(cachedDoc.imageCode, ShaderCultProgram::Kind::Image);
 			if (cachedDoc.bufferAEnabled && !cachedDoc.bufferACode.empty())
 				bufAProg.compileIfChanged(cachedDoc.bufferACode, ShaderCultProgram::Kind::BufferA);
@@ -941,27 +959,21 @@ struct ShaderCultState : SampledState {
 	void pumpSound(ShaderCult& m, const Texture channels[4], const int chanConn[4]) {
 		if (!m.soundConnected.load(std::memory_order_relaxed) || m.isBypassed() || m.frozen.load(std::memory_order_relaxed))
 			return;
-		if (m.audioRing.isClearPending()) return;
-		const unsigned rstRev = m.resets.load(std::memory_order_relaxed);
-		if (rstRev != seenSoundReset) {
-			seenSoundReset = rstRev;
+		const auto generation = m.audioRing.generation.load(std::memory_order_acquire);
+		if (m.audioRing.isClearPending() || cachedDoc.soundCode.empty() || !soundProg.program) return;
+		if (generation != soundGeneration) {
+			soundGeneration = generation;
 			soundSampleCursor = 0;
+			lastPump = -1.;
+			pumpInterval = .1;
 		}
-		const bool docChanged = syncShaders(m);
-		if (cachedDoc.soundCode.empty()) {
-			if (docChanged) publishStatus(m, m.shaderTime.load(std::memory_order_relaxed));
-			return;
-		}
-		const bool ok = soundProg.compileIfChanged(cachedDoc.soundCode, ShaderCultProgram::Kind::Sound) && soundProg.program != 0;
-		if (docChanged || !ok) {
-			publishStatus(m, m.shaderTime.load(std::memory_order_relaxed));
-		}
-		if (!ok) return;
-
-		constexpr uint32_t kChunk = 1024;
+		constexpr uint32_t kChunk = ShaderCultAudioRing::chunk;
 		const float sr = std::max(1.f, m.sampleRateAtomic.load(std::memory_order_relaxed));
-		const uint32_t targetBuffered = std::min<uint32_t>(12288, std::max<uint32_t>(4096, uint32_t(sr * 0.085f)));
-		const int maxChunks = std::clamp(int(std::ceil(sr / 12000.f)), 2, 12);
+		const double now = APP->window->getFrameTime();
+		if (lastPump >= 0. && now > lastPump)
+			pumpInterval = std::min(.2, std::max(now - lastPump, pumpInterval * .95));
+		lastPump = now;
+		const auto targetBuffered = ShaderCultAudioRing::target(sr, pumpInterval);
 		if (m.audioRing.available() >= targetBuffered || m.audioRing.freeSpace() < kChunk) return;
 
 		ScopedGlState glState;
@@ -980,7 +992,7 @@ struct ShaderCultState : SampledState {
 
 		int chunks = 0;
 		ScopedPixelPack pack(0);
-		while (chunks < maxChunks && !m.audioRing.isClearPending() &&
+		while (chunks < int(ShaderCultAudioRing::kCap / kChunk) && !m.audioRing.isClearPending() &&
 			m.audioRing.available() < targetBuffered && m.audioRing.freeSpace() >= kChunk) {
 			glBindFramebuffer(GL_FRAMEBUFFER, soundTarget.fbo);
 			glViewport(0, 0, int(kChunk), 1);
@@ -992,7 +1004,7 @@ struct ShaderCultState : SampledState {
 				channels, chanConn, bufATex, imgTex, imgTex, sampOff, timeOff, cachedDoc.cvProbeSource);
 			MapState::fullscreenQuad();
 			glReadPixels(0, 0, int(kChunk), 1, GL_RGBA, GL_FLOAT, soundReadBuf);
-			m.audioRing.pushStereo(soundReadBuf, kChunk);
+			if (!m.audioRing.pushStereo(soundReadBuf, kChunk, generation)) break;
 			soundSampleCursor += kChunk;
 			++chunks;
 		}
@@ -1003,9 +1015,6 @@ struct ShaderCultState : SampledState {
 		if (output < 0 || output >= outputCount) return {};
 		if (m.isBypassed()) {
 			return output == 0 ? bypassExpansion.forward(readVideo(getInput(ShaderCult::CH0), context), targets[0]) : Frame{};
-		}
-		if (!context.offline && APP && APP->window) {
-			lastVideoRenderWallTime = APP->window->getFrameTime();
 		}
 		const uint64_t curDocRev = m.docRevision.load(std::memory_order_acquire);
 		const unsigned curRstRev = m.resets.load(std::memory_order_relaxed);
@@ -1039,9 +1048,7 @@ struct ShaderCultState : SampledState {
 
 		if (isReset) {
 			seenReset = curRstRev;
-			seenSoundReset = curRstRev;
 			frameCounter = 0;
-			soundSampleCursor = 0;
 			hasBufAHistory = false;
 			hasImgHistory = false;
 			cvPboPrimed = false;
@@ -1155,7 +1162,8 @@ struct ShaderCultState : SampledState {
 	void runCvPass(ShaderCult& m, float sTime, float dt, float sr, float spd,
 		const float params40[kShaderCultTotalParams], bool isReset, bool bufAActive,
 		const Texture channels[4], const int chanConn[4], Texture curBufA, Texture curImg) {
-		if (cvProg.compileIfChanged(cachedDoc.cvCode, ShaderCultProgram::Kind::Cv) && cvProg.program &&
+		if (!cvProg.attempted) cvProg.compileIfChanged(cachedDoc.cvCode, ShaderCultProgram::Kind::Cv);
+		if (cvProg.program &&
 			(cvTarget.resize({kShaderCultMaxCvOuts, 1}, GL_RGBA32F) || cvTarget.resize({kShaderCultMaxCvOuts, 1}, GL_RGBA16F))) {
 			glBindFramebuffer(GL_FRAMEBUFFER, cvTarget.fbo);
 			glViewport(0, 0, kShaderCultMaxCvOuts, 1);
@@ -1195,105 +1203,7 @@ struct ShaderCultState : SampledState {
 		}
 	}
 
-	// Drive ShaderCultCV outputs when no Monitor/video consumer calls renderNode().
-	void pumpHeadlessCv(ShaderCult& m) {
-		if (m.isBypassed() || m.cvOutMask.load(std::memory_order_relaxed) == 0) {
-			cvPboPrimed = false;
-			return;
-		}
-		ScopedGlState glState;
-		ensureBlackTexture();
-		const bool docChanged = syncShaders(m);
-		const unsigned curRstRev = m.resets.load(std::memory_order_relaxed);
-		const bool isReset = curRstRev != seenReset;
-		const bool hold = m.frozen.load(std::memory_order_relaxed);
-		const double sTime = m.shaderTime.load(std::memory_order_relaxed);
-		const float dt = isReset ? (1.f / 60.f) : float(std::clamp(sTime - lastShaderTime, -1.0, 1.0));
-		if (isReset) {
-			seenReset = curRstRev;
-			seenSoundReset = curRstRev;
-			frameCounter = 0;
-			soundSampleCursor = 0;
-			hasBufAHistory = false;
-			hasImgHistory = false;
-			cvPboPrimed = false;
-		}
 
-		float params40[kShaderCultTotalParams]{};
-		for (int i = 0; i < kShaderCultTotalParams; ++i)
-			params40[i] = m.paramValues[i].load(std::memory_order_relaxed);
-		const float spd = m.speedValue.load(std::memory_order_relaxed);
-		const float sr = m.sampleRateAtomic.load(std::memory_order_relaxed);
-		const Texture emptyCh[4]{};
-		const int emptyConn[4]{0, 0, 0, 0};
-
-		const bool needsImage = cachedDoc.cvCode.empty() ||
-			cachedDoc.cvCode.find("iImage") != std::string::npos ||
-			cachedDoc.cvCode.find("iBufferA") != std::string::npos;
-		bool bufAActive = false;
-		Texture curBufA{};
-		Texture curImg{};
-		if (needsImage) {
-			const Size size{160, 90};
-			bufAActive = cachedDoc.bufferAEnabled && !cachedDoc.bufferACode.empty() && bufAProg.program != 0;
-			if (bufAActive) {
-				const int nextBuf = 1 - bufAFront;
-				const bool resized = bufATarget[0].texture.size != size || bufATarget[1].texture.size != size;
-				if (bufATarget[0].resize(size, GL_RGBA16F) && bufATarget[1].resize(size, GL_RGBA16F)) {
-					if (isReset || !hasBufAHistory || resized) {
-						clearTarget(bufATarget[bufAFront]);
-						if (resized) hasBufAHistory = false;
-					}
-					if (!hold || !hasBufAHistory || docChanged || resized) {
-						const Texture prevBuf = hasBufAHistory ? bufATarget[bufAFront].texture : Texture{};
-						glBindFramebuffer(GL_FRAMEBUFFER, bufATarget[nextBuf].fbo);
-						glViewport(0, 0, size.width, size.height);
-						glUseProgram(bufAProg.program);
-						bindCommonUniforms(bufAProg, size, float(sTime), dt, frameCounter, params40, spd, sr,
-							isReset || !hasBufAHistory, true, emptyCh, emptyConn, prevBuf, prevBuf, Texture{}, 0, 0.f, cachedDoc.cvProbeSource);
-						MapState::fullscreenQuad();
-						bufAFront = nextBuf;
-						hasBufAHistory = true;
-					}
-					curBufA = bufATarget[bufAFront].texture;
-				}
-			}
-			const int nextImg = cachedDoc.imageFeedback ? (1 - imgFront) : 0;
-			const bool imgResized = imgTarget[nextImg].texture.size != size ||
-				(cachedDoc.imageFeedback && imgTarget[imgFront].texture.size != size);
-			if (imgTarget[nextImg].resize(size, GL_RGBA16F) &&
-				(!cachedDoc.imageFeedback || imgTarget[imgFront].resize(size, GL_RGBA16F))) {
-				if (cachedDoc.imageFeedback && (isReset || !hasImgHistory || imgResized)) {
-					clearTarget(imgTarget[imgFront]);
-					if (imgResized) hasImgHistory = false;
-				} else if (!cachedDoc.imageFeedback) {
-					imgTarget[1].release();
-					if (imgFront != 0) { imgFront = 0; hasImgHistory = false; }
-				}
-				if (imageProg.program && (!hold || !hasImgHistory || docChanged || imgResized)) {
-					const Texture prevImg = (cachedDoc.imageFeedback && hasImgHistory) ? imgTarget[imgFront].texture : Texture{};
-					glBindFramebuffer(GL_FRAMEBUFFER, imgTarget[nextImg].fbo);
-					glViewport(0, 0, size.width, size.height);
-					glUseProgram(imageProg.program);
-					bindCommonUniforms(imageProg, size, float(sTime), dt, frameCounter, params40, spd, sr,
-						isReset || !hasImgHistory, bufAActive, emptyCh, emptyConn, curBufA, prevImg, Texture{}, 0, 0.f, cachedDoc.cvProbeSource);
-					MapState::fullscreenQuad();
-					imgFront = nextImg;
-					hasImgHistory = true;
-				}
-				curImg = imgTarget[imgFront].texture;
-			}
-		} else {
-			bufAActive = cachedDoc.bufferAEnabled && !cachedDoc.bufferACode.empty() && hasBufAHistory;
-			if (bufAActive) curBufA = bufATarget[bufAFront].texture;
-			if (hasImgHistory) curImg = imgTarget[imgFront].texture;
-		}
-
-		runCvPass(m, float(sTime), dt, sr, spd, params40, isReset, bufAActive, emptyCh, emptyConn, curBufA, curImg);
-		lastShaderTime = sTime;
-		if (!hold) ++frameCounter;
-		publishStatus(m, sTime);
-	}
 };
 
 // Monospace GLSL code editor overlay with Image / Buffer A / CV / Sound tabs & line-number gutter.
@@ -1488,7 +1398,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 	};
 
 	int64_t moduleId = -1;
-	ShaderCultDoc draft;
+	ShaderCultDoc draft, base;
 	bool fileImported = false;
 	bool filePathEdited = false;
 	std::function<void(const std::string&)> onExportedFile;
@@ -1534,24 +1444,19 @@ struct ShaderCultEditor : ui::MenuOverlay {
 
 	void applyDraft(bool closeAfter) {
 		tabCode(activeTab) = field->text;
-		if (draft.imageCode.size() > 65536 || draft.bufferACode.size() > 65536 ||
-			draft.cvCode.size() > 65536 || draft.soundCode.size() > 65536) {
+		if (!validShaderPassSizes(draft)) {
 			infoMsg = "Pass exceeds 64 KiB limit";
 			return;
 		}
 		if (auto* m = sc::findModule<ShaderCult>(moduleId)) {
 			// Merge code edits onto latest live doc so concurrent menu/panel toggles aren't clobbered.
 			ShaderCultDoc merged = m->getDoc();
-			const bool hadBufACode = !merged.bufferACode.empty();
-			merged.imageCode = draft.imageCode;
-			merged.bufferACode = draft.bufferACode;
-			merged.cvCode = draft.cvCode;
-			merged.soundCode = draft.soundCode;
 			if (fileImported) {
-				merged.bufferAEnabled = draft.bufferAEnabled;
-				merged.imageFeedback = draft.imageFeedback;
-			} else if (!draft.bufferACode.empty() && !hadBufACode) {
-				merged.bufferAEnabled = true;
+				if (!(merged == base)) { infoMsg = "Source changed. Reopen before importing."; return; }
+				merged = draft;
+			} else if (!mergeShaderEdits(base, draft, merged)) {
+				infoMsg = "Pass changed externally. Copy edits and reopen.";
+				return;
 			}
 			if (filePathEdited) {
 				merged.filePath = draft.filePath;
@@ -1562,6 +1467,8 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			fileImported = false;
 			filePathEdited = false;
 			m->editDoc(merged, "edit shader code");
+			base = draft = m->getDoc();
+			if (field->text != tabCode(activeTab)) field->setText(tabCode(activeTab));
 			infoMsg = "Applied (compiling on next render)";
 		}
 		if (closeAfter) requestDelete();
@@ -1581,7 +1488,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			"Image: void mainImage(out vec4 fragColor, in vec2 fragCoord) · iChannel0..3, iBufferA, iFeedback, iParam[0..39]",
 			"Buffer A: persistent 16F ping-pong pass · reads previous frame via iBufferA · feeds Image & BUF A out",
 			"CV Pass (optional): float mainCV(int ch) -> 0..31 for Shader Cult CV outputs · leave empty for auto-probe",
-			"Sound Pass (optional): vec2 mainSound(int samp, float time) -> stereo L/R audio (±5 V, 48 kHz)"
+			"Sound Pass (optional): vec2 mainSound(int samp, float time) -> stereo L/R audio (±5 V, Rack sample rate)"
 		};
 		nvgSave(vg);
 		nvgIntersectScissor(vg, 12.f, 0.f, std::max(0.f, card->box.size.x - 24.f), card->box.size.y);
@@ -1619,7 +1526,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 	}
 
 	explicit ShaderCultEditor(ShaderCult* m, std::function<void(const std::string&)> onExported = {})
-		: moduleId(m->id), draft(m->getDoc()), onExportedFile(std::move(onExported)) {
+		: moduleId(m->id), draft(m->getDoc()), base(draft), onExportedFile(std::move(onExported)) {
 		card->owner = this;
 		card->box.size = {720.f, 460.f};
 		addChild(viewport);
@@ -1668,18 +1575,19 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			std::string p(path);
 			std::free(path);
 			tabCode(activeTab) = field->text;
-			std::ofstream f(std::filesystem::u8path(p), std::ios::binary);
-			const std::string out = serializeShaderCultFile(draft);
-			f.write(out.data(), std::streamsize(out.size()));
-			f.flush();
-			f.close();
-			if (!f.fail()) {
+			auto out = draft;
+			auto* live = sc::findModule<ShaderCult>(moduleId);
+			if (!live) return;
+			if (fileImported && !(live->getDoc() == base)) { infoMsg = "Source changed. Reopen before exporting."; return; }
+			if (!fileImported) {
+				out = live->getDoc();
+				if (!mergeShaderEdits(base, draft, out)) { infoMsg = "Pass changed externally"; return; }
+			}
+			if (writeShaderCultFile(p, out, infoMsg)) {
 				draft.filePath = p;
 				draft.name = std::filesystem::u8path(p).stem().u8string();
 				filePathEdited = true;
 				infoMsg = "Exported (click Apply to link)";
-			} else {
-				infoMsg = "Export failed";
 			}
 		});
 
@@ -1873,15 +1781,16 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		std::string p(path);
 		std::free(path);
 		ShaderCultDoc d = m->getDoc();
-		std::ofstream f(std::filesystem::u8path(p), std::ios::binary);
-		const std::string out = serializeShaderCultFile(d);
-		f.write(out.data(), std::streamsize(out.size()));
-		if (f.good()) {
-			d.filePath = p;
-			d.name = std::filesystem::u8path(p).stem().u8string();
-			m->editDoc(d, "export shader file");
-			syncWatchedFile(p);
+		std::string error;
+		if (!writeShaderCultFile(p, d, error)) {
+			std::lock_guard<std::mutex> lock(m->statusMutex);
+			m->status.fileError = error;
+			return;
 		}
+		d.filePath = p;
+		d.name = std::filesystem::u8path(p).stem().u8string();
+		m->editDoc(d, "export shader file");
+		syncWatchedFile(p);
 	}
 
 	static void toggleBufferA(ShaderCult* mod) {
@@ -1913,19 +1822,19 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 			m->status.fileError = "File missing (using embedded source)";
 			return;
 		}
-		// Always record mtime so oversized/unreadable files are not re-read every 250 ms.
-		watchedFileMissing = false;
-		watchedPath = p;
-		lastFileWrite = mt;
-		hasWatchedTime = true;
-
 		ShaderCultDoc d = m->getDoc();
 		std::string err;
-		if (!readShaderCultFileBounded(p, d, err)) {
+		if (!readShaderCultFileBounded(p, d, err, nullptr, !pushUndo)) {
+			// A temporary lock may disappear without changing the last-write timestamp.
+			if (!pushUndo) nextFilePoll = APP->window->getFrameTime() + 1.;
 			std::lock_guard<std::mutex> lock(m->statusMutex);
 			m->status.fileError = err;
 			return;
 		}
+		watchedFileMissing = false;
+		watchedPath = p;
+		lastFileWrite = mt;
+		hasWatchedTime = true;
 		d.filePath = p;
 		d.name = fpath.stem().u8string();
 		if (pushUndo) m->editDoc(d, "load shader file");
@@ -2073,25 +1982,25 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		auto* m = static_cast<ShaderCult*>(module);
 		if (!m) return;
 		const double now = APP->window->getFrameTime();
+		// Rack steps offscreen modules too. Use the same project clock, graph and
+		// outlet cache as Monitor, never a second simulation on panel redraw.
+		if (!m->isBypassed() && APP->window->win && glfwGetCurrentContext() == APP->window->win &&
+				(m->cvOutMask.load(std::memory_order_relaxed) ||
+				 (m->soundConnected.load(std::memory_order_acquire) && m->hasCustomSoundAtomic.load(std::memory_order_relaxed)))) {
+			ScopedGlState guard;
+			if (renderer.liveProgram.initialize())
+				render(RenderContext{renderer.liveProgram, now}, 0);
+		}
 		if (now < nextFilePoll) return;
 		nextFilePoll = now + 0.25;
 		if (!m->hasFilePathAtomic.load(std::memory_order_relaxed)) {
 			watchedPath.clear();
 			hasWatchedTime = false;
 			watchedFileMissing = false;
-			std::lock_guard<std::mutex> lock(m->statusMutex);
-			m->status.fileError.clear();
 			return;
 		}
 		const std::string fp = m->getFilePath();
-		if (fp.empty()) {
-			watchedPath.clear();
-			hasWatchedTime = false;
-			watchedFileMissing = false;
-			std::lock_guard<std::mutex> lock(m->statusMutex);
-			m->status.fileError.clear();
-			return;
-		}
+		if (fp.empty()) return;
 		std::error_code ec;
 		const auto fpath = std::filesystem::u8path(fp);
 		const auto mt = std::filesystem::last_write_time(fpath, ec);
@@ -2109,28 +2018,6 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		}
 		if (watchedFileMissing || !hasWatchedTime || mt != lastFileWrite) {
 			loadFromPath(fp, false);
-		}
-	}
-
-	void draw(const DrawArgs& args) override {
-		EvaluationPanel::draw(args);
-		// Keep GPU CV & Sound passes running in headless mode (when no Monitor/Video consumer calls renderNode).
-		if (auto* m = static_cast<ShaderCult*>(module)) {
-			if (!m->isBypassed()) {
-				const double now = APP->window->getFrameTime();
-				if (renderer.lastVideoRenderWallTime < 0.0) {
-					renderer.lastVideoRenderWallTime = now;
-				} else if (now - renderer.lastVideoRenderWallTime > 0.5) {
-					if (m->cvOutMask.load(std::memory_order_relaxed) != 0) {
-						renderer.pumpHeadlessCv(*m);
-					}
-					if (m->soundConnected.load(std::memory_order_relaxed)) {
-						Texture emptyCh[4]{};
-						int emptyConn[4]{0, 0, 0, 0};
-						renderer.pumpSound(*m, emptyCh, emptyConn);
-					}
-				}
-			}
 		}
 	}
 

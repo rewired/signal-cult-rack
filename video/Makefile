@@ -18,7 +18,7 @@ ifdef ARCH_MAC
 EXTRA_LDFLAGS += -framework CoreText -framework CoreFoundation
 endif
 SOURCES += src/media_decode.cpp
-SOURCES += src/media_ffmpeg.cpp src/shaders.cpp
+SOURCES += src/media_ffmpeg.cpp src/shaders.cpp src/shader_file.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md
 EXTRA_CXXFLAGS += -std=c++17
 ifdef ARCH_WIN
@@ -92,7 +92,7 @@ test-glb:
 .PHONY: test-shader-cult
 test-shader-cult:
 	mkdir -p build
-	$(CXX) -std=c++17 -Wall -Wextra tests/shader_cult.cpp -o build/shader-cult-test
+	$(CXX) -std=c++17 -Wall -Wextra -pthread tests/shader_cult.cpp src/shader_file.cpp -o build/shader-cult-test
 	./build/shader-cult-test
 
 .PHONY: test-vector-mesh

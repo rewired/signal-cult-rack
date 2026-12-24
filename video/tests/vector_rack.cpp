@@ -24,6 +24,8 @@ std::vector<unsigned char> pixelsOf(const Frame& frame) {
 	return pixels;
 }
 
+#include "shader_rack.inc"
+
 void captureVectorPanel(widget::Widget* panel, std::string name) {
 	const bool monitor = dynamic_cast<MonitorPanel*>(panel) != nullptr;
 	auto* vg = monitor ? APP->window->vg : APP->window->fbVg;
@@ -208,6 +210,12 @@ void MonitorPanel::checkVectors() {
 		auto* transform = dynamic_cast<VectorTransformPanel*>(rack->getModule(3));
 		auto* render = dynamic_cast<VectorRenderPanel*>(rack->getModule(4));
 		auto* text=dynamic_cast<VectorTextPanel*>(rack->getModule(6));
+		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="glsl") {
+			checkShaderCult(rack, log);
+			log << "PASS" << std::endl;
+			APP->window->close();
+			return;
+		}
 		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="svg") {
 			static bool darkCaptured=false;
 			auto* svg=dynamic_cast<VectorSvgPanel*>(rack->getModule(1));

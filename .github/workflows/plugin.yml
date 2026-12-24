@@ -84,7 +84,7 @@ jobs:
           cp "$RUNNER_TEMP"/built/*.vcvplugin dist/
           python3 verify.py dist/*.vcvplugin
           python3 shared/kit/check_licenses.py dist/*.vcvplugin
-          make -C video -j3 RACK_DIR="$RACK_DIR" test-svg-document test-vector-mesh
+          make -C video -j3 RACK_DIR="$RACK_DIR" test-svg-document test-vector-mesh test-shader-cult
       - name: Build and verify Windows package
         if: runner.os == 'Windows'
         shell: msys2 {0}
@@ -98,7 +98,7 @@ jobs:
           make -j3 dist
           python3 verify.py dist/*.vcvplugin
           python3 shared/kit/check_licenses.py dist/*.vcvplugin
-          make -C video -j3 RACK_DIR="$RACK_DIR" test-svg-document test-vector-mesh
+          make -C video -j3 RACK_DIR="$RACK_DIR" test-svg-document test-vector-mesh test-shader-cult
       - name: Test the packaged plugin in Rack Free, including shutdown
         if: runner.os != 'Windows'
         uses: ./shared/.github/rack

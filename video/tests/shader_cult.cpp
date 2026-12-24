@@ -1,4 +1,5 @@
 #include <cassert>
+#include <cstdlib>
 #include <cmath>
 #include <cstring>
 #include <filesystem>
@@ -6,6 +7,8 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <thread>
+#include <memory>
 
 #include "../src/shader_cult_presets.hpp"
 
@@ -175,7 +178,7 @@ int main() {
 		std::filesystem::remove(tmpOversize, ec);
 	}
 
-	// 7. Production ShaderCultAudioRing wraparound, clamping, clearPending race guard
+	// 7. Production ShaderCultAudioRing wraparound, clamping, reset handshake
 	{
 		ShaderCultAudioRing ring;
 		std::vector<float> block(1024 * 4, 0.f);
@@ -183,8 +186,8 @@ int main() {
 			block[i * 4 + 0] = (i == 0) ? 5.f : (i == 1 ? NAN : float(i) / 1024.f);
 			block[i * 4 + 1] = -float(i) / 1024.f;
 		}
-		for (int rep = 0; rep < 20; ++rep) {
-			ring.pushStereo(block.data(), 1024);
+		for (int rep = 0; rep < 40; ++rep) {
+			ring.pushStereo(block.data(), 1024, ring.generation.load());
 			assert(ring.available() == 1024);
 			for (int i = 0; i < 1024; ++i) {
 				float l = 99.f, r = 99.f;
@@ -196,18 +199,136 @@ int main() {
 			}
 			assert(ring.available() == 0);
 		}
-		ring.pushStereo(block.data(), 512);
+		ring.pushStereo(block.data(), 512, ring.generation.load());
 		ring.requestClear();
-		// Producer must not push while clearPending is armed
-		ring.pushStereo(block.data(), 128);
+		// Producer must not push until the consumer acknowledges the new generation
+		ring.pushStereo(block.data(), 128, ring.generation.load());
 		assert(ring.available() == 512);
 		assert(ring.consumeClearIfPending());
 		assert(ring.available() == 0);
 		// Now producer can push fresh post-reset audio cleanly
-		ring.pushStereo(block.data(), 256);
+		ring.pushStereo(block.data(), 256, ring.generation.load());
 		assert(ring.available() == 256);
 	}
 
-	std::cout << "PASS: ShaderCult Round-3 unit tests (GLSL 1.20/1.30, UTF-8, preprocessor, block-comment tokens, directives, bounded I/O, production audio ring)\n";
+	// Round trips must preserve every byte, including missing final newlines.
+	for (int i = 0; i < int(presets.size()); ++i) {
+		auto original = shaderCultDocFromPreset(i);
+		for (int variant = 0; variant < 2; ++variant) {
+			if (variant) {
+				original.bufferAEnabled = false;
+				original.cvProbeSource = 1;
+				original.imageCode += "// no newline";
+			}
+			auto raw = serializeShaderCultFile(original);
+			ShaderCultDoc result;
+			result.name = original.name;
+			for (int round = 0; round < 4; ++round) {
+				parseShaderCultFile(raw, result);
+				assert(result == original);
+				assert(serializeShaderCultFile(result) == raw);
+			}
+		}
+	}
+	{
+		auto d = shaderCultDocFromPreset(3);
+		d.bufferAEnabled = false;
+		d.imageFeedback = true;
+		parseShaderCultFile("//@bufferA\nx\n//@image\ny", d, nullptr, true);
+		assert(!d.bufferAEnabled && d.imageFeedback);
+		auto base = d, draft = d;
+		draft.imageCode = "changed";
+		d.cvCode = "external";
+		assert(mergeShaderEdits(base, draft, d));
+		assert(d.imageCode == "changed" && d.cvCode == "external");
+		d.imageCode = "conflict";
+		assert(!mergeShaderEdits(base, draft, d) && d.imageCode == "conflict");
+	}
+	{
+		const auto path = std::filesystem::temp_directory_path() /
+			("sc-roundtrip-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".glsl");
+		std::string err;
+		ShaderCultDoc doc, loaded;
+		doc.imageCode.assign(kShaderPassBytes, 'x');
+		doc.cvCode = "sample";
+		assert(writeShaderCultFile(path.u8string(), doc, err));
+		assert(readShaderCultFileBounded(path.u8string(), loaded, err) && loaded == doc);
+		doc.cvCode.assign(kShaderFileBytes - serializeShaderCultFile(doc).size() + doc.cvCode.size(), 'y');
+		assert(serializeShaderCultFile(doc).size() == kShaderFileBytes);
+		assert(writeShaderCultFile(path.u8string(), doc, err));
+		auto tooBig = doc;
+		tooBig.cvCode += 'z';
+		assert(!writeShaderCultFile(path.u8string(), tooBig, err));
+		tooBig.cvCode.clear();
+		tooBig.imageCode += 'z';
+		assert(!writeShaderCultFile(path.u8string(), tooBig, err));
+		assert(readShaderCultFileBounded(path.u8string(), loaded, err) && loaded == doc);
+		std::filesystem::remove(path);
+	}
+	assert(hasGlslFunction("#if 0 || 1\nvoid mainImage(){}\n#endif", "mainImage"));
+	{
+		ShaderCultAudioRing ring;
+		float samples[4] = { .25f, -.25f };
+		auto old = ring.generation.load();
+		ring.requestClear();
+		assert(ring.consumeClearIfPending());
+		assert(!ring.pushStereo(samples, 1, old));
+		assert(!ring.available());
+		// Simulate a clear between the producer's final check and publication.
+		ring.tags[0] = old;
+		ring.writePos.store(1);
+		float l, r;
+		assert(!ring.popStereo(l, r));
+		assert(ring.pushStereo(samples, 1, ring.generation.load()));
+		assert(ring.popStereo(l, r) && l == .25f && r == -.25f);
+		for (int rate : {44100, 48000, 96000, 192000})
+			for (int fps : {10, 15, 24, 30, 60}) {
+				const auto target = ring.target(float(rate), 1. / fps);
+				assert(target >= uint32_t(std::ceil(double(rate) / fps)));
+				assert(target + ring.chunk <= ring.kCap);
+			}
+	}
+	// Race real in-flight blocks against repeated resets. Each generation carries
+	// a distinct, exactly representable stereo pair.
+	{
+		auto ring = std::make_unique<ShaderCultAudioRing>();
+		std::atomic<bool> stop{false};
+		std::thread producer([&] {
+			float block[4096]{};
+			while (!stop.load()) {
+				const auto gen = ring->generation.load();
+				if (ring->isClearPending() || ring->freeSpace() < 1024) {
+					std::this_thread::yield();
+					continue;
+				}
+				for (int i = 0; i < 1024; ++i) {
+					block[4*i] = float(gen % 997) / 1024;
+					block[4*i+1] = -block[4*i];
+				}
+				ring->pushStereo(block, 1024, gen);
+			}
+		});
+		const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+		for (unsigned gen = 0; gen < 1000; ++gen) {
+			if (gen) {
+				ring->requestClear();
+				const bool cleared = ring->consumeClearIfPending();
+				assert(cleared);
+			}
+			for (int n = 0; n < 1131;) {
+				float l, r;
+				if (!ring->popStereo(l, r)) {
+					if (std::chrono::steady_clock::now() > deadline) std::abort();
+					std::this_thread::yield();
+					continue;
+				}
+				assert(l == float(gen % 997) / 1024 && r == -l);
+				++n;
+			}
+		}
+		stop.store(true);
+		producer.join();
+	}
+	std::cout << "PASS: Shader Cult presets, GLSL, file round trips, conflicts, bounds, reset generations and refill targets\n";
 	return 0;
 }
