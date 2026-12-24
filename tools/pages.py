@@ -65,7 +65,7 @@ def verify_lfs(src, sha):
                     sys.exit(f'Video capture is not tracked by Git LFS: {name}')
 
 
-def generate(ref, mode):
+def generate(ref, mode, *, builder=None):
     if ref and not re.fullmatch('[0-9a-f]{40}', ref):
         sys.exit('Use a full trusted source SHA')
     sha = git('rev-parse', '--verify', (ref or 'HEAD') + '^{commit}')
@@ -87,8 +87,11 @@ def generate(ref, mode):
     save(job / 'source.json', dict(source=sha, explicit=bool(ref), mode=mode,
          drivers={name:digest(src / name) for name in drivers},
          rack=read(src/'plugin.json')['version'], patchport=read(src/'patchport/plugin.json')['version']))
-    subprocess.run([sys.executable, '-X', 'utf8', 'tools/local_manuals.py', '--combined',
-                    *([] if mode == 'both' else ['--'+mode+'-only'])], cwd=src, check=True)
+    if builder:
+        builder(src)
+    else:
+        subprocess.run([sys.executable, '-X', 'utf8', 'tools/local_manuals.py', '--combined',
+                        *([] if mode == 'both' else ['--'+mode+'-only'])], cwd=src, check=True)
     return job
 
 MANUALS = {
@@ -176,7 +179,7 @@ def inventory(site):
     return result
 
 
-def assemble(job):
+def assemble(job, *, activate=True):
     site = job/'site'
     site.mkdir()
     mapping = routes(job)
@@ -216,8 +219,9 @@ def assemble(job):
         if not (site/route/'index.html').is_file():
             sys.exit('Missing index: ' + route)
     save(job/'manifest.json', inventory(site))
-    (job/'current.tmp').write_text(job.name)
-    (job/'current.tmp').replace(CURRENT)
+    if activate:
+        (job/'current.tmp').write_text(job.name)
+        (job/'current.tmp').replace(CURRENT)
 
 
 def server(job, port):
@@ -301,7 +305,7 @@ def serving(job):
             thread.join()
 
 
-def manual_tests(job, origin):
+def manual_tests(job, origin, full_offline=False):
     prefix = next(iter(routes(job).values()))
     base = origin + prefix
     src = job/'src'
@@ -313,7 +317,8 @@ def manual_tests(job, origin):
         if route == 'patchport':
             extra.extend(['--min-img-height', '760'])
         for flag, target in [('--site', job/'site'/route), ('--offline', offline)]:
-            tasks.append((route, 'shared/kit/docs/check_manual.cjs', flag, target, *extra))
+            full = ['--full'] if full_offline and flag == '--offline' else []
+            tasks.append((route, 'shared/kit/docs/check_manual.cjs', flag, target, *extra, *full))
 
     # Each invocation uses a separate browser profile. Start the longest checks first.
     tasks.sort(key=lambda task: task[0] != 'video')
@@ -387,7 +392,7 @@ def report(job, before):
     print('QA passed:', job/'qa.json', summary['bytes'], 'bytes')
 
 
-def check(job):
+def check(job, *, full_offline=False):
     if read(job/'source.json')['mode'] != 'both':
         sys.exit('Use build without --web-only for the complete QA gate')
     save(job/'qa.json', dict(passed=False))
@@ -398,8 +403,10 @@ def check(job):
             sys.exit('Broken offline cross-link in ' + name)
     before = fingerprints(job)
     with serving(job) as origin:
-        crawl(job, origin)
-        manual_tests(job, origin)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            http = pool.submit(crawl, job, origin)
+            manual_tests(job, origin, full_offline)
+            http.result()
     report(job, before)
 
 

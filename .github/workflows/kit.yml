@@ -2,9 +2,15 @@ name: Signal Cult Kit CI
 
 on:
   push:
-    branches: ['**']
+    branches-ignore: ['published-site']
+    paths: ['shared/kit/cpp/**', 'shared/kit/mk/**', '.github/workflows/kit.yml']
   pull_request:
+    paths: ['shared/kit/cpp/**', 'shared/kit/mk/**', '.github/workflows/kit.yml']
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   cpp-tests:

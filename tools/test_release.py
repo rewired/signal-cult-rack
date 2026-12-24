@@ -1,0 +1,159 @@
+"""Offline release tests. Never access a live repository or user profile."""
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import release
+from release import assets, ci, delivery, docs
+
+SHA = 'a' * 40
+VERSION = '2.2.0'
+
+
+class ReleaseTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_version(self):
+        self.assertGreater(release.check_version('2.2.10'), release.check_version('2.2.9'))
+        for invalid in ['v2.2.0', '2.02.0', '3.2.0', '../', '2.2.0-rc']:
+            with self.assertRaises(ValueError):
+                release.check_version(invalid)
+
+    def test_notes(self):
+        (self.root/'CHANGELOG.md').write_text('## 2.2.0 (unreleased)\n\n[Guide](docs/a.md)\n## 2.1.0\nold')
+        body = delivery.notes(self.root, VERSION)
+        for word in ('/blob/v2.2.0/docs/a.md', 'Drift.html', 'FilterCult.html', 'signal cult.vcvm',
+                     'Signal Cult Link.html', 'Signal Cult - Visual Manual.html', 'Extract'):
+            self.assertIn(word, body)
+        self.assertNotIn('old', body.split('## Downloads')[0])
+        with self.assertRaises(ValueError):
+            delivery.notes(self.root, '2.2.1')
+
+    def test_wrong_commit_and_incomplete_matrix(self):
+        run = dict(head_sha=SHA, head_branch='main', event='push', conclusion='success', id=1)
+        targets = assets.WORKFLOWS['plugin.yml']
+        jobs = [dict(name=name, conclusion='success') for name in targets.values()]
+        ci.verify_run(run, SHA, jobs, targets)
+        for other, results in [(dict(run, head_sha='b'*40), jobs), (dict(run, event='pull_request'), jobs),
+                               (run, jobs[:-1]), (run, jobs + jobs[:1]),
+                               (run, [dict(jobs[0], conclusion='skipped'), *jobs[1:]])]:
+            with self.assertRaises(ValueError):
+                ci.verify_run(other, SHA, results, targets)
+
+    def test_missing_ci_cannot_dispatch_in_rehearsal(self):
+        with patch.object(ci, 'api', return_value={'workflow_runs': []}), patch.object(ci, 'gh') as gh:
+            with self.assertRaises(ValueError):
+                ci.wait_build('plugin.yml', SHA, self.root, False)
+            gh.assert_not_called()
+
+    def test_rehearsal_does_not_activate_candidate(self):
+        with patch.object(release, 'BASE', self.root), patch.object(release, 'verify_source'), \
+                patch.object(ci, 'collect') as collect, patch.object(docs, 'build', side_effect=ValueError):
+            with self.assertRaises(ValueError):
+                release.candidate(SHA, VERSION, True)
+            collect.assert_called_once_with(SHA, self.root/'rehearsal'/SHA, False)
+            self.assertFalse((self.root/'current.json').exists())
+
+    def test_cannot_publish_rehearsal(self):
+        docs.write(self.root/'current.json', dict(sha=SHA))
+        folder = self.root/'candidate'/SHA
+        folder.mkdir(parents=True)
+        docs.write(folder/'result.json', dict(sha=SHA, version=VERSION, mode='rehearsal'))
+        with patch.object(release, 'BASE', self.root), self.assertRaisesRegex(ValueError, 'rehearsal'):
+            release.ready(VERSION)
+
+    def test_zip_content_and_checksums(self):
+        def make(name, year, data):
+            folder = self.root/name
+            folder.mkdir(exist_ok=True)
+            file = folder/'desktop.zip'
+            with zipfile.ZipFile(file, 'w') as archive:
+                archive.writestr(zipfile.ZipInfo('link.exe', (year, 1, 1, 0, 0, 0)), data)
+            (folder/'SHA256SUMS.txt').write_text(hashlib.sha256(file.read_bytes()).hexdigest()+'  desktop.zip\n')
+            return folder
+        a, b = make('a', 2025, b'file'), make('b', 2026, b'file')
+        remote = docs.hashes(a)
+        self.assertEqual(assets.compare(a, b, remote)['equivalent'], ['desktop.zip'])
+        make('b', 2026, b'changed')
+        with self.assertRaisesRegex(ValueError, 'link.exe'):
+            assets.compare(a, b, remote)
+        (b/'desktop.zip').write_bytes(b'bad')
+        with self.assertRaisesRegex(ValueError, 'SHA256SUMS'):
+            assets.compare(a, b, remote)
+
+    def test_upload_retries_only_missing_assets(self):
+        (self.root/'notes.md').write_text('notes')
+        draft = dict(id=1, tag_name='v'+VERSION, target_commitish=SHA, draft=True,
+                     prerelease=False, body='notes', assets=[])
+        item = dict(name='file', state='uploaded', digest='sha256:abc')
+        complete = dict(draft, assets=[item])
+        for initial in (draft, complete):
+            with patch.object(delivery, 'api', side_effect=[[initial], initial, complete, {'sha': SHA}]), \
+                    patch.object(delivery, 'gh') as gh, \
+                    patch.object(delivery, 'check_published', return_value={'html_url':'test'}):
+                delivery.upload(self.root, SHA, VERSION, {'file': 'abc'})
+                steps = [c.args[1] for c in gh.call_args_list]
+                self.assertEqual(steps, ['edit'] if initial == complete else ['upload', 'edit'])
+        with patch.object(delivery, 'api', side_effect=[[draft], complete]), patch.object(delivery, 'gh') as gh:
+            with self.assertRaisesRegex(ValueError, 'Conflicting'):
+                delivery.upload(self.root, SHA, VERSION, {'file': 'def'})
+            gh.assert_not_called()
+
+    def test_pages_plan_preserves_legacy_files_without_pushing(self):
+        source = self.root/'remote.git'
+        source.mkdir()
+
+        def git(*args):
+            return ci.command('git', *args, cwd=source)
+
+        git('init', '-q', '-b', 'published-site')
+        (source/'CNAME').write_bytes(b'docs.signal-cult.works')
+        (source/'.nojekyll').touch()
+        (source/'legacy.html').write_bytes(b'old')
+        git('add', '.')
+        git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+            '-c', 'commit.gpgsign=false', 'commit', '-qm', 'Fixture')
+        before = git('rev-parse', 'HEAD')
+        site = self.root/'site'
+        site.mkdir()
+        (site/'CNAME').write_bytes(b'docs.signal-cult.works')
+        (site/'.nojekyll').touch()
+        (site/'new page.html').write_bytes(b'new')
+        docs.write(self.root/'qa.json', dict(passed=True, inputs={}))
+        manifest = {n: dict(sha256=h) for n, h in docs.hashes(site).items()}
+        with patch.object(delivery, 'URL', (self.root/'remote').as_uri()), \
+                patch.object(delivery, 'verify', return_value=manifest), \
+                patch.object(delivery, 'fingerprints', return_value={}):
+            self.assertEqual(delivery.site_tree(self.root, self.root), before)
+        plan = release.read(self.root/'site-plan.json')
+        self.assertEqual(plan['changed'], ['new page.html'])
+        self.assertEqual(plan['retained'], 1)
+        self.assertEqual(git('rev-parse', 'HEAD'), before)
+
+    def test_duplicate_library_comment(self):
+        def gh(*args):
+            if args[:2] == ('issue', 'view'):
+                return 'SignalCult'
+            if args[:2] == ('api', 'user'):
+                return 'rewired'
+            if args[1].startswith('repos/VCVRack/library/git/trees/'):
+                return json.dumps(dict(truncated=False, tree=[]))
+            if '--paginate' in args:
+                return json.dumps([[dict(body='Already sent '+VERSION, html_url='existing')]])
+            self.fail(args)
+        with patch.object(ci, 'gh', side_effect=gh), patch.object(ci, 'git', return_value='{"slug":"SignalCult"}'), \
+                patch.object(ci, 'api', return_value={'sha':SHA, 'jobs':[]}), patch.object(ci, 'verify_run'), \
+                patch.object(ci, 'wait_build', return_value={'id':1}), patch.object(release, 'verify_source'), \
+                patch.object(delivery, 'release_info', return_value=dict(draft=False, prerelease=False)):
+            release.library(VERSION)
+
+
+if __name__ == '__main__':
+    unittest.main()

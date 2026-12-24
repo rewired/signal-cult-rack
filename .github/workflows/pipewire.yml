@@ -1,11 +1,16 @@
 name: PipeWire transport
 on:
   push:
+    branches-ignore: ['published-site']
     paths: ['video/**/*pipewire*', '.github/workflows/pipewire.yml']
   pull_request:
     paths: ['video/**/*pipewire*', '.github/workflows/pipewire.yml']
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   transfer:
     runs-on: ubuntu-24.04

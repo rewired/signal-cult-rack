@@ -1,34 +1,50 @@
 name: Signal Cult Rack
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
+    branches-ignore: ['published-site']
+    paths-ignore:
+      - '**/README*.md'
+      - '**/CHANGELOG.md'
+      - '**/AGENTS.md'
+      - 'patchport/**'
+      - 'link/internet/**'
+      - 'tools/PAGES.md'
+      - 'tools/RELEASE.md'
+      - 'tools/release*.py'
+      - 'tools/test_release*.py'
+      - 'shared/kit/guidelines/**'
   pull_request:
+    paths-ignore:
+      - '**/README*.md'
+      - '**/CHANGELOG.md'
+      - '**/AGENTS.md'
+      - 'patchport/**'
+      - 'link/internet/**'
+      - 'tools/PAGES.md'
+      - 'tools/RELEASE.md'
+      - 'tools/release*.py'
+      - 'tools/test_release*.py'
+      - 'shared/kit/guidelines/**'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   package:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: windows-latest
-            arch: win-x64
-            sha256: 12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c
-          - runner: ubuntu-22.04
-            arch: lin-x64
-            sha256: 420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532
-          - runner: macos-15-intel
-            arch: mac-x64
-            sha256: 9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec
-          - runner: macos-15
-            arch: mac-arm64
-            sha256: 29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f
+        # Main, release branches, PRs and explicit builds always use all four runners.
+        arch: ${{ fromJSON((github.event_name != 'push' || github.ref_name == 'main' || startsWith(github.ref_name, 'release/')) && '["win-x64","lin-x64","mac-x64","mac-arm64"]' || '["win-x64","lin-x64"]') }}
     name: ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ fromJSON('{"win-x64":"windows-latest","lin-x64":"ubuntu-22.04","mac-x64":"macos-15-intel","mac-arm64":"macos-15"}')[matrix.arch] }}
+    env:
+      SDK_SHA: ${{ fromJSON('{"win-x64":"12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c","lin-x64":"420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532","mac-x64":"9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec","mac-arm64":"29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f"}')[matrix.arch] }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
@@ -42,7 +58,7 @@ jobs:
         with:
           msystem: MINGW64
           update: true
-          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl python
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-ccache make jq tar zstd unzip curl python
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -50,23 +66,59 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq libpipewire-0.3-dev libegl-dev libgbm-dev
+          sudo apt-get install -y ccache clang libjack-jackd2-0 libpulse0 libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev zstd jq libpipewire-0.3-dev libegl-dev libgbm-dev
       - name: Configure macOS tools
         if: runner.os == 'macOS'
         run: |
-          for tool in jq zstd; do command -v "$tool" || brew install "$tool"; done
+          for tool in jq zstd ccache; do command -v "$tool" || brew install "$tool"; done
+      - name: Cache compiled objects
+        uses: actions/cache@v4
+        with:
+          path: .ci-ccache
+          key: objects-v1-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: objects-v1-${{ matrix.arch }}-
+      - name: Identify native OpenSSL toolchain
+        if: runner.os != 'Windows'
+        id: native
+        shell: bash
+        run: |
+          echo "compiler=$(cc --version | shasum -a 256 | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "SC_OPENSSL_CACHE=$RUNNER_TEMP/sc-openssl" >> "$GITHUB_ENV"
+      - name: Restore target-specific OpenSSL outside the driver's cleandep tree
+        if: runner.os != 'Windows'
+        uses: actions/cache@v4
+        id: crypto
+        with:
+          path: |
+            ${{ runner.temp }}/sc-openssl/**/libcrypto.a
+            ${{ runner.temp }}/sc-openssl/**/include
+            ${{ runner.temp }}/sc-openssl/**/LICENSE.txt
+          key: openssl-v1-${{ matrix.arch }}-${{ steps.native.outputs.compiler }}-${{ hashFiles('link/Makefile', '.github/workflows/plugin.yml') }}
       - name: Verify Rack SDK, build and test
         if: runner.os != 'Windows'
         shell: bash
         env:
           ARCHIVE: ${{ matrix.arch }}
-          SHA256: ${{ matrix.sha256 }}
+          SHA256: ${{ env.SDK_SHA }}
         run: |
           set -euo pipefail
           curl -fsSL --retry 3 "https://vcvrack.com/downloads/Rack-SDK-2.6.6-$ARCHIVE.zip" -o sdk.zip
           echo "$SHA256  sdk.zip" | shasum -a 256 -c -
           unzip -q sdk.zip
           export RACK_DIR="$PWD/Rack-SDK"
+          if [[ $RUNNER_OS == Linux ]]; then
+            for compiler in g++ clang++; do
+              "$compiler" -std=c++17 -fsyntax-only audio/tests/score.cpp link/tests/transport.cpp
+            done
+          fi
+          export CCACHE_DIR="$PWD/.ci-ccache" CCACHE_COMPILERCHECK=content CCACHE_MAXSIZE=300M
+          if [[ '${{ steps.crypto.outputs.cache-hit }}' == true ]]; then
+            # The cache key includes the Makefile. A fresh checkout otherwise looks newer.
+            find "$SC_OPENSSL_CACHE" -name libcrypto.a -exec touch {} +
+          fi
+          mkdir -p "$RUNNER_TEMP/compilers"
+          for tool in cc c++; do ln -s "$(command -v ccache)" "$RUNNER_TEMP/compilers/$tool"; done
+          export PATH="$RUNNER_TEMP/compilers:$PATH"
           # Run VCV's exact plugin target with native tools on the matching OS.
           # The driver cleans the build tree after copying the archive.
           driver="$RUNNER_TEMP/rack-plugin.mk"
@@ -92,11 +144,12 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --retry 3 https://vcvrack.com/downloads/Rack-SDK-2.6.6-win-x64.zip -o sdk.zip
-          echo "${{ matrix.sha256 }}  sdk.zip" | sha256sum -c -
+          echo "$SDK_SHA  sdk.zip" | sha256sum -c -
           unzip -q sdk.zip
           export RACK_DIR="$PWD/Rack-SDK"
           make dep
-          make -j3 dist
+          export CCACHE_DIR="$(cygpath -aw .ci-ccache)" CCACHE_COMPILERCHECK=content CCACHE_MAXSIZE=300M
+          make -j3 CXX="ccache g++" dist
           python3 verify.py dist/*.vcvplugin
           python3 shared/kit/check_licenses.py dist/*.vcvplugin
           make -C audio RACK_DIR="$RACK_DIR" test-score build-drift-tests build-filtercult-tests

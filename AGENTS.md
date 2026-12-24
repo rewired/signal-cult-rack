@@ -12,6 +12,12 @@ Author documentation in English first. Build and verify manuals locally with too
 
 Use context-specific Stoermelder GLUE labels in patches, generators, demos, tutorials and connected visual manual overviews. Label the actual role or configured result, such as `Circle` for a Shape set to Circle, `Kick decay` for the kick envelope, or `Cyan fill` for its Vector Render. Avoid labels that simply repeat the printed module name. Preserve the actual module name in reference documentation and control descriptions. On Signal Cult panels, place and size the GLUE label so the native module title and signet remain fully visible. Check the rendered bounds on narrow panels and in both themes.
 
+## Combined release workflow
+
+Follow [the release guide](tools/RELEASE.md) for every combined release. Use `python tools/release.py prepare VERSION` for the reviewed main commit, `status` for progress and `resume` after interruptions. Verify the four Rack and four Link desktop jobs on that exact commit while building and checking the manuals locally. Keep CI artifacts, package checks, license checks and local QA tied to the same SHA.
+
+Use `publish VERSION` only for an authorized release. Verify public downloads before updating Pages, then verify the installed Windows package and backup. Run `library VERSION` only for a requested Library submission. Keep Patchport separate. For a dry run always use `rehearse VERSION` and leave tags, releases, branches, Pages, Rack and the Library untouched.
+
 ## Required panel design review
 
 For every new or revised button, pad, selector, toggle, display or interactive area, follow [the Shared Kit control catalogue](shared/kit/guidelines/PANEL-CONTROLS.md). Reuse an existing component. If no component fits, define and implement the reusable control in the kit before its first module consumer. Never invent or copy a local control style. Verify optical alignment, states and hit areas in Light and Dark at 100%. Run `python assemble.py check`. Do not bypass the existing widget inventory.

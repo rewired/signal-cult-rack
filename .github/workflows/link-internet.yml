@@ -1,11 +1,17 @@
 name: Link desktop
 on:
   push:
-    branches: ['main', 'feature/link-internet', 'integration/**', 'release/**']
-    paths: ['link/internet/**', 'link/src/**', 'shared/kit/docs/tokens.css', 'shared/kit/assets/brand/**', '.github/workflows/link-internet.yml']
+    branches-ignore: ['published-site']
+    paths: ['link/internet/**', 'link/src/**', 'LICENSE', '.gitmodules', 'link/dep/link', 'shared/kit/docs/tokens.css', 'shared/kit/assets/brand/**', '.github/workflows/link-internet.yml']
+  pull_request:
+    paths: ['link/internet/**', 'link/src/**', 'LICENSE', '.gitmodules', 'link/dep/link', 'shared/kit/docs/tokens.css', 'shared/kit/assets/brand/**', '.github/workflows/link-internet.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   desktop:
     strategy:
@@ -34,6 +40,19 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libjansson-dev libssl-dev xvfb xauth coturn
+      - name: Identify Rust toolchain
+        id: rust
+        run: echo "version=$(rustc -Vv | awk '/^commit-hash:/ {print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Cargo downloads and compiled dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+            link/internet/target/release
+          key: cargo-v1-${{ matrix.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('link/internet/Cargo.lock', 'link/internet/Cargo.toml') }}-${{ github.sha }}
+          restore-keys: cargo-v1-${{ matrix.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('link/internet/Cargo.lock', 'link/internet/Cargo.toml') }}-
       - name: Build desktop and CLI
         run: cargo build --release --locked
       - name: Verify native window and Rust IPC

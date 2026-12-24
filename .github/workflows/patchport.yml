@@ -2,13 +2,19 @@ name: Build Patchport (Windows x64)
 
 on:
   push:
-    branches: ['**']
+    branches-ignore: ['published-site']
     tags: ['patchport-v*']
+    paths: ['patchport/**', 'shared/kit/**', 'LICENSE', '.github/workflows/patchport.yml', '!patchport/README*.md', '!patchport/AGENTS.md', '!shared/kit/guidelines/**']
   pull_request:
+    paths: ['patchport/**', 'shared/kit/**', 'LICENSE', '.github/workflows/patchport.yml', '!patchport/README*.md', '!patchport/AGENTS.md', '!shared/kit/guidelines/**']
   workflow_dispatch:
 
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   build-win-x64:
     runs-on: windows-latest
