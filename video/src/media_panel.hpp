@@ -382,8 +382,8 @@ struct MediaPanel : EvaluationPanel<VideoNode, MediaState> {
 		constexpr float transportTop = rowTop(5);
 		controlBank(inset, 108.f, 3, "TRANSPORT", transportTop);
 		controlBank(125.f, 103.f, 3, "TRIM", transportTop);
-		cvRow(media, Media::TRIM_IN, Media::TRIM_IN_CV, media ? &media->cv[0] : nullptr, 5, "IN", 1.f, 110.f);
-		cvRow(media, Media::TRIM_OUT, Media::TRIM_OUT_CV, media ? &media->cv[1] : nullptr, 6, "OUT", 1.f, 110.f);
+		cvRow(media, Media::TRIM_IN, Media::TRIM_IN_CV, media ? &media->cv[0] : nullptr, 5, "IN", 1.f, 110.f, bodyTop, 106.f);
+		cvRow(media, Media::TRIM_OUT, Media::TRIM_OUT_CV, media ? &media->cv[1] : nullptr, 6, "OUT", 1.f, 110.f, bodyTop, 106.f);
 		transport(media, Media::PLAY_CV, rowY(5), "Play",
 			[media] { if (media) media->togglePlayback(); },
 			[this, media] { return media && state.video && state.playing && !state.ended && !media->audioEnded; });

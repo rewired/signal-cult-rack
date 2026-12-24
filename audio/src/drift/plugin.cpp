@@ -96,7 +96,7 @@ struct View {
             x = 1;
     }
 };
-struct Drift : sc::ModuleBase {
+struct Drift : sc::ui::CvBankModule {
     struct SeedQuantity : engine::ParamQuantity {
         int track = 0;
         std::string getString() override {

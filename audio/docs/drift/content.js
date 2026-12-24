@@ -32,7 +32,7 @@ const points=[
  ["CV target","CV (Control voltage) · 1–8 or Polyphonic","This field selects the destination of the eight inputs beside the knobs plus OCT (Octave) and HMNZ (Humanize). Editing another track leaves the CV destination unchanged.","Poly distributes channels across the eight tracks. A mono signal in Poly mode affects all eight."],
  ["Tempo and key","20–300 BPM (beats per minute)","Drag BPM to set the internal tempo. EXT means external clock. Click the root or scale to open a list. WT (Weight) favors the root, third and fifth of the selected scale when available.","Open KEY to build your own scale. A cable in ROOT takes priority over the selected root."],
  ["SEED · Melody seed", "0–10 V · Edited track", "The seed is a number that gives the melody a repeatable starting point. A change in the rounded seed or the edited track queues the new seed for that track, regardless of the CV target. A steady voltage does not continuously overwrite ROLL.", "SEED defaults to 0–999 for existing patches. Send 5 V to queue seed 500. Choose 0–999999 under CV & link for the full range. In Forward mode it takes effect at the next loop. Return to the same voltage to recall the same starting pattern."],
- ["CV ring","−100 to +100%","Drag the center of the knob to set the base value. Drag its outer ring to set modulation depth. Negative depth reverses the response. Double-click the center for the parameter default or the ring for 0% Influence.","The white stripe and dot mark the saved base. With CV connected, the arc shows the modulation range and the colored dot shows the live value."],
+ ["CV ring","−100 to +100%","Drag the center of the knob to set the base value. Drag its outer ring to set modulation depth. Negative depth reverses the response. Right-click Drift and choose CV input position to put the jacks on the left (default) or right. Optimize for connected cables picks the majority side once and keeps the current side on a tie. The patch saves this choice. Double-click the center for the parameter default or the ring for 0% Influence.","The white stripe and dot mark the saved base. With CV connected, the arc shows the modulation range and the colored dot shows the live value."],
  ["Switch tracks","‹  TRACK  ›","Use the arrows to switch tracks without leaving EDIT, PLAY, BANK, KEY or FORM. Click X to return to the overview.","The selected track and CV target are independent."],
  ["Change pages","16 steps per page","Use the arrows beside the step range to move through a longer sequence. Dimmed arrows indicate that there is no further page in that direction.","A 64-step loop has four pages."],
  ["Move the pitch window","OCTAVE − / OCTAVE +","Shift the visible range by one octave. Small arrows indicate notes outside the grid.","Changing the view leaves the notes in place. Use Octave on the right to transpose the track."],
@@ -136,14 +136,14 @@ const tour=[
  [[52,212,79,227,23],[53,212,125,227,23],[54,212,150,227,23],[55,212,175,227,23],[56,212,231,73,44],[57,289,231,73,44],[58,366,231,73,44],trackLock]
 ];
 const common=[
- ...knobCV.map((_,i)=>[7+i,138,49+38*i,65,34]),
+ ...knobCV.map((_,i)=>[7+i,109,49+38*i,60,34]),
  [79,449,2,42,37],[80,493,2,42,37],
  [17,164,3,149,37],[83,317,2,46,38],[18,389,3,46,37],
  ...jackMap.map(([id,,x,y])=>[id,x-15,y-14,30,39]),
  [67,541,3,37,43],
  ...outputIds.map((id,i)=>[id,579+32*i,16,32,69]),
  [22,77,358,60,20],[23,141,358,242,20],
- [25,106,50,32,32],
+ [25,170,50,32,32],
  ...knobCV.map((_,i)=>[68+i,76,50+38*i,30,32])
 ];
 const walks=[

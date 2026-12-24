@@ -721,7 +721,7 @@ struct PatternPanel : VideoNode {
 		const char* labels[] = {"Rings", "Stripes", "Grid"};
 		const int shape = pattern ? clamp(static_cast<int>(std::round(pattern->cv[Pattern::SHAPE].value(
 			pattern->getParam(Pattern::SHAPE).getValue()))), 0, 2) : 0;
-		drawText(args.vg, Vec(80.f, rowY(0)), labels[shape], 11.f, NVG_ALIGN_LEFT, brandRed(), "ShareTechMono-Regular.ttf");
+		drawText(args.vg, Vec(sc::ui::kCvCaptionX, rowY(0)), labels[shape], 11.f, NVG_ALIGN_LEFT, brandRed(), "ShareTechMono-Regular.ttf");
 		const auto size = currentProjectFormat().canvas(pattern ? pattern->resolution() : presets[0].size);
 		drawText(args.vg, Vec(box.size.x / 2.f, lowerChoiceY - 9.f), string::f("%d × %d px", size.width, size.height),
 			10.f, NVG_ALIGN_CENTER, panelInk(), "ShareTechMono-Regular.ttf");
@@ -876,6 +876,7 @@ struct Preview : widget::OpenGlWidget {
 	Frame frame;
 	bool fullscreen = false;
 	bool vectorScenePreview = false;
+	Size vectorCanvas{};
 	std::shared_ptr<VectorRenderState> vectorRenderer;
 
 	Frame readSource(const RenderContext& context) {
@@ -898,8 +899,10 @@ struct Preview : widget::OpenGlWidget {
 		const Vec viewport = getFramebufferSize();
 		const RenderContext context{program, APP->window->getFrameTime()};
 		frame = readSource(context);
-		if (vectorScenePreview && frame.scene)
-			frame = vectorHoverFrame(std::move(frame), context.format.canvas({1280, 720}), viewport, vectorRenderer);
+		if (vectorScenePreview && frame.scene) {
+			const Size canvas = vectorCanvas.width > 0 ? vectorCanvas : context.format.canvas({1280, 720});
+			frame = vectorHoverFrame(std::move(frame), canvas, viewport, vectorRenderer);
+		}
 		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, state.drawFramebuffer);
 		glViewport(0, 0, viewport.x, viewport.y);
 		if (fullscreen)

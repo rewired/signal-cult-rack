@@ -164,6 +164,41 @@ void checkSvgPixels(VectorSvgPanel* source, VectorRenderPanel* render, RenderCon
 	log << "SVG source load, undo, reload and redo" << std::endl;
 }
 
+void checkSvgPosition(VectorSvgPanel* panel, std::ostream& log) {
+	auto* m = static_cast<VectorSvg*>(panel->module);
+	auto check = [&](bool right) {
+		panel->step();
+		requireVector(m->cvRightBanks.load() == right, "SVG CV side");
+		for (int i = 0; i < 6; ++i) {
+			auto center = [](widget::Widget* w) { return w->box.getCenter().x; };
+			requireVector(std::abs(center(panel->getInput(m->cvId(i))) - (right ? 109.f : 31.f)) < .01f,
+				"SVG input position");
+			for (int id : {m->baseId(i), m->influenceId(i)})
+				requireVector(center(panel->getParam(id)) == (right ? 31.f : 109.f), "SVG knob position");
+		}
+	};
+	check(false);
+	m->selectCvSides(true);
+	check(true);
+	requireVector(panel->optimizedSides(APP->scene->rack, true), "Empty bank changed side");
+	auto* data = m->toJson();
+	VectorSvg copy;
+	copy.model = m->model;
+	copy.fromJson(data);
+	requireVector(copy.cvRightBanks.load(), "SVG CV side reload");
+	json_object_del(data, "cvRightBanks");
+	copy.fromJson(data);
+	json_decref(data);
+	requireVector(!copy.cvRightBanks.load(), "SVG missing side default");
+	APP->history->undo();
+	check(false);
+	APP->history->redo();
+	check(true);
+	m->selectCvSides(false);
+	check(false);
+	log << "SVG CV bank centers, empty bank, persistence, default, undo and redo" << std::endl;
+}
+
 void checkSvgKnobs(VectorSvgPanel* panel, bool connected) {
 	auto* m=static_cast<VectorSvg*>(panel->module);
 	settings::allowCursorLock=false;
@@ -224,9 +259,14 @@ void MonitorPanel::checkVectors() {
 			if (frame==20) {
 				RenderContext ctx(preview->program,APP->window->getFrameTime()+100);
 				checkSvgPixels(svg,render,ctx,log);
+				checkSvgPosition(svg,log);
 				for(bool dark:{true,false}) {
 					settings::preferDarkPanels=dark;
-					checkSvgKnobs(svg,false);
+					for (bool right : {true, false}) {
+						m->cvRightBanks = right;
+						svg->step();
+						checkSvgKnobs(svg,false);
+					}
 				}
 				m->params[m->baseId(5)].setValue(0.f);
 				m->params[m->influenceId(5)].setValue(1.f);
@@ -241,8 +281,21 @@ void MonitorPanel::checkVectors() {
 				if (!m->connected[5].load() || std::abs(m->value(5)-.25f)>.001f) return;
 				// ThemeFramebuffers and Rack's SVG panel update in step(). Let
 				// each global theme settle for a frame before capturing it.
-				checkSvgKnobs(svg,true);
+				for (bool right : {true, false}) {
+					m->cvRightBanks = right;
+					svg->step();
+					checkSvgKnobs(svg,true);
+				}
 				svg->step();
+				auto* artwork = svg->getFirstDescendantOfType<Preview>();
+				requireVector(artwork, "SVG panel preview missing");
+				artwork->render({2,2});
+				artwork->setDirty(false);
+				const auto pixels = pixelsOf(artwork->frame);
+				bool colored = false;
+				for (size_t i = 0; i + 3 < pixels.size() && !colored; i += 4)
+					colored = pixels[i] > 32 || pixels[i + 1] > 32 || pixels[i + 2] > 32;
+				requireVector(colored, "SVG panel preview is blank");
 				captureVectorPanel(svg,darkCaptured?"svg-light":"svg-dark");
 				if (!darkCaptured) {
 					darkCaptured=true;
@@ -258,7 +311,7 @@ void MonitorPanel::checkVectors() {
 			}
 			if (m->connected[5].load()) return;
 			requireVector(std::abs(m->value(5)-.5f)<.001f,"Disconnected Morph CV");
-			log << "SVG Morph CV, signed Influence and independent knob drags in Dark and Light" << std::endl;
+			log << "SVG panel preview, Morph CV, signed Influence and independent knob drags in Dark and Light" << std::endl;
 			log << "PASS" << std::endl;
 			APP->window->close();
 			return;

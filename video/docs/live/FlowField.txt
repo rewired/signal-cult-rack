@@ -1,15 +1,15 @@
-62,74|Mode|Click or drag to choose one of nine modes. Vortex, Radial, Waves, Curl and Uniform work without IN. Gradient, Contour, Angle Map and RG Vector require an image. The left jacks accept CV. Drag each knob center for the base value and its ring for signed Influence.
-62,101|Strength|Scale vector length by 0–400%, clipped to unit length. This changes displacement and MAG. Tile Sampler uses direction only, so reducing the length of a nonzero vector does not reduce its angle.
-62,128|Rotate|Add a fixed direction offset from −180° to +180°. Positive rotation is counterclockwise. Add 90° to turn an uphill gradient along the contour.
-62,155|Rate|Animate phase from −2 to +2 cycles per second. Positive values advance the phase. Waves and Curl move their wave patterns. Other modes rotate their vectors. Set zero to stop the internal animation. An incoming movie or changing CV can still move the vectors.
-62,183|Phase|Offset the animation by 0–360°. Modulate this at RATE zero for external control of the cycle.
-62,210|Twist|Add −4 to +4 turns per image height as distance from the center increases. Try positive twist on Radial for a spiral.
-236,74|Center X|Move the generator origin and twist center horizontally from left to right, 0–100%.
-236,101|Center Y|Move the generator origin and twist center vertically from bottom to top, 0–100%.
-236,128|Freq|Set Waves and Curl to 0.25–16 cycles per image height. Larger values make smaller structures.
-236,155|Radius|Sample the image 1–64 output pixels to either side in Gradient and Contour. Larger spacing responds to broader features.
-236,183|Normalize|At 0%, preserve source magnitude. At 100%, give every vector above CUTOFF unit length before STRENGTH. Reduce this to keep weak gradients subtle.
-236,210|Cutoff|Discard vectors whose original length is at or below this threshold, 0–100%. Raise it to prevent faint image noise from producing strong directions.
+150,74|Mode|Click or drag to choose one of nine modes. Vortex, Radial, Waves, Curl and Uniform work without IN. Gradient, Contour, Angle Map and RG Vector require an image. The jacks beside the knobs accept CV. Drag each knob center for the base value and its ring for signed Influence.
+150,101|Strength|Scale vector length by 0–400%, clipped to unit length. This changes displacement and MAG. Tile Sampler uses direction only, so reducing the length of a nonzero vector does not reduce its angle.
+150,128|Rotate|Add a fixed direction offset from −180° to +180°. Positive rotation is counterclockwise. Add 90° to turn an uphill gradient along the contour.
+150,155|Rate|Animate phase from −2 to +2 cycles per second. Positive values advance the phase. Waves and Curl move their wave patterns. Other modes rotate their vectors. Set zero to stop the internal animation. An incoming movie or changing CV can still move the vectors.
+150,183|Phase|Offset the animation by 0–360°. Modulate this at RATE zero for external control of the cycle.
+150,210|Twist|Add −4 to +4 turns per image height as distance from the center increases. Try positive twist on Radial for a spiral.
+324,74|Center X|Move the generator origin and twist center horizontally from left to right, 0–100%.
+324,101|Center Y|Move the generator origin and twist center vertically from bottom to top, 0–100%.
+324,128|Freq|Set Waves and Curl to 0.25–16 cycles per image height. Larger values make smaller structures.
+324,155|Radius|Sample the image 1–64 output pixels to either side in Gradient and Contour. Larger spacing responds to broader features.
+324,183|Normalize|At 0%, preserve source magnitude. At 100%, give every vector above CUTOFF unit length before STRENGTH. Reduce this to keep weak gradients subtle.
+324,210|Cutoff|Discard vectors whose original length is at or below this threshold, 0–100%. Raise it to prevent faint image noise from producing strong directions.
 180,254|Mode display|Shows the current generator or image mode after CV. Vortex circles the center. Radial points away from it. Uniform starts pointing right. Waves and Curl produce repeating fields.
 31,306|IN|Gradient points toward brighter areas. Contour follows equal brightness. Angle Map converts brightness to 0–360°. These three use luminance times alpha. RG Vector reads red and green around 50% and ignores alpha. The five generators ignore IN.
 63,306|RST|A rising trigger at 1 V or above resets the animated phase. The PHASE knob still applies. Return to 0.1 V or less before the next trigger.

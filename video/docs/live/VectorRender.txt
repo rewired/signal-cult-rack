@@ -1,8 +1,8 @@
-62,81|Red|Multiply the red channel of every fill and stroke from 0 to 1.
-62,115|Green|Multiply the green channel from 0 to 1. Lower it on white shapes to turn them magenta.
-62,149|Blue|Multiply the blue channel from 0 to 1.
-62,183|Alpha|Scale overall opacity from transparent to opaque. Per-object opacity multiplies with this master level.
-62,217|Dist range|Set the distance range (4 to 512 px) used by the DIST signed distance field output.
+209,81|Red|Multiply the red channel of every fill and stroke from 0 to 1.
+209,115|Green|Multiply the green channel from 0 to 1. Lower it on white shapes to turn them magenta.
+209,149|Blue|Multiply the blue channel from 0 to 1.
+209,183|Alpha|Scale overall opacity from transparent to opaque. Per-object opacity multiplies with this master level.
+209,217|Dist range|Set the distance range (4 to 512 px) used by the DIST signed distance field output.
 31,306|VEC input|Receive the vector scene. Rendering uses the Format Master canvas or 1280 × 720 when no master is active.
 113,306|Video|Full RGBA video with per-object fills, strokes, opacity and 2× supersampling up to 2.1 MP. Empty space is transparent.
 145,306|Mask|Grayscale coverage matching the VIDEO alpha channel. Black is empty, white is opaque and gray holds partial coverage.

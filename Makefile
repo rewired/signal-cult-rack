@@ -32,7 +32,7 @@ endif
 
 manifest:
 	$(PYTHON) assemble.py manifest
-package-assets: $(PARTS) sc-sync-brand
+package-assets: $(PARTS) sc-sync-brand sc-sync-panel-icons
 	$(PYTHON) assemble.py stage $(ARCH_NAME)
 dist: package-assets
 clean: clean-products

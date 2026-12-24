@@ -6,6 +6,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <mutex>
 
 namespace video {
@@ -232,10 +233,11 @@ struct VectorStylePanel : EvaluationPanel<VectorPanel, VectorStyleState> {
 					++*p->takeRevision;
 				},
 				[](VectorStyle* s) { return vectorSources(s && s->textSources.load(std::memory_order_relaxed) && s->inputs[VectorStyle::vecIn].isConnected()); });
-			sc::ui::addAttributeKnobPair(*this, {62, y}, m, i, 6 + i, 12 + i, binding,
+			auto knobs = sc::ui::addAttributeKnobPair(*this, {149.f, y}, m, i, 6 + i, 12 + i, binding,
 				[m, i] { return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accent,
 				[m, i] { return m ? m->offset(i) : 0.f; });
-			addChild(new Caption({81, y - 5}, names[i], NVG_ALIGN_LEFT));
+			registerCvRow(getInput(i), 149.f, knobs);
+			addChild(new Caption({49, y - 5}, names[i], NVG_ALIGN_LEFT));
 			auto* caption = new sc::ui::AttributeCaption(binding, [m, i] {
 				if (!m) return std::string();
 				const float v = m->params[i].getValue();
@@ -243,7 +245,7 @@ struct VectorStylePanel : EvaluationPanel<VectorPanel, VectorStyleState> {
 				if (i == 4) return string::f("%.3f  %+.0f%%", v, m->params[i + 6].getValue() * 100.f);
 				return string::f("%.0f%%  %+.0f%%", v * 100.f, m->params[i + 6].getValue() * 100.f);
 			}, [m, i] { return m ? m->params[i + 12].getValue() : 0.f; });
-			caption->box.pos = {81, y};
+			caption->box.pos = {49, y};
 			addChild(caption);
 		}
 		// Compact CAP / JOIN pickers in the gap between inputSection(2) and outputSection(1)
@@ -786,10 +788,11 @@ struct VectorSelectPanel : EvaluationPanel<VectorPanel, VectorSelectState> {
 		for (int i = 0; i < 6; ++i) {
 			const float y = 88.f + 33.f * i;
 			addInput(createInputCentered<CvPort>({31, y}, m, i));
-			sc::ui::addCvKnobPair(*this, {62, y}, m, i, 6 + i,
+			auto knobs = sc::ui::addCvKnobPair(*this, {149.f, y}, m, i, 6 + i,
 				[m, i] { return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accent);
-			addChild(new Caption({81, y - 5}, names[i], NVG_ALIGN_LEFT));
-			auto* readout = new sc::ui::Caption({81, y}, {78, 13}, "");
+			registerCvRow(getInput(i), 149.f, knobs);
+			addChild(new Caption({49, y - 5}, names[i], NVG_ALIGN_LEFT));
+			auto* readout = new sc::ui::Caption({49, y}, {78, 13}, "");
 			readout->align = NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE;
 			addChild(readout);
 			readouts.push_back([m, i, readout] {
@@ -865,6 +868,10 @@ struct VectorSvg : VectorControls<6, 5, true> {
 	bool getKeepColors() {
 		std::lock_guard<std::mutex> lock(docMutex);
 		return doc.keepColors;
+	}
+	bool hasDiskLinks() {
+		std::lock_guard<std::mutex> lock(docMutex);
+		return !doc.basePath.empty() || !doc.targetPath.empty() || !doc.folderPath.empty();
 	}
 	void setDoc(const SvgDoc& next) {
 		{
@@ -1070,108 +1077,157 @@ struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 		}
 	}
 
+	static void browse(int64_t id, LoadAction action, bool folder = false) {
+		auto* filters = folder ? nullptr : osdialog_filters_parse("SVG artwork:svg");
+		std::unique_ptr<char, decltype(&std::free)> choice(
+			osdialog_file(folder ? OSDIALOG_OPEN_DIR : OSDIALOG_OPEN, nullptr, nullptr, filters), std::free);
+		if (filters) osdialog_filters_free(filters);
+		if (choice)
+			load(sc::findModule<VectorSvg>(id), choice.get(), action);
+	}
+
 	static void showMorphMenu(VectorSvg* m) {
-		if (!m) return;
 		const int64_t id = m->id;
 		auto* menu = createMenu();
 		menu->addChild(createMenuLabel("SVG morph"));
-		menu->addChild(createMenuItem("Load target SVG...", "", [id] {
-			auto* filters = osdialog_filters_parse("SVG Vector:svg");
-			char* p = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, filters);
-			osdialog_filters_free(filters);
-			if (!p) return;
-			const std::string path(p);
-			std::free(p);
-			if (auto* t = sc::findModule<VectorSvg>(id)) load(t, path, SvgFileLoader::target);
-		}));
-		menu->addChild(createMenuItem("Load keyframe folder...", "", [id] {
-			char* p = osdialog_file(OSDIALOG_OPEN_DIR, nullptr, nullptr, nullptr);
-			if (!p) return;
-			const std::string path(p);
-			std::free(p);
-			if (auto* t = sc::findModule<VectorSvg>(id)) load(t, path, SvgFileLoader::folder);
-		}));
+		menu->addChild(createMenuItem("Load target SVG…", "", [id] { browse(id, SvgFileLoader::target); }));
+		menu->addChild(createMenuItem("Load keyframe folder…", "", [id] { browse(id, SvgFileLoader::folder, true); }));
 		menu->addChild(createMenuItem("Clear morph", "", [id] {
 			if (auto* t = sc::findModule<VectorSvg>(id)) {
 				auto doc = t->getDoc();
 				SvgFileLoader::clearMorph(doc);
 				t->editDoc(doc);
 			}
-		}));
+		}, m->morphFrameCount() == 0));
 	}
 
-	explicit VectorSvgPanel(VectorSvg* m) : Adapter(m, "SVG", 16) {
-		// Row 1 (y = 46): Load SVG + Preset selector
-		vecui::addButton(this, {{inset, 46.f}, {104.f, 22.f}},
-			[] { return "Load SVG..."; },
-			[m] {
-				if (!m) return;
-				auto* filters = osdialog_filters_parse("SVG Vector:svg");
-				char* p = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, filters);
-				osdialog_filters_free(filters);
-				if (!p) return;
-				std::string path(p);
-				std::free(p);
-				load(m, path, SvgFileLoader::source);
-			});
-		vecui::addButton(this, {{120.f, 46.f}, {108.f, 22.f}},
-			[m] { return m ? m->getName() : std::string("Signal Emblem"); },
-			[m] {
-				if (!m) return;
-				auto* menu = createMenu();
-				menu->addChild(createMenuLabel("Built-in presets"));
-				const std::string cur = m->getName();
-				for (const auto& p : svgPresets()) {
-					menu->addChild(createMenuItem(p.name, CHECKMARK(cur == p.name), [id = m->id, p] {
-						if (auto* t = sc::findModule<VectorSvg>(id)) {
-							SvgDoc next = t->getDoc();
-							next.name = p.name;
-							next.svg = p.svg;
-							SvgFileLoader::clearMorph(next);
-							next.basePath.clear();
-							t->editDoc(next);
-						}
-					}));
+	static void showPresets(VectorSvg* m) {
+		auto* menu = createMenu();
+		menu->addChild(createMenuLabel("Built-in presets"));
+		const auto doc = m->getDoc();
+		for (const auto& p : svgPresets()) {
+			const bool selected = doc.name == p.name && doc.svg == p.svg && doc.morphFrames.empty();
+			menu->addChild(createMenuItem(p.name, CHECKMARK(selected), [id = m->id, p] {
+				if (auto* t = sc::findModule<VectorSvg>(id)) {
+					auto next = t->getDoc();
+					next.name = p.name;
+					next.svg = p.svg;
+					SvgFileLoader::clearMorph(next);
+					next.basePath.clear();
+					t->editDoc(next);
 				}
-			}, {}, true);
+			}));
+		}
+	}
 
-		// Row 2 (y = 73): Grouping + Keep Colors toggles
-		vecui::addButton(this, {{inset, 73.f}, {104.f, 20.f}},
-			[m] {
-				const int g = m ? m->getGrouping() : 0;
-				return g == 0 ? "Group: Per Shape" : "Group: Combined";
-			},
-			[m] {
-				if (!m) return;
-				SvgDoc next = m->getDoc();
-				next.grouping = next.grouping == 0 ? 1 : 0;
-				m->editDoc(next);
-			});
-		vecui::addButton(this, {{120.f, 73.f}, {108.f, 20.f}},
-			[m] {
-				const bool kc = !m || m->getKeepColors();
-				return kc ? "Colors: SVG" : "Colors: White";
-			},
-			[m] {
-				if (!m) return;
-				SvgDoc next = m->getDoc();
-				next.keepColors = !next.keepColors;
-				m->editDoc(next);
-			},
-			[m] { return !m || m->getKeepColors(); });
+	static void showResources(VectorSvg* m) {
+		const auto doc = m->getDoc();
+		const auto path = !doc.folderPath.empty() ? std::filesystem::u8path(doc.folderPath)
+			: std::filesystem::u8path(!doc.basePath.empty() ? doc.basePath : doc.targetPath).parent_path();
+		auto* menu = createMenu();
+		menu->addChild(createMenuLabel(doc.name));
+		const std::string error = m->getError();
+		if (!error.empty()) menu->addChild(createMenuLabel(error));
+		menu->addChild(createMenuItem("Open source folder", "", [path] { system::openDirectory(path.u8string()); },
+			path.empty()));
+		menu->addChild(createMenuItem("Keep embedded artwork only", "", [id = m->id] {
+			if (auto* t = sc::findModule<VectorSvg>(id)) {
+				auto next = t->getDoc();
+				next.basePath.clear();
+				next.targetPath.clear();
+				next.folderPath.clear();
+				t->editDoc(next);
+			}
+		}, !m->hasDiskLinks()));
+	}
 
-		// Six CV controls, including morph position.
-		const float bankW = box.size.x - 2.f * inset;
-		addChild(new Section({{inset, 99.f}, {bankW, 198.f}}, Section::Controls, 6));
+	template <typename Value, typename Choices>
+	static void showOptions(VectorSvg* m, const Choices& choices, Value SvgDoc::*field) {
+		const auto doc = m->getDoc();
+		auto* menu = createMenu();
+		for (const auto& choice : choices) {
+			menu->addChild(createMenuItem(choice.second, CHECKMARK(doc.*field == choice.first),
+				[id = m->id, field, value = choice.first] {
+					if (auto* t = sc::findModule<VectorSvg>(id)) {
+						auto next = t->getDoc();
+						next.*field = value;
+						t->editDoc(next);
+					}
+				}));
+		}
+	}
+
+	sc::ui::PanelActionButton* panelButton(Vec pos, float width, const char* icon, const char* hint,
+		std::function<void()> action, std::function<std::string()> label = {}) {
+		auto* button = createWidget<sc::ui::PanelActionButton>(pos);
+		button->box.size.x = width;
+		button->text = hint;
+		button->activate = std::move(action);
+		if (icon) button->icon = sc::ui::PanelIcon(pluginInstance, icon);
+		if (label) {
+			button->chevron = sc::ui::PanelIcon(pluginInstance, "expand_more");
+			button->value = std::move(label);
+			button->hint = [button] { return button->text + "\n" + button->value(); };
+		}
+		addChild(button);
+		return button;
+	}
+
+	struct Status : widget::TransparentWidget {
+		sc::ui::PanelIcon info{pluginInstance, "info"};
+		std::string summary;
+		std::string detail;
+		void draw(const DrawArgs& args) override {
+			const auto p = sc::surfacePalette();
+			nvgSave(args.vg);
+			nvgIntersectScissor(args.vg, 0.f, 0.f, box.size.x, box.size.y);
+			drawText(args.vg, {0.f, 7.f}, summary, 8.5f, NVG_ALIGN_LEFT, p.panelInk);
+			info.draw(args.vg, {5.5f, 21.f}, 11.f, p.mutedInk);
+			drawText(args.vg, {15.f, 21.f}, detail, 8.f, NVG_ALIGN_LEFT, p.mutedInk);
+			nvgRestore(args.vg);
+		}
+	};
+
+	explicit VectorSvgPanel(VectorSvg* m) : Adapter(m, "SVG", 16) {
+		using sc::ui::PanelGrid;
+		constexpr auto grid = PanelGrid::Compact;
+		constexpr float buttonSize = sc::ui::kPanelActionSize;
+		constexpr float buttonStep = buttonSize + sc::ui::kPanelActionGap;
+		constexpr float previewX = 130.f;
+		constexpr float rowHeight = sc::ui::kCompactRowPitch;
+		const float right = box.size.x - inset;
+		const float bodyTop = sc::ui::rowY(2, grid) - rowHeight / 2.f;
+		const float previewWidth = right - previewX;
+		constexpr float previewHeight = 3.f * rowHeight;
+		const auto buttonTop = [](int row) { return sc::ui::rowY(row, grid) - buttonSize / 2.f; };
+
+		panelButton({inset, buttonTop(0)}, right - inset, nullptr, "Built-in SVG presets",
+			[m] { if (m) showPresets(m); }, [m] { return m ? m->getName() : std::string("Signal Emblem"); });
+		panelButton({inset, buttonTop(1)}, buttonSize, "folder_open", "Open SVG…",
+			[m] { if (m) browse(m->id, SvgFileLoader::source); });
+		auto* reloadButton = panelButton({inset + buttonStep, buttonTop(1)}, buttonSize, "refresh",
+			"Reload SVG and keyframes from disk", [m] { reload(m); });
+		reloadButton->enabled = [m] { return m && m->hasDiskLinks(); };
+		reloadButton->hint = [m] {
+			return m && m->hasDiskLinks() ? "Reload SVG and keyframes from disk" : "Reload requires a file opened in this session";
+		};
+		panelButton({right - buttonStep - buttonSize, buttonTop(1)}, buttonSize, "animation", "Morph keyframes",
+			[m] { if (m) showMorphMenu(m); });
+		panelButton({right - buttonSize, buttonTop(1)}, buttonSize, "more_horiz", "SVG resource actions",
+			[m] { if (m) showResources(m); });
+
+		addChild(new sc::ui::SectionCard({inset, bodyTop}, {114.f, 6.f * rowHeight}, sc::ui::SectionCard::Kind::Cv));
 		const char* names[] = {"SCALE", "SHIFT X", "SHIFT Y", "ROTATE", "STROKE", "MORPH"};
 		for (int i = 0; i < 6; ++i) {
-			const float y = 115.5f + 33.f * i;
-			addInput(createInputCentered<CvPort>({31.f, y}, m, m ? m->cvId(i) : i));
-			sc::ui::addCvKnobPair(*this, {62.f, y}, m, m ? m->baseId(i) : i,
-				m ? m->influenceId(i) : 5 + i,
+			const float y = sc::ui::rowY(i + 2, grid);
+			auto* input = createInputCentered<CvPort>({sc::ui::kCvInputX, y}, m, m ? m->cvId(i) : i);
+			addInput(input);
+			auto knob = sc::ui::addCvKnobPair(*this, {sc::ui::kCvKnobX, y}, m, m ? m->baseId(i) : (i == 5 ? 10 : i),
+				m ? m->influenceId(i) : (i == 5 ? 11 : 5 + i),
 				[m, i] { return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accent);
-			addChild(new Caption({81.f, y - 5.f}, names[i], NVG_ALIGN_LEFT));
-			auto* readout = new sc::ui::Caption({81.f, y}, {138.f, 13.f}, "");
+			registerCvRow(input, sc::ui::kCvKnobX, knob);
+			addChild(new Caption({sc::ui::kCvCaptionX, y - 5.f}, names[i], NVG_ALIGN_LEFT));
+			auto* readout = new sc::ui::Caption({sc::ui::kCvCaptionX, y}, {45.f, 13.f}, "");
 			readout->align = NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE;
 			addChild(readout);
 			readouts.push_back([m, i, readout] {
@@ -1183,25 +1239,35 @@ struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 			});
 		}
 
-		// Bottom status + Reload button on left, VEC output on right
-		auto* status = new sc::ui::Caption({inset + 2.f, 304.f}, {168.f, 14.f}, "");
-		status->align = NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE;
+		addChild(new Section({{previewX, bodyTop}, {previewWidth, previewHeight}}, Section::Glass));
+		auto* preview = new Preview;
+		preview->box = {{previewX + 2.f, bodyTop + 2.f}, {previewWidth - 4.f, previewHeight - 4.f}};
+		preview->fullscreen = true;
+		preview->vectorScenePreview = true;
+		preview->vectorCanvas = {96, 96};
+		preview->source = [this](const RenderContext& context) { return render(context, 0); };
+		addChild(preview);
+
+		static const std::array<std::pair<int, const char*>, 2> groups{{{0, "Per Shape"}, {1, "Combined"}}};
+		static const std::array<std::pair<bool, const char*>, 2> colors{{{true, "SVG Colors"}, {false, "White"}}};
+		panelButton({previewX, buttonTop(5)}, previewWidth, "category", "Grouping",
+			[m] { if (m) showOptions(m, groups, &SvgDoc::grouping); },
+			[m] { return groups[m ? m->getGrouping() : 0].second; });
+		panelButton({previewX, buttonTop(6)}, previewWidth, "palette", "Paint",
+			[m] { if (m) showOptions(m, colors, &SvgDoc::keepColors); },
+			[m] { return colors[m && !m->getKeepColors() ? 1 : 0].second; });
+
+		auto* status = new Status;
+		status->box = {{inset + 2.f, 312.f}, {170.f, 28.f}};
 		addChild(status);
 		readouts.push_back([m, status] {
-			if (!m) { status->text = "5 shapes"; return; }
-			const std::string err = m->getError();
-			if (!err.empty()) status->text = err;
-			else {
-				const size_t count = m->morphFrameCount();
-				status->text = count ? string::f("%d shapes / %d keys", m->shapeCount.load(), int(count + 1))
-					: string::f("%d shapes", m->shapeCount.load());
-			}
+			const auto error = m ? m->getError() : std::string();
+			const int shapes = m ? m->shapeCount.load(std::memory_order_relaxed) : 5;
+			const size_t keys = m ? m->morphFrameCount() : 0;
+			const auto count = string::f("%d %s", shapes, shapes == 1 ? "shape" : "shapes");
+			status->summary = !error.empty() ? error : keys ? count + string::f(" · %zu keyframes", keys + 1) : count;
+			status->detail = m && m->hasDiskLinks() ? "Linked · embedded" : "Embedded artwork";
 		});
-		vecui::addButton(this, {{inset, 324.f}, {72.f, 20.f}},
-			[] { return "Reload"; },
-			[m] { reload(m); });
-		vecui::addButton(this, {{89.f, 324.f}, {90.f, 20.f}},
-			[] { return "Morph..."; }, [m] { showMorphMenu(m); }, {}, true);
 		ports(-1);
 	}
 };

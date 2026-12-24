@@ -1,11 +1,11 @@
-62,74|Height|Set the height difference between black and white from −128 to +128 pixels at 720p. This scales with source height. At zero the surface is flat. Negative values turn ridges into grooves. NORM overrides HGT and this control.
-62,101|Roughness|Broaden highlights from a tight reflection at 0% to a broad sheen at 100%. RGH adds a local offset. Look at SPEC while adjusting.
-62,128|Specular|Set the strength of the white reflection from 0 to 200%. Set it to zero for a matte surface.
-62,155|Contrast|Adjust the diffuse light around its midpoint from 0 to 200%. At 100% it follows the angle between the surface and the light. At zero the direct diffuse light is uniform.
-236,74|Azimuth|Move the light around the surface from 0° to 360°. Right is 0°, up is 90°, left is 180° and down is 270°. At 90° elevation this rotation has no effect.
-236,101|Elevation|Raise the light from grazing at 0° to overhead at 90°. Lower it to emphasize small height changes.
-236,128|Intensity|Set the direct light from 0 to 300%. This affects DIFF and SPEC. AMBIENT remains independent.
-236,155|Ambient|Add uniform light from 0 to 100% to reveal dark areas. This raises SHADE without changing DIFF or SPEC.
+150,74|Height|Set the height difference between black and white from −128 to +128 pixels at 720p. This scales with source height. At zero the surface is flat. Negative values turn ridges into grooves. NORM overrides HGT and this control.
+150,101|Roughness|Broaden highlights from a tight reflection at 0% to a broad sheen at 100%. RGH adds a local offset. Look at SPEC while adjusting.
+150,128|Specular|Set the strength of the white reflection from 0 to 200%. Set it to zero for a matte surface.
+150,155|Contrast|Adjust the diffuse light around its midpoint from 0 to 200%. At 100% it follows the angle between the surface and the light. At zero the direct diffuse light is uniform.
+324,74|Azimuth|Move the light around the surface from 0° to 360°. Right is 0°, up is 90°, left is 180° and down is 270°. At 90° elevation this rotation has no effect.
+324,101|Elevation|Raise the light from grazing at 0° to overhead at 90°. Lower it to emphasize small height changes.
+324,128|Intensity|Set the direct light from 0 to 300%. This affects DIFF and SPEC. AMBIENT remains independent.
+324,155|Ambient|Add uniform light from 0 to 100% to reveal dark areas. This raises SHADE without changing DIFF or SPEC.
 65,228|Light compass|The red point shows the light direction after CV. The rim means grazing light and the center means overhead. The readout shows the active surface source, angles in degrees and direct and ambient levels.
 31,306|HGT|Video height map. White is high at positive HEIGHT. The shader reads luminance multiplied by alpha and takes the slope between adjacent pixels. Without HGT or NORM the surface is flat.
 63,306|NORM input|RGB video of surface normals. The shader decodes each channel from 0–1 to −1…+1 and normalizes the vector. A front-facing normal is (0.5, 0.5, 1). Alpha is ignored. This input takes priority over HGT.

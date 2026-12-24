@@ -1,6 +1,7 @@
 #pragma once
 
 #include "brand.hpp"
+#include "layout.hpp"
 #include "palette.hpp"
 
 #include <rack.hpp>
@@ -98,6 +99,113 @@ struct PanelButton : rack::ui::Button {
             nvgFill(args.vg);
         }
         nvgRestore(args.vg);
+    }
+};
+
+// Monochrome Material Symbols are shared with the manuals. Tint a local
+// copy of each shape so Rack's cached artwork can serve both themes.
+struct PanelIcon {
+    std::shared_ptr<rack::window::Svg> artwork;
+
+    PanelIcon() = default;
+    PanelIcon(rack::plugin::Plugin* plugin, const std::string& name)
+        : artwork(rack::window::Svg::load(rack::asset::plugin(plugin, "res/panel-icons/" + name + ".svg"))) {}
+
+    void draw(NVGcontext* vg, rack::math::Vec center, float size, NVGcolor ink) const {
+        if (!artwork || !artwork->handle)
+            return;
+        auto image = *artwork->handle;
+        const auto color = [](float channel) { return static_cast<unsigned>(std::lround(channel * 255.f)); };
+        const unsigned rgba = color(ink.r) | (color(ink.g) << 8) | (color(ink.b) << 16) | (color(ink.a) << 24);
+        nvgSave(vg);
+        nvgTranslate(vg, center.x - size / 2.f, center.y - size / 2.f);
+        nvgScale(vg, size / image.width, size / image.height);
+        for (auto* shape = image.shapes; shape; shape = shape->next) {
+            auto tinted = *shape;
+            tinted.next = nullptr;
+            tinted.fill.color = rgba;
+            auto glyph = image;
+            glyph.shapes = &tinted;
+            rack::window::svgDraw(vg, &glyph);
+        }
+        nvgRestore(vg);
+    }
+};
+
+// Flat panel action or selector. Selectors display the current value and a
+// trailing chevron. Both use the same surface, hit area and feedback.
+struct PanelActionButton : rack::ui::Button {
+    PanelIcon icon;
+    PanelIcon chevron;
+    TooltipOwner tooltip;
+    std::function<void()> activate;
+    std::function<bool()> enabled;
+    std::function<std::string()> value;
+    std::function<std::string()> hint;
+
+    PanelActionButton() { box.size = {kPanelActionSize, kPanelActionSize}; }
+
+    bool isEnabled() const { return !enabled || enabled(); }
+
+    void onAction(const ActionEvent&) override {
+        if (activate && isEnabled())
+            activate();
+    }
+
+    void onEnter(const EnterEvent& e) override {
+        Button::onEnter(e);
+        if (rack::settings::tooltips)
+            tooltip.open(hint ? hint() : text);
+    }
+
+    void onLeave(const LeaveEvent& e) override {
+        tooltip.close();
+        Button::onLeave(e);
+    }
+
+    void step() override {
+        if (tooltip.tip && hint)
+            tooltip.update(hint());
+        Button::step();
+    }
+
+    void draw(const DrawArgs& args) override {
+        const bool active = isEnabled();
+        const bool pressed = active && APP->event->getDraggedWidget() == this;
+        const bool hovered = active && APP->event->getHoveredWidget() == this;
+        const auto p = surfacePalette();
+        const auto ink = active ? p.panelInk : p.mutedInk;
+        const auto face = pressed ? panelGray(208, 52) : hovered ? panelGray(232, 48)
+            : active ? panelGray(242, 39) : p.band;
+        const auto border = pressed || hovered ? panelGray(118, 116)
+            : active ? panelGray(184, 73) : p.divider;
+        const float y = box.size.y / 2.f;
+        auto* vg = args.vg;
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, .375f, .375f, box.size.x - .75f, box.size.y - .75f, 3.f);
+        nvgFillColor(vg, face);
+        nvgFill(vg);
+        nvgStrokeWidth(vg, .75f);
+        nvgStrokeColor(vg, border);
+        nvgStroke(vg);
+        if (!value) {
+            icon.draw(vg, {box.size.x / 2.f, y}, 17.f, ink);
+        } else {
+            const float x = icon.artwork ? 24.f : 8.f;
+            icon.draw(vg, {13.f, y}, 16.f, ink);
+            chevron.draw(vg, {box.size.x - 13.f, y}, 14.f, ink);
+            if (const auto& font = APP->window->uiFont) {
+                nvgFontFaceId(vg, font->handle);
+                nvgFontSize(vg, 9.5f);
+                nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+                nvgFillColor(vg, ink);
+                nvgIntersectScissor(vg, x, 0.f, std::max(0.f, box.size.x - x - 24.f), box.size.y);
+                const std::string label = value();
+                nvgText(vg, x, y, label.c_str(), nullptr);
+            }
+        }
+        nvgRestore(vg);
     }
 };
 

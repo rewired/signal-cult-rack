@@ -1,9 +1,9 @@
-62,63|CLIP|Select between animation clips in the linked Mesh from 0% to 100% using the knob or ±10 V CV. Active whenever CV is patched or the knob is turned above 0%, using Mesh’s configured Clip crossfade for smooth pose transitions.
-62,96|PART|Switch between All objects and individual parts in the linked Mesh from 0% to 100% using the knob or ±10 V CV. Active whenever CV is patched or the knob is turned above 0%.
-62,129|MORPH|Modulate GLB morph targets (blendshapes) from 0% to 100%. Patch a polyphonic cable (up to 4 channels) to drive Morph Targets 1–4 independently from one jack, or use mono CV / the knob for Target 1. Inspect target names under Mesh → Model info.
-62,169|DISPLACE|Scale vertex displacement depth from 0% to 150% (default 25%) when Mesh’s VIDEO input mode is set to Vertex displacement.
-62,202|EMISSIVE|Multiply emissive brightness from 0% to 400% (default 100%) on emissive textures, emissiveFactor, SC_DISPLAY_* screens and Emissive / Screen video mode.
-62,235|EXPLODE|Push geometry outward along surface normals from 0% to 150% (normalized model radii). Patch a drum envelope here to burst the model on transients.
-62,275|FOV|Sweep camera perspective continuously from 0% (orthographic) through 10% (default) up to 38% (dramatic wide-angle).
-62,308|SLICE|Move a 3D Z-clipping plane across the model from −1.2 r to +1.2 r. At +1.2 r (default) slicing is off; lower the knob or modulate with CV to cut cleanly into the interior.
+149,63|CLIP|Select between animation clips in the linked Mesh from 0% to 100% using the knob or ±10 V CV. Active whenever CV is patched or the knob is turned above 0%, using Mesh’s configured Clip crossfade for smooth pose transitions.
+149,96|PART|Switch between All objects and individual parts in the linked Mesh from 0% to 100% using the knob or ±10 V CV. Active whenever CV is patched or the knob is turned above 0%.
+149,129|MORPH|Modulate GLB morph targets (blendshapes) from 0% to 100%. Patch a polyphonic cable (up to 4 channels) to drive Morph Targets 1–4 independently from one jack, or use mono CV / the knob for Target 1. Inspect target names under Mesh → Model info.
+149,169|DISPLACE|Scale vertex displacement depth from 0% to 150% (default 25%) when Mesh’s VIDEO input mode is set to Vertex displacement.
+149,202|EMISSIVE|Multiply emissive brightness from 0% to 400% (default 100%) on emissive textures, emissiveFactor, SC_DISPLAY_* screens and Emissive / Screen video mode.
+149,235|EXPLODE|Push geometry outward along surface normals from 0% to 150% (normalized model radii). Patch a drum envelope here to burst the model on transients.
+149,275|FOV|Sweep camera perspective continuously from 0% (orthographic) through 10% (default) up to 38% (dramatic wide-angle).
+149,308|SLICE|Move a 3D Z-clipping plane across the model from −1.2 r to +1.2 r. At +1.2 r (default) slicing is off; lower the knob or modulate with CV to cut cleanly into the interior.
 90,340|Link status|Shows MESH LINKED in red when placed immediately to the right of Mesh, or DOCK RIGHT OF MESH when undocked. Linked modulation is captured and replayed deterministically during offline Recorder takes.

@@ -2,8 +2,8 @@
 P	0	-1	-1	MEDIA SIZING	0	4	0	Project default	Project default	Fit	Fill	Stretch	Pixel 1:1
 P	1	-1	-1	PULSES PER CLIP	0	5	0	1 pulse	1 pulse	2 pulses	4 pulses	8 pulses	16 pulses	32 pulses
 P	2	-1	-1	PLAYHEAD AND CLOCK INTERPOLATION	0	1	0	Frame hold	Frame hold	Frame blend
-P	3	172	209.875	TRIM IN	0	1	0	0%
-P	4	172	237.125	TRIM OUT	0	1	1	100%
+P	3	210	209.875	TRIM IN	0	1	0	0%
+P	4	210	237.125	TRIM OUT	0	1	1	100%
 I	6	141	209.875	Trim in CV
 I	7	141	237.125	Trim out CV
 I	0	31	209.875	Play or pause trigger

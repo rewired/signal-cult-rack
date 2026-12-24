@@ -1,11 +1,11 @@
 48,58|Paint target|Choose Fill (set fill color), Outline (stroke only, hide fill), Stroke (add or tint stroke over existing fill) or Both.
 128,58|CV / ATTR switch|Toggle the outer knob rings between CV influence (red) and per-object attribute amount (pink).
-62,88|Hue|Set HSL hue from 0° to 360° with per-object CV and attribute modulation.
-62,121|Saturation|Set color saturation from 0% to 100%.
-62,154|Lightness|Set color lightness from 0% (black) through 50% (pure hue) to 100% (white).
-62,187|Opacity|Set per-object opacity from 0% to 100%. Unselected objects keep their incoming style.
-62,220|Stroke width|Set stroke width in scene units (0 to 0.15) for Outline, Stroke and Both modes.
-62,253|Mix|Blend between the incoming style and this module's style from 0% to 100%, multiplied by object selection.
+149,88|Hue|Set HSL hue from 0° to 360° with per-object CV and attribute modulation.
+149,121|Saturation|Set color saturation from 0% to 100%.
+149,154|Lightness|Set color lightness from 0% (black) through 50% (pure hue) to 100% (white).
+149,187|Opacity|Set per-object opacity from 0% to 100%. Unselected objects keep their incoming style.
+149,220|Stroke width|Set stroke width in scene units (0 to 0.15) for Outline, Stroke and Both modes.
+149,253|Mix|Blend between the incoming style and this module's style from 0% to 100%, multiplied by object selection.
 106,300|Stroke cap|Choose Butt, Round or Square end caps for open paths.
 106,324|Stroke join|Choose Miter, Round or Bevel corner joins for closed and polyline paths.
 31,306|VEC input|Receive the vector scene to style.

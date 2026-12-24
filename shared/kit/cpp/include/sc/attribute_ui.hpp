@@ -233,6 +233,7 @@ inline CvKnobPairHandle addAttributeKnobPair(
     auto pair = addCvKnobPair(panel, center, module, baseId, influenceId, cvState, accent, geom, menu);
     pair.ring->visibleFn = [layer = binding.layer] { return !layer->editing; };
     pair.ring->setVisible(pair.ring->visibleFn());
+    pair.attribute = amount;
     return pair;
 }
 

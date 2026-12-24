@@ -1,15 +1,15 @@
-62,74|Feed|Replenish A at 0–0.1 per step. Start at 0.029. Small changes can shift the balance between spots, ribbons and an empty field. Drag a knob center for the base value and its ring for signed CV Influence. Each adjacent jack accepts CV.
-62,101|Kill|Remove B at 0.025–0.08 per step in addition to feed dilution. Start at 0.057. If the pattern dies out, return to the default values and press RESET.
-62,128|Diff A|Set how quickly A spreads between neighboring cells, from 0 to 1. Start at 1.
-62,155|Diff B|Set how quickly B spreads, from 0 to 1. Start at 0.5. The difference between the two diffusion rates helps create structure.
-62,183|Speed|Run 0–480 fixed simulation steps per second. Zero pauses growth. At high settings the GPU runs more passes per frame. After a stall the simulation catches up by at most 0.25 seconds per update.
-62,210|Cells|Set the simulation height to 48–512 cells. More cells produce finer structures. Changing the grid resamples the current state. The output follows Format Master or defaults to 1280 × 720.
-236,74|Density|Set the probability of placing a built-in seed in each region, from 0% to 100%. Change it and press RESET. An external seed image replaces this generator.
-236,101|Seed number|Choose a repeatable starting distribution from 0 to 999. Press RESET to apply it. Unpatched INJECT adds new spots on successive hits.
-236,128|Inject amount|At each injection, blend the ink into the simulation at 0–100% strength. This leaves the initial seed strength unchanged.
-236,155|Drift|Move the chemicals along FLOW by up to 0.35 cells per step in either direction. Negative values reverse the flow. Zero leaves only reaction and diffusion.
-236,183|Level|Multiply B by 0–6 for OUT. Increase this to make faint growth visible. A and B keep their raw levels.
-236,210|Edge gain|Multiply the local change in B by 0–16 for EDGE. The growth itself is unaffected.
+150,74|Feed|Replenish A at 0–0.1 per step. Start at 0.029. Small changes can shift the balance between spots, ribbons and an empty field. Drag a knob center for the base value and its ring for signed CV Influence. Each adjacent jack accepts CV.
+150,101|Kill|Remove B at 0.025–0.08 per step in addition to feed dilution. Start at 0.057. If the pattern dies out, return to the default values and press RESET.
+150,128|Diff A|Set how quickly A spreads between neighboring cells, from 0 to 1. Start at 1.
+150,155|Diff B|Set how quickly B spreads, from 0 to 1. Start at 0.5. The difference between the two diffusion rates helps create structure.
+150,183|Speed|Run 0–480 fixed simulation steps per second. Zero pauses growth. At high settings the GPU runs more passes per frame. After a stall the simulation catches up by at most 0.25 seconds per update.
+150,210|Cells|Set the simulation height to 48–512 cells. More cells produce finer structures. Changing the grid resamples the current state. The output follows Format Master or defaults to 1280 × 720.
+324,74|Density|Set the probability of placing a built-in seed in each region, from 0% to 100%. Change it and press RESET. An external seed image replaces this generator.
+324,101|Seed number|Choose a repeatable starting distribution from 0 to 999. Press RESET to apply it. Unpatched INJECT adds new spots on successive hits.
+324,128|Inject amount|At each injection, blend the ink into the simulation at 0–100% strength. This leaves the initial seed strength unchanged.
+324,155|Drift|Move the chemicals along FLOW by up to 0.35 cells per step in either direction. Negative values reverse the flow. Zero leaves only reaction and diffusion.
+324,183|Level|Multiply B by 0–6 for OUT. Increase this to make faint growth visible. A and B keep their raw levels.
+324,210|Edge gain|Multiply the local change in B by 0–16 for EDGE. The growth itself is unaffected.
 31,254|Inject trigger|A rising trigger at 1 V or above injects the current INK frame. Return to 0.1 V or less before the next trigger. Patch a kick trigger here.
 60,254|Inject button|Click once to add ink. With INK disconnected, this adds a new group of spots. Try it during HOLD to inspect the new seed before it spreads.
 143,254|Hold gate|A gate of at least 1 V pauses the simulation. Release the gate to resume unless the HOLD button is latched.

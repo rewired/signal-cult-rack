@@ -1,11 +1,11 @@
-62,74|Threshold|Select cells whose luminance times alpha reaches this level, 0–100%. Raise it to separate bright peaks. At zero even black passes. Use INVERT to select values strictly below the threshold.
-62,101|Min area|Discard regions smaller than 1–4096 analysis cells. Start at 4 and increase it to remove speckles. Changing ROWS changes the number of cells covering a feature.
-62,128|Rows|Set the target analysis height from 48 to 1080 rows. The grid preserves the frame aspect ratio and fits within both the canvas and 2048 columns. Lower values reduce analysis cost. Thin shapes or gaps can disappear. Changing the actual grid resets tracking.
-62,155|Seed|Set the deterministic variation from 0 to 65535. RAND, COLOR and the individual direction offsets on GRAD change together. Region identities and shapes stay the same.
-236,74|Size gain|Multiply the fraction of frame area on SIZE by 1–512. At 1× a region covering one quarter of the grid gives 25% gray. At 4× it reaches white. Further increases clip at white.
-236,101|Angle|Rotate the local gradient from −180° to +180°. At 0° it brightens to the right. At 90° it brightens upward.
-236,128|Spread|Offset the gradient direction independently for each ID. At 0° all gradients are parallel. At 180° a region can rotate by up to half a turn in either direction.
-236,155|Width|Set the inner outline on EDGE from 1 to 8 grid cells. A cell lights when the region ends within this distance along either axis. Thin regions can fill completely.
+150,74|Threshold|Select cells whose luminance times alpha reaches this level, 0–100%. Raise it to separate bright peaks. At zero even black passes. Use INVERT to select values strictly below the threshold.
+150,101|Min area|Discard regions smaller than 1–4096 analysis cells. Start at 4 and increase it to remove speckles. Changing ROWS changes the number of cells covering a feature.
+150,128|Rows|Set the target analysis height from 48 to 1080 rows. The grid preserves the frame aspect ratio and fits within both the canvas and 2048 columns. Lower values reduce analysis cost. Thin shapes or gaps can disappear. Changing the actual grid resets tracking.
+150,155|Seed|Set the deterministic variation from 0 to 65535. RAND, COLOR and the individual direction offsets on GRAD change together. Region identities and shapes stay the same.
+324,74|Size gain|Multiply the fraction of frame area on SIZE by 1–512. At 1× a region covering one quarter of the grid gives 25% gray. At 4× it reaches white. Further increases clip at white.
+324,101|Angle|Rotate the local gradient from −180° to +180°. At 0° it brightens to the right. At 90° it brightens upward.
+324,128|Spread|Offset the gradient direction independently for each ID. At 0° all gradients are parallel. At 180° a region can rotate by up to half a turn in either direction.
+324,155|Width|Set the inner outline on EDGE from 1 to 8 grid cells. A cell lights when the region ends within this distance along either axis. Thin regions can fill completely.
 180,205|Region display|Shows the count after filtering, the actual analysis dimensions and the neighborhood used. Connect an output to a monitor to request frames. REGION LIMIT means the first 65,535 accepted regions in bottom-up raster order were kept.
 31,254|8-way|Off connects horizontal and vertical neighbors. On also joins cells touching at corners. Use this for diagonal strokes.
 115,254|Invert|Switch between the bright and dark sides of the threshold. Inverting a sparse pattern can turn its surrounding background into one large island.

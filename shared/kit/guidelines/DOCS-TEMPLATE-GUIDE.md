@@ -24,7 +24,7 @@ All documentation **MUST** be authored in **English first**. Update the English 
 
 For new and revised manual controls, use [Google Material Symbols Sharp](https://developers.google.com/fonts/docs/material_symbols) with **FILL 0, wght 400, GRAD 0, opsz 40**. Optical size describes the drawing. Render at 20–24 CSS pixels beside labels and preserve the full button hit area.
 
-Use the [shared selection preview](../assets/manual-icons/preview.html) locally to review the full set of 41 symbols. Use `chevron_left` and `chevron_right` for adjacent chapters and `expand_less` and `expand_more` for collapsible sections. Use the four straight arrows (`arrow_back`, `arrow_forward`, `arrow_upward`, `arrow_downward`) to show direction or signal flow. Reserve `open_in_full` for opening the enlarged panel, `zoom_in` for magnification, `fit_screen` for restoring the fit and `open_in_new` for external links. Keep numbered markers and Signal Cult branding intact.
+Use the [shared selection preview](../assets/manual-icons/preview.html) locally to review the shared symbols. Use `chevron_left` and `chevron_right` for adjacent chapters and `expand_less` and `expand_more` for collapsible sections. Use the four straight arrows (`arrow_back`, `arrow_forward`, `arrow_upward`, `arrow_downward`) to show direction or signal flow. Reserve `open_in_full` for opening the enlarged panel, `zoom_in` for magnification, `fit_screen` for restoring the fit and `open_in_new` for external links. Keep numbered markers and Signal Cult branding intact.
 
 Use the octagonal `report` with a clear instruction to stop before proceeding. Reserve the square `stop` for player transport. Place `repeat` (Loop) beside Play and expose its toggle state with `aria-pressed`. Keep `warning` for cautions.
 

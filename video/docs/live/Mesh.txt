@@ -5,16 +5,16 @@
 299,327|File and restore|Check the current filename or load error here. Click the strip to return to the built-in Signal Cult logo while keeping your Video delay, Video input mode, Render pass and Render style settings.
 31,306|VIDEO|Connect an RGBA video source. Transparent pixels reveal the original paint. Right-click Mesh and enable Video delay (1 frame · feedback) to break direct or effect-chain optical feedback loops, and use Clear feedback history to flush the stored frame.
 509,306|OUT|Patch the rendered RGBA image into Monitor, Blend+ or downstream effects. Right-click Render pass to switch between Beauty (RGBA), Depth (Z), Normals (RGB) and Part / Material ID, or Render style to switch between Solid, Wireframe and Points.
-62,99|PART X, Y, Z|Rotate the selected geometry about its own center by −180° to +180° per axis. In logo mode these three knobs rotate the left ring.
-242,99|MOVE X, Y, Z|Translate the model before global rotation from −2 r to +2 r (where 1 r equals one normalized model radius). In logo mode these knobs rotate the right ring in degrees.
-422,99|SIZE X, Y, Z|Stretch each axis independently from 0.25× to 4×. Center gives the original 1× proportions. In logo mode these knobs rotate the central signal in degrees.
-62,175|ALL X|Tilt the entire scene around the horizontal axis from −180° to +180°.
-242,175|ALL Y|Turn the entire scene around its vertical axis from −180° to +180°.
-422,175|ALL Z|Roll the entire scene in the picture plane from −180° to +180°.
-62,209|SCALE|Adjust the overall projected size from 0 to 2. At zero the model disappears.
-242,209|LIGHT|Sweep the key light from −180° to +180°. Watch how specular highlights and normal maps respond across curved surfaces.
-422,209|REFLECT|Set overall highlight strength from 0 to 2. For an imported GLB, right-click Mesh and open Material reflections to adjust per-material multipliers from 0% to 200%. Reset all to 100% restores defaults.
-62,255|PHASE|Scrub or phase-modulate the active GLB animation from 0% to 100% with ±10 V CV and ±100% Influence. Set SPEED to 0× for direct CV scrubbing, or combine with playback and Format Master clock sync for live phase offset.
-242,255|SPEED|Control GLB animation playback speed from −4× to +4× (default 1×) with ±10 V CV. Zero pauses in place; negative values play backward. Integrated at audio rate for identical live and offline Recorder take playback.
+149,99|PART X, Y, Z|Rotate the selected geometry about its own center by −180° to +180° per axis. In logo mode these three knobs rotate the left ring.
+329,99|MOVE X, Y, Z|Translate the model before global rotation from −2 r to +2 r (where 1 r equals one normalized model radius). In logo mode these knobs rotate the right ring in degrees.
+509,99|SIZE X, Y, Z|Stretch each axis independently from 0.25× to 4×. Center gives the original 1× proportions. In logo mode these knobs rotate the central signal in degrees.
+149,175|ALL X|Tilt the entire scene around the horizontal axis from −180° to +180°.
+329,175|ALL Y|Turn the entire scene around its vertical axis from −180° to +180°.
+509,175|ALL Z|Roll the entire scene in the picture plane from −180° to +180°.
+149,209|SCALE|Adjust the overall projected size from 0 to 2. At zero the model disappears.
+329,209|LIGHT|Sweep the key light from −180° to +180°. Watch how specular highlights and normal maps respond across curved surfaces.
+509,209|REFLECT|Set overall highlight strength from 0 to 2. For an imported GLB, right-click Mesh and open Material reflections to adjust per-material multipliers from 0% to 200%. Reset all to 100% restores defaults.
+149,255|PHASE|Scrub or phase-modulate the active GLB animation from 0% to 100% with ±10 V CV and ±100% Influence. Set SPEED to 0× for direct CV scrubbing, or combine with playback and Format Master clock sync for live phase offset.
+329,255|SPEED|Control GLB animation playback speed from −4× to +4× (default 1×) with ±10 V CV. Zero pauses in place; negative values play backward. Integrated at audio rate for identical live and offline Recorder take playback.
 391,255|RST|Rising-edge trigger (1 V threshold, 0.1 V rearm) that restarts the animation phase to zero. Hard-syncs Loop and Ping-Pong playback to a clock or retriggers One-shot clips.
 476,255|Clip and Sync|Select Off (rest pose) or any animation clip in the GLB, choose Loop, Ping-Pong or One-shot playback, lock to Format Master Clock sync (1–32 pulses), adjust Clip crossfade (Off to 1.00 s) or restart playback. Right-click Model info to inspect all scenes, parts, materials, animations, skins, morph target names and cameras.

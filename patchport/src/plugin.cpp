@@ -89,12 +89,12 @@ struct SavedPlacement {
 	}
 };
 
-struct PatchportModule : sc::ModuleBase {
+struct PatchportModule : sc::ui::CvBankModule {
 	std::optional<SavedPlacement> savedPlacement;
 
 	void fromJson(json_t* root) override {
 		const bool creating = id < 0;
-		sc::ModuleBase::fromJson(root);
+		sc::ui::CvBankModule::fromJson(root);
 		if (creating)
 			savedPlacement = SavedPlacement::read(root);
 	}
@@ -2722,7 +2722,7 @@ void addPanelScrews(ModuleWidget& widget, const PatchportModule* module) {
 	sc::ui::addPanelScrews(widget, module);
 }
 
-struct PluginHostWidget : ModuleWidget {
+struct PluginHostWidget : sc::ui::CvBankPanel {
 	std::array<CvPortCaption*, hostSlots> captions{};
 	std::array<CvModulationKnob*, hostSlots> cvKnobs{};
 	CvConnectionStrip* connection;
@@ -2780,9 +2780,10 @@ struct PluginHostWidget : ModuleWidget {
 			const Vec position(cvJackX, cvRowTop + cvRowSpacing * i);
 			addInput(createInputCentered<sc::ui::InputPort>(position, module, PluginHost::CV_INPUTS + i));
 			addChild(createLightCentered<SmallLight<WhiteLight>>(Vec(15.f, position.y + 9.f), module, PluginHost::CV_SLOT_LIGHTS + i));
-			cvKnobs[i] = addCvKnob<hostSlots>(*this, Vec(62.f, position.y), module ? &module->mappings : nullptr, i);
-			auto* caption = createWidget<CvPortCaption>(Vec(79.f, position.y - 13.f));
-			caption->box.size = Vec(73.f, 26.f);
+			cvKnobs[i] = addCvKnob<hostSlots>(*this, Vec(134.f, position.y), module ? &module->mappings : nullptr, i);
+			registerCvRow(getInput(PluginHost::CV_INPUTS + i), 134.f, {cvKnobs[i]});
+			auto* caption = createWidget<CvPortCaption>(Vec(48.f, position.y - 13.f));
+			caption->box.size = Vec(69.f, 26.f);
 			caption->hide();
 			if (module)
 				caption->activate = [module, i] { openCvPicker(module, module->mappings, module, i); };
@@ -2793,7 +2794,7 @@ struct PluginHostWidget : ModuleWidget {
 		addOutput(createOutputCentered<OutputPort>(Vec(333.f, stereoRightRow), module, PluginHost::RIGHT_OUTPUT));
 	}
 	void step() override {
-		ModuleWidget::step();
+		CvBankPanel::step();
 		if (auto* host = static_cast<PluginHost*>(module)) {
 			if (host->savedPlacement)
 				restoreSidecarLayout(*APP->scene->rack);
@@ -2810,6 +2811,7 @@ struct PluginHostWidget : ModuleWidget {
 	}
 
 	void appendContextMenu(ui::Menu* menu) override {
+		CvBankPanel::appendContextMenu(menu);
 		auto* host = static_cast<PluginHost*>(module);
 		if (!host)
 			return;
@@ -2872,7 +2874,7 @@ struct PluginHostWidget : ModuleWidget {
 
 };
 
-struct CvSidecarWidget : ModuleWidget {
+struct CvSidecarWidget : sc::ui::CvBankPanel {
 	std::array<CvPortCaption*, sidecarSlots> captions{};
 	std::array<CvModulationKnob*, sidecarSlots> cvKnobs{};
 	CvConnectionStrip* connection;
@@ -2892,9 +2894,10 @@ struct CvSidecarWidget : ModuleWidget {
 			const float y = cvRowTop + cvRowSpacing * i;
 			addInput(createInputCentered<sc::ui::InputPort>(Vec(cvJackX, y), module, i));
 			addChild(createLightCentered<SmallLight<WhiteLight>>(Vec(15.f, y + 9.f), module, CvSidecar::CV_LIGHTS + i));
-			cvKnobs[i] = addCvKnob<sidecarSlots>(*this, Vec(62.f, y), module ? &module->mappings : nullptr, i);
-			auto* caption = createWidget<CvPortCaption>(Vec(79.f, y - 13.f));
-			caption->box.size = Vec(73.f, 26.f);
+			cvKnobs[i] = addCvKnob<sidecarSlots>(*this, Vec(134.f, y), module ? &module->mappings : nullptr, i);
+			registerCvRow(getInput(i), 134.f, {cvKnobs[i]});
+			auto* caption = createWidget<CvPortCaption>(Vec(48.f, y - 13.f));
+			caption->box.size = Vec(69.f, 26.f);
 			caption->hide();
 			if (module)
 				caption->activate = [module, i] { openSidecarPicker(module, i); };
@@ -2910,7 +2913,7 @@ struct CvSidecarWidget : ModuleWidget {
 	}
 
 	void step() override {
-		ModuleWidget::step();
+		CvBankPanel::step();
 		const auto now = system::getTime();
 		if (auto* sidecar = static_cast<CvSidecar*>(module)) {
 			if (sidecar->savedPlacement)
@@ -2929,6 +2932,7 @@ struct CvSidecarWidget : ModuleWidget {
 	}
 
 	void appendContextMenu(ui::Menu* menu) override {
+		CvBankPanel::appendContextMenu(menu);
 		auto* sidecar = static_cast<CvSidecar*>(module);
 		if (!sidecar)
 			return;

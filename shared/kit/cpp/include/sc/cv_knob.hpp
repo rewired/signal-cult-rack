@@ -301,6 +301,7 @@ struct BaseCenterKnob : rack::app::Knob {
 struct CvKnobPairHandle {
     InfluenceRingKnob* ring = nullptr;
     BaseCenterKnob* center = nullptr;
+    InfluenceRingKnob* attribute = nullptr;
 };
 
 template <class Ring = InfluenceRingKnob, class Center = BaseCenterKnob>

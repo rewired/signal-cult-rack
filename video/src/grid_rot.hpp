@@ -344,7 +344,7 @@ struct GridRotPanel : EvaluationPanel<VideoNode, GridRotState> {
 			int row=i<7?0:4, id=gr::operators[i];
 			controlBank(x+12,127,4,i<7?pairs[i]:nullptr,rowTop(row));
 			control(id,row,x,nullptr);
-			button(id,x+78,rowTop(row)+4.5f,59,ops[i]);
+			button(id,x+48,rowTop(row)+4.5f,56,ops[i]);
 			control(id+1,row+1,x,"WGT");
 			control(id+2,row+2,x,"STR");
 			if (i!=8) control(id+3,row+3,x,settings[i]);

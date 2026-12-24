@@ -432,10 +432,11 @@ struct TextCuePanel : Panel {
 		// Controls section: OFFSET CV knob + Cue readout
 		addChild(new Section({{inset, 180.f}, {156.f, 64.f}}, Section::Controls, 2));
 		addInput(createInputCentered<CvPort>({31.f, 196.f}, m, TextCue::OFFSET_IN));
-		sc::ui::addCvKnobPair(*this, {62.f, 196.f}, m, TextCue::OFFSET, TextCue::OFFSET_CV,
+		auto knobs = sc::ui::addCvKnobPair(*this, {149.f, 196.f}, m, TextCue::OFFSET, TextCue::OFFSET_CV,
 			[m] { return m ? m->offsetVisual() : sc::ui::CvKnobVisualState{}; }, accent);
-		addChild(new Caption({81.f, 191.f}, "OFFSET", NVG_ALIGN_LEFT));
-		auto* offsetRead = new sc::ui::Caption({81.f, 196.f}, {78.f, 13.f}, "0.00 s");
+		registerCvRow(getInput(TextCue::OFFSET_IN), 149.f, knobs);
+		addChild(new Caption({49.f, 191.f}, "OFFSET", NVG_ALIGN_LEFT));
+		auto* offsetRead = new sc::ui::Caption({49.f, 196.f}, {78.f, 13.f}, "0.00 s");
 		offsetRead->align = NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE;
 		addChild(offsetRead);
 		offsetReadout = [m, offsetRead] {

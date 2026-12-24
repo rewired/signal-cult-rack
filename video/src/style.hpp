@@ -18,7 +18,7 @@ inline NVGcolor brandRed(bool onGlass = false) {
 	return sc::accentColor(sc::kSignalCultRed, onGlass || settings::preferDarkPanels);
 }
 
-struct StyledModule : sc::ModuleBase {
+struct StyledModule : sc::ui::CvBankModule {
 	// Signal changes on the engine side. Only the UI captures cable topology.
 	inline static std::atomic<uint64_t> graphRevision{1};
 	int64_t replayId = -1;
@@ -60,6 +60,7 @@ struct Caption : widget::TransparentWidget {
 	int align;
 	bool reversed;
 	const CvControl* lockControl = nullptr;
+	float availableWidth = 0.f;
 
 	Caption(Vec center, std::string label, int orientation = NVG_ALIGN_CENTER, bool output = false)
 		: text(std::move(label)), align(orientation), reversed(output) {
@@ -70,7 +71,14 @@ struct Caption : widget::TransparentWidget {
 	void draw(const DrawArgs& args) override {
 		const auto ink = lockControl && lockControl->locked.load(std::memory_order_relaxed)
 			? brandRed() : (reversed ? outputInk() : panelInk());
-		drawText(args.vg, Vec(0, 7), text, align == NVG_ALIGN_LEFT ? 10.5f : 8.f, align, ink);
+		float size = align == NVG_ALIGN_LEFT ? 10.5f : 8.f;
+		if (availableWidth > 0.f && !text.empty()) {
+			nvgFontFaceId(args.vg, APP->window->uiFont->handle);
+			nvgFontSize(args.vg, size);
+			const float width = nvgTextBounds(args.vg, 0, 0, text.c_str(), nullptr, nullptr);
+			if (width > availableWidth) size *= availableWidth / width;
+		}
+		drawText(args.vg, Vec(0, 7), text, size, align, ink);
 	}
 };
 
@@ -427,22 +435,22 @@ struct PanelMark {
 	}
 };
 
-struct Panel : ModuleWidget {
+struct Panel : sc::ui::CvBankPanel {
 	std::string title;
 	PanelMark brandMark;
 	PanelMark faviconMark;
 	PanelMark headerMark;
-	static constexpr float inset = 12.f;
+	static constexpr float inset = sc::ui::kPanelInset;
 	static constexpr float titleX = 16.f;
 	static constexpr float titleY = 21.f;
 	static constexpr float bodyTop = 60.f;
 	static constexpr float groupTitleY = 51.f;
 	static constexpr float rowPitch = 27.25f;
-	static constexpr float portOffset = 31.f;
+	static constexpr float portOffset = sc::ui::kCvInputX;
 	static constexpr float portPitch = 32.f;
 	static constexpr float ioTop = 286.f;
 	static constexpr float ioHeight = 53.f;
-	static constexpr float portY = 306.f;
+	static constexpr float portY = sc::ui::kPrimaryIoY;
 	static constexpr float portKindY = 323.5f;
 	static constexpr float portLabelY = 333.f;
 	static constexpr float choiceHeight = 24.f;
@@ -506,7 +514,10 @@ struct Panel : ModuleWidget {
 	static constexpr float rowY(int row) { return rowTop(row) + rowPitch / 2.f; }
 	float columnPitch(int count, float left = 0.f) const { return (box.size.x - left - inset) / count; }
 
+	// The horizontal span comes from the control card, independently of row pitch.
+	std::map<int, float> cvColumnWidths;
 	void controlBank(float left, float width, int rows, const char* heading = nullptr, float top = bodyTop) {
+		cvColumnWidths[std::lround(left - inset)] = width;
 		if (heading)
 			addChild(new Caption(Vec(left + width / 2.f, top - (bodyTop - groupTitleY)), heading));
 		if (rows > 0)
@@ -519,15 +530,23 @@ struct Panel : ModuleWidget {
 
 	template <typename KnobType = CvKnob>
 	KnobType* cvRow(StyledModule* module, int param, int input, CvControl* control, int row, const char* label,
-		float span = 1.f, float left = 0.f, float top = bodyTop) {
+		float span = 1.f, float left = 0.f, float top = bodyTop, float width = 0.f) {
 		const float y = top + rowPitch * (row + .5f);
-		addInput(createInputCentered<CvPort>(Vec(left + portOffset, y), module, input));
-		auto* knob = createParamCentered<KnobType>(Vec(left + 62, y), module, param);
+		auto* jack = createInputCentered<CvPort>(Vec(left + portOffset, y), module, input);
+		addInput(jack);
+		if (!width) {
+			auto column = cvColumnWidths.find(std::lround(left));
+			width = column == cvColumnWidths.end() ? 156.f : std::min(156.f, column->second);
+		}
+		const float knobX = left + inset + width - 18.f;
+		auto* knob = createParamCentered<KnobType>(Vec(knobX, y), module, param);
+		registerCvRow(jack, knobX, {knob});
 		knob->modulation = control;
 		knob->span = span;
 		addParam(knob);
 		if (label) {
-			auto* caption = new Caption(Vec(left + 80, y), string::uppercase(label), NVG_ALIGN_LEFT);
+			auto* caption = new Caption(Vec(left + sc::ui::kCvCaptionX, y), string::uppercase(label), NVG_ALIGN_LEFT);
+			caption->availableWidth = knobX - caption->box.pos.x - 17.f;
 			caption->lockControl = control;
 			addChild(caption);
 		}

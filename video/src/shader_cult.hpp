@@ -1938,9 +1938,10 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		for (int r = 0; r < 5; ++r) {
 			const int pid = leftParamIds[r];
 			addInput(createInputCentered<CvPort>({31.f, rowY[r]}, m, leftCvInIds[r]));
-			sc::ui::addCvKnobPair(*this, {62.f, rowY[r]}, m, pid, ShaderCult::P1_CV + pid,
+			auto knobs = sc::ui::addCvKnobPair(*this, {149.f, rowY[r]}, m, pid, ShaderCult::P1_CV + pid,
 				[m, pid] { return m ? m->knobVisual(pid) : sc::ui::CvKnobVisualState{}; }, accentFn);
-			addChild(new Caption({84.f, rowY[r]}, leftLabels[r], NVG_ALIGN_LEFT));
+			registerCvRow(getInput(leftCvInIds[r]), 149.f, knobs);
+			addChild(new Caption({49.f, rowY[r]}, leftLabels[r], NVG_ALIGN_LEFT));
 		}
 
 		// Right bank: P5..P8 + RST / HOLD row
@@ -1948,9 +1949,10 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		for (int r = 0; r < 4; ++r) {
 			const int pid = ShaderCult::P5 + r;
 			addInput(createInputCentered<CvPort>({203.f, rowY[r]}, m, ShaderCult::P5_IN + r));
-			sc::ui::addCvKnobPair(*this, {234.f, rowY[r]}, m, pid, ShaderCult::P1_CV + pid,
+			auto knobs = sc::ui::addCvKnobPair(*this, {321.f, rowY[r]}, m, pid, ShaderCult::P1_CV + pid,
 				[m, pid] { return m ? m->knobVisual(pid) : sc::ui::CvKnobVisualState{}; }, accentFn);
-			addChild(new Caption({256.f, rowY[r]}, rightLabels[r], NVG_ALIGN_LEFT));
+			registerCvRow(getInput(ShaderCult::P5_IN + r), 321.f, knobs);
+			addChild(new Caption({221.f, rowY[r]}, rightLabels[r], NVG_ALIGN_LEFT));
 		}
 
 		// Row 4 right: RST trigger jack + momentary RST param button (Take-recorded) + HOLD toggle

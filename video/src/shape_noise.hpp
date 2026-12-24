@@ -689,8 +689,13 @@ struct SdfBoolean : VideoSynthControls<20,20,4> {
 		outputControls(p,m,360,156);
 		selectionButton(p,Vec(12,224),Vec(156,23),[m]{return sdfFitModes[m?m->choice(FIT):0];},
 			[m]{if(m)parameterMenu(m,FIT,sdfFitModes);});
-		for(int i=0;i<3;i++)
-			p.selector(m,TYPE+i,DistanceField::OPChoices,i,3,i==0?"B  ":i==1?"C  ":"D  ",254);
+		// Keep the last column clear for the pivot controls.
+		for(int i=0;i<3;i++){
+			const int id=TYPE+i;
+			selectionButton(p,Vec(12.f+116.f*i,254),Vec(110,23),[m,id,i]{
+				return std::string(i==0?"B  ":i==1?"C  ":"D  ")+DistanceField::OPChoices[m?m->choice(id):0];
+			},[m,id]{if(m)parameterMenu(m,id,DistanceField::OPChoices);});
+		}
 	}
 };
 

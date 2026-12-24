@@ -1,12 +1,12 @@
 45,56|Source attribute|Pick the scene attribute (Index, Random, Selection, Layer or Text attributes) evaluated by Range and Wave modes.
 106,56|Combine mode|Choose how the new selection combines with incoming selection weights: Replace, Multiply, Add, Max or Subtract.
 151,56|Invert|Flip the computed selection weight (1 − s) before applying Amount and Combine.
-62,88|Mode|Choose Range, Step, Random, Wave, Radial, Mask (video luminance) or Uniform selection.
-62,121|Start|Set range start, step phase, random cycle offset, wave phase or radial X center.
-62,154|Span|Set range width, step duty, random threshold, wave threshold, radial radius, mask gain or uniform weight.
-62,187|Softness|Feather the selection boundary from a hard 0/1 step to a smooth transition.
-62,220|Rate / Y|Set step stride (2–16), random seed (0–64), wave cycles (0.5–8), radial Y center or mask threshold.
-62,253|Amount|Scale the final selection strength from 0% to 100%, ideal for CV envelopes and rhythmic pulsing.
+149,88|Mode|Choose Range, Step, Random, Wave, Radial, Mask (video luminance) or Uniform selection.
+149,121|Start|Set range start, step phase, random cycle offset, wave phase or radial X center.
+149,154|Span|Set range width, step duty, random threshold, wave threshold, radial radius, mask gain or uniform weight.
+149,187|Softness|Feather the selection boundary from a hard 0/1 step to a smooth transition.
+149,220|Rate / Y|Set step stride (2–16), random seed (0–64), wave cycles (0.5–8), radial Y center or mask threshold.
+149,253|Amount|Scale the final selection strength from 0% to 100%, ideal for CV envelopes and rhythmic pulsing.
 31,306|VEC input|Receive the scene whose selection attribute will be updated.
 63,306|Mask input|Optional video or mask input sampled at each object's world position when Mode is set to Mask.
 149,306|VEC output|Send the scene with updated per-object selection weights to Vector Transform or Vector Style.

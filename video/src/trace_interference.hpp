@@ -390,7 +390,7 @@ struct VectorScopePanel : EvaluationPanel<VideoSynthPanel<VectorScope>, VectorSc
 						text=n==1?"↑ RISE":n==2?"↓ FALL":"FREE";
 					}
 				};
-				auto* label=new EdgeLabel(Vec(x+80,rowY(i%8)),"FREE",NVG_ALIGN_LEFT);
+				auto* label=new EdgeLabel(Vec(x+sc::ui::kCvCaptionX,rowY(i%8)),"FREE",NVG_ALIGN_LEFT);
 				label->source=trace;addChild(label);
 			}
 		}

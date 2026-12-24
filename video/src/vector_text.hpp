@@ -818,11 +818,12 @@ struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
 		for (int i=0;i<8;++i) {
 			float x=i<4?31:202,y=171.75f+31.5f*(i%4);
 			addInput(createInputCentered<CvPort>({x,y},m,i));
-			auto knobs=sc::ui::addCvKnobPair(*this,{x+31,y},m,i,8+i,
+			auto knobs=sc::ui::addCvKnobPair(*this,{x+125.f,y},m,i,8+i,
 				[m,i]{return m?m->visual(i):sc::ui::CvKnobVisualState{};},accent);
+			registerCvRow(getInput(i), x+125.f, knobs);
 			if (i<5) {
-				addChild(new Caption({x+50,y-5},names[i],NVG_ALIGN_LEFT));
-				auto label=new sc::ui::Caption({x+50,y},{86,13},"");
+				addChild(new Caption({x+18,y-5},names[i],NVG_ALIGN_LEFT));
+				auto label=new sc::ui::Caption({x+18,y},{86,13},"");
 				label->align=NVG_ALIGN_LEFT|NVG_ALIGN_MIDDLE;
 				addChild(label);
 				readouts.push_back([m,label,i]{
@@ -830,7 +831,7 @@ struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
 				});
 			} else {
 				int j=i-5;
-				textButton(this,{{x+50,y-11},{90,22}},[this,m,j]{
+				textButton(this,{{x+18,y-11},{90,22}},[this,m,j]{
 					auto f=m?renderer.catalog->find(m->doc.font):nullptr;
 					if (f) for (auto& a:f->axes) if (a.tag==m->doc.tags[j])
 						return a.tag+string::f(" %.3g",a.low+(a.high-a.low)*m->value(j+5)*.01);

@@ -456,11 +456,12 @@ struct FieldOscillatorPanel : EvaluationPanel<VideoSynthPanel<FieldOscillator>, 
 				int i=c*6+row;
 				float y=77+34*row;
 				addInput(createInputCentered<CvPort>(Vec(x+15,y),osc,Osc::INPUT_COUNT+i));
-				auto* knob=createParamCentered<CvKnob>(Vec(x+43,y),osc,i);
+				auto* knob=createParamCentered<CvKnob>(Vec(x+99,y),osc,i);
+				registerCvRow(getInput(Osc::INPUT_COUNT+i),x+99,{knob});
 				knob->modulation=osc?&osc->cv[i]:nullptr;
 				knob->span=1.f;
 				addParam(knob);
-				addChild(new Caption(Vec(x+60,y),Osc::specs[i].caption,NVG_ALIGN_LEFT));
+				addChild(new Caption(Vec(x+32,y),Osc::specs[i].caption,NVG_ALIGN_LEFT));
 			}
 		}
 		auto choice=[this,osc](int id,const std::vector<std::string>& labels,Vec at,const char* prefix){

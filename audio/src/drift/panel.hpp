@@ -217,8 +217,9 @@ struct Dial : sc::ui::InfluenceRingKnob {
         state.spanLow = std::max(0.f, base + lo);
         state.spanHigh = std::min(1.f, base + hi);
         sc::ui::drawCvKnob(g, geom, state, settings::preferDarkPanels, sc::kAccentColors[m ? m->val(Color) : 4]);
-        label(g, 34, 10, panelNames[c], ink(), parameterLabelSize, NVG_ALIGN_LEFT);
-        label(g, 34, 23, depth ? "CV " + std::to_string(d) : std::to_string(live),
+        const float textX = 109.f - box.pos.x;
+        label(g, textX, 10, panelNames[c], ink(), parameterLabelSize, NVG_ALIGN_LEFT);
+        label(g, textX, 23, depth ? "CV " + std::to_string(d) : std::to_string(live),
               active || depth ? color : ink(), 11, NVG_ALIGN_LEFT, true);
     }
 };
@@ -429,7 +430,7 @@ struct PrintBuffer : widget::FramebufferWidget {
     }
 };
 } // namespace panel
-struct DriftWidget : ModuleWidget {
+struct DriftWidget : sc::ui::CvBankPanel {
     DriftWidget(Drift* m) {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Drift.svg"),
@@ -463,7 +464,8 @@ struct DriftWidget : ModuleWidget {
             addInput(createInputCentered<sc::ui::InputPort>({91, y}, m, 5 + t));
             constexpr sc::ui::CvKnobGeometry geometry{32, 13, 10, 3, 3, 2, 5, -4.08f, 5.02f, 10};
             auto pair = sc::ui::addCvKnobPair<panel::Dial, panel::DialCenter>(
-                *this, {122, y}, m, trackParamId(0, t), trackParamId(0, Count + t), {}, {}, geometry);
+                *this, {186, y}, m, trackParamId(0, t), trackParamId(0, Count + t), {}, {}, geometry);
+            registerCvRow(getInput(5 + t), 186.f, pair);
             static_cast<panel::Dial*>(pair.ring)->c = t;
             static_cast<panel::DialCenter*>(pair.center)->c = t;
             auto lane = new panel::Lane;
@@ -502,6 +504,7 @@ struct DriftWidget : ModuleWidget {
         addChild(editor);
     }
     void appendContextMenu(Menu* menu) override {
+        CvBankPanel::appendContextMenu(menu);
         auto m = static_cast<Drift*>(module);
         if (!m)
             return;

@@ -310,15 +310,16 @@ struct VectorPanel : VideoNode {
 	template<int N, class M>
 	void rows(M* m, const std::array<const char*,N>& labels, bool selector = false) {
 		const float bankW = box.size.x - 2.f * inset;
-		const float readW = std::max(78.f, bankW - 78.f);
+		const float readW = bankW - 74.f;
 		addChild(new Section({{inset,64},{bankW,34.f*N}},Section::Controls,N));
 		for (int i=0; i<N; ++i) {
 			const float y = 81.f + 34.f*i;
 			addInput(createInputCentered<CvPort>({31,y}, m, m ? m->cvId(i) : i));
-			sc::ui::addCvKnobPair(*this, {62,y}, m, m ? m->baseId(i) : i, m ? m->influenceId(i) : N+i,
+			auto knobs = sc::ui::addCvKnobPair(*this, {box.size.x - 31.f,y}, m, m ? m->baseId(i) : i, m ? m->influenceId(i) : N+i,
 				[m,i]{ return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accent);
-			addChild(new Caption({81,y-5}, labels[i], NVG_ALIGN_LEFT));
-			auto* readout = new sc::ui::Caption({81,y}, {readW,13}, "");
+			registerCvRow(getInput(m ? m->cvId(i) : i), box.size.x - 31.f, knobs);
+			addChild(new Caption({49,y-5}, labels[i], NVG_ALIGN_LEFT));
+			auto* readout = new sc::ui::Caption({49,y}, {readW,13}, "");
 			readout->align = NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE;
 			addChild(readout);
 			readouts.push_back([m,i,readout,selector] {
@@ -495,15 +496,16 @@ struct VectorTransformPanel : EvaluationPanel<VectorPanel, VectorTransformState>
 					p->mappings[i] = a;
 					++*p->takeRevision;
 				}, [](VectorTransform* t){ return vectorSources(t && t->textSources.load(std::memory_order_relaxed) && t->inputs[6].isConnected()); });
-			sc::ui::addAttributeKnobPair(*this, {62,y}, m, i, 6+i, 12+i, binding,
+			auto knobs = sc::ui::addAttributeKnobPair(*this, {149.f,y}, m, i, 6+i, 12+i, binding,
 				[m,i]{return m ? m->visual(i) : sc::ui::CvKnobVisualState{};}, accent,
 				[m,i]{return m ? m->offset(i) : 0.f;});
-			addChild(new Caption({81,y-5}, names[i], NVG_ALIGN_LEFT));
+			registerCvRow(getInput(i), 149.f, knobs);
+			addChild(new Caption({49,y-5}, names[i], NVG_ALIGN_LEFT));
 			auto* caption = new sc::ui::AttributeCaption(binding, [m,i] {
 				if (!m) return std::string();
 				return string::f("%.2f   %+.0f%%", m->params[i].getValue(), m->params[i+6].getValue()*100.f);
 			}, [m,i]{return m ? m->params[i+12].getValue() : 0.f;});
-			caption->box.pos = {81,y};
+			caption->box.pos = {49,y};
 			addChild(caption);
 		}
 		ports(VectorTransform::vecIn,true);

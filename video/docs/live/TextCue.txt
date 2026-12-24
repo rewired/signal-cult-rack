@@ -4,7 +4,7 @@
 90,111|Cue preview|Displays the detected format badge (LRC, SRT, TXT or EMPTY), filename, active cue index and timestamp, and a three-line window showing the previous, current and next cues.
 64,164|Mode|Switch between Sync (drive cues from project time plus OFFSET when timestamps exist) and Trigger (step through cues manually or via NEXT, PREV and RST triggers). Plain text files automatically stay in Manual/Trigger mode.
 144,164|Clear|Remove all loaded cues and clear the session path. Uses Rack undo history.
-62,196|OFFSET|Shift cue timing from −10 to +10 seconds around project time. Drag the center for the base value and the outer ring for signed CV Influence (−100% to +100%). Patched voltage at the left CV jack (±10 V) modulates the effective offset live.
+149,196|OFFSET|Shift cue timing from −10 to +10 seconds around project time. Drag the center for the base value and the outer ring for signed CV Influence (−100% to +100%). Patched voltage at the OFFSET CV jack (±10 V) modulates the effective offset live.
 40,228|PREV button|Step to the previous cue in Trigger mode (wraps around).
 89,228|NEXT button|Step to the next cue in Trigger mode (wraps around).
 139,228|RST button|Jump back to the first cue in Trigger mode.

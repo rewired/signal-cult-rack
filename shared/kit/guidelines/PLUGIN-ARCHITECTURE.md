@@ -35,7 +35,7 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 
 ## 3. Canonical Panel Geometry, Theme & Branding
 
-- **Grid:** 15 Rack px per HP (`sc::ui::kHp`), 380 px height (`sc::ui::kPanelHeight`), header divider at `Y = 41.5`, footer divider at `Y = 355.5`, standard row pitch `38 px` starting at `Y = 66` (`sc::ui::rowY(row)`).
+- **Grid:** 15 Rack px per HP (`sc::ui::kHp`), 380 px height (`sc::ui::kPanelHeight`), header divider at `Y = 41.5` and footer divider at `Y = 355.5`. Use the shared panel profiles below for new and revised panel layouts.
 - **Theme:** Follow Rack's global `rack::settings::preferDarkPanels`. Never add per-module theme enums or theme submenus. Keep control centers, hit areas, screw coordinates, and text baselines identical across Light and Dark.
 - **Caching:** Wrap static NanoVG chrome (headers, footers, static labels, `Plate` faces) in `sc::ui::ThemeFramebuffer` so theme or revision changes invalidate cleanly without redrawing every frame.
 - **Header & Footer:** Use `sc::ui::PanelBrand` (`30 px` signet + `Oxanium-SemiBold` `12.2 px` title at baseline `Y = 25.3`, tracking ≤ `0.8`; footer `13 px` signet + `Nunito-Bold` `7.5 px` uppercase product label).
@@ -45,6 +45,51 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 - **Plug LEDs:** Signal Cult ports show a steady connection indicator in the cable's primary color. For typed video, use the primary color of the connected video signal. An incomplete connection has no light. Keep Rack's native stack visibility and implement this on the UI thread via `sc::ui::ConnectionPort`. Redraw the illuminated center above the digital plug artwork. Limit sag and shorten sleeves between nearby sockets so the cable retains a smooth bend and its ring pattern.
 
 ---
+
+### Panel grid profiles
+
+| Rack pixels | Standard | Compact |
+| --- | ---: | ---: |
+| First row center | 66 | 66 |
+| Row pitch | 38 | 32 |
+| Available row centers | 8 | 9 |
+| CV knob hit area | 30 × 30 | 30 × 30 |
+| Icon button hit area | 24 × 24 | 24 × 24 |
+
+Use Standard by default. Use Compact when the panel needs the extra row or when several controls share a panel with a resource browser or preview. Select the profile once per panel and calculate centers with `sc::ui::rowY(row, grid)`. Use a 12 px side inset. Place primary signal jacks on the lower I/O line at Y 306 when a module uses a horizontal I/O bank. Keep inputs left and outputs right, and check that plugs clear the adjacent controls. In both themes keep the same centers, target sizes and label baselines.
+
+Reserve the first rows for resource selection and related actions on modules that load content. Put a preview or status display outside the patching column. Keep status text together and keep the footer clear for branding and rails. Use SVG as the reference for a 16 HP Compact panel.
+
+### Reversible CV input banks
+
+Use the same context menu for every vertical bank of paired CV inputs and Influence knobs on either grid. This includes Drift, Video and the dynamic Patchport banks. Leave fixed channel strips such as Blend and Blend+, unpaired inputs, transport controls, signal ports and outputs in place. Do not add panel switches.
+
+| CV input position | Left endpoint | Fixed middle | Right endpoint |
+| --- | --- | --- | --- |
+| Left (B, default) | CV input | Label and value | Base and Influence |
+| Right (C) | Base and Influence | Label and value | CV input |
+
+Preserve row heights and panel widths. For example, Compact SVG uses X 31 and X 109 with text starting at X 49. Allow clearance for the entire ring at either endpoint. Move the original widgets together, including attribute overlays. Keep IDs, mappings, cables and parameter values intact.
+
+Offer **CV input position → Left / Right** for the whole module. With multiple columns also offer **Bank 1**, **Bank 2** and so on from left to right, each with the same two choices. **Optimize for connected cables** samples each bank once on the UI thread. Count complete incoming CV cables by source jack position relative to the row midpoint. Ignore centered sources and unrelated ports. Choose the majority side independently per bank. Keep the current side on ties and empty banks. Moving modules and repatching never trigger a change.
+
+Derive from `sc::ui::CvBankModule` and `sc::ui::CvBankPanel`. Chain their JSON, step and menu hooks. Call `registerCvRow(input, knobX, pair)` or pass the list of moving control widgets. Rows sharing the same left X form a bank. Keep the order stable across modes. The module saves up to 32 banks in the root integer `cvRightBanks`, low bit first, with zero omitted. Missing state defaults to left. Use one undoable property change per actual command. Redo restores the chosen sides without recounting cables.
+
+### Resource and management buttons
+
+Use `sc::ui::PanelActionButton` for file, preset, editor and resource actions. Use a neutral matte face, a fine border, 3 px corners and 4 px gaps. Use 17 px icons centered in the 24 px square hit area. Hover strengthens the border and lifts the face tone. Press increases the contrast. Disabled buttons use muted ink and a quiet border, with a tooltip that gives the reason when it matters. Use a tooltip on every icon-only action and keep persistent modes or warnings discernible without relying on color.
+
+Use the same [Material Symbols Sharp](DOCS-TEMPLATE-GUIDE.md#manual-interface-icons) outlines as the manuals at FILL 0, wght 400, GRAD 0 and opsz 40. Reuse the canonical assets in `kit/assets/manual-icons`. The Makefile stages the Rack set and its license in `res/panel-icons`.
+
+| Action | Material symbol |
+| --- | --- |
+| Open, reload, save | `folder_open`, `refresh`, `save` |
+| Import, export, remove | `upload_file`, `download`, `close` |
+| Presets, browse, edit, copy, add | `library_books`, `search`, `edit`, `content_copy`, `add` |
+| Settings, external editor, more actions | `tune`, `open_in_new`, `more_horiz` |
+| Selection, morph, grouping, paint | `expand_more`, `animation`, `category`, `palette` |
+
+Show the current name or value in a selector and use the trailing chevron to indicate the menu. Preserve the full value in the tooltip when the name extends beyond the field. Keep an action label visible when its icon has no established meaning or the action needs an explicit consequence. Use the existing round hardware controls for transport and signal actions.
 
 ## 4. Combined CV Knob Contract
 

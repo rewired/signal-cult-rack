@@ -554,10 +554,10 @@ struct BrokenFmPanel : EvaluationPanel<VideoNode, BrokenFmState> {
 	BrokenFmPanel(BrokenFm* effect) : Adapter(effect, 48, "Broken FM", "broken-fm") {
 		controlBank(inset, 216.f, 5, "SCAN / FM");
 		for (int i = 0; i < BrokenFm::deviationControl; ++i)
-			cvRow<LockableCvKnob>(effect, i, BrokenFm::FIRST_CV + i, effect ? &effect->cv[i] : nullptr, i, brokenFmControls[i].caption);
+			cvRow<LockableCvKnob>(effect, i, BrokenFm::FIRST_CV + i, effect ? &effect->cv[i] : nullptr, i, brokenFmControls[i].caption, 1.f, 0.f, bodyTop, i == 4 ? 104.f : 156.f);
 		cvRow<LockableCvKnob>(effect, BrokenFm::FM_DEVIATION, BrokenFm::FM_CV,
 			effect ? &effect->cv[BrokenFm::deviationControl] : nullptr, 4,
-			brokenFmControls[BrokenFm::deviationControl].caption, 1.f, 106.f);
+			brokenFmControls[BrokenFm::deviationControl].caption, 1.f, 106.f, bodyTop, 110.f);
 		selectionButton(*this, Vec(12, lowerChoiceY - choicePitch), Vec(97, choiceHeight), [effect] {
 			return brokenFmSources[effect ? effect->choice(BrokenFm::SOURCE) : 0];
 		}, [effect] { if (effect) parameterMenu(effect, BrokenFm::SOURCE, brokenFmSources); });

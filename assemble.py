@@ -43,6 +43,8 @@ def stage(arch):
             rel = src.relative_to(base)
             if not src.is_file():
                 continue
+            if rel.parts[1] == 'panel-icons':
+                continue  # The root Shared Kit target stages the canonical icons.
             if rel.parts[1] == 'brand' and (ROOT / 'shared/kit/assets/brand' / src.name).exists():
                 continue
             if part != 'video' and src.name in ('Plate.svg', 'Plate-dark.svg'):

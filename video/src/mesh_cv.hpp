@@ -161,9 +161,10 @@ struct MeshCVPanel : Panel {
         constexpr float rowY[8] = {62.5f, 95.5f, 128.5f, 168.5f, 201.5f, 234.5f, 274.5f, 307.5f};
         for (int i = 0; i < 8; ++i) {
             addInput(createInputCentered<CvPort>({31.f, rowY[i]}, m, i));
-            sc::ui::addCvKnobPair(*this, {62.f, rowY[i]}, m, i, 8 + i,
+            auto knobs = sc::ui::addCvKnobPair(*this, {149.f, rowY[i]}, m, i, 8 + i,
                 [m, i]{ return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, VectorPanel::accent);
-            addChild(new Caption({84.f, rowY[i]}, MeshCV::specs[i].label, NVG_ALIGN_LEFT));
+            registerCvRow(getInput(i), 149.f, knobs);
+            addChild(new Caption({49.f, rowY[i]}, MeshCV::specs[i].label, NVG_ALIGN_LEFT));
         }
 
         addChild(new Section({{inset, 330.f}, {156.f, 20.f}}, Section::Glass));

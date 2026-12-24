@@ -1,10 +1,10 @@
 126,59|CV / ATTR|Select the outer ring target. CV edits signed voltage influence. ATTR edits signed attribute amount. Click a source label in ATTR to choose Index, Random or Selection. A Text scene also offers text attributes such as Word and Line. A diamond in CV marks an assignment. The center always edits Base.
-62,88|Shift X|Move each object left or right by up to two half-heights on its local X axis.
-62,121|Shift Y|Move each object down or up by up to two half-heights on its local Y axis.
-62,154|Rotate|Turn from −180° to +180° around each local origin. Positive angles turn counterclockwise. Use a triangle to see the angle.
-62,187|Scale X|Set local width from zero to twice its input value. Try Random to give each copy a repeatable width.
-62,220|Scale Y|Set local height from zero to twice its input value. At zero the object collapses.
-62,253|Skew|Shear the local X coordinate by an angle from −75° to +75°. The center stays in place.
+149,88|Shift X|Move each object left or right by up to two half-heights on its local X axis.
+149,121|Shift Y|Move each object down or up by up to two half-heights on its local Y axis.
+149,154|Rotate|Turn from −180° to +180° around each local origin. Positive angles turn counterclockwise. Use a triangle to see the angle.
+149,187|Scale X|Set local width from zero to twice its input value. Try Random to give each copy a repeatable width.
+149,220|Scale Y|Set local height from zero to twice its input value. At zero the object collapses.
+149,253|Skew|Shear the local X coordinate by an angle from −75° to +75°. The center stays in place.
 31,306|VEC input|Receive a scene. Place Array upstream to transform each copy separately.
 63,306|Reset|While the gate is high, pass the input through unchanged. It activates at 1 V and releases at 0.1 V. All saved settings remain intact.
 149,306|VEC output|Send the modified scene to Vector Render or another vector processor.

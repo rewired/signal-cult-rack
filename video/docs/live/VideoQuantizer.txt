@@ -1,7 +1,7 @@
-62,74|Steps|Choose 2–64 equal input bands. The default is 4. Patch CV at the left of the knob to change the number of bands in whole steps. The center sets the base value and the ring sets signed Influence.
-62,101|Gain|Scale contrast around 50% before quantizing. The range is 0–400%. At 0% the entire picture enters the same band. Increase gain to spread a low-contrast signal across more bands.
-62,128|Offset|Shift the input by −100 to +100 percentage points after gain. Values outside 0–100% clip to the nearest end. A slow LFO here makes contours travel through a still image.
-62,155|Channel|RGB quantizes red, green and blue independently. LUMA uses weighted brightness. RED, GREEN, BLUE and ALPHA read one channel and output grayscale. Alpha passes through except in ALPHA mode, which shows the matte as an opaque picture.
+150,74|Steps|Choose 2–64 equal input bands. The default is 4. Patch CV beside the knob to change the number of bands in whole steps. The center sets the base value and the ring sets signed Influence.
+150,101|Gain|Scale contrast around 50% before quantizing. The range is 0–400%. At 0% the entire picture enters the same band. Increase gain to spread a low-contrast signal across more bands.
+150,128|Offset|Shift the input by −100 to +100 percentage points after gain. Values outside 0–100% clip to the nearest end. A slow LFO here makes contours travel through a still image.
+150,155|Channel|RGB quantizes red, green and blue independently. LUMA uses weighted brightness. RED, GREEN, BLUE and ALPHA read one channel and output grayscale. Alpha passes through except in ALPHA mode, which shows the matte as an opaque picture.
 105,224|Transfer display|The red staircase plots the FULL response from black on the left to white on the right. The readout shows the active channel and effective step count after CV. The three outputs share the same thresholds.
 31,306|IN|Connect video, noise or a normalized map. Input values are clipped to 0–1 after gain and offset. All three outputs keep the input resolution.
 115,306|LOW|Use each band’s lower boundary. With four steps the values are 0, 0.25, 0.5 and 0.75. Even pure white stays below 1. This avoids repeating the first value on a cyclic control.

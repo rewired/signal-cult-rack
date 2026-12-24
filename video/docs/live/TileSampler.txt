@@ -1,15 +1,15 @@
-62,74|Columns|Set 1–96 columns. Each tile reads its maps at the original cell center. The jack left of each knob receives CV. Drag the center for the base value and the ring for signed Influence.
-62,101|Rows|Set 1–96 rows independently. The default 16 by 9 grid gives square cells on a 16:9 canvas.
-62,128|Size|At 100% the source fits inside its cell without stretching. The range is 0–300%. Large or rotated copies may overlap. Later rows draw over earlier rows.
-62,155|Angle|Rotate every copy by −180° to +180° around its center. Positive angles turn counterclockwise. ROT and FLOW add to this angle.
-62,183|Density|Set the probability of keeping each copy from 0 to 100%. Lowering density removes whole tiles. Restoring it brings back the same tiles at a fixed seed.
-62,210|Opacity|Fade all copies from 0 to 100%. Source alpha and MASK multiply this value.
-236,74|Scale|Set how strongly SCL affects tile size. At 0% all tiles keep their base size. At 100% black hides a tile and white keeps its full size.
-236,101|Turn|Set the angle added by a white ROT sample from −360° to +360°. Black adds zero. At +360°, a value of 0.25 adds 90°.
-236,128|Tint|At 100%, multiply the source RGB by the sampled RGB color. At 0%, preserve the original color. Use a white shape to see the sampled colors directly.
-236,155|Flow|Set vector influence from −100% to +100%. At full positive influence a vector pointing up adds 90°. Set this to zero to isolate the ROT input.
-236,183|Jitter|Move each tile by up to half a cell in either direction at 100%. The center used to read its maps stays fixed.
-236,210|Seed|Choose a repeatable random arrangement from 0 to 65535. Seed affects jitter and density decisions. Keep it fixed while moving the maps.
+150,74|Columns|Set 1–96 columns. Each tile reads its maps at the original cell center. The jack beside each knob receives CV. Drag the center for the base value and the ring for signed Influence.
+150,101|Rows|Set 1–96 rows independently. The default 16 by 9 grid gives square cells on a 16:9 canvas.
+150,128|Size|At 100% the source fits inside its cell without stretching. The range is 0–300%. Large or rotated copies may overlap. Later rows draw over earlier rows.
+150,155|Angle|Rotate every copy by −180° to +180° around its center. Positive angles turn counterclockwise. ROT and FLOW add to this angle.
+150,183|Density|Set the probability of keeping each copy from 0 to 100%. Lowering density removes whole tiles. Restoring it brings back the same tiles at a fixed seed.
+150,210|Opacity|Fade all copies from 0 to 100%. Source alpha and MASK multiply this value.
+324,74|Scale|Set how strongly SCL affects tile size. At 0% all tiles keep their base size. At 100% black hides a tile and white keeps its full size.
+324,101|Turn|Set the angle added by a white ROT sample from −360° to +360°. Black adds zero. At +360°, a value of 0.25 adds 90°.
+324,128|Tint|At 100%, multiply the source RGB by the sampled RGB color. At 0%, preserve the original color. Use a white shape to see the sampled colors directly.
+324,155|Flow|Set vector influence from −100% to +100%. At full positive influence a vector pointing up adds 90°. Set this to zero to isolate the ROT input.
+324,183|Jitter|Move each tile by up to half a cell in either direction at 100%. The center used to read its maps stays fixed.
+324,210|Seed|Choose a repeatable random arrangement from 0 to 65535. Seed affects jitter and density decisions. Keep it fixed while moving the maps.
 180,254|Grid display|Read the effective column count, row count and total cells before density and masking.
 31,306|SRC|Supply the video repeated in each cell. Without a cable, a white wedge points right on a transparent 1280 × 720 canvas. Format Master can override the canvas size.
 63,306|SCL|RGB luminance multiplies size according to SCALE. SCL, ROT, DEN and MASK ignore the map’s alpha channel. Try HIGH from Video Quantizer for nonzero sizes.

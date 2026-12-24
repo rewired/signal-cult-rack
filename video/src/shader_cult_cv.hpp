@@ -342,9 +342,10 @@ struct ShaderCultCVPanel : Panel {
 		constexpr float rowY[8] = {62.5f, 95.5f, 128.5f, 168.5f, 201.5f, 234.5f, 274.5f, 307.5f};
 		for (int i = 0; i < 8; ++i) {
 			addInput(createInputCentered<CvPort>({31.f, rowY[i]}, m, ShaderCultCV::IN0 + i));
-			sc::ui::addCvKnobPair(*this, {62.f, rowY[i]}, m, ShaderCultCV::P0 + i, ShaderCultCV::P0_CV + i,
+			auto knobs = sc::ui::addCvKnobPair(*this, {147.f, rowY[i]}, m, ShaderCultCV::P0 + i, ShaderCultCV::P0_CV + i,
 				[m, i] { return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accentFn);
-			addChild(new DynamicParamLabel({84.f, rowY[i]}, m, i));
+			registerCvRow(getInput(ShaderCultCV::IN0 + i), 147.f, knobs);
+			addChild(new DynamicParamLabel({49.f, rowY[i]}, m, i));
 
 			addChild(new DynamicOutLabel({183.f, rowY[i]}, m, i));
 			addOutput(createOutputCentered<CvPort>({208.f, rowY[i]}, m, ShaderCultCV::OUT0 + i));

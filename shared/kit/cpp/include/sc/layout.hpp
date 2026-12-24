@@ -17,9 +17,25 @@ inline constexpr float kHeaderLineY = 41.5f;
 inline constexpr float kFooterLineY = 355.5f;
 inline constexpr float kFirstRowY = 66.f;
 inline constexpr float kRowPitch = 38.f;
+inline constexpr float kCompactRowPitch = 32.f;
 inline constexpr float kCardRadius = 5.f;
+inline constexpr float kPanelInset = 12.f;
+inline constexpr float kCvInputX = 31.f;
+inline constexpr float kCvKnobX = 109.f;
+inline constexpr float kCvCaptionX = 49.f;
+inline constexpr float kPrimaryIoY = 306.f;
+inline constexpr float kPanelActionSize = 24.f;
+inline constexpr float kPanelActionGap = 4.f;
 
-inline float rowY(int row) { return kFirstRowY + static_cast<float>(row) * kRowPitch; }
+enum class PanelGrid { Standard, Compact };
+
+constexpr float rowPitch(PanelGrid grid) {
+    return grid == PanelGrid::Compact ? kCompactRowPitch : kRowPitch;
+}
+
+constexpr float rowY(int row, PanelGrid grid = PanelGrid::Standard) {
+    return kFirstRowY + static_cast<float>(row) * rowPitch(grid);
+}
 
 // Rack updates the voltage-dependent plug light before stepping its children.
 // Apply our connection indicator afterwards, without changing engine voltages,

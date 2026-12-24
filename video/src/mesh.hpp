@@ -1509,21 +1509,24 @@ struct MeshPanel : VideoNode {
             float x=180*(i<6 ? i%3 : (i-6)/3);
             float y=i<6 ? 175+34*(i/3) : 65+34*(i%3);
             addInput(createInputCentered<CvPort>({x+31,y},m,i));
-            sc::ui::addCvKnobPair(*this,{x+62,y},m,i,15+i,
+            auto knobs = sc::ui::addCvKnobPair(*this,{x+149.f,y},m,i,15+i,
                 [m,i]{return m?m->visual(i):sc::ui::CvKnobVisualState{};},VectorPanel::accent);
-            captions[i]=new Caption({x+84,y},labels[i],NVG_ALIGN_LEFT);
+            registerCvRow(getInput(i), x+149.f, knobs);
+            captions[i]=new Caption({x+49,y},labels[i],NVG_ALIGN_LEFT);
             addChild(captions[i]);
         }
         // Animation control row: PHASE + CV, SPEED + CV, RST trigger + Clip selector.
         addInput(createInputCentered<CvPort>({31,255},m,Mesh::ANIM_PHASE_IN));
-        sc::ui::addCvKnobPair(*this,{62,255},m,Mesh::ANIM_PHASE,Mesh::ANIM_PHASE_CV,
+        auto knobs = sc::ui::addCvKnobPair(*this,{149.f,255},m,Mesh::ANIM_PHASE,Mesh::ANIM_PHASE_CV,
             [m]{return m?m->animVisual(false):sc::ui::CvKnobVisualState{};},VectorPanel::accent);
-        addChild(new Caption({84,255},"PHASE",NVG_ALIGN_LEFT));
+        registerCvRow(getInput(Mesh::ANIM_PHASE_IN), 149.f, knobs);
+        addChild(new Caption({49,255},"PHASE",NVG_ALIGN_LEFT));
 
         addInput(createInputCentered<CvPort>({211,255},m,Mesh::ANIM_SPEED_IN));
-        sc::ui::addCvKnobPair(*this,{242,255},m,Mesh::ANIM_SPEED,Mesh::ANIM_SPEED_CV,
+        auto speedKnobs = sc::ui::addCvKnobPair(*this,{329.f,255},m,Mesh::ANIM_SPEED,Mesh::ANIM_SPEED_CV,
             [m]{return m?m->animVisual(true):sc::ui::CvKnobVisualState{};},VectorPanel::accent);
-        addChild(new Caption({264,255},"SPEED",NVG_ALIGN_LEFT));
+        registerCvRow(getInput(Mesh::ANIM_SPEED_IN), 329.f, speedKnobs);
+        addChild(new Caption({229,255},"SPEED",NVG_ALIGN_LEFT));
 
         addInput(createInputCentered<CvPort>({391,255},m,Mesh::ANIM_TRIG_IN));
         addChild(new Caption({406,255},"RST",NVG_ALIGN_LEFT));
