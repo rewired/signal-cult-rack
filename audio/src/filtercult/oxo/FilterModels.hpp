@@ -18,6 +18,18 @@ namespace oxo::s2 {
 // The measured Classic filters use their original structures in Filter.hpp.
 class FilterModel {
 public:
+    static double HoldRate(double hz, double sampleRate) {
+        return std::min(hz / sampleRate, 0.43) * 2;
+    }
+    static int HoldWait(double cutoff, double sampleRate) {
+        if (!(sampleRate > 0 && sampleRate <= 1e7) || !std::isfinite(cutoff)) return 0;
+        cutoff = std::clamp(cutoff, 0., 127.);
+        // Match the exact accumulator, including rounding at integral periods.
+        const double rate = HoldRate(18 * std::exp2(cutoff / 12.7), sampleRate);
+        int wait = 0;
+        for (double phase = rate; phase < 1; phase += rate) ++wait;
+        return wait;
+    }
     void Prepare(double sampleRate) {
         sampleRate_ = sampleRate;
         cutoff_ = -1000;
@@ -41,6 +53,7 @@ public:
         svf_ = {};
         poles_ = {};
         write_ = valid_ = 0;
+        rng_ = initialSeed;
         feedback_ = low_ = phase_ = held_ = gate_ = 0;
         jh2040_.Reset();
         acid_.Reset();
@@ -357,7 +370,7 @@ private:
     }
 
     double SampleHold(double x, int filters, double jitter) {
-        const double rate = std::min(0.97, hz_ * 2 / sampleRate_);
+        const double rate = HoldRate(hz_, sampleRate_);
         if (filters >= 32 && filters < 96) x = PoleAlpha(x, gAlpha_, poles_[0]); // pre, then both
         phase_ += rate;
         if (phase_ >= 1) {
@@ -414,7 +427,8 @@ private:
     std::vector<float> delay_;
     size_t write_ = 0, valid_ = 0;
     double feedback_ = 0, low_ = 0, phase_ = 0, held_ = 0, gate_ = 0;
-    uint32_t rng_ = 0x12345678;
+    static constexpr uint32_t initialSeed = 0x12345678;
+    uint32_t rng_ = initialSeed;
 };
 
 } // namespace oxo::s2

@@ -125,7 +125,7 @@ static void testPolyFreezeAndModelSwitching() {
         fc.process({sr, dt, frame++});
         for (int ch = 0; ch < 4; ++ch) {
             const float out = fc.outputs[0].getVoltage(ch);
-            CHECK(std::isfinite(out) && std::fabs(out) < 50.f);
+            CHECK(std::isfinite(out) && std::fabs(out) <= 12.f);
             if (s >= 2560)
                 frozenEnergy[ch] += out * out;
         }
@@ -135,6 +135,7 @@ static void testPolyFreezeAndModelSwitching() {
 
     // Rapid model switching at high resonance across 44.1 / 48 / 96 kHz.
     for (float rate : {44100.f, 48000.f, 96000.f}) {
+        fc.onSampleRateChange({rate,1.f/rate});
         fc.params[RES].setValue(0.95f);
         fc.params[DRIVE].setValue(0.7f);
         for (int m = 0; m < cult::ModeCount; ++m) {
@@ -146,7 +147,7 @@ static void testPolyFreezeAndModelSwitching() {
                 fc.process({rate, 1.f / rate, frame++});
                 for (int ch = 0; ch < 4; ++ch) {
                     const float out = fc.outputs[0].getVoltage(ch);
-                    CHECK(std::isfinite(out) && std::fabs(out) < 50.f);
+                    CHECK(std::isfinite(out) && std::fabs(out) <= 12.f);
                 }
             }
         }

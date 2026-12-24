@@ -30,7 +30,8 @@ int main(){
             }
             test->process(args);
             reference->process(args);
-            auto sample=test->scope.shift();
+            Sample sample{};
+            assert(test->scope.read(test->scope.end.load()-1,sample));
             float dry=0,wet=0;
             for(int ch=0;ch<4;ch++){
                 for(int side=0;side<2;side++)
@@ -43,5 +44,11 @@ int main(){
             assert(sample.dry==dry&&sample.wet==wet&&sample.channel==sumTag(4,mask));
         }
     }
+    for(auto m:{test,reference}){
+        ctx->engine->removeModule(m);
+        delete m;
+    }
+    delete ctx;
+    contextSet(nullptr);
     puts("16 visibility masks: both analyzer sums correct, all stereo outputs bit-identical");
 }

@@ -38,39 +38,53 @@ struct ExtraQuantity : ParamQuantity {
     std::string getLabel() override;
 };
 struct Sample { float dry, wet; int channel; };
-// Cache-line-padded SPSC ring buffer using acquire/release instead of seq_cst RMW.
-template <typename T, size_t S>
-struct SpscRing {
-    static_assert((S & (S - 1)) == 0, "S must be power of two");
-    static constexpr size_t mask = S - 1;
-    T data[S]{};
-    alignas(64) std::atomic<size_t> start{0};
-    alignas(64) std::atomic<size_t> end{0};
-    bool full() const {
-        return end.load(std::memory_order_relaxed) - start.load(std::memory_order_acquire) >= S;
+// Single audio writer, read-only UI. Overwrite old samples, never block the DSP
+// or let a suspended display pin the beginning of the history.
+struct AnalyzerHistory {
+    static_assert(std::atomic<uint64_t>::is_always_lock_free);
+    static constexpr uint64_t capacity=8192;
+    struct Slot {
+        std::atomic<uint64_t> stamp{0};
+        std::atomic<float> dry{0},wet{0};
+        std::atomic<int> channel{0};
+    } slots[capacity];
+    std::atomic<uint64_t> end{0};
+    std::atomic<unsigned> generation{0};
+    void clear(){
+        // Skip a complete turn so no pre-reset stamp can match a new window.
+        end.store(end.load(std::memory_order_relaxed)+capacity,std::memory_order_release);
+        generation.fetch_add(1,std::memory_order_release);
     }
-    size_t size() const {
-        return end.load(std::memory_order_acquire) - start.load(std::memory_order_relaxed);
+    void push(const Sample& sample){
+        const auto i=end.load(std::memory_order_relaxed);
+        auto& slot=slots[i%capacity];
+        slot.stamp.store(0,std::memory_order_relaxed);
+        std::atomic_thread_fence(std::memory_order_release);
+        slot.dry.store(sample.dry,std::memory_order_relaxed);
+        slot.wet.store(sample.wet,std::memory_order_relaxed);
+        slot.channel.store(sample.channel,std::memory_order_relaxed);
+        slot.stamp.store(i+1,std::memory_order_release);
+        end.store(i+1,std::memory_order_release);
     }
-    void push(const T& t) {
-        const size_t e = end.load(std::memory_order_relaxed);
-        data[e & mask] = t;
-        end.store(e + 1, std::memory_order_release);
+    bool read(uint64_t index,Sample& out) const {
+        const auto& slot=slots[index%capacity];
+        if(slot.stamp.load(std::memory_order_acquire)!=index+1)return false;
+        Sample sample{slot.dry.load(std::memory_order_relaxed),slot.wet.load(std::memory_order_relaxed),
+                      slot.channel.load(std::memory_order_relaxed)};
+        std::atomic_thread_fence(std::memory_order_acquire);
+        if(slot.stamp.load(std::memory_order_relaxed)!=index+1)return false;
+        out=sample;
+        return true;
     }
-    T shift() {
-        const size_t s = start.load(std::memory_order_relaxed);
-        T t = data[s & mask];
-        start.store(s + 1, std::memory_order_release);
-        return t;
-    }
-    size_t shiftBuffer(T* out, size_t maxCount) {
-        const size_t s = start.load(std::memory_order_relaxed);
-        const size_t e = end.load(std::memory_order_acquire);
-        const size_t n = std::min(maxCount, e - s);
-        for (size_t i = 0; i < n; ++i)
-            out[i] = data[(s + i) & mask];
-        start.store(s + n, std::memory_order_release);
-        return n;
+    template<size_t N>
+    void latest(Sample (&out)[N],int source) const {
+        static_assert(N<=capacity/2);
+        auto i=end.load(std::memory_order_acquire);
+        size_t pos=N;
+        Sample sample;
+        while(pos&&i&&read(--i,sample)&&sample.channel==source)
+            out[--pos]=sample;
+        std::fill_n(out,pos,Sample{});
     }
 };
 // A negative tag identifies the exact set of unhidden channels, including
@@ -101,31 +115,54 @@ struct FilterCult : sc::ModuleBase {
     int active=0;
     bool stereoConnected=false;
     float envelope[16]{};
-    bool prevGate[16]{};
+    sc::SchmittGate gates[16];
+    bool gating[16]{};
+    bool bypassedLast=false;
     float attackCoeff=0.025f, releaseCoeff=0.005f;
     struct CutoffCache {
         int mode=-1;
         float cut=-1.f;
         double knob=76.;
     } cutCache[16];
+    struct Snapshot {
+        std::array<float,COUNT> values{};
+        bool gate=true,visible=false,patched=false;
+        float gain=1.f;
+    };
     struct VoiceView {
         std::atomic<uint32_t> seq{0};
-        std::atomic<float> values[COUNT]{};
-        std::atomic<bool> gate{false},visible{false};
+        std::atomic<float> values[COUNT]{},gain{1.f};
+        std::atomic<bool> gate{true},visible{false},patched{false};
         int tail=0;
-        bool snapshot(float* outValues,bool& outGate) const {
+        void publish(const float* v,bool high,bool show,bool cable,float level){
+            const auto version=seq.load(std::memory_order_relaxed);
+            seq.store(version+1,std::memory_order_relaxed);
+            std::atomic_thread_fence(std::memory_order_release);
+            for(int i=0;i<COUNT;i++)values[i].store(v[i],std::memory_order_relaxed);
+            gate.store(high,std::memory_order_relaxed);
+            visible.store(show,std::memory_order_relaxed);
+            patched.store(cable,std::memory_order_relaxed);
+            gain.store(level,std::memory_order_relaxed);
+            seq.store(version+2,std::memory_order_release);
+        }
+        // On contention the caller keeps its last complete snapshot.
+        bool snapshot(Snapshot& out) const {
             for(int attempt=0;attempt<4;attempt++){
-                uint32_t s1=seq.load(std::memory_order_acquire);
-                if(s1&1u)continue;
-                bool vis=visible.load(std::memory_order_relaxed);
-                for(int i=0;i<COUNT;i++)outValues[i]=values[i].load(std::memory_order_relaxed);
-                outGate=gate.load(std::memory_order_relaxed);
-                if(seq.load(std::memory_order_acquire)==s1)return vis;
+                const auto before=seq.load(std::memory_order_acquire);
+                if(before&1u)continue;
+                Snapshot next;
+                for(int i=0;i<COUNT;i++)next.values[i]=values[i].load(std::memory_order_relaxed);
+                next.gate=gate.load(std::memory_order_relaxed);
+                next.visible=visible.load(std::memory_order_relaxed);
+                next.patched=patched.load(std::memory_order_relaxed);
+                next.gain=gain.load(std::memory_order_relaxed);
+                std::atomic_thread_fence(std::memory_order_acquire);
+                if(seq.load(std::memory_order_relaxed)==before){
+                    out=next;
+                    return true;
+                }
             }
-            bool vis=visible.load(std::memory_order_acquire);
-            for(int i=0;i<COUNT;i++)outValues[i]=values[i].load(std::memory_order_relaxed);
-            outGate=gate.load(std::memory_order_relaxed);
-            return vis;
+            return false;
         }
     } view[16];
     std::atomic<int> selected{-1};
@@ -157,7 +194,7 @@ struct FilterCult : sc::ModuleBase {
     }
     std::atomic<int> voices{1};
     Tuning tuning;
-    SpscRing<Sample,16384> scope;
+    AnalyzerHistory scope;
 
     std::atomic<bool> notes{false};
     int divider=0;
@@ -204,6 +241,8 @@ struct FilterCult : sc::ModuleBase {
         attackCoeff=1.f/(1.f+e.sampleRate*.0008f);
         releaseCoeff=1.f/(1.f+e.sampleRate*.004f);
         for(auto& c:channels)c.prepare(e.sampleRate);
+        scope.clear();
+        divider=31;
     }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
@@ -211,7 +250,16 @@ struct FilterCult : sc::ModuleBase {
         stereoConnected=false;
         selected=-1;
         hidden=0;
-        std::fill_n(prevGate,16,false);
+        notes=false;
+        bypassedLast=false;
+        voices=1;
+        divider=31;
+        scope.clear();
+        for(int ch=0;ch<16;ch++){
+            resetGate(ch);
+            view[ch].tail=0;
+            view[ch].publish(defaults,true,false,false,1.f);
+        }
         for(auto& cc:cutCache)cc={};
         for(auto& c:channels)c.reset();
     }
@@ -240,7 +288,26 @@ struct FilterCult : sc::ModuleBase {
         for(auto& input:inputs)n=std::max(n,input.getChannels());
         return std::min(n,16);
     }
+    void resetGate(int ch){
+        gates[ch].reset();
+        gates[ch].process(0.f);
+        gating[ch]=false;
+        envelope[ch]=0;
+    }
+    // Normalled HIGH opens the filter but is never a physical pluck edge.
+    bool updateGate(int ch,bool patched,bool pitched){
+        float volts=patched?finiteOrZero(inputs[GATE].getPolyVoltage(ch)):0.f;
+        const bool rising=gates[ch].process(volts);
+        const bool enabled=pitched&&patched;
+        const bool high=gates[ch].isHigh();
+        float& env=envelope[ch];
+        if(!enabled||!gating[ch])env=0.f;
+        if(enabled)env+=((high?1.f:0.f)-env)*(high?attackCoeff:releaseCoeff);
+        gating[ch]=enabled;
+        return rising;
+    }
     void process(const ProcessArgs& args) override {
+        bypassedLast=false;
         int n=voiceCount();
         bool rightConnected=inputs[RIGHT].isConnected();
         if(rightConnected&&!stereoConnected){
@@ -249,8 +316,7 @@ struct FilterCult : sc::ModuleBase {
         stereoConnected=rightConnected;
         for(int i=active;i<n;i++){
             channels[2*i].reset();channels[2*i+1].reset();
-            envelope[i]=0;
-            prevGate[i]=false;
+            resetGate(i);
             cutCache[i]={};
             view[i].tail=0;
         }
@@ -270,6 +336,8 @@ struct FilterCult : sc::ModuleBase {
             depthVal[i]=params[COUNT+i].getValue()*.1f*(i==TYPE?float(ModeCount-1):1.f);
             cvConn[i]=inputs[i].isConnected();
         }
+        const Channel* fractalSource=nullptr;
+        Setting fractalSettings;
         const int tailSamples=int(.06f*args.sampleRate);
         if(++divider==32)divider=0;
         for(int ch=0;ch<n;ch++){
@@ -284,26 +352,34 @@ struct FilterCult : sc::ModuleBase {
                 }
                 v[i]=safeClamp(val,0.f,i==TYPE?float(ModeCount-1):1.f);
             }
-            float gv=patched?finiteOrZero(inputs[GATE].getPolyVoltage(ch)):10.f;
-            bool gate=prevGate[ch]?(gv>=.1f):(gv>=1.f);
-            prevGate[ch]=gate;
+            const bool rising=updateGate(ch,patched,pitched);
+            bool gate=!patched||gates[ch].isHigh();
             auto s=setting(v,gate,tuning,&cutCache[ch]);
             s.patched=patched;
             float l=finiteOrZero(inputs[LEFT].getPolyVoltage(ch));
             float r=rightConnected?finiteOrZero(inputs[RIGHT].getNormalPolyVoltage(l,ch)):l;
             float dryL=l,dryR=r;
             // Gate the excitation, leaving the resonator free to ring on release.
-            if(pitched&&patched&&!IsGateFilter(s.p.mode)&&s.p.mode!=Freeze){
-                float& env=envelope[ch];
-                env+=((gate?1.f:0.f)-env)*(gate?attackCoeff:releaseCoeff);
-                l*=env;r*=env;
-            }else envelope[ch]=1;
+            const bool useEnvelope=gating[ch]&&!IsGateFilter(s.p.mode)&&s.p.mode!=Freeze;
+            const float gain=useEnvelope?envelope[ch]:1.f;
+            l*=gain;r*=gain;
             double mix=s.mix;
             s.mix=1;
+            // Reuse the last matching bank within this sample, including stereo.
+            if(s.p.mode==Fractal&&(!fractalSource||s.cutoff!=fractalSettings.cutoff||
+               s.p.resonance!=fractalSettings.p.resonance||s.p.shape!=fractalSettings.p.shape||
+               s.p.detail!=fractalSettings.p.detail)){
+                fractalSource=&channels[2*ch];
+                fractalSettings=s;
+            }
             auto render=[&](int side,float dry,float excitation){
-                double wet=5*channels[2*ch+side].tick(excitation*.2,s);
-                float out=float(dry+mix*(wet-dry));
-                return std::isfinite(out)?std::clamp(out,-12.f,12.f):0.f;
+                auto& channel=channels[2*ch+side];
+                const Channel* shared=nullptr;
+                if(s.p.mode==Fractal&&fractalSource!=&channel)shared=fractalSource;
+                if(s.p.mode==kClassicDiode&&side)shared=&channels[2*ch];
+                const double wet=5*channel.process(excitation*.2,s,rising,shared);
+                const double out=dry+mix*(wet-dry);
+                return std::isfinite(out)?float(std::clamp(out,-12.,12.)):0.f;
             };
             float a=render(0,dryL,l);
             float b=rightConnected?render(1,dryR,r):a;
@@ -315,15 +391,7 @@ struct FilterCult : sc::ModuleBase {
                     snapshot.tail=tailSamples;
                 else if(snapshot.tail>0)--snapshot.tail;
                 visible=!gated||gate||snapshot.tail>0;
-                if(!divider){
-                    uint32_t seq=snapshot.seq.load(std::memory_order_relaxed);
-                    snapshot.seq.store(seq+1,std::memory_order_relaxed);
-                    std::atomic_thread_fence(std::memory_order_release);
-                    for(int i=0;i<COUNT;i++)snapshot.values[i].store(v[i],std::memory_order_relaxed);
-                    snapshot.gate.store(gate,std::memory_order_relaxed);
-                    snapshot.visible.store(visible,std::memory_order_relaxed);
-                    snapshot.seq.store(seq+2,std::memory_order_release);
-                }
+                if(!divider)snapshot.publish(v,gate,visible,patched,gain);
             }
             outputs[0].setVoltage(a,ch);outputs[1].setVoltage(b,ch);
             if(ch==monitor||(monitor<0&&visible&&!(mask&(1u<<ch)))){
@@ -331,17 +399,41 @@ struct FilterCult : sc::ModuleBase {
                 tap.wet+=leftTap?a:b;
             }
         }
-        if(!scope.full())scope.push(tap);
+        scope.push(tap);
         if(!divider)voices.store(n,std::memory_order_release);
     }
     void processBypass(const ProcessArgs&) override {
-        int n=voiceCount();
+        const int n=voiceCount();
+        const bool patched=inputs[GATE].isConnected(),pitched=inputs[NOTE].isConnected();
+        if(!bypassedLast)scope.clear();
+        bypassedLast=true;
         outputs[0].setChannels(n);outputs[1].setChannels(n);
         for(int ch=0;ch<n;ch++){
-            float l=inputs[LEFT].getPolyVoltage(ch);
+            if(ch>=active){
+                resetGate(ch);
+                channels[2*ch].reset();
+                channels[2*ch+1].reset();
+                view[ch].tail=0;
+            }
+            updateGate(ch,patched,pitched);
+            // A release during bypass must discard a held spectrum, even if the
+            // gate rises again before processing resumes.
+            if(channels[2*ch].mode==Freeze){
+                float shape=params[SHAPE].getValue();
+                if(inputs[SHAPE].isConnected())
+                    shape+=finiteOrZero(inputs[SHAPE].getPolyVoltage(ch))*params[COUNT+SHAPE].getValue()*.1f;
+                const bool hold=patched?gates[ch].isHigh():fastRoundPos(safeClamp(shape,0.f,1.f)*127)>95;
+                if(!hold){
+                    channels[2*ch].exotic.spectral->release();
+                    channels[2*ch+1].exotic.spectral->release();
+                }
+            }
+            float l=finiteOrZero(inputs[LEFT].getPolyVoltage(ch));
             outputs[0].setVoltage(l,ch);
-            outputs[1].setVoltage(inputs[RIGHT].getNormalPolyVoltage(l,ch),ch);
+            outputs[1].setVoltage(finiteOrZero(inputs[RIGHT].getNormalPolyVoltage(l,ch)),ch);
         }
+        active=n;
+        if(!inputs[RIGHT].isConnected())stereoConnected=false;
     }
 };
 std::string ExtraQuantity::getLabel() {

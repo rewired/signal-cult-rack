@@ -13,7 +13,7 @@ inline void response(std::ostream& out, cult::Channel& probe, cult::Setting s) {
     s.held=true;
     int wait=0;
     if(IsGateFilter(s.p.mode)||s.p.mode==kVowelXY)wait=int(rate*.012);
-    if(s.p.mode==kSampleHold)wait=int(ceil(rate/(36*exp2(s.cutoff/12.7))))-1;
+    if(s.p.mode==kSampleHold)wait=cult::FilterModel::HoldWait(s.cutoff,rate);
     for(int i=0;i<wait;i++)probe.tick(0,s);
     for(int i=0;i<n;i++)bins[i]=probe.tick(i==0?.1:0,s);
 

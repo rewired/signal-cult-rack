@@ -34,15 +34,16 @@ For the manual, install Node.js and Playwright with Chromium or set BROWSER_EXE 
 Use the same Rack SDK, profile and RACK_HOME as above. Add MindMeld Modular to the test profile for PatchMaster in the two filter examples. Run from the audio directory.
 
 ```sh
-for test in check extended sum host; do
-  compile_test -std=gnu++20 -fno-char8_t "tests/filtercult/$test.cpp" -o "build/fc-$test.exe" || exit 1
-  "build/fc-$test.exe" "$RACK_HOME" "$PWD/build/profile" || exit 1
-done
+make test-filtercult RACK_DIR="$RACK_DIR"
+compile_test -std=gnu++20 -fno-char8_t tests/filtercult/host.cpp -o build/fc-host.exe
+build/fc-host.exe "$RACK_HOME" "$PWD/build/profile"
 for patch in "$PWD"/examples/filtercult/*.vcv; do
   build/fc-host.exe "$RACK_HOME" "$PWD/build/profile" "$patch" || exit 1
 done
 node docs/filtercult/check.cjs
 ```
+
+The headless `test-filtercult` target runs check, extended, sum, dsp_verify and regression using the same Rack runtime settings as Drift. Windows CI builds these binaries. Linux and macOS CI run them against Rack Free. The regression suite checks Classic filter stability and fixed responses, stereo coefficient sharing, gate edges, bypass, reset, analyzer history and concurrent UI snapshots.
 
 The host resolves both models from the SignalCult plugin. For patch tests it replaces Audio 2 with a passive stereo tap, checks stopped startup, starts playback, checks both channels and the chord pitches, then exercises RST and stops playback. Hardware playback is outside this test.
 

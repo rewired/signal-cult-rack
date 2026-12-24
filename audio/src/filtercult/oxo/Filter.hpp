@@ -138,6 +138,7 @@ public:
     void Reset() {
         svfCell_ = ladderCell_ = -2;
         low_ = band_ = 0;
+        stateF_ = -1;
         for (double &s : stage_) s = 0;
         fb_ = 0;
         envelope_[0] = envelope_[1] = 0;
@@ -222,7 +223,9 @@ public:
         SetDiodeCoefficients(cutoffKnob, res);
     }
 
-    double ProcessDiode(double x) { return Diode(x); }
+    double ProcessDiode(double x) { return Diode(x, diodeCoeffs_); }
+    // Stereo channels have identical controls, but independent integrators.
+    double ProcessDiodeFrom(double x, const VoiceFilter& left) { return Diode(x, left.diodeCoeffs_); }
     OXO_INLINE double ProcessLadder(double x) {
         // The AGC rides the FEEDBACK here (in-loop): it bounds the
         // self-oscillation, the output limiter takes it to the measured
@@ -256,12 +259,36 @@ public:
 #endif
     }
     OXO_INLINE double ProcessSvf(double x) {
+        // The two-pass Chamberlin update is dissipative in the coordinates
+        // (low + f*band/2, scale*band). Preserve these when f or d changes:
+        // with zero input each substep loses f*d*(band + nextBand)^2/2.
+        // Keeping raw integrators instead pumps energy during fast cutoff CV.
+        if (svfF_ != stateF_ || svfD_ != stateD_) {
+            const double scale = std::sqrt(1.0 - svfF_ * (0.5 * svfD_ + 0.25 * svfF_));
+            const double position = low_ + 0.5 * stateF_ * band_;
+            band_ *= stateScale_ / scale;
+            low_ = position - 0.5 * svfF_ * band_;
+            stateF_ = svfF_;
+            stateD_ = svfD_;
+            stateScale_ = scale;
+        }
         const double in = svfG_ * x;
         double high = 0;
         for (int i = 0; i < 2; ++i) {
             low_ += svfF_ * band_;
             high = in - low_ - svfD_ * band_;
             band_ += svfF_ * high;
+        }
+        // At full resonance there is no damping. Bound the stored energy
+        // independently of the output follower, preserving the oscillator phase.
+        const double q = low_ + 0.5 * stateF_ * band_;
+        const double p = stateScale_ * band_;
+        const double energy = q * q + p * p;
+        if (energy > 64.0) {
+            const double gain = 8.0 / std::sqrt(energy);
+            low_ *= gain;
+            band_ *= gain;
+            high *= gain;
         }
         return Limit(type_ == 0 ? low_ : type_ == 2 ? high : band_);
     }
@@ -458,20 +485,20 @@ private:
         if (x2 > 24.7) return 1.0 / std::fabs(x);
         return (135135 + x2 * (17325 + x2 * (378 + x2))) / (135135 + x2 * (62370 + x2 * (3150 + 28 * x2)));
     }
-    double Diode(double x) {
+    double Diode(double x, const DiodeCoefficients& coeffs) {
         // input attenuated with resonance (the output gain g grows with it),
         // then saturated; the output undoes the attenuation
-        const double u = kLpdlDrive * diodeCoeffs_.input * x;
+        const double u = kLpdlDrive * coeffs.input * x;
         const double xs = u * TanhOverX(u) / kLpdlDrive;
         const double mid = 0.5 * (diodeX_ + xs);
         // feedback saturation tanh(c k f) / c (f = y4 - z) = gain G on k,
         // from the state at the start of the sample
-        const double kf = diodeCoeffs_.feedback * (diode_[3] - diode_[4]);
+        const double kf = coeffs.feedback * (diode_[3] - diode_[4]);
         const double deficit = kf * (1 - TanhOverX(kLpdlFeedbackSat * kf));
-        DiodeStep(diodeX_ + deficit, mid + deficit);
-        DiodeStep(mid + deficit, xs + deficit);
+        DiodeStep(diodeX_ + deficit, mid + deficit, coeffs);
+        DiodeStep(mid + deficit, xs + deficit, coeffs);
         diodeX_ = xs;
-        return diodeCoeffs_.output * (diode_[2] + diode_[3]);
+        return coeffs.output * (diode_[2] + diode_[3]);
     }
     static OXO_INLINE void DiodeProduct(const double (&columns)[5][5], const double *input, double *output) {
 #if OXO_SIMD_SSE2
@@ -494,11 +521,11 @@ private:
         }
 #endif
     }
-    void DiodeStep(double u0, double u1) {
+    void DiodeStep(double u0, double u1, const DiodeCoefficients& coeffs) {
         double v[5];
-        DiodeProduct(diodeCoeffs_.n, diode_, v);
-        v[0] += diodeCoeffs_.step * (u0 + u1);
-        DiodeProduct(diodeCoeffs_.inverse, v, diode_);
+        DiodeProduct(coeffs.n, diode_, v);
+        v[0] += coeffs.step * (u0 + u1);
+        DiodeProduct(coeffs.inverse, v, diode_);
         for (double &value : diode_) value = std::clamp(value, -50.0, 50.0);
     }
 
@@ -522,6 +549,7 @@ private:
     double svfF_ = 0.1, svfD_ = 1, svfG_ = 1;
     double svfRes_ = 0; // the res svfD_ / svfG_ hold
     double low_ = 0, band_ = 0;
+    double stateF_ = -1, stateD_ = 0, stateScale_ = 1;
     double ladderA_ = 0.5, ladderK_ = 0, ladderGain_ = 1;
     double stage_[4] = {0, 0, 0, 0};
     double fb_ = 0;

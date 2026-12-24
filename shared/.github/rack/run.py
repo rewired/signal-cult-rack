@@ -224,7 +224,7 @@ if 'SignalCult' in VERSIONS:
     # Use the verified Rack Free runtime already extracted for the integration test.
     library = 'libRack.dylib' if MAC else 'libRack.so'
     runtime = next(EXE.parent.parent.rglob(library)) if MAC else EXE.parent / library
-    sp.run(['make', '-j2', 'test-drift', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime.parent}'],
+    sp.run(['make', '-j2', 'test-drift', 'test-filtercult', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime.parent}'],
            cwd=WORK / 'audio', check=True)
 prepare()
 try:

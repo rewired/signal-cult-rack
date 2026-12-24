@@ -212,7 +212,7 @@ struct FilterBrowser:widget::OpaqueWidget {
             float v[COUNT];
             std::copy_n(defaults,COUNT,v);
             v[TYPE]=live;
-            reference.update(v,true);
+            reference.update(v);
             d=&reference;
         }
         if(d){

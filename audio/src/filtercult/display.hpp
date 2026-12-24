@@ -4,11 +4,13 @@ struct Display:widget::TransparentWidget {
     dsp::RealFFT fft{N};
     alignas(16) float in[N]{}, out[2*N]{};
     Sample history[N]{};
-    int head=0;
+    unsigned generation=0;
+    FilterCult::Snapshot live[16]{};
     float traces[18][W+1]{};
     struct CurveState {
         std::array<float,COUNT> values{};
-        bool gate=false,valid=false,visible=false;
+        bool gate=false,patched=false,valid=false,visible=false;
+        float gain=1.f;
     } previous[16];
     int channels=1,visibleCount=1,front=0,hoverDot=-1;
     int probeCursor=0;
@@ -59,21 +61,28 @@ struct Display:widget::TransparentWidget {
             traces[t][x]=t>=2?h:std::max(h,traces[t][x]-4.f);
         }
     }
-    void update(float* v,bool gate,int focus=0) {
+    void update(const float* reference=nullptr) {
+        const int focus=m?m->foreground():0;
+        const unsigned epoch=m?m->scope.generation.load(std::memory_order_acquire):0;
         int n=m?m->voices.load(std::memory_order_acquire):1;
         unsigned mask=n>1?m->hidden.load():0;
         int next=n>1&&m->selected.load()<0?sumTag(n,mask):focus;
-        if(next!=source||n!=channels){
+        if(next!=source||n!=channels||generation!=epoch){
+            if(generation!=epoch){
+                generation=epoch;
+                for(auto& cache:previous)cache.valid=false;
+                for(auto& state:live)state={};
+            }
             source=next;
             channels=n;
             summed=source<0;
             front=focus;
             // Do not blend samples or peak decay across different voices.
-            head=0;
             std::fill_n(history,N,Sample{});
             for(int t=0;t<2;t++)std::fill_n(traces[t],W+1,0.f);
             last=-1;
         }
+        front=focus;
         if(mask!=hidden){hidden=mask;last=-1;}
         double now=system::getTime();
         if(now-last<1./30)return;
@@ -85,73 +94,75 @@ struct Display:widget::TransparentWidget {
             for(auto& cache:previous)cache.valid=false;
         }
         if(m){
-            Sample batch[256];
-            size_t got;
-            while((got=m->scope.shiftBuffer(batch,256))>0){
-                for(size_t i=0;i<got;i++){
-                    if(batch[i].channel!=source)continue;
-                    history[head]=batch[i];head=(head+1)%N;
-                }
-            }
+            m->scope.latest(history,source);
             const auto& win=hannWindow();
             for(int t=0;t<2;t++){
                 for(int i=0;i<N;i++){
-                    auto a=history[(head+i)%N];
+                    auto a=history[i];
                     in[i]=(t?a.wet:a.dry)*win[i];
                 }
                 transform(t);
             }
         }
+        // Read every voice before budgeting the expensive impulse responses.
+        // SUM ranges and the current model must all describe this UI frame.
+        for(int ch=0;ch<channels;ch++){
+            auto& state=live[ch];
+            if(m)m->view[ch].snapshot(state);
+            else{
+                std::copy_n(reference?reference:defaults,COUNT,state.values.begin());
+                state.visible=true;
+            }
+            state.values[TYPE]=roundf(safeClamp(state.values[TYPE],0.f,float(ModeCount-1)));
+            previous[ch].visible=false;
+        }
         visibleCount=summed?0:1;
-        for(auto& cache:previous)cache.visible=false;
         int probeBudget=4;
-        if(!summed)updateCurve(front,v,gate,probeBudget,true);
+        if(!summed)updateCurve(front,probeBudget,true);
         for(int step=0;step<channels;step++){
             int ch=(probeCursor+step)%channels;
-            if((hidden&(1u<<ch))||(!summed&&ch==front))continue;
-            float values[COUNT];
-            bool chGate=false;
-            if(!m->view[ch].snapshot(values,chGate))continue;
-            values[TYPE]=roundf(safeClamp(values[TYPE],0.f,float(ModeCount-1)));
-            updateCurve(ch,values,chGate,probeBudget,false);
+            if((hidden&(1u<<ch))||(!summed&&ch==front)||!live[ch].visible)continue;
+            updateCurve(ch,probeBudget,false);
             if(previous[ch].visible)visibleCount++;
         }
-        if(channels>0)probeCursor=(probeCursor+4)%channels;
+        probeCursor=(probeCursor+4)%channels;
     }
-    static bool closeValues(const float* a,const std::array<float,COUNT>& b){
-        if(a[TYPE]!=b[TYPE])return false;
-        for(int i=1;i<COUNT;i++)
-            if(std::abs(a[i]-b[i])>1e-4f)return false;
+    static bool matches(const FilterCult::Snapshot& state,const CurveState& cache){
+        if(!cache.valid||state.gate!=cache.gate||state.patched!=cache.patched||
+           std::abs(state.gain-cache.gain)>1e-4f)return false;
+        for(int i=0;i<COUNT;i++)
+            if(std::abs(state.values[i]-cache.values[i])>1e-4f)return false;
         return true;
     }
-    void updateCurve(int ch,const float* v,bool gate,int& budget,bool priority){
+    void updateCurve(int ch,int& budget,bool priority){
         auto& cache=previous[ch];
+        const auto& state=live[ch];
+        for(int j=0;j<channels;j++)
+            if(j!=ch&&previous[j].visible&&matches(state,previous[j]))return;
         cache.visible=true;
-        // Exact duplicates would hide one another. Prioritize the foreground.
-        for(int j=0;j<channels;j++){
-            if(j==ch)continue;
-            auto& prior=previous[j];
-            if(prior.visible&&prior.gate==gate&&closeValues(v,prior.values)){
-                cache.visible=false;
-                return;
-            }
-        }
-        if(cache.valid&&gate==cache.gate&&closeValues(v,cache.values))return;
+        if(matches(state,cache))return;
         if(!priority&&cache.valid&&budget<=0)return;
         if(!priority&&budget>0)--budget;
         oxo::s2::simd::ScopedNoDenormals noDenormals;
-        cache.valid=true;cache.gate=gate;
-        std::copy_n(v,COUNT,cache.values.begin());
-        auto s=FilterCult::setting(v,gate,tuning);
+        cache.valid=true;
+        cache.gate=state.gate;
+        cache.gain=state.gain;
+        cache.patched=state.patched;
+        cache.values=state.values;
+        auto s=FilterCult::setting(state.values.data(),state.gate,tuning);
+        s.patched=state.patched;
+        const double mix=s.mix;
+        s.mix=1;
         probe.reset();
         if(IsGateFilter(s.p.mode)||s.p.mode==kVowelXY)
-            for(int i=0;i<int(rate*.012);i++)probe.tick(0,s);
-        if(s.p.mode==kSampleHold) {
-            // Align the test impulse with the first sample capture.
-            int wait=std::min(int(rate),int(ceil(rate/(36*exp2(s.cutoff/12.7))))-1);
-            for(int i=0;i<wait;i++)probe.tick(0,s);
+            for(int i=0;i<int(rate*.012);i++)probe.process(0,s,false);
+        if(s.p.mode==kSampleHold)
+            for(int i=0,n=FilterModel::HoldWait(s.cutoff,rate);i<n;i++)probe.process(0,s,false);
+        for(int i=0;i<N;i++){
+            const double dry=i==0?.1:0;
+            const double wet=probe.process(dry*state.gain,s,false);
+            in[i]=float(dry+mix*(wet-dry));
         }
-        for(int i=0;i<N;i++)in[i]=probe.tick(i==0?.1:0,s);
         transform(2+ch);
     }
     NVGcolor voiceColor(int ch) const {
@@ -199,15 +210,9 @@ struct Display:widget::TransparentWidget {
     void drawLayer(const DrawArgs& args,int layer) override {
         if(layer!=1)return;
         auto g=args.vg;
-        float v[COUNT];
-        bool focusGate=true;
-        int focus=m?m->foreground():0;
-        if(m)m->view[focus].snapshot(v,focusGate);
-        else for(int i=0;i<COUNT;i++)v[i]=defaults[i];
-        for(int i=0;i<COUNT;i++)v[i]=safeClamp(v[i],0.f,i==TYPE?float(ModeCount-1):1.f);
-        v[TYPE]=roundf(v[TYPE]);
+        update();
+        const auto& v=live[front].values;
         int mode=std::clamp(int(v[TYPE]),0,ModeCount-1);
-        update(v,focusGate,focus);
         auto col=voiceColor(front),muted=rgb(0x989891),grid=rgb(0x343432);
         // Bright response, quieter outline and translucent fill for each accent.
         static const int tones[][3]={
@@ -226,8 +231,8 @@ struct Display:widget::TransparentWidget {
         if(summed){
             low=1e6f;high=0;
             for(int ch=0;ch<channels;ch++){
-                if(!previous[ch].visible)continue;
-                const auto& values=previous[ch].values;
+                if((hidden&(1u<<ch))||!live[ch].visible)continue;
+                const auto& values=live[ch].values;
                 float f=18*exp2f(10*values[CUT]);
                 for(int i=0;i<3;i++){
                     int pct=std::lround(100*values[controls[i]]);

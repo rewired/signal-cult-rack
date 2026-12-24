@@ -145,6 +145,9 @@ public:
         pos=initialPhase;
     }
     void prepare(){(void)plan();reset();}
+    void release(){
+        if(latched)reset();
+    }
     void reset(){
         pos=initialPhase;
         frames=0;

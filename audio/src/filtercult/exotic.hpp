@@ -26,7 +26,7 @@ inline constexpr Description newModes[]={
 };
 static_assert(std::size(newModes)+kFilterModeCount==ModeCount);
 
-// Fast rational Padé approximation of tanh (matches Lambert's continued fraction, |err| < 1e-5).
+// Fast rational Padé approximation of tanh (matches Lambert's continued fraction, |err| < 1e-4).
 inline double fastTanh(double x) {
     const double x2=x*x;
     if(x2>24.7)return x>0?1.:-1.;
@@ -64,7 +64,8 @@ struct Section {
 struct Quadrature {
     double mem[2][8]{},last=0;
     double oscRe=1,oscIm=0,cosStep=1,sinStep=0,lastStep=-1e9;
-    int slot=0,normCount=0;
+    int slot=0;
+    uint8_t normCount=0;
     double shift(double x,double step,double side){
         static constexpr double c[]={.479400835,.876218494,.976597590,.997499256,
                                      .161758498,.733028932,.945349700,.990599157};
@@ -88,7 +89,7 @@ struct Quadrature {
         const double nr=oscRe*cosStep-oscIm*sinStep;
         const double ni=oscRe*sinStep+oscIm*cosStep;
         oscRe=nr;oscIm=ni;
-        if((++normCount&255)==0){
+        if(++normCount==0){
             const double inv=1./std::sqrt(oscRe*oscRe+oscIm*oscIm);
             oscRe*=inv;oscIm*=inv;
         }
@@ -102,7 +103,6 @@ struct Exotic {
         Quadrature iq;
         double a=0,b=0,c=0,env=0,ap[4]{},wander=.3127,time=0;
         int write=0,valid=0,burst=0;
-        bool high=false;
         uint32_t seed=0x9e3779b9u;
     } z;
     struct Cache {
@@ -118,7 +118,7 @@ struct Exotic {
         double modalG[8]{},modalInv[8]{},modalW[8]{};
         double fracF=-1,fracR=-1,fracA=-1,fracB=-1,fracNorm=1;
         int fracCount=0,fracIdx[15]{};
-        double fracG[15]{},fracInv[15]{},fracW[15]{};
+        double fracG[15]{},fracInv[15]{},fracW[15]{},fracRatio[15]{};
     } cache;
     double rate=48000;
     int freezePhase=0;
@@ -137,7 +137,7 @@ struct Exotic {
         cache={};
         reset();
     }
-    void reset(){z={};cache={};if(spectral)spectral->reset();}
+    void reset(bool clearSpectrum=true){z={};cache={};if(clearSpectrum&&spectral)spectral->reset();}
     double read(double n){
         if(delay.size()<4)return 0;
         n=std::isfinite(n)?std::clamp(n,1.,double(delay.size()-2)):1.;
@@ -160,7 +160,7 @@ struct Exotic {
         s=2*y-s;
         return y;
     }
-    double tick(double x,double cutoff,const FilterSlotSettings& p,bool held,bool patched){
+    double tick(double x,double cutoff,const FilterSlotSettings& p,bool held,bool patched,bool pluck,const Exotic* shared){
         double safeCut=std::isfinite(cutoff)?std::clamp(cutoff,0.,127.):0.;
         if(safeCut!=cache.lastCut){
             cache.lastCut=safeCut;
@@ -265,8 +265,7 @@ struct Exotic {
             return fastTanh(sum);
         }
         case Pluck:{
-            if(patched&&held&&!z.high)z.burst=std::max(2,int(1/f));
-            z.high=held;
+            if(pluck)z.burst=std::max(2,int(1/f));
             double excitation=0;
             if(z.burst>0){
                 z.seed=z.seed*1664525u+1013904223u;
@@ -313,33 +312,52 @@ struct Exotic {
             return fastTanh(y.lp);
         }
         case Fractal:{
-            // Three levels of a binary self-similar tree in log frequency.
-            if(f!=cache.fracF||r!=cache.fracR||a!=cache.fracA||b!=cache.fracB){
-                cache.fracF=f;cache.fracR=r;cache.fracA=a;cache.fracB=b;
-                const double damp=.04+1.1*(1-r);
-                cache.fracNorm=std::sqrt(damp);
-                int count=0;
-                for(int i=0;i<15;i++){
-                    int node=i+1;double oct=0,step=.3+1.7*a,weight=1;
-                    while(node>1){
-                        oct+=(node&1?step:-step);step*=.38;weight*=.22+.48*b;node/=2;
+            // The binary tree's pitch offsets and depths do not depend on cutoff.
+            // Reuse coefficients across identical voices, never the filter states.
+            const Cache* c=shared?&shared->cache:&cache;
+            if(!shared){
+                if(a!=cache.fracA||b!=cache.fracB){
+                    static constexpr auto tree=[] {
+                        struct Node {double offset=0; int depth=0;};
+                        std::array<Node,15> nodes{};
+                        for(int i=1;i<15;i++){
+                            const auto parent=nodes[(i-1)/2];
+                            nodes[i]={((i&1)?-1.:1.)+.38*parent.offset,parent.depth+1};
+                        }
+                        return nodes;
+                    }();
+                    double weights[4]={1};
+                    for(int i=1;i<4;i++)weights[i]=weights[i-1]*(.22+.48*b);
+                    for(int i=0;i<15;i++){
+                        if(a!=cache.fracA)cache.fracRatio[i]=std::exp2(tree[i].offset*(.3+1.7*a));
+                        cache.fracW[i]=weights[tree[i].depth];
                     }
-                    double freq=f*std::exp2(oct);
-                    if(freq<.435){
-                        double g=Section::coeffG(freq);
+                    if(a!=cache.fracA)cache.fracF=-1;
+                    cache.fracA=a;cache.fracB=b;
+                }
+                if(f!=cache.fracF||r!=cache.fracR){
+                    const double damp=.04+1.1*(1-r);
+                    cache.fracNorm=std::sqrt(damp);
+                    int count=0;
+                    for(int i=0;i<15;i++){
+                        const double freq=f*cache.fracRatio[i];
+                        if(freq>=.435)continue;
+                        const double g=f==cache.fracF?cache.fracG[count]:Section::coeffG(freq);
                         cache.fracIdx[count]=i;
                         cache.fracG[count]=g;
                         cache.fracInv[count]=1./(1+g*(g+damp));
-                        cache.fracW[count]=weight;
                         ++count;
                     }
+                    cache.fracCount=count;
+                    cache.fracF=f;cache.fracR=r;
                 }
-                cache.fracCount=count;
             }
             double sum=0;
-            for(int k=0;k<cache.fracCount;k++)
-                sum+=cache.fracW[k]*z.bank[cache.fracIdx[k]].runBp(x,cache.fracG[k],cache.fracInv[k]);
-            return fastTanh(sum*cache.fracNorm);
+            for(int k=0;k<c->fracCount;k++){
+                const int i=c->fracIdx[k];
+                sum+=c->fracW[i]*z.bank[i].runBp(x,c->fracG[k],c->fracInv[k]);
+            }
+            return fastTanh(sum*c->fracNorm);
         }
         case Sideband:{
             const double damp=1.5-1.45*r;

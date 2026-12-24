@@ -16,30 +16,36 @@ manual:
 site:
 	python -X utf8 docs/build.py --site _site
 
-.PHONY: test-native test-score build-drift-tests test-drift
-DRIFT_CHECKS := check drift_regression scenes_sync
-DRIFT_TEST_DIR := build/drift-tests
-DRIFT_BINS := $(addprefix $(DRIFT_TEST_DIR)/,$(DRIFT_CHECKS))
+.PHONY: test-native test-score build-drift-tests test-drift build-filtercult-tests test-filtercult
+DRIFT_BINS := $(addprefix build/drift-tests/,check drift_regression scenes_sync)
+FILTERCULT_BINS := $(addprefix build/filtercult-tests/,check extended sum dsp_verify regression)
 RACK_RUNTIME ?= $(RACK_DIR)
-DRIFT_FLAGS := -D_USE_MATH_DEFINES -std=c++17 -O3 -funsafe-math-optimizations -fno-finite-math-only \
+RACK_TEST_FLAGS := -D_USE_MATH_DEFINES -O3 -funsafe-math-optimizations -fno-finite-math-only \
 	-I$(SC_KIT_DIR)/cpp/include -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include
 ifdef ARCH_MAC
-DRIFT_FLAGS += $(MAC_SDK_FLAGS) -Wl,-rpath,"$(RACK_RUNTIME)"
-DRIFT_ENV := DYLD_LIBRARY_PATH="$(RACK_RUNTIME)"
+RACK_TEST_FLAGS += $(MAC_SDK_FLAGS) -Wl,-rpath,"$(RACK_RUNTIME)"
+RACK_TEST_ENV := DYLD_LIBRARY_PATH="$(RACK_RUNTIME)"
 endif
 ifdef ARCH_LIN
-DRIFT_ENV := LD_LIBRARY_PATH="$(RACK_RUNTIME):$$LD_LIBRARY_PATH"
+RACK_TEST_ENV := LD_LIBRARY_PATH="$(RACK_RUNTIME):$$LD_LIBRARY_PATH"
 endif
 
 # Use the host compiler for the native tests. Windows needs Rack Free on PATH at runtime.
-$(DRIFT_TEST_DIR)/%: tests/%.cpp
+$(DRIFT_BINS): RACK_TEST_FLAGS += -std=c++17
+$(FILTERCULT_BINS): RACK_TEST_FLAGS += -std=gnu++20 -fno-char8_t
+$(DRIFT_BINS): build/drift-tests/%: tests/%.cpp
+$(FILTERCULT_BINS): build/filtercult-tests/%: tests/filtercult/%.cpp
+$(DRIFT_BINS) $(FILTERCULT_BINS):
 	@mkdir -p $(@D)
-	$(CXX) $(DRIFT_FLAGS) -MMD -MP -MF $@.d -MT $@ $< -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o $@
--include $(addsuffix .d,$(DRIFT_BINS))
+	$(CXX) $(RACK_TEST_FLAGS) -MMD -MP -MF $@.d -MT $@ $< -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o $@
+-include $(addsuffix .d,$(DRIFT_BINS) $(FILTERCULT_BINS))
 
 build-drift-tests: $(DRIFT_BINS)
+build-filtercult-tests: $(FILTERCULT_BINS)
 test-drift: build-drift-tests
-	@set -e; for test in $(DRIFT_BINS); do $(DRIFT_ENV) ./$$test; done
+	@set -e; for test in $(DRIFT_BINS); do $(RACK_TEST_ENV) ./$$test; done
+test-filtercult: build-filtercult-tests
+	@set -e; for test in $(FILTERCULT_BINS); do $(RACK_TEST_ENV) ./$$test; done
 
 test-score:
 	@mkdir -p build
@@ -56,6 +62,4 @@ test-score:
 	$(CXX) -std=c++17 -O2 tests/score_regression.cpp -o build/check-score-regression
 	./build/check-score-regression
 
-test-native: test-score test-drift
-	$(CXX) -std=gnu++20 -fno-char8_t -O2 tests/filtercult/check.cpp -o build/check-filter
-	./build/check-filter
+test-native: test-score test-drift test-filtercult

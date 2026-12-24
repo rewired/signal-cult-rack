@@ -1,0 +1,387 @@
+#include <engine/Engine.hpp>
+#include <context.hpp>
+#include <random.hpp>
+#undef PRIVATE
+#include "../../src/filtercult/plugin.cpp"
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <thread>
+
+#define CHECK(test) do { if (!(test)) { \
+    std::fprintf(stderr, "%s:%d failed %s\n", __FILE__, __LINE__, #test); \
+    std::exit(EXIT_FAILURE); \
+} } while (false)
+
+namespace {
+struct Rig {
+    std::unique_ptr<FilterCult> module = std::make_unique<FilterCult>();
+    FilterCult& d = *module;
+    int64_t frame = 0;
+    float sr = 48000;
+
+    Rig() {
+        d.outputs[0].channels = d.outputs[1].channels = 1;
+        d.inputs[LEFT].channels = 1;
+    }
+    void rate(float value) {
+        sr = value;
+        d.onSampleRateChange({sr, 1.f / sr});
+    }
+    float step(bool bypass = false) {
+        const engine::Module::ProcessArgs args{sr, 1.f / sr, frame++};
+        if (bypass) d.processBypass(args);
+        else d.process(args);
+        return d.outputs[0].getVoltage();
+    }
+    void set(int id, float value) { d.params[id].setValue(value); }
+    void cable(int id, float volts) {
+        d.inputs[id].channels = 1;
+        d.inputs[id].setVoltage(volts);
+    }
+};
+
+void classic() {
+    Rig rig;
+    auto& d = rig.d;
+    for (int sr : {44100, 48000, 88200, 96000, 192000}) {
+        rig.rate(sr);
+        for (int mode : {kClassicLow12, kClassicHigh12, kClassicBand12}) {
+            // Fixed controls must retain the measured two-pass response below the limiter knee.
+            auto tables = FilterTables::ForSampleRate(sr);
+            for (double cutoff : {25., 76., 119.}) {
+                VoiceFilter filter;
+                filter.Prepare(sr);
+                filter.Reset();
+                filter.SetModulatedResonance(mode, cutoff, 63.5);
+                double low = 0, band = 0, high = 0;
+                const double f = tables->SvfF(cutoff);
+                for (int i = 0; i < 1024; ++i) {
+                    const double x = i == 0 ? .001 : 0.;
+                    for (int k = 0; k < 2; ++k) {
+                        low += f * band;
+                        high = .65 * x - low - .5 * band;
+                        band += f * high;
+                    }
+                    const double expected = mode == kClassicLow12 ? low : mode == kClassicHigh12 ? high : band;
+                    CHECK(std::abs(filter.Process(x) - expected) < 1e-10);
+                }
+            }
+            rig.set(TYPE, mode);
+            rig.set(CUT, .5f);
+            for (float res : {.99f, 1.f}) {
+                d.channels[0].reset();
+                rig.set(RES, res);
+                uint32_t state = 7;
+                int rails = 0;
+                double power = 0;
+                for (int i = 0; i < 2 * sr; ++i) {
+                    state = state * 1664525u + 1013904223u;
+                    rig.cable(CUT, i < sr ? 10.f * (state >> 8) / 16777216.f - 5.f : 0.f);
+                    rig.cable(LEFT, i < sr ? 2.5f * std::sin(i * .036f) : 0.f);
+                    float y = rig.step();
+                    CHECK(std::isfinite(y) && std::abs(y) <= 12 && d.channels[0].mode == mode);
+                    if (i < sr) power += y * y;
+                    if (i >= sr) rails += std::abs(y) >= 12;
+                    if (res < 1.f && i > 2 * sr - 256) CHECK(std::abs(y) < .001f);
+                }
+                CHECK(power > 1 && rails < sr / 10);
+            }
+        }
+    }
+    std::puts("PASS Classic fixed response, fast cutoff CV and recovery at five rates");
+}
+
+void gates() {
+    Rig rig;
+    auto& d = rig.d;
+    rig.set(TYPE, kModernLow6);
+    rig.step();
+    rig.cable(NOTE, 0);
+    rig.cable(GATE, .5f);
+    rig.cable(LEFT, 3);
+    for (int i = 0; i < 2048; ++i) CHECK(rig.step() == 0);
+    for (int type : std::array<int,4>{Freeze, kGateLow, kGateAmp, kGateCombined}) {
+        rig.set(TYPE, type);
+        rig.step();
+        rig.set(TYPE, kModernLow6);
+        for (int i = 0; i < 256; ++i) CHECK(rig.step() == 0);
+    }
+    rig.cable(GATE, 1);
+    rig.step();
+    rig.cable(GATE, .5f);
+    for (int i = 0; i < 4096; ++i) rig.step();
+    CHECK(rig.step() > 2.99f);
+    rig.cable(GATE, .1f);
+    for (int i = 0; i < 4096; ++i) rig.step();
+    CHECK(std::abs(rig.step()) < .0001f);
+    rig.set(MIX, 0);
+    CHECK(rig.step() == 3.f);
+
+    Rig pluck;
+    pluck.set(TYPE, Pluck);
+    pluck.cable(GATE, 10);
+    float peak = 0;
+    for (int i = 0; i < 16000; ++i) peak = std::max(peak, std::abs(pluck.step()));
+    CHECK(peak > .1f);
+    pluck.cable(RIGHT, 0);
+    for (int i = 0; i < 2048; ++i) {
+        pluck.step();
+        CHECK(pluck.d.outputs[1].getVoltage() == 0);
+    }
+    pluck.set(TYPE, kModernLow6);
+    pluck.step();
+    pluck.set(TYPE, Pluck);
+    for (int i = 0; i < 2048; ++i) CHECK(pluck.step() == 0);
+    pluck.d.inputs[GATE].channels = 0;
+    pluck.step();
+    pluck.cable(GATE, 10);
+    peak = 0;
+    for (int i = 0; i < 2048; ++i) {
+        float l = pluck.step();
+        CHECK(l == pluck.d.outputs[1].getVoltage());
+        peak = std::max(peak, std::abs(l));
+    }
+    CHECK(peak > .1f);
+    std::puts("PASS physical gate edges, model changes and stereo pluck");
+}
+
+void bypass() {
+    Rig rig;
+    rig.cable(LEFT, NAN);
+    rig.cable(RIGHT, INFINITY);
+    CHECK(rig.step(true) == 0 && rig.d.outputs[1].getVoltage() == 0);
+    rig.cable(LEFT, 16);
+    rig.d.inputs[RIGHT].channels = 0;
+    CHECK(rig.step(true) == 16 && rig.d.outputs[1].getVoltage() == 16);
+    rig.set(TYPE, Freeze);
+    for (int i = 0; i < 16000; ++i) {
+        rig.cable(LEFT, i < 5000 ? std::sin(.15 * i) : 0.);
+        rig.cable(GATE, i < 4000 ? 0 : 10);
+        rig.step();
+    }
+    for (int i = 0; i < 1024; ++i) CHECK(rig.step(true) == 0);
+    float peak = 0;
+    for (int i = 0; i < 2048; ++i) peak = std::max(peak, std::abs(rig.step()));
+    CHECK(peak > .1f);
+    rig.cable(GATE, 0);
+    rig.step(true);
+    rig.cable(GATE, 10);
+    rig.step(true);
+    for (int i = 0; i < 4096; ++i) CHECK(rig.step() == 0);
+    std::puts("PASS finite transparent bypass and held/released spectrum");
+}
+
+// Recompute the original tree directly, without using the coefficient cache.
+void fractalResponse() {
+    double maxError = 0;
+    for (double rate : {44100., 48000., 96000., 192000.}) {
+        Channel channel;
+        channel.prepare(rate);
+        Setting s;
+        s.p.mode = Fractal;
+        Section bank[15]{};
+        for (int i = 0; i < 16384; ++i) {
+            s.cutoff = ((i / 5) * 17) % 128;
+            s.p.shape = (i / 37) % 128;
+            s.p.detail = (i / 23) % 128;
+            s.p.resonance = (i / 3) % 128;
+            const double x = ((i * 13) % 31 - 15) * .01;
+            const double f = std::min(.43, 18 * std::exp2(s.cutoff / 12.7) / rate);
+            const double damp = .04 + 1.1 * (1 - s.p.resonance / 127.);
+            double sum = 0;
+            for (int j = 0; j < 15; ++j) {
+                double offset = 0, step = .3 + 1.7 * (s.p.shape / 127.), weight = 1;
+                for (int node = j + 1; node > 1; node /= 2) {
+                    offset += (node & 1) ? step : -step;
+                    step *= .38;
+                    weight *= .22 + .48 * (s.p.detail / 127.);
+                }
+                const double freq = f * std::exp2(offset);
+                if (freq >= .435) continue;
+                const double g = Section::coeffG(freq);
+                sum += weight * bank[j].runBp(FilterModel::Drive(x, s.p.drive), g, 1 / (1 + g * (g + damp)));
+            }
+            const double error = std::abs(channel.tick(x, s) - fastTanh(sum * std::sqrt(damp)));
+            CHECK(error < 1e-8);
+            maxError = std::max(maxError, error);
+        }
+    }
+    std::printf("PASS Fractal Bank reference tree (max error %.3g)\n", maxError);
+}
+
+void coefficients() {
+    Rig rig;
+    auto& d = rig.d;
+    for (int model : std::array<int, 2>{Fractal, kClassicDiode}) {
+        rig.set(TYPE, model);
+        d.inputs[LEFT].channels = d.inputs[RIGHT].channels = d.inputs[CUT].channels = 16;
+        auto ref = std::make_unique<Channel[]>(32);
+        for (int i = 0; i < 2048; ++i) {
+            rig.set(CUT, .5f);
+            rig.set(SHAPE, float((i / 37) % 13) / 12);
+            rig.set(DETAIL, float((i / 19) % 8) / 7);
+            rig.set(RES, float((i / 23) % 10) / 9);
+            for (int ch = 0; ch < 16; ++ch) {
+                d.inputs[CUT].setVoltage(float(((i / 3 + (i % 7 ? ch / 4 : ch)) % 81) - 40) / 10, ch);
+                d.inputs[LEFT].setVoltage(.25f * (ch + 1), ch);
+                d.inputs[RIGHT].setVoltage(-.1f * (16 - ch), ch);
+            }
+            rig.step();
+            for (int ch = 0; ch < 16; ++ch) {
+                float v[COUNT];
+                for (int j = 0; j < COUNT; ++j) v[j] = d.params[j].getValue();
+                v[CUT] += .1f * d.inputs[CUT].getVoltage(ch);
+                auto s = FilterCult::setting(v, true, d.tuning);
+                for (int side : {0, 1}) {
+                    double x = d.inputs[LEFT + side].getVoltage(ch) * .2;
+                    double wet = ref[2 * ch + side].tick(x, s);
+                    CHECK(std::abs(d.outputs[side].getVoltage(ch) - std::clamp(5 * wet, -12., 12.)) < 1e-5);
+                }
+            }
+        }
+    }
+    std::puts("PASS 32 independent DSP references under shared and distinct polyphonic CV");
+}
+
+void resetAndCounters() {
+    for (double rate : {44100., 48000., 88200., 96000., 192000.}) {
+        Channel used, fresh;
+        Setting s;
+        s.p.mode = kSampleHold;
+        s.p.detail = 90;
+        for (int i = 0; i < 3000; ++i) used.tick(.2, s);
+        used.prepare(rate);
+        fresh.prepare(rate);
+        for (int pass = 0; pass < 2; ++pass) {
+            used.reset();
+            fresh.reset();
+            for (int i = 0; i < 5000; ++i) {
+                double x = (i % 13) * .01;
+                CHECK(used.tick(x, s) == fresh.tick(x, s));
+            }
+            for (int i = 0; i < 700; ++i) used.tick(.2, s);
+        }
+        s.p.shape = 0;
+        for (double cut : {0., 64., 127.}) {
+            s.cutoff = cut;
+            used.reset();
+            int wait = FilterModel::HoldWait(cut, rate);
+            for (int i = 0; i < wait; ++i) CHECK(used.tick(.1, s) == 0);
+            CHECK(used.tick(.1, s) == .1);
+        }
+    }
+    CHECK(FilterModel::HoldWait(0, INFINITY) == 0);
+    CHECK(FilterModel::HoldWait(-1e9, 48000) == FilterModel::HoldWait(0, 48000));
+    Quadrature iq;
+    iq.normCount = 255;
+    iq.oscRe = 2;
+    iq.shift(0, .1, 1);
+    CHECK(iq.normCount == 0 && std::abs(std::hypot(iq.oscRe, iq.oscIm) - 1.) < 1e-9);
+    std::puts("PASS deterministic jitter, preview timing and bounded quadrature counter");
+}
+
+void analyzer() {
+    Rig rig;
+    auto& d = rig.d;
+    auto display = std::make_unique<Display>();
+    display->m = &d;
+    rig.set(TYPE, kModernLow6);
+    rig.set(MIX, 0);
+    for (int i = 0; i < 48000; ++i) {
+        rig.cable(LEFT, i < 16384 ? 4 : 0);
+        rig.step();
+    }
+    display->update();
+    for (auto sample : display->history) CHECK(sample.dry == 0 && sample.wet == 0);
+    rig.cable(NOTE, 0);
+    rig.cable(GATE, 0);
+    rig.cable(LEFT, 3);
+    auto refresh = [&] {
+        for (int i = 0; i < 64; ++i) rig.step();
+        display->last = -1;
+        display->update();
+    };
+    refresh();
+    CHECK(display->traces[2][10] > 70);
+    rig.set(MIX, 1);
+    refresh();
+    for (auto value : display->traces[2]) CHECK(value == 0);
+    d.inputs[NOTE].channels = d.inputs[GATE].channels = 0;
+    d.inputs[CUT].channels = 16;
+    rig.set(CUT, .5f);
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int ch = 0; ch < 16; ++ch)
+            d.inputs[CUT].setVoltage((pass ? 1.f : -4.f) + ch * .1f, ch);
+        refresh();
+        CHECK(display->summed);
+        for (int ch = 0; ch < 16; ++ch) {
+            const auto& voice = display->live[ch];
+            CHECK(voice.visible);
+            CHECK(std::abs(voice.values[CUT] - (.5f + d.inputs[CUT].getVoltage(ch) * .1f)) < .00001f);
+        }
+    }
+    d.hidden = 0xaaaa;
+    d.notes = true;
+    auto json = d.dataToJson();
+    d.onReset({});
+    CHECK(!d.hidden && !d.notes && d.selected == -1 && d.voices == 1);
+    display->update();
+    for (auto sample : display->history) CHECK(sample.dry == 0 && sample.wet == 0);
+    CHECK(!display->live[0].visible);
+    d.dataFromJson(json);
+    json_decref(json);
+    CHECK(d.hidden == 0xaaaa && d.notes && d.selected == -1);
+    std::puts("PASS latest analyzer window, gate/dry preview, SUM, reset and patch restore");
+}
+
+void snapshots() {
+    FilterCult::VoiceView view;
+    FilterCult::Snapshot last;
+    last.values.fill(.25f);
+    view.seq = 1;
+    CHECK(!view.snapshot(last) && last.values[CUT] == .25f && last.gate);
+    view.seq = 0;
+    auto scope = std::make_unique<AnalyzerHistory>();
+    std::atomic<bool> done{false};
+    std::thread writer([&] {
+        for (int i = 1; i <= 100000; ++i) {
+            float v[COUNT];
+            std::fill_n(v, COUNT, float(i));
+            view.publish(v, i & 1, true, false, float(i));
+            scope->push({float(i), -float(i), i});
+        }
+        done.store(true);
+    });
+    do {
+        if (view.snapshot(last) && last.visible) {
+            for (float v : last.values) CHECK(v == last.gain);
+            CHECK(last.gate == bool(int(last.gain) & 1));
+        }
+        auto end = scope->end.load();
+        Sample sample;
+        if (end && scope->read(end - 1, sample))
+            CHECK(sample.dry == end && sample.wet == -float(end) && sample.channel == int(end));
+    } while (!done.load());
+    writer.join();
+    CHECK(view.snapshot(last) && last.gain == 100000);
+    std::puts("PASS contended snapshots and concurrent analyzer reads");
+}
+}
+
+int main() {
+    rack::random::init();
+    Context context;
+    contextSet(&context);
+    context.engine = new engine::Engine;
+    context.engine->setSampleRate(48000);
+    classic();
+    gates();
+    bypass();
+    fractalResponse();
+    coefficients();
+    resetAndCounters();
+    analyzer();
+    snapshots();
+    contextSet(nullptr);
+}
