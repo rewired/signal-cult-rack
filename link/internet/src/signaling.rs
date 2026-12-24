@@ -1,4 +1,6 @@
+mod access;
 use super::*;
+use access::{Gate, Keys};
 use base64::{
     Engine,
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD as B64},
@@ -10,12 +12,14 @@ use std::{
     sync::Mutex,
     time::{SystemTime, UNIX_EPOCH},
 };
+use std::{net::IpAddr, path::PathBuf, time::Instant};
 use tokio::{
     io::{AsyncRead, AsyncWrite},
     sync::oneshot,
 };
 use tokio_tungstenite::{
-    WebSocketStream, accept_async_with_config,
+    WebSocketStream, accept_hdr_async_with_config,
+    tungstenite::handshake::server::{Request, Response},
     tungstenite::{Message, protocol::WebSocketConfig},
 };
 
@@ -133,10 +137,53 @@ impl Config {
         ]))
     }
 }
-async fn handle(socket: TcpStream, rooms: Rooms, cfg: Arc<Config>) -> io::Result<()> {
-    let mut ws = timeout(WAIT, accept_async_with_config(socket, Some(limits())))
-        .await?
-        .map_err(Error::other)?;
+struct Access {
+    keys: Keys,
+    proxy: bool,
+    gate: Arc<Gate>,
+}
+
+async fn handle(
+    socket: TcpStream,
+    rooms: Rooms,
+    cfg: Arc<Config>,
+    policy: Arc<Access>,
+) -> io::Result<()> {
+    let peer = socket.peer_addr()?.ip();
+    let mut lease = None;
+    let check = |req: &Request, res: Response| {
+        let ip = if policy.proxy {
+            let mut values = req.headers().get_all("x-sc-peer").iter();
+            let value = values
+                .next()
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.parse::<IpAddr>().ok());
+            if !peer.is_loopback() || values.next().is_some() || value.is_none() {
+                return Err(tokio_tungstenite::tungstenite::http::Response::builder()
+                    .status(403)
+                    .body(None)
+                    .unwrap());
+            }
+            value.unwrap()
+        } else {
+            peer
+        };
+        lease = policy.gate.admit(ip.to_canonical(), Instant::now());
+        if lease.is_none() {
+            eprintln!("sc_event=limited");
+            return Err(tokio_tungstenite::tungstenite::http::Response::builder()
+                .status(429)
+                .body(None)
+                .unwrap());
+        }
+        Ok(res)
+    };
+    let mut ws = timeout(
+        WAIT,
+        accept_hdr_async_with_config(socket, check, Some(limits())),
+    )
+    .await?
+    .map_err(Error::other)?;
     let hello = timeout(WAIT, read(&mut ws)).await??;
     let room = hello["room"].as_str().unwrap_or_default();
     if room.len() != 43 || B64.decode(room).is_err() {
@@ -155,7 +202,9 @@ async fn handle(socket: TcpStream, rooms: Rooms, cfg: Arc<Config>) -> io::Result
             }
         };
     }
-    if hello["role"] != "host" || hello["token"].as_str() != Some(cfg.host_token.as_str()) {
+    let token = hello["token"].as_str().unwrap_or_default();
+    if hello["role"] != "host" || !policy.keys.valid(token) {
+        eprintln!("sc_event=host_denied");
         return send(&mut ws, json!({"error":"Invalid server access token"})).await;
     }
     let (tx, rx) = oneshot::channel();
@@ -174,10 +223,12 @@ async fn handle(socket: TcpStream, rooms: Rooms, cfg: Arc<Config>) -> io::Result
     let registration = Registration(rooms, room.to_owned());
     let mut rx = rx;
     send(&mut ws, json!({"waiting":true})).await?;
+    let mut refresh = tokio::time::interval(Duration::from_secs(5));
     let mut guest = loop {
         tokio::select! {
             biased;
             g=&mut rx=>break g.map_err(Error::other)?,
+            _=refresh.tick()=>if !policy.keys.valid(token) {return Err(Error::other("Host revoked"));},
             frame=ws.next()=>match frame{
                 Some(Ok(Message::Pong(_)))=>{},
                 _=>return Ok(())
@@ -191,6 +242,9 @@ async fn handle(socket: TcpStream, rooms: Rooms, cfg: Arc<Config>) -> io::Result
     std::mem::drop(registration);
     timeout(Duration::from_secs(50), async {
         let (left, right) = tokio::try_join!(cfg.ice(), cfg.ice())?;
+        if !policy.keys.valid(token) {
+            return Err(Error::other("Host revoked"));
+        }
         send(&mut ws, json!({"ice":left})).await?;
         send(&mut guest, json!({"ice":right})).await?;
         send(&mut ws, read(&mut guest).await?).await?;
@@ -199,21 +253,42 @@ async fn handle(socket: TcpStream, rooms: Rooms, cfg: Arc<Config>) -> io::Result
     .await?
 }
 pub async fn serve(listener: TcpListener, config: Config) -> io::Result<()> {
-    if config.host_token.len() < 32 {
+    serve_with_access(listener, config, None, false).await
+}
+pub async fn serve_with_access(
+    listener: TcpListener,
+    mut config: Config,
+    file: Option<PathBuf>,
+    proxy: bool,
+) -> io::Result<()> {
+    if proxy && !listener.local_addr()?.ip().is_loopback() {
+        return Err(Error::other("Proxy mode requires a loopback listener"));
+    }
+    let keys = if let Some(path) = file {
+        std::fs::read_to_string(&path)?;
+        Keys::File(path)
+    } else if !(32..=256).contains(&config.host_token.len()) {
         return Err(Error::other(
             "Use a random server token of at least 32 characters",
         ));
-    }
+    } else {
+        Keys::Single(std::mem::take(&mut config.host_token))
+    };
+    let policy = Arc::new(Access {
+        keys,
+        proxy,
+        gate: Arc::default(),
+    });
     let cfg = Arc::new(config);
     let rooms = Rooms::default();
     let slots = Arc::new(Semaphore::new(64));
     loop {
         let slot = slots.clone().acquire_owned().await.unwrap();
         let (socket, _) = listener.accept().await?;
-        let (rooms, cfg) = (rooms.clone(), cfg.clone());
+        let (rooms, cfg, policy) = (rooms.clone(), cfg.clone(), policy.clone());
         tokio::spawn(async move {
             let _slot = slot;
-            let _ = handle(socket, rooms, cfg).await;
+            let _ = handle(socket, rooms, cfg, policy).await;
         });
     }
 }

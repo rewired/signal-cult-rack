@@ -1,12 +1,21 @@
-use sc_link::signaling::{Config, serve};
+use sc_link::signaling::{Config, serve_with_access};
 use std::{
     env,
     io::{self, Error},
 };
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> io::Result<()> {
-    let host_token =
-        env::var("SC_HOST_TOKEN").map_err(|_| Error::other("Missing SC_HOST_TOKEN"))?;
+    let file = env::var_os("SC_HOST_KEYS").map(std::path::PathBuf::from);
+    let host_token = match (file.is_some(), env::var("SC_HOST_TOKEN")) {
+        (true, Err(env::VarError::NotPresent)) => String::new(),
+        (false, Ok(token)) => token,
+        _ => {
+            return Err(Error::other(
+                "Configure exactly one host authentication source",
+            ));
+        }
+    };
+    let proxy = env::var("SC_LOOPBACK_PROXY").as_deref() == Ok("1");
     let turn = match (env::var("SC_TURN_ADDR"), env::var("SC_TURN_SECRET")) {
         (Ok(addr), Ok(secret)) if !addr.is_empty() && secret.len() >= 32 => Some((addr, secret)),
         (Err(_), Err(_)) => None,
@@ -41,7 +50,7 @@ async fn main() -> io::Result<()> {
     };
     let listener = tokio::net::TcpListener::bind(bind).await?;
     eprintln!("Signaling listener {}", listener.local_addr()?);
-    serve(
+    serve_with_access(
         listener,
         Config {
             host_token,
@@ -50,6 +59,8 @@ async fn main() -> io::Result<()> {
             #[cfg(feature = "cloudflare")]
             cloudflare,
         },
+        file,
+        proxy,
     )
     .await
 }

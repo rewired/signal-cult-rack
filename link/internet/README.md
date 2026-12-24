@@ -1,6 +1,6 @@
 # Signal Cult Link Internet MVP
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Link manual](https://rewired.github.io/signal-cult-link-vcv/)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Link manual](https://docs.signal-cult.works/link/)
 
 ## Start a session
 
@@ -21,11 +21,11 @@ The default uses STUN for direct connections only. A network that requires relay
 - For [Cloudflare Realtime TURN](https://developers.cloudflare.com/realtime/turn/generate-credentials/), set TURN_KEY_ID and TURN_KEY_API_TOKEN on the signaling service and redeploy. Only the server holds these credentials. Each peer receives temporary credentials valid for two hours. Rejoin to obtain fresh credentials. Check the provider's shared free allowance and billing before enabling relaying.
 - For coturn set SC_TURN_ADDR to the public hostname and port, e.g. turn.example.org:3478, and SC_TURN_SECRET to a separate random shared secret of at least 32 characters. Use coturn REST authentication with the same secret, a realm, quotas, restrictions on local/private peer addresses and a bounded UDP relay range. Temporary credentials last one hour. Never reuse the host token.
 
-For a VPS, build with the command in render.yaml. Run sc-signal as an unprivileged user with a random SC_HOST_TOKEN of at least 32 characters. Leave PORT unset so the listener stays on 127.0.0.1:8787. Reverse proxy WSS on TCP 443 to this listener. Set SC_STUN_ADDR to stun.cloudflare.com:3478 for STUN only. If running coturn locally, also permit its configured UDP listener and relay range on the VPS. Do not expose port 8787 or use plaintext WebSockets remotely.
+For a VPS, use the [operator guide](ops/OPERATIONS.md) for individual host credentials, trusted proxy configuration, local monitoring and update checks. Run sc-signal unprivileged. Leave PORT unset so the listener stays on 127.0.0.1:8787. Reverse proxy WSS on TCP 443 to this listener. If running coturn locally, permit its configured UDP listener and relay range on the VPS. Do not expose port 8787 or use plaintext WebSockets remotely.
 
 ## Protocol and limits
 
-The broker matches a waiting host to a guest via a room identifier derived from the generated Rack key. It sees network metadata, including candidate addresses, and forwards authenticated session descriptions. It never needs the Rack key or Rack signal payloads. Treat the signaling service as trusted. Use a fresh generated key for each private group. The broker limits concurrent sockets but has no per-user revocation, billing controls or abuse monitoring. Restrict access and monitor usage before wider deployment.
+The broker matches a waiting host to a guest via a room identifier derived from the generated Rack key. It sees network metadata, including candidate addresses, and forwards authenticated session descriptions. It never needs the Rack key or Rack signal payloads. Treat the signaling service as trusted. Use a fresh generated key for each private group. The broker limits concurrent sockets and connection attempts per IP. File-based keys support individual host revocation. Deploy the optional monitoring tools separately. Billing controls remain outside the broker.
 
 Two reliable ordered WebRTC DataChannels carry the existing encrypted SCL2 streams. The host can serve up to eight guests, subject to Rack limits. No Ableton Link clock sync, audio or video transport. No guaranteed latency.
 

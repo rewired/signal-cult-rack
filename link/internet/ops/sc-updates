@@ -1,0 +1,63 @@
+#!/usr/bin/python3 -I
+"""Compare the deployed dependency inventory and fixed upstream release pins."""
+from pathlib import Path
+import json
+import re
+import time
+import urllib.request
+
+base = Path('/etc/sc-maintenance')
+state = Path('/var/lib/sc-updates')
+warnings = []
+
+def fetch(url, data=None):
+    req = urllib.request.Request(url, data=None if data is None else json.dumps(data).encode(),
+        headers={'User-Agent':'sc-update-check', 'Content-Type':'application/json'})
+    with urllib.request.urlopen(req,timeout=15) as result:
+        return json.load(result)
+
+def check(label, fn):
+    try:
+        fn()
+    except Exception as e:
+        warnings.append(label + ' check failed: ' + type(e).__name__)
+
+def release(repo,expected):
+    tag=fetch('https://api.github.com/repos/'+repo+'/releases/latest')['tag_name']
+    if not re.fullmatch(r'[a-zA-Z0-9._/-]{1,60}',tag):
+        raise ValueError()
+    if tag != expected:
+        warnings.append(repo+' release differs: '+tag)
+
+def packages():
+    entries=set()
+    for line in (base/'packages').read_text().splitlines():
+        if line.startswith('sc-link ') or not line:
+            continue
+        name,version,*extra=line.split()
+        if not re.fullmatch('[a-zA-Z0-9_-]+',name) or not re.fullmatch(r'v[0-9][a-zA-Z0-9.+-]*',version) or '(' in ''.join(extra).replace('(*)','').replace('(proc-macro)',''):
+            raise ValueError()
+        entries.add((name,version[1:]))
+    if len(entries)<10:
+        raise ValueError()
+    queries=[{'package':{'ecosystem':'crates.io','name':n},'version':v} for n,v in sorted(entries)]
+    rows=fetch('https://api.osv.dev/v1/querybatch',{'queries':queries})['results']
+    for request,row in zip(queries,rows,strict=True):
+        if row.get('next_page_token'):
+            warnings.append('OSV additional results pending')
+        for item in row.get('vulns',[]):
+            ident=item['id']
+            if not re.fullmatch('[a-zA-Z0-9-]{1,80}',ident):
+                raise ValueError()
+            warnings.append(request['package']['name']+' '+request['version']+' '+ident)
+    print('Checked',len(entries),'public crate versions')
+
+pins=json.loads((base/'pins.json').read_text())
+for repo,version in pins.items():
+    check(repo, lambda: release(repo,version))
+check('Rust dependencies',packages)
+tmp=state/'new'
+tmp.write_text(json.dumps({'time':time.time(),'warnings':warnings}))
+tmp.replace(state/'result')
+for warning in warnings:
+    print(warning)

@@ -1,0 +1,97 @@
+#!/usr/bin/python3 -I
+"""Minute-level health checks. No inbound endpoint and no credentials required."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+state=Path('/var/lib/sc-watch')
+status=state/'status'
+now=time.time()
+alerts=[]
+def run(*cmd):
+    return subprocess.check_output(cmd,text=True,timeout=8)
+def check(label,fn):
+    try:
+        fn()
+    except Exception as e:
+        alerts.append(label+' check failed: '+type(e).__name__)
+
+def services():
+    for unit in ('sc-signal','sc-turn','caddy','docker','ufw'):
+        if run('systemctl','show',unit,'-p','ActiveState','--value').strip()!='active':
+            alerts.append(unit+' inactive')
+    for exe,mb in [('sc-signal',96),('turnserver',144)]:
+        found=False
+        for proc in Path('/proc').glob('[0-9]*/comm'):
+            try:
+                if proc.read_text().strip()==exe:
+                    found=True
+                    if int((proc.parent/'statm').read_text().split()[1])*os.sysconf('SC_PAGE_SIZE')>mb*1024**2:
+                        alerts.append(exe+' memory high')
+            except (FileNotFoundError,ProcessLookupError):
+                continue
+        if not found:
+            alerts.append(exe+' missing')
+    if int(Path('/proc/meminfo').read_text().split('MemAvailable:')[1].split()[0])<512*1024:
+        alerts.append('system memory low')
+    disk=os.statvfs('/')
+    if disk.f_bavail < disk.f_blocks*.1:
+        alerts.append('disk space low')
+
+def sockets():
+    udp=[int(r.split()[1].split(':')[1],16) for r in Path('/proc/net/udp').read_text().splitlines()[1:]]
+    if 3478 not in udp:
+        alerts.append('TURN listener missing')
+    if sum(61000<=p<=61063 for p in udp)>=24:
+        alerts.append('TURN relay pool busy')
+    tcp=[r.split() for r in Path('/proc/net/tcp').read_text().splitlines()[1:] if int(r.split()[1].split(':')[1],16)==8787]
+    if not any(r[3]=='0A' and r[1].startswith('0100007F:') for r in tcp):
+        alerts.append('broker listener missing')
+    if sum(r[3]=='01' for r in tcp)>=48:
+        alerts.append('broker busy')
+
+def traffic():
+    # Entire WAN interface, including downloads and site traffic.
+    net=Path('/sys/class/net') / Path('/etc/sc-maintenance/interface').read_text().strip() / 'statistics'
+    sample=[now]+[int((net/(key+'_bytes')).read_text()) for key in ('rx','tx')]
+    prev=state/'net'
+    if prev.exists():
+        t,rx,tx=json.loads(prev.read_text())
+        if now-t>=15 and max(sample[1]-rx,sample[2]-tx)*8/(now-t)>12000000:
+            alerts.append('WAN traffic high')
+    prev.write_text(json.dumps(sample))
+
+def events():
+    log=run('journalctl','--since','5 minutes ago','--quiet','-o','cat','-u','sc-signal','-u','sc-turn','-n','4000')
+    for event,limit in [('sc_event=host_denied',5),('sc_event=limited',10),('denied in the range',3),('Main process exited',1),('Scheduled restart job',1)]:
+        if log.count(event)>=limit:
+            alerts.append(event+' threshold reached')
+
+def updates():
+    result=json.loads(Path('/var/lib/sc-updates/result').read_text())
+    if not 0<=now-result['time']<36*3600:
+        alerts.append('daily update check stale')
+    if result['warnings']:
+        alerts.append('update review required')
+    for line in Path('/etc/sc-maintenance/checksums').read_text().splitlines():
+        digest,path=line.split(maxsplit=1)
+        if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=digest:
+            alerts.append('deployed file changed: '+Path(path).name)
+
+if sys.argv[1:]==['--test']:
+    alerts.append('local alert self-test')
+else:
+    for fn in (services,sockets,events,traffic,updates):
+        check(fn.__name__,fn)
+summary=' | '.join(alerts) or 'OK'
+previous=status.read_text().strip() if status.exists() else ''
+if summary!=previous:
+    print(('<3>' if alerts else '<5>')+'Signal Cult Link: '+summary,flush=True)
+tmp=state/'new'
+tmp.write_text(summary+'\n')
+tmp.chmod(0o644)
+tmp.replace(status)
