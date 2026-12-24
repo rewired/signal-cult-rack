@@ -27,6 +27,17 @@ module.exports = async function linkExtraChecks({ page, targetUrl, assert }) {
     });
   }
 
+  for (const [hash, lang] of [['internet', 'en'], ['internet-de', 'de']]) {
+    await page.goto(targetUrl + '#' + hash);
+    await page.waitForFunction(lang => window.SCManual.getState().active?.id === 'internet' &&
+      window.SCManual.getState().lang === lang, lang);
+    const text = await page.locator('article').innerText();
+    assert.match(text, /WebRTC.*TURN.*Direct TCP/s);
+    assert.match(text, /TCP 53550/);
+    assert.match(text, /UDP 53549/);
+    assert.match(text, lang === 'de' ? /Host-Token bleibt beim Host/ : /Never ask for the host token/);
+  }
+
   // Check legacy #lan-de deep-link switches to German
   await page.goto(targetUrl + '#lan-de');
   await page.waitForFunction(() => window.SCManual.getState().active?.id === 'lan' && window.SCManual.getState().lang === 'de');

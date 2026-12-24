@@ -1,3 +1,6 @@
+#[cfg(feature = "desktop")]
+mod rtc;
+pub mod signaling;
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use socket2::{Domain, Socket, Type};
@@ -48,6 +51,17 @@ impl Rack {
     async fn find(key: Key, discovery: u16) -> io::Result<Self> {
         let s = Socket::new(Domain::IPV4, Type::DGRAM, None)?;
         s.set_reuse_address(true)?;
+        // Match BeaconDiscovery in link/src/network.cpp on each OS.
+        #[cfg(target_os = "macos")]
+        let addr = {
+            s.set_reuse_port(true)?;
+            // SAFETY: the interface name is a static NUL-terminated string.
+            let index = unsafe { libc::if_nametoindex(c"lo0".as_ptr()) };
+            let index = std::num::NonZeroU32::new(index).ok_or_else(Error::last_os_error)?;
+            s.bind_device_by_index_v4(Some(index))?;
+            Ipv4Addr::UNSPECIFIED
+        };
+        #[cfg(not(target_os = "macos"))]
         let addr = if cfg!(windows) { LOCAL } else { GROUP };
         s.bind(&SocketAddrV4::new(addr, discovery).into())?;
         s.join_multicast_v4(&GROUP, &LOCAL)?;
@@ -101,9 +115,9 @@ impl Rack {
         }
     }
 
-    async fn forward(
+    async fn forward<T: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
         self,
-        mut remote: TcpStream,
+        remote: T,
         subscribe: bool,
         report: Report,
     ) -> io::Result<()> {
@@ -113,16 +127,11 @@ impl Rack {
             timeout(WAIT, TcpStream::connect((LOCAL, self.port))).await??
         };
         local.set_nodelay(true)?;
-        eprintln!(
-            "{} connected ({})",
-            remote.peer_addr()?,
-            if subscribe { "receive" } else { "send" }
-        );
         report(Event::Stream(subscribe, true));
         let _active = ActiveStream(report, subscribe);
         // Close both ends on first EOF. Rack owns the complete encrypted SCL2 stream.
         let (mut lr, mut lw) = local.split();
-        let (mut rr, mut rw) = remote.split();
+        let (mut rr, mut rw) = tokio::io::split(remote);
         tokio::select! {
             r=tokio::io::copy(&mut lr,&mut rw)=>r?,
             r=tokio::io::copy(&mut rr,&mut lw)=>r?,
@@ -133,8 +142,11 @@ impl Rack {
 
 // One TCP stream per subscription. Bind both fresh nonces and the direction
 // to the proofs before allowing either side to contact local Rack.
-async fn authenticate(s: &mut TcpStream, key: &Key, guest: Option<u8>) -> io::Result<bool> {
-    s.set_nodelay(true)?;
+async fn authenticate<T: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin>(
+    s: &mut T,
+    key: &Key,
+    guest: Option<u8>,
+) -> io::Result<bool> {
     let mut transcript = [0; 65];
     let mut proof = [0; 32];
     if let Some(dir) = guest {
@@ -173,6 +185,7 @@ async fn host(rack: Rack, listener: TcpListener, report: Report) -> io::Result<(
     loop {
         let permit = slots.clone().acquire_owned().await.unwrap();
         let (mut stream, peer) = listener.accept().await?;
+        stream.set_nodelay(true)?;
         let report = report.clone();
         tokio::spawn(async move {
             let _slot = permit;
@@ -188,6 +201,7 @@ async fn host(rack: Rack, listener: TcpListener, report: Report) -> io::Result<(
 
 async fn join(rack: Rack, addr: &str, dir: u8, report: Report) -> io::Result<()> {
     let mut stream = timeout(WAIT, TcpStream::connect(addr)).await??;
+    stream.set_nodelay(true)?;
     let sub = timeout(WAIT, authenticate(&mut stream, &rack.key, Some(dir)))
         .await?
         .map_err(|_| {
@@ -203,6 +217,7 @@ pub enum Event {
     Dialing,
     Stream(bool, bool),
     Retry,
+    WebRtcError(String),
 }
 type Report = Arc<dyn Fn(Event) + Send + Sync>;
 struct ActiveStream(Report, bool);
@@ -230,6 +245,10 @@ pub async fn session(hosting: bool, addr: String, input: String, report: Report)
     let rack = timeout(Duration::from_secs(20), Rack::find(key, 53549))
         .await
         .map_err(|_| Error::other("No matching local SESSION. Check LOC ON and key."))??;
+    #[cfg(feature = "desktop")]
+    if addr.starts_with("wss://") || addr.starts_with("ws://") {
+        return rtc::run(rack, hosting, addr, report).await;
+    }
     if hosting {
         return host(rack, TcpListener::bind(addr).await?, report).await;
     }
@@ -271,6 +290,12 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires the C++ engine probe built by check.ps1"]
     async fn rack_interop() {
+        exercise(false).await;
+        #[cfg(feature = "desktop")]
+        exercise(true).await;
+    }
+
+    async fn exercise(webrtc: bool) {
         let mut key = [0; 32];
         pbkdf2::pbkdf2_hmac::<Sha256>(
             b"PROCESS-TEST-SHARED-KEY-2026",
@@ -292,6 +317,12 @@ mod tests {
                 tokio::try_join!(Rack::find(key, 55541), Rack::find(key, 55542)).unwrap();
             let l = TcpListener::bind((LOCAL, 0)).await.unwrap();
             let addr = l.local_addr().unwrap().to_string();
+            #[cfg(feature = "desktop")]
+            if webrtc {
+                rtc::exercise(left, right, l).await.unwrap();
+                return;
+            }
+            eprintln!("TCP test");
             tokio::spawn(host(left, l, Arc::new(|_| {})));
             tokio::select! {
                 r=join(right,&addr,0,Arc::new(|_|{}))=>eprintln!("RX {r:?}"),

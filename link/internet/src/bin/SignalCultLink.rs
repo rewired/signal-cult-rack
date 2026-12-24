@@ -1,11 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-#[cfg(not(windows))]
-fn main() {
-    eprintln!("Use sc-link on this platform.");
-}
-
-#[cfg(windows)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use base64::{Engine, engine::general_purpose::STANDARD};
     use sc_link::Event as Status;
@@ -26,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let events = EventLoopBuilder::<Message>::with_user_event().build();
     let window = WindowBuilder::new()
         .with_title("Signal Cult Link")
-        .with_inner_size(LogicalSize::new(560., 670.))
+        .with_inner_size(LogicalSize::new(560., 706.))
         .with_min_inner_size(LogicalSize::new(400., 480.))
         .build(&events)?;
     let proxy = events.create_proxy();
@@ -47,15 +41,30 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             )),
         );
     let first_load = std::cell::Cell::new(true);
-    let view = wry::WebViewBuilder::new()
+    let builder = wry::WebViewBuilder::new()
         .with_incognito(true)
         .with_background_color((13, 14, 17, 255))
         .with_navigation_handler(move |_| first_load.replace(false))
         .with_html(html)
         .with_ipc_handler(move |req| {
             let _ = ipc.send_event(Message::Request(req.into_body()));
-        })
-        .build(&window)?;
+        });
+    #[cfg(target_os = "linux")]
+    let view = {
+        use tao::platform::unix::WindowExtUnix;
+        use wry::WebViewBuilderExtUnix;
+        builder.build_gtk(window.default_vbox().ok_or("Missing GTK container")?)?
+    };
+    #[cfg(not(target_os = "linux"))]
+    let view = builder.build(&window)?;
+    let smoke = std::env::args().any(|a| a == "--smoke-test");
+    if smoke {
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            eprintln!("No UI handshake within 30 seconds");
+            std::process::exit(1);
+        });
+    }
     let mut cancel: Option<oneshot::Sender<()>> = None;
     let mut busy = false;
     events.run(move |event, _, flow| {
@@ -80,6 +89,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 };
                 if req["action"] == "ready" {
                     update(json!(["done", ""]));
+                    if smoke {
+                        let _ = view.evaluate_script(
+                            r#"
+                            if (!document.getElementById('go').disabled &&
+                                document.getElementById('go').textContent === 'Start session') {
+                                window.ipc.postMessage('{"action":"rendered"}');
+                            }"#,
+                        );
+                    }
+                } else if smoke && req["action"] == "rendered" {
+                    println!("Desktop UI handshake OK");
+                    *flow = ControlFlow::Exit;
                 } else if req["action"] == "stop" {
                     if let Some(tx) = cancel.take() {
                         let _ = tx.send(());
@@ -87,7 +108,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 } else if !busy && req["action"] == "start" {
                     let hosting = req["host"] == true;
                     let addr = req["address"].as_str().unwrap_or("").trim();
-                    let addr = if hosting {
+                    let addr = if req["rtc"] == true {
+                        if !addr.starts_with("wss://") && !addr.starts_with("ws://127.0.0.1:") {
+                            update(json!(["done", "Use a secure wss:// signaling URL."]));
+                            return;
+                        }
+                        if hosting {
+                            format!("{}#{}", addr, req["token"].as_str().unwrap_or_default())
+                        } else {
+                            addr.to_owned()
+                        }
+                    } else if hosting {
                         "0.0.0.0:53550".into()
                     } else if addr.contains(':') {
                         addr.to_owned()
@@ -125,6 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Status::Finding => json!(["finding"]),
                 Status::Listening => json!(["hosting"]),
                 Status::Dialing => json!(["joining"]),
+                Status::WebRtcError(reason) => json!(["warning", reason]),
                 Status::Retry => json!(["retry"]),
                 Status::Stream(rx, on) => json!(["stream", rx, on]),
             }),
