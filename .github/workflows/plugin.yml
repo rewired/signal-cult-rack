@@ -42,7 +42,7 @@ jobs:
         with:
           msystem: MINGW64
           update: true
-          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-jansson make jq tar zstd unzip curl python
+          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl python
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -105,11 +105,16 @@ jobs:
       - name: Run full LAN16 transport test with external watchdog
         if: runner.os == 'Windows'
         shell: msys2 {0}
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: |
           set -euo pipefail
+          # The standalone probe needs the SDK's Jansson version without a Rack installation.
+          curl -fsSL --retry 3 https://github.com/akheron/jansson/releases/download/v2.12/jansson-2.12.tar.gz -o jansson.tar.gz
+          echo "5f8dec765048efac5d919aded51b26a32a05397ea207aa769ff6b53c7027d2c9  jansson.tar.gz" | sha256sum -c -
+          tar xzf jansson.tar.gz
+          (cd jansson-2.12 && ./configure --disable-shared --enable-static CFLAGS="-O2 -std=gnu11" && make -C src -j3)
           powershell.exe -NoProfile -NonInteractive -File link/tests/test-transport-watchdog.ps1
-          make -C link RACK_DIR="$PWD/Rack-SDK" test-transport
+          make -C link RACK_DIR="$PWD/Rack-SDK" TEST_JANSSON="$PWD/jansson-2.12/src/.libs/libjansson.a" test-transport
       - name: Test the packaged plugin in Rack Free, including shutdown
         if: runner.os != 'Windows'
         uses: ./shared/.github/rack
