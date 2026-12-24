@@ -3,7 +3,7 @@
 #include <windows.h>
 #ifdef __MINGW32__
 // Older MinGW headers omit this Windows 10 API.
-extern "C" HRESULT WINAPI SetThreadDescription(HANDLE, PCWSTR);
+extern "C" WINBASEAPI HRESULT WINAPI SetThreadDescription(HANDLE, PCWSTR);
 #endif
 #endif
 #include <ableton/Link.hpp>
