@@ -22,17 +22,17 @@ struct VectorParam {
 	float low, high, initial;
 };
 
-template<int N, int Original = N>
+template<int N, int Original = N, bool AppendControls = false>
 struct VectorControls : StyledModule {
 	// The first 2.1.4 builds already have patches using the expanded banks.
 	// Keep each patch's native IDs, including the ones used by MIDI mappings.
 	bool layout213 = false;
-	int baseId(int row) const { return layout213 && row >= Original ? Original + row : row; }
-	int influenceId(int row) const { return (layout213 && row < Original ? Original : N) + row; }
+	int baseId(int row) const { return (AppendControls || layout213) && row >= Original ? Original + row : row; }
+	int influenceId(int row) const { return ((AppendControls || layout213) && row < Original ? Original : N) + row; }
 	int cvId(int row) const { return layout213 && row >= Original && inputs.size() > N ? row + 1 : row; }
 
 	void fromJson(json_t* root) override {
-		if constexpr (Original < N) {
+		if constexpr (Original < N && !AppendControls) {
 			// Only select a layout when creating the module, before any widgets
 			// or cables bind to its parameters and ports.
 			const char* version = json_string_value(json_object_get(root, "version"));

@@ -580,7 +580,7 @@
       "slug": "VectorSvg",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VectorSvg",
       "name": "SVG",
-      "description": "Load embedded or preset SVG paths into vector scenes with per-shape pivots, fills and strokes",
+      "description": "Load and morph embedded SVG keyframes into vector scenes with CV-controlled geometry, fills and strokes",
       "tags": [
         "Visual"
       ]

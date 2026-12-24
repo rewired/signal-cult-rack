@@ -7,5 +7,7 @@
 62,182|Shift Y|Offset the scene vertically in scene units (−2 to +2).
 62,215|Rotate|Rotate the SVG from −180° to +180°.
 62,248|Stroke|Scale stroke widths imported from the SVG from 0× to 4×.
-48,324|Reload|Re-read the last loaded external .svg file from disk after editing it in an external vector tool.
+62,281|Morph|Sweep from the source SVG at 0% to the final keyframe at 100%. With Base at 0% and Influence at +100%, a 0-10 V ramp sweeps through the animation. All keyframes are interpolated as vector paths, including their control points and colors.
+48,334|Reload|Re-read the source SVG or the last loaded keyframe folder from disk.
+134,334|Morph menu|Load a target SVG for a two-keyframe morph, or load a folder of 2-32 SVG files ordered by filename. Use the same canvas, shape and contour order, fill rules and corresponding path segment counts. Use matching start points and winding. A path mismatch keeps the static source visible. Embedded keyframes travel with the patch. Try a slow ascending ramp into MORPH, then reverse it; Vector Render shows the same shapes changing in both directions.
 209,306|VEC output|Send the parsed SVG vector scene to Array, Vector Select, Vector Transform, Vector Style, Vector Merge or Vector Render.

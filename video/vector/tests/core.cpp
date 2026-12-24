@@ -1,4 +1,5 @@
 #include <scv/vector.hpp>
+#include <scv/svg_morph.hpp>
 #include <cassert>
 #include <chrono>
 #include <iostream>
@@ -191,6 +192,28 @@ int main() {
         const auto c = Scene(Topology{{circle(.05)}, {{10, group, noParent, parts}}});
         const auto mc = Scene::merge({&a, &c});
         assert(mc.size() == 2 && mc.topology().rows[1].parts && mc.topology().rows[1].parts->at(0).geometry == 1);
+    }
+
+    // Morphing changes cubic controls and appearance, retaining object identity.
+    {
+        const auto a = Scene(Topology{{circle(.2)}, {{41, 0}}});
+        const auto b = Scene(Topology{{circle(.6)}, {{41, 0}}}).style([](size_t, const Style& s) {
+            Style next = s; next.fill = {1.f, 0.f, 0.f, 1.f}; return next;
+        });
+        assert(compatibleSvgMorph(a, b));
+        const auto mid = interpolateSvgMorph(a, b, .5);
+        assert(mid.topology().rows.front().id == 41);
+        assert(near(mid.topology().library[0].paths[0].start.x, .4));
+        assert(near(mid.topology().library[0].paths[0].segments[0].end.y, .4));
+        assert(near(mid.topology().library[0].paths[0].segments[0].c1.y, .4*.5522847498307936));
+        assert(near(mid.styles()[0].fill.g, .5));
+        assert(interpolateSvgMorph(a, b, 0).revisions().topology == a.revisions().topology);
+        assert(interpolateSvgMorph(a, b, 1).revisions().topology == b.revisions().topology);
+        assert(interpolateSvgMorph(a, b, .5).topology().library[0].paths[0].start.x ==
+            interpolateSvgMorph(b, a, .5).topology().library[0].paths[0].start.x);
+        const auto incompatible = Scene(Topology{{rectangle(.2, .2)}, {{41, 0}}});
+        assert(!compatibleSvgMorph(a, incompatible));
+        rejects<std::invalid_argument>([&] { interpolateSvgMorph(a, incompatible, .5); });
     }
 
     std::cout << "Vector core passed" << std::endl;

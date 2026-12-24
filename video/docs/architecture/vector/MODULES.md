@@ -40,6 +40,12 @@ range.
   `Arc`) emit a default stroke so they render immediately without requiring `Vector Style`.
 * **SVG (16 HP):** Parses embedded UTF-8 SVG markup via NanoSVG (up to 512 KiB) or five built-in
   emblems into normalized `VEC` scenes with per-shape pivots, fills, strokes, opacity and fill rules.
+  Morph accepts one target or a lexically ordered directory of 2-32 SVG keyframes (512 KiB per
+  file, 4 MiB total). Each keyframe must have the same canvas dimensions and corresponding shape,
+  contour, segment and fill-rule layout. Design the path correspondence and winding before loading.
+  The shared normalization bounds prevent shifts between frames. CV Morph spans 0-100% over
+  equally spaced keyframes; the evaluator caches parsed paths and linearly interpolates controls,
+  pivots and styles on demand. A mismatched sequence displays its source and a status error.
 * **Vector Merge (12 HP):** Combines up to four `VEC` inputs in painter's order (`A → D` or `D → A`)
   with per-layer toggles, CV gates and a normalized `layer` attribute.
 * **Vector Select (12 HP):** Computes per-object `selection` weights (`Range`, `Step`, `Random`,
