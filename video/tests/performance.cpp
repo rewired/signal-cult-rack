@@ -7,6 +7,8 @@
 namespace video {
 using performance::check;
 
+#include "legacy_video.inc"
+
 static void checkPasses(std::ostream& log){
 	VideoProgram shader,second;
 	check(shader.initialize() && second.initialize() && shader.id==second.id,"program sharing");
@@ -49,6 +51,32 @@ static void checkPasses(std::ostream& log){
 	LiveRead live;
 	std::array<float,257> row{},expected{};
 	glReadPixels(0,0,257,1,GL_RED,GL_FLOAT,expected.data());
+	{
+		GLuint foreign = 0;
+		glGenBuffers(1, &foreign);
+		glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+		glBindBuffer(GL_PIXEL_PACK_BUFFER, foreign);
+		glPixelStorei(GL_PACK_SKIP_ROWS, 1);
+		glPixelStorei(GL_PACK_SKIP_PIXELS, 2);
+		glPixelStorei(GL_PACK_ROW_LENGTH, 300);
+		glPixelStorei(GL_PACK_SWAP_BYTES, GL_TRUE);
+		for (bool async : {false, true}) {
+			row.fill(0);
+			if (async) {
+				check(!live.read({257,1},GL_RED,GL_FLOAT,row.data(),sizeof(row),true),"PBO first read");
+				glFinish();
+			}
+			check(live.read({257,1},GL_RED,GL_FLOAT,row.data(),sizeof(row),async) && row==expected,
+				"foreign pack state corrupted pixels");
+			GLint buffer=0, skip=0;
+			glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING,&buffer);
+			glGetIntegerv(GL_PACK_SKIP_ROWS,&skip);
+			check(GLuint(buffer)==foreign && skip==1,"client state leaked");
+			live.release();
+		}
+		glPopClientAttrib();
+		glDeleteBuffers(1,&foreign);
+	}
 	check(!live.read({257,1},GL_RED,GL_FLOAT,row.data(),sizeof(row),true),"PBO fallback");
 	glFinish();
 	check(live.read({257,1},GL_RED,GL_FLOAT,row.data(),sizeof(row),true) && row==expected,"PBO pixels");
@@ -103,6 +131,32 @@ static void checkGraph(std::ostream& log){
 	ctx.time+=1.;
 	auto c=grade->render(ctx,0);
 	check(c.version && c.version!=b.version,"stale grade cache");
+	// The output is reallocated but the history tile stays 64 x 32.
+	{
+		auto time = make("TimeField"), fresh = make("TimeField");
+		for (auto* node : {time.get(), fresh.get()}) {
+			links.connect(node->module, 0, source.get(), 0);
+			node->module->params[0].setValue(1);
+			node->module->params[6].setValue(.95f);
+		}
+		ctx.format.size = {128,64};
+		ctx.time += 1./24.;
+		time->module->params[TimeField::SCALE].setValue(1);
+		check(time->render(ctx,0).texture.id, "Time Field history setup");
+		ctx.format.size = {64,32};
+		ctx.time += 1./24.;
+		time->module->params[TimeField::SCALE].setValue(0);
+		auto pixels = [&](VideoNode* node) {
+			auto frame = node->render(ctx,0);
+			check(frame.texture.id && frame.texture.size == ctx.format.size, "Time Field dimensions");
+			std::vector<float> data(64*32*4);
+			glBindTexture(GL_TEXTURE_2D, frame.texture.id);
+			glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_FLOAT,data.data());
+			return data;
+		};
+		check(pixels(time.get()) == pixels(fresh.get()), "Time Field read uninitialized output");
+		log << "PASS Time Field resize with unchanged tile dimensions" << std::endl;
+	}
 	// Both branches use the same program, but different scratch dimensions.
 	auto other=make("Pattern"), quarter=make("FastBlur"), half=make("FastBlur");
 	auto filterA=make("Filter"), filterB=make("Filter");
@@ -553,6 +607,8 @@ static void checkImageChain(PortWidget* input,RenderContext& ctx,std::ostream& l
 		b.params[0].setValue(3.f);
 		b.params[4].setValue(modulated || frame>=3 ? 1.f : 0.f);
 		if(modulated){
+			b.cv[0].field.depth = frame >= 5 ? .35f : .1f;
+			b.cv[0].field.invert = frame == 6;
 			for(int c=0;c<3;++c){
 				mask->module->params[c].setValue(frame==0 ? 0.f : frame==3 ? .5f : 1.f);
 				field->module->params[c].setValue(frame>=2 ? 1.f : 0.f);
@@ -1665,6 +1721,12 @@ static void checkLiveCable(std::ostream& log){
 	performance::fs::remove(movie);
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
+	if (std::getenv("SC_TEST_LEGACY_VIDEO")) {
+		checkImageChain(input,ctx,log,true);
+		checkFeedbackTake(input,ctx,log,true);
+		log << "PASS legacy video regressions" << std::endl;
+		return;
+	}
 	checkMesh(input,ctx,log);
 	checkPattern(input,ctx,log);
 	checkPointwise(input,ctx,log);
@@ -1803,7 +1865,11 @@ void runPerformanceTests(){
 	std::ofstream log(std::filesystem::u8path(asset::user("perf.txt")));
 	try{
 		log<<glGetString(GL_RENDERER)<<std::endl;
-		if(std::getenv("SC_TEST_LIVE_CABLE")){
+		checkLegacyVideo(log);
+		if(std::getenv("SC_TEST_LIVE_CABLE") || std::getenv("SC_TEST_LEGACY_VIDEO")){
+			checkPasses(log);
+			checkAutomation(log);
+			checkGraph(log);
 			checkLiveCable(log);
 			APP->window->close();
 			return;

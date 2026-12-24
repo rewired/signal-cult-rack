@@ -6,7 +6,9 @@ struct SignalToVideo : StyledModule {
 	enum { MODE, RANGE, RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RASTER_SIZE, SYNC_DELAY, PARAMS };
 	enum { SIGNAL, SYNC, INPUTS };
 
-	dsp::RingBuffer<RasterFrame, 2> completed;
+	LatestFrame<RasterFrame> completed;
+	std::atomic<unsigned> generation{0};
+	uint64_t routing = 0;
 	dsp::SchmittTrigger syncTrigger;
 	RasterFrame assembling;
 	std::atomic<float> level{0.f};
@@ -51,7 +53,14 @@ struct SignalToVideo : StyledModule {
 		const float offset = getParam(RANGE).getValue() < .5f ? 0.f : .5f;
 		const float brightness = getInput(SIGNAL).isConnected() && std::isfinite(volts)
 			? clamp(volts * .1f + offset, 0.f, 1.f) : 0.f;
+		const auto revision = takeRevision->load(std::memory_order_relaxed);
+		if (routing != revision) {
+			routing = revision;
+			format = -1;
+			++generation;
+		}
 		if (!rasterMode()) {
+			if (format != -1) ++generation;
 			format = -1;
 			level.store(brightness, std::memory_order_relaxed);
 			return;
@@ -60,6 +69,7 @@ struct SignalToVideo : StyledModule {
 		const int selected = rasterIndex(*this, RASTER_SIZE);
 		const bool hasSync = getInput(SYNC).isConnected();
 		if (selected != format || hasSync != external) {
+			assembling.generation = ++generation;
 			format = selected;
 			external = hasSync;
 			assembling.size = rasterSizes[selected].size;
@@ -82,8 +92,7 @@ struct SignalToVideo : StyledModule {
 
 		assembling.pixels[textureIndex(assembling.size, pixel)] = brightness;
 		if (++pixel == rasterSamples(assembling.size)) {
-			if (!completed.full())
-				completed.push(assembling);
+			completed.publish(assembling);
 			pixel = 0;
 			collecting = !hasSync;
 		}
@@ -103,12 +112,12 @@ struct SignalToVideoState : EvaluationState {
 			return;
 		const bool raster = converter->rasterMode();
 		const Size size = rasterSizes[rasterIndex(*converter, SignalToVideo::RASTER_SIZE)].size;
-		if (!raster || current.size != size)
+		const auto revision = converter->generation.load();
+		if (!raster || current.size != size || current.generation != revision)
 			current.valid = false;
-		for (size_t ready = converter->completed.size(); ready; --ready) {
-			RasterFrame next = converter->completed.shift();
-			if (raster && next.size == size) {
-				current = std::move(next);
+		if (auto* next = converter->completed.consume()) {
+			if (raster && next->size == size && next->generation == revision) {
+				current = *next;
 				uploaded = false;
 			}
 		}

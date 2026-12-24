@@ -9,7 +9,9 @@ struct Recorder : StyledModule {
 	// Preserve jack IDs for existing patches. Old live encoder params are intentionally ignored.
 	enum { IMAGE, RECORD_CV, LEFT, RIGHT, INPUTS };
 	performance::Capture take;
-	std::atomic<bool> toggle{false}, gateMode{false};
+	// A second edge before the UI starts recording cancels the pending start.
+	std::atomic<unsigned> toggle{0};
+	std::atomic<bool> gateMode{false};
 	dsp::SchmittTrigger trigger;
 	std::string lastTake;
 
@@ -29,7 +31,7 @@ struct Recorder : StyledModule {
 			if(!trigger.isHigh() && take.state==State::Recording) take.stop();
 		} else if(rise) {
 			if(take.busy()) take.stop();
-			else toggle=true;
+			else toggle.fetch_xor(1u);
 		}
 		if(take.state!=State::Recording) return;
 		float left=clamp(getInput(LEFT).getVoltage()/5.f,-1.f,1.f);
@@ -224,7 +226,12 @@ struct RecorderPanel : Panel, VideoConsumer {
 			#include "../tests/recorder_qa.inc"
 #endif
 			stepTake();
-			if(recorder->toggle.exchange(false) && !exporting && pendingTake.empty()) toggleRecord();
+			if(recorder->toggle.exchange(0) && !exporting && pendingTake.empty()) {
+				toggleRecord();
+				// Preparation may span another edge before Capture becomes busy.
+				if(recorder->take.busy() && recorder->toggle.exchange(0))
+					recorder->take.stop();
+			}
 			if(!offlineBusy()) {
 				if(auto* master=activeFormatMaster()) {
 					recorder->gateMode=master->outputSettings().gate;

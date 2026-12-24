@@ -31,6 +31,22 @@ struct PackBinding {
 	~PackBinding(){glBindBuffer(GL_PIXEL_PACK_BUFFER,previous);}
 };
 
+// Pixel storage belongs to the shared GL client state, outside glPushAttrib.
+// CPU fallback needs buffer zero, while PixelRead temporarily binds its PBO.
+struct TightPack {
+	PackBinding binding{0};
+	TightPack() {
+		glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+		glPixelStorei(GL_PACK_SKIP_ROWS, 0);
+		glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
+		glPixelStorei(GL_PACK_SWAP_BYTES, GL_FALSE);
+		glPixelStorei(GL_PACK_LSB_FIRST, GL_FALSE);
+	}
+	~TightPack() { glPopClientAttrib(); }
+};
+
 // The GL thread owns both ends. Never map a live buffer before its fence signals.
 struct PixelRead {
 	GLuint buffer=0;
@@ -96,6 +112,7 @@ struct LiveRead {
 	void release(){for(auto& slot:slots)slot.release();head=count=0;size={};}
 	bool read(Size dims,GLenum format,GLenum type,void* data,size_t bytes,bool async){
 		if(size!=dims || (!async && count)) {release();size=dims;}
+		TightPack pack;
 		auto issue=[&](void* dst){glReadPixels(0,0,dims.width,dims.height,format,type,dst);};
 		if(async && PixelRead::supported()){
 			bool ready=false;

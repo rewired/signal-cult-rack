@@ -24,14 +24,23 @@ struct ResettableEffect : Base {
 
 struct FieldRoute {
 	bool supported = false;
-	float depth = 0.f, offset = 0.f, low = 0.f, high = 1.f;
-	bool bipolar = true, invert = false;
-	int channel = 0, source = 0, operation = 0;
+	// Edited on the UI thread, sampled by the recorder on the audio thread.
+	std::atomic<float> depth{0.f}, offset{0.f}, low{0.f}, high{1.f};
+	std::atomic<bool> bipolar{true}, invert{false};
+	std::atomic<int> channel{0}, source{0}, operation{0};
+
+	void clear() {
+		depth = offset = low = 0.f;
+		high = 1.f;
+		bipolar = true;
+		invert = false;
+		channel = source = operation = 0;
+	}
 };
 
 struct FieldSlider : ui::Slider {
 	struct Value : Quantity {
-		float* v;
+		std::atomic<float>* v;
 		float lo, initial;
 		std::string name;
 		float getMinValue() override { return lo; }
@@ -41,7 +50,7 @@ struct FieldSlider : ui::Slider {
 		std::string getLabel() override { return name; }
 		std::string getDisplayValueString() override { return string::f("%.1f%%", *v * 100); }
 	} field;
-	FieldSlider(float& value, const char* label, float min=0, float initial=0) {
+	FieldSlider(std::atomic<float>& value, const char* label, float min=0, float initial=0) {
 		field.v=&value; field.name=label; field.lo=min; field.initial=initial;
 		quantity=&field; box.size=Vec(190,24);
 	}
@@ -65,9 +74,9 @@ inline void fieldMenu(ui::Menu* menu, FieldRoute& r) {
 	menu->addChild(new FieldSlider(r.offset,"OFFSET",-1));
 	menu->addChild(new FieldSlider(r.low,"MIN"));
 	menu->addChild(new FieldSlider(r.high,"MAX",0,1));
-	menu->addChild(createCheckMenuItem("Bipolar","",[&r]{return r.bipolar;},[&r]{r.bipolar=!r.bipolar;}));
-	menu->addChild(createCheckMenuItem("Invert","",[&r]{return r.invert;},[&r]{r.invert=!r.invert;}));
-	menu->addChild(createMenuItem("Clear field modulation","",[&r]{r=FieldRoute{};r.supported=true;}));
+	menu->addChild(createCheckMenuItem("Bipolar","",[&r]{return r.bipolar.load();},[&r]{r.bipolar=!r.bipolar;}));
+	menu->addChild(createCheckMenuItem("Invert","",[&r]{return r.invert.load();},[&r]{r.invert=!r.invert;}));
+	menu->addChild(createMenuItem("Clear field modulation","",[&r]{r.clear();}));
 }
 
 struct CvControl {
@@ -213,6 +222,11 @@ inline bool isCvSettingsClick(const widget::Widget::ButtonEvent& event) {
 template <size_t count>
 struct CvModule : StyledModule {
 	std::array<CvControl, count> cv;
+
+	void collectTakeControls(std::vector<CvControl*>& controls) override {
+		for (auto& control : cv)
+			controls.push_back(&control);
+	}
 
 	virtual void processVideo(const Module::ProcessArgs&) = 0;
 	virtual void snapshotMotion(int64_t) {}

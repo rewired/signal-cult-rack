@@ -134,8 +134,12 @@ test-text-cue:
 test-native: test-glb test-shader-cult test-vector-mesh test-svg-document test-text-cue
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
+	$(CXX) -std=c++17 -O2 -pthread tests/latest_frame.cpp -o build/latest-frame-test
+	./build/latest-frame-test
+ifndef ARCH_WIN
 	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test
 	./build/process-test
+endif
 
 .PHONY: test-typography
 test-typography: | sc-sync-brand

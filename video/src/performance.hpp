@@ -48,12 +48,81 @@ struct Guard {
 #include "take_media.hpp"
 namespace video::performance {
 
+// Extension of the take parameter index space. Keep all original Rack
+// indices unchanged. Order is node, control, then slot as defined here.
+// Older takes contain no such changes and retain their JSON defaults.
+struct TakeControls {
+	std::vector<CvControl*> controls;
+	static constexpr size_t width = 14;
+	size_t size() const { return width * controls.size(); }
+
+	template<class Emit>
+	void changes(float* last, bool first, uint32_t index, Emit emit) const {
+		auto sample = [&](const auto& setting) {
+			const float value = float(setting.load(std::memory_order_relaxed));
+			if (first || value != last[index])
+				emit(index, last[index] = value);
+			++index;
+		};
+		for (auto* c : controls) {
+			sample(c->depth); sample(c->offset); sample(c->additive);
+			sample(c->bipolar); sample(c->locked);
+			auto& f = c->field;
+			if (!f.supported) {
+				index += width - 5;
+				continue;
+			}
+			sample(f.depth); sample(f.offset); sample(f.low); sample(f.high);
+			sample(f.bipolar); sample(f.invert); sample(f.channel);
+			sample(f.source); sample(f.operation);
+		}
+	}
+
+	void apply(size_t index, float value) {
+		auto* c = controls.at(index / width);
+		auto& f = c->field;
+		const auto slot = index % width;
+		check(std::isfinite(value) && (slot < 5 || f.supported), "Invalid take modulation");
+		auto discrete = [&](int max) {
+			check(value >= 0 && value <= max && std::floor(value) == value, "Invalid take option");
+			return int(value);
+		};
+		auto normalized = [&](float min = 0.f) {
+			check(value >= min && value <= 1.f, "Invalid take modulation range");
+			return value;
+		};
+		switch (slot) {
+			case 0: c->depth = normalized(-1); break;
+			case 1: c->offset = normalized(-1); break;
+			case 2: c->additive = discrete(1); break;
+			case 3: c->bipolar = discrete(1); break;
+			case 4: c->locked = discrete(1); break;
+			case 5: f.depth = normalized(); break;
+			case 6: f.offset = normalized(-1); break;
+			case 7: f.low = normalized(); break;
+			case 8: f.high = normalized(); break;
+			case 9: f.bipolar = discrete(1); break;
+			case 10: f.invert = discrete(1); break;
+			case 11: f.channel = discrete(4); break;
+			case 12: f.source = discrete(3); break;
+			case 13: f.operation = discrete(2); break;
+		}
+	}
+};
+
 // Module parameter arrays are stable for the lifetime of the take. Compare
 // four values per pass, including on samples between video frames.
 struct ParamGroups {
 	struct Group { engine::Param* data; size_t count; };
 	std::vector<Group> groups;
 	size_t count=0;
+	TakeControls modulation;
+	void add(StyledModule& m) {
+		add(m.params);
+		const auto before = modulation.size();
+		m.collectTakeControls(modulation.controls);
+		count += modulation.size() - before;
+	}
 	void add(std::vector<engine::Param>& params){
 		if(!params.empty())groups.push_back({params.data(),params.size()});
 		count+=params.size();
@@ -79,6 +148,7 @@ struct ParamGroups {
 				if(first || value!=last[index])emit(index,last[index]=value);
 			}
 		}
+		modulation.changes(last, first, index, emit);
 	}
 };
 
@@ -122,7 +192,7 @@ struct Snapshot {
 			media.push_back({state.timeline,{}});
 			state.timeline->read(media.back().selected);
 		}
-		params.add(m->params);
+		params.add(*m);
 		for(auto* input:node->getInputs()) {
 			const GraphInput key{moduleId,input->portId};
 			check(!routes.invalid.count(key),"Unsupported video source");
@@ -140,7 +210,7 @@ struct Snapshot {
 				ids[exp->id]=expId;
 				guards.emplace_back(exp);
 				json_array_append_new(nodes,exp->toJson());
-				params.add(exp->params);
+				params.add(*static_cast<StyledModule*>(exp));
 				for(int p=0;p<int(exp->inputs.size());++p) {
 					if(exp->inputs[p].isConnected()) {
 						inputs.push_back(&exp->inputs[p]);
@@ -158,7 +228,7 @@ struct Snapshot {
 				ids[exp->id]=expId;
 				guards.emplace_back(static_cast<StyledModule*>(exp));
 				json_array_append_new(nodes,exp->toJson());
-				params.add(exp->params);
+				params.add(*static_cast<StyledModule*>(exp));
 				for(int p=0;p<int(exp->inputs.size());++p) {
 					if(exp->inputs[p].isConnected()) {
 						inputs.push_back(&exp->inputs[p]);
@@ -178,7 +248,7 @@ struct Snapshot {
 				ids[exp->id]=expId;
 				guards.emplace_back(exp);
 				json_array_append_new(nodes,exp->toJson());
-				params.add(exp->params);
+				params.add(*static_cast<StyledModule*>(exp));
 				for(int p=0;p<int(exp->inputs.size());++p) {
 					if(exp->inputs[p].isConnected()) {
 						inputs.push_back(&exp->inputs[p]);
@@ -404,6 +474,7 @@ struct Export {
 	};
 	std::vector<ReplayNode> nodes;
 	std::vector<engine::Param*> params;
+	TakeControls modulation;
 	std::vector<engine::Input*> inputs;
 	std::vector<std::pair<Module*,Module*>> expanderLinks;
 	ReplayRoutes links;
@@ -474,6 +545,7 @@ struct Export {
 			for(auto& p:m->params) params.push_back(&p);
 			auto* module=dynamic_cast<StyledModule*>(m.get());
 			check(module,"Expected a video module");
+			module->collectTakeControls(modulation.controls);
 			module->replayId=ids.back();
 			auto& node=nodes.emplace_back();
 			if(auto* color=dynamic_cast<ColorSource*>(module))
@@ -630,7 +702,7 @@ struct Export {
 		audio.push_back(get<float>());
 		audio.push_back(get<float>());
 		auto lanes=get<uint32_t>(), changes=get<uint32_t>();
-		if(lanes>inputs.size() || changes>params.size()) throw std::runtime_error("Invalid take row");
+		if(lanes>inputs.size() || changes>params.size()+modulation.size()) throw std::runtime_error("Invalid take row");
 		for(uint32_t j=0;j<lanes;++j) {
 			auto* port=inputs.at(get<uint32_t>());
 			auto count=get<uint8_t>();
@@ -640,8 +712,12 @@ struct Export {
 			read(port->voltages,count*sizeof(float));
 		}
 		for(uint32_t j=0;j<changes;++j) {
-			auto* p=params.at(get<uint32_t>());
-			p->setValue(get<float>());
+			const auto index = get<uint32_t>();
+			const float value = get<float>();
+			if (index < params.size())
+				params[index]->setValue(value);
+			else
+				modulation.apply(index - params.size(), value);
 		}
 		Module::ProcessArgs args{float(rate),1.f/rate,int64_t(processed)};
 		// On sample 0, propagate initial recorded expander CV lanes right-to-left before host process().

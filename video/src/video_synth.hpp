@@ -57,7 +57,7 @@ struct VideoSynthControls : CvModule<count> {
 		auto* routes=json_array();
 		for(auto& c:this->cv){
 			auto& r=c.field;
-			json_array_append_new(routes,json_pack("[ffffibbii]",double(r.depth),double(r.offset),double(r.low),double(r.high),r.channel,int(r.bipolar),int(r.invert),r.source,r.operation));
+			json_array_append_new(routes,json_pack("[ffffibbii]",double(r.depth),double(r.offset),double(r.low),double(r.high),int(r.channel),int(r.bipolar),int(r.invert),int(r.source),int(r.operation)));
 		}
 		json_object_set_new(root,"fieldRoutes",routes);
 		return root;
@@ -67,7 +67,7 @@ struct VideoSynthControls : CvModule<count> {
 		for(size_t i=0;i<count;i++){
 			auto& r=this->cv[i].field;
 			auto* row=json_array_get(json_object_get(root,"fieldRoutes"),i);
-			if(json_array_size(row)<7){r=FieldRoute{r.supported};continue;}
+			if(json_array_size(row)<7){r.clear();continue;}
 			auto num=[row](int n,float lo=0.f){return clamp(float(json_number_value(json_array_get(row,n))),lo,1.f);};
 			r.source=clamp(int(json_integer_value(json_array_get(row,7))),0,3);
 			r.operation=clamp(int(json_integer_value(json_array_get(row,8))),0,2);
