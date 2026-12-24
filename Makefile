@@ -6,6 +6,7 @@ EXTRA_CXXFLAGS += -std=c++17
 LDFLAGS += $(foreach part,$(PARTS),@$(part)/build/component.rsp)
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
+include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
 SUBARGS = RACK_DIR=$(abspath $(RACK_DIR)) SC_KIT_DIR=$(abspath $(SC_KIT_DIR))
 .PHONY: $(PARTS) deps-parts clean-parts package-assets manifest

@@ -1,5 +1,5 @@
 #include "typography.hpp"
-#include "../vendor/harfbuzz/src/hb-ot.h"
+#include <harfbuzz/src/hb-ot.h>
 extern "C" {
 #include <SheenBidi.h>
 }

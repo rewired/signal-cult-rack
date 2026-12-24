@@ -9,14 +9,14 @@
 #include <stdexcept>
 #include <tuple>
 #define CGLTF_IMPLEMENTATION
-#include "../vendor/cgltf.h"
+#include <cgltf.h>
 #define STB_IMAGE_STATIC
 #define STBI_ONLY_PNG
 #define STBI_ONLY_JPEG
 #define STBI_NO_STDIO
 #define STBI_MAX_DIMENSIONS 8192
 #define STB_IMAGE_IMPLEMENTATION
-#include "../vendor/mesh_stb_image.h"
+#include <mesh_stb_image.h>
 
 namespace video::glb {
 static void require(bool valid,const char* why) {

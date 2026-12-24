@@ -1,6 +1,6 @@
 SOURCES += src/settings.cpp src/crypto.cpp src/clock.cpp src/network.cpp src/plugin.cpp
 SC_KIT_DIR ?= ../shared/kit
-FLAGS += -Idep/link/include -Idep/link/modules/asio-standalone/include
+FLAGS += -isystem dep/link/include -isystem dep/link/modules/asio-standalone/include
 EXTRA_CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-fast-math
 # Keep tracked submodules out of the SDK's cleandep directory.
 DEP_LOCAL := .rack-deps
@@ -25,7 +25,7 @@ OPENSSL_VERSION := 3.5.10
 OPENSSL_SHA256 := 809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 OPENSSL_DIR := $(abspath $(DEP_LOCAL))/$(ARCH_NAME)/openssl-$(OPENSSL_VERSION)
 CRYPTO_LIB := $(OPENSSL_DIR)/libcrypto.a
-FLAGS += -I$(OPENSSL_DIR)/include
+FLAGS += -isystem $(OPENSSL_DIR)/include
 ifdef ARCH_MAC
 LINK_PLATFORM += -DLINK_PLATFORM_MACOSX=1
 OPENSSL_TARGET := darwin64-$(if $(ARCH_ARM64),arm64,x86_64)-cc
@@ -61,6 +61,7 @@ endif
 LDFLAGS += $(LINK_LIBS)
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
+include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 ASIO_HEADER := dep/link/modules/asio-standalone/include/asio.hpp
 $(ASIO_HEADER):
 	git -C .. submodule update --init --recursive link/dep/link

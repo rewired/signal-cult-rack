@@ -4,6 +4,7 @@ DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGEL
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
+include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
 build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 

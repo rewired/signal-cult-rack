@@ -1,5 +1,5 @@
 #include "video_sharing.hpp"
-#include "../vendor/spout/gl/Spout.h"
+#include <spout/gl/Spout.h>
 
 namespace video::sharing {
 namespace {

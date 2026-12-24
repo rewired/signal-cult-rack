@@ -32,6 +32,8 @@ make -j3 dist
 python3 verify.py dist/*.vcvplugin
 ```
 
+Local and CI package builds treat compiler warnings in Signal Cult sources and Shared Kit headers as errors. The [compiler rules](shared/kit/mk/compiler-warnings.mk) keep SDK headers on system include paths and track them for incremental builds. The [Video Makefile](video/Makefile) limits exceptions to third-party code. To review warnings from those translation units, run `make -j3 SC_VENDOR_WARNINGS=1 dist` in a fresh build tree. External headers still use system include paths.
+
 The root manifest is required before Make starts. After changing a component manifest, run `python3 assemble.py manifest` and review the diff. Component manifests supply model metadata for development. Build manuals locally as described below. Pass the three resulting example ZIPs to `verify.py` alongside the package to check the actual downloads.
 
 For instrumented Windows tests, run the PowerShell scripts in `video/tests` and `video/tools` with MinGW, MSYS2 Make, cygpath and Python 3.9+ on PATH. The Take Lab, graph and performance targets link the combined plugin with a test-only Video registration unit. Use a fresh test profile for each job. Never package these DLLs.

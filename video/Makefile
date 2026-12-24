@@ -4,12 +4,13 @@ SC_KIT_DIR ?= ../shared/kit
 include $(RACK_DIR)/arch.mk
 
 SOURCES += src/plugin.cpp src/typography.cpp src/harfbuzz.cpp src/glb.cpp
-build/src/glb.cpp.o: CXXFLAGS += -fno-unsafe-math-optimizations -Wno-unused-function
+build/src/glb.cpp.o: CXXFLAGS += -fno-unsafe-math-optimizations
+build/src/glb.cpp.o build/src/sharing_spout.cpp.o build/src/typography.cpp.o: CXXFLAGS += -isystem vendor
 SOURCES += $(wildcard vendor/libtess2/Source/*.c) vendor/SheenBidi/Source/SheenBidi.c
 build/vendor/libtess2/Source/%.c.o: CFLAGS += -Ivendor/libtess2/Include -fno-unsafe-math-optimizations
 build/vendor/SheenBidi/Source/SheenBidi.c.o: CFLAGS += -Ivendor/SheenBidi/Headers -DSB_CONFIG_UNITY
-build/src/typography.cpp.o: CXXFLAGS += -Ivendor/SheenBidi/Headers
-build/src/harfbuzz.cpp.o: CXXFLAGS += -O1 -g0 -fno-unsafe-math-optimizations -w -fvisibility=hidden
+build/src/typography.cpp.o: CXXFLAGS += -isystem vendor/SheenBidi/Headers
+build/src/harfbuzz.cpp.o: CXXFLAGS += -O1 -g0 -fno-unsafe-math-optimizations -fvisibility=hidden
 ifdef ARCH_WIN
 build/src/harfbuzz.cpp.o: CXXFLAGS += -Wa,-mbig-obj
 EXTRA_LDFLAGS += -ldwrite
@@ -76,6 +77,22 @@ endif
 
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
+include $(SC_KIT_DIR)/mk/compiler-warnings.mk
+
+# Known third-party diagnostics. Keep control-flow warnings in Spout visible.
+# Use SC_VENDOR_WARNINGS=1 on a clean build to audit these exceptions.
+ifneq ($(SC_VENDOR_WARNINGS),1)
+build/src/harfbuzz.cpp.o: CXXFLAGS += -w
+build/vendor/spout/gl/%.cpp.o: CXXFLAGS += -Wno-unknown-pragmas -Wno-unused-variable
+build/vendor/spout/gl/Spout.cpp.o: CXXFLAGS += -Wno-comment
+build/vendor/spout/gl/SpoutGL.cpp.o: CXXFLAGS += -Wno-missing-field-initializers
+build/vendor/spout/gl/SpoutGLextensions.cpp.o build/vendor/spout/gl/SpoutUtils.cpp.o: CXXFLAGS += -Wno-cast-function-type
+build/vendor/spout/gl/SpoutUtils.cpp.o: CXXFLAGS += -Wno-unused-function
+build/vendor/SheenBidi/Source/SheenBidi.c.o: CFLAGS += -Wno-implicit-fallthrough
+ifeq ($(SC_CLANG),)
+build/vendor/libtess2/Source/tess.c.o: CFLAGS += -Wno-clobbered
+endif
+endif
 
 # Test-only Rack binary, never included in dist.
 build/vector-probe.dll: build/tests/vector_rack.cpp.o $(filter-out build/src/plugin.cpp.o,$(OBJECTS))
@@ -86,7 +103,7 @@ build/vector-probe.dll: build/tests/vector_rack.cpp.o $(filter-out build/src/plu
 .PHONY: test-glb
 test-glb:
 	mkdir -p build
-	$(CXX) -std=c++17 -fno-unsafe-math-optimizations -Wno-unused-function tests/glb.cpp src/glb.cpp -o build/glb-test
+	$(CXX) -std=c++17 -fno-unsafe-math-optimizations -isystem vendor tests/glb.cpp src/glb.cpp -o build/glb-test
 	./build/glb-test
 
 .PHONY: test-shader-cult
