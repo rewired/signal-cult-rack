@@ -413,6 +413,28 @@ struct LiveRoutes {
 	GraphSnapshot graph;
 	std::set<GraphInput> lanes;
 	std::set<GraphInput> invalid;
+	using Endpoints = std::tuple<int64_t, int, int64_t, int>;
+	std::vector<Endpoints> cables;
+
+	static Endpoints endpoints(app::CableWidget* cable) {
+		auto* in = cable->inputPort;
+		auto* out = cable->outputPort;
+		return {in->module ? in->module->id : -1, in->portId,
+			out->module ? out->module->id : -1, out->portId};
+	}
+
+	// A stacked input can stay connected without a port change event.
+	// Compare complete cables in Rack order once per UI frame, without
+	// rebuilding the graph or allocating on every downstream read.
+	bool matches(widget::Widget* container) const {
+		size_t i = 0;
+		for (auto* child : container->children) {
+			auto* cable = dynamic_cast<app::CableWidget*>(child);
+			if (!cable || !cable->isComplete()) continue;
+			if (i == cables.size() || cables[i++] != endpoints(cable)) return false;
+		}
+		return i == cables.size();
+	}
 
 	static const LiveRoutes& current() {
 		static thread_local LiveRoutes routes;
@@ -420,13 +442,21 @@ struct LiveRoutes {
 		static thread_local uint64_t captured = 0;
 		auto* rack = APP->scene->rack;
 		const auto revision = StyledModule::graphRevision.load();
-		if (owner == rack && captured == revision)
+		static thread_local double checkedFrame = -1;
+		static thread_local size_t childCount = 0;
+		auto* container = rack->getCableContainer();
+		const double frame = APP->window->getFrameTime();
+		const bool checked = checkedFrame == frame && childCount == container->children.size();
+		checkedFrame = frame;
+		childCount = container->children.size();
+		if (owner == rack && captured == revision && (checked || routes.matches(container)))
 			return routes;
 #ifdef SC_PERF_TEST
 		++videoCableScans;
 #endif
 		LiveRoutes next;
 		for (auto* cable : rack->getCompleteCables()) {
+			next.cables.push_back(endpoints(cable));
 			auto* in = cable->inputPort;
 			if (!dynamic_cast<StyledModule*>(in->module))
 				continue;
@@ -434,7 +464,9 @@ struct LiveRoutes {
 			auto* out = dynamic_cast<VideoPort*>(cable->outputPort);
 			if (!out)
 				next.lanes.insert(input);
-			else if (!out->module || !out->getAncestorOfType<VideoNode>() ||
+			else if (!out->module || !out->getAncestorOfType<VideoNode>())
+				next.invalid.insert(input);
+			else if (!next.graph.source(input) &&
 				!next.graph.connect(input, {out->module->id, out->portId}))
 				next.invalid.insert(input);
 		}
