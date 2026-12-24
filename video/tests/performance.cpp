@@ -1567,9 +1567,7 @@ static void checkLiveCable(std::ostream& log){
 	check(readVideo(input,ctx,&patched).texture.id && patched,"empty cache survived reconnect");
 	scans=videoCableScans;
 	check(readVideo(input,ctx,&patched).texture.id && patched && scans==videoCableScans,"source rescanned");
-	// Replace the upstream module in the same patch. The previous graph must
-	// remain readable even when its live source no longer exists.
-	rack->clearCablesOnPort(input);
+	// Stack a second source, then remove only the first cable.
 	auto* model=pluginInstance->getModel("ColorSource");
 	auto* color=static_cast<ColorSource*>(model->createModule());
 	APP->engine->addModule(color);
@@ -1582,8 +1580,18 @@ static void checkLiveCable(std::ostream& log){
 	rack->addCable(wire);
 	const GraphInput key{input->module->id,input->portId};
 	const GraphOutput expected{color->id,0};
+	const GraphOutput first{output->module->id,output->portId};
+	const auto stacked=LiveRoutes::current().graph;
+	check(stacked.source(key) && *stacked.source(key)==first &&
+		readVideo(input,ctx,&patched).texture.id && patched,"stack lost first source");
+	rack->removeCable(replacement);
+	delete replacement;
+	ctx.time+=.1;
 	const auto captured=LiveRoutes::current().graph;
 	check(captured.source(key) && *captured.source(key)==expected,"wrong replacement ID");
+	check(*stacked.source(key)==first && readVideo(input,ctx,&patched).texture.id && patched,
+		"stack did not switch to remaining source");
+	log<<"PASS Monitor stacked cable handover"<<std::endl;
 	performance::Guard beforeBypass(color);
 	APP->engine->bypassModule(color,true);
 	ctx.time+=.1;
@@ -1795,6 +1803,11 @@ void runPerformanceTests(){
 	std::ofstream log(std::filesystem::u8path(asset::user("perf.txt")));
 	try{
 		log<<glGetString(GL_RENDERER)<<std::endl;
+		if(std::getenv("SC_TEST_LIVE_CABLE")){
+			checkLiveCable(log);
+			APP->window->close();
+			return;
+		}
 		RecordingFormat fmt;
 		fmt.size=std::getenv("SC_UHD")?Size{3840,2160}:Size{1920,1080};
 		fmt.bits=10;
