@@ -140,6 +140,59 @@ static void checkAccessor(const cgltf_accessor* a) {
 }
 
 struct Importer {
+    size_t morphBytes=0;
+    // Expand only one accessor at a time. Sparse values are tightly packed even
+    // when the optional base data comes from an interleaved buffer view.
+    void morphDelta(const cgltf_accessor* attr,const std::vector<size_t>& emitted,
+                    std::vector<Vec3>& dst) {
+        if (!attr) return;
+        constexpr size_t budget=512u*1024*1024;
+        require(emitted.size()<=(budget-morphBytes)/sizeof(Vec3),"GLB morph memory limit exceeded");
+        morphBytes+=emitted.size()*sizeof(Vec3);
+        dst.resize(emitted.size());
+        cgltf_accessor base=*attr;
+        base.is_sparse=0;
+        std::vector<Vec3> expanded;
+        if (attr->is_sparse) {
+            const auto& sp=attr->sparse;
+            require(sp.count<=attr->count && sp.indices_buffer_view && sp.values_buffer_view,
+                    "Invalid sparse morph target");
+            expanded.resize(attr->count);
+            if (base.buffer_view)
+                for (size_t i=0;i<base.count;++i)
+                    require(cgltf_accessor_read_float(&base,i,expanded[i].data(),3),"Invalid morph base");
+            cgltf_accessor idx{};
+            idx.type=cgltf_type_scalar;
+            idx.component_type=sp.indices_component_type;
+            idx.stride=cgltf_component_size(idx.component_type);
+            idx.buffer_view=sp.indices_buffer_view;
+            idx.offset=sp.indices_byte_offset;
+            idx.count=sp.count;
+            base.buffer_view=sp.values_buffer_view;
+            base.offset=sp.values_byte_offset;
+            base.stride=cgltf_calc_size(base.type,base.component_type);
+            base.count=sp.count;
+            for (const auto* a : {&idx,&base})
+                require(a->stride && a->offset<=a->buffer_view->size &&
+                        a->count<=(a->buffer_view->size-a->offset)/a->stride,"Invalid sparse morph data");
+            size_t previous=0;
+            for (size_t i=0;i<sp.count;++i) {
+                size_t k=cgltf_accessor_read_index(&idx,i);
+                require(k<expanded.size() && (!i || k>previous) &&
+                        cgltf_accessor_read_float(&base,i,expanded[k].data(),3),"Invalid sparse morph index");
+                previous=k;
+            }
+        }
+        for (size_t i=0;i<emitted.size();++i) {
+            const size_t k=emitted[i];
+            require(k<attr->count,"Invalid morph vertex");
+            if (!expanded.empty()) dst[i]=expanded[k];
+            else if (base.buffer_view)
+                require(cgltf_accessor_read_float(&base,k,dst[i].data(),3),"Invalid morph target");
+            for (auto& f:dst[i]) f=finiteOr(f,0.f);
+        }
+    }
+
     std::shared_ptr<Scene> scene=std::make_shared<Scene>();
     std::map<const cgltf_image*,int> ids;
     std::map<const cgltf_node*,int> nodeIds;
@@ -201,7 +254,7 @@ struct Importer {
             result.mr=texSlot(mr.metallic_roughness_texture);
             const float mf=std::clamp(finiteOr(mr.metallic_factor,1.f),0.f,1.f);
             const float rf=std::clamp(finiteOr(mr.roughness_factor,1.f),0.f,1.f);
-            if (result.mr.image<0 && mf==1.f && rf==1.f) {
+            if (result.mr.image<0 && !mr.has_explicit_factors) {
                 result.metallic=0.f;
                 result.roughness=.65f;
             } else {
@@ -413,15 +466,18 @@ struct Importer {
             for(size_t ti=0;ti<morphCount;ti++) {
                 const auto* mp=findTargetAttr(p.targets[ti],cgltf_attribute_type_position);
                 const auto* mn=findTargetAttr(p.targets[ti],cgltf_attribute_type_normal);
-                if (mp && (mp->is_sparse || !mp->buffer_view || mp->type!=cgltf_type_vec3)) mp=nullptr;
-                if (mn && (mn->is_sparse || !mn->buffer_view || mn->type!=cgltf_type_vec3)) mn=nullptr;
-                if (mp) checkAccessor(mp);
-                if (mn) checkAccessor(mn);
+                for (const auto* attr:{mp,mn}) if (attr) {
+                    require(attr->type==cgltf_type_vec3 && attr->count==pos->count,"Invalid GLB morph accessor");
+                    if (attr->buffer_view) {
+                        cgltf_accessor base=*attr;
+                        base.is_sparse=0;
+                        checkAccessor(&base);
+                    }
+                }
                 rawMorphs.push_back({mp,mn});
             }
-            bool anyPos=false;
-            for(const auto& rm:rawMorphs) if (rm.pos) anyPos=true;
-            if (!anyPos) rawMorphs.clear();
+            if (std::none_of(rawMorphs.begin(),rawMorphs.end(),[](auto& t){return t.pos || t.norm;}))
+                rawMorphs.clear();
         }
         const bool hasMorph=!rawMorphs.empty();
         const int firstIndex=int(scene->indices.size());
@@ -472,26 +528,9 @@ struct Importer {
                 }
                 v.point=q;
                 v.normal=unit(nrm);
-                Vec3 bp{0.f,0.f,0.f};
-                float bsum=0.f;
-                for(int k=0;k<4;k++) {
-                    if (!outSkin.weights[k]) continue;
-                    const float wk=outSkin.weights[k]/255.f;
-                    const Vec3 tp=mat4TransformPoint(skinMap->restJoints[outSkin.joints[k]],q);
-                    for(int i=0;i<3;i++) bp[i]+=tp[i]*wk;
-                    bsum+=wk;
-                }
-                if (bsum>0.f) for(int i=0;i<3;i++) bp[i]/=bsum;
-                else bp=q;
-                scene->parts[part].bounds.add(bp);
-                scene->bounds.add(bp);
             } else if (dynamicBatch) {
                 v.point=q;
                 v.normal=unit(nrm);
-                Vec3 bp{};
-                for(int i=0;i<3;i++) bp[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
-                scene->parts[part].bounds.add(bp);
-                scene->bounds.add(bp);
             } else {
                 for (int i=0;i<3;i++) {
                     v.point[i]=x[i]*q[0]+y[i]*q[1]+z[i]*q[2]+m[12+i];
@@ -597,35 +636,42 @@ struct Importer {
             mg.targets.resize(rawMorphs.size());
             for(size_t ti=0;ti<rawMorphs.size();ti++) {
                 auto& dst=mg.targets[ti];
-                dst.posDelta.assign(emittedSrcIdx.size(),{0.f,0.f,0.f});
-                if (rawMorphs[ti].pos) {
-                    for(size_t vi=0;vi<emittedSrcIdx.size();vi++) {
-                        const size_t srcI=emittedSrcIdx[vi];
-                        if (srcI<rawMorphs[ti].pos->count) {
-                            Vec3 d{};
-                            if (cgltf_accessor_read_float(rawMorphs[ti].pos,srcI,d.data(),3))
-                                dst.posDelta[vi]={finiteOr(d[0],0.f),finiteOr(d[1],0.f),finiteOr(d[2],0.f)};
-                        }
-                    }
-                }
-                if (rawMorphs[ti].norm) {
-                    dst.normDelta.assign(emittedSrcIdx.size(),{0.f,0.f,0.f});
-                    for(size_t vi=0;vi<emittedSrcIdx.size();vi++) {
-                        const size_t srcI=emittedSrcIdx[vi];
-                        if (srcI<rawMorphs[ti].norm->count) {
-                            Vec3 d{};
-                            if (cgltf_accessor_read_float(rawMorphs[ti].norm,srcI,d.data(),3))
-                                dst.normDelta[vi]={finiteOr(d[0],0.f),finiteOr(d[1],0.f),finiteOr(d[2],0.f)};
-                        }
-                    }
-                }
+                morphDelta(rawMorphs[ti].pos,emittedSrcIdx,dst.posDelta);
+                morphDelta(rawMorphs[ti].norm,emittedSrcIdx,dst.normDelta);
             }
             scene->morphGroups.push_back(std::move(mg));
+        }
+        // Rest bounds follow the same morph -> skin/node order as the vertex shader.
+        if (dynamicBatch) {
+            for (size_t vi=vertStart;vi<scene->vertices.size();++vi) {
+                Vec3 q=scene->vertices[vi].point;
+                if (hasMorph) {
+                    const auto& mg=scene->morphGroups.back();
+                    for (size_t i=0;i<mg.targets.size();++i) {
+                        const auto& dp=mg.targets[i].posDelta;
+                        if (!dp.empty() && mg.defaultWeights[i]!=0.f)
+                            for (int k=0;k<3;++k) q[k]+=dp[vi-vertStart][k]*mg.defaultWeights[i];
+                    }
+                }
+                Vec3 world{};
+                if (skinned) {
+                    const auto& sv=scene->skinVertices[vi];
+                    float sum=0;
+                    for (int j=0;j<4;++j) if (sv.weights[j]) {
+                        const Vec3 point=mat4TransformPoint(skinMap->restJoints[sv.joints[j]],q);
+                        for (int k=0;k<3;++k) world[k]+=point[k]*sv.weights[j];
+                        sum+=sv.weights[j];
+                    }
+                    if (sum>0) for (auto& v:world) v/=sum;
+                } else world=mat4TransformPoint(scene->nodes[nodeId].restWorld,q);
+                scene->parts[part].bounds.add(world);
+                scene->bounds.add(world);
+            }
         }
         const bool hasColorUv=uv!=nullptr || (mat.color.texcoord==1 && uv1!=nullptr);
         scene->batches.push_back({part,materialId,firstIndex,int(indexCount),hasColorUv,
             dynamicBatch && !skinned ? nodeId : -1,
-            skinned ? skinMap->skinId : -1});
+            skinned ? skinMap->skinId : -1,vertStart,uint32_t(scene->vertices.size()-vertStart)});
     }
 
     void markUsedMaterials(const cgltf_data& doc,const cgltf_node& n,std::vector<uint8_t>& used,int depth,bool& hasDynamic) {
@@ -739,7 +785,10 @@ struct Importer {
                 else anim.hasTrs=true;
                 anim.channels.push_back(std::move(dst));
             }
-            if (!anim.channels.empty()) scene->animations.push_back(std::move(anim));
+            if (!anim.channels.empty()) {
+                require(scene->animations.size()<kMaxClips,"GLB exceeds 4096 animation clips");
+                scene->animations.push_back(std::move(anim));
+            }
         }
     }
 };
@@ -813,7 +862,7 @@ std::shared_ptr<const Scene> load(const std::string& path,bool bypassCache,int s
     size_t count=active->nodes_count;
     // Unwrap export basis nodes. Retain the first branching level as solo groups.
     while(count==1 && !roots[0]->mesh && roots[0]->children_count==1) roots=roots[0]->children;
-    if(count==1 && !roots[0]->mesh && roots[0]->children_count>1 && doc->materials_count!=1) {
+    if(count==1 && !roots[0]->mesh && roots[0]->children_count>1) {
         count=roots[0]->children_count;
         roots=roots[0]->children;
     }

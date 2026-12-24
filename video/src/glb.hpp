@@ -9,6 +9,7 @@ namespace video::glb {
 using Vec3 = std::array<float,3>;
 using Vec4 = std::array<float,4>;
 using Mat4 = std::array<float,16>;
+inline constexpr int kMaxClips = 4096;
 inline constexpr int kMaxSkinJoints = 64;
 inline constexpr int kMaxMorphTargets = 32;
 
@@ -97,6 +98,7 @@ struct Batch {
     int part=0, material=0, first=0, count=0;
     bool uv=false;
     int node=-1, skin=-1;
+    uint32_t vertexStart=0, vertexCount=0;
 };
 struct Scene {
     Bounds bounds;

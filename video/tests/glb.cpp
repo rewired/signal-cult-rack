@@ -1,4 +1,6 @@
 #include "../src/glb.hpp"
+#include "glb_fixture.hpp"
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -14,33 +16,7 @@ void check(bool ok, const char* msg) {
 	if (!ok) throw std::runtime_error(msg);
 }
 
-std::string writeGlb(const std::filesystem::path& path, const std::string& jsonText, const std::vector<uint8_t>& bin) {
-	std::string json = jsonText;
-	while (json.size() % 4) json.push_back(' ');
-	std::vector<uint8_t> data = bin;
-	while (data.size() % 4) data.push_back(0);
-	const uint32_t total = uint32_t(12 + 8 + json.size() + 8 + data.size());
-	std::ofstream out(path, std::ios::binary);
-	auto u32 = [&](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), 4); };
-	u32(0x46546C67u);
-	u32(2u);
-	u32(total);
-	u32(uint32_t(json.size()));
-	u32(0x4E4F534Au);
-	out.write(json.data(), json.size());
-	u32(uint32_t(data.size()));
-	u32(0x004E4942u);
-	out.write(reinterpret_cast<const char*>(data.data()), data.size());
-	out.close();
-	check(bool(out), "Failed to write test GLB");
-	return path.u8string();
-}
-
-std::vector<uint8_t> floatBytes(const std::vector<float>& values) {
-	std::vector<uint8_t> bytes(values.size() * sizeof(float));
-	std::memcpy(bytes.data(), values.data(), bytes.size());
-	return bytes;
-}
+using namespace glb_fixture;
 
 void testMirroredFlatNormalsEmptyNameAndUnusedSparse(const std::filesystem::path& dir) {
 	// Single CCW triangle in XY plane, mirrored on X -> flat normal must stay +Z.
@@ -296,6 +272,60 @@ void testRound4FixesAndUnusedMaterials(const std::filesystem::path& dir) {
 	      "Shared-buffer remap failed across primitives");
 }
 
+void testRestBoundsAndSparseMorphs(const std::filesystem::path& dir) {
+	auto bin = floatBytes({0,0,0, 1,0,0, 0,1,0, 0,0,1, 0,0,1, 0,0,1});
+	bin.insert(bin.end(), {0,1,2,0});
+	const auto deltas = floatBytes({10,0,0, 10,0,0, 10,0,0});
+	bin.insert(bin.end(), deltas.begin(), deltas.end());
+	std::string doc = R"({
+		"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],
+		"nodes":[{"children":[1,2]},{"mesh":0,"translation":[2,0,0]},{"mesh":0,"weights":[0]}],
+		"materials":[{"pbrMetallicRoughness":{"metallicFactor":1,"roughnessFactor":1}}],
+		"meshes":[{"weights":[1],"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},
+			"material":0,"targets":[{"POSITION":2}]}]}],
+		"buffers":[{"byteLength":112}],
+		"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":36},
+			{"buffer":0,"byteOffset":72,"byteLength":3},{"buffer":0,"byteOffset":76,"byteLength":36}],
+		"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+			{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},
+			{"componentType":5126,"count":3,"type":"VEC3","min":[10,0,0],"max":[10,0,0],
+			"sparse":{"count":3,"indices":{"bufferView":2,"componentType":5121},"values":{"bufferView":3}}}]
+	})";
+	auto load = [&] { return video::glb::load(writeGlb(dir/"rest.glb",doc,bin),true); };
+	auto scene=load();
+	check(scene->parts.size()==2 && scene->morphGroups.size()==2,"Single material hides independent parts");
+	check(scene->parts[0].bounds.center()[0]==12.5f && scene->parts[1].bounds.center()[0]==.5f &&
+	      scene->bounds.center()[0]==6.5f,"Default weights, node override and rest bounds");
+	check(scene->materials[0].metallic==1 && scene->materials[0].roughness==1,"Explicit PBR factors lost");
+	doc.insert(doc.find("}],\n\t\t\"meshes\"")+1,",{}");
+	check(load()->parts.size()==2,"Unused material changed parts");
+	doc.replace(doc.find("\"POSITION\":2"),12,"\"NORMAL\":2");
+	scene=load();
+	const auto& target=scene->morphGroups.at(0).targets.at(0);
+	check(target.posDelta.empty() && target.normDelta.at(2)[0]==10,"Normal-only sparse morph lost");
+	check(scene->parts[0].bounds.center()[0]==2.5f,"Normal delta moved geometry");
+	bin[73]=0;
+	bool rejected=false;
+	try { load(); } catch (const std::runtime_error&) { rejected=true; }
+	check(rejected,"Repeated sparse indices were accepted");
+
+	// Sparse patches are packed, even if the base normals use a 16-byte stride.
+	bin[73]=1;
+	const auto interleaved=floatBytes({1,0,0,99, 2,0,0,99, 3,0,0,99});
+	bin.insert(bin.end(),interleaved.begin(),interleaved.end());
+	auto replace=[&](const std::string& from,const std::string& to) {
+		doc.replace(doc.find(from),from.size(),to);
+	};
+	replace("\"byteLength\":112","\"byteLength\":160");
+	replace("\"byteOffset\":76,\"byteLength\":36}","\"byteOffset\":76,\"byteLength\":36},"
+	        "{\"buffer\":0,\"byteOffset\":112,\"byteLength\":48,\"byteStride\":16}");
+	replace("\"sparse\":{\"count\":3","\"bufferView\":4,\"sparse\":{\"count\":2");
+	scene=load();
+	const auto& normals=scene->morphGroups.at(0).targets.at(0).normDelta;
+	check(normals[0][0]==10 && normals[1][0]==10 && normals[2][0]==3,"Interleaved sparse base stride");
+
+}
+
 void testNodeTrsAndSkinningAnimations(const std::filesystem::path& dir) {
 	// Node 0: root joint at (0,0,0), animated rotation 0 -> 90 deg around Z over [0, 1] s.
 	// Node 1: child joint at (1,0,0), animated translation (1,0,0) -> (2,0,0) over [0, 1] s.
@@ -547,14 +577,19 @@ void testMultiSceneMorphNamesAndCameras(const std::filesystem::path& dir) {
 } // namespace
 
 int main() {
-	const auto dir = std::filesystem::temp_directory_path() / "sc_glb_test";
-	std::filesystem::create_directories(dir);
+	const auto dir = std::filesystem::temp_directory_path() /
+		("sc_glb_test_"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+	if (!std::filesystem::create_directory(dir)) return 1;
 	try {
 		testMirroredFlatNormalsEmptyNameAndUnusedSparse(dir);
 		testInvalidColorAttributeRejected(dir);
 		testSamplerWrapModes(dir);
 		testIndexedPbrTransformUv1AndDisplay(dir);
 		testRound4FixesAndUnusedMaterials(dir);
+		testRestBoundsAndSparseMorphs(dir);
+		const auto clips=video::glb::load(animated(dir/"clips.glb"));
+		check(clips->animations.size()==65 && clips->animations.back().duration==65 &&
+		      clips->bounds.center()[0]==10, "Animation duration or default pose");
 		testNodeTrsAndSkinningAnimations(dir);
 		testMorphTargetsAndClipCrossfade(dir);
 		testMultiSceneMorphNamesAndCameras(dir);

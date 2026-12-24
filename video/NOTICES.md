@@ -8,7 +8,7 @@ Third-party material retains its own terms. The preview films are provided for d
 
 ## Mesh GLB import
 
-Mesh uses [cgltf v1.15](https://github.com/jkuhlmann/cgltf/tree/v1.15) and [stb_image 2.30](https://github.com/nothings/stb/blob/f58f558c120e9b32c217290b80bad1a0729fbb2c/stb_image.h) for embedded PNG and JPEG images. See the [cgltf](licenses/cgltf.txt) and [stb_image](licenses/mesh_stb_image.txt) MIT notices. Imported models remain external to the plugin.
+Mesh uses [cgltf v1.15](https://github.com/jkuhlmann/cgltf/tree/v1.15) and [stb_image 2.30](https://github.com/nothings/stb/blob/f58f558c120e9b32c217290b80bad1a0729fbb2c/stb_image.h) for embedded PNG and JPEG images. See the [cgltf](licenses/cgltf.txt) and [stb_image](licenses/mesh_stb_image.txt) MIT notices. The local cgltf parser records whether a metallic or roughness factor was explicitly supplied. Imported models remain external to the plugin.
 
 ## Syphon for macOS
 

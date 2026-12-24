@@ -80,6 +80,17 @@ struct MeshCV : StyledModule {
         if (e.side == 0) routingChanged();
     }
 
+    void processBypass(const ProcessArgs& args) override {
+        StyledModule::processBypass(args);
+        linked.store(false,std::memory_order_relaxed);
+        auto* host=leftExpander.module;
+        if (host && host->model && host->model->plugin==pluginInstance && host->model->slug=="Mesh" &&
+                host->rightExpander.producerMessage) {
+            *static_cast<MeshExpanderMessage*>(host->rightExpander.producerMessage)=MeshExpanderMessage{};
+            host->rightExpander.messageFlipRequested=true;
+        }
+    }
+
     void process(const ProcessArgs& args) override {
         float v[8]{};
         for (int i = 0; i < 8; ++i) {

@@ -442,6 +442,8 @@ typedef struct cgltf_pbr_metallic_roughness
 	cgltf_texture_view metallic_roughness_texture;
 
 	cgltf_float base_color_factor[4];
+	/* Signal Cult: distinguish explicit factors from the legacy base-color fallback. */
+	cgltf_bool has_explicit_factors;
 	cgltf_float metallic_factor;
 	cgltf_float roughness_factor;
 } cgltf_pbr_metallic_roughness;
@@ -3894,6 +3896,7 @@ static int cgltf_parse_json_pbr_metallic_roughness(cgltf_options* options, jsmnt
 		if (cgltf_json_strcmp(tokens+i, json_chunk, "metallicFactor") == 0)
 		{
 			++i;
+			out_pbr->has_explicit_factors = 1;
 			out_pbr->metallic_factor =
 				cgltf_json_to_float(tokens + i, json_chunk);
 			++i;
@@ -3901,6 +3904,7 @@ static int cgltf_parse_json_pbr_metallic_roughness(cgltf_options* options, jsmnt
 		else if (cgltf_json_strcmp(tokens+i, json_chunk, "roughnessFactor") == 0)
 		{
 			++i;
+			out_pbr->has_explicit_factors = 1;
 			out_pbr->roughness_factor =
 				cgltf_json_to_float(tokens+i, json_chunk);
 			++i;

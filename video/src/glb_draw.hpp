@@ -24,7 +24,8 @@ struct GlbDraw {
         std::shared_ptr<const glb::Scene> scene;
         GLuint vbo=0, skinVbo=0, ebo=0;
         std::vector<GLuint> textures;
-        std::vector<std::array<int,2>> textureWrap;
+        using TextureKey=std::pair<int,std::array<int,2>>;
+        std::map<TextureKey,size_t> textureIds;
         ~GpuScene() {
             if (!glfwGetCurrentContext()) return;
             if(ebo) glDeleteBuffers(1,&ebo);
@@ -52,13 +53,14 @@ struct GlbDraw {
     GLuint morphVbo=0;
     const glb::Scene* morphOwner=nullptr;
     std::vector<glb::Vertex> morphVerts;
+    bool keepMorphPose=false;
     std::vector<std::vector<float>> lastMorphWeights;
     ~GlbDraw() { clearMorph(); }
     void clearMorph() {
         if(morphVbo && glfwGetCurrentContext()) glDeleteBuffers(1,&morphVbo);
         morphVbo=0;
         morphOwner=nullptr;
-        morphVerts.clear();
+        std::vector<glb::Vertex>().swap(morphVerts);
         lastMorphWeights.clear();
     }
     void clear() {
@@ -77,6 +79,9 @@ uniform mat3 nodeNormalMat;
 uniform vec4 jointRows[192];
 uniform vec3 origin, angles, move, stretch, localAngles, pivot;
 uniform vec2 fit, uvScroll;
+uniform vec4 uvMat[5];
+uniform vec2 uvOff[5];
+uniform int uvSet[5];
 uniform float zoom, displaceAmt, explode, fov;
 out vec3 point, normal;
 out vec2 uv0, uv1, fallbackUV;
@@ -102,7 +107,12 @@ void main() {
         vec4 r2=jointRows[j0+2]*w.x+jointRows[j1+2]*w.y+jointRows[j2+2]*w.z+jointRows[j3+2]*w.w;
         vec4 p4=vec4(basePos,1.);
         basePos=vec3(dot(r0,p4),dot(r1,p4),dot(r2,p4));
-        baseNorm=vec3(dot(r0.xyz,baseNorm),dot(r1.xyz,baseNorm),dot(r2.xyz,baseNorm));
+        // Cofactors of the blended linear transform give its inverse transpose
+        // up to a scalar. Avoid inverse() (unavailable on GLSL 1.30).
+        vec3 a=cross(r1.xyz,r2.xyz), b=cross(r2.xyz,r0.xyz), c=cross(r0.xyz,r1.xyz);
+        float det=dot(r0.xyz,a);
+        vec3 transformed=vec3(dot(a,baseNorm),dot(b,baseNorm),dot(c,baseNorm));
+        if(dot(transformed,transformed)>1e-20) baseNorm=det<0. ? -transformed : transformed;
     } else if(hasNodeMat) {
         basePos=(nodeMat*vec4(basePos,1.)).xyz;
         baseNorm=nodeNormalMat*baseNorm;
@@ -113,7 +123,9 @@ void main() {
     uv1=gl_MultiTexCoord1.xy;
     fallbackUV=local.xy;
     if(mapped && videoMode==3 && displaceAmt!=0.) {
-        vec2 duv=hasUV ? fract(uv0+uvScroll) : clamp(.5+.5*fallbackUV+uvScroll,0.,1.);
+        vec2 p=uvSet[0]==1 ? uv1 : uv0;
+        vec2 materialUV=vec2(dot(p,uvMat[0].xy),dot(p,uvMat[0].zw))+uvOff[0];
+        vec2 duv=hasUV ? fract(materialUV) : clamp(.5+.5*fallbackUV+uvScroll,0.,1.);
         if(hasUV) duv.y=1.-duv.y;
         vec4 s=textureLod(videoMap,duv,0.);
         float luma=dot(s.rgb,vec3(.2126,.7152,.0722));
@@ -273,6 +285,19 @@ void main() {
             if(image.width>maxTexture || image.height>maxTexture) return false;
         auto fresh=std::make_shared<GpuScene>();
         fresh->scene=scene;
+        // Sampler state belongs to the texture object on legacy OpenGL.
+        // Share uploads only for identical (image, wrap S, wrap T) tuples.
+        size_t pixels=0;
+        for (const auto& mat:scene->materials)
+            for (const auto* slot:{&mat.color,&mat.normal,&mat.emissive,&mat.mr,&mat.ao}) {
+                if (slot->image<0) continue;
+                if (fresh->textureIds.emplace(GpuScene::TextureKey{slot->image,slot->wrap},
+                                              fresh->textureIds.size()).second) {
+                    const auto& image=scene->images[slot->image];
+                    pixels+=size_t(image.width)*image.height;
+                    if (pixels>64u*1024*1024) return false;
+                }
+            }
         glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT|GL_CLIENT_PIXEL_STORE_BIT);
         glGenBuffers(1,&fresh->vbo);
         glBindBuffer(GL_ARRAY_BUFFER,fresh->vbo);
@@ -296,13 +321,15 @@ void main() {
         glPixelStorei(GL_UNPACK_SKIP_PIXELS,0);
         glPixelStorei(GL_UNPACK_SKIP_ROWS,0);
         glActiveTexture(GL_TEXTURE1);
-        fresh->textures.resize(scene->images.size());
-        fresh->textureWrap.assign(scene->images.size(),{GL_REPEAT,GL_REPEAT});
+        fresh->textures.resize(fresh->textureIds.size());
         if(!fresh->textures.empty()) glGenTextures(GLsizei(fresh->textures.size()),fresh->textures.data());
         ok=ok && fresh->ebo!=0;
-        for(size_t i=0;ok && i<fresh->textures.size();i++) {
-            const auto& image=scene->images[i];
+        for(const auto& [key,i]:fresh->textureIds) {
+            if (!ok || !fresh->textures[i]) {ok=false;break;}
+            const auto& image=scene->images[key.first];
             glBindTexture(GL_TEXTURE_2D,fresh->textures[i]);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,key.second[0]);
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,key.second[1]);
             glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,image.width,image.height,0,GL_RGBA,GL_UNSIGNED_BYTE,image.rgba.data());
             GLint width=0;
             glGetTexLevelParameteriv(GL_TEXTURE_2D,0,GL_TEXTURE_WIDTH,&width);
@@ -324,23 +351,31 @@ void main() {
         bool anyNonZero=false;
         for(const auto& wg:pose->morphWeights)
             for(float w:wg) if(std::abs(w)>1e-5f) { anyNonZero=true; break; }
-        if(!anyNonZero && !morphVbo) return gpu->vbo;
+        if(!anyNonZero) return gpu->vbo;
         if(morphOwner!=&scene || !morphVbo) {
             clearMorph();
             morphOwner=&scene;
-            morphVerts=scene.vertices;
+            // Depth sorting needs random access to the posed vertices even after a solo change.
+            keepMorphPose=std::count_if(scene.batches.begin(),scene.batches.end(),[&](const auto& b) {
+                return scene.materials[b.material].blend;
+            })>1;
+            if (keepMorphPose) morphVerts=scene.vertices;
             glGenBuffers(1,&morphVbo);
             glBindBuffer(GL_ARRAY_BUFFER,morphVbo);
-            glBufferData(GL_ARRAY_BUFFER,morphVerts.size()*sizeof(glb::Vertex),morphVerts.data(),GL_STREAM_DRAW);
+            glBufferData(GL_ARRAY_BUFFER,scene.vertices.size()*sizeof(glb::Vertex),scene.vertices.data(),GL_STREAM_DRAW);
             glBindBuffer(GL_ARRAY_BUFFER,0);
-            lastMorphWeights.clear();
+            lastMorphWeights=pose->morphWeights;
+            for (auto& weights:lastMorphWeights) std::fill(weights.begin(),weights.end(),0.f);
         }
         if(lastMorphWeights!=pose->morphWeights) {
-            lastMorphWeights=pose->morphWeights;
             glBindBuffer(GL_ARRAY_BUFFER,morphVbo);
             for(size_t gi=0;gi<scene.morphGroups.size();gi++) {
                 const auto& mg=scene.morphGroups[gi];
                 const auto& w=pose->morphWeights[gi];
+                if (lastMorphWeights[gi]==w) continue;
+                if (!keepMorphPose) morphVerts.resize(mg.vertexCount);
+                auto* dst=morphVerts.data()+(keepMorphPose ? mg.vertexStart : 0);
+                lastMorphWeights[gi]=w;
                 for(uint32_t vi=0;vi<mg.vertexCount;vi++) {
                     const uint32_t dstIdx=mg.vertexStart+vi;
                     glb::Vertex v=scene.vertices[dstIdx];
@@ -348,8 +383,10 @@ void main() {
                     for(size_t ti=0;ti<mg.targets.size() && ti<w.size();ti++) {
                         const float wt=w[ti];
                         if(std::abs(wt)<=1e-6f) continue;
-                        const auto& dp=mg.targets[ti].posDelta[vi];
-                        v.point[0]+=dp[0]*wt; v.point[1]+=dp[1]*wt; v.point[2]+=dp[2]*wt;
+                        if (!mg.targets[ti].posDelta.empty()) {
+                            const auto& dp=mg.targets[ti].posDelta[vi];
+                            for (int k=0;k<3;++k) v.point[k]+=dp[k]*wt;
+                        }
                         if(!mg.targets[ti].normDelta.empty()) {
                             const auto& dn=mg.targets[ti].normDelta[vi];
                             v.normal[0]+=dn[0]*wt; v.normal[1]+=dn[1]*wt; v.normal[2]+=dn[2]*wt;
@@ -360,10 +397,10 @@ void main() {
                         const float len=std::hypot(v.normal[0],v.normal[1],v.normal[2]);
                         if(len>1e-6f) { v.normal[0]/=len; v.normal[1]/=len; v.normal[2]/=len; }
                     }
-                    morphVerts[dstIdx]=v;
+                    dst[vi]=v;
                 }
                 glBufferSubData(GL_ARRAY_BUFFER,GLintptr(mg.vertexStart*sizeof(glb::Vertex)),
-                    GLsizeiptr(mg.vertexCount*sizeof(glb::Vertex)),morphVerts.data()+mg.vertexStart);
+                    GLsizeiptr(mg.vertexCount*sizeof(glb::Vertex)),dst);
             }
             glBindBuffer(GL_ARRAY_BUFFER,0);
         }
@@ -382,6 +419,46 @@ void main() {
         return {r+m,g+m,b+m};
     }
 
+    struct TransparentBatch { const glb::Batch* batch; float depth; };
+    std::vector<TransparentBatch> transparent;
+
+    // Average camera-space Z after morph, skin/node, part and global transforms.
+    // More negative Z is farther away in the Mesh projection.
+    float batchDepth(const glb::Batch& batch,const glb::Pose* pose,const std::vector<glb::Vertex>& verts,
+                     const glb::Vec3& origin,float radius,const std::array<float,15>& v) const {
+        const auto& scene=*gpu->scene;
+        glb::Vec3 center{};
+        for (size_t i=batch.vertexStart;i<size_t(batch.vertexStart)+batch.vertexCount;++i) {
+            const auto& p=verts[i].point;
+            if (pose && batch.skin>=0) {
+                const auto& skin=scene.skinVertices[i];
+                const auto& rows=pose->skinRows[batch.skin];
+                const float sum=skin.weights[0]+skin.weights[1]+skin.weights[2]+skin.weights[3];
+                for(int j=0;j<4;++j) if(skin.weights[j])
+                    for(int k=0;k<3;++k) {
+                        const float* r=rows.data()+12*skin.joints[j]+4*k;
+                        center[k]+=(r[0]*p[0]+r[1]*p[1]+r[2]*p[2]+r[3])*skin.weights[j]/sum;
+                    }
+            } else if (pose && batch.node>=0) {
+                const auto& m=pose->world[batch.node];
+                for(int k=0;k<3;++k) center[k]+=m[k]*p[0]+m[k+4]*p[1]+m[k+8]*p[2]+m[k+12];
+            } else for(int k=0;k<3;++k) center[k]+=p[k];
+        }
+        auto rotate=[&](int a,int b,float degrees) {
+            float angle=degrees*.01745329252f, c=std::cos(angle), s=std::sin(angle);
+            float x=center[a], y=center[b];
+            center[a]=c*x-s*y;
+            center[b]=s*x+c*y;
+        };
+        auto pivot=scene.parts[batch.part].bounds.center();
+        for(int k=0;k<3;++k)
+            center[k]=(center[k]/batch.vertexCount-pivot[k])*std::exp2(v[12+k]/90)/radius;
+        rotate(1,2,v[6]); rotate(2,0,v[7]); rotate(0,1,v[8]);
+        for(int k=0;k<3;++k) center[k]+=(pivot[k]-origin[k])/radius+v[9+k]/90;
+        rotate(1,2,v[0]); rotate(2,0,v[1]);
+        return std::isfinite(center[2]) ? center[2] : 0.f;
+    }
+
     void draw(Size size,GLuint video,int solo,int material,const std::array<float,15>& v,
               const std::vector<float>& reflections,const glb::Pose* pose=nullptr,
               const DrawOptions* optPtr=nullptr) {
@@ -392,6 +469,13 @@ void main() {
             glb::evaluatePose(*loaded,-1,0.f,fallbackPose);
             pose=&fallbackPose;
         }
+        const bool allowBlendPass=opt.renderPass==PASS_BEAUTY;
+        transparent.clear();
+        if (allowBlendPass) for (const auto& batch:loaded->batches)
+            if ((solo<0 || solo==batch.part) && loaded->materials[batch.material].blend)
+                transparent.push_back({&batch,0.f});
+        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
+        glPushAttrib(GL_POLYGON_BIT|GL_LINE_BIT|GL_POINT_BIT);
         const GLuint vbo=activeVertexBuffer(*loaded,pose);
         const auto& bounds=solo<0 ? loaded->bounds : loaded->parts.at(solo).bounds;
         ++stats.passes;
@@ -430,7 +514,6 @@ void main() {
         glUniform1i(loc.emissiveMap,3);
         glUniform1i(loc.mrMap,4);
         glUniform1i(loc.aoMap,5);
-        glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
         glBindBuffer(GL_ARRAY_BUFFER,vbo);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,gpu->ebo);
         using Vertex=glb::Vertex;
@@ -455,6 +538,7 @@ void main() {
             glVertexAttribPointer(loc.aWeights,4,GL_UNSIGNED_BYTE,GL_TRUE,sizeof(glb::SkinVertex),
                 reinterpret_cast<void*>(offsetof(glb::SkinVertex,weights)));
         }
+        glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
         if(opt.renderStyle==STYLE_WIREFRAME) {
             glPolygonMode(GL_FRONT_AND_BACK,GL_LINE);
             glLineWidth(1.5f);
@@ -469,31 +553,28 @@ void main() {
         glUniform1i(loc.hasSkin,0);
         glUniform1i(loc.hasNodeMat,0);
         auto bindSlot=[&](int i,const glb::TexSlot& slot) {
-            const GLuint texId=slot.image<0 ? 0 : gpu->textures[slot.image];
+            const GLuint texId=slot.image<0 ? 0 : gpu->textures[gpu->textureIds.at({slot.image,slot.wrap})];
             if(boundTex[i]!=texId) {
                 glActiveTexture(GL_TEXTURE1+i);
                 glBindTexture(GL_TEXTURE_2D,texId);
                 boundTex[i]=texId;
             }
-            if(slot.image>=0 && gpu->textureWrap[slot.image]!=slot.wrap) {
-                glActiveTexture(GL_TEXTURE1+i);
-                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,slot.wrap[0]);
-                glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,slot.wrap[1]);
-                gpu->textureWrap[slot.image]=slot.wrap;
-            }
         };
         const bool allVideoTarget=video!=0 && (opt.videoMode==VIDEO_REFLECT || opt.videoMode==VIDEO_DISPLACE) && material<0;
-        const bool allowBlendPass=opt.renderPass==PASS_BEAUTY;
-        bool hasBlended=false;
+        if (transparent.size()>1) {
+            const auto& verts=vbo==morphVbo ? morphVerts : loaded->vertices;
+            for (auto& entry:transparent)
+                entry.depth=batchDepth(*entry.batch,pose,verts,centerOrigin,radius,v);
+            std::stable_sort(transparent.begin(),transparent.end(),[](auto& a,auto& b){return a.depth<b.depth;});
+        }
         auto drawPass=[&](bool blendPass) {
             glUniform1i(loc.blended,blendPass);
-            for(const auto& batch:loaded->batches) {
+            const size_t count=blendPass ? transparent.size() : loaded->batches.size();
+            for(size_t bi=0;bi<count;++bi) {
+                const auto& batch=blendPass ? *transparent[bi].batch : loaded->batches[bi];
                 if(solo>=0 && batch.part!=solo) continue;
                 const auto& mat=loaded->materials[batch.material];
-                if(allowBlendPass && mat.blend!=blendPass) {
-                    if(mat.blend) hasBlended=true;
-                    continue;
-                }
+                if(allowBlendPass && mat.blend!=blendPass) continue;
                 if(batch.material!=lastMaterial) {
                     lastMaterial=batch.material;
                     const int cull=(opt.renderStyle==STYLE_SOLID && !opt.clipEnabled && !mat.doubleSided) ? 1 : 0;
@@ -574,7 +655,7 @@ void main() {
             }
         };
         drawPass(false);
-        if(allowBlendPass && hasBlended) {
+        if(!transparent.empty()) {
             glEnable(GL_BLEND);
             glBlendFunc(GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
             glDepthMask(GL_FALSE);
@@ -582,13 +663,7 @@ void main() {
             glDepthMask(GL_TRUE);
             glDisable(GL_BLEND);
         }
-        if(opt.renderStyle!=STYLE_SOLID) {
-            glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);
-            glLineWidth(1.f);
-            glPointSize(1.f);
-        }
-        if(lastFront!=GL_CCW) glFrontFace(GL_CCW);
-        glDisable(GL_CULL_FACE);
+        glPopAttrib();
         if(bindSkin) {
             glDisableVertexAttribArray(loc.aJoints);
             glDisableVertexAttribArray(loc.aWeights);

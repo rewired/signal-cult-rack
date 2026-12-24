@@ -103,9 +103,10 @@ struct Mesh : VectorControls<15> {
     std::atomic<float> lastClockedAnimSec{-1.f};
     std::atomic<bool> animPhaseConn{false}, animSpeedConn{false};
     std::atomic<bool> expanderConnected{false};
-    std::array<std::atomic<float>,64> clipDurations{};
+    std::array<std::atomic<float>,glb::kMaxClips> clipDurations{};
     TimedValue<float> animPhaseVolt{0.f}, animSpeedVolt{0.f}, animPhaseOffset{0.f};
     TimedValue<double> animTime{0.0};
+    TimedValue<uint64_t> clockRestart{0};
     TimedValue<int> liveClip{-1}, livePrevClip{-1}, livePartOverride{-2};
     TimedValue<float> livePrevTime{0.f}, liveBlendAlpha{1.f};
     TimedValue<float> modDisplace{.25f}, modEmissive{1.f}, modFov{.10f}, modExplode{0.f};
@@ -172,7 +173,7 @@ struct Mesh : VectorControls<15> {
         const bool capture = args.frame % CaptureClock::stride == 0 && CaptureClock::readers.load();
         // Read optional right-docked Mesh CV expander.
         MeshExpanderMessage expMsg{};
-        if (rightExpander.module && rightExpander.module->model &&
+        if (rightExpander.module && !rightExpander.module->isBypassed() && rightExpander.module->model &&
             rightExpander.module->model->plugin == pluginInstance &&
             rightExpander.module->model->slug == "MeshCV" && rightExpander.consumerMessage) {
             const auto* msg = static_cast<const MeshExpanderMessage*>(rightExpander.consumerMessage);
@@ -226,6 +227,7 @@ struct Mesh : VectorControls<15> {
         const float clockedPrev = lastClockedAnimSec.load(std::memory_order_relaxed);
         const float prevEvalT = clockedPrev >= 0.f ? clockedPrev : float(animTime.live.load(std::memory_order_relaxed));
 
+        const bool restart = resetSerial != lastAnimReset || trigEdge;
         if (ms != lastModelSerial) {
             lastModelSerial = ms;
             lastAnimReset = resetSerial;
@@ -259,10 +261,12 @@ struct Mesh : VectorControls<15> {
             if (blendAlphaEngine >= 1.f) prevClipEngine = -1;
         }
 
-        if (resetSerial != lastAnimReset || trigEdge) {
+        if (restart) {
+            clockRestart.store(clockRestart.live.load(std::memory_order_relaxed)+1,std::memory_order_relaxed);
             lastAnimReset = resetSerial;
             animClock = (mode == ANIM_ONE_SHOT && speed < 0.f) ? double(dur) : 0.0;
-            if (trigEdge && prevClipEngine < 0) blendAlphaEngine = 1.f;
+            prevClipEngine = -1;
+            blendAlphaEngine = 1.f;
         } else if (dur > 1e-6f) {
             animClock += double(speed) * double(args.sampleTime);
             if (mode == ANIM_LOOP) {
@@ -305,6 +309,7 @@ struct Mesh : VectorControls<15> {
             animSpeedVolt.sampleAt(args.frame);
             animPhaseOffset.sampleAt(args.frame);
             animTime.sampleAt(args.frame);
+            clockRestart.sampleAt(args.frame);
             liveClip.sampleAt(args.frame);
             livePrevClip.sampleAt(args.frame);
             livePrevTime.sampleAt(args.frame);
@@ -365,7 +370,7 @@ struct Mesh : VectorControls<15> {
             if(next.material<0 || next.material>=int(model->materials.size())) next.material=-1;
             if(next.animation==-2) next.animation=model->animations.empty() ? -1 : 0;
             if(next.animation<0 || next.animation>=int(model->animations.size())) next.animation=-1;
-        } else {
+        } else if (next.path.empty()) {
             next.animation=-1;
             next.sceneIndex=-1;
         }
@@ -385,11 +390,14 @@ struct Mesh : VectorControls<15> {
         }
         const int nAnims = scene ? int(scene->animations.size()) : 0;
         const int nParts = scene ? int(scene->parts.size()) : 0;
-        for (int i=0;i<int(clipDurations.size());i++)
-            clipDurations[i].store(i<nAnims ? scene->animations[i].duration : 0.f, std::memory_order_relaxed);
+        if (modelChanged) {
+            for (int i=0;i<nAnims;++i)
+                clipDurations[i].store(scene->animations[i].duration,std::memory_order_relaxed);
+            historyClearRevision.fetch_add(1,std::memory_order_relaxed);
+        }
         animCountAtomic.store(nAnims, std::memory_order_relaxed);
         partCountAtomic.store(nParts, std::memory_order_relaxed);
-        selectedAnimAtomic.store(selection.animation, std::memory_order_relaxed);
+        selectedAnimAtomic.store(scene ? selection.animation : -1, std::memory_order_relaxed);
         const float dur=(scene && selection.animation>=0) ? scene->animations[selection.animation].duration : 0.f;
         animDuration.store(dur,std::memory_order_relaxed);
         animModeAtomic.store(selection.animMode,std::memory_order_relaxed);
@@ -397,7 +405,7 @@ struct Mesh : VectorControls<15> {
         if (modelChanged) {
             modelSerial.fetch_add(1, std::memory_order_release);
             lastClockedAnimSec.store(-1.f, std::memory_order_relaxed);
-            liveClip.store(selection.animation, std::memory_order_relaxed);
+            liveClip.store(scene ? selection.animation : -1, std::memory_order_relaxed);
             livePrevClip.store(-1, std::memory_order_relaxed);
             liveBlendAlpha.store(1.f, std::memory_order_relaxed);
             restartAnimation();
@@ -438,7 +446,7 @@ struct Mesh : VectorControls<15> {
         }
         if(selection.videoDelay)
             json_object_set_new(data,"videoDelay",json_integer(selection.videoDelay));
-        if((scene && scene->hasAnimation()) || selection.animation>=0 || selection.animMode!=ANIM_LOOP)
+        if((scene && scene->hasAnimation()) || !loadError.empty() || selection.animation>=0 || selection.animMode!=ANIM_LOOP)
             json_object_set_new(data,"anim",json_pack("[ii]",selection.animation,selection.animMode));
         if(selection.videoMode!=GlbDraw::VIDEO_BASE)
             json_object_set_new(data,"videoMode",json_integer(selection.videoMode));
@@ -450,7 +458,7 @@ struct Mesh : VectorControls<15> {
             json_object_set_new(data,"clockBeats",json_integer(selection.clockBeats));
         if(std::abs(selection.crossfade-.2f)>1e-4f)
             json_object_set_new(data,"crossfade",json_real(selection.crossfade));
-        if(selection.sceneIndex>=0 && scene && scene->sceneNames.size()>1)
+        if(selection.sceneIndex>=0 && (!scene || scene->sceneNames.size()>1))
             json_object_set_new(data,"sceneIndex",json_integer(selection.sceneIndex));
         return data;
     }
@@ -590,6 +598,12 @@ struct MeshEvaluator final : VideoEvaluator {
     uint64_t lastVideo=0;
     uint64_t lastHistoryClear=0;
     int lastDelayMode=0;
+    GraphOutput historySource{-1,-1};
+    ProjectFormat historyFormat{};
+    uint64_t seenClockRestart=0;
+    double clockOrigin=0., previousClock=-1.;
+    int64_t clockMaster=-1;
+    int clockClip=-1;
     bool rendering=false;
     bool hasHistory=false;
     double lastTime=std::numeric_limits<double>::quiet_NaN();
@@ -827,6 +841,15 @@ void main() {
         const bool skipVideo=scene && selected.material<0 && !videoAppliesAll;
         const bool delayed=delayMode>0 && !skipVideo;
         if (!delayed && hasHistory) clearHistory();
+        if (delayed) {
+            const auto& graph=context.offline ? context.offline->graph : LiveRoutes::current().graph;
+            const auto* connected=graph.source({source.graphId(),Mesh::VIDEO});
+            const auto endpoint=connected ? *connected : GraphOutput{-1,-1};
+            if (!(historySource==endpoint) || !(historyFormat==context.format) || context.time<historyTime)
+                clearHistory();
+            historySource=endpoint;
+            historyFormat=context.format;
+        }
         const auto video=skipVideo ? Frame{} :
             (delayed ? (hasHistory ? Frame{history.texture,nullptr,0} : Frame{})
                      : readSampledVideo(GraphInput{source.graphId(),Mesh::VIDEO},context));
@@ -846,15 +869,29 @@ void main() {
         float animSec = -1.f;
         int prevAnim = -1;
         float prevSec = -1.f, blendAlpha = 1.f;
+        const auto restart=source.clockRestart.load(std::memory_order_relaxed);
+        const bool synced=activeAnim>=0 && selected.clockBeats>0 && context.format.clock>=0.;
+        const double clock=synced ? context.format.clock : -1.;
+        if (!synced || clock<previousClock || clockMaster!=context.format.master)
+            clockOrigin=0.;
+        // The first synced frame follows the master. Later triggers and one-shot
+        // clip changes start a fresh traversal at the current project pulse.
+        if (synced && previousClock>=0. && (restart!=seenClockRestart ||
+                (selected.animMode==Mesh::ANIM_ONE_SHOT && activeAnim!=clockClip)))
+            clockOrigin=clock;
+        previousClock=clock;
+        clockMaster=context.format.master;
+        clockClip=activeAnim;
+        seenClockRestart=restart;
+        if (!synced) source.lastClockedAnimSec.store(-1.f,std::memory_order_relaxed);
         if (activeAnim>=0) {
             const float dur = scene->animations[activeAnim].duration;
-            if (selected.clockBeats>0 && context.format.clock>=0. && dur>1e-6f) {
-                const bool ping = selected.animMode==Mesh::ANIM_PING_PONG;
-                double ph = clipPhase(context.format.clock, selected.clockBeats, ping) + double(source.currentPhaseOffset());
-                const double cycle = ping ? 2. : 1.;
-                ph = std::fmod(ph, cycle);
-                if (ph<0.) ph += cycle;
-                animSec = float(clipHead(ph) * double(dur));
+            if (synced && dur>1e-6f) {
+                const double phase=(clock-clockOrigin)/selected.clockBeats + source.currentPhaseOffset();
+                const double cycle=selected.animMode==Mesh::ANIM_PING_PONG ? 2. : 1.;
+                const double head=selected.animMode==Mesh::ANIM_ONE_SHOT
+                    ? std::clamp(phase,0.,1.) : clipHead(std::fmod(phase,cycle));
+                animSec=float(head*dur);
                 source.lastClockedAnimSec.store(animSec, std::memory_order_relaxed);
             } else {
                 source.lastClockedAnimSec.store(-1.f, std::memory_order_relaxed);
@@ -1086,7 +1123,11 @@ struct MeshPanel : VideoNode {
             std::free(path);
             if(auto* m=sc::findModule<Mesh>(id)) {
                 auto next=m->selection;
-                next.path=file; next.sceneIndex=-1; next.part=-1; next.material=-2; next.animation=-2; next.reflections.clear();
+                if (m->loadError.empty() && next.path!=file) {
+                    next.sceneIndex=-1; next.part=-1; next.material=-2; next.animation=-2;
+                    next.reflections.clear();
+                }
+                next.path=file;
                 m->apply(next,true,true);
             }
         }
