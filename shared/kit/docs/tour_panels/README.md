@@ -22,3 +22,9 @@ Each SVG embeds renamed WOFF subsets of the fonts used for its labels. Rack supp
 Link example connections, readouts, switch caps and lights are illustrations. No partner session is required. Plate's aspect ratios use the same label geometry as the video hook. Its moving picture remains a separate clip. Other media, including lessons and patch examples, retain their own assets. SVG panel controls are illustrations under the tour markers. The Filter Cult lab has its own interactive controls.
 
 Review both themes after UI changes. Extend drawing.py if the native UI adds a new drawing primitive. Check new Rack-provided widgets separately because their implementation lives outside the plugin. Never use a bitmap fallback in a panel.
+
+## Shared Kit controls
+
+Rebuild the matching panel code and run the recorder after changing a control, spacing, font or icon. A normal manual build consumes the saved illustrations and does not record Rack. The recorder stages the panel icons from the build. Its Windows linker wrapper records tinted 960-unit Material paths, including holes, at their native transform. The exporter writes these as vector paths with the class `panel-icon`. Keep the font baseline and icon coordinates from the same trace. Verify the resulting Light and Dark assets against Rack at 100%, including the narrowest selectors. Patchport currently uses separate Rack captures.
+
+The VectorSvg preview is a separate OpenGL surface. The exporter places the original Signal Emblem preset from svg_document.hpp inside the recorded preview bounds. If the default preset or canvas scale changes, verify this illustration against Rack in both themes.

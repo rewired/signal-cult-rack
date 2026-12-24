@@ -434,6 +434,7 @@ struct MediaPanel : EvaluationPanel<VideoNode, MediaState> {
 		button->label = std::move(label);
 		button->open = std::move(action);
 		button->menuIndicator = false;
+		button->symbol("folder_open");
 		addChild(button);
 	}
 

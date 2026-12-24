@@ -2165,71 +2165,17 @@ using ThemeFramebuffer = sc::ui::ThemeFramebuffer;
 std::string monoFontPath() { return sc::ui::monoFontPath(); }
 std::string dsegFontPath() { return sc::ui::dsegFontPath(); }
 
-struct PanelButton : ui::Button {
-	std::function<void()> activate;
+struct PanelButton : sc::ui::PanelActionButton {
 	PluginHost* editorHost = nullptr;
-	bool isEditor = false;
-	bool cachedEnabled = true;
+	bool cachedEnabled = false;
 	double nextEnablePoll = 0.;
-	std::shared_ptr<window::Svg> released = window::Svg::load(asset::system("res/ComponentLibrary/VCVButton_0.svg"));
-	std::shared_ptr<window::Svg> pressed = window::Svg::load(asset::system("res/ComponentLibrary/VCVButton_1.svg"));
-
-	bool enabled() const {
-		return !isEditor || (editorHost && editorHost->canOpenEditor());
-	}
 
 	void step() override {
-		if (isEditor) {
-			const double now = system::getTime();
-			if (now >= nextEnablePoll) {
-				cachedEnabled = editorHost && editorHost->canOpenEditor();
-				nextEnablePoll = now + .1;
-			}
+		if (editorHost && system::getTime() >= nextEnablePoll) {
+			cachedEnabled = editorHost->canOpenEditor();
+			nextEnablePoll = system::getTime() + .1;
 		}
-		ui::Button::step();
-	}
-
-	void onAction(const ActionEvent&) override {
-		if (activate && enabled())
-			activate();
-	}
-
-	void draw(const DrawArgs& args) override {
-		const auto& font = APP->window->uiFont;
-		if (!font)
-			return;
-
-		const bool active = isEditor ? cachedEnabled : true;
-		const bool down = active && APP->event->getDraggedWidget() == this;
-		const bool hovered = active && APP->event->getHoveredWidget() == this;
-		const auto& face = down ? pressed : released;
-		const auto size = face->getSize();
-		const Vec center(box.size.x * .5f, 22.f);
-		nvgSave(args.vg);
-		nvgFontFaceId(args.vg, font->handle);
-		nvgFontSize(args.vg, 8.2f);
-		nvgTextLetterSpacing(args.vg, .45f);
-		nvgTextAlign(args.vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-		nvgFillColor(args.vg, active ? panelGray(38, 239) : panelGray(118, 148));
-		nvgText(args.vg, center.x, 6.f, text.c_str(), nullptr);
-		if (hovered || down) {
-			nvgBeginPath(args.vg);
-			nvgCircle(args.vg, center.x, center.y, 13.f);
-			nvgFillPaint(args.vg, nvgRadialGradient(args.vg, center.x, center.y, 4.f, 13.f,
-				nvgRGBA(255, 255, 255, down ? 126 : 60), nvgRGBA(255, 255, 255, 0)));
-			nvgFill(args.vg);
-		}
-		nvgSave(args.vg);
-		nvgTranslate(args.vg, center.x - size.x * .5f, center.y - size.y * .5f);
-		face->draw(args.vg);
-		nvgRestore(args.vg);
-		if (hovered || down) {
-			nvgBeginPath(args.vg);
-			nvgCircle(args.vg, center.x, center.y, down ? 4.5f : 2.8f);
-			nvgFillColor(args.vg, gray(down ? 252 : 206));
-			nvgFill(args.vg);
-		}
-		nvgRestore(args.vg);
+		PanelActionButton::step();
 	}
 };
 
@@ -2738,24 +2684,27 @@ struct PluginHostWidget : sc::ui::CvBankPanel {
 		addChild(connection);
 		addPanelScrews(*this, module);
 		addPanelBrand(*this, "patchport", 232.f, 344.f, true);
-		auto* load = createWidget<PanelButton>(Vec(240.f, 111.f));
-		load->box.size = Vec(53.f, 33.f);
+		auto* load = createWidget<PanelButton>(Vec(242.f, 115.f));
+		load->box.size = Vec(48.f, 24.f);
+		load->icon = sc::ui::PanelIcon(pluginInstance, "folder_open");
 		load->text = "LOAD VST3";
 		if (module)
 			load->activate = [module] { openVst3Browser(module); };
 		addChild(load);
 
-		auto* editor = createWidget<PanelButton>(Vec(296.f, 111.f));
-		editor->box.size = Vec(54.f, 33.f);
+		auto* editor = createWidget<PanelButton>(Vec(294.f, 115.f));
+		editor->box.size = Vec(48.f, 24.f);
+		editor->icon = sc::ui::PanelIcon(pluginInstance, "open_in_new");
 		editor->text = "EDITOR";
-		editor->isEditor = true;
+		editor->enabled = [editor] { return editor->cachedEnabled; };
 		editor->editorHost = module;
 		if (module)
 			editor->activate = [module] { module->openEditor(); };
 		addChild(editor);
 
-		auto* map = createWidget<PanelButton>(Vec(83.f, 6.f));
-		map->box.size = Vec(65.f, 33.f);
+		auto* map = createWidget<PanelButton>(Vec(83.f, 10.f));
+		map->box.size = Vec(65.f, 24.f);
+		map->value = [map] { return map->text; };
 		map->text = "MAP CV";
 		if (module)
 			map->activate = [module] { openCvPicker(module, module->mappings, module); };
@@ -2904,8 +2853,9 @@ struct CvSidecarWidget : sc::ui::CvBankPanel {
 			addChild(caption);
 			captions[i] = caption;
 		}
-		auto* map = createWidget<PanelButton>(Vec(109.f, 6.f));
-		map->box.size = Vec(48.f, 33.f);
+		auto* map = createWidget<PanelButton>(Vec(109.f, 10.f));
+		map->box.size = Vec(48.f, 24.f);
+		map->value = [map] { return map->text; };
 		map->text = "MAP CV";
 		if (module)
 			map->activate = [module] { openSidecarPicker(module); };
@@ -3103,8 +3053,11 @@ struct AudioOutWidget : ModuleWidget {
 		legend->box.size = box.size;
 		legendFb->addChild(legend);
 		addChild(legendFb);
-		auto* map = createWidget<PanelButton>(Vec(111.f, 6.f));
-		map->box.size = Vec(46.f, 33.f);
+		auto* map = createWidget<PanelButton>(Vec(110.f, 10.f));
+		map->box.size = Vec(48.f, 24.f);
+		map->chevron = sc::ui::PanelIcon(pluginInstance, "expand_more");
+		map->accent = [] { return sc::panelAccent(4); };
+		map->value = [] { return "Map"; };
 		map->text = "MAP AUDIO";
 		if (module)
 			map->activate = [module] { addAudioRoutesMenu(createMenu(), module); };

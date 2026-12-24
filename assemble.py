@@ -82,5 +82,8 @@ if __name__ == '__main__':
         raise SystemExit('Manifest differs from sources. Run python assemble.py manifest')
     elif sys.argv[1] == 'stage':
         stage(sys.argv[2])
-    elif sys.argv[1] != 'check':
+    elif sys.argv[1] == 'check':
+        from tools.check_panel_controls import check
+        check()
+    else:
         raise SystemExit('Expected manifest, check or stage <architecture>')

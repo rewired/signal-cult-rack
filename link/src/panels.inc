@@ -84,6 +84,8 @@ struct Ink {
 template <class M> struct Panel : ModuleWidget {
     static constexpr bool session = std::is_same_v<M, Session>;
     static constexpr bool send = std::is_same_v<M, Send>;
+    sc::ui::PanelIcon arrow{instance, "expand_more"};
+    sc::ui::PanelIcon edit{instance, "edit"};
     unsigned last[lanes]{};
     double flash[lanes]{};
     void hit(float x, float y, float w, float h, std::function<void()> action,
@@ -383,7 +385,7 @@ template <class M> struct Panel : ModuleWidget {
         Ink g{vg};
         const int right = box.size.x - 15;
         int left = session ? 131 : send ? 90 : 116;
-        g.rect(left, 11, right - left, 21, 4, rgb(0x10100e));
+
         std::string action;
         if constexpr (session) {
             bool local = bridge.isLoopback();
@@ -397,7 +399,15 @@ template <class M> struct Panel : ModuleWidget {
             action = m ? m->bank->title() : "Send 1";
         else
             action = "ALL 8";
-        g.label((right + left) / 2.f, 21, action, 11, g.glass, g.mono, NVG_ALIGN_CENTER, right - left - 6);
+        auto field = [&](float x, float y, float width, float height, const std::string& value,
+                         bool menu, bool rename = false, bool enabled = true) {
+            nvgSave(vg);
+            nvgTranslate(vg, x, y);
+            sc::ui::drawPanelControl(vg, {width, height}, value,
+                rename ? edit : sc::ui::PanelIcon{}, menu ? arrow : sc::ui::PanelIcon{}, g.color, enabled);
+            nvgRestore(vg);
+        };
+        field(left, 10, right-left, 22, action, !send && (!session || bridge.active), send);
         if constexpr (session) {
             auto pos = bridge.position.load();
             auto beat = std::max<int64_t>(0, pos) / Transport::unit;
@@ -478,7 +488,7 @@ template <class M> struct Panel : ModuleWidget {
                                            : "Select source";
                 if constexpr (send) {
                     g.label(12, y, std::to_string(i + 1), 8, g.dim, g.mono);
-                    g.name(54, y - 5, 102, title, g.text);
+                    field(50, y - 17, 107, 20, title, true);
                     g.label(54, y + 10, types[type], 9, g.color, g.mono, NVG_ALIGN_LEFT);
                     std::string value = poly ? string::f("POLY %d", frame.width)
                                         : type == Trigger ? (high ? "TRIG" : "READY")
@@ -486,7 +496,7 @@ template <class M> struct Panel : ModuleWidget {
                                                         : string::f("%+.2f V", double(frame.volts[0]));
                     g.label(166, y + 10, available ? value : "--", 9, g.dim, g.mono, NVG_ALIGN_RIGHT, 71);
                 } else {
-                    g.name(12, y - 5, 92, title, muted ? g.dim : g.text);
+                    field(8, y - 17, 97, 20, title, true, false, !muted);
                     std::string source = ch ? (available ? std::string(types[type]) + (poly ? string::f(" x%d ", frame.width) : " ") : "OFFLINE ") +
                                                   ch->bank->author() + "/" + ch->bank->title()
                                             : "OUT " + std::to_string(i + 1);

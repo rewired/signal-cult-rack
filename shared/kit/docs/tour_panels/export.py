@@ -152,6 +152,24 @@ def scene_pads(export, dark, text):
     return "".join(out)
 
 
+def svg_preview(widget):
+    # The OpenGL texture is absent from NanoVG logs. Reuse the actual first
+    # preset and the captured canvas bounds for the default manual view.
+    source = (ROOT / "video/src/svg_document.hpp").read_text("utf8")
+    preset = source.split("presets{", 1)[1].split("</svg>", 1)[0]
+    if '"Signal Emblem"' not in preset:
+        raise ValueError("Check the default VectorSvg preset before exporting")
+    svg = "".join(re.findall(r'"(<[^"]+>)"', preset)) + "</svg>"
+    ET.fromstring(svg)
+    x, y, w, h = [widget[k] for k in ("left", "top", "width", "height")]
+    size = min(w, h) * .86
+    return (
+        f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" fill="#000"/>'
+        + svg.replace("<svg ", f'<svg x="{n(x + (w-size)/2)}" y="{n(y + (h-size)/2)}" '
+                      f'width="{n(size)}" height="{n(size)}" ', 1)
+    )
+
+
 def extras(model, offline, dark, text):
     if model == "Receive":
         family, size, offset = text.metrics("Nunito-Bold", "MUTE", 7.5, 16)
@@ -239,6 +257,8 @@ def job(folder, file, theme, mode, fonts):
     label = link_labels(bool(mode)) if component == "link" else lambda s: s
     content = drawing(lines, model, artwork, text, label)
     for child in export["widgetTree"]["children"]:
+        if model == "VectorSvg" and child["shown"] and child["class"] == "video::Preview":
+            extra += svg_preview(child)
         if child["shown"] and "rack::componentlibrary::" in child["class"] and "paramId" in child:
             x, y = [
                 round(child[k] + child[s] / 2) for k, s in [("left", "width"), ("top", "height")]
@@ -284,6 +304,10 @@ def main(folder, rack):
         svg = vector(ROOT / path)
         root = ET.fromstring(svg)
         ids = [e.get("id") for e in root.iter() if e.get("id")]
+        # Failing to wrap Rack SVG draws would silently substitute brand marks.
+        if Path(path).name in ("VectorSvg-dark.svg", "VectorSvg-light.svg"):
+            if not any(node.get("class") == "panel-icon" for node in root.iter()):
+                raise ValueError(f"Missing Shared Kit panel icons in {path}")
         targets = set(re.findall(r'(?:url\(#|href="#)([^")]+)', svg))
         for label in root.iter("{http://www.w3.org/2000/svg}text"):
             for face in label.attrib["font-family"].split(","):

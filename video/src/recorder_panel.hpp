@@ -194,6 +194,7 @@ struct RecorderPanel : Panel, VideoConsumer {
 		auto* render=selectionButton(*this,Vec(inset,179),Vec(156,choiceHeight),
 			[this]{return exporting?"Cancel render":"Render take";},[this]{renderTake();});
 		render->menuIndicator=false;
+		render->symbol("save");
 		controlBank(inset,156,1,nullptr,rowTop(6)+10.f);
 		const float y=rowY(6)+10.f;
 		addInput(createInputCentered<CvPort>(Vec(portOffset,y),m,Recorder::RECORD_CV));

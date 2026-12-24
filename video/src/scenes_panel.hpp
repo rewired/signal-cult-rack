@@ -495,17 +495,8 @@ struct SceneButton : app::Switch {
 };
 
 // Shows what to do next. Click for the list of learned knobs.
-struct SceneStatus : ui::Button {
-	std::function<std::string()> label;
-	std::function<void()> fire;
+struct SceneStatus : Choice {
 	SceneStatus() { box.size = Vec(ScenePad::width, 21.f); }
-	void onAction(const ActionEvent&) override { fire(); }
-	void draw(const DrawArgs& args) override { sc::ui::drawDisplayGlass(args.vg, 0.f, 0.f, box.size.x, box.size.y); }
-	void drawLayer(const DrawArgs& args, int layer) override {
-		if (layer == 1 && label)
-			drawText(args.vg, box.size.div(2.f), label(), 8.6f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
-		ui::Button::drawLayer(args, layer);
-	}
 };
 
 struct LiveCaption : Caption {
@@ -757,7 +748,7 @@ struct ScenesPanel : Panel {
 		};
 		auto* status = createWidget<SceneStatus>(Vec(inset + padPitchX * 3, buttonY));
 		status->label = [this] { return statusText(); };
-		status->fire = [this] { if (module) openTargets(); };
+		status->open = [this] { if (module) openTargets(); };
 		addChild(status);
 
 		const float knobY = mixTop + 24.f, wordY = mixTop + 50.f;

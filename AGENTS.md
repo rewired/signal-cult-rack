@@ -12,6 +12,10 @@ Author documentation in English first. Build and verify manuals locally with too
 
 Use context-specific Stoermelder GLUE labels in patches, generators, demos, tutorials and connected visual manual overviews. Label the actual role or configured result, such as `Circle` for a Shape set to Circle, `Kick decay` for the kick envelope, or `Cyan fill` for its Vector Render. Avoid labels that simply repeat the printed module name. Preserve the actual module name in reference documentation and control descriptions. On Signal Cult panels, place and size the GLUE label so the native module title and signet remain fully visible. Check the rendered bounds on narrow panels and in both themes.
 
+## Required panel design review
+
+For every new or revised button, pad, selector, toggle, display or interactive area, follow [the Shared Kit control catalogue](shared/kit/guidelines/PANEL-CONTROLS.md). Reuse an existing component. If no component fits, define and implement the reusable control in the kit before its first module consumer. Never invent or copy a local control style. Verify optical alignment, states and hit areas in Light and Dark at 100%. Run `python assemble.py check`. Do not bypass the existing widget inventory.
+
 ## Website and archives
 
 Maintain all Rack code, manuals, website sources and releases in [rewired/signal-cult-rack](https://github.com/rewired/signal-cult-rack). Keep the Resolve/OpenFX repository separate. Use the [public site](https://docs.signal-cult.works/) and its audio/, video/, link/ and patchport/ paths. Keep the former [GitHub Pages URL](https://rewired.github.io/signal-cult-rack/) working as a redirect. Preserve chapter fragments, query strings, language selection and offline navigation.

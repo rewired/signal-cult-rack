@@ -132,6 +132,76 @@ struct PanelIcon {
     }
 };
 
+// Use the same geometry for button widgets and controls with native Rack drag behaviour.
+// An empty arrow denotes a direct action. All icons share the text cap-height axis.
+inline void drawPanelControl(NVGcontext* vg, rack::math::Vec size, const std::string& label,
+                             const PanelIcon& icon, const PanelIcon& arrow, NVGcolor accent,
+                             bool active = true, bool hovered = false, bool pressed = false,
+                             bool selected = false) {
+    const auto p = surfacePalette();
+    const bool menu = bool(arrow.artwork);
+    const bool symbol = bool(icon.artwork);
+    const bool compact = size.x < 76.f || size.y <= 20.f;
+    const bool tiny = size.x <= 40.f || size.y <= 15.f;
+    const auto ink = !active ? p.mutedInk : selected ? p.outputInk : p.panelInk;
+    const auto face = !active ? p.band : pressed ? panelGray(208, 52) : selected ? p.outputSurface
+        : hovered ? panelGray(232, 48) : menu ? p.cvArea : panelGray(242, 39);
+    const auto border = (pressed || hovered) && active ? panelGray(118, 116)
+        : !active || menu ? p.divider : panelGray(184, 73);
+    const float mid = size.y * .5f;
+    nvgSave(vg);
+    nvgBeginPath(vg);
+    nvgRoundedRect(vg, .375f, .375f, size.x - .75f, size.y - .75f, 3.f);
+    nvgFillColor(vg, face);
+    nvgFill(vg);
+    nvgStrokeWidth(vg, .75f);
+    nvgStrokeColor(vg, border);
+    nvgStroke(vg);
+    const float edge = tiny ? 2.f : compact ? 4.f : 7.f;
+    constexpr float iconSize = 16.f, iconGap = 7.f;
+    const float end = menu ? size.x - (tiny ? 11.f : compact ? 16.f : symbol ? 23.f : 21.f)
+                           : size.x - edge;
+    if (menu)
+        arrow.draw(vg, {size.x - (tiny ? 6.f : compact ? 8.f : 11.f), mid},
+                   tiny ? 10.f : compact ? 12.f : 14.f, active ? accent : ink);
+    if (label.empty()) {
+        icon.draw(vg, {size.x * .5f, mid}, 17.f, ink);
+    } else if (const auto& font = APP->window->uiFont) {
+        float x = symbol ? 4.f + iconSize + iconGap : edge;
+        float px = tiny ? 8.f : compact ? 9.f : 9.5f;
+        nvgFontFaceId(vg, font->handle);
+        nvgTextLetterSpacing(vg, 0.f);
+        nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
+        nvgFontSize(vg, px);
+        float width = nvgTextBounds(vg, 0, 0, label.c_str(), nullptr, nullptr);
+        if (!menu && width < end - x)
+            x += (end - x - width) * .5f;
+        if (symbol)
+            icon.draw(vg, {x - iconGap - iconSize * .5f, mid}, iconSize, ink);
+        if (end > x) {
+            nvgIntersectScissor(vg, x, 0.f, end - x, size.y);
+            nvgFillColor(vg, ink);
+            // Nunito Bold cap height is about 0.70 em. Keep the baseline fixed
+            // across values with and without descenders, even at fractional zoom.
+            const float baseline = mid + px * .35f;
+            if (width <= end - x)
+                nvgText(vg, x, baseline, label.c_str(), nullptr);
+            else {
+                const float ellipsis = nvgTextBounds(vg, 0, 0, "…", nullptr, nullptr);
+                NVGglyphPosition glyphs[128];
+                int n = nvgTextGlyphPositions(vg, x, baseline, label.c_str(), nullptr, glyphs, 128);
+                int i = 0;
+                while (i < n && glyphs[i].maxx + ellipsis <= end) ++i;
+                if (i < n) {
+                    nvgText(vg, x, baseline, label.c_str(), glyphs[i].str);
+                    nvgText(vg, glyphs[i].x, baseline, "…", nullptr);
+                }
+            }
+        }
+    }
+    nvgRestore(vg);
+}
+
 // Flat panel action or selector. Selectors display the current value and a
 // trailing chevron. Both use the same surface, hit area and feedback.
 struct PanelActionButton : rack::ui::Button {
@@ -145,6 +215,15 @@ struct PanelActionButton : rack::ui::Button {
 
     PanelActionButton() { box.size = {kPanelActionSize, kPanelActionSize}; }
 
+    std::function<bool()> selected;
+    std::function<NVGcolor()> accent;
+    virtual std::string caption() const { return value ? value() : std::string(); }
+    virtual bool hasMenu() const { return bool(chevron.artwork); }
+    std::string description() const {
+        if (hint) return hint();
+        return text.empty() ? caption() : text;
+    }
+
     bool isEnabled() const { return !enabled || enabled(); }
 
     void onAction(const ActionEvent&) override {
@@ -155,7 +234,7 @@ struct PanelActionButton : rack::ui::Button {
     void onEnter(const EnterEvent& e) override {
         Button::onEnter(e);
         if (rack::settings::tooltips)
-            tooltip.open(hint ? hint() : text);
+            tooltip.open(description());
     }
 
     void onLeave(const LeaveEvent& e) override {
@@ -164,8 +243,8 @@ struct PanelActionButton : rack::ui::Button {
     }
 
     void step() override {
-        if (tooltip.tip && hint)
-            tooltip.update(hint());
+        if (tooltip.tip)
+            tooltip.update(description());
         Button::step();
     }
 
@@ -173,39 +252,9 @@ struct PanelActionButton : rack::ui::Button {
         const bool active = isEnabled();
         const bool pressed = active && APP->event->getDraggedWidget() == this;
         const bool hovered = active && APP->event->getHoveredWidget() == this;
-        const auto p = surfacePalette();
-        const auto ink = active ? p.panelInk : p.mutedInk;
-        const auto face = pressed ? panelGray(208, 52) : hovered ? panelGray(232, 48)
-            : active ? panelGray(242, 39) : p.band;
-        const auto border = pressed || hovered ? panelGray(118, 116)
-            : active ? panelGray(184, 73) : p.divider;
-        const float y = box.size.y / 2.f;
-        auto* vg = args.vg;
-        nvgSave(vg);
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, .375f, .375f, box.size.x - .75f, box.size.y - .75f, 3.f);
-        nvgFillColor(vg, face);
-        nvgFill(vg);
-        nvgStrokeWidth(vg, .75f);
-        nvgStrokeColor(vg, border);
-        nvgStroke(vg);
-        if (!value) {
-            icon.draw(vg, {box.size.x / 2.f, y}, 17.f, ink);
-        } else {
-            const float x = icon.artwork ? 24.f : 8.f;
-            icon.draw(vg, {13.f, y}, 16.f, ink);
-            chevron.draw(vg, {box.size.x - 13.f, y}, 14.f, ink);
-            if (const auto& font = APP->window->uiFont) {
-                nvgFontFaceId(vg, font->handle);
-                nvgFontSize(vg, 9.5f);
-                nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-                nvgFillColor(vg, ink);
-                nvgIntersectScissor(vg, x, 0.f, std::max(0.f, box.size.x - x - 24.f), box.size.y);
-                const std::string label = value();
-                nvgText(vg, x, y, label.c_str(), nullptr);
-            }
-        }
-        nvgRestore(vg);
+        drawPanelControl(args.vg, box.size, caption(), icon, hasMenu() ? chevron : PanelIcon{},
+                         accent ? accent() : panelAccent(kSignalCultRed), active, hovered, pressed,
+                         selected && selected());
     }
 };
 

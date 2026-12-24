@@ -349,10 +349,10 @@ struct ColorRampPanel : TonePanel<ColorRampEvaluator, ColorRamp> {
 		addChild(editor);
 		selectionButton(*this, Vec(inset, 193.f), Vec(third, choiceHeight), [this] {
 			const size_t stop = std::min(editor->selected, editor->points().size() - 1);
-			return string::f("Stop %d color", static_cast<int>(stop + 1));
+			return string::f("Color %d", static_cast<int>(stop + 1));
 		}, [this, ramp] { if (ramp) editStop(*ramp); });
 		selectionButton(*this, Vec(inset + third + 6.f, 193.f), Vec(third, choiceHeight), [ramp] {
-			return string::f("Mod stop %d", ramp ? ramp->modStop() + 1 : 1);
+			return string::f("Mod %d", ramp ? ramp->modStop() + 1 : 1);
 		}, [ramp] {
 			if (!ramp)
 				return;

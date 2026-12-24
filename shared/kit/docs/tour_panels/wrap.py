@@ -30,7 +30,29 @@ static void writeValue(NVGpaint p){
  writeValue(p.radius);writeValue(p.feather);
 }
 """
-wraps = []
+# Rack rasterizes PanelIcon outside the plugin's wrapped NanoVG calls.
+# Record its tinted Material paths before handing the image to Rack.
+svg_draw = "_ZN4rack6window7svgDrawEP10NVGcontextP9NSVGimage"
+wraps = ["-Wl,--wrap=" + svg_draw]
+out += r"""
+#include <nanosvg.h>
+extern "C" void __real_SVG_DRAW(NVGcontext*, NSVGimage*);
+extern "C" void __wrap_SVG_DRAW(NVGcontext* ctx, NSVGimage* image) {
+    if (file && ctx == target && image && image->width == 960 && image->height == 960) {
+        for (auto* shape = image->shapes; shape; shape = shape->next) {
+            begin(ctx, "PanelIcon");
+            for (int i = 0; i < 4; ++i)
+                fprintf(file," %u", (shape->fill.color >> (8*i)) & 255u);
+            for (auto* path = shape->paths; path; path = path->next) {
+                fprintf(file," %d", path->npts);
+                for (int i = 0; i < 2*path->npts; ++i) writeValue(path->pts[i]);
+            }
+            fputc('\n', file);
+        }
+    }
+    __real_SVG_DRAW(ctx, image);
+}
+""".replace("SVG_DRAW", svg_draw)
 for ret, name, params in re.findall(
     r"^(void|float) (nvg\w+)\((NVGcontext\* ctx[^;]+|NVGcontext\* ctx)\);", src, re.M
 ):

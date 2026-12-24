@@ -547,31 +547,25 @@ struct GrayExpansion {
 	}
 };
 
-struct Choice : ui::Button {
+struct Choice : sc::ui::PanelActionButton {
 	std::function<std::string()> label;
 	std::function<void()> open;
+	std::function<bool()> showMenu;
 	bool menuIndicator = true;
+	bool iconOnly = false;
 
-	void onAction(const ActionEvent&) override {
-		if (open)
-			open();
+	Choice() {
+		chevron = sc::ui::PanelIcon(pluginInstance, "expand_more");
+		activate = [this] { if (open) open(); };
+		hint = [this] { return label ? label() : text; };
 	}
-
-	void draw(const DrawArgs& args) override {
-		const NVGcolor ink = brandRed(true);
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 0.f, 0.f, box.size.x, box.size.y, 3.f);
-		nvgFillColor(args.vg, rgb(0x10100e));
-		nvgFill(args.vg);
-		nvgStrokeColor(args.vg, themed(0xa3a3a3, 0x383839));
-		nvgStroke(args.vg);
-		nvgSave(args.vg);
-		nvgIntersectScissor(args.vg, 0.f, 0.f, box.size.x - (menuIndicator ? 19.f : 0.f), box.size.y);
-		drawText(args.vg, Vec(7.f, box.size.y / 2.f), label(), 11.f, NVG_ALIGN_LEFT, ink, "ShareTechMono-Regular.ttf");
-		nvgRestore(args.vg);
-		if (menuIndicator)
-			drawText(args.vg, Vec(box.size.x - 8.f, box.size.y / 2.f), "▾", 10.f, NVG_ALIGN_RIGHT, ink);
+	void symbol(const char* name, bool only = false) {
+		icon = sc::ui::PanelIcon(pluginInstance, name);
+		iconOnly = only;
+		if (only) menuIndicator = false;
 	}
+	bool hasMenu() const override { return showMenu ? showMenu() : menuIndicator; }
+	std::string caption() const override { return label && !iconOnly ? label() : std::string(); }
 };
 
 struct DimensionField : ui::TextField {
@@ -1118,13 +1112,14 @@ struct MonitorPanel : Panel, VideoConsumer {
 		addChild(preview);
 		auto* fullscreen = new Choice;
 		fullscreen->box = math::Rect(Vec(237, footerChoiceY), Vec(111, choiceHeight));
-		fullscreen->menuIndicator = false;
+		fullscreen->symbol("open_in_full", true);
 		fullscreen->label = [] { return "FULLSCREEN"; };
 		fullscreen->open = [this] { openFullscreen(); };
 		addChild(fullscreen);
 		auto* window = new Choice;
 		window->box = math::Rect(Vec(116, footerChoiceY), Vec(111, choiceHeight));
 		window->menuIndicator = false;
+		window->symbol("open_in_new");
 		window->label = [] { return "WINDOW 1:1"; };
 		window->open = [this] { openWindow(); };
 		addChild(window);

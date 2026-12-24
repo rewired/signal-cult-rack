@@ -622,7 +622,7 @@ struct RasterRupturePanel : EvaluationPanel<VideoNode, RasterRuptureState> {
 		selectionButton(*this, Vec(156, footerChoiceY), Vec(217, choiceHeight), [rr] {
 			const auto* selected = rr ? rr->preset.load() : nullptr;
 			return selected ? selected->name : std::string("Custom / factory presets");
-		}, [this] { if (module) presetMenu(createMenu()); });
+		}, [this] { if (module) presetMenu(createMenu()); })->symbol("library_books");
 		choiceButton(rr, 382, 114, Effect::STYLE, ruptureStyles);
 		choiceButton(rr, 505, 118, Effect::MASK_SOURCE, ruptureFalloff);
 		choiceButton(rr, 632, 93, Effect::MASK_CHANNEL, ruptureChannels);

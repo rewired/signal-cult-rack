@@ -13,6 +13,8 @@ Develop in rewired/signal-cult-rack. The root manifest controls the combined pac
 | Brand fonts/SVGs (`Oxanium-SemiBold.ttf`, `signal-cult-*.svg`), `signal cult.vcvm`, `.clang-format` | Module-specific panel SVGs (`res/*.svg`), plugin manifests (`plugin.json`), module captures (`docs/captures/`) |
 | Visual manual engine (`shell.in.html`, `manual.css`, `manual.js`, `tokens.css`, `build_manual.py`, `compact.py`, `check_manual.cjs`), `products.json` | Plugin manual content (`docs/manual.json`), interactive lab hooks (`docs/hooks.js`), custom `prepare.py`, `docs/check-extra.cjs` |
 
+**Panel controls are shared from their first use.** Follow the [mandatory panel control review](PANEL-CONTROLS.md) before introducing any new control family, including pads and buttons. The two-consumer guideline below applies only to other reusable code.
+
 **Rule of thumb:** If two or more Signal Cult plugins need the same widget, utility, CSS pattern, or QA check, extract it into `kit/` instead of duplicating it.
 
 ---
