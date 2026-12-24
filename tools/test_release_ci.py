@@ -36,6 +36,18 @@ class CapacityTests(unittest.TestCase):
         self.assertTrue(capacity.retry(9, 1, api))
         api.assert_called_with('actions/runs/9/rerun-failed-jobs', '--method', 'POST')
 
+    def test_read_only_rehearsal_waits_for_server_retry_without_posting(self):
+        run = dict(self.run, html_url='test')
+        success = dict(run, conclusion='success', run_attempt=2)
+        responses = [dict(workflow_runs=[run]), dict(jobs=self.jobs), self.notes,
+                     dict(workflow_runs=[run]), dict(workflow_runs=[success])]
+        with patch.object(ci, 'api', side_effect=responses), patch.object(ci, 'gh') as gh, \
+                patch.object(capacity, 'retry') as retry, patch.object(ci.time, 'sleep'), \
+                patch.object(ci.time, 'monotonic', side_effect=[0, 0, 0, 0, 125, 125, 140]):
+            self.assertEqual(ci.wait_build('plugin.yml', HEAD, None, False), success)
+            retry.assert_not_called()
+            gh.assert_not_called()
+
     def test_stale_event_or_head(self):
         self.assertFalse(capacity.retry(9, 2, Mock(return_value=self.run)))
         api = Mock(side_effect=[self.run, dict(jobs=self.jobs), self.notes, dict(sha=OLD)])

@@ -135,13 +135,14 @@ def wait_build(workflow, sha, root, dispatch):
                 if current['conclusion'] != 'success':
                     # The workflow_run handler normally retries first. Allow for runner delays.
                     key = (current['id'], current['run_attempt'])
-                    if dispatch and key not in waiting:
+                    if key not in waiting:
                         jobs = api(f"actions/runs/{current['id']}/jobs?per_page=100")['jobs']
                         if ci_capacity.capacity_only(current, jobs, api):
                             waiting[key] = time.monotonic()
+                            print('Waiting for automatic GitHub capacity retry', current['html_url'], flush=True)
                     if key in waiting:
                         age = time.monotonic()-waiting[key]
-                        if age >= 120 and key not in requested:
+                        if dispatch and age >= 120 and key not in requested:
                             requested.add(key)
                             ci_capacity.retry(*key)
                         if age < 180:

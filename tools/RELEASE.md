@@ -53,7 +53,9 @@ The version comes from plugin.json. A tag is optional and may point to an older
 commit. Use this command without a version or a reference directory. It checks
 the release notes and README, source, submodules and LFS, then rebuilds all
 manuals and examples while collecting verified CI archives. It can wait for an
-existing run. If a required build is missing, use the separate CI command above.
+existing run, including up to three minutes for GitHub to restart a confirmed
+runner allocation failure. If a required build is missing, use the separate CI
+command above.
 
 The rehearsal verifies packages and licenses, stages a temporary Pages tree and
 rechecks the evidence. It copies all assets to a local draft and checks them
