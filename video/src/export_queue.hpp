@@ -105,6 +105,7 @@ struct ExportQueue {
 	}
 	template<class Issue>
 	void push(std::vector<float>& audio,Issue issue){
+		TightPack pack;
 		auto& slot=slots[submitted%slots.size()];
 		slot.audio.swap(audio);
 		if(!slot.transfer.submit(slot.pixels.size()*2,[&]{issue(nullptr);})){

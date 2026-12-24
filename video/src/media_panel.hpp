@@ -20,7 +20,8 @@ struct Media : CvModule<2> {
 	MediaPlayer player;
 	ClockTransport clock;
 	std::array<dsp::SchmittTrigger, PLAYHEAD_CV> triggers;
-	std::atomic<unsigned> events{0};
+	dsp::RingBuffer<uint8_t, 4096> events;
+	std::atomic<bool> eventOverflow{false};
 	std::atomic<float> playhead{-1.f};
 	std::atomic<float> fps{-1.f};
 	dsp::ClockDivider samplePlayhead;
@@ -155,8 +156,12 @@ struct Media : CvModule<2> {
 
 	void processVideo(const ProcessArgs& args) override {
 		for (int index = 0; index < static_cast<int>(triggers.size()); ++index)
-			if (triggers[index].process(getInput(index).getVoltage(), .1f, 1.f))
-				events.fetch_or(1u << index, std::memory_order_relaxed);
+			if (triggers[index].process(getInput(index).getVoltage(), .1f, 1.f)) {
+				if (events.full())
+					eventOverflow.store(true, std::memory_order_relaxed);
+				else
+					events.push(uint8_t(index));
+			}
 		clock.process(getInput(CLOCK_CV), args.sampleTime);
 		if (samplePlayhead.process()) {
 			for (int i = 0; i < 2; ++i)
@@ -441,13 +446,15 @@ struct MediaPanel : EvaluationPanel<VideoNode, MediaState> {
 	void step() override {
 		if (module) {
 			auto* media = static_cast<Media*>(module);
-			const unsigned triggers = media->events.exchange(0, std::memory_order_relaxed);
-			if (triggers & (1u << Media::PLAY_CV))
-				media->togglePlayback();
-			if (triggers & (1u << Media::LOOP_CV))
-				media->player.toggleLooping();
-			if (triggers & (1u << Media::RESTART_CV))
-				restart(*media);
+			if (media->eventOverflow.exchange(false))
+				WARN("Media transport event queue overflow");
+			for (size_t count = media->events.size(); count; --count) {
+				switch (media->events.shift()) {
+					case Media::PLAY_CV: media->togglePlayback(); break;
+					case Media::LOOP_CV: media->player.toggleLooping(); break;
+					case Media::RESTART_CV: restart(*media); break;
+				}
+			}
 			const float position = media->playhead.load(std::memory_order_relaxed);
 			const bool manual = position >= 0.f && position != resetPlayhead;
 			if (position != resetPlayhead)

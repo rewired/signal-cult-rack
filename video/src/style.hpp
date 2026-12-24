@@ -18,7 +18,9 @@ inline NVGcolor brandRed(bool onGlass = false) {
 	return sc::accentColor(sc::kSignalCultRed, onGlass || settings::preferDarkPanels);
 }
 
+struct CvControl;
 struct StyledModule : sc::ui::CvBankModule {
+	virtual void collectTakeControls(std::vector<CvControl*>&) {}
 	// Signal changes on the engine side. Only the UI captures cable topology.
 	inline static std::atomic<uint64_t> graphRevision{1};
 	int64_t replayId = -1;

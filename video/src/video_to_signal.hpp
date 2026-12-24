@@ -3,6 +3,7 @@
 namespace video {
 
 struct ScanLine {
+	unsigned generation = 0;
 	static constexpr int length = 1024;
 	std::array<float, length> pixels{};
 	float mean = 0.f;
@@ -25,8 +26,26 @@ struct VideoToSignal : CvModule<3> {
 	enum { IMAGE, ROW_CV, POSITION_CV, PITCH_CV, SYNC_IN, INPUTS };
 	enum { CV, AUDIO, SYNC, OUTPUTS };
 
-	dsp::RingBuffer<ScanLine, 4> frames;
-	dsp::RingBuffer<RasterFrame, 2> rasterFrames;
+	LatestFrame<ScanLine> frames;
+	LatestFrame<RasterFrame> rasterFrames;
+	std::atomic<unsigned> generation{0};
+	unsigned seen = 0;
+	int modeKey = -2;
+
+	void invalidate() { generation.fetch_add(1, std::memory_order_release); }
+	void onPortChange(const PortChangeEvent& e) override {
+		StyledModule::onPortChange(e);
+		if (e.type == engine::Port::INPUT && e.portId == IMAGE)
+			invalidate();
+	}
+	void onBypass(const BypassEvent& e) override {
+		StyledModule::onBypass(e);
+		invalidate();
+	}
+	void onReset(const ResetEvent& e) override {
+		CvModule<3>::onReset(e);
+		invalidate();
+	}
 	dsp::ClockDivider poll;
 	ScanLine previous;
 	ScanLine current;
@@ -75,19 +94,18 @@ struct VideoToSignal : CvModule<3> {
 		const bool pulse = external && syncTrigger.process(getInput(SYNC_IN).getVoltage(), .1f, 1.f);
 		const int count = rasterSamples(size);
 		if (pulse || (!external && (nextPixel < 0 || nextPixel >= count))) {
-			for (size_t ready = rasterFrames.size(); ready; --ready) {
-				RasterFrame next = rasterFrames.shift();
-				if (next.size == size)
-					raster = std::move(next);
-			}
+			if (auto* next = rasterFrames.consume())
+				if (next->generation == seen && next->size == size)
+					raster = *next;
 			nextPixel = 0;
 			syncSamples = clamp(static_cast<int>(args.sampleRate * .001f), 1, count - 1);
 		}
 		const bool scanning = nextPixel >= 0 && nextPixel < count;
 		const bool visible = scanning && raster.valid && raster.size == size;
-		const float sample = visible ? raster.pixels[textureIndex(size, nextPixel)] : 0.f;
+		const float raw = visible ? raster.pixels[textureIndex(size, nextPixel)] : 0.f;
+		const float sample = std::isfinite(raw) ? clamp(raw, 0.f, 1.f) : 0.f;
 		getOutput(CV).setVoltage(10.f * sample);
-		getOutput(AUDIO).setVoltage(visible ? 10.f * sample - 5.f : 0.f);
+		getOutput(AUDIO).setVoltage(visible && std::isfinite(raw) ? 10.f * sample - 5.f : 0.f);
 		getOutput(SYNC).setVoltage(syncSamples > 0 ? 10.f : 0.f);
 		if (syncSamples > 0)
 			--syncSamples;
@@ -96,7 +114,18 @@ struct VideoToSignal : CvModule<3> {
 	}
 
 	void processVideo(const ProcessArgs& args) override {
-		if (rasterMode()) {
+		const int key = rasterMode() ? rasterIndex(*this, RASTER_SIZE) : -1;
+		if (key != modeKey && modeKey != -2)
+			invalidate();
+		modeKey = key;
+		const auto revision = generation.load(std::memory_order_acquire);
+		if (revision != seen) {
+			seen = revision;
+			previous = current = {};
+			raster.valid = false;
+			activeRaster = -1;
+		}
+		if (key >= 0) {
 			scanRaster(args);
 			return;
 		}
@@ -107,11 +136,9 @@ struct VideoToSignal : CvModule<3> {
 			position = cv[POSITION].update(getParam(POSITION).getValue(), getInput(POSITION_CV), .1f, 0.f, 1.f);
 			const float octaves = cv[PITCH].update(getParam(PITCH).getValue(), getInput(PITCH_CV), 1.f, -4.f, 6.f);
 			pitch = std::min(55.f * std::exp2(octaves), .45f * args.sampleRate);
-			if (!frames.empty()) {
+			if (auto* next = frames.consume(); next && next->generation == seen) {
 				previous = current;
-				// Drain only the frames that were ready at the beginning of this tick.
-				for (size_t count = frames.size(); count; --count)
-					current = frames.shift();
+				current = *next;
 				fade = 0.f;
 			}
 		}
@@ -135,19 +162,22 @@ struct VideoToSignalSink {
 	bool hadSignal = false;
 	const char* status = "Connect a video source";
 
-	void sendBlank(bool raster, Size size) {
-		if (raster) {
-			RasterFrame blank;
-			blank.size = size;
-			converter->rasterFrames.push(blank);
-		}
-		else
-			converter->frames.push(ScanLine{});
+	unsigned generation = 0;
+	void disconnect() {
+		readback.release();
+		if (converter && hadSignal)
+			converter->invalidate();
+		hadSignal = false;
 	}
 
 	void readSignal(double time, bool raster) {
 		ScopedGlState state;
-		if(priorRaster!=raster){priorRaster=raster;readback.release();}
+		const auto revision = converter->generation.load(std::memory_order_acquire);
+		if (priorRaster != raster || generation != revision) {
+			priorRaster = raster;
+			generation = revision;
+			readback.release();
+		}
 		const bool ready = program.initialize();
 #ifdef SC_CHAIN_PROFILE
 		RenderContext sampling(program, time);
@@ -160,18 +190,12 @@ struct VideoToSignalSink {
 		const Size size = raster ? rasterSizes[rasterIndex(*converter, VideoToSignal::RASTER_SIZE)].size : Size{ScanLine::length, 1};
 		if (!source.texture.id || converter->isBypassed()) {
 			status = !ready ? "Video shader unavailable" : "Connect a video source";
-			readback.release();
-			if (hadSignal)
-				sendBlank(raster, size);
-			hadSignal = false;
+			disconnect();
 			return;
 		}
 		if (!scanTarget.resize(size, GL_RGBA16)) {
 			status = "Could not sample the image";
-			readback.release();
-			if (hadSignal)
-				sendBlank(raster, size);
-			hadSignal = false;
+			disconnect();
 			return;
 		}
 		glBindFramebuffer(GL_FRAMEBUFFER, scanTarget.fbo);
@@ -182,7 +206,8 @@ struct VideoToSignalSink {
 			frame.size = size;
 			frame.valid = true;
 			if(!readback.read(size, GL_RED, GL_FLOAT, frame.pixels.data(), size_t(size.width)*size.height*sizeof(float), async)) return;
-			converter->rasterFrames.push(frame);
+			frame.generation = generation;
+			converter->rasterFrames.publish(frame);
 			status = "Raster CV / Audio + Sync";
 			hadSignal = true;
 			return;
@@ -191,23 +216,21 @@ struct VideoToSignalSink {
 		program.draw(Pass::ReadRow, size, source.texture, {}, 0, row);
 		ScanLine line;
 		if(!readback.read(size, GL_RED, GL_FLOAT, line.pixels.data(), ScanLine::length*sizeof(float), async)) return;
-		for (float pixel : line.pixels)
+		for (float& pixel : line.pixels) {
+			pixel = std::isfinite(pixel) ? clamp(pixel, 0.f, 1.f) : 0.f;
 			line.mean += pixel / ScanLine::length;
+		}
 		line.valid = true;
-		converter->frames.push(line);
+		line.generation = generation;
+		converter->frames.publish(line);
 		status = "0–10 V CV  ·  ±5 V audio";
 		hadSignal = true;
 	}
 
 	void release() {
-		readback.release();
 		scanTarget.release();
 		program.release();
-		if (converter && hadSignal && !converter->frames.full())
-			converter->frames.push(ScanLine{});
-		if (converter && hadSignal && !converter->rasterFrames.full())
-			sendBlank(true, rasterSizes[rasterIndex(*converter, VideoToSignal::RASTER_SIZE)].size);
-		hadSignal = false;
+		disconnect();
 	}
 };
 
@@ -251,8 +274,7 @@ struct VideoToSignalPanel : Panel, VideoConsumer {
 		if (converter && glfwGetCurrentContext()) {
 			const bool isRaster = converter->rasterMode();
 			const double time = APP->window->getFrameTime();
-			if (time != sink.lastRead && std::isfinite(time)
-				&& !(isRaster ? converter->rasterFrames.full() : converter->frames.full())) {
+			if (time != sink.lastRead && std::isfinite(time)) {
 				sink.lastRead = time;
 				sink.readSignal(time, isRaster);
 			}

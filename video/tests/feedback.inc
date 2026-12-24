@@ -88,6 +88,21 @@ static void checkFeedbackTake(PortWidget* input,RenderContext& ctx,std::ostream&
 		ctx.time+=1./24.;
 		check(!readVideo(send,ctx).texture.id,"old history after bypass");
 		check(readVideo(input,ctx).texture.id,"feedback resume");
+		APP->engine->bypassModule(&feedback,true);
+		ctx.time+=1./24.;
+		check(!readVideo(send,ctx).texture.id,"SEND during bypass");
+		APP->engine->bypassModule(&feedback,false);
+		ctx.time+=1./24.;
+		check(!readVideo(send,ctx).texture.id,"SEND-only bypass kept stale history");
+		check(readVideo(input,ctx).texture.id,"feedback resume after SEND");
+		ctx.time+=1.;
+		check(!readVideo(send,ctx).texture.id,"expired SEND history");
+		APP->scene->rack->clearCablesOnPort(panel->getInput(Feedback::RETURN_IN));
+		chain.connect(panel,panel->getInput(Feedback::RETURN_IN),Feedback::OUT);
+		ctx.time+=1./24.;
+		check(readVideo(input,ctx).texture.id,"feedback loop setup");
+		ctx.time+=1./24.;
+		check(readVideo(input,ctx).error,"RETURN loop error hidden");
 	}
 	chain.clear();
 	{

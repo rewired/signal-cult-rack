@@ -95,6 +95,11 @@ struct Feedback : ResettableEffect<CvModule<3>> {
 	enum { IMAGE, MIX_CV, ROTATE_CV, ZOOM_CV, RESET, RETURN_IN, MASK, INPUTS };
 	enum { OUT, SEND, OUTPUTS };
 
+	void onBypass(const BypassEvent& event) override {
+		ResettableEffect<CvModule<3>>::onBypass(event);
+		++effectReset.revision;
+	}
+
 	Feedback() {
 		config(PARAMS, INPUTS, OUTPUTS, 0);
 		configParam(MIX, 0.f, 0.98f, 0.72f, "Previous-frame mix", "%", 0.f, 100.f);
@@ -804,6 +809,9 @@ struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
 				history = 0;
 			}
 		}
+		const double elapsed = context.time - historyTime;
+		if (feedback->isBypassed() || elapsed <= 0. || elapsed >= .5)
+			history = 0;
 		// SEND only reads the previous buffer. Never pull the return from this branch.
 		if (output == Feedback::SEND) {
 			const auto previous = targets[last].texture;
@@ -822,8 +830,7 @@ struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
 		auto& target = targets[1 - last];
 		if (!target.resize(size))
 			return {{}, "Could not allocate the video frame"};
-		const double elapsed = context.time - historyTime;
-		const bool hasHistory = history && previous.id == history && previous.size == size && elapsed > 0. && elapsed < .5;
+		const bool hasHistory = history && previous.id == history && previous.size == size;
 		Texture loop = previous;
 		Frame mask;
 		if (hasHistory) {
@@ -832,6 +839,8 @@ struct FeedbackEvaluator final : CachedVideoEvaluator<Feedback::OUTPUTS> {
 				return mask;
 			bool patched = false;
 			const Frame returned = readSampledVideo(GraphInput{feedback->graphId(), Feedback::RETURN_IN}, context, &patched);
+			if (returned.error)
+				return returned;
 			if (patched && returned.texture.id && returned.texture.id != target.texture.id)
 				loop = returned.texture;
 		}

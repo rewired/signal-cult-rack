@@ -61,7 +61,7 @@ int main(int argc, char** argv) {
 			return 1;
 		std::vector<char> data(4 << 20);
 		const auto start = GetTickCount64();
-		if (stalled.write(data.data(), data.size(), 250) || GetTickCount64() - start > 3000)
+		if (stalled.write(data.data(), data.size(), nullptr, 250) || GetTickCount64() - start > 3000)
 			return 2;
 	}
 	Recording rec;

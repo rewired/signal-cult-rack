@@ -94,6 +94,7 @@ struct StudioState : SynthState<T> {
 		auto f=this->fieldFor(m,sig,context);if(f.error)return f;
 		auto size=src.texture.size;
 		auto& out=this->targets[0];
+		const bool previousOutput = out.texture.id && out.texture.size == size;
 		if(!out.resize(size,GL_RGBA16F))return {{},"Frame allocation failed"};
 		if(start<0||context.time<start){resetVideo();start=context.time;}
 		int mode=m.choice(T::MODE);
@@ -125,7 +126,7 @@ struct StudioState : SynthState<T> {
 				cursor=(cursor+1)%capacity;
 				glBindFramebuffer(GL_FRAMEBUFFER,temp.fbo);
 				glViewport(cursor%columns*tile.width,cursor/columns*tile.height,tile.width,tile.height);
-				draw(Pass::TimeStore,src.texture,filled?out.texture:Texture{});
+				draw(Pass::TimeStore,src.texture,filled && previousOutput ? out.texture : Texture{});
 				filled=std::min(capacity,filled+1);
 			}
 			sig.values={float(cursor),float(capacity),float(filled),0};

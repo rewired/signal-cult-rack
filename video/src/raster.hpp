@@ -1,4 +1,5 @@
 #pragma once
+#include "latest_frame.hpp"
 
 namespace video {
 
@@ -26,6 +27,7 @@ inline int textureIndex(Size size, int rasterSample) {
 }
 
 struct RasterFrame {
+	unsigned generation = 0;
 	Size size;
 	std::array<float, maxRasterSamples> pixels{};
 	bool valid = false;
