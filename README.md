@@ -14,6 +14,8 @@
 
 ## Testing 2.2.0 on main
 
+Read the [changelog](CHANGELOG.md) for new features, fixes and compatibility notes.
+
 The [development guide](docs/2.2.0.md) covers the changes under test on `main`. The [root manifest](plugin.json) lists 77 modules across Audio (4), Video (69) and Link (4), including the three plates. It also sets the package version. Use the commit hash to identify a development build.
 
 - **Scenes** stores and recalls visual settings. Try the [three guided patches](docs/scenes/TUTORIAL.md) to switch pictures from Drift, change Drift banks from Scenes or fade between layers with Blend+. Scenes + 8 and Scenes + 16 add more pads.

@@ -1,10 +1,22 @@
 # Changelog
 
-## 2.1.4
+## 2.2.0 (unreleased)
+
+[Combined changelog](../CHANGELOG.md) · [Scenes examples](../docs/scenes/TUTORIAL.md)
 
 Scenes stores knobs, faders, buttons and menu choices across a video patch on eight pads and recalls them as cuts or fades. Pads change at once, on the beat or on the bar and can lead or follow Drift through one CV cable. Each pad has its own name and color and stays lit in a dark room. The palette starts with the cable colors and accepts changes and own colors. PADS takes one gate per pad through a polyphonic cable and sends a gate for the active pad. Rest the mouse on a pad to see where it moves each knob, marked in the color of the pad across the rack, along with its name and an optional note. Dock Scenes + 8 and Scenes + 16 on the right, alone or in a row, for up to 40 pads.
 
 Video knobs and faders now show a dot when MIDI-Map or Scenes controls them.
+
+- **Scenes** expands the polyphonic gate output only as needed. The examples cover Drift control in both directions and Blend+ fades.
+- **SVG** supports CV-controlled keyframe morphing and embedded frames. Fixed rendering, reload and point-limit handling.
+- **Mesh and Mesh CV** handle GLB morph targets, materials, playback sync and expander bypass more consistently.
+- **Shader Cult** tracks the applied shader file when watching for changes. Fixed GLSL reload, offscreen rendering and GPU audio processing.
+- **Text Cue** preserves untimed cues. **Recorder** and take replay handle automation and transport changes more reliably.
+- Raster processing exchanges complete frames without blocking audio processing. Rendering clears stale feedback after discontinuities. Removing a stacked cable switches to the remaining source.
+- Video ports use signal colors. Plug LEDs stay steady.
+
+## 2.1.4
 
 The manual uses zoomable SVG panels in both themes. Panel lettering uses embedded Rack and Signal Cult fonts.
 

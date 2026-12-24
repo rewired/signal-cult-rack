@@ -1,8 +1,16 @@
 # Changelog
 
-## 2.1.4
+## 2.2.0 (unreleased)
+
+[Combined changelog](../CHANGELOG.md) · [Audio manual](https://docs.signal-cult.works/audio/)
 
 Drift keeps playing when a scene CV at WT returns to the active scene before a queued change takes effect. It withdraws the queued change instead of restarting the scene and discarding edits that have not been stored.
+
+- **Drift** also fixes capture, linked timing and recovery after missing clock pulses. Reset clears track and arrangement state consistently. The reset and roll buttons still track presses when their CV inputs fire at the same time.
+- **Score** preserves gesture articulation, recovers older OMN imports and corrects Studio edits, capture, transport and polyphonic playback. The secondary socket range now resolves to the correct block positions.
+- **Filter Cult** reuses coefficients across matching voices while preserving independent filter state. Gate handling and analyzer updates are more reliable.
+
+## 2.1.4
 
 Score follows chords or root notes from a keyboard while written phrases supply rhythm, dynamics and articulation. New operations combine separate rhythm and pitch phrases, vary them repeatably and switch material by section. The Studio includes eight examples and shows the notes that actually sounded. New sockets add clock input and output, a position ramp input, an end of phrase trigger, phrase and arrangement ramps and a polyphonic CV input. Receiving Scores now take over the tempo of their source. Existing cables stay connected. Existing Score projects still open. Projects saved in this version cannot be opened in earlier versions.
 

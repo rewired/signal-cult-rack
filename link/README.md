@@ -1,5 +1,7 @@
 # Signal Cult Link for VCV Rack
 
+[Link changes and compatibility notes](../CHANGELOG.md#link-and-internet-sessions)
+
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [First connection with panel pictures](https://docs.signal-cult.works/link/#start) · [Erste Verbindung mit Bildern](https://docs.signal-cult.works/link/#start-de)
 
 For Internet sessions, run the optional [Link desktop bridge](internet/README.md) alongside Rack on each computer. WebRTC uses a signaling service and supports an optional TURN relay. Direct TCP is available separately. The Rack plugin works on a private LAN without the bridge. See [Internet setup](https://docs.signal-cult.works/link/#internet) and [Internet-Einrichtung](https://docs.signal-cult.works/link/#internet-de).
