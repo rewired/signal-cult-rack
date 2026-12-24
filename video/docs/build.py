@@ -2,7 +2,7 @@ import os
 if os.getenv("GITHUB_ACTIONS"):
     raise SystemExit("Build manuals locally with tools/local_manuals.py")
 from pathlib import Path
-import argparse,subprocess,hashlib,json,shutil,zipfile
+import argparse,subprocess,hashlib,json,shutil
 root=Path(__file__).resolve().parents[1]
 docs=root/'docs'
 import tempfile
@@ -17,6 +17,7 @@ kit=root/'../shared'/'kit'
 brand=kit/'assets'/'brand'
 sys.path.insert(0,str(kit/'docs'))
 import build_manual
+from reproducible_zip import ReleaseZip
 
 meta=json.loads((root/'plugin.json').read_text('utf-8'))
 meta['version']=json.loads((root.parent/'plugin.json').read_text('utf-8'))['version']
@@ -61,10 +62,10 @@ if not args.site and not args.preview:
   archive=stage/f'{prefix}-Patches.zip'
   manual=stage/f'{prefix}-Manual.html'
   shutil.copyfile(output,manual)
-  with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
+  with ReleaseZip(archive,compresslevel=2) as z:
    z.write(output,output.name)
    z.write(docs/'START HERE.txt','START HERE.txt')
-   for item in [root/'LICENSE',root/'NOTICES.md',*sorted((root/'licenses').glob('*.txt'))]:
+   for item in [root/'LICENSE',root/'NOTICES.md',*sorted((root/'licenses').glob('*.txt'),key=Path.as_posix)]:
     z.write(item,item.relative_to(root))
    z.write(brand/'Signal-Cult.txt','licenses/Signal-Cult.txt')
    z.write(tape,tape.name)
@@ -80,14 +81,14 @@ if not args.site and not args.preview:
    z.write(kit/'docs'/'signal cult.vcvm','signal cult.vcvm')
    z.write(kit/'docs'/'classic'/'signal cult.vcvm','classic/signal cult.vcvm')
    scenes=root.parent/'docs'/'scenes'
-   for path in [scenes/'TUTORIAL.md',*sorted(scenes.glob('Scenes - *.vcv'))]:
+   for path in [scenes/'TUTORIAL.md',*sorted(scenes.glob('Scenes - *.vcv'),key=Path.as_posix)]:
     z.write(path,'Scenes/'+path.name)
    z.write(docs/'labyrinth'/'The Architecture of Silence.vcv','The Architecture of Silence.vcv')
    z.write(docs/'druckkammer'/'Druckkammer.vcv','Druckkammer.vcv')
    z.write(docs/'vespers'/'Blacker Vespers.vcv','Blacker Vespers.vcv')
-   for path in sorted(workshop.glob('*.vcv'))+[workshop/'Ghost.svg']:
+   for path in sorted(workshop.glob('*.vcv'),key=Path.as_posix)+[workshop/'Ghost.svg']:
     z.write(path,'SDF Workshop/'+path.name)
-   for path in sorted(Path(examples.name).glob('*.vcv')):
+   for path in sorted(Path(examples.name).glob('*.vcv'),key=Path.as_posix):
     z.write(path,path.name)
    patch_count=sum(n.endswith('.vcv') for n in z.namelist())
   subprocess.run([sys.executable,str(kit/"check_licenses.py"),str(archive)],cwd=root,check=True)

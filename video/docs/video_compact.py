@@ -27,7 +27,8 @@ def encode(path, data, mime, lossless=False):
         filters += ',fps=24'
     else:
         filters += ',fps=15'
-    options = ['-vf', filters, '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuv420p',
+    # Keep random WebM container identifiers out of the embedded manual and its ZIP.
+    options = ['-fflags', '+bitexact', '-vf', filters, '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuv420p',
                '-b:v', '0', '-crf', '35' if trailer else '36', '-threads', '4',
                '-row-mt', '1', '-cpu-used', '4', '-g', '24' if trailer else '15',
                '-c:a', 'libopus', '-b:a', '96k']

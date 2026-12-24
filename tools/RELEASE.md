@@ -166,6 +166,18 @@ comments. It posts at most one combined update to VCVRack/library#1083 and
 reads the result back. Report the permalink and pending review. Keep Patchport
 out of this submission.
 
+## Reproducible ZIP downloads
+
+Use `ReleaseZip` from `shared/kit/docs/reproducible_zip.py` for example bundles,
+embedded manual downloads and the Windows desktop archive. Keep entry order
+stable and sort discovered paths by POSIX name. Entries use 1980-01-01 at
+midnight, the first ZIP date, and regular file mode 0644. The builder leaves
+source files untouched. Compact WebM files use deterministic container metadata.
+
+Compare SHA-256 digests of two clean builds using the same inputs, CI binaries
+and toolchain. Check the embedded LAN16 download and SHA256SUMS.txt as well.
+Older published archives retain their original bytes and checksums.
+
 ## Test the automation
 
 Run `python -m unittest discover -s tools -p "test*.py"` and actionlint after

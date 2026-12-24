@@ -6,10 +6,15 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import zipfile
 
 from release_docs import hashes, require, run
+from pages import ROOT
+
+sys.path.insert(0, str(ROOT/'shared/kit/docs'))
+from reproducible_zip import ReleaseZip
 
 TARGETS = {'win-x64': 'windows-x64', 'lin-x64': 'linux-x64',
            'mac-x64': 'macos-x64', 'mac-arm64': 'macos-arm64'}
@@ -21,8 +26,8 @@ def desktop(folder, target, cpu):
     if cpu == 'windows-x64':
         names = {'SignalCultLink.exe', 'sc-link.exe', 'README.md', 'LICENSE', 'Oxanium-OFL.txt', 'Signal-Cult.txt'}
         require({f.name for f in folder.iterdir()} == names, 'Unexpected Windows bridge files')
-        with zipfile.ZipFile(str(target)+'.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-            for file in sorted(folder.iterdir()):
+        with ReleaseZip(str(target)+'.zip') as z:
+            for file in sorted(folder.iterdir(), key=Path.as_posix):
                 require(file.stat().st_size, str(file))
                 z.write(file, file.name)
         return

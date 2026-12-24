@@ -1,7 +1,12 @@
 """Offline release tests. Never access a live repository or user profile."""
+import base64
 import hashlib
+import io
 import json
+import os
 from pathlib import Path
+import runpy
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -25,6 +30,53 @@ class ReleaseTest(unittest.TestCase):
         for invalid in ['v2.2.0', '2.02.0', '3.2.0', '../', '2.2.0-rc']:
             with self.assertRaises(ValueError):
                 release.check_version(invalid)
+
+    def test_release_zip_metadata_and_content(self):
+        source = self.root/'patch.vcv'
+        source.write_bytes(b'patch')
+
+        def pack(stamp):
+            os.utime(source, (stamp, stamp))
+            buf = io.BytesIO()
+            with assets.ReleaseZip(buf, compresslevel=2) as archive:
+                archive.write(source, Path('Scenes')/'Übung.vcv')
+            with zipfile.ZipFile(buf) as archive:
+                info = archive.getinfo('Scenes/Übung.vcv')
+                self.assertEqual(info.date_time, (1980, 1, 1, 0, 0, 0))
+                self.assertEqual(info.compress_type, zipfile.ZIP_DEFLATED)
+                self.assertEqual(info.external_attr >> 16, 0o100644)
+                self.assertEqual(archive.read(info), source.read_bytes())
+            return buf.getvalue()
+
+        original = pack(978307200)
+        self.assertEqual(original, pack(1704067200))
+        source.write_bytes(b'new patch')
+        self.assertNotEqual(original, pack(1704067200))
+
+    def test_lan_download_and_desktop_ignore_checkout_times(self):
+        link = release.ROOT/'link'
+        prepare = runpy.run_path(str(link/'docs/prepare.py'))['prepare']
+        shutil.copytree(link/'patches/LAN16', self.root/'patches/LAN16')
+        for name in ('LICENSE', 'NOTICES.md'):
+            shutil.copyfile(link/name, self.root/name)
+        desktop = self.root/'desktop'
+        desktop.mkdir()
+        for name in ('SignalCultLink.exe', 'sc-link.exe', 'README.md', 'LICENSE', 'Oxanium-OFL.txt', 'Signal-Cult.txt'):
+            (desktop/name).write_bytes(name.encode())
+
+        def build(stamp):
+            for path in self.root.rglob('*'):
+                if path.is_file():
+                    os.utime(path, (stamp, stamp))
+            data = prepare({}, site=None, project_root=self.root)['LANZIP']
+            embedded = base64.b64decode(data.split(',', 1)[1])
+            with zipfile.ZipFile(io.BytesIO(embedded)) as archive:
+                self.assertEqual(len(archive.namelist()), 7)
+                self.assertIsNone(archive.testzip())
+            assets.desktop(desktop, self.root/'link', 'windows-x64')
+            return embedded, (self.root/'link.zip').read_bytes()
+
+        self.assertEqual(build(978307200), build(1704067200))
 
     def test_notes(self):
         (self.root/'CHANGELOG.md').write_text('## 2.2.0 (unreleased)\n\n[Guide](docs/a.md)\n## 2.1.0\nold')

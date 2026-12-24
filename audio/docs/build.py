@@ -3,7 +3,7 @@ import os
 if os.getenv("GITHUB_ACTIONS"):
     raise SystemExit("Build manuals locally with tools/local_manuals.py")
 from pathlib import Path
-import argparse, hashlib, json, shutil, subprocess, sys, tempfile, zipfile
+import argparse, hashlib, json, shutil, subprocess, sys, tempfile
 
 args = argparse.ArgumentParser()
 args.add_argument('--site', type=Path, help='Build the online manual here, with separate media')
@@ -83,19 +83,22 @@ def sha256(path):
 
 
 if not site and not args.manuals_only:
+    sys.path.insert(0, str(kit / 'docs'))
+    from reproducible_zip import ReleaseZip
+
     version = manifest['version']
     release = root / 'release' / f'v{version}'
     release.mkdir(parents=True, exist_ok=True)
     prefix = f'SignalCultAudio-{version}'
     manuals = {name: f'{prefix}-{name}-Manual.html' for name in ('Drift', 'FilterCult')}
-    patches = sorted(examples.rglob('*.vcv'))
+    patches = sorted(examples.rglob('*.vcv'), key=Path.as_posix)
     with tempfile.TemporaryDirectory(dir=release) as folder:
         stage = Path(folder)
         archive = stage / f'{prefix}-Patches.zip'
-        with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=2) as z:
+        with ReleaseZip(archive, compresslevel=2) as z:
             for path in [*patches, examples / 'README.md']:
                 z.write(path, path.relative_to(examples))
-            for path in [root / 'LICENSE', root / 'NOTICES.md', *sorted((root / 'licenses').glob('*.txt'))]:
+            for path in [root / 'LICENSE', root / 'NOTICES.md', *sorted((root / 'licenses').glob('*.txt'), key=Path.as_posix)]:
                 z.write(path, path.relative_to(root))
             z.write(kit / 'assets/brand/Signal-Cult.txt', 'licenses/Signal-Cult.txt')
             z.write(root / 'docs' / 'START HERE.txt', 'START HERE.txt')
