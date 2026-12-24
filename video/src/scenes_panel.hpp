@@ -564,8 +564,37 @@ struct ScenePreview : widget::TransparentWidget {
 		return nvgTextBounds(vg, 0.f, 0.f, text.c_str(), nullptr, nullptr);
 	}
 
-	static void chip(NVGcontext* vg, Vec center, const std::string& text, NVGcolor tone, float size, float minimum) {
+	std::vector<math::Rect> chipBounds;
+
+	void chip(NVGcontext* vg, Vec center, const std::string& text, NVGcolor tone, float size, float minimum) {
 		const float height = std::max(size * 1.75f, minimum), width = std::max(height, textWidth(vg, text, size) + size * 1.1f);
+		// Blend+ stacks route buttons directly under mute and solo. Keep each
+		// value on its strip and point back to the control when it has to move.
+		const Vec target = center;
+		const Vec half(width / 2.f + 1.f, height / 2.f + 1.f);
+		const auto view = APP->scene->rackScroll->box;
+		auto bounds = [&](Vec p) { return math::Rect(p.minus(half), half.mult(2.f)); };
+		auto fits = [&](Vec p) {
+			const auto box = bounds(p);
+			return view.contains(box) && std::none_of(chipBounds.begin(), chipBounds.end(),
+				[&](const math::Rect& used) { return used.intersects(box); });
+		};
+		for (int row = 1; !fits(center) && row <= 6; ++row) {
+			const Vec offset(0.f, row * (height + 3.f));
+			if (fits(target.plus(offset)))
+				center = target.plus(offset);
+			else if (fits(target.minus(offset)))
+				center = target.minus(offset);
+		}
+		chipBounds.push_back(bounds(center));
+		if (center.y != target.y) {
+			nvgBeginPath(vg);
+			nvgMoveTo(vg, target.x, target.y);
+			nvgLineTo(vg, center.x, center.y);
+			nvgStrokeColor(vg, tone);
+			nvgStrokeWidth(vg, 1.5f);
+			nvgStroke(vg);
+		}
 		const Vec at = center.minus(Vec(width / 2.f, height / 2.f));
 		nvgBeginPath(vg);
 		nvgRect(vg, at.x - 10.f, at.y - 8.f, width + 20.f, height + 22.f);
@@ -647,6 +676,7 @@ struct ScenePreview : widget::TransparentWidget {
 	void draw(const DrawArgs& args) override {
 		if (!host || scene < 0 || strength < .01f)
 			return;
+		chipBounds.clear();
 		auto* vg = args.vg;
 		unsigned color = host->colors[scene];
 		const auto raw = rgb(color);

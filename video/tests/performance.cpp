@@ -458,6 +458,69 @@ static void checkChannelChain(PortWidget* input, RenderContext& ctx, std::ostrea
 	log<<"PASS Color Source -> Split -> Join -> Curves, eight frames and 40 intermediate images"<<std::endl;
 }
 
+static void checkSceneMix(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+	// Only the picture chain belongs in the take. Scenes drives the real mixer parameters.
+	ChainFixture controls, chain;
+	auto* panel = static_cast<ScenesPanel*>(controls.add("Scenes"));
+	auto& scenes = *panel->scenes();
+	auto* mixer = chain.add("BlendPlus");
+	using B = BlendPlus;
+	auto& params = mixer->module->params;
+	for (int layer = 0; layer < 2; ++layer) {
+		auto* source = chain.add("ColorSource");
+		source->module->params[ColorSource::RED].setValue(layer == 0);
+		source->module->params[ColorSource::GREEN].setValue(0.f);
+		source->module->params[ColorSource::BLUE].setValue(layer == 1);
+		chain.connect(source, mixer->getInput(2 * layer));
+	}
+	chain.connect(mixer, input);
+	int64_t sample = 0;
+	auto tick = [&] {
+		for (int i = 0; i < 128; ++i)
+			scenes.process({48000.f, 1.f / 48000, sample++});
+	};
+	auto press = [&](int id) {
+		scenes.params[id].setValue(1.f);
+		tick();
+		scenes.params[id].setValue(0.f);
+		tick();
+	};
+	tick();
+	scenes.params[Scenes::LEARN].setValue(1.f);
+	panel->learnMoved();
+	const int ids[] = {B::MUTE + 1, B::SOLO, B::MODE + 1, B::ROUTE + 1, 1};
+	const float first[] = {1.f, 1.f, 1.f, B::GROUP_A, .25f};
+	const float second[] = {0.f, 0.f, 0.f, B::MAIN, 1.f};
+	for (int i = 0; i < 5; ++i) {
+		params[ids[i]].setValue(first[i]);
+		panel->learnMoved();
+		check(panel->learnedCount() == i + 1, "Scenes did not learn Blend+ control");
+		for (auto value : {first[i], second[i]}) {
+			auto* control = ScenePreview::findControl(mixer, ids[i], value);
+			check(control && control->box.size.x > 0 && control->box.size.y > 0, "missing Blend+ preview target");
+		}
+	}
+	scenes.params[Scenes::LEARN].setValue(0.f);
+	for (int pad = 0; pad < 2; ++pad) {
+		if (pad)
+			for (int i = 0; i < 5; ++i)
+				params[ids[i]].setValue(second[i]);
+		press(Scenes::STORE);
+		press(Scenes::PAD + pad);
+		scenes.serviceStore();
+		tick();
+	}
+	auto frames = compareChain(chain, input, ctx, 2, [&](int frame) {
+		int pad = (frame / 2) % 2;
+		if (frame % 2 == 0)
+			press(Scenes::PAD + pad);
+		for (int i = 0; i < 5; ++i)
+			check(params[ids[i]].getValue() == (pad ? second[i] : first[i]), "wrong Blend+ recall");
+	});
+	check(frames[0] != frames[2] && frames[0] == frames[4] && frames[2] == frames[6], "Scenes picture sequence");
+	log << "PASS Scenes Blend+ learn, preview targets, recall and eight live/replay frames" << std::endl;
+}
+
 static void checkBlendGraph(PortWidget* input,RenderContext& ctx,std::ostream& log,bool groups){
 	ChainFixture chain;
 	auto solid=[&](float red,float green,float blue){
@@ -1721,6 +1784,7 @@ static void checkLiveCable(std::ostream& log){
 	performance::fs::remove(movie);
 	log<<"PASS Color Source live vs widget-free replay, RGB/Lab/HSV/HSL and alpha"<<std::endl;
 	log<<"PASS replacement, bypass, resume, deletion and retained snapshot"<<std::endl;
+	checkSceneMix(input, ctx, log);
 	if (std::getenv("SC_TEST_LEGACY_VIDEO")) {
 		checkImageChain(input,ctx,log,true);
 		checkFeedbackTake(input,ctx,log,true);

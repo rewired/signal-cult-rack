@@ -74,7 +74,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('archives', type=Path, nargs='*')
 args = parser.parse_args()
 samples = [*ROOT.glob('audio/examples/**/*.vcv'), *ROOT.glob('audio/docs/**/*.vcv'), ROOT / 'audio/tests/wired.vcv',
-           *ROOT.glob('video/*.vcv'), *ROOT.glob('video/docs/**/*.vcv'), *ROOT.glob('link/patches/**/*.vcv')]
+           *ROOT.glob('video/*.vcv'), *ROOT.glob('video/docs/**/*.vcv'), *ROOT.glob('docs/scenes/*.vcv'),
+           *ROOT.glob('link/patches/**/*.vcv')]
 print(len(samples), 'source patches,', sum(patch(p.read_bytes(), p) for p in samples), 'references')
 lab = ROOT / 'video/tests/Take Lab.vcv'
 require(patch(lab.read_bytes(), lab, allowed=models | {'TakeLab'}) == 4, 'Take Lab fixture')

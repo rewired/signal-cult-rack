@@ -220,6 +220,17 @@ float mainCV(int ch) {
    <p class="lead">Eight pads remember how your video patch is set. Tap one to cut or fade to that look, by hand, on the beat or together with Drift.</p>
    <template data-panel></template>
    <h2>Try it in Rack</h2><p>Press LEARN and move two knobs on any video module. Switch LEARN off, press STORE and pad 1. Move the knobs again, press STORE and pad 2. The picture now changes with the pads.</p>
+   <h2>Play the three starter patches</h2>
+   <p>These are silent studies. Start the engine with RUN beside the monitor. RST realigns both clocks. Press RUN again to stop. Audio 2 has no device selected. The two VCA outputs carry silence.</p>
+   <p><b>Shift+1</b> shows the monitor and transport. <b>Shift+2</b> takes you to Drift, <b>Shift+5</b> to the pads and <b>Shift+6</b> to Pattern or Blend+.</p>
+   <p>Install <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Cable Colour Key</a>, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a>, <a href="https://library.vcvrack.com/Fundamental/Push">Push</a> and <a href="https://library.vcvrack.com/Fundamental/VCA">VCA-2</a> alongside Signal Cult.</p>
+   <h3>Track to Picture</h3><p>Start RUN and watch the first two pads for ten seconds. The bundled gates on Drift track 8 select matching pads. If several gates rise together, the lowest stored channel wins. GRID BEAT waits for the next beat. Unplug PADS to try the other looks by hand.</p>
+   <a class="cta" download="Scenes - Track to Picture.vcv" href="data:application/json;base64,@@TRACKPICTURE@@">Download Track to Picture</a>
+   <h3>Picture to Track</h3><p>Start RUN, tap Stripes and watch the bank on Drift. SCENE sends the requested slot to WT before the bar. At the next bar the picture changes and Drift recalls slot 2. Store the Drift slot first when editing a pair. STORE also activates the picture pad.</p>
+   <a class="cta" download="Scenes - Picture to Track.vcv" href="data:application/json;base64,@@PICTURETRACK@@">Download Picture to Track</a>
+   <h3>Two layers on Blend+</h3><p>Hover over Screen while Rings is active. Look for the target opacity, blend mode, mute, solo and group. Start RUN and tap Screen. The switches and menu change on the beat. The stripes fade in over two beats. Tap Difference for a hard cut.</p>
+   <figure><img style="width:100%" src="${streams[k].mixPreview}" alt="Rack shows the Screen pad targets on the first two Blend+ strips."><figcaption>A short line links a displaced value to its control when adjacent labels would overlap.</figcaption></figure>
+   <a class="cta" download="Scenes - Blend Plus.vcv" href="data:application/json;base64,@@SCENEMIX@@">Download the Blend+ study</a>
    <h2>See what a pad does</h2>
    <figure><img style="width:100%" src="${streams[k].preview}" alt="The mouse rests on the Drop pad. Colored discs over the knobs of Pattern and Feedback show the values they will move to."><figcaption>Drop would move seven knobs. The first scene is still playing.</figcaption></figure>
    <p>Rest the mouse on a pad. A disc in its color floats over each control and shows the value it will reach. The arc runs from the current position to the target. A thin ring marks a control that belongs to the scene and already has the right value. Arrows at the edge of the window point to modules outside the view. The tooltip shows the name and your note.</p>

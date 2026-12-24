@@ -238,6 +238,7 @@ def prepare(config, *, site, project_root):
  }.items():
   streams[slug]['examples']=[[title,uri(docs/'live'/f'{slug}-{title}.png')] for title in examples]
  streams['Scenes']['preview']=uri(docs/'live'/'Scenes-Preview.png')
+ streams['Scenes']['mixPreview']=uri(docs/'live'/'Scenes-Blend.png',lossless=True)
  assert set(db).isdisjoint(streams) and set(db)|set(streams)==set(mods)
  # Keep the custom panel tours in the same chapter sequence as the captured examples.
  chapters=list(db)
@@ -355,6 +356,10 @@ def prepare(config, *, site, project_root):
   'LABDATA':js(lab), 'PREVIEW_FPS':'24' if site else '15',
  }
  lesson_controls={}
+ for key,title in [('TRACKPICTURE','Track to Picture'),('PICTURETRACK','Picture to Track'),('SCENEMIX','Blend Plus')]:
+  raw=(root.parent/'docs'/'scenes'/f'Scenes - {title}.vcv').read_bytes()
+  check_public_patch(json.loads(raw))
+  data[key]=base64.b64encode(raw).decode('ascii')
  for key,path in [('TAPE',docs/'Tape Loop.vcv'),('TIDAL',root/'Tidal Memory.vcv'),
                   ('MOLTEN',root/'Molten Tide.vcv'),('CELLULAR',root/'Cellular Current.vcv'),
                   ('QUARTER',root/'Quarter Turn.vcv')]:

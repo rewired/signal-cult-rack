@@ -161,6 +161,9 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     return fs.readFileSync(await download.path())
   }
   for (const [name, ids] of Object.entries({
+    'Scenes - Track to Picture': ['Scenes'],
+    'Scenes - Picture to Track': ['Scenes'],
+    'Scenes - Blend Plus': ['Scenes'],
     'Quarter Turn': ['TileSampler','VideoQuantizer'],
     'Cellular Current': ['FlowField','ReactionDiffusion'],
     'Molten Tide': ['Relief','ReactionDiffusion'],
@@ -168,7 +171,8 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     'Tape Loop': ['Splice']
   })) {
     const file = name + '.vcv'
-    const original = fs.readFileSync(name === 'Tape Loop' ? 'docs/' + file : file)
+    const folder = name.startsWith('Scenes - ') ? '../docs/scenes/' : name === 'Tape Loop' ? 'docs/' : ''
+    const original = fs.readFileSync(folder + file)
     for (const id of ids) {
       await visit(id)
       const link = page.locator('a[download="' + file + '"]')
