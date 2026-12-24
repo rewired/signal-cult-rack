@@ -1,8 +1,7 @@
 #pragma once
 
 #include "vector_modules.hpp"
-#include "../vector/include/scv/svg_morph.hpp"
-#include <nanosvg.h>
+#include "svg_document.hpp"
 #include <osdialog.h>
 #include <cstring>
 #include <filesystem>
@@ -64,66 +63,6 @@ inline CompactButton* addButton(widget::Widget* parent, math::Rect rect,
 	return b;
 }
 
-inline std::string sanitizeUtf8(const std::string& raw, bool& sanitized) {
-	sanitized = false;
-	std::string out;
-	out.reserve(raw.size());
-	const size_t n = raw.size();
-	size_t i = 0;
-	while (i < n) {
-		const unsigned char c = static_cast<unsigned char>(raw[i]);
-		if (c == 0) {
-			sanitized = true;
-			++i;
-			continue;
-		}
-		if (c < 0x80) {
-			out.push_back(char(c));
-			++i;
-		} else if ((c & 0xE0) == 0xC0 && i + 1 < n) {
-			const unsigned char c1 = static_cast<unsigned char>(raw[i + 1]);
-			const uint32_t cp = ((c & 0x1Fu) << 6) | (c1 & 0x3Fu);
-			if ((c1 & 0xC0) == 0x80 && cp >= 0x80) {
-				out.append(raw, i, 2);
-				i += 2;
-			} else {
-				sanitized = true;
-				out.push_back('?');
-				++i;
-			}
-		} else if ((c & 0xF0) == 0xE0 && i + 2 < n) {
-			const unsigned char c1 = static_cast<unsigned char>(raw[i + 1]);
-			const unsigned char c2 = static_cast<unsigned char>(raw[i + 2]);
-			const uint32_t cp = ((c & 0x0Fu) << 12) | ((c1 & 0x3Fu) << 6) | (c2 & 0x3Fu);
-			if ((c1 & 0xC0) == 0x80 && (c2 & 0xC0) == 0x80 && cp >= 0x800 && (cp < 0xD800 || cp > 0xDFFF)) {
-				out.append(raw, i, 3);
-				i += 3;
-			} else {
-				sanitized = true;
-				out.push_back('?');
-				++i;
-			}
-		} else if ((c & 0xF8) == 0xF0 && i + 3 < n) {
-			const unsigned char c1 = static_cast<unsigned char>(raw[i + 1]);
-			const unsigned char c2 = static_cast<unsigned char>(raw[i + 2]);
-			const unsigned char c3 = static_cast<unsigned char>(raw[i + 3]);
-			const uint32_t cp = ((c & 0x07u) << 18) | ((c1 & 0x3Fu) << 12) | ((c2 & 0x3Fu) << 6) | (c3 & 0x3Fu);
-			if ((c1 & 0xC0) == 0x80 && (c2 & 0xC0) == 0x80 && (c3 & 0xC0) == 0x80 && cp >= 0x10000 && cp <= 0x10FFFF) {
-				out.append(raw, i, 4);
-				i += 4;
-			} else {
-				sanitized = true;
-				out.push_back('?');
-				++i;
-			}
-		} else {
-			sanitized = true;
-			out.push_back('?');
-			++i;
-		}
-	}
-	return out;
-}
 
 } // namespace vecui
 
@@ -231,20 +170,25 @@ struct VectorStyleState : VectorState {
 				case 0: // Fill
 					target.hasFill = true;
 					target.fill = col;
+					target.fillGradient.reset();
 					break;
 				case 1: // Outline (no fill, stroke only)
 					target.hasFill = false;
 					target.stroke = col;
+					target.strokeGradient.reset();
 					target.strokeWidth = width;
 					break;
 				case 2: // Stroke (keep existing fill)
 					target.stroke = col;
+					target.strokeGradient.reset();
 					target.strokeWidth = width;
 					break;
 				default: // Both (fill + stroke)
 					target.hasFill = true;
 					target.fill = col;
+					target.fillGradient.reset();
 					target.stroke = col;
+					target.strokeGradient.reset();
 					target.strokeWidth = width;
 					break;
 			}
@@ -878,82 +822,15 @@ struct VectorSelectPanel : EvaluationPanel<VectorPanel, VectorSelectState> {
 // 4. Vector SVG (16 HP) — native SVG path loader emitting VEC scenes
 // ============================================================================
 
-struct SvgPreset {
-	const char* name;
-	const char* svg;
-};
-
-inline const std::vector<SvgPreset>& svgPresets() {
-	static const std::vector<SvgPreset> presets{
-		{"Signal Emblem",
-			"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
-			"<circle cx='100' cy='100' r='82' fill='none' stroke='#e5334b' stroke-width='8'/>"
-			"<polygon points='100,28 164,142 36,142' fill='none' stroke='#f4f3ef' stroke-width='7' stroke-linejoin='round'/>"
-			"<circle cx='100' cy='104' r='22' fill='#e5334b'/>"
-			"<line x1='100' y1='8' x2='100' y2='36' stroke='#f4f3ef' stroke-width='5' stroke-linecap='round'/>"
-			"<line x1='100' y1='164' x2='100' y2='192' stroke='#f4f3ef' stroke-width='5' stroke-linecap='round'/>"
-			"</svg>"},
-		{"Starburst",
-			"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
-			"<polygon points='100,10 118,72 182,58 134,100 182,142 118,128 100,190 82,128 18,142 66,100 18,58 82,72' fill='#f4f3ef'/>"
-			"<circle cx='100' cy='100' r='26' fill='#e5334b'/>"
-			"<circle cx='100' cy='100' r='10' fill='#141416'/>"
-			"</svg>"},
-		{"Reticle",
-			"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
-			"<circle cx='100' cy='100' r='74' fill='none' stroke='#f4f3ef' stroke-width='4'/>"
-			"<circle cx='100' cy='100' r='44' fill='none' stroke='#20e6c1' stroke-width='3'/>"
-			"<line x1='10' y1='100' x2='68' y2='100' stroke='#f4f3ef' stroke-width='4' stroke-linecap='round'/>"
-			"<line x1='132' y1='100' x2='190' y2='100' stroke='#f4f3ef' stroke-width='4' stroke-linecap='round'/>"
-			"<line x1='100' y1='10' x2='100' y2='68' stroke='#f4f3ef' stroke-width='4' stroke-linecap='round'/>"
-			"<line x1='100' y1='132' x2='100' y2='190' stroke='#f4f3ef' stroke-width='4' stroke-linecap='round'/>"
-			"<rect x='94' y='94' width='12' height='12' fill='#e5334b'/>"
-			"</svg>"},
-		{"Circuit",
-			"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
-			"<rect x='24' y='24' width='152' height='152' rx='18' fill='none' stroke='#6491ff' stroke-width='6'/>"
-			"<polyline points='44,100 76,100 92,62 108,138 124,100 156,100' fill='none' stroke='#20e6c1' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/>"
-			"<circle cx='44' cy='100' r='8' fill='#f4f3ef'/>"
-			"<circle cx='156' cy='100' r='8' fill='#f4f3ef'/>"
-			"</svg>"},
-		{"Rings",
-			"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'>"
-			"<circle cx='76' cy='100' r='54' fill='none' stroke='#e5334b' stroke-width='10'/>"
-			"<circle cx='124' cy='100' r='54' fill='none' stroke='#20e6c1' stroke-width='10'/>"
-			"<circle cx='100' cy='62' r='36' fill='none' stroke='#6491ff' stroke-width='8'/>"
-			"</svg>"}
-	};
-	return presets;
-}
-
-struct SvgKeyframe {
-	std::string name, svg;
-	bool operator==(const SvgKeyframe& o) const { return name == o.name && svg == o.svg; }
-};
-
-struct SvgDoc {
-	std::string name = "Signal Emblem";
-	std::string svg = svgPresets()[0].svg;
-	std::vector<SvgKeyframe> morphFrames;
-	int grouping = 0; // 0 = Per Shape, 1 = Combined
-	bool keepColors = true;
-
-	bool operator==(const SvgDoc& o) const {
-		return name == o.name && svg == o.svg &&
-		       grouping == o.grouping && keepColors == o.keepColors && morphFrames == o.morphFrames;
-	}
-};
-
 struct VectorSvg : VectorControls<6, 5, true> {
-	static constexpr size_t kMaxSvgBytes = 512 * 1024;
-	static constexpr size_t kMaxMorphBytes = 4 * 1024 * 1024;
-	static constexpr size_t kMaxFrames = 32;
+	static constexpr size_t kMaxSvgBytes = SvgDocumentParser::maxSvgBytes;
+	static constexpr size_t kMaxMorphBytes = SvgDocumentParser::maxMorphBytes;
+	static constexpr size_t kMaxFrames = SvgDocumentParser::maxFrames;
 	SvgDoc doc;
-	std::string runtimePath; // Session-only; never serialized to .vcv patches.
 	std::mutex docMutex;
 	std::atomic<uint64_t> revision{1};
 	std::atomic<int> shapeCount{0};
-	std::string parseError;
+	std::string parseError, fileError;
 
 	VectorSvg() : VectorControls({{
 		{"Scale", .05f, 4.f, 1.f},
@@ -966,6 +843,11 @@ struct VectorSvg : VectorControls<6, 5, true> {
 
 	SvgDoc getDoc() {
 		std::lock_guard<std::mutex> lock(docMutex);
+		return doc;
+	}
+	SvgDoc getDoc(uint64_t& rev) {
+		std::lock_guard<std::mutex> lock(docMutex);
+		rev = revision.load(std::memory_order_relaxed);
 		return doc;
 	}
 	size_t morphFrameCount() {
@@ -988,8 +870,11 @@ struct VectorSvg : VectorControls<6, 5, true> {
 		{
 			std::lock_guard<std::mutex> lock(docMutex);
 			doc = next;
+			parseError.clear();
+			fileError.clear();
+			shapeCount.store(0, std::memory_order_relaxed);
+			revision.fetch_add(1, std::memory_order_relaxed);
 		}
-		revision.fetch_add(1, std::memory_order_relaxed);
 		++*takeRevision;
 	}
 	void editDoc(const SvgDoc& next) {
@@ -1001,20 +886,17 @@ struct VectorSvg : VectorControls<6, 5, true> {
 	}
 	std::string getError() {
 		std::lock_guard<std::mutex> lock(docMutex);
-		return parseError;
+		return fileError.empty() ? parseError : fileError;
 	}
-	void setError(const std::string& e) {
+	void setFileError(const std::string& e) {
 		std::lock_guard<std::mutex> lock(docMutex);
-		parseError = e;
+		fileError = e;
 	}
-
-	void setRuntimePath(const std::string& p) {
+	void publishParsed(uint64_t rev, int count, const std::string& error) {
 		std::lock_guard<std::mutex> lock(docMutex);
-		runtimePath = p;
-	}
-	std::string getRuntimePath() {
-		std::lock_guard<std::mutex> lock(docMutex);
-		return runtimePath;
+		if (revision.load(std::memory_order_relaxed) != rev) return;
+		shapeCount.store(count, std::memory_order_relaxed);
+		parseError = error;
 	}
 
 	json_t* dataToJson() override {
@@ -1039,19 +921,19 @@ struct VectorSvg : VectorControls<6, 5, true> {
 	void dataFromJson(json_t* data) override {
 		sc::ModuleBase::dataFromJson(data);
 		SvgDoc d;
+		std::string error;
 		if (auto* v = json_object_get(data, "name"); v && json_is_string(v)) d.name = json_string_value(v);
 		if (auto* v = json_object_get(data, "svg"); v && json_is_string(v)) {
 			bool san = false;
-			std::string raw = json_string_value(v);
-			if (raw.size() <= kMaxSvgBytes) {
-				d.svg = vecui::sanitizeUtf8(raw, san);
+			if (json_string_length(v) <= kMaxSvgBytes) {
+				d.svg = sanitizeSvgUtf8(std::string(json_string_value(v), json_string_length(v)), san);
 			} else {
 				d.svg.clear();
-				setError("SVG > 512 KiB");
+				error = "SVG > 512 KiB";
 			}
 		}
 		if (auto* v = json_object_get(data, "grouping"); v && json_is_integer(v))
-			d.grouping = clamp(int(json_integer_value(v)), 0, 1);
+			d.grouping = json_integer_value(v) > 0 ? 1 : 0;
 		if (auto* v = json_object_get(data, "keepColors"); v && json_is_boolean(v))
 			d.keepColors = json_boolean_value(v);
 		if (auto* frames = json_object_get(data, "morphFrames"); json_is_array(frames)) {
@@ -1061,51 +943,28 @@ struct VectorSvg : VectorControls<6, 5, true> {
 				json_t* item;
 				json_array_foreach(frames, i, item) {
 					const char* name = json_string_value(json_object_get(item, "name"));
-					const char* svg = json_string_value(json_object_get(item, "svg"));
-					if (!svg || !*svg || std::strlen(svg) > kMaxSvgBytes ||
-						(total += std::strlen(svg)) > kMaxMorphBytes) {
+					auto* svg = json_object_get(item, "svg");
+					const size_t size = json_string_length(svg);
+					if (!json_is_string(svg) || !size || size > kMaxSvgBytes ||
+						(total += size) > kMaxMorphBytes) {
 						d.morphFrames.clear();
+						error = "Invalid embedded morph";
 						break;
 					}
 					bool sanitized = false;
-					d.morphFrames.push_back({name ? name : "", vecui::sanitizeUtf8(svg, sanitized)});
+					d.morphFrames.push_back({name ? name : "", sanitizeSvgUtf8(std::string(json_string_value(svg), size), sanitized)});
 				}
-			}
+			} else error = "Need 2-32 SVG files";
 		}
 		setDoc(d);
+		setFileError(error);
 	}
 };
 
 struct VectorSvgState : VectorState {
 	static constexpr int outputCount = 1;
 
-	static scv::Color unpackNsvgColor(unsigned int c) {
-		return {
-			float(c & 0xFFu) / 255.f,
-			float((c >> 8) & 0xFFu) / 255.f,
-			float((c >> 16) & 0xFFu) / 255.f,
-			float((c >> 24) & 0xFFu) / 255.f
-		};
-	}
-
-	static scv::Color paintColor(const NSVGpaint& paint, bool& active) {
-		if (paint.type == NSVG_PAINT_COLOR) {
-			active = true;
-			return unpackNsvgColor(paint.color);
-		}
-		if ((paint.type == NSVG_PAINT_LINEAR_GRADIENT || paint.type == NSVG_PAINT_RADIAL_GRADIENT) &&
-		    paint.gradient && paint.gradient->nstops > 0) {
-			active = true;
-			return unpackNsvgColor(paint.gradient->stops[0].color);
-		}
-		active = false;
-		return {1.f, 1.f, 1.f, 1.f};
-	}
-
-	struct SvgFrame {
-		scv::Scene scene;
-		std::vector<scv::Vec> pivots;
-	};
+	using SvgFrame = SvgDocumentParser::SvgFrame;
 	uint64_t parsedRev = 0;
 	bool parsedOk = false;
 	std::vector<SvgFrame> parsedFrames;
@@ -1117,209 +976,19 @@ struct VectorSvgState : VectorState {
 		VectorState::releaseState();
 	}
 
-	using ImagePtr = std::unique_ptr<NSVGimage, decltype(&nsvgDelete)>;
-	static ImagePtr parseImage(std::string svg) {
-		return ImagePtr(svg.empty() ? nullptr : nsvgParse(&svg[0], "px", 96.f), nsvgDelete);
-	}
-
-	struct Bounds {
-		double minX = 1e30, minY = 1e30, maxX = -1e30, maxY = -1e30;
-		void include(const NSVGimage& img) {
-			for (NSVGshape* sh = img.shapes; sh; sh = sh->next) {
-				if (!(sh->flags & NSVG_FLAGS_VISIBLE) || !sh->paths) continue;
-				minX = std::min(minX, double(sh->bounds[0]));
-				minY = std::min(minY, double(sh->bounds[1]));
-				maxX = std::max(maxX, double(sh->bounds[2]));
-				maxY = std::max(maxY, double(sh->bounds[3]));
-			}
-		}
-	};
-
-	static SvgFrame parseFrame(const NSVGimage* img, const SvgDoc& d, Bounds bounds) {
-		SvgFrame frame;
-		if (!(bounds.minX < bounds.maxX) && !(bounds.minY < bounds.maxY)) {
-			bounds = {0., 0., std::max(1., double(img->width)), std::max(1., double(img->height))};
-		}
-		const double cx = .5 * (bounds.minX + bounds.maxX);
-		const double cy = .5 * (bounds.minY + bounds.maxY);
-		const double extent = std::max({bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, 1e-4});
-		const double normScale = 1.6 / extent;
-
-		scv::Topology topo;
-		std::vector<scv::Style> styles;
-		const bool combined = d.grouping == 1;
-		scv::Geometry combinedGeom;
-		bool hasCombinedStyle = false;
-		bool combinedHasFillColor = false;
-		scv::Style combinedStyle;
-		float combinedBaseStroke = 0.f;
-		bool combinedAnyOpen = false;
-		bool combinedAnyFill = false;
-
-		auto makeStyle = [&](NSVGshape* sh, bool hasFill, const scv::Color& fillCol,
-		                     bool hasStroke, const scv::Color& strokeCol, float baseSw) {
-			scv::Style st;
-			if (d.keepColors) {
-				st.hasFill = hasFill;
-				st.fill = fillCol;
-				st.stroke = strokeCol;
-				st.strokeWidth = baseSw;
-				st.opacity = clamp(sh->opacity, 0.f, 1.f);
-				st.miterLimit = std::max(1.f, sh->miterLimit > 0.f ? sh->miterLimit : 4.f);
-				st.cap = sh->strokeLineCap == NSVG_CAP_BUTT ? scv::LineCap::Butt
-					: sh->strokeLineCap == NSVG_CAP_SQUARE ? scv::LineCap::Square : scv::LineCap::Round;
-				st.join = sh->strokeLineJoin == NSVG_JOIN_MITER ? scv::LineJoin::Miter
-					: sh->strokeLineJoin == NSVG_JOIN_BEVEL ? scv::LineJoin::Bevel : scv::LineJoin::Round;
-			} else {
-				st.hasFill = hasFill;
-				st.fill = {1.f, 1.f, 1.f, 1.f};
-				st.stroke = {1.f, 1.f, 1.f, 1.f};
-				st.strokeWidth = baseSw;
-			}
-			return st;
-		};
-
-		uint64_t nextId = 1;
-		for (NSVGshape* sh = img->shapes; sh; sh = sh->next) {
-			if (!(sh->flags & NSVG_FLAGS_VISIBLE) || !sh->paths) continue;
-			bool hasFill = false, hasStroke = false;
-			const scv::Color fillCol = paintColor(sh->fill, hasFill);
-			const scv::Color strokeCol = paintColor(sh->stroke, hasStroke);
-			const float baseSw = hasStroke ? float(sh->strokeWidth * normScale) : 0.f;
-			if (!hasFill && baseSw <= 1e-6f) continue;
-
-			// Compute per-shape pivot in normalized scene coordinates
-			const double sCx = ((.5 * (sh->bounds[0] + sh->bounds[2])) - cx) * normScale;
-			const double sCy = -((.5 * (sh->bounds[1] + sh->bounds[3])) - cy) * normScale;
-			const double pivX = combined ? 0. : sCx;
-			const double pivY = combined ? 0. : sCy;
-
-			scv::Geometry geom;
-			geom.fill = sh->fillRule == NSVG_FILLRULE_EVENODD
-				? scv::Geometry::Fill::EvenOdd : scv::Geometry::Fill::NonZero;
-			bool shapeHasOpen = false;
-			for (NSVGpath* p = sh->paths; p; p = p->next) {
-				if (!p->pts || p->npts < 4) continue;
-				auto pt = [&](int idx) -> scv::Vec {
-					return {(double(p->pts[idx * 2]) - cx) * normScale - pivX,
-					        -(double(p->pts[idx * 2 + 1]) - cy) * normScale - pivY};
-				};
-				scv::Path sp;
-				sp.start = pt(0);
-				sp.closed = p->closed != 0;
-				if (!sp.closed) shapeHasOpen = true;
-				for (int i = 0; i + 3 < p->npts; i += 3) {
-					sp.segments.push_back({scv::Segment::Type::Cubic, pt(i + 3), pt(i + 1), pt(i + 2)});
-				}
-				if (!sp.segments.empty()) {
-					if (combined) combinedGeom.paths.push_back(std::move(sp));
-					else geom.paths.push_back(std::move(sp));
-				}
-			}
-			if (combined) {
-				if (!hasCombinedStyle) {
-					combinedGeom.fill = geom.fill;
-					combinedStyle = makeStyle(sh, hasFill, fillCol, hasStroke, strokeCol, baseSw);
-					combinedBaseStroke = baseSw;
-					hasCombinedStyle = true;
-					if (hasFill) combinedHasFillColor = true;
-				} else {
-					if (hasFill && !combinedHasFillColor) {
-						combinedStyle.fill = d.keepColors ? fillCol : scv::Color{1.f, 1.f, 1.f, 1.f};
-						combinedHasFillColor = true;
-					}
-					if (baseSw > combinedBaseStroke && combinedBaseStroke <= 1e-6f) {
-						combinedStyle.stroke = d.keepColors ? strokeCol : scv::Color{1.f, 1.f, 1.f, 1.f};
-						combinedBaseStroke = baseSw;
-						combinedStyle.strokeWidth = baseSw;
-					}
-				}
-				if (shapeHasOpen) combinedAnyOpen = true;
-				if (hasFill) combinedAnyFill = true;
-				continue;
-			}
-			if (geom.paths.empty()) continue;
-
-			const scv::Style st = makeStyle(sh, hasFill, fillCol, hasStroke, strokeCol, baseSw);
-			const size_t geomIdx = topo.library.size();
-			topo.library.push_back(std::move(geom));
-			topo.rows.push_back({nextId++, geomIdx});
-			styles.push_back(st);
-			frame.pivots.push_back({pivX, pivY});
-		}
-
-		if (combined && !combinedGeom.paths.empty()) {
-			if (combinedAnyFill) combinedStyle.hasFill = true;
-			if (combinedAnyOpen && combinedBaseStroke <= 1e-6f) {
-				combinedBaseStroke = 0.015f;
-				combinedStyle.strokeWidth = combinedBaseStroke;
-			}
-			topo.library.push_back(std::move(combinedGeom));
-			topo.rows.push_back({1, 0});
-			styles.push_back(combinedStyle);
-			frame.pivots.push_back({0., 0.});
-		}
-
-		if (!topo.rows.empty())
-			frame.scene = scv::Scene(std::move(topo), 0, std::move(styles));
-		return frame;
-	}
-
-	bool ensureParsed(VectorSvg& m, uint64_t rev) {
+	bool ensureParsed(VectorSvg& m, uint64_t& rev) {
 		if (parsedRev == rev) return parsedOk;
+		auto result = SvgDocumentParser::parse(m.getDoc(rev));
+		parsedFrames = std::move(result.frames);
 		parsedRev = rev;
-		parsedOk = false;
-		parsedFrames.clear();
-		m.shapeCount.store(0, std::memory_order_relaxed);
-		const SvgDoc d = m.getDoc();
-		if (d.svg.empty()) {
-			m.setError("Empty SVG");
-			parsedFrames.emplace_back();
-			return parsedOk = true;
-		}
-		auto base = parseImage(d.svg);
-		if (!base || !base->shapes) {
-			m.setError("Invalid or empty SVG");
-			return false;
-		}
-		Bounds original;
-		original.include(*base);
-		Bounds shared = original;
-		std::vector<ImagePtr> targets;
-		std::string error;
-		for (const auto& frame : d.morphFrames) {
-			auto img = parseImage(frame.svg);
-			if (!img || !img->shapes || std::abs(img->width - base->width) > 1e-4 ||
-				std::abs(img->height - base->height) > 1e-4) {
-				error = "Invalid morph canvas";
-				break;
-			}
-			shared.include(*img);
-			targets.push_back(std::move(img));
-		}
-		if (error.empty()) {
-			parsedFrames.push_back(parseFrame(base.get(), d, shared));
-			for (const auto& target : targets) {
-				auto next = parseFrame(target.get(), d, shared);
-				if (!scv::compatibleSvgMorph(parsedFrames.back().scene, next.scene)) {
-					error = "Morph path mismatch";
-					break;
-				}
-				parsedFrames.push_back(std::move(next));
-			}
-		}
-		if (!error.empty()) {
-			parsedFrames.clear();
-			parsedFrames.push_back(parseFrame(base.get(), d, original));
-		}
-		m.shapeCount.store(int(parsedFrames.front().scene.size()), std::memory_order_relaxed);
-		m.setError(error);
-		return parsedOk = true;
+		parsedOk = !parsedFrames.empty();
+		m.publishParsed(rev, parsedOk ? int(parsedFrames.front().scene.size()) : 0, result.error);
+		return parsedOk;
 	}
 
 	Frame evaluateVector(const RenderContext&, int, const scv::Scene*) override {
 		auto& m = *static_cast<VectorSvg*>(module);
-		const uint64_t rev = m.revision.load(std::memory_order_relaxed);
+		uint64_t rev = m.revision.load(std::memory_order_relaxed);
 		const double scale = m.value(0);
 		const double tx = m.value(1);
 		const double ty = m.value(2);
@@ -1337,7 +1006,7 @@ struct VectorSvgState : VectorState {
 		const double fraction = position - double(index);
 		const auto& from = parsedFrames[index];
 		const auto& to = parsedFrames[std::min(index + 1, parsedFrames.size() - 1)];
-		scv::Scene scene = fraction > 0. ? scv::interpolateSvgMorph(from.scene, to.scene, fraction) : from.scene;
+		scv::Scene scene = fraction > 0. ? scv::interpolateCompatibleSvgMorph(from.scene, to.scene, fraction) : from.scene;
 		if (scene.size() == 0)
 			return cache[0].store(rev, std::move(values), result(scv::Scene{}));
 		const float sm = float(std::max(0., strokeMul));
@@ -1373,90 +1042,32 @@ struct VectorSvgState : VectorState {
 struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 	using Adapter = EvaluationPanel<VectorPanel, VectorSvgState>;
 
-	static bool readSvgFile(VectorSvg* m, const std::filesystem::path& fsPath, SvgKeyframe& frame) {
-		std::error_code ec;
-		if (!std::filesystem::is_regular_file(fsPath, ec)) {
-			m->setError("File not found");
-			return false;
-		}
-		const auto sz = std::filesystem::file_size(fsPath, ec);
-		if (ec || sz == 0 || sz > VectorSvg::kMaxSvgBytes) {
-			m->setError(sz > VectorSvg::kMaxSvgBytes ? "SVG > 512 KiB" : "Empty file");
-			return false;
-		}
-		std::ifstream f(fsPath, std::ios::binary);
-		if (!f) {
-			m->setError("Cannot open file");
-			return false;
-		}
-		std::string raw(size_t(sz), '\0');
-		f.read(&raw[0], std::streamsize(sz));
-		if (!f) {
-			m->setError("Read failed");
-			return false;
-		}
-		bool san = false;
-		frame = {fsPath.filename().u8string(), vecui::sanitizeUtf8(raw, san)};
-		if (san) m->setError("UTF-8 sanitized");
-		return true;
-	}
-
-	static bool loadSvgFile(VectorSvg* m, const std::string& path, bool reload = false) {
+	using LoadAction = bool (*)(SvgDoc&, const std::string&, std::string&);
+	static bool load(VectorSvg* m, const std::string& path, LoadAction action) {
 		if (!m || path.empty()) return false;
-		SvgKeyframe frame;
-		if (!readSvgFile(m, std::filesystem::u8path(path), frame)) return false;
-		SvgDoc next = m->getDoc();
-		next.name = frame.name;
-		next.svg = std::move(frame.svg);
-		if (!reload) next.morphFrames.clear();
-		m->setRuntimePath(path);
-		m->editDoc(next);
-		return true;
-	}
-
-	static bool loadMorphTarget(VectorSvg* m, const std::string& path) {
-		SvgKeyframe frame;
-		if (!readSvgFile(m, std::filesystem::u8path(path), frame)) return false;
-		SvgDoc next = m->getDoc();
-		next.morphFrames = {std::move(frame)};
-		m->editDoc(next);
-		return true;
-	}
-
-	static bool loadMorphFolder(VectorSvg* m, const std::string& path) {
-		std::vector<std::filesystem::path> paths;
-		std::error_code ec;
-		for (std::filesystem::directory_iterator it(std::filesystem::u8path(path), ec), end;
-			!ec && it != end; it.increment(ec)) {
-			if (it->is_regular_file(ec) && it->path().extension() == ".svg")
-				paths.push_back(it->path());
-			if (paths.size() > VectorSvg::kMaxFrames) break;
-		}
-		if (ec || paths.size() < 2 || paths.size() > VectorSvg::kMaxFrames) {
-			m->setError("Need 2-32 SVG files");
+		try {
+			auto next = m->getDoc();
+			std::string error;
+			if (!action(next, path, error)) { m->setFileError(error); return false; }
+			m->editDoc(next);
+			m->setFileError("");
+			return true;
+		} catch (const std::exception&) {
+			m->setFileError("Cannot load SVG");
 			return false;
 		}
-		std::sort(paths.begin(), paths.end());
-		std::vector<SvgKeyframe> frames;
-		size_t total = 0;
-		for (const auto& file : paths) {
-			SvgKeyframe frame;
-			if (!readSvgFile(m, file, frame)) return false;
-			total += frame.svg.size();
-			if (total > VectorSvg::kMaxMorphBytes) {
-				m->setError("Morph > 4 MiB");
-				return false;
-			}
-			frames.push_back(std::move(frame));
+	}
+	static void reload(VectorSvg* m) {
+		if (!m) return;
+		try {
+			auto next = m->getDoc();
+			std::string error;
+			if (!SvgFileLoader::reload(next, error)) { m->setFileError(error); return; }
+			m->editDoc(next);
+			m->setFileError("");
+		} catch (const std::exception&) {
+			m->setFileError("Cannot reload SVG");
 		}
-		SvgDoc next = m->getDoc();
-		next.name = std::move(frames.front().name);
-		next.svg = std::move(frames.front().svg);
-		frames.erase(frames.begin());
-		next.morphFrames = std::move(frames);
-		m->setRuntimePath(path);
-		m->editDoc(next);
-		return true;
 	}
 
 	static void showMorphMenu(VectorSvg* m) {
@@ -1471,19 +1082,19 @@ struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 			if (!p) return;
 			const std::string path(p);
 			std::free(p);
-			if (auto* t = sc::findModule<VectorSvg>(id)) loadMorphTarget(t, path);
+			if (auto* t = sc::findModule<VectorSvg>(id)) load(t, path, SvgFileLoader::target);
 		}));
 		menu->addChild(createMenuItem("Load keyframe folder...", "", [id] {
 			char* p = osdialog_file(OSDIALOG_OPEN_DIR, nullptr, nullptr, nullptr);
 			if (!p) return;
 			const std::string path(p);
 			std::free(p);
-			if (auto* t = sc::findModule<VectorSvg>(id)) loadMorphFolder(t, path);
+			if (auto* t = sc::findModule<VectorSvg>(id)) load(t, path, SvgFileLoader::folder);
 		}));
 		menu->addChild(createMenuItem("Clear morph", "", [id] {
 			if (auto* t = sc::findModule<VectorSvg>(id)) {
 				auto doc = t->getDoc();
-				doc.morphFrames.clear();
+				SvgFileLoader::clearMorph(doc);
 				t->editDoc(doc);
 			}
 		}));
@@ -1501,7 +1112,7 @@ struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 				if (!p) return;
 				std::string path(p);
 				std::free(p);
-				loadSvgFile(m, path);
+				load(m, path, SvgFileLoader::source);
 			});
 		vecui::addButton(this, {{120.f, 46.f}, {108.f, 22.f}},
 			[m] { return m ? m->getName() : std::string("Signal Emblem"); },
@@ -1516,8 +1127,8 @@ struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 							SvgDoc next = t->getDoc();
 							next.name = p.name;
 							next.svg = p.svg;
-							next.morphFrames.clear();
-							t->setRuntimePath("");
+							SvgFileLoader::clearMorph(next);
+							next.basePath.clear();
 							t->editDoc(next);
 						}
 					}));
@@ -1588,15 +1199,7 @@ struct VectorSvgPanel : EvaluationPanel<VectorPanel, VectorSvgState> {
 		});
 		vecui::addButton(this, {{inset, 324.f}, {72.f, 20.f}},
 			[] { return "Reload"; },
-			[m] {
-				if (!m) return;
-				const std::string p = m->getRuntimePath();
-				if (p.empty()) return;
-				std::error_code ec;
-				if (std::filesystem::is_directory(std::filesystem::u8path(p), ec))
-					loadMorphFolder(m, p);
-				else loadSvgFile(m, p, true);
-			});
+			[m] { reload(m); });
 		vecui::addButton(this, {{89.f, 324.f}, {90.f, 20.f}},
 			[] { return "Morph..."; }, [m] { showMorphMenu(m); }, {}, true);
 		ports(-1);

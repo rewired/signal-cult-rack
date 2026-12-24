@@ -45,12 +45,47 @@ inline std::vector<Vec> flattenPath(const Path& path, double tolerance, size_t& 
 }
 
 inline Mesh triangulate(const Geometry& g, double tolerance) {
+    // A strict convex contour can be triangulated directly. Its edge
+    // directions turn consistently by less than pi and make exactly one
+    // revolution. Multiple revolutions (e.g. pentagrams) and nonconvex or
+    // compound contours still use the general winding-rule tessellator.
+    std::vector<Vec> single;
+    size_t count = 0;
+    if (g.paths.size() == 1) {
+        const auto& path = g.paths.front();
+        if (!(path.closed || path.fillOpen) || path.segments.empty()) return {};
+        single = flattenPath(path, tolerance, count);
+        auto& points = single;
+        if (points.size() > 1 && (points.back()-points.front()).length() <= 1e-9) points.pop_back();
+        if (points.size() < 3) return {};
+        const auto n = points.size();
+        Vec previous = points[0]-points.back();
+        const double turn = previous.cross(points[1]-points[0]);
+        const bool ccw = turn > 0.;
+        bool convex = turn != 0.;
+        size_t revolutions = 0;
+        auto upper = [](Vec v) { return v.y > 0. || (v.y == 0. && v.x >= 0.); };
+        for (size_t i = 0; i < n && convex; ++i) {
+            const Vec edge = points[(i+1)%n]-points[i];
+            const double cross = previous.cross(edge);
+            if (ccw ? cross <= 0. : cross >= 0.) { convex = false; break; }
+            if (ccw ? (!upper(previous) && upper(edge)) : (upper(previous) && !upper(edge))) ++revolutions;
+            previous = edge;
+        }
+        if (convex && revolutions == 1) {
+            Mesh result;
+            result.reserve(3*(n-2));
+            for (size_t i = 1; i+1 < n; ++i)
+                result.insert(result.end(), {points[0], points[i], points[i+1]});
+            return result;
+        }
+    }
     std::unique_ptr<TESStesselator, decltype(&tessDeleteTess)> tess(tessNewTess(nullptr), tessDeleteTess);
     if (!tess) throw std::bad_alloc();
-    size_t count = 0;
     for (const auto& path : g.paths) {
-        if (!path.closed || path.segments.empty()) continue;
-        const auto pts = flattenPath(path, tolerance, count);
+        if (!(path.closed || path.fillOpen) || path.segments.empty()) continue;
+        auto pts = g.paths.size() == 1 ? std::move(single) : flattenPath(path, tolerance, count);
+        if (pts.size() > 1 && (pts.back()-pts.front()).length() <= 1e-9) pts.pop_back();
         if (pts.size() < 3) continue;
         std::vector<TESSreal> coords;
         coords.reserve(pts.size() * 2);

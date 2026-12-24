@@ -3,6 +3,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
+#include <memory>
 #include <stdexcept>
 #include <vector>
 
@@ -31,6 +33,103 @@ struct Color {
     bool operator!=(const Color& o) const { return !(*this == o); }
 };
 
+inline Color mixColor(Color a, Color b, float t) {
+    const float s = 1.f - t;
+    return {a.r*s+b.r*t, a.g*s+b.g*t, a.b*s+b.b*t, a.a*s+b.a*t};
+}
+
+struct Affine {
+    double a = 1, b = 0, c = 0, d = 1, x = 0, y = 0;
+    Vec operator()(Vec p) const { return {a*p.x + c*p.y + x, b*p.x + d*p.y + y}; }
+    Affine operator*(const Affine& r) const {
+        const auto origin = (*this)({r.x, r.y});
+        return {a*r.a + c*r.b, b*r.a + d*r.b, a*r.c + c*r.d, b*r.c + d*r.d, origin.x, origin.y};
+    }
+    bool finite() const { return Vec{a,b}.finite() && Vec{c,d}.finite() && Vec{x,y}.finite(); }
+    static Affine translate(Vec p) { return {1,0,0,1,p.x,p.y}; }
+};
+
+struct Gradient {
+    enum class Type { Linear, Radial };
+    enum class Spread { Pad, Reflect, Repeat };
+    struct Stop { float offset; Color color; };
+    Type type = Type::Linear;
+    Spread spread = Spread::Pad;
+    Affine localToGradient;
+    std::vector<Stop> stops;
+
+    bool finite() const {
+        if (!localToGradient.finite() || stops.empty() || stops.size() > 4096) return false;
+        float previous = 0;
+        for (const auto& stop : stops) {
+            if (!stop.color.finite() || !std::isfinite(stop.offset) || stop.offset < previous || stop.offset > 1)
+                return false;
+            previous = stop.offset;
+        }
+        return true;
+    }
+    Color sample(float t, bool before = false) const {
+        // Duplicate offsets describe hard edges. The right-hand stop wins at the edge.
+        auto next = before
+            ? std::lower_bound(stops.begin(), stops.end(), t, [](const Stop& s, float v) { return s.offset < v; })
+            : std::upper_bound(stops.begin(), stops.end(), t, [](float v, const Stop& s) { return v < s.offset; });
+        if (next == stops.begin()) return next->color;
+        if (next == stops.end()) return stops.back().color;
+        const auto& prev = *std::prev(next);
+        return mixColor(prev.color, next->color, (t-prev.offset)/(next->offset-prev.offset));
+    }
+    Color representative() const {
+        Color c = stops.front().color;
+        for (const auto& stop : stops) c.a = std::max(c.a, stop.color.a);
+        return c;
+    }
+};
+
+using GradientPtr = std::shared_ptr<const Gradient>;
+
+inline GradientPtr blendGradient(const GradientPtr& a, const GradientPtr& b, Color ac, Color bc,
+                                 bool aPainted, bool bPainted, float w) {
+    if (!a && !b) return {};
+    if (a && a == b) return a;
+    Gradient g = a ? *a : *b;
+    if (a && b) {
+        if (w >= .5f) { g.type = b->type; g.spread = b->spread; }
+        const auto& x = a->localToGradient;
+        const auto& y = b->localToGradient;
+        auto lerp = [w](double p, double q) { return p*(1.-w)+q*w; };
+        g.localToGradient = {lerp(x.a,y.a), lerp(x.b,y.b), lerp(x.c,y.c), lerp(x.d,y.d), lerp(x.x,y.x), lerp(x.y,y.y)};
+    }
+    // Interpolate corresponding stops when possible, otherwise preserve the
+    // union of stop positions (including both sides of any hard edge).
+    if (a && b && a->stops.size() == b->stops.size()) {
+        for (size_t i = 0; i < g.stops.size(); ++i) {
+            g.stops[i] = {a->stops[i].offset*(1.f-w)+b->stops[i].offset*w,
+                mixColor(a->stops[i].color, b->stops[i].color, w)};
+        }
+    } else if (a && b) {
+        std::vector<float> positions;
+        for (const auto& stop : a->stops) positions.push_back(stop.offset);
+        for (const auto& stop : b->stops) positions.push_back(stop.offset);
+        std::sort(positions.begin(), positions.end());
+        positions.erase(std::unique(positions.begin(), positions.end()), positions.end());
+        g.stops.clear();
+        for (float position : positions) {
+            const auto left = mixColor(a->sample(position, true), b->sample(position, true), w);
+            const auto right = mixColor(a->sample(position), b->sample(position), w);
+            if (left != right) g.stops.push_back({position, left});
+            g.stops.push_back({position, right});
+        }
+    } else {
+        for (auto& stop : g.stops) {
+            Color transparent = stop.color;
+            transparent.a = 0.f;
+            stop.color = mixColor(a ? stop.color : aPainted ? ac : transparent,
+                                  b ? stop.color : bPainted ? bc : transparent, w);
+        }
+    }
+    return std::make_shared<const Gradient>(std::move(g));
+}
+
 enum class LineCap : std::uint8_t { Butt = 0, Round = 1, Square = 2 };
 enum class LineJoin : std::uint8_t { Miter = 0, Round = 1, Bevel = 2 };
 
@@ -43,13 +142,15 @@ struct Style {
     LineJoin join = LineJoin::Round;
     float miterLimit = 4.f;
     float opacity = 1.f;
+    GradientPtr fillGradient, strokeGradient;
 
     bool finite() const {
         return fill.finite() && stroke.finite() && std::isfinite(strokeWidth) && strokeWidth >= 0.f &&
-               std::isfinite(miterLimit) && miterLimit >= 1.f && std::isfinite(opacity);
+               std::isfinite(miterLimit) && miterLimit >= 1.f && std::isfinite(opacity) &&
+               (!fillGradient || fillGradient->finite()) && (!strokeGradient || strokeGradient->finite());
     }
     bool isDefault() const {
-        return hasFill && fill == Color{1.f, 1.f, 1.f, 1.f} && strokeWidth <= 0.f && opacity == 1.f;
+        return hasFill && !fillGradient && fill == Color{1.f, 1.f, 1.f, 1.f} && strokeWidth <= 0.f && opacity == 1.f;
     }
 };
 
@@ -103,23 +204,22 @@ inline Style blendStyle(const Style& a, const Style& b, float weight) {
         out.stroke = b.stroke;
     }
     out.strokeWidth = std::max(0.f, lerpF(a.strokeWidth, b.strokeWidth));
+    Color af = a.fill, bf = b.fill, as = a.stroke, bs = b.stroke;
+    if (!a.hasFill) af.a = 0.f;
+    if (!b.hasFill) bf.a = 0.f;
+    if (a.strokeWidth <= 0.f) as.a = 0.f;
+    if (b.strokeWidth <= 0.f) bs.a = 0.f;
+    out.fillGradient = blendGradient(a.hasFill ? a.fillGradient : nullptr, b.hasFill ? b.fillGradient : nullptr, af, bf, a.hasFill, b.hasFill, w);
+    out.strokeGradient = blendGradient(a.strokeWidth > 0.f ? a.strokeGradient : nullptr, b.strokeWidth > 0.f ? b.strokeGradient : nullptr, as, bs,
+                                       a.strokeWidth > 0.f, b.strokeWidth > 0.f, w);
+    if (out.fillGradient) { out.fill = out.fillGradient->representative(); out.hasFill = out.fill.a > 1e-5f; }
+    if (out.strokeGradient) out.stroke = out.strokeGradient->representative();
     out.opacity = std::clamp(lerpF(a.opacity, b.opacity), 0.f, 1.f);
     out.miterLimit = std::max(1.f, lerpF(a.miterLimit, b.miterLimit));
     out.cap = w >= .5f ? b.cap : a.cap;
     out.join = w >= .5f ? b.join : a.join;
     return out;
 }
-
-struct Affine {
-    double a = 1, b = 0, c = 0, d = 1, x = 0, y = 0;
-    Vec operator()(Vec p) const { return {a*p.x + c*p.y + x, b*p.x + d*p.y + y}; }
-    Affine operator*(const Affine& r) const {
-        const auto origin = (*this)({r.x, r.y});
-        return {a*r.a + c*r.b, b*r.a + d*r.b, a*r.c + c*r.d, b*r.c + d*r.d, origin.x, origin.y};
-    }
-    bool finite() const { return Vec{a,b}.finite() && Vec{c,d}.finite() && Vec{x,y}.finite(); }
-    static Affine translate(Vec p) { return {1,0,0,1,p.x,p.y}; }
-};
 
 struct Transform {
     Vec position{}, pivot{}, scale{1,1};
@@ -157,6 +257,7 @@ struct Path {
     Vec start{};
     std::vector<Segment> segments;
     bool closed = false;
+    bool fillOpen = false; // SVG fill implicitly closes a contour; its stroke remains open.
 };
 
 struct Geometry {

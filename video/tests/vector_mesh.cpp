@@ -79,6 +79,31 @@ int main() {
         }
     }
 
+    // The convex fast path must defer self-intersections and multiple turns
+    // to the winding-rule tessellator. An empty second contour forces the same
+    // geometry through the general path for a reference comparison.
+    {
+        Geometry g;
+        Path p;
+        p.closed = true;
+        p.start = {1.,0.};
+        for (int i = 1; i <= 5; ++i) {
+            const double angle = 4.*3.14159265358979323846*i/5.;
+            p.segments.push_back({Segment::Type::Line,{std::cos(angle),std::sin(angle)}});
+        }
+        g.paths.push_back(p);
+        for (auto rule : {Geometry::Fill::NonZero,Geometry::Fill::EvenOdd}) {
+            g.fill = rule;
+            Geometry reference = g;
+            reference.paths.push_back({});
+            assert(std::abs(signedArea2(triangulate(g,.001))-signedArea2(triangulate(reference,.001)))<1e-6);
+        }
+        const auto shape = circle(.8);
+        Geometry reference = shape;
+        reference.paths.push_back({});
+        assert(std::abs(signedArea2(triangulate(shape,.001))-signedArea2(triangulate(reference,.001)))<1e-6);
+    }
+
     std::cout << "Vector mesh & stroke tests passed" << std::endl;
     return 0;
 }

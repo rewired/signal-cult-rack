@@ -45,16 +45,18 @@ clean-products:
 # Windows-only test hosts replace the Video registration unit, keeping the
 # combined manifest, resources and all other objects identical to the plugin.
 ifdef ARCH_WIN
-PROBES := take TakeLab-plugin graph qaVideo
+PROBES := take TakeLab-plugin graph qaVideo vector-probe
 PROBE_DLLS := $(addprefix video/build/,$(addsuffix .dll,$(PROBES)))
 video/build/take.dll: PROBE_FLAGS = -DSC_TAKE_LAB -DSC_TAKE_TEST
 video/build/TakeLab-plugin.dll: PROBE_FLAGS = -DSC_TAKE_LAB
 video/build/take.dll video/build/TakeLab-plugin.dll: PROBE_SOURCE = video/src/plugin.cpp
 video/build/graph.dll: PROBE_SOURCE = video/tools/graph_plugin.cpp
 video/build/qaVideo.dll: PROBE_SOURCE = video/tests/performance.cpp
+video/build/vector-probe.dll: PROBE_SOURCE = video/tests/vector_rack.cpp
+video/build/vector-probe.dll: PROBE_LINK_FLAGS = -Wl,--strip-debug
 .PHONY: $(PROBE_DLLS)
 $(PROBE_DLLS): build/src/plugin.cpp.o package-assets
 	$(CXX) $(CXXFLAGS) -O1 -g0 -DSC_COMBINED $(PROBE_FLAGS) -c $(PROBE_SOURCE) -o $@.o
 	sed 's|^video/build/src/combined.cpp.o|$@.o|' video/build/component.rsp > $@.rsp
-	$(CXX) -o $@ $< $(subst @video/build/component.rsp,@$@.rsp,$(LDFLAGS))
+	$(CXX) -o $@ $< $(PROBE_LINK_FLAGS) $(subst @video/build/component.rsp,@$@.rsp,$(LDFLAGS))
 endif

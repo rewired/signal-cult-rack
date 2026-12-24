@@ -1,13 +1,13 @@
-64,57|Load SVG|Open a local .svg file (up to 512 KiB). The UTF-8 SVG markup is embedded directly in the patch for portability.
+64,57|Load SVG|Open a local .svg file (up to 512 KiB). The UTF-8 SVG markup is embedded directly in the patch for portability. Supported path paints include solid colors, linear gradients and centered radial gradients.
 174,57|Presets|Pick one of five built-in vector emblems (Signal Emblem, Starburst, Reticle, Circuit, Rings) to start without external files.
-64,83|Grouping|Switch between Per Shape (one object row per SVG shape with its own pivot) and Combined (all paths in one row).
-174,83|Colors|Keep the SVG's own fill and stroke colors, or override them to neutral white for downstream Vector Style or Vector Render tinting.
+64,83|Grouping|Switch between Per Shape (one object row per SVG shape with its own pivot and paint) and Combined (all paths share one row, pivot, fill rule and paint). Morph compatibility still checks the original shapes in both modes.
+174,83|Colors|Keep the SVG's own fill and stroke colors, or override the RGB values to neutral white for downstream tinting. Original opacity, paint alpha and gradient stop alpha are preserved.
 62,116|Scale|Scale the normalized SVG from 0.05× to 4× around the canvas center.
 62,149|Shift X|Offset the scene horizontally in scene units (−2 to +2).
 62,182|Shift Y|Offset the scene vertically in scene units (−2 to +2).
 62,215|Rotate|Rotate the SVG from −180° to +180°.
 62,248|Stroke|Scale stroke widths imported from the SVG from 0× to 4×.
 62,281|Morph|Sweep from the source SVG at 0% to the final keyframe at 100%. With Base at 0% and Influence at +100%, a 0-10 V ramp sweeps through the animation. All keyframes are interpolated as vector paths, including their control points and colors.
-48,334|Reload|Re-read the source SVG or the last loaded keyframe folder from disk.
-134,334|Morph menu|Load a target SVG for a two-keyframe morph, or load a folder of 2-32 SVG files ordered by filename. Use the same canvas, shape and contour order, fill rules and corresponding path segment counts. Use matching start points and winding. A path mismatch keeps the static source visible. Embedded keyframes travel with the patch. Try a slow ascending ramp into MORPH, then reverse it; Vector Render shows the same shapes changing in both directions.
+48,334|Reload|Re-read the source and separately loaded target SVG, or the current keyframe folder, from disk. Undo and redo restore the corresponding file bindings during the session. Reopened patches use their embedded artwork.
+134,334|Morph menu|Load a target SVG for a two-keyframe morph, or a folder of 2-32 SVG files ordered by filename (.svg in any letter case). The total embedded markup is limited to 4 MiB and the sequence to one million path points. Use the same canvas, shape and contour order, fill rules, winding and path segment counts. Align corresponding start points before loading. An invalid target keeps the static source visible and reports an error. Try a slow ascending ramp into MORPH, then reverse it to see the paths morph in both directions.
 209,306|VEC output|Send the parsed SVG vector scene to Array, Vector Select, Vector Transform, Vector Style, Vector Merge or Vector Render.

@@ -516,6 +516,9 @@ struct VectorRenderState : VectorState {
 		return module ? static_cast<VectorRender*>(module)->scenePort() : VectorRender::vecIn;
 	}
 	GLuint batchProgram = 0;
+	GLuint gradientProgram = 0, gradientTexture = 0;
+	GLint gradientSamplerLoc = -1, gradientCountLoc = -1, gradientTypeLoc = -1,
+		gradientSpreadLoc = -1, gradientTintLoc = -1, gradientIdLoc = -1;
 	GLuint resolveProgram = 0;
 	GLint resolveSrcLoc = -1;
 	GLint resolveMaskModeLoc = -1;
@@ -531,6 +534,7 @@ struct VectorRenderState : VectorState {
 		float r, g, b, a;
 	};
 	std::vector<BatchVertex> batchVerts;
+	std::vector<std::array<float, 4>> gradientStops;
 
 	uint64_t worldCacheSource = 0;
 	Size worldCacheSize{};
@@ -583,8 +587,11 @@ struct VectorRenderState : VectorState {
 	}
 	void release() {
 		if (batchProgram) glDeleteProgram(batchProgram);
+		if (gradientProgram) glDeleteProgram(gradientProgram);
+		if (gradientTexture) glDeleteTextures(1, &gradientTexture);
 		if (resolveProgram) glDeleteProgram(resolveProgram);
 		batchProgram = 0;
+		gradientProgram = gradientTexture = 0;
 		resolveProgram = 0;
 		resolveSrcLoc = -1;
 		resolveMaskModeLoc = -1;
@@ -599,6 +606,7 @@ struct VectorRenderState : VectorState {
 		cachedWorld.clear();
 		cachedDensity.clear();
 		batchVerts.clear();
+		gradientStops.clear();
 	}
 	~VectorRenderState() override { release(); }
 	void releaseState() override {
@@ -626,6 +634,55 @@ struct VectorRenderState : VectorState {
 			resolveMaskModeLoc = resolveProgram ? glGetUniformLocation(resolveProgram, "maskMode") : -1;
 		}
 		return batchProgram != 0 && resolveProgram != 0;
+	}
+
+	bool ensureGradientProgram() {
+		if (!gradientProgram) {
+			gradientProgram = VideoProgram::link(
+				"#version 120\nvarying vec2 vGradient;\n"
+				"void main(){vGradient=gl_MultiTexCoord0.xy; gl_Position=gl_Vertex;}",
+				R"GLSL(#version 120
+uniform sampler2D stops;
+uniform int stopCount, gradientType, spreadMode, idMode;
+uniform vec4 tint;
+varying vec2 vGradient;
+vec4 stopColor(int i) { return texture2D(stops, vec2((float(i)+0.5)/float(stopCount),0.25)); }
+float stopOffset(int i) { return texture2D(stops, vec2((float(i)+0.5)/float(stopCount),0.75)).r; }
+void main() {
+    float t = gradientType == 0 ? vGradient.y : length(vGradient);
+    if (spreadMode == 1) t = 1.0-abs(mod(t,2.0)-1.0);
+    else if (spreadMode == 2) t = fract(t);
+    else t = clamp(t,0.0,1.0);
+    // Upper-bound search preserves duplicate stop offsets as hard edges.
+    int lo=0, hi=stopCount;
+    for (int i=0; i<13; ++i) {
+        if (lo>=hi) break;
+        int mid=(lo+hi)/2;
+        if (stopOffset(mid)<=t) lo=mid+1; else hi=mid;
+    }
+    vec4 c;
+    if (lo==0) c=stopColor(0);
+    else if (lo==stopCount) c=stopColor(stopCount-1);
+    else {
+        float a=stopOffset(lo-1), b=stopOffset(lo);
+        c=mix(stopColor(lo-1),stopColor(lo),clamp((t-a)/(b-a),0.0,1.0));
+    }
+    float alpha=clamp(c.a*tint.a,0.0,1.0);
+    if (idMode!=0) {
+        if (alpha<=1e-5) discard;
+        gl_FragColor=vec4(tint.rgb,1.0);
+    } else gl_FragColor=vec4(c.rgb*tint.rgb*alpha,alpha);
+})GLSL");
+			if (!gradientProgram) return false;
+			gradientSamplerLoc = glGetUniformLocation(gradientProgram, "stops");
+			gradientCountLoc = glGetUniformLocation(gradientProgram, "stopCount");
+			gradientTypeLoc = glGetUniformLocation(gradientProgram, "gradientType");
+			gradientSpreadLoc = glGetUniformLocation(gradientProgram, "spreadMode");
+			gradientTintLoc = glGetUniformLocation(gradientProgram, "tint");
+			gradientIdLoc = glGetUniformLocation(gradientProgram, "idMode");
+		}
+		if (!gradientTexture) glGenTextures(1, &gradientTexture);
+		return gradientTexture != 0;
 	}
 
 	bool ensureWorkSurface(Size work) {
@@ -675,7 +732,15 @@ struct VectorRenderState : VectorState {
 			meshRevision = scene.revisions().topology;
 			meshes.clear();
 			strokeMeshes.clear();
-			if (outlines.size() > 512) outlines.clear();
+			if (outlines.size() > 512) {
+				// Large SVGs may contain thousands of unchanged outlines during a
+				// morph. Retain the current scene's immutable tokens and evict old ones.
+				std::unordered_set<uint64_t> current;
+				for (const auto& geometry : topology.library)
+					if (geometry.outlineRevision) current.insert(geometry.outlineRevision);
+				for (auto it = outlines.begin(); it != outlines.end(); )
+					it = current.count(it->first) ? std::next(it) : outlines.erase(it);
+			}
 			for (const auto& geometry : topology.library) {
 				const auto token = geometry.outlineRevision;
 				if (!token) meshes.push_back(std::make_shared<Entry>());
@@ -755,32 +820,82 @@ struct VectorRenderState : VectorState {
 	}
 
 	void appendBatch(const scv::Mesh& mesh, const scv::Affine& t, double invAspect,
-	                 float cr, float cg, float cb, float ca) {
+	                 float cr, float cg, float cb, float ca, const scv::Gradient* gradient = nullptr) {
 		if (mesh.empty()) return;
 		const size_t base = batchVerts.size();
 		batchVerts.resize(base + mesh.size());
 		BatchVertex* dst = batchVerts.data() + base;
 		for (size_t i = 0; i < mesh.size(); ++i) {
 			const auto p = t(mesh[i]);
-			dst[i] = {float(p.x * invAspect), float(p.y), cr, cg, cb, ca};
+			// The gradient shader uses the color slots as texture coordinates.
+			// Solid batches retain their original vertex size and bandwidth.
+			if (gradient) {
+				const auto uv = gradient->localToGradient(mesh[i]);
+				dst[i] = {float(p.x * invAspect), float(p.y), float(uv.x), float(uv.y), 0.f, 1.f};
+			} else dst[i] = {float(p.x * invAspect), float(p.y), cr, cg, cb, ca};
 		}
 	}
 
-	void flushBatch() {
+	void flushBatch(bool gradient = false) {
 		if (batchVerts.empty()) return;
 		GLint prevArrayBuf = 0;
 		glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &prevArrayBuf);
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glPushClientAttrib(GL_CLIENT_VERTEX_ARRAY_BIT);
-		glUseProgram(batchProgram);
+		glUseProgram(gradient ? gradientProgram : batchProgram);
 		glEnableClientState(GL_VERTEX_ARRAY);
 		glEnableClientState(GL_COLOR_ARRAY);
 		glVertexPointer(2, GL_FLOAT, sizeof(BatchVertex), &batchVerts[0].x);
 		glColorPointer(4, GL_FLOAT, sizeof(BatchVertex), &batchVerts[0].r);
+		if (gradient) {
+			glClientActiveTexture(GL_TEXTURE0);
+			glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+			glTexCoordPointer(2, GL_FLOAT, sizeof(BatchVertex), &batchVerts[0].r);
+		}
 		glDrawArrays(GL_TRIANGLES, 0, GLsizei(batchVerts.size()));
 		glPopClientAttrib();
 		glBindBuffer(GL_ARRAY_BUFFER, prevArrayBuf);
 		batchVerts.clear();
+	}
+
+	void uploadGradient(const scv::Gradient& gradient, float r, float g, float b, float a, bool idPass) {
+		const size_t count = gradient.stops.size();
+		gradientStops.resize(count*2);
+		for (size_t i = 0; i < count; ++i) {
+			const auto& stop = gradient.stops[i];
+			gradientStops[i] = {stop.color.r, stop.color.g, stop.color.b, stop.color.a};
+			gradientStops[count+i] = {stop.offset, 0.f, 0.f, 0.f};
+		}
+		glActiveTexture(GL_TEXTURE0);
+		glBindTexture(GL_TEXTURE_2D, gradientTexture);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+		GLint previousUnpackBuffer = 0;
+		glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &previousUnpackBuffer);
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+		glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+		glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, GLsizei(count), 2, 0, GL_RGBA, GL_FLOAT, gradientStops.data());
+		glBindBuffer(GL_PIXEL_UNPACK_BUFFER, previousUnpackBuffer);
+		glPopClientAttrib();
+		glUseProgram(gradientProgram);
+		glUniform1i(gradientSamplerLoc, 0);
+		glUniform1i(gradientCountLoc, int(count));
+		glUniform1i(gradientTypeLoc, int(gradient.type));
+		glUniform1i(gradientSpreadLoc, int(gradient.spread));
+		glUniform1i(gradientIdLoc, idPass ? 1 : 0);
+		glUniform4f(gradientTintLoc, r, g, b, a);
+	}
+
+	bool ensureSceneGradients(const scv::Scene& scene) {
+		for (const auto& style : scene.styles())
+			if (style.fillGradient || style.strokeGradient) return ensureGradientProgram();
+		return true;
 	}
 
 	bool renderWorkSurface(const scv::Scene& scene, Size size, float r, float g, float b, float a) {
@@ -790,6 +905,7 @@ struct VectorRenderState : VectorState {
 		surfaceValid = false;
 		const auto& topology = scene.topology();
 		const auto& styles = scene.styles();
+		if (!ensureSceneGradients(scene)) return false;
 		ensureWorldAndMeshes(scene, size);
 		const auto& world = cachedWorld;
 		const auto& density = cachedDensity;
@@ -854,6 +970,17 @@ struct VectorRenderState : VectorState {
 					});
 				}
 			};
+			auto drawGradient = [&](const scv::Row& row, const scv::Affine& wm, const scv::Gradient& gradient,
+			                        float opacity, auto&& meshFor) {
+				flushBatch();
+				if (hasStencil) beginStencil();
+				uploadGradient(gradient, r, g, b, opacity, false);
+				forEachGeometry(row, wm, [&](size_t k, const scv::Affine& t) {
+					appendBatch(meshFor(k), t, invAspect, 1.f, 1.f, 1.f, 1.f, &gradient);
+				});
+				flushBatch(true);
+				glDisable(GL_STENCIL_TEST);
+			};
 			for (size_t i = 0; i < world.size(); ++i) {
 				const auto& row = topology.rows[i];
 				const auto& st = styles[i];
@@ -862,13 +989,15 @@ struct VectorRenderState : VectorState {
 
 				if (st.hasFill && st.fill.a > 1e-5f) {
 					const float fa = clamp(st.fill.a * effOp, 0.f, 1.f);
-					drawLayer(row, world[i], st.fill.r * r * fa, st.fill.g * g * fa, st.fill.b * b * fa, fa,
-					          [&](size_t k) -> const scv::Mesh& { return meshes[k]->second; });
+					auto mesh = [&](size_t k) -> const scv::Mesh& { return meshes[k]->second; };
+					if (st.fillGradient) drawGradient(row, world[i], *st.fillGradient, effOp, mesh);
+					else drawLayer(row, world[i], st.fill.r * r * fa, st.fill.g * g * fa, st.fill.b * b * fa, fa, mesh);
 				}
 				if (st.strokeWidth > 1e-5f && st.stroke.a > 1e-5f) {
 					const float sa = clamp(st.stroke.a * effOp, 0.f, 1.f);
-					drawLayer(row, world[i], st.stroke.r * r * sa, st.stroke.g * g * sa, st.stroke.b * b * sa, sa,
-					          [&](size_t k) -> const scv::Mesh& { return strokeMeshFor(topology, k, st, density[k]); });
+					auto mesh = [&](size_t k) -> const scv::Mesh& { return strokeMeshFor(topology, k, st, density[k]); };
+					if (st.strokeGradient) drawGradient(row, world[i], *st.strokeGradient, effOp, mesh);
+					else drawLayer(row, world[i], st.stroke.r * r * sa, st.stroke.g * g * sa, st.stroke.b * b * sa, sa, mesh);
 				}
 			}
 			flushBatch();
@@ -959,6 +1088,7 @@ struct VectorRenderState : VectorState {
 			if (!target.resize(size, GL_RGBA16)) return {{}, "Vector ID target allocation failed"};
 			const auto& topology = scene->topology();
 			const auto& styles = scene->styles();
+			if (!ensureSceneGradients(*scene)) return {{}, "Vector gradient shader unavailable"};
 			ensureWorldAndMeshes(*scene, size);
 			const auto& world = cachedWorld;
 			const auto& density = cachedDensity;
@@ -978,14 +1108,15 @@ struct VectorRenderState : VectorState {
 				if (!fillVis && !strokeVis) continue;
 				const float idVal = float(i + 1) / float(n);
 				const auto& row = topology.rows[i];
-				if (fillVis)
+				auto draw = [&](const scv::GradientPtr& gradient, auto&& meshFor) {
+					if (gradient) { flushBatch(); uploadGradient(*gradient, idVal, idVal, idVal, st.opacity*a, true); }
 					forEachGeometry(row, world[i], [&](size_t k, const scv::Affine& t) {
-						appendBatch(meshes[k]->second, t, invAspect, idVal, idVal, idVal, 1.f);
+						appendBatch(meshFor(k), t, invAspect, idVal, idVal, idVal, 1.f, gradient.get());
 					});
-				if (strokeVis)
-					forEachGeometry(row, world[i], [&](size_t k, const scv::Affine& t) {
-						appendBatch(strokeMeshFor(topology, k, st, density[k]), t, invAspect, idVal, idVal, idVal, 1.f);
-					});
+					if (gradient) flushBatch(true);
+				};
+				if (fillVis) draw(st.fillGradient, [&](size_t k) -> const scv::Mesh& { return meshes[k]->second; });
+				if (strokeVis) draw(st.strokeGradient, [&](size_t k) -> const scv::Mesh& { return strokeMeshFor(topology, k, st, density[k]); });
 			}
 			flushBatch();
 			return cached.store(sourceVersion, std::move(values), {target.texture});

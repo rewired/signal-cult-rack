@@ -23,8 +23,23 @@ layouts, gate release, CV, attribute variation and Monitor framebuffer content.
 Raw RGBA captures use a bottom-left origin. The test compares the full video frames
 between CV and ATTR. Offline links exercise graph evaluation without encoding a movie.
 
-Vector Render adapts curve subdivision to projected size. It uses libtess2 for
-nonzero and even-odd compound fills and `scv::triangulateStroke` for open and closed strokes
+Run the SVG parser, file loader and mesh regressions with the same SDK:
+
+```sh
+make -C video RACK_DIR="$RACK_DIR" test-svg-document test-vector-mesh
+make -j4 RACK_DIR="$RACK_DIR" video/build/vector-probe.dll
+```
+
+These commands run from the combined repository root. On Windows, run
+`video/tests/svg_rack.ps1` in PowerShell to test the combined plugin in a private Rack
+profile. The probe checks the actual gradient pixels, VIDEO/MASK/ID/DIST live versus
+detached replay, open fills, malformed keyframes, embedded patch data, undoable file
+bindings, MORPH CV and both knob regions in both themes. The CPU test reports interpolation
+and triangulation time for dense SVGs. A measurement is independent of GPU render time.
+
+Vector Render adapts curve subdivision to projected size. Strictly convex single contours
+use a direct triangle fan, while compound and nonconvex fills use libtess2 with their winding rule.
+It uses `scv::triangulateStroke` for open and closed strokes
 (Butt/Round/Square caps, Miter/Round/Bevel joins). Geometry shared by a glyph has one mesh per
 renderer. A larger projected size can replace that mesh with a finer one. Up to 2.1 megapixels
 the renderer resolves a 2× supersampled premultiplied canvas with stencil deduplication into
@@ -40,12 +55,20 @@ range.
   `Arc`) emit a default stroke so they render immediately without requiring `Vector Style`.
 * **SVG (16 HP):** Parses embedded UTF-8 SVG markup via NanoSVG (up to 512 KiB) or five built-in
   emblems into normalized `VEC` scenes with per-shape pivots, fills, strokes, opacity and fill rules.
-  Morph accepts one target or a lexically ordered directory of 2-32 SVG keyframes (512 KiB per
-  file, 4 MiB total). Each keyframe must have the same canvas dimensions and corresponding shape,
-  contour, segment and fill-rule layout. Design the path correspondence and winding before loading.
-  The shared normalization bounds prevent shifts between frames. CV Morph spans 0-100% over
-  equally spaced keyframes; the evaluator caches parsed paths and linearly interpolates controls,
-  pivots and styles on demand. A mismatched sequence displays its source and a status error.
+  Open SVG contours close implicitly for filling and retain open stroke caps. Solid paint, linear
+  gradients and centered radial gradients carry RGB and alpha through VEC, including repeat and reflect
+  spread methods. Colors White preserves opacity and paint alpha. Combined uses one common style and
+  fill rule. Per Shape preserves the individual paint and pivot. NanoSVG's SVG subset and centered
+  radial gradient model still apply; SVG filters, text and raster elements require conversion first.
+  Morph accepts one target or a filename-ordered directory of 2-32 SVG keyframes (512 KiB per file,
+  4 MiB total, one million parsed path points across the sequence). Each keyframe requires the same
+  canvas dimensions, original shape and contour order, matching segment counts, fill rules and winding,
+  including when Combined flattens the shapes into one row. Align corresponding start points before
+  loading. Shared normalization bounds prevent per-keyframe recentering. CV Morph spans 0-100% over
+  equally spaced keyframes, interpolating control points, pivots, colors and gradient stops. Gradient
+  type and spread switch at the midpoint if they differ. Invalid targets preserve the independently
+  parsed static source and report a status error. File bindings are session-local and undoable;
+  Reload reads both individually loaded files or the active folder. Patch files carry embedded markup.
 * **Vector Merge (12 HP):** Combines up to four `VEC` inputs in painter's order (`A → D` or `D → A`)
   with per-layer toggles, CV gates and a normalized `layer` attribute.
 * **Vector Select (12 HP):** Computes per-object `selection` weights (`Range`, `Step`, `Random`,

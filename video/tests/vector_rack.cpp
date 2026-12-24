@@ -49,6 +49,144 @@ void captureVectorPanel(widget::Widget* panel, std::string name) {
 	nvgluBindFramebuffer(nullptr);
 	nvgluDeleteFramebuffer(fb);
 }
+
+std::string svgMarkup(const std::string& body) {
+	return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>"+body+"</svg>";
+}
+
+void checkSvgPixels(VectorSvgPanel* source, VectorRenderPanel* render, RenderContext ctx, std::ostream& log) {
+	auto* m = static_cast<VectorSvg*>(source->module);
+	auto* raster = static_cast<VectorRender*>(render->module);
+	const auto initial = m->getDoc();
+	requireVector(initial.morphFrames.size() == 1, "Embedded SVG keyframes missing");
+	requireVector(m->baseId(5)==10 && m->influenceId(5)==11 && m->cvId(5)==5, "SVG native control IDs");
+	const auto sample = [](const std::vector<unsigned char>& pixels, Size dim, double x, double y, int channel) {
+		return pixels[(size_t(dim.height*y)*dim.width+size_t(dim.width*x))*4+channel];
+	};
+	const auto draw = [&](int output) {
+		ctx.time += 1.;
+		return render->render(ctx, output);
+	};
+	m->params[m->baseId(5)].setValue(0.f);
+	auto live = draw(0);
+	auto pixels = pixelsOf(live);
+	auto size = live.texture.size;
+	requireVector(sample(pixels,size,.38,.5,0)>sample(pixels,size,.38,.5,2) &&
+		sample(pixels,size,.62,.5,2)>sample(pixels,size,.62,.5,0), "Linear gradient pixels");
+	const auto alphaLeft=sample(pixels,size,.38,.5,3), alphaRight=sample(pixels,size,.62,.5,3);
+	requireVector(alphaLeft>alphaRight+20 && alphaRight>0 && alphaLeft<128, "Gradient stop and fill alpha");
+	auto mask = pixelsOf(draw(1));
+	requireVector(std::abs(int(sample(mask,size,.38,.5,0))-int(alphaLeft))<=1, "Gradient mask alpha");
+	log << "SVG linear gradient, opacity and MASK pass" << std::endl;
+
+	// Each live input value is reconstructed from the serialized patch, then
+	// rendered by the normal detached replay evaluator in reverse outlet order.
+	for (float morph : {0.f, .25f, .5f, 1.f, .25f}) {
+		m->params[m->baseId(5)].setValue(morph);
+		VectorSvg copy;
+		VectorRender renderCopy;
+		auto* saved = m->dataToJson();
+		requireVector(!json_object_get(saved,"basePath") && !json_object_get(saved,"folderPath") && !json_object_get(saved,"targetPath"), "Nonportable path saved");
+		copy.dataFromJson(saved);
+		json_decref(saved);
+		for (size_t i=0;i<m->params.size();++i) copy.params[i].setValue(m->params[i].getValue());
+		for (size_t i=0;i<raster->params.size();++i) renderCopy.params[i].setValue(raster->params[i].getValue());
+		copy.replayId=101; renderCopy.replayId=102;
+		auto svgEval=performance::makeModuleEvaluator(&copy);
+		auto renderEval=performance::makeModuleEvaluator(&renderCopy);
+		requireVector(svgEval && renderEval,"SVG replay evaluators");
+		ReplayRoutes routes;
+		routes.nodes={{101,svgEval.get()},{102,renderEval.get()}};
+		requireVector(routes.graph.connect({102,renderCopy.scenePort()},{101,0}),"SVG replay route");
+		RenderContext offline(ctx.program,ctx.time);
+		offline.format=ctx.format; offline.offline=&routes; offline.time=ctx.time;
+		const std::vector<int> outputs = morph==.5f ? std::vector<int>{3,2,1,0} : std::vector<int>{2,1,0};
+		for(int output : outputs) {
+			const auto replay=pixelsOf(renderEval->render(offline,output));
+			requireVector(replay==pixelsOf(draw(output)),"SVG live / detached replay pixels");
+		}
+		routes.graph.disconnect({102,renderCopy.scenePort()});
+		offline.time+=1.;
+		requireVector(!renderEval->render(offline,0).texture.id,"Disconnected SVG replay route");
+	}
+	log << "SVG all keyframes, reverse seek, save/reload and live/replay pixel equality" << std::endl;
+
+	SvgDoc doc;
+	doc.svg=svgMarkup("<defs><radialGradient id='g'><stop offset='0' stop-color='red'/><stop offset='1' stop-color='blue'/></radialGradient></defs><circle cx='50' cy='50' r='40' fill='url(#g)'/>");
+	m->setDoc(doc);
+	pixels=pixelsOf(draw(0));
+	requireVector(sample(pixels,size,.5,.5,0)>230 && sample(pixels,size,.68,.5,2)>sample(pixels,size,.68,.5,0),"Radial gradient pixels");
+	doc.svg=svgMarkup("<defs><linearGradient id='g'><stop offset='0' stop-color='red'/><stop offset='.5' stop-color='red'/><stop offset='.5' stop-color='blue' stop-opacity='0'/><stop offset='1' stop-color='blue' stop-opacity='0'/></linearGradient></defs><rect x='10' y='10' width='80' height='80' fill='url(#g)'/>");
+	m->setDoc(doc);
+	const auto ids=pixelsOf(draw(2));
+	requireVector(sample(ids,size,.38,.5,0)==255 && sample(ids,size,.62,.5,0)==0,"Transparent gradient ID pass");
+	doc.keepColors=false; m->setDoc(doc);
+	pixels=pixelsOf(draw(0));
+	requireVector(sample(pixels,size,.38,.5,0)==255 && sample(pixels,size,.38,.5,1)==255 &&
+		sample(pixels,size,.62,.5,3)==0,"White gradient transparency");
+	doc.keepColors=true;
+	doc.svg=svgMarkup("<defs><linearGradient id='g' gradientUnits='userSpaceOnUse' x1='10' y1='50' x2='90' y2='50'><stop offset='0' stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient></defs><path d='M10 50L90 50' fill='none' stroke='url(#g)' stroke-width='8' stroke-opacity='.5'/>");
+	m->setDoc(doc);
+	pixels=pixelsOf(draw(0));
+	requireVector(sample(pixels,size,.38,.5,0)>sample(pixels,size,.38,.5,2) &&
+		sample(pixels,size,.62,.5,2)>sample(pixels,size,.62,.5,0) &&
+		sample(pixels,size,.5,.7,3)==0 && std::abs(int(sample(pixels,size,.5,.5,3))-127)<=1,"Gradient stroke pixels and opacity");
+	log << "SVG radial gradient, hard stops, gradient ID pass and Colors White" << std::endl;
+
+	doc.keepColors=true;
+	doc.svg=svgMarkup("<path d='M10 10L90 10L50 90' fill='red'/>");
+	m->setDoc(doc);
+	const auto open=pixelsOf(draw(0));
+	requireVector(sample(open,size,.5,.5,0)>230 && sample(open,size,.5,.5,3)>230,"Open SVG fill disappeared");
+	doc.morphFrames={{"bad",svgMarkup("<path d='M10 10L90 10L50 90' stroke='black' stroke-width='3e38'/>")}};
+	m->setDoc(doc);
+	requireVector(pixelsOf(draw(0))==open && !m->getError().empty(),"SVG invalid target static fallback");
+	requireVector(pixelsOf(draw(0))==open,"SVG invalid target cached fallback");
+	log << "SVG open fill and malformed target fallback" << std::endl;
+
+	// A real property undo restores the file binding, not only the markup.
+	const auto diskA=asset::user("source-a.svg"), diskB=asset::user("source-b.svg");
+	std::ofstream(diskA)<<initial.svg;
+	std::ofstream(diskB)<<doc.svg;
+	requireVector(VectorSvgPanel::load(m,diskA,SvgFileLoader::source),"Load first SVG");
+	const auto boundA=m->getDoc();
+	requireVector(VectorSvgPanel::load(m,diskB,SvgFileLoader::source),"Load second SVG");
+	APP->history->undo();
+	requireVector(m->getDoc()==boundA,"SVG history lost file binding");
+	VectorSvgPanel::reload(m);
+	requireVector(m->getDoc()==boundA,"Reload after SVG undo");
+	APP->history->redo();
+	requireVector(m->getDoc().basePath==diskB,"SVG redo binding");
+	m->setDoc(initial);
+	m->params[m->baseId(5)].setValue(0.f);
+	log << "SVG source load, undo, reload and redo" << std::endl;
+}
+
+void checkSvgKnobs(VectorSvgPanel* panel, bool connected) {
+	auto* m=static_cast<VectorSvg*>(panel->module);
+	settings::allowCursorLock=false;
+	const int base=m->baseId(5), influence=m->influenceId(5);
+	m->params[base].setValue(.2f); m->params[influence].setValue(0.f);
+	auto drag=[&](int id) {
+		auto* knob=dynamic_cast<app::Knob*>(panel->getParam(id));
+		requireVector(knob && knob->isVisible(),"SVG MORPH knob missing");
+		auto* quantity=m->getParamQuantity(id);
+		const bool smooth=quantity->smoothEnabled;
+		quantity->smoothEnabled=false;
+		widget::Widget::DragStartEvent start{};start.button=GLFW_MOUSE_BUTTON_LEFT;knob->onDragStart(start);
+		widget::Widget::DragMoveEvent move{};move.button=start.button;move.mouseDelta={0,-15};knob->onDragMove(move);
+		widget::Widget::DragEndEvent stop{};stop.button=start.button;knob->onDragEnd(stop);
+		quantity->smoothEnabled=smooth;
+	};
+	drag(base);
+	const float saved=m->params[base].getValue();
+	requireVector(saved>.2f && m->params[influence].getValue()==0.f,"Morph Base changed Influence");
+	drag(influence);
+	requireVector(m->params[base].getValue()==saved && m->params[influence].getValue()>0.f,"Morph Influence changed Base");
+	const auto visual=m->visual(5);
+	requireVector(visual.cvConnected==connected && (!connected || visual.liveNorm>visual.baseNorm),"Morph CV visual state");
+	m->params[base].setValue(0.f); m->params[influence].setValue(1.f);
+}
 }
 
 void MonitorPanel::checkVectors() {
@@ -70,6 +208,53 @@ void MonitorPanel::checkVectors() {
 		auto* transform = dynamic_cast<VectorTransformPanel*>(rack->getModule(3));
 		auto* render = dynamic_cast<VectorRenderPanel*>(rack->getModule(4));
 		auto* text=dynamic_cast<VectorTextPanel*>(rack->getModule(6));
+		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="svg") {
+			static bool darkCaptured=false;
+			auto* svg=dynamic_cast<VectorSvgPanel*>(rack->getModule(1));
+			requireVector(svg && render,"SVG fixture");
+			auto* m=static_cast<VectorSvg*>(svg->module);
+			if (frame==20) {
+				RenderContext ctx(preview->program,APP->window->getFrameTime()+100);
+				checkSvgPixels(svg,render,ctx,log);
+				for(bool dark:{true,false}) {
+					settings::preferDarkPanels=dark;
+					checkSvgKnobs(svg,false);
+				}
+				m->params[m->baseId(5)].setValue(0.f);
+				m->params[m->influenceId(5)].setValue(1.f);
+				voltage=new TestVoltage;
+				APP->engine->addModule(voltage);
+				cv=new engine::Cable;cv->outputModule=voltage;cv->outputId=0;cv->inputModule=m;cv->inputId=5;
+				APP->engine->addCable(cv);
+				settings::preferDarkPanels=true;
+				return;
+			}
+			if (cv) {
+				if (!m->connected[5].load() || std::abs(m->value(5)-.25f)>.001f) return;
+				// ThemeFramebuffers and Rack's SVG panel update in step(). Let
+				// each global theme settle for a frame before capturing it.
+				checkSvgKnobs(svg,true);
+				svg->step();
+				captureVectorPanel(svg,darkCaptured?"svg-light":"svg-dark");
+				if (!darkCaptured) {
+					darkCaptured=true;
+					settings::preferDarkPanels=false;
+					return;
+				}
+				m->params[m->baseId(5)].setValue(.5f);
+				m->params[m->influenceId(5)].setValue(-1.f);
+				requireVector(std::abs(m->value(5)-.25f)<.001f,"Negative Morph Influence");
+				APP->engine->removeCable(cv);delete cv;cv=nullptr;
+				APP->engine->removeModule(voltage);delete voltage;voltage=nullptr;
+				return;
+			}
+			if (m->connected[5].load()) return;
+			requireVector(std::abs(m->value(5)-.5f)<.001f,"Disconnected Morph CV");
+			log << "SVG Morph CV, signed Influence and independent knob drags in Dark and Light" << std::endl;
+			log << "PASS" << std::endl;
+			APP->window->close();
+			return;
+		}
 		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="text") {
 			requireVector(text && transform && render,"Text fixture");
 			RenderContext ctx(preview->program, APP->window->getFrameTime()+100+frame);

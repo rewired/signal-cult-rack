@@ -101,6 +101,12 @@ test-vector-mesh: $(filter build/vendor/libtess2/%,$(OBJECTS))
 	$(CXX) -std=c++17 -Wall -Wextra -Ivector/include tests/vector_mesh.cpp $^ -o build/vector-mesh-test
 	./build/vector-mesh-test
 
+.PHONY: test-svg-document
+test-svg-document: $(filter build/vendor/libtess2/%,$(OBJECTS))
+	mkdir -p build
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -O2 -Ivector/include -isystem $(RACK_DIR)/dep/include tests/svg_document.cpp $^ -o build/svg-document-test
+	./build/svg-document-test
+
 .PHONY: test-text-cue
 test-text-cue:
 	mkdir -p build
@@ -108,7 +114,7 @@ test-text-cue:
 	./build/text-cue-test
 
 .PHONY: test-native
-test-native: test-glb test-shader-cult test-vector-mesh test-text-cue
+test-native: test-glb test-shader-cult test-vector-mesh test-svg-document test-text-cue
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
 	$(CXX) -std=c++17 tests/process_posix.cpp -o build/process-test
