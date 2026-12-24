@@ -1,8 +1,8 @@
 # Signal Cult for VCV Rack · Changelog
 
-[Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [Development guide](docs/2.2.0.md)
+[Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
-## 2.2.0 (unreleased)
+## 2.2.0
 
 Changes since [2.1.4](https://github.com/rewired/signal-cult-rack/releases/tag/v2.1.4) for the combined `SignalCult` plugin. Three new Video modules bring the total to 77. Patchport has a separate release cycle.
 

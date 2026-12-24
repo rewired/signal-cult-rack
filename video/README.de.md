@@ -1,6 +1,6 @@
 # Signal Cult Video · 69 Module für Videosynthese direkt in VCV Rack
 
-**Scenes auf main** · Mit [drei Beispielpatches](../docs/scenes/TUTORIAL.md) kannst du Bilder über Drift umschalten, eine Drift-Bank über Scenes auswählen oder Ebenen mit Blend+ überblenden. Dafür brauchst du einen [Entwicklungsbuild mit Scenes](../docs/2.2.0.md).
+**Scenes in 2.2.0** · Mit [drei Beispielpatches](../docs/scenes/TUTORIAL.md) kannst du Bilder über Drift umschalten, eine Drift-Bank über Scenes auswählen oder Ebenen mit Blend+ überblenden. Dafür brauchst du [Signal Cult 2.2.0](../docs/2.2.0.md).
 
 **[Tidal Memory](docs/Tidal%20Memory.md) · 0.9.13** · Islands verfolgt zusammenhängende Flächen in einer wachsenden Reaction-Diffusion-Maske. Time Field verzögert die Farben jeder Insel, während Relief die Oberfläche bei jeder Kick anhebt. Den Patch gibt es in allen vier Kapiteln.
 

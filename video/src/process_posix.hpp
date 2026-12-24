@@ -2,11 +2,9 @@
 
 #include <atomic>
 #include <chrono>
-#include <codecvt>
 #include <cstdlib>
 #include <fcntl.h>
 #include <filesystem>
-#include <locale>
 #include <poll.h>
 #include <signal.h>
 #include <spawn.h>
@@ -29,12 +27,20 @@ bool writableDirectory(const std::filesystem::path& path) {
 namespace posixMedia {
 using DWORD = uint32_t;
 using Clock = std::chrono::steady_clock;
-using Utf8 = std::wstring_convert<std::codecvt_utf8<wchar_t>>;
+// POSIX wchar_t holds Unicode code points. Convert via UTF-32 so that the
+// process locale cannot change FFmpeg file names.
+inline std::string utf8Argument(const std::wstring& value) {
+	static_assert(sizeof(wchar_t) == sizeof(char32_t));
+	return std::filesystem::path(std::u32string(value.begin(), value.end())).native();
+}
 inline void Sleep(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
-inline std::wstring pathArgument(const std::filesystem::path& path) { return Utf8().from_bytes(path.native()); }
+inline std::wstring pathArgument(const std::filesystem::path& path) {
+	const auto text = path.u32string();
+	return std::wstring(text.begin(), text.end());
+}
 
 inline std::filesystem::path findExecutable(const wchar_t* name) {
-	auto tool = std::filesystem::path(Utf8().to_bytes(name)).stem();
+	auto tool = std::filesystem::path(utf8Argument(name)).stem();
 	const char* path = std::getenv("PATH");
 	std::istringstream paths(std::string(path ? path : "") + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin");
 	std::string dir;
@@ -89,7 +95,7 @@ public:
 		close();
 		if (executable.empty()) return false;
 		std::vector<std::string> strings{executable.string()};
-		for (auto& arg : args) strings.push_back(Utf8().to_bytes(arg));
+		for (auto& arg : args) strings.push_back(utf8Argument(arg));
 		std::vector<char*> argv;
 		for (auto& s : strings) argv.push_back(s.data());
 		argv.push_back(nullptr);

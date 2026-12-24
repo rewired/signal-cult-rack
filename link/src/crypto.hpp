@@ -56,7 +56,9 @@ bool hkdfSha256(const uint8_t* salt, size_t saltLen, const uint8_t* ikm, size_t 
                 size_t infoLen, uint8_t* out, size_t outLen);
 
 class EcdhP256 {
+#ifdef _WIN32
     void* alg = nullptr;
+#endif
     void* key = nullptr;
 
   public:
@@ -70,7 +72,9 @@ class EcdhP256 {
 };
 
 class Aes256Gcm {
+#ifdef _WIN32
     void* alg = nullptr;
+#endif
     void* key = nullptr;
 
   public:

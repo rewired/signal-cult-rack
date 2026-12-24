@@ -1,6 +1,6 @@
 # Signal Cult Video · 69 modules for video synthesis inside VCV Rack
 
-**Scenes on main** · Try [three guided patches](../docs/scenes/TUTORIAL.md) to switch pictures from Drift, select a Drift bank from Scenes or crossfade layers with Blend+. Use a [development build with Scenes](../docs/2.2.0.md).
+**Scenes in 2.2.0** · Try [three guided patches](../docs/scenes/TUTORIAL.md) to switch pictures from Drift, select a Drift bank from Scenes or crossfade layers with Blend+. Use [Signal Cult 2.2.0](../docs/2.2.0.md).
 
 **[Tidal Memory](docs/Tidal%20Memory.md) · 0.9.13** · Islands tracks connected regions in a growing Reaction Diffusion mask. Time Field delays each island’s color while Relief lifts the surface on every kick. Download the patch in all four chapters.
 

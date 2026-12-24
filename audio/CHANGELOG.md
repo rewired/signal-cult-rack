@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 (unreleased)
+## 2.2.0
 
 [Combined changelog](../CHANGELOG.md) · [Audio manual](https://docs.signal-cult.works/audio/)
 
