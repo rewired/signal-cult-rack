@@ -1,9 +1,11 @@
+import {coverGlass} from './glass.js';
 import {createTransport,monitorPulse} from './transport.js';
-import {fractalEncoders,tempoEncoder,linkDisplays} from './panel-oled.js';
+import {fractalEncoders,tempoEncoder,linkDisplays,videoDisplays} from './panel-oled.js';
 import {MeshoptDecoder} from 'meshoptimizer';
 import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadPatina} from './patina.js';
 import {sceneTools} from './scene.js';
 import {prepare,hardware,plate,videoTitle} from './drift.js';
 import {patchInputs,displays,displayUploads} from './oled.js';
@@ -13,7 +15,6 @@ import {center} from './encoders.js';
 import {cableFocusPass} from './cable-focus.js';
 
 const v=(...args)=>new T.Vector3(...args),mm=5.08/15;
-const {assemble,studio}=sceneTools({rack:true});
 function group(parent,x=0,y=0,z=0){
   const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g;
 }
@@ -22,7 +23,7 @@ function part(parent,shape,mat,x,y,z){
   mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
 }
 
-async function linkUnits(link,model){
+async function linkUnits(link,model,assemble){
   const layouts=await (await fetch('assets/3d/link-layout.json')).json();
   // The Receive capture already includes the labelled keys and LED lenses.
   // Modulate only the glow on the existing channel-one lens.
@@ -30,7 +31,7 @@ async function linkUnits(link,model){
   const glow=halo.getContext('2d'),gradient=glow.createRadialGradient(32,32,0,32,32,32);
   gradient.addColorStop(0,'#ffffff');gradient.addColorStop(.26,'#ffffffaa');gradient.addColorStop(1,'#ffffff00');
   glow.fillStyle=gradient;glow.fillRect(0,0,64,64);
-  let clock;
+  let clock,session;
   const indicator=new T.MeshBasicMaterial({color:0x6491ff,map:new T.CanvasTexture(halo),
     transparent:true,blending:T.AdditiveBlending,depthWrite:false});
   const graphite=new T.MeshStandardMaterial({color:0x38383c,roughness:.48});
@@ -56,12 +57,12 @@ async function linkUnits(link,model){
       ctx.fillStyle='#19191b';
       ctx.fillRect(15,216,87,29);
       ctx.fillStyle='#ddd';ctx.font='10px Ox';
-      ctx.fillText('−',30,234);ctx.fillText('+',82,234);
+      ctx.fillText('\u2212',30,234);ctx.fillText('+',82,234);
     }
     hardware(root,model,ports,width,false,tempo);plate(root,ports,width);
-    assemble(unit,root,new T.CanvasTexture(ink),tempo||{width},true,true);
     const tick=linkDisplays(unit,img,name,width,mm);
-    if(tick)clock=tick;
+    assemble(unit,root,new T.CanvasTexture(ink),tempo||{width},true,true);
+    if(tick){clock=tick;session=unit}
     const X=x=>(x-width/2)*mm,Y=y=>(190-y)*mm;
     for(const [x,y] of params){
       if(tempo&&y===231)continue;
@@ -77,7 +78,38 @@ async function linkUnits(link,model){
       light.castShadow=light.receiveShadow=false;
     }
   }
-  return {indicator,clock};
+  return {indicator,clock,session};
+}
+
+// Project the panel controls through the same camera as the moving rack.
+function sessionControls(canvas,camera,press){
+  const buttons=[['RUN',81,142,30,30],['RST',81,180,30,30],['LAUNCH',62,284,90,42]];
+  const targets=buttons.map(([name,x,y,width,height],index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.hidden=true;
+    button.className='session-control';
+    button.setAttribute('aria-label','Session '+name);
+    button.onclick=()=>press(index);
+    canvas.after(button);
+    return {button,center:v((x-105)*mm,(190-y)*mm,1.9),width,height};
+  });
+  const point=v(),edge=v();
+  return (unit,w,h)=>{
+    for(const {button,center,width,height} of targets){
+      if(!unit){button.hidden=true;continue}
+      point.copy(center).applyMatrix4(unit.matrixWorld).project(camera);
+      edge.copy(center);edge.x+=mm;
+      edge.applyMatrix4(unit.matrixWorld).project(camera);
+      const scale=Math.abs(edge.x-point.x)*w/2;
+      const x=(1+point.x)*w/2,y=(1-point.y)*h/2;
+      button.hidden=x<0||x>w||y<0||y>h;
+      if(button.hidden)continue;
+      button.style.width=Math.max(24,width*scale)+'px';
+      button.style.height=Math.max(24,height*scale)+'px';
+      button.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+    }
+  };
 }
 
 export async function build(state){
@@ -90,10 +122,12 @@ export async function build(state){
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const camera=new T.PerspectiveCamera(24,1,1,4000),scene=new T.Scene();
-  const [gltf,seq,filter,front,hdr]=await Promise.all([
+  const [gltf,seq,filter,front,hdr,finish]=await Promise.all([
     state.loadModel().then(bytes=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'assets/3d/')),prepare(true),displays(),
-    new T.TextureLoader().loadAsync('assets/3d/front.webp'),new HDRLoader().loadAsync('assets/3d/studio.hdr')
+    new T.TextureLoader().loadAsync('assets/3d/front.webp'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
+    loadPatina().catch(error=>{console.warn('Using clean panels',error);return null})
   ]);
+  const {assemble,studio}=sceneTools({rack:true,finish});
   studio(renderer,scene,hdr);
   const model=gltf.scene,panels=group(scene),cords=group(scene);
   const drift=group(panels,-69,49),cult=group(panels,106,-49,28);
@@ -101,6 +135,8 @@ export async function build(state){
   patchInputs(i=>i===1?seq.voltage(0,2):null);
   assemble(cult,model,front,filter,false);
   for(let i=0;i<7;i++)filter.plot(0,i);
+  finish?.(seq.screen.material,'Drift',237,true);
+  finish?.(filter.screen.material,'Filter',450,true);
   const upload=displayUploads(renderer,[seq.screen,filter.screen,filter.rings[1]]);
   const audio=cable('audio'),a=drift.position.clone().add(v(284*mm,124*mm,0)),b=cult.position.clone().add(v(center(1),-147*mm,0));
   audio.shape(a,b,2,false,0,[a.clone().add(v(0,-2,14)),v(21,61,42),v(8,-43,86),v(24,-121,92),b.clone().add(v(-24,-43,58)),b.clone().add(v(-7,-36,44)),b.clone().add(v(0,-15,34)),b.clone().add(v(0,-2,26))]);
@@ -134,6 +170,8 @@ export async function build(state){
     encoders=fractalEncoders(layout);
     for(const [x,y] of layout.params)erase(x,y,13.4,-14);
     hardware(fractalRoot,model,layout.ports,layout.width,false,encoders);
+    video.name='Fractal';
+    videoDisplays(video,fractalImage,mm);
     assemble(video,fractalRoot,new T.CanvasTexture(panel),encoders,true,true);
     // Real Mandelbulb motion study from the Video manual, with a matching still.
     clip.loop=true;clip.muted=true;clip.playsInline=true;
@@ -168,9 +206,14 @@ export async function build(state){
       g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
     }
     plate(monitorRoot,[[31,306]],360);hardware(monitorRoot,model,[[31,306]],360);
-    assemble(monitor,monitorRoot,new T.CanvasTexture(face),{width:360},true,true);
+    monitor.name='Monitor';
+    videoDisplays(monitor,monitorImage,mm);
     part(monitor,new T.TorusGeometry(4.21,.39,16,96),new T.MeshStandardMaterial({color:0xe5334b}),-149*mm,-116*mm,.43);
-    const monitorScreen=part(monitor,new T.PlaneGeometry(335*mm,335*mm*9/16),glass,0,20.5*mm,.13);
+    finish?.(glass,'Monitor',335,true);
+    const monitorScreen=coverGlass(335*mm,335*mm*9/16,glass,{flip:false});
+    monitorScreen.position.y=20.5*mm;
+    monitorScreen.receiveShadow=true;monitor.add(monitorScreen);
+    assemble(monitor,monitorRoot,new T.CanvasTexture(face),{width:360},true,true);
     const output=pointOnPanel(1037,306).add(video.position);
     const input=v(-149*mm,-116*mm,0).add(monitor.position);
     videoCable.shape(output,input,7,false,0,[output.clone().add(v(0,-5,20)),
@@ -188,7 +231,7 @@ export async function build(state){
   }
   async function loadLink(){
     const link=group(panels,870);
-    linkPanel=await linkUnits(link,model);
+    linkPanel=await linkUnits(link,model,assemble);
     compileViews(link);
     dirty=renderer.shadowMap.needsUpdate=true;
   }
@@ -287,11 +330,13 @@ export async function build(state){
     }
   });
   await ready;
-  const transport=createTransport();
+  const transport=createTransport(),layer=createPanelLayer();
+  const controls=sessionControls(canvas,camera,layer.press);
+  let caption='';
   document.addEventListener('visibilitychange',()=>transport(performance.now(),false));
   let lastPaint=0,last=0,time=0,old=-1,warm=false;
   function draw(now){
-    if(canvas.closest('.offline')){clip.pause();warmTarget.dispose();renderer.dispose();return}
+    if(canvas.closest('.offline')){controls(null);layer.tick(0,false);clip.pause();warmTarget.dispose();renderer.dispose();return}
     const {active,position:progress}=state;
     const position=clamp(progress-stops[0])+clamp(progress-stops[1]);
     requestAnimationFrame(draw);
@@ -299,7 +344,11 @@ export async function build(state){
     if(active && position>1.10)linkTask??=loadLink().catch(fallback);
     const dt=Math.min(.07,(now-last)/1000);last=now;
     const moving=!pause.classList.contains('still');
-    const beat=transport(now,active&&moving&&!document.hidden&&w>0&&h>0);
+    const running=active&&moving&&!document.hidden&&w>0&&h>0;
+    const beat=transport(now,running);
+    const next=layer.tick(beat,running);
+    if(!running)controls(null);
+    if(next!==caption){caption=next;dirty=true}
     const watch=!!monitorGlass&&active&&moving&&!document.hidden&&Math.abs(position-1)<.52;
     if(watch!==playing){
       playing=watch;
@@ -322,7 +371,11 @@ export async function build(state){
       const modulation=.5+.44*Math.sin(time*1.65);
       if(encoders&&position>.81&&position<1.78)encoders.animate(modulation);
       if(linkPanel&&position>1.46)linkPanel.indicator.opacity=.08+modulation*.65;
-      if(position>=.94)dirty=true;
+      // Swing the studio around world Z, preserving its original Y alignment.
+      const tilt=T.MathUtils.degToRad(15)*Math.sin(2*Math.PI*time/10);
+      scene.environmentRotation.set(0,scene.environmentRotation.y,tilt,'ZYX');
+      monitorGlass?.envMapRotation.copy(scene.environmentRotation);
+      dirty=true;
     }
     // Keep the sequencer advancing across chapters. Only paint visible OLEDs.
     const showAudio=position<.99;
@@ -330,7 +383,7 @@ export async function build(state){
       filter.plot(time);
       dirty=true;
     }
-    if(linkPanel&&position>1.46)linkPanel.clock(beat);
+    if(linkPanel&&position>1.46)linkPanel.clock(layer.position,caption,layer.speed,layer.feedback);
     if(old===progress&&!dirty)return;
     // Keep each patch intact through the wide crossing. Retire it only
     // inside the next close-up, when both sockets have left the frame.
@@ -338,7 +391,7 @@ export async function build(state){
     videoPanels.visible=videoCable.group.visible=!!monitorGlass&&position>.38&&position<1.79;
     cv.group.visible=!!monitorGlass&&position>.38;
     if(monitorGlass&&Math.abs(position-1)<.52){
-      // Animate only the luminous picture. The glass and its reflection stay fixed.
+      // Animate only the luminous picture. The glass follows the studio independently.
       const pulse=monitorPulse(beat);
       monitorGlass.emissiveMap.repeat.setScalar(1/(1+.095*pulse));
       monitorGlass.emissiveIntensity=1+.24*pulse;
@@ -381,9 +434,98 @@ export async function build(state){
       focus(aperture,T.MathUtils.lerp(plugDepth,depth(panel),pull),pull);
     }
     else renderer.render(scene,camera);
+    if(linkPanel)controls(running&&progress>=arrival?linkPanel.session:null,w,h);
     const waiting=position>1.46 ? !linkPanel : position>.54 && !monitorGlass;
     state.pending(waiting);
     canvas.classList.add('loaded');
   }
   requestAnimationFrame(draw);
+}
+
+// Optional layer. No audio device is held open during the tour.
+function createPanelLayer(){
+  let mod,context,start,previous=0,label='';
+  let position=0,speed=0,target=0,origin=0;
+  const travel=3,settle=.45,confirm=.45;
+  const feedback={count:0,since:0};
+  fetch('assets/3d/texture.wasm?v=4').then(r=>r.arrayBuffer())
+    .then(bytes=>WebAssembly.instantiate(bytes))
+    .then(({instance})=>{mod=instance.exports}).catch(()=>{});
+  function stop(){
+    start=undefined;
+    target=speed=0;
+    feedback.count=0;
+    mod?.press(-1);
+    previous=0;
+    label='';
+    if(context)context.close().catch(()=>{});
+    context=null;
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  window.addEventListener('pagehide',stop);
+  function play(destination=0){
+    if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;
+    if(!destination){feedback.count=0;mod.press(-1)}
+    try{
+      const ctx=context=new AudioContext();
+      const source=ctx.createBufferSource();
+      const buffer=ctx.createBuffer(mod.channels(),mod.count(),mod.rate());
+      for(let channel=0;channel<buffer.numberOfChannels;channel++){
+        const ptr=mod.render(channel);
+        buffer.copyToChannel(new Float32Array(mod.memory.buffer,ptr,buffer.length),channel);
+      }
+      source.buffer=buffer;
+      source.connect(ctx.destination);
+      source.onended=()=>{if(ctx===context)stop()};
+      ctx.resume().then(()=>{
+        if(ctx!==context)return;
+        if(document.hidden||ctx.state!=='running')return stop();
+        target=destination;
+        origin=position<target-64?position:0;
+        start=ctx.currentTime+(target?confirm+travel+settle:0);
+        source.start(start);
+      }).catch(()=>{if(ctx===context)stop()});
+      // Never replay a blocked cue on an unrelated gesture later.
+      setTimeout(()=>{if(ctx===context&&start===undefined)stop()},500);
+    }catch{stop()}
+  }
+  function press(key){
+    if(!mod||context||document.hidden)return;
+    feedback.count=mod.press(key);
+    feedback.since=performance.now();
+    const destination=mod.destination(feedback.count);
+    if(destination)play(destination);
+  }
+  function tick(beat,running){
+    position=beat;
+    speed=0;
+    if(!running){
+      if(context||feedback.count)stop();
+      return '';
+    }
+    if(!mod)return '';
+    if(mod.update(beat)&&!context)play();
+    if(start===undefined)return '';
+    const seconds=context.currentTime-start;
+    if(target){
+      // Follow the audio clock, leaving the sequencer on its original timeline.
+      const t=Math.min(1,Math.max(0,1+(seconds+settle)/travel));
+      if(t>0)feedback.count=0;
+      position=origin+(target-origin)*t*t*(3-2*t);
+      speed=Math.round((target-origin)*3*t*(1-t)/travel);
+    }
+    const ptr=mod.frame(seconds);
+    if(ptr!==previous){
+      previous=ptr;
+      label='';
+      if(ptr){
+        for(const byte of new Uint8Array(mod.memory.buffer,ptr,16)){
+          if(!byte)break;
+          label+=String.fromCharCode(byte^93);
+        }
+      }
+    }
+    return label;
+  }
+  return {press,tick,feedback,get position(){return position},get speed(){return speed}};
 }

@@ -1,3 +1,4 @@
+import {coverGlass} from './glass.js';
 import {BPM} from './transport.js';
 import * as T from 'three';
 import {surface,ring} from './oled.js';
@@ -8,9 +9,9 @@ export function fractalEncoders(layout){
   const live=layout.params.findIndex(([x,y])=>x===1161&&y===128.125);
   const depths=bases.map((_,i)=>i===live ? .38 : 0);
   const connected=depths.map(Boolean);
-  const atlas=surface(44*8,44*6,4),rings=[];
+  const atlas=surface(44*8,44*6,4,false),rings=[];
   const palette={accent:'#e5334b',lit:'#ffb2b9',track:'#55232b',arcColor:'#ff485c'};
-  rings[live]=surface(44,44,5);
+  rings[live]=surface(44,44,5,false);
   function animate(value){
     ring(rings[live],live,bases[live]+depths[live]*value,bases,depths,connected,palette);
   }
@@ -39,7 +40,7 @@ export function fractalEncoders(layout){
 
 // Tour-only industrial design. The Rack module has two 1 BPM buttons.
 export function tempoEncoder(width){
-  const bases=[(BPM-20)/(300-20)],d=surface(44,44,6);
+  const bases=[(BPM-20)/(300-20)],d=surface(44,44,6,false);
   ring(d,0,bases[0],bases,[0],[false]);
   const g=d.ctx;
   g.beginPath();g.arc(22,22,18,-2.55-Math.PI/2,(bases[0]-.5)*5.1-Math.PI/2);
@@ -53,10 +54,25 @@ export function tempoEncoder(width){
 // Session subscribes to the same fractional beat as Drift, even when loaded late.
 function sessionClock(d,x,y){
   const g=d.ctx;
-  let previous=-1;
-  return position=>{
+  const original=g.getImageData(0,0,g.canvas.width,g.canvas.height);
+  let previous=-1,lastLabel='',lastSpeed=0,wasActive=false;
+  return (position,caption='',speed=0,feedback)=>{
+    const age=feedback?(performance.now()-feedback.since)/1000:0;
+    const count=feedback?.count||0;
+    // Two full sweeps in 1.6 seconds with a fading tail behind the moving light.
+    const scanning=count<0&&age<1.6;
+    const active=scanning||count>0;
     const beat=Math.floor(position);
-    if(beat===previous)return;
+    if(!active&&!wasActive&&speed===lastSpeed&&caption===lastLabel&&(caption||beat===previous))return;
+    wasActive=active;
+    if(caption&&!lastLabel){
+      const material=d.material,level=material.emissiveIntensity;
+      material.emissiveIntensity=level*.48;
+      setTimeout(()=>{material.emissiveIntensity=level},115);
+    }
+    if(lastLabel||lastSpeed)g.putImageData(original,0,0);
+    lastSpeed=speed;
+    lastLabel=caption;
     previous=beat;
     const phrase=Math.floor(beat/16)+1;
     const label=String(phrase).padStart(2,'0')+'.'+(Math.floor(beat/4)%4+1)+'.'+(beat%4+1);
@@ -67,11 +83,41 @@ function sessionClock(d,x,y){
     g.fillRect(10,95,190,17);
     g.textAlign='right';g.textBaseline='middle';g.font='16px monospace';
     g.shadowColor='#4685ff';g.shadowBlur=7;g.fillStyle='#96c1ff';
-    g.fillText(label,194,82,84);
+    if(speed){
+      g.save();
+      g.shadowBlur=0;g.fillStyle='#000';g.fillRect(138,48,63,20);
+      g.fillStyle='#96c1ff';g.font='10px monospace';
+      g.fillText('>> '+speed+'x',194,59,54);
+      g.restore();
+    }
+    if(caption){
+      g.fillStyle='#000';
+      g.fillRect(8,48,194,49);
+      g.fillStyle='#96c1ff';
+      g.textAlign='center';
+      g.fillText(caption,105,73,182);
+    }else g.fillText(label,194,82,84);
+    const phase=(age/.8)%1;
+    const head=15*(1-Math.cos(phase*2*Math.PI))/2;
+    const pulse=.5+.5*Math.cos(age*3*Math.PI);
     for(let i=0;i<16;i++){
-      const on=i===beat%16;
+      const on=!!caption||i===beat%16;
       g.shadowBlur=on?9:0;
       g.fillStyle=on?'#c5edff':i%4===0?'#344d85':'#17233b';
+      if(scanning){
+        const delta=(i-head)*(phase<.5?1:-1);
+        const intensity=Math.exp(-Math.abs(delta)*(delta>0?2.8:.56));
+        g.shadowColor='#ff1428';
+        g.shadowBlur=12*intensity;
+        g.fillStyle='rgb('+(35+220*intensity)+','+(9+35*intensity)+','+(16+29*intensity)+')';
+      }else if(i<count){
+        const white=Math.round(164+91*pulse);
+        g.fillStyle='rgb('+white+','+white+','+white+')';
+        g.shadowColor='#fff';
+        g.shadowBlur=3+9*pulse;
+      }else if(count>0&&on){
+        g.shadowBlur=0;g.fillStyle='#5386dc';
+      }
       g.beginPath();
       g.roundRect(15+11*i+2*Math.floor(i/4),101,9,5,1);
       g.fill();
@@ -79,6 +125,35 @@ function sessionClock(d,x,y){
     g.restore();
     d.texture.needsUpdate=true;
   };
+}
+
+// Bounds in the original 2x Rack captures, including the thin printed border.
+const videoFields={
+  Fractal:[[23,477,611,48],[644,477,611,48],[1265,477,611,48],[1886,477,611,48],[819,601,882,48]],
+  Monitor:[[231,587,224,50],[473,587,224,50]]
+};
+
+export function videoDisplays(unit,img,mm){
+  for(const [x,y,w,h] of videoFields[unit.name]){
+    const d=surface(w/2,h/2,2);
+    const g=d.ctx;
+    g.drawImage(img,x,y,w,h,0,0,w/2,h/2);
+    // Keep the captured lettering and arrow shapes, with a dark unlit substrate.
+    const pixels=g.getImageData(0,0,w,h),rgb=pixels.data;
+    for(let i=0;i<rgb.length;i+=4){
+      const red=Math.max(0,rgb[i]-rgb[i+1]);
+      const gray=Math.max(0,rgb[i+1]-18);
+      rgb[i]=gray+1.15*red;
+      rgb[i+1]=gray+.19*red;
+      rgb[i+2]=gray+.34*red;
+    }
+    g.putImageData(pixels,0,0);
+    d.material.specularIntensity=.16;
+    d.material.emissiveIntensity=1.08;
+    const mesh=coverGlass(w*mm/2,h*mm/2,d.material);
+    mesh.position.set((x+w/2-img.width/2)*mm/2,(img.height/2-y-h/2)*mm/2,0);
+    unit.add(mesh);
+  }
 }
 
 // Preserve the Rack typography. Isolate luminous ink so bloom leaves black levels intact.
@@ -121,11 +196,8 @@ export function linkDisplays(unit,img,name,width,mm){
     g.restore();
     d.material.specularIntensity=rows?.045:.085;
     d.material.emissiveIntensity=rows?1.06:1.26;
-    const geo=new T.PlaneGeometry(w*mm,h*mm);
-    const uv=geo.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i));
-    const mesh=new T.Mesh(geo,d.material);
-    mesh.position.set((x+w/2-width/2)*mm,(190-y-h/2)*mm,.055);
+    const mesh=coverGlass(w*mm,h*mm,d.material);
+    mesh.position.set((x+w/2-width/2)*mm,(190-y-h/2)*mm,0);
     unit.add(mesh);
   }
 

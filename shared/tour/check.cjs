@@ -12,6 +12,7 @@ const url=process.argv[2]||'http://127.0.0.1:8776/';
     const requests=new Set(), failures=[];
     tour.on('request',r=>{if(r.url().includes('/assets/3d/'))requests.add(r.url().split('/').pop())});
     tour.on('pageerror',e=>failures.push(e.message));
+    tour.on('console',m=>{if(m.type()==='error')failures.push(m.text())});
     tour.on('response',r=>{if(r.status()>=400)failures.push(r.url())});
     await tour.goto(url);
     assert.equal(requests.size,0);
@@ -20,6 +21,8 @@ const url=process.argv[2]||'http://127.0.0.1:8776/';
     assert.equal(await tour.evaluate(()=>document.activeElement.id),'main');
     await tour.click('.invocation .primary');
     await tour.waitForSelector('#view.loaded');
+    const maps=['relief.webp','wipes.webp','contact.webp'];
+    for(const file of maps)assert.ok(requests.has(file),file);
     assert.ok(requests.has('filtercult.glb')&&!requests.has('bulb.webm'));
     for(const [index,file] of [[.64,'filtercult.glb'],[2.28,'bulb.webm'],[3.92,'session-dark.webp']]){
       const chapter=({.64:'audio',2.28:'video',3.92:'link'})[index];
@@ -43,6 +46,25 @@ const url=process.argv[2]||'http://127.0.0.1:8776/';
     assert.deepEqual(failures,[]);
     console.log('Progressive loading and navigation OK');
     await tour.close();
+    for(const clean of [true,false]){
+      const page=await browser.newPage({viewport:{width:1440,height:940}});
+      const seen=new Set();
+      page.on('request',r=>{
+        const file=r.url().split('/').pop();
+        if(maps.includes(file))seen.add(file);
+      });
+      page.on('pageerror',e=>failures.push(e.message));
+      const target=new URL(url);
+      if(clean)target.searchParams.set('finish','clean');
+      else await page.route('**/relief.webp',r=>r.abort());
+      await page.goto(target.href);
+      await page.click('.invocation .primary');
+      await page.waitForSelector('#view.loaded');
+      assert.equal(seen.size,clean?0:3);
+      assert.deepEqual(failures,[]);
+      console.log(clean?'Clean materials OK':'Missing map fallback OK');
+      await page.close();
+    }
     for(const width of [390,1440])for(const reduced of [true,false]){
       const page=await browser.newPage({viewport:{width,height:844},reducedMotion:reduced?'reduce':'no-preference'});
       const errors=[],assets=[];

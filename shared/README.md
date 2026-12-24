@@ -45,3 +45,6 @@ Music, recordings and video excerpts © 2026 Signal Cult. All rights reserved. T
 Run `python build_site.py --combined --site _site --sync-root` from shared. Serve the result over HTTP. The tour loads locally bundled code on approach. Reduced motion and unavailable WebGL use static chapters. The monitor plays a loop from the Fractal manual.
 
 To rebuild the viewer, install the pinned dependencies with `npm ci --prefix ../../tools/landing-build` after copying tour/package*.json to that directory. Set NODE_PATH to its absolute node_modules directory and run `node tour/build.cjs`. For browser checks, set NODE_PATH to tools/browser-testing/node_modules and run `node tour/check.cjs http://127.0.0.1:8776/` against the local server. Keep the rebuilt files in assets/3d with the sources. The model uses Meshopt compression. Keep the [asset credits](assets/3d/CREDITS.md) with the site.
+
+The 3D tour uses the patina finish by default. Append `?finish=clean` to the page URL before the fragment to load the original materials without requesting the three surface maps. If a map fails to load, the tour uses the original materials.
+Run `node tour/generate-patina.cjs` from `shared/` with ImageMagick 7 on the path to regenerate the three WebP maps. The generator uses fixed seeds and requires no input images.
