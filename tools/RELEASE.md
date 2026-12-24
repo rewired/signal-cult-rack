@@ -14,6 +14,34 @@ $env:BROWSER_EXE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe
 git submodule update --init --recursive
 ```
 
+## Check CI without releasing
+
+After pushing main, run `python tools/release_ci.py` at that commit. The command
+waits for builds, requests missing workflows when necessary, verifies the eight
+artifact archives and writes receipts under `build/ci/<sha>/`. It never tags,
+publishes, installs or submits a Library update.
+
+Rack always requires all four jobs on the target SHA. For Link desktop, prefer
+the current run. If absent, inspect the last 30 successful main builds for a
+first-parent ancestor with identical Git tree entries for all desktop inputs.
+These include Rust sources, workspace configuration, native probes, submodule
+pins, workflow, licenses, styling, brand assets and the packaged README. Keep
+`DESKTOP_INPUTS` in tools/release_ci.py current whenever adding dependencies.
+At the next version change prepare migrates the packaged download link once,
+allowing later Rack bumps to leave the desktop inputs unchanged.
+
+Require four successful jobs and four available archives from one run. Record
+the source SHA, target SHA, input fingerprint, run URL and SHA-256 digests.
+Recheck the source and artifact evidence before publication. If no eligible
+build exists, request a new desktop matrix. Rehearsals remain read-only.
+
+For main pushes and manual builds, ci-capacity.yml requests only failed jobs
+when every unsuccessful job lacked a runner, executed no steps and has the
+GitHub hosted-runner allocation annotation. The limit is four total attempts.
+The local CI monitor waits two minutes for the handler before checking again
+and acting as a fallback. Build errors, timeouts, user cancellations and
+superseded commits require review.
+
 ## Rehearse a published version
 
 ```powershell
@@ -52,8 +80,8 @@ python tools/release.py status
 submodules, LFS, manifest, links and patches. It updates the root version,
 current Link download references, release headings and landing page. It verifies
 the pushed SHA and starts local generation alongside the Rack and Link desktop
-workflows. If path filtering skipped either workflow, it requests that workflow
-on main after checking the head. All eight jobs must succeed on the same SHA.
+workflows. If path filtering skipped a required workflow, it applies the CI
+checks above and confirms the current head before requesting a fresh build.
 A tag does not trigger a second combined build. Patchport remains independent.
 
 The local exporter uses the web and offline builders from tools/local_manuals.py

@@ -97,10 +97,13 @@ def ready(version):
     require(state['ci'].keys() == assets.WORKFLOWS.keys(), 'Missing workflow')
     for name, item in state['ci'].items():
         path = 'actions/runs/'+str(item['run'])
-        ci.verify_run(ci.api(path), sha, ci.api(path+'/jobs?per_page=100')['jobs'], assets.WORKFLOWS[name])
-        available = ci.api(path+'/artifacts?per_page=100')['artifacts']
-        require(item['artifacts'] == {a['name']: a['digest'] for a in available
-                                     if a['name'] in assets.WORKFLOWS[name]}, 'CI artifacts changed')
+        build = ci.api(path)
+        source = ci.verify_source(name, build, sha)
+        require(item['sha'] == source and item['target'] == sha and
+                (name != ci.DESKTOP or item['inputs'] == ci.desktop_key(sha)), 'Build evidence changed')
+        ci.verify_run(build, source, ci.api(path+'/jobs?per_page=100')['jobs'], assets.WORKFLOWS[name])
+        available = ci.selected_artifacts(path, assets.WORKFLOWS[name])
+        require(item['artifacts'] == {a['name']: a['digest'] for a in available}, 'CI artifacts changed')
     require(pages.fingerprints(job) == read(job/'qa.json')['inputs'], 'QA inputs changed')
     pages.verify(job)
     return sha, folder, job, state
@@ -199,11 +202,14 @@ def prepare(version):
         for name, data in original.items():
             if name == 'plugin.json':
                 data = data.replace(f'"version": "{old}"'.encode(), f'"version": "{version}"'.encode(), 1)
-            elif name.startswith('link/') and name.endswith('README.md'):
-                # Only the current download paragraph tracks the root version.
+            elif name == 'link/internet/README.md':
+                # Migrate the packaged README once. Future Rack bumps need no desktop rebuild.
+                data = data.replace(f'SignalCultLink-{old}-Desktop'.encode(), b'SignalCultLink-<version>-Desktop')
+                data = data.replace(f'[combined {old} release]({ci.URL}/releases/tag/v{old})'.encode(),
+                                    f'[latest combined release]({ci.URL}/releases/latest)'.encode())
+            elif name == 'link/README.md':
                 data = b''.join(line.replace(old.encode(), version.encode())
-                                if line.startswith((b'[LAN16 test patches for Signal Cult ',
-                                                    b'Download the optional ')) else line
+                                if line.startswith(b'[LAN16 test patches for Signal Cult ') else line
                                 for line in data.splitlines(keepends=True))
             else:
                 data = data.replace(f'## {version} (unreleased)'.encode(), f'## {version}'.encode())
