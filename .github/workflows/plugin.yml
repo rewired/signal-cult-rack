@@ -42,7 +42,7 @@ jobs:
         with:
           msystem: MINGW64
           update: true
-          install: mingw-w64-x86_64-gcc make jq tar zstd unzip curl python
+          install: mingw-w64-x86_64-gcc mingw-w64-x86_64-jansson make jq tar zstd unzip curl python
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -102,6 +102,14 @@ jobs:
           make -C audio RACK_DIR="$RACK_DIR" test-score build-drift-tests build-filtercult-tests
           make -C link -j2 RACK_DIR="$RACK_DIR" build-lan16-tests
           make -C video -j3 RACK_DIR="$RACK_DIR" test-svg-document test-vector-mesh test-shader-cult test-glb
+      - name: Run full LAN16 transport test with external watchdog
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          powershell.exe -NoProfile -NonInteractive -File link/tests/test-transport-watchdog.ps1
+          make -C link RACK_DIR="$PWD/Rack-SDK" test-transport
       - name: Test the packaged plugin in Rack Free, including shutdown
         if: runner.os != 'Windows'
         uses: ./shared/.github/rack

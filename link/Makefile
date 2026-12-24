@@ -131,12 +131,20 @@ SC_PYTHON ?= $(if $(shell command -v python3 2>/dev/null),python3,python)
 manual:
 	$(SC_PYTHON) -X utf8 $(SC_KIT_DIR)/docs/build_manual.py --config docs/manual.json --offline "Signal Cult Link.html"
 
-.PHONY: test-native
+.PHONY: test-native test-transport
+ifdef ARCH_WIN
+RUN_TRANSPORT_TEST = powershell.exe -NoProfile -NonInteractive -File tests/transport-watchdog.ps1
+else
+RUN_TRANSPORT_TEST = ./build/transport.exe
+endif
+test-transport: build/transport.exe
+	$(RUN_TRANSPORT_TEST)
+
 test-native: registry settings-test handshake probes
 	./build/poly.exe
 	./build/pair.exe
 	./build/multi.exe
-	./build/transport.exe
+	$(RUN_TRANSPORT_TEST)
 
 .PHONY: lan16
 lan16: manual
