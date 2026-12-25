@@ -59,8 +59,8 @@ def website_links() -> str:
     base = html.escape(products["brandUrl"])
     return (f'<div class="sc-website" role="navigation" aria-label="Signal Cult website and legal information">'
             f'<a href="{base}">Signal Cult</a>'
-            f'<a href="{base}imprint/">Legal Notice / Impressum</a>'
-            f'<a href="{base}privacy/">Privacy / Datenschutz</a></div>')
+            f'<a data-legal aria-haspopup="dialog" href="{base}imprint/">Legal Notice / Impressum</a>'
+            f'<a data-legal aria-haspopup="dialog" href="{base}privacy/">Privacy / Datenschutz</a></div>')
 
 
 def license_reader() -> str:
