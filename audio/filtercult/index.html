@@ -136,6 +136,7 @@ header, footer {
   flex-wrap: wrap;
 }
 header { border-bottom: 1px solid var(--sc-line); margin-bottom: 32px; }
+.chapter-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; width: 100%; }
 footer { border-top: 1px solid var(--sc-line); margin-top: 38px; }
 .header-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 
@@ -761,7 +762,7 @@ nav a:hover{background:var(--a-tint);text-decoration:none}
     </div>
   </header>
   <article id="content"></article>
-  <footer></footer>
+  <footer><div class="chapter-links"></div><div class="sc-website" role="navigation" aria-label="Signal Cult website and legal information"><a href="https://signal-cult.works/">Signal Cult</a><a href="https://signal-cult.works/imprint/">Legal Notice / Impressum</a><a href="https://signal-cult.works/privacy/">Privacy / Datenschutz</a></div></footer>
 </main>
 <dialog aria-label="Enlarged Rack panel">
   <div class="row">
@@ -770,7 +771,7 @@ nav a:hover{background:var(--a-tint);text-decoration:none}
   </div>
   <div id="large"></div>
 </dialog>
-<template id="credits"><h2>Panel captures</h2><p>Captured in VCV Rack 2 on Windows at 2× zoom. Individual panel views hide cables so every label, control and jack stays readable.</p><details><summary>Software, artwork and fonts</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere"># Signal Cult Audio · Notices
+<template id="credits"><h2>Panel captures</h2><p>Captured in VCV Rack 2 on Windows at 2× zoom. Individual panel views hide cables so every label, control and jack stays readable.</p><button type="button" data-license aria-haspopup="dialog">Software, artwork and fonts</button><template id="license-text"># Signal Cult Audio · Notices
 
 ## Software
 
@@ -1921,7 +1922,7 @@ Converted to static SVG outlines (FILL 0, wght 400, GRAD 0, opsz 40).
    distributed under the License is distributed on an &quot;AS IS&quot; BASIS,
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
-   limitations under the License.</pre></details></template>
+   limitations under the License.</template></template>
 <script>
 window.SC_MANUAL_CONFIG = {"identity": {"home": "tour", "intro": "Sequence notes with Drift and shape the sound with Filter Cult.", "channel": "https://www.youtube.com/@Signal-Cult", "overview": "/#plugins", "products": [{"id": "audio", "name": "Audio", "url": "#tour"}, {"id": "video", "name": "Video", "url": "/video/"}, {"id": "link", "name": "Link", "url": "/link/"}]}, "cvInputBanks": {}, "productId": "audio", "productLabel": "Filter Cult", "brandTitle": "filter cult", "titleSuffix": "Filter Cult · Signal Cult Audio", "searchEmptyHint": "Try a module or control name.", "outsideMarkers": true, "pages": [{"id": "tour", "name": "Panel tour", "title": "Hear how 71 filters change the same sound.", "group": "Getting started", "image": "filter", "w": 450, "h": 380, "pinMode": "rect", "lead": "Filter Cult is a stereo filter for VCV Rack 2. Soften a bright melody, thin out a bass line or make a sound pulse by moving the filter over time.", "minPanelWidth": 345, "body": "<section class=\"exercise\" id=\"tour\">\n<p>Try the Listening Lab in your browser without installing anything. Start playback and switch between <b>Original<\/b> and <b>Filter<\/b>. Listen for the brighter edge of the sound to fade.<\/p>\n<div class=\"begin\"><a href=\"#lab\">Try the Listening Lab →<\/a><a href=\"#start\">First Rack patch →<\/a><\/div>\n<p class=\"note\"><strong>Score · WIP (work in progress).<\/strong> Score's controls and saved projects may change during development. Keep a backup before updating.<\/p>\n<details class=\"setup\">\n<summary>Install Signal Cult · Audio, Video and Link<\/summary>\n<ol>\n<li>Install <a href=\"https://vcvrack.com/Rack\">VCV Rack 2<\/a>. The free edition works.<\/li>\n<li>Use one <b>SignalCult<\/b> package for all three collections. Choose the build matching your Rack architecture. Extract any download ZIP and leave the .vcvplugin file packed.<\/li>\n<li>Choose <b>Help → Open user folder<\/b> in Rack and quit Rack. Copy the file to <code>plugins-win-x64<\/code> on Windows, <code>plugins-lin-x64<\/code> on Linux, <code>plugins-mac-x64<\/code> for Intel Rack or <code>plugins-mac-arm64<\/code> for Apple Silicon Rack.<\/li>\n<li>Restart Rack and search for <b>Signal Cult<\/b>. Use the examples supplied with this build. Keep previous plugins and original files for older projects.<\/li>\n<\/ol>\n<\/details>\n<h2>Explore Filter Cult<\/h2><p>Select a numbered marker to learn what a control or jack does. The module handles up to 16 voices.<\/p>\n<p class=\"caption\">The markers explain how to use the module in Rack. To hear the filters, visit the <a href=\"#lab\">Listening Lab<\/a>.<\/p>\n<\/section>\n"}, {"id": "start", "name": "First sound", "title": "Noise in motion", "body": "<section class=\"exercise\" id=\"start\">\n<p class=\"lead\">Noise makes it easy to hear which frequencies pass through a filter. In this patch, an LFO sweeps the cutoff so the sound alternates between bright and dark.<\/p>\n<p><a href=\"#tour\">Installation and compatibility notes<\/a><\/p>\n<a class=\"download\" href=\"assets/FilterCult-e72ca4bedd89.vcv\" download=\"FilterCult.vcv\">↓ FilterCult.vcv<\/a>\n<img class=\"shot\" src=\"assets/patch-ac15e853b8ce.png\" alt=\"Rack patch with Noise, LFO, Filter Cult and Scope\">\n<div class=\"signal\"><b>Noise<\/b> → IN L → <b>Filter Cult<\/b> → OUT L / R → VCA → <b>Scope + Audio 2<\/b><\/div>\n<ol><li>Install Signal Cult Audio, VCV Free, <a href=\"https://library.vcvrack.com/MindMeldModular/PatchMaster\">PatchMaster<\/a>, <a href=\"https://library.vcvrack.com/Stoermelder-P1/Glue\">GLUE<\/a> and <a href=\"https://library.vcvrack.com/Stoermelder-P1/Goto\">GOTO<\/a> and <a href=\"https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey\">Inklen Cable Colour Key<\/a> in Rack 2. Save your current patch, then choose File → Open and select the downloaded patch.<\/li>\n<li>Choose your device in Audio 2. Both patches open stopped without a selected device. Shift+1 jumps to RUN and RST. GLUE marks the Sweep, Scope and Output stages. Press RUN next to Scope to start. Tap RST below RUN to restart the LFO.<\/li>\n<li>The LFO feeds the 1 V/OCT input. Turn the outer CUTOFF ring to zero to stop the sweep. Then drag slowly up and to the left in the graph.<\/li><\/ol>\n<p>Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–8 for video. To apply the palette in Rack, enable loading colors and key mappings in Inklen and load <a download=\"signal cult.vcvm\" href=\"assets/signal-cult-40afe60e06db.vcvm\">signal cult.vcvm<\/a> from the preset menu.<\/p>\n<div class=\"try\"><b>Listen to the slope<\/b><p>Use the small arrows to switch from Modern LP 24 to LP 36 and LP 48. Listen for the noise above the cutoff. Turn MIX down to zero to hear the original signal.<\/p><\/div>\n<\/section>\n"}, {"id": "plot", "name": "Display & CV", "title": "Reading the response curve", "group": "Controls", "body": "<section class=\"exercise\" id=\"plot\">\n<p class=\"lead\">Frequency runs from 20 Hz to 20 kHz along the horizontal axis. The scale on the left shows the response in dB. The small mark at the bottom indicates the cutoff.<\/p>\n<div class=\"screen\"><img src=\"assets/filter-dark-6c1047318351.svg\" alt=\"Modern LP 24 response curve and cutoff marker\"><\/div>\n<h2>Three traces<\/h2><p><b>Gray<\/b> shows the input spectrum. The <b>shaded area<\/b> shows the output spectrum. Both use the left channel when connected and the right channel otherwise, with 5 V as the reference. The <b>bright line<\/b> shows the response to a separate test impulse, including MIX. Treat it as a guide for filters with distortion, self-oscillation or time-dependent effects.<\/p>\n<div class=\"cards\"><div class=\"card\"><h3>Using the mouse<\/h3><p>Drag right to raise the cutoff and up to increase resonance. Hold Shift for one-tenth the usual sensitivity. A single Undo restores both base values.<\/p><p>Click the top right readout to switch between Hz and the nearest note with its offset in cents. A4 is 440 Hz. Rack saves the unit with your patch.<\/p><\/div>\n<div class=\"card\"><h3>Control voltage<\/h3><p>Drag the center of a knob to set its base value. Drag the outer ring to adjust CV depth. Negative depth reverses the modulation. The arc shows the range for ±10 V. At full depth, 10 V covers the entire control range. The white stripe and white dot mark the saved base. The colored dot shows the live value.<\/p><p>Double-click the center to restore the default value. Double-click an empty part of the ring to clear Influence to 0% without moving the base. Only CUTOFF starts with modulation enabled, at 1 V/octave.<\/p><\/div><\/div>\n<div class=\"try\"><b>Voice dots on CV rings<\/b><p>Use a colored dot to inspect an individual voice. <button type=\"button\" aria-haspopup=\"dialog\" data-help=\"voice-focus\">Voice focus &amp; solo<\/button><\/p><\/div><div class=\"try\"><b>Choosing a color<\/b><p>Open Accent in the module context menu to choose one of six colors. The curve and output spectrum follow your choice. The title stays neutral in both panel themes.<\/p><\/div>\n<\/section>\n"}, {"id": "browser", "name": "Filter browser", "title": "Comparing filters", "body": "<section class=\"exercise\" id=\"browser\">\n<p class=\"lead\">Click “change type” or TYPE in Rack. Pick a group on the left and a filter on the right. Each selection takes effect immediately, and the browser stays open while you listen.<\/p>\n<div class=\"browser\"><img src=\"assets/types-d925f837a8e3.png\" alt=\"Filter browser with groups, models and response preview\"><\/div>\n<h2>TYPE and LIVE<\/h2><p>TYPE shows your base selection. LIVE includes TYPE modulation. If the two differ, double-click an empty part of the TYPE ring to reset its depth to zero. Changing types resets the filter state. Rapid changes can cause clicks.<\/p>\n<div class=\"cards\"><div class=\"card\"><h3>Current<\/h3><p>Shows the live response with modulation, voice selection and MIX applied. Modulate a control with CV and watch the curve move.<\/p><\/div><div class=\"card\"><h3>Default<\/h3><p>Shows a single reference curve for the live type using the initial settings, an open gate and 100% MIX. Switching previews leaves the sound and controls unchanged.<\/p><\/div><\/div>\n<h2>Keyboard shortcuts<\/h2><p>Use ← → to change groups and ↑ ↓ to select filters. Press Esc or click × to close the browser. The arrows on the main display step through types 01 to 71 and wrap around.<\/p>\n<\/section>\n"}, {"id": "voices", "name": "Voices & SUM", "title": "Viewing individual voices", "body": "<section class=\"exercise\" id=\"voices\">\n<p class=\"lead\">The highest channel count across audio, CV, NOTE and GATE sets the number of voices. A single mono source can feed up to 16 independently tuned filters.<\/p>\n<div class=\"cards\"><div class=\"card\"><img class=\"patch\" src=\"assets/chord-089776173e3e.png\" alt=\"Voice four in focus\"><h3>Focus<\/h3><p>Click a colored dot in the display. It glows, and the readouts, spectra, knob markers and Current preview follow that voice. Other curves remain faintly visible. Click the glowing dot again to return to SUM.<\/p><\/div>\n<div class=\"card\"><img class=\"patch\" src=\"assets/solo-8d0c683de41c.png\" alt=\"Visual solo with slashes through hidden voice dots\"><h3>Visual solo<\/h3><p>Double-click a voice dot in the display or on a CV ring to hide the other voices. A black slash marks each hidden voice in the display. Double-click SUM to show them all again.<\/p><\/div><\/div>\n<h2>What SUM shows<\/h2><p>All visible active voices have equal weight. Identical curves overlap. When values differ, SUM shows the minimum and maximum for cutoff, RES, DRIVE and MIX. The analyzer adds the visible signals before calculating each spectrum, without normalizing the level.<\/p>\n<p>Colored dots on patched rings show individual values. Matching values share a dot with colored segments. The five additional colors repeat from voice 7 onward. Voices stay visible while they ring out.<\/p>\n<p><button type=\"button\" aria-haspopup=\"dialog\" data-help=\"voice-focus\">Voice focus &amp; solo<\/button><\/p>\n<div class=\"try\"><b>Audio outputs always carry all voices.<\/b><p>If you hide every voice, both SUM spectra go blank. The patch saves the visibility settings. Focus resets when you load the patch.<\/p><\/div>\n<\/section>\n"}, {"id": "notes", "name": "NOTE & GATE", "title": "Playing the filter", "body": "<section class=\"exercise\" id=\"notes\">\n<p class=\"lead\">A rising gate plucks the virtual string in Karplus-Strong. Try a four-voice C major chord without an external oscillator.<\/p>\n<div class=\"card\"><div class=\"row\"><a class=\"download\" href=\"assets/Chord-05376313cc7c.vcv\" download=\"Chord.vcv\">↓ Chord.vcv<\/a><audio controls preload=\"none\" src=\"assets/Chord-10dc93c6f38b.wav\" aria-label=\"Chord from the Rack patch\"><\/audio><\/div><\/div>\n<div class=\"signal\"><b>8vert + Merge<\/b> → NOTE &nbsp; <b>LFO<\/b> → GATE &nbsp; <b>OUT L<\/b> → Sum → VCA → Scope + Audio 2<\/div>\n<ol><li>Open Chord.vcv with Signal Cult Audio, VCV Free, <a href=\"https://library.vcvrack.com/MindMeldModular/PatchMaster\">PatchMaster<\/a>, <a href=\"https://library.vcvrack.com/Stoermelder-P1/Glue\">GLUE<\/a> and <a href=\"https://library.vcvrack.com/Stoermelder-P1/Goto\">GOTO<\/a> and <a href=\"https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey\">Inklen Cable Colour Key<\/a> installed. Select your device in Audio 2 and use Shift+1 to find RUN beside Scope. RST restarts the pulse. VCV Sum feeds both audio channels. Start at a low level because the voices add together.<\/li><li>Turn SHAPE to hear the strings dampen. With the audio inputs empty, DETAIL controls the strength of the internal pluck.<\/li><li>Switch the frequency readout to notes and click the four dots in turn. Turn CUTOFF to transpose the entire chord.<\/li><\/ol>\n<h2>Connecting a keyboard<\/h2><p>Enable polyphony in MIDI-CV. Patch V/OCT to NOTE and GATE to GATE. NOTE expects pitch CV at 1 V/octave. Double-click the center of CUTOFF to reset it. Now 0 V gives you C4 at 261.63 Hz. The 1 V/OCT input remains available for extra modulation.<\/p><p>The displayed note represents the nominal cutoff. Formant and dispersive filters in particular can sound like a different pitch.<\/p>\n<h2>Playing an audio source<\/h2><p>The other models need an input signal. With NOTE and GATE patched, the gate opens at 1 V and closes below 0.1 V. The envelope shapes the signal entering the filter. Resonators can ring out, and any dry signal still passes through. Set MIX to 100% to hear only the filtered sound. The three gate models and Spectral Freeze handle GATE independently.<\/p>\n<div class=\"try\"><b>Turn noise into percussion<\/b><p>Patch noise into IN L, select Combined Gate and turn CUTOFF well up. Send a pulse to GATE and raise SHAPE to go from short clicks to longer decays. The gate opens at 1 V and stays open when unpatched.<\/p><\/div>\n<\/section>\n"}, {"id": "lab", "name": "Listening Lab", "title": "Compare 71 filters", "group": "Reference", "body": "<section class=\"exercise\" id=\"lab\">\n<p class=\"lead\">Choose a group and a type. Start playback and switch between Original and Filter. Turn on Loop to keep the phrase playing while you try different models.<\/p>\n<div class=\"lab\"><div class=\"card\"><label class=\"cap\" for=\"family\">Group<\/label><select id=\"family\"><\/select><div id=\"models\"><\/div><\/div>\n<div class=\"card\"><div id=\"description\" aria-live=\"polite\"><\/div>\n<div id=\"filter-panel\"><\/div>\n<svg id=\"response\" viewBox=\"0 0 450 163\" role=\"img\">\n<rect x=\"20\" y=\"4\" width=\"410\" height=\"132\" rx=\"4\" fill=\"#10100e\"/>\n<g stroke=\"#313132\"><path d=\"M20 37H430 M20 70H430 M20 103H430 M20 4V136 M115.52 4V136 M252.19 4V136 M388.86 4V136 M430 4V136\"/><\/g>\n<g text-anchor=\"middle\" fill=\"#b5b5bb\" font-family=\"Consolas,monospace\" font-size=\"12\">\n<text x=\"20\" y=\"153\">20<\/text><text x=\"115.52\" y=\"153\">100<\/text><text x=\"252.19\" y=\"153\">1k<\/text><text x=\"388.86\" y=\"153\">10k<\/text><text x=\"430\" y=\"153\">20k<\/text><\/g>\n<path id=\"trace\" fill=\"none\" stroke=\"var(--a)\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\n<\/svg>\n<div class=\"row\"><button id=\"panel-theme\" type=\"button\">Light panel<\/button><output id=\"panel-value\"><\/output><\/div>\n<p class=\"caption\">Drag TYPE to change the model and listening example. The other knobs show positions only. Double-click a knob to restore its default.<\/p>\n<div class=\"group\"><button id=\"dry\">Original<\/button><button id=\"wet\" class=\"selected\">Filter<\/button><label><input id=\"repeat\" type=\"checkbox\" checked> Loop<\/label><\/div>\n<audio id=\"sound\" controls loop><\/audio>\n<div class=\"row\"><button id=\"back\">← Type<\/button><button id=\"forward\">Type →<\/button><\/div><\/div><\/div>\n<p class=\"caption\">The curve shows the selected filter’s impulse response from 20 Hz to 20 kHz. It stays visible while you listen to the original. For time-dependent effects and distortion, use the curve as a guide.<\/p><p class=\"caption\">Each clip uses four short notes made from a saw wave and noise, processed at 48 kHz. RES, SHAPE and DETAIL are about 50%, DRIVE is 0% and MIX is 100%. The clips have equal peak levels. In Rack, loudness depends on the model and the input.<\/p>\n<\/section>\n"}, {"id": "help", "name": "Troubleshooting", "title": "Troubleshooting", "body": "<section class=\"exercise\" id=\"help\">\n<details class=\"entry\" open><summary>Scope shows a signal, but I hear nothing.<\/summary><p>Check RUN on PatchMaster, select your output device in Audio 2 and check its level. The two example patches route both channels through a VCA.<\/p><\/details>\n<details class=\"entry\"><summary>Why do I hear only one note?<\/summary><p>Check the polyphony setting in MIDI-CV. Use VCV Sum to combine voices before a mono input. SUM in the display only changes what you see.<\/p><\/details>\n<details class=\"entry\"><summary>The response curve is flat.<\/summary><p>Turn MIX all the way up and check Default in the browser. A closed gate can block the signal. Double-click SUM to bring back hidden voices.<\/p><\/details>\n<details class=\"entry\"><summary>A filter or control behaves unexpectedly.<\/summary><p>Compare TYPE with LIVE. Check the outer ring and the incoming CV. A dash under SHAPE or DETAIL means the model leaves that control unused. LPDL and Vowel XY also show their native control values.<\/p><\/details>\n<details class=\"entry\"><summary>Why does Freeze change the timing?<\/summary><p>Spectral Freeze analyzes 512-sample windows in steps of 256 samples. The wet signal arrives 512 samples after the dry signal. A high GATE holds the spectrum. A low GATE lets it follow the input again.<\/p><\/details>\n<h2>Specifications<\/h2><p>30 HP · Stereo · Up to 16 voices per side · 5 V peak corresponds to internal full scale · Output limited to ±12 V · Nominal cutoff from 18 Hz to 18.43 kHz, subject to model and sample rate limits.<\/p>\n<\/section>\n"}]};
 window.SC_MANUAL_ASSETS = {"filter-dark": "assets/filter-dark-6c1047318351.svg", "filter-light": "assets/filter-light-8166ee483f93.svg"};
@@ -2614,7 +2615,7 @@ window.SC_MANUAL_ASSETS = {"filter-dark": "assets/filter-dark-6c1047318351.svg",
     const navIdx = navPages.indexOf(p);
     const prev = navIdx > 0 ? navPages[navIdx - 1] : null;
     const next = navIdx >= 0 ? navPages[navIdx + 1] || navPages[0] : navPages[0];
-    $('footer').innerHTML =
+    $('.chapter-links').innerHTML =
       (prev ? '<a href="' + pageLink(prev) + '"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-chevron_left"></use></svg> ' + esc(prev.name) + '</a>' : '<span></span>') +
       (next ? '<a href="' + pageLink(next) + '">' + esc(next.name) + ' <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-chevron_right"></use></svg></a>' : '<span></span>');
 
@@ -3737,5 +3738,76 @@ SCManual.registerPageHook('lab',({path})=>{
 <script>
 window.SCManual.boot();
 </script>
+<style>
+footer .sc-website {
+  display:flex; flex:1 0 100%; flex-wrap:wrap; align-items:center; gap:8px 24px;
+  padding-top:16px; border-top:1px solid var(--sc-line); color:var(--sc-muted);
+}
+.sc-website a { display:inline-flex; align-items:center; min-height:40px }
+.sc-website a:first-child { margin-right:auto; color:var(--sc-ink); font-weight:600 }
+@media(max-width:680px) {
+  footer .sc-website { flex-direction:column; align-items:flex-start; gap:0 }
+}
+dialog.sc-license {
+  width:min(92vw,780px); max-height:85dvh; padding:0; margin:auto;
+  color:var(--sc-ink); background:var(--sc-panel); border:1px solid var(--sc-line);
+  border-radius:8px; overflow:hidden;
+}
+.sc-license::backdrop { background:#000c }
+.sc-license form { display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:12px 20px; border-bottom:1px solid var(--sc-line) }
+.sc-license button { min-height:44px; padding:0 12px; cursor:pointer; color:inherit;
+  background:var(--sc-plate); border:1px solid var(--sc-line-strong); border-radius:4px }
+.sc-license pre { margin:0; padding:20px; max-height:60dvh; overflow:auto;
+  overscroll-behavior:contain; white-space:pre-wrap; overflow-wrap:anywhere;
+  color:var(--sc-body); font:14px/1.6 var(--sc-font-mono) }
+</style>
+<template id="license-reader">
+<dialog class="sc-license" aria-labelledby="license-title">
+  <form method="dialog"><strong id="license-title"></strong><button autofocus>Close</button></form>
+  <pre tabindex="0" aria-labelledby="license-title"></pre>
+</dialog>
+</template>
+<script>
+(() => {
+  const reader = document.getElementById('license-reader').content.querySelector('dialog');
+  reader.addEventListener('close', () => reader.remove());
+  const text = reader.querySelector('pre');
+  reader.addEventListener('click', event => {
+    if (event.target === reader) reader.close();
+  });
+  document.addEventListener('click', async event => {
+    const link = event.target.closest('[data-license]');
+    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+        event.altKey || event.shiftKey || !reader.showModal) return;
+    if (link.href && location.protocol === 'file:') return;
+    event.preventDefault();
+    reader.querySelector('strong').textContent = link.textContent.trim();
+    text.textContent = 'Loading…';
+    document.body.append(reader);
+    reader.showModal();
+    text.scrollTop = 0;
+    if (!link.href) {
+      text.textContent = document.getElementById('license-text').content.textContent;
+      return;
+    }
+    const request = new AbortController();
+    reader.addEventListener('close', () => request.abort(), {once:true});
+    try {
+      const response = await fetch(link.href, {signal:request.signal});
+      if (!response.ok) throw new Error(response.status);
+      const content = await response.text();
+      if (!request.signal.aborted) text.textContent = content;
+    } catch {
+      if (request.signal.aborted) return;
+      const fallback = link.cloneNode(false);
+      fallback.removeAttribute('data-license');
+      fallback.textContent = 'Open original in a new tab';
+      text.replaceChildren('Could not load the text. ', fallback);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>

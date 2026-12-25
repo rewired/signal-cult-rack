@@ -93,7 +93,7 @@
   <div class="tour-bottom wrap">
    <a id="tour-next" href="#audio-tour">Audio overview ↓</a>
    <div class="tour-track"></div>
-   <a href="assets/3d/CREDITS.md">3D credits</a><button class="sc-motion" aria-label="Pause animation"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-pause"></use></svg><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-play_arrow"></use></svg></button>
+   <a data-license target="_blank" rel="noopener" href="assets/3d/CREDITS.md">3D credits</a><button class="sc-motion" aria-label="Pause animation"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-pause"></use></svg><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-play_arrow"></use></svg></button>
   </div>
  </div>
  <div id="audio-tour"></div><div id="video-tour"></div><div id="link-tour"></div>
@@ -149,7 +149,7 @@
 
 
 </main>
-<footer class="wrap bar"><span>© 2026 Signal Cult · <a href="assets/Signal-Cult.txt">Artwork</a> · <a href="assets/GPL-3.0.txt">GPL</a> · <a href="assets/Oxanium-OFL.txt">Font</a> · <a href="assets/Material-Symbols.txt">Icons</a></span>
+<footer class="wrap bar"><span>© 2026 Signal Cult · <a data-license target="_blank" rel="noopener" href="assets/Signal-Cult.txt">Artwork</a> · <a data-license target="_blank" rel="noopener" href="assets/GPL-3.0.txt">GPL</a> · <a data-license target="_blank" rel="noopener" href="assets/Oxanium-OFL.txt">Font</a> · <a data-license target="_blank" rel="noopener" href="assets/Material-Symbols.txt">Icons</a></span>
 <a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a>
   <a target="_blank" rel="noopener noreferrer" href="https://vcvrack.com/Rack">Get VCV Rack <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a>
   <nav class="brand-links" aria-label="Signal Cult website and legal information">
@@ -178,5 +178,76 @@
  <p><a class="release-link" target="_blank" rel="noopener noreferrer" href="https://github.com/rewired/signal-cult-rack/releases/tag/v2.2.0">Release notes, patches and offline manuals&nbsp;↗</a></p>
  <p>Patchport has a <a target="_blank" rel="noopener noreferrer" href="/patchport/download/">separate download&nbsp;↗</a>.</p>
 </dialog>
+<style>
+footer .sc-website {
+  display:flex; flex:1 0 100%; flex-wrap:wrap; align-items:center; gap:8px 24px;
+  padding-top:16px; border-top:1px solid var(--sc-line); color:var(--sc-muted);
+}
+.sc-website a { display:inline-flex; align-items:center; min-height:40px }
+.sc-website a:first-child { margin-right:auto; color:var(--sc-ink); font-weight:600 }
+@media(max-width:680px) {
+  footer .sc-website { flex-direction:column; align-items:flex-start; gap:0 }
+}
+dialog.sc-license {
+  width:min(92vw,780px); max-height:85dvh; padding:0; margin:auto;
+  color:var(--sc-ink); background:var(--sc-panel); border:1px solid var(--sc-line);
+  border-radius:8px; overflow:hidden;
+}
+.sc-license::backdrop { background:#000c }
+.sc-license form { display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:12px 20px; border-bottom:1px solid var(--sc-line) }
+.sc-license button { min-height:44px; padding:0 12px; cursor:pointer; color:inherit;
+  background:var(--sc-plate); border:1px solid var(--sc-line-strong); border-radius:4px }
+.sc-license pre { margin:0; padding:20px; max-height:60dvh; overflow:auto;
+  overscroll-behavior:contain; white-space:pre-wrap; overflow-wrap:anywhere;
+  color:var(--sc-body); font:14px/1.6 var(--sc-font-mono) }
+</style>
+<template id="license-reader">
+<dialog class="sc-license" aria-labelledby="license-title">
+  <form method="dialog"><strong id="license-title"></strong><button autofocus>Close</button></form>
+  <pre tabindex="0" aria-labelledby="license-title"></pre>
+</dialog>
+</template>
+<script>
+(() => {
+  const reader = document.getElementById('license-reader').content.querySelector('dialog');
+  reader.addEventListener('close', () => reader.remove());
+  const text = reader.querySelector('pre');
+  reader.addEventListener('click', event => {
+    if (event.target === reader) reader.close();
+  });
+  document.addEventListener('click', async event => {
+    const link = event.target.closest('[data-license]');
+    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+        event.altKey || event.shiftKey || !reader.showModal) return;
+    if (link.href && location.protocol === 'file:') return;
+    event.preventDefault();
+    reader.querySelector('strong').textContent = link.textContent.trim();
+    text.textContent = 'Loading…';
+    document.body.append(reader);
+    reader.showModal();
+    text.scrollTop = 0;
+    if (!link.href) {
+      text.textContent = document.getElementById('license-text').content.textContent;
+      return;
+    }
+    const request = new AbortController();
+    reader.addEventListener('close', () => request.abort(), {once:true});
+    try {
+      const response = await fetch(link.href, {signal:request.signal});
+      if (!response.ok) throw new Error(response.status);
+      const content = await response.text();
+      if (!request.signal.aborted) text.textContent = content;
+    } catch {
+      if (request.signal.aborted) return;
+      const fallback = link.cloneNode(false);
+      fallback.removeAttribute('data-license');
+      fallback.textContent = 'Open original in a new tab';
+      text.replaceChildren('Could not load the text. ', fallback);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
