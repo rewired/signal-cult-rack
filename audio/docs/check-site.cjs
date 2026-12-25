@@ -62,6 +62,17 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.waitForURL(base+'#plate')
    assert.match(await page.locator('#plate').innerText(),/Plate 4P/)
    await page.goto(base)
+   await page.click('.links a[href="drift/#start"]')
+   await page.waitForURL(base+'drift/#start')
+   for (const url of [base+'drift/#start',base+'drift/']) {
+    await page.goto(url)
+    assert.equal(await page.innerText('#content > h1'),'Turn a few notes into a changing melody.')
+    assert(await page.locator('#content .setup').isVisible())
+    assert.equal(await page.locator('.manual-cover, .tour').count(),0)
+   }
+   await page.click('.begin a[href="#all"]')
+   await page.waitForSelector('article .hot')
+   await page.goto(base)
    for (const [module,chapter] of [['drift','all'],['filtercult','tour']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
@@ -70,7 +81,8 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
      for (const id of ['all','edit','all']) {
       await page.goto(base+'drift/#'+id)
       await page.waitForSelector('nav a[aria-current][href="#'+id+'"]', {state:"attached"})
-      assert.equal(await page.locator('.manual-cover').count(),0)
+      assert.equal(await page.locator('.manual-cover, #content .setup, #content .begin').count(),0)
+      assert.equal(await page.innerText('#content > h1'),id==='all'?'Tracks & melodies':'Draw notes')
       assert(await page.locator('#content > h1 .product-mark').isVisible())
      }
     }

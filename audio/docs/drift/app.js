@@ -1,4 +1,6 @@
-const pages=SC_MANUAL_CONFIG.pages.map(p=>p.id);
+// The panel tabs and lesson renderers share a zero-based index starting at ALL.
+const lessons=SC_MANUAL_CONFIG.pages.filter(p=>p.id!=='start')
+const pages=lessons.map(p=>p.id);
 const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit',...records.map(r=>r.title),'Ensemble & arp','Playback directions','CV & outputs','Reference'];
 const view=document.createElement('div')
 view.id='view'
@@ -17,12 +19,7 @@ function title(lead){return `<p class="lead">${lead}</p>`}
 const shortcut=(i)=>`<button onclick="go('${section(i)}')">${points[i][0]}</button>`;
 function panel(arg){
  const c=chapters[page],list=tour[page];
- view.innerHTML=(page===0?`
- <p class="lead">Drift tells other modules which notes to play and when. Keep the notes you like, vary the rest and add a bass line on another track. In Rack, connect Drift to an instrument to hear it.</p>
- <p>Try it in your browser without installing anything. Press <b>Listen</b> in the Melody Lab, then change the scale from C major to C minor.</p>
- <div class="begin"><a href="#lab">Try the Melody Lab →</a><a href="#patch">First Rack patch →</a></div>
- @@INSTALL@@@@COMBINED_INSTALL@@
- <h2>Tracks &amp; melodies</h2><p>${c[2]}</p>`:title(c[2]))+`
+ view.innerHTML=title(c[2])+`
  <div class="group">${chapters.map((a,i)=>`<button class="${i===page?'selected':''}" onclick="go('${pages[i]}')">${a[0]}</button>`).join('')}</div>
  <p class="caption">Click any numbered stop, jack or knob. The six buttons along the bottom switch views.</p>
  <template id="tourStart"></template>
@@ -125,7 +122,7 @@ function panel(arg){
 }
 function patch(){
  view.innerHTML=title('Drift sends pitch, gates and motion. Add an oscillator, an envelope and a VCA to hear the first track.')+`
- <p><a href="#all">Installation and compatibility notes</a></p>
+ <p><a href="#start">Installation and compatibility notes</a></p>
  <div class="patchbox"><img src="${rackImages[0]}" alt="Four Scenes with seven Drift voices, two delays and Plateau"></div>
  <div class="try"><b>Before you play</b><p>Listen here without installing anything. To play Four Scenes in Rack, install the combined Signal Cult plugin, VCV Free, Valley, MindMeld, Stoermelder PackOne and Inklen Cable Colour Key. The module links are below. Open the downloaded .vcv file with File → Open, choose your device in Audio 2 and turn the volume down. Press Shift+1, then RUN. Listen for new instruments every four bars.</p></div>
  <div class="cards patches">${exampleNames.map((name,i)=>`<section class="card vesper"><div class="cap">Patch 0${i+1} · VCV Free + Valley</div><h3>${name}</h3><p>${albums[i].intro}</p><div id="mix${i}"></div></section>`).join('')}</div>
@@ -359,12 +356,11 @@ SCManual.registerStateHook(({reason,state,page:chapter})=>{
  if(reason==='select'&&chooseHotspot&&chapter.pointIds)chooseHotspot(chapter.pointIds[state.point])
 })
 const chapterPages=SC_MANUAL_CONFIG.pages
-for(const [i,p] of chapterPages.entries()){
+for(const [i,p] of lessons.entries()){
  if(p.id.startsWith('score'))continue
  p.name=titles[i]
  p.searchItems=[]
  if(i<6){
-  if(i===0)p.title='Turn a few notes into a changing melody.'
   p.points=tour[i].map(([id,...rect])=>[...rect,points[id][0],points[id].slice(1).join('<br>')])
   p.pointIds=tour[i].map(([id])=>id)
   if(i===0)p.markerEdges=['top','top','top','top','top','right','right','right','right','right']

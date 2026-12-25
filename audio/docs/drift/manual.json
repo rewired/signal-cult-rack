@@ -65,6 +65,14 @@
   ],
   "pages": [
     {
+      "id": "start",
+      "group": "Start here",
+      "name": "Meet Drift",
+      "title": "Turn a few notes into a changing melody.",
+      "lead": "Drift tells other modules which notes to play and when. Keep the notes you like, vary the rest and add a bass line on another track. In Rack, connect Drift to an instrument to hear it.",
+      "bodyFile": "start.html"
+    },
+    {
       "id": "all",
       "group": "Explore the panel",
       "image": "all",
