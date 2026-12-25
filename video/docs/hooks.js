@@ -675,6 +675,30 @@ videoHelp('camera','Camera paths & palettes','orbit fly through zoom turntable l
 videoHelp('signature','Compare signature effects','Broken FM CRT SIM Raster Rupture Grid Rot Bucket Rot presets slider',
  id=>!!db[id]?.looks,effectGuide)
 
+const moduleGroups=new Map()
+for(const id of keys){
+ const {group}=panels[id]
+ if(!moduleGroups.has(group))moduleGroups.set(group,[])
+ moduleGroups.get(group).push(id)
+}
+function moduleCard(id){
+ const {name,output}=panels[id]
+ const card=document.createElement('a')
+ card.className='card'
+ card.href='#'+id
+ card.innerHTML=`<span class="module-picture">
+  <img loading="lazy" alt="">
+  <span class="loading-preview">Loading…</span>
+ </span><div><h3>${E(name)} ↗</h3></div>`
+ const img=card.querySelector('img')
+ const status=card.querySelector('.loading-preview')
+ if(!output)img.className='panel-preview'
+ img.onload=()=>status.remove()
+ img.onerror=()=>{status.textContent='Preview unavailable'}
+ const {assets,theme}=SCManual.getState()
+ img.src=output || assets[id+'-'+theme]
+ return card
+}
 function home(){
 view.innerHTML=`<div class="eyebrow">Signal Cult Video · VCV Rack 2</div>
 <h1>Create music videos inside VCV Rack.</h1>
@@ -736,7 +760,19 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 
 <div class="note"><h3>Follow the picture</h3>Start with Monitor on the source. Move it one stage at a time until the fault appears. For alpha, place a bright layer behind the result. For trails, use Feedback. A cable returning to its own upstream source can create a loop error.</div></div>
 <div class="note" id="fields">Use images to vary a control across the frame. ${SCManual.helpButton('fields')}</div>
-<h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='labyrinth'?labyrinth.parts[0]:id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>Choose a visual result</h2><p>These are stills from the included patches. Open a card for the panel tour and exact cable list.</p><div class="tiles">`+keys.filter(k=>db[k]?.output).map(k=>'<a class="card" href="#'+k+'"><img loading="lazy" alt="'+db[k].name+' rendered example" src="'+db[k].output+'"><div><span class="eyebrow">'+E(db[k].group)+'</span><h3>'+db[k].name+' ↗</h3></div></a>').join('')+'</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>'
+<h2>Tutorials</h2><div class="tiles">${lessonIds.map(id=>`<a class="card" href="#${id}"><img loading="lazy" src="${id==='labyrinth'?labyrinth.parts[0]:id==='druckkammer'?pressure.parts[1]:id==='blacker'?score.parts[3]:id==='sdf'?lessons.Ghost.poster:id==='drum-visuals'?scope['BloomKit.png']:db[tutorials[id].key].output}" alt=""><div><h3>${E(lessonTitle(id))} ↗</h3></div></a>`).join('')}</div><h2>All video modules (${keys.length})</h2>
+<p>Open a category to see patch results and panels. Choose a module for a tour of its controls.</p>
+<div class="module-index">${Array.from(moduleGroups,([group,ids])=>`
+ <details data-group="${E(group)}"><summary>${E(group)} (${ids.length})</summary>
+  <div class="tiles"></div>
+ </details>`).join('')}</div><footer>Signal Cult · @@INTERNAL@@ · English edition · Panel lettering in Oxanium, licensed under the SIL Open Font License.</footer>`
+ for(const section of view.querySelectorAll('.module-index details')){
+  section.addEventListener('toggle',()=>{
+   const grid=section.querySelector('.tiles')
+   if(section.open && !grid.childElementCount)
+    grid.append(...moduleGroups.get(section.dataset.group).map(moduleCard))
+  })
+ }
 }
 function locate(id){
  const [x,y,name]=db[current].ref[id]

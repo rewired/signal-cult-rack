@@ -21,6 +21,18 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   await visit('start')
   assert.match(await page.innerText('article'), /Apple Software Renderer/)
   const nav = await page.locator('nav a').evaluateAll(links => links.map(link => link.getAttribute('href')))
+  const groups = page.locator('article .module-index details')
+  assert.equal(await groups.locator('img').count(), 0, 'Previews must wait for the first expansion')
+  for (const group of await groups.all()) {
+    await group.locator('summary').click()
+    await group.locator('a.card').first().waitFor()
+    assert.equal(await page.locator('.module-index details:not([open]) img').count(), 0)
+  }
+  const modules = require('../plugin.json').modules.map(m => '#' + m.slug)
+  const cards = await page.locator('article .module-index a.card').evaluateAll(links =>
+    links.map(link => link.getAttribute('href')))
+  assert.deepEqual(cards, nav.filter(href => modules.includes(href)), 'Module cards must follow chapter order')
+  assert.deepEqual([...cards].sort(), modules.sort(), 'Expected one card per Video module')
   for (const [main, expander] of [['VectorText', 'TextCue'], ['Mesh', 'MeshCV'], ['ShaderCult', 'ShaderCultCV']]) {
     const index = nav.indexOf('#' + main)
     assert.ok(index >= 0, `Missing chapter for ${main}`)
