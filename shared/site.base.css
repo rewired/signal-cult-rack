@@ -138,6 +138,11 @@ sup{font:12px var(--sc-font-mono);color:var(--sc-video-text);letter-spacing:.08e
 .sc-outro .actions,.sc-outro .label{justify-content:center}
 .sc-outro h2{font-size:clamp(32px,6.6vw,112px);letter-spacing:.02em;margin-top:27px;color:var(--white)}
 footer{padding:24px 0}
+footer .brand-links{order:4;flex-basis:100%;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+footer .brand-links a:first-child{margin-right:auto;color:var(--white);font-weight:600}
+@media(max-width:760px){
+ footer .brand-links{margin-top:0;padding-top:12px;flex-direction:column;align-items:flex-start;gap:0}
+}
 @media(max-width:1000px){
  .wrap{width:91%}.copy{max-width:48%}.copy .actions a{padding:0 14px;gap:10px}
  .stage{grid-template-columns:minmax(0,1fr);gap:30px}

@@ -26,6 +26,7 @@ def render_index(products: dict, combined=False) -> str:
         "HERO_PREVIEW": base64.b64encode((ROOT / "assets/grey-plate-preview.jpg").read_bytes()).decode("ascii"),
         "RACK_VERSION": html.escape(manifest["version"]),
         "HOME_URL": html.escape(products["homeUrl"]),
+        "BRAND_URL": html.escape(products["brandUrl"]),
         "VCV_RACK_URL": html.escape(products["vcvRackUrl"]),
         "YOUTUBE_URL": html.escape(products["youtubeUrl"]),
     }
