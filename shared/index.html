@@ -28,10 +28,10 @@
 .sc-motion:not(.still) .sc-icon:last-child,.sc-motion.still .sc-icon:first-child{display:none}
 </style>
 <script>document.fonts.load('32px Ox')</script>
-<link rel="stylesheet" href="site.css?v=17">
+<link rel="stylesheet" href="site.css?v=18">
 <script defer src="site.js?v=6"></script>
 <script defer src="assets/motion.js"></script>
-<script type="module" src="assets/tour.js?v=29"></script>
+<script type="module" src="assets/tour.js?v=30"></script>
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="sc-arrow_downward" viewBox="0 0 960 960"><path d="M447 160V673L207 433L160 480L480 800L800 480L753 433L513 673V160Z"/></symbol><symbol id="sc-arrow_forward" viewBox="0 0 960 960"><path d="M673 513H160V447H673L433 207L480 160L800 480L480 800L433 753Z"/></symbol><symbol id="sc-chevron_left" viewBox="0 0 960 960"><path d="M561 720 320 479 561 239 608 286 415 479 608 673Z"/></symbol><symbol id="sc-chevron_right" viewBox="0 0 960 960"><path d="M521 479 328 286 375 239 616 479 375 720 328 673Z"/></symbol><symbol id="sc-close" viewBox="0 0 960 960"><path d="M251 755 205 709 433 480 205 251 251 205 480 433 709 205 755 251 527 480 755 709 709 755 480 527Z"/></symbol><symbol id="sc-open_in_new" viewBox="0 0 960 960"><path d="M120 840V120H466V187H187V773H773V494H840V840ZM384 623 337 576 727 187H533V120H840V427H773V234Z"/></symbol><symbol id="sc-pause" viewBox="0 0 960 960"><path d="M523 760V200H760V760ZM200 760V200H437V760ZM590 693H693V267H590ZM267 693H370V267H267ZM267 267V693ZM590 267V693Z"/></symbol><symbol id="sc-play_arrow" viewBox="0 0 960 960"><path d="M320 758V198L760 478ZM387 478ZM387 637 636 478 387 319Z"/></symbol></svg>
@@ -168,6 +168,11 @@
  <div class="label">VCV Rack 2 · Signal Cult 2.2.0</div>
  <h2 id="beta-title">Download Signal Cult</h2>
  <p>One plugin includes Audio, Video and Link. Download directly from GitHub. Choose the build that matches your copy of Rack.</p>
+ <div class="platform-check">
+   <button id="detect-platform" type="button" aria-describedby="platform-note">Detect my platform</button>
+   <span id="platform-note">Optional. Checks your OS and CPU locally. Nothing is sent or saved.</span>
+ </div>
+ <div id="platform-result" role="status"></div>
  <div class="packages">
    <a data-build="win-x64" href="https://github.com/rewired/signal-cult-rack/releases/download/v2.2.0/SignalCult-2.2.0-win-x64.vcvplugin">Windows · x64 ↓</a>
    <a data-build="mac-arm64" href="https://github.com/rewired/signal-cult-rack/releases/download/v2.2.0/SignalCult-2.2.0-mac-arm64.vcvplugin">macOS · Apple silicon ↓</a>

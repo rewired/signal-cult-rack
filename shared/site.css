@@ -273,7 +273,14 @@ body>header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--
 #combined{width:min(92vw,570px);padding:clamp(20px,4vw,36px);background:var(--sc-bg-side)}
 #combined::backdrop{background:#000b;backdrop-filter:blur(8px)}
 #combined form{float:right}
-#combined button{font:26px/1 Arial}
+#combined form button{font:26px/1 Arial}
+.platform-check{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+#detect-platform{width:auto;height:auto;min-height:44px;padding:10px 14px;border:1px solid var(--sc-audio);border-radius:4px;color:var(--sc-audio);font:600 15px/1.3 var(--sc-font-body)}
+#detect-platform:hover{color:var(--sc-bg-deep);background:var(--sc-audio)}
+#detect-platform:disabled{opacity:.65;cursor:progress}
+#platform-note{flex:1 1 200px;color:var(--sc-muted);font-size:14px;line-height:1.45}
+#platform-result:not(:empty){margin-top:12px;font-size:15px;color:var(--sc-ink)}
+#combined .packages{margin:16px 0}
 #combined h2{margin:20px 0;font-size:clamp(26px,4vw,37px)}
 #combined p{font-size:15px;margin-top:12px}
 #combined p a{color:var(--sc-ink);text-decoration:underline;text-underline-offset:3px}
