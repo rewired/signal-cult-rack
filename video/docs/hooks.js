@@ -1266,7 +1266,14 @@ function updatePlate(state) {
   let clip=fig.querySelector('.plate-loop')
   if(clip?.dataset.format===id)continue
   if(clip){clip.pause();clip.remove()}
+  fig.querySelector('.plate-still')?.remove()
   if(!width)continue
+  // Show just the recorded display while loading or if autoplay is blocked.
+  const still=document.createElement('span')
+  still.className='plate-still'
+  still.style.backgroundImage='url("'+state.assets['Plate-still-'+id]+'")'
+  still.style.clipPath='inset('+100*48/380+'% '+100*8/120+'% '+100*(380-48-h)/380+'%)'
+  fig.querySelector('.marks').before(still)
   clip=document.createElement('video')
   clip.className='plate-loop'
   clip.dataset.format=id

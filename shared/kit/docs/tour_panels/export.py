@@ -20,7 +20,7 @@ DRIFT = "all edit play bank key form".split()
 RATIOS = dict(wide=9 / 16, classic=3 / 4, square=1, tall=4 / 3, portrait=16 / 9, label=0)
 
 
-def plate(lines, mode, text):
+def plate(lines, mode, text, dark):
     h = 104 * RATIOS[mode]
     top = 56 + h if h else 46
     for i, line in enumerate(lines):
@@ -30,9 +30,10 @@ def plate(lines, mode, text):
             lines[i] = f"RoundedRect 1 0 0 1 0 0 48 {top + 8.5} 24 3 0"
     rotation = "" if 301 - top < 120 else " rotate(-90)"
     family, size, offset = text.metrics("Oxanium-SemiBold", "RINGS", 14 if not rotation else 21, 16)
+    ink = "#252525" if dark else "#efefed"
     return (
         f'<text transform="translate(60 {n((top + 301) / 2)}){rotation}" text-anchor="middle" '
-        f'y="{n(offset)}" fill="#252525" font-size="{n(size)}" font-family="{family}" letter-spacing="1">RINGS</text>'
+        f'y="{n(offset)}" fill="{ink}" font-size="{n(size)}" font-family="{family}" letter-spacing="1">RINGS</text>'
     )
 
 
@@ -92,6 +93,19 @@ def mix(a, b, amount):
     )
 
 
+def docked_expander(content):
+    """The recorder loads the expander alone, but the tour shows it next to Scenes."""
+    # Remove the display glass (fill and outline) together with both lines.
+    content, count = re.subn(
+        r'(?:<rect\b[^>]*?/\s*>\s*){2}'
+        r'<text\b[^>]*>PLACE ME RIGHT</text>\s*<text\b[^>]*>OF SCENES</text>',
+        "", content,
+    )
+    if count != 1:
+        raise ValueError("Unexpected Scenes expander docking display. Check the Rack trace.")
+    return content
+
+
 def scene_pads(export, dark, text):
     """Match PadArt in scenes_panel.hpp."""
     first = 0 if export["model"] == "Scenes" else 8
@@ -135,9 +149,9 @@ def scene_pads(export, dark, text):
         if lit:
             ink = "#000000"
         elif dark:
-            ink = "#e4e4e4" if name else "#858587"
+            ink = "#ffffff" if name else "#aaaaac"
         else:
-            ink = "#29292b" if name else "#7c7c7d"
+            ink = "#19191b" if name else "#505052"
         family, size, offset = text.metrics("Nunito-Bold", str(scene + 1), 12.5, 16)
         out.append(
             f'<text x="{n(x + 6)}" y="{n(y + 11 + offset)}" font-size="{n(size)}" '
@@ -171,6 +185,13 @@ def svg_preview(widget):
 
 
 def extras(model, offline, dark, text):
+    if model == "VectorText":
+        # Rack draws ui::TextField outside the recorded panel commands.
+        family, size, _ = text.metrics("DejaVuSans", "SIGNAL CULT", 13, 16)
+        return (
+            '<rect x="12" y="46" width="258" height="49" rx="3" fill="#10100e" stroke="#525254"/>'
+            f'<text x="19" y="62" font-family="{family}" font-size="{n(size)}" fill="#efefed">SIGNAL CULT</text>'
+        )
     if model == "Receive":
         family, size, offset = text.metrics("Nunito-Bold", "MUTE", 7.5, 16)
         ink = "#151515" if dark else "#eee"
@@ -232,6 +253,8 @@ def job(folder, file, theme, mode, fonts):
         if key == "custom":
             source = ROOT / "video/res/brand" / f"{CUSTOM[model]}-{theme}.svg"
         else:
+            if model == "Plate8P" and key != "mark":
+                y = 6  # Centre the full signet on the 42-unit header.
             source = BRAND / (
                 "signal-cult-" + ("favicon-" if key == "mark" else "") + theme + ".svg"
             )
@@ -248,14 +271,22 @@ def job(folder, file, theme, mode, fonts):
     lines = (folder / (file.stem[:-4] + theme + ".draw")).read_text().splitlines()
     text = PanelText(fonts, model)
     extra = (
-        plate(lines, mode, text)
+        plate(lines, mode, text, dark)
         if model == "Plate8P"
         else scene_pads(export, dark, text)
         if model in ("Scenes", "ScenesPlus", "ScenesPlus16")
         else extras(model, bool(mode), dark, text)
     )
     label = link_labels(bool(mode)) if component == "link" else lambda s: s
+    if model == "VectorSvg":
+        # The first capture can precede completion of the Signal Emblem import.
+        label = lambda s: "5 shapes" if s == "0 shapes" else s
+    elif model in ("Scenes", "ScenesPlus", "ScenesPlus16"):
+        # scene_pads supplies the numbers for the illustrated state.
+        label = lambda s: "" if s.isdecimal() else s
     content = drawing(lines, model, artwork, text, label)
+    if model in ("ScenesPlus", "ScenesPlus16"):
+        content = docked_expander(content)
     for child in export["widgetTree"]["children"]:
         if model == "VectorSvg" and child["shown"] and child["class"] == "video::Preview":
             extra += svg_preview(child)

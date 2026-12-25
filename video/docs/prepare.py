@@ -333,11 +333,14 @@ def prepare(config, *, site, project_root):
      ('wide','16:9',1280,720), ('classic','4:3',960,720), ('square','1:1',720,720),
      ('tall','3:4',720,960), ('portrait','9:16',720,1280), ('label','No input',0,0)]:
   states.append(dict(id=mode,label=label,width=width,height=height))
-  # Keep the actual Pattern frame visible when the browser blocks autoplay.
+  # Use the same vector face in the index, tour and zoom dialog.
+  panel='Plate' if mode=='wide' else f'Plate-{mode}'
   for theme in ('light','dark'):
-   key=f'Plate-{theme}' if mode=='wide' else f'Plate-{mode}-{theme}'
-   config['assets'][key]='live/'+key+'.png'
+   key=f'{panel}-{theme}'
+   config['assets'][key]='panels/'+key+'.svg'
   if width:
+   # Only the Pattern display is needed from the Rack still, identical in both themes.
+   config['assets']['Plate-still-'+mode]=f'live/{panel}-dark.png'
    config['assets']['Plate-clip-'+mode]='live/Plate-'+mode+'.webm'
  streams['Plate']['states']=states
  def js(value):

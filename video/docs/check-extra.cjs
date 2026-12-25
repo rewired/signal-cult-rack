@@ -109,7 +109,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   assert.equal(await page.locator('article .format-field').isVisible(),false)
   await page.click('article [data-action="pins"]')
   // The unpatched panel decodes too. Check the actual moving picture and
-  // both Rack stills for every format, including the fallback if autoplay fails.
+  // both vector faces for every format, including the fallback if autoplay fails.
   await visit('Plate')
   const sources = new Set()
   const loop = page.locator('article .plate-loop')
@@ -121,7 +121,10 @@ module.exports = async ({page, assert, isOfflineFile}) => {
       await img.evaluate(el=>el.decode())
       sources.add(await img.getAttribute('src'))
       if (!ratio || page.url().startsWith('file:') && !isOfflineFile) continue
-      const contrast = await img.evaluate(el=>{
+      const contrast = await page.locator('article .plate-still').evaluate(async still=>{
+        const el=new Image()
+        el.src=still.style.backgroundImage.slice(5,-2)
+        await el.decode()
         const ctx=document.createElement('canvas').getContext('2d')
         ctx.drawImage(el,20,110,200,80,0,0,200,80)
         const green=ctx.getImageData(0,0,200,80).data.filter((_,i)=>i%4===1)
@@ -131,6 +134,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     }
     if (!ratio) {
       assert.equal(await loop.count(),0)
+      assert.equal(await page.locator('article .plate-still').count(),0)
       assert.ok(await page.locator('#plate-play').isHidden())
       continue
     }

@@ -10,6 +10,34 @@ ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "shared/kit/docs"
 
 
+def check_video_panel(path, panel, labels, name, theme):
+    """Verify illustrated states that differ from the standalone Rack capture."""
+    texts = [label.text for label in labels if label.text]
+    output_ink = "#252525" if theme == "dark" else "#efefed"
+    if name.startswith("Plate"):
+        logos = [svg for svg in panel.iter("{http://www.w3.org/2000/svg}svg")
+                 if svg.get("viewBox") == "0 0 70 108"]
+        if len(logos) != 1 or not 0 <= float(logos[0].get("y")) <= 12:
+            raise ValueError(f"Clipped or missing Plate signet in {path}")
+        expected = ["RINGS"]
+    elif name == "TextCue":
+        expected = ["TRIG", "PROG", "ACTV"]
+    else:
+        expected = []
+    for text in expected:
+        if [label.get("fill") for label in labels if label.text == text] != [output_ink]:
+            raise ValueError(f"Missing or low-contrast {text} in {path}")
+    if name in ("Scenes", "ScenesPlus", "ScenesPlus16"):
+        first = 1 if name == "Scenes" else 9
+        count = 16 if name == "ScenesPlus16" else 8
+        if ({"PLACE ME RIGHT", "OF SCENES"}.intersection(texts)
+                or sorted(int(t) for t in texts if t.isdecimal()) != list(range(first, first + count))):
+            raise ValueError(f"Conflicting Scenes pad layers in {path}")
+    for model, required in (("VectorText", "SIGNAL CULT"), ("VectorSvg", "5 shapes")):
+        if name == model and required not in texts:
+            raise ValueError(f"Missing default {model} content in {path}")
+
+
 def check_panel_titles(product):
     """Catch stale panel exports before embedding them in either manual."""
     if product not in ("audio", "video"):
@@ -19,11 +47,14 @@ def check_panel_titles(product):
     exceptions = {"BrokenFM", "CrtSim", "RasterRupture", "Plate"}
     names = {path.stem.rsplit("-", 1)[0] for path in folder.glob("*.svg")}
     for name in sorted(names):
-        if name.split("-")[0] in exceptions:
-            continue
         for theme, ink in (("light", "#141414"), ("dark", "#f4f4f4")):
             path = folder / f"{name}-{theme}.svg"
-            labels = ElementTree.parse(path).iter("{http://www.w3.org/2000/svg}text")
+            panel = ElementTree.parse(path)
+            labels = list(panel.iter("{http://www.w3.org/2000/svg}text"))
+            if product == "video":
+                check_video_panel(path, panel, labels, name, theme)
+            if name.split("-")[0] in exceptions:
+                continue
             titles = [label for label in labels if label.get("y") == "25.3"
                       and label.get("font-size") == "12.2" and label.text]
             if len(titles) != 1 or titles[0].get("fill") != ink:
