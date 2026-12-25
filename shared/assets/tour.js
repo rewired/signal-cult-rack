@@ -22,7 +22,7 @@ async function matchPlatform(){
   const hints=navigator.userAgentData;
   if(hints?.mobile||/Android|iPhone|iPad|CrOS/.test(navigator.userAgent))return;
   const platform=hints?.platform||navigator.platform;
-  const os=/Win/.test(platform)?'win':/Mac/.test(platform)?'mac':/Linux/.test(platform)?'lin':'';
+  const os=/Win/.test(platform)?'win':/mac/i.test(platform)?'mac':/Linux/.test(platform)?'lin':'';
   if(!os||os==='mac'&&navigator.maxTouchPoints>1)return;
   let arch='';
   if(hints?.getHighEntropyValues){
