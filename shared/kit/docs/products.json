@@ -65,6 +65,7 @@
       "name": "Patchport",
       "fullName": "Signal Cult Patchport",
       "slug": "Patchport",
+      "platformLabel": "VCV Rack 2 · Windows x64",
       "status": "Optional plugin · Windows x64",
       "optional": true,
       "accent": "#20e6c1",

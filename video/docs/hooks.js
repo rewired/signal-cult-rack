@@ -447,10 +447,27 @@ function switchScore(){
   return
  }
  video.pause()
+ const consent=document.createElement('dialog')
+ consent.setAttribute('aria-labelledby','youtubeTitle')
+ consent.style.width='min(92vw, 34rem)'
+ consent.innerHTML='<h2 id="youtubeTitle">Load YouTube?</h2><p></p>'+
+  '<p>Choose Cancel to keep the local player. To withdraw consent, choose Use local player.</p>'+
+  '<p><a href="https://signal-cult.works/privacy/#youtube" target="_blank" rel="noopener">Privacy / Datenschutz ↗</a></p>'+
+  '<form class="quicklinks" method="dialog"><button value="cancel" autofocus>Cancel</button>'+
+  '<button value="allow">Allow and load YouTube</button></form>'
+ consent.querySelector('p').textContent=@@YOUTUBE_NOTICE@@
+ toggle.closest('figure').append(consent)
+ consent.addEventListener('close',()=>{
+  consent.remove()
+  if(consent.returnValue==='allow' && video.isConnected) loadScorePlayer(video,toggle)
+ },{once:true})
+ consent.showModal()
+}
+function loadScorePlayer(video,toggle){
  const embed=document.createElement('iframe')
  embed.id='youtubeScore'
  embed.title=video.getAttribute('aria-label')
- embed.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
+ embed.allow='encrypted-media; picture-in-picture; fullscreen'
  embed.referrerPolicy='strict-origin-when-cross-origin'
  video.style.display='none'
  video.after(embed)
@@ -463,7 +480,7 @@ function seekScore(time){
  link.href='https://youtu.be/'+link.dataset.film+(seconds?'?t='+seconds:'')
  link.textContent=seconds?'Watch on YouTube at '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' ↗':'Watch on YouTube ↗'
  player.currentTime=time
- if(embed)embed.src='https://www.youtube-nocookie.com/embed/'+link.dataset.film+'?autoplay=1&start='+seconds
+ if(embed)embed.src='https://www.youtube-nocookie.com/embed/'+link.dataset.film+'?autoplay=0&playsinline=1&start='+seconds
  else player.play().catch(()=>{})
  ;(embed||player).scrollIntoView({block:'center'})
 }

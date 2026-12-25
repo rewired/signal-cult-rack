@@ -389,7 +389,7 @@ def render_manual(
         "HEADER_EXTRA_LINKS": header_extra,
         "PRODUCT_LABEL": html.escape(cfg.get("productLabel") or prod["name"]),
         "VERSION": html.escape(version),
-        "PLATFORM_LABEL": html.escape(cfg.get("platformLabel") or "VCV Rack 2 · Windows x64"),
+        "PLATFORM_LABEL": html.escape(cfg.get("platformLabel") or prod.get("platformLabel") or "VCV Rack 2 · Windows x64 · macOS (Intel and Apple silicon) · Linux x64"),
         "REPO_URL": html.escape(cfg.get("repoUrl") or prod["repoUrl"]),
         "RELEASES_URL": html.escape(cfg.get("releasesUrl") or prod["releasesUrl"]),
         "CREDITS_HTML": credits_html,

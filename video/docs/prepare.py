@@ -346,6 +346,7 @@ def prepare(config, *, site, project_root):
  def js(value):
   return json.dumps(value,ensure_ascii=False).replace('</','<\\/')
  data={
+  'YOUTUBE_NOTICE':js((root.parent/'shared/kit/docs/youtube-notice.txt').read_text('utf-8').strip()),
   'PRESSURE':js(pressure), 'SCORE':js(score), 'SCOPE':js(scope),
   'TUTORIALS':js(tutorials), 'TUTORIALIMAGES':js(tutorialImages),
   'WORKSHOP':js(lessons), 'SOURCE':source, 'DATA':js(db),
