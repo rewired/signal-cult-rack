@@ -56,7 +56,7 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    }
    assert.equal(await page.locator('article').count(),2)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-   assert.equal(await page.locator('nav a').last().getAttribute('href'), process.env.SC_PAGES_HOME || registry.homeUrl)
+   assert.equal(await page.locator('nav a').last().getAttribute('href'), (process.env.SC_PAGES_HOME || registry.homeUrl) + '#combined')
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
    await page.goto(base+'plate/#tour')
    await page.waitForURL(base+'#plate')
