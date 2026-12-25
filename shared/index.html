@@ -202,13 +202,16 @@ dialog.sc-license {
   overscroll-behavior:contain; white-space:pre-wrap; overflow-wrap:anywhere;
   color:var(--sc-body); font:14px/1.6 var(--sc-font-mono) }
 </style>
+<template id="license-reader">
 <dialog class="sc-license" aria-labelledby="license-title">
   <form method="dialog"><strong id="license-title"></strong><button autofocus>Close</button></form>
   <pre tabindex="0" aria-labelledby="license-title"></pre>
 </dialog>
+</template>
 <script>
 (() => {
-  const reader = document.querySelector('.sc-license');
+  const reader = document.getElementById('license-reader').content.querySelector('dialog');
+  reader.addEventListener('close', () => reader.remove());
   const text = reader.querySelector('pre');
   reader.addEventListener('click', event => {
     if (event.target === reader) reader.close();
@@ -221,6 +224,7 @@ dialog.sc-license {
     event.preventDefault();
     reader.querySelector('strong').textContent = link.textContent.trim();
     text.textContent = 'Loading…';
+    document.body.append(reader);
     reader.showModal();
     text.scrollTop = 0;
     if (!link.href) {
