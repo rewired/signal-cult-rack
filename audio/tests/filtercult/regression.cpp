@@ -245,6 +245,9 @@ void coefficients() {
 }
 
 void resetAndCounters() {
+    // Use the same compiled tick for both histories. With unsafe math, GCC can
+    // reassociate one inlined call differently and defeat the bit-exact check.
+    auto volatile tick = &Channel::tick;
     for (double rate : {44100., 48000., 88200., 96000., 192000.}) {
         Channel used, fresh;
         Setting s;
@@ -258,7 +261,7 @@ void resetAndCounters() {
             fresh.reset();
             for (int i = 0; i < 5000; ++i) {
                 double x = (i % 13) * .01;
-                CHECK(used.tick(x, s) == fresh.tick(x, s));
+                CHECK((used.*tick)(x, s) == (fresh.*tick)(x, s));
             }
             for (int i = 0; i < 700; ++i) used.tick(.2, s);
         }
