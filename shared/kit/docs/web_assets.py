@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import html
+import json
 import re
 from pathlib import Path
 
@@ -52,7 +54,22 @@ def write_icon_license(assets: Path) -> None:
         + license_text, encoding="utf-8")
 
 
+def website_links() -> str:
+    products = json.loads((KIT_ROOT / "docs/products.json").read_text("utf-8"))
+    base = html.escape(products["brandUrl"])
+    return (f'<div class="sc-website" role="navigation" aria-label="Signal Cult website and legal information">'
+            f'<a href="{base}">Signal Cult</a>'
+            f'<a href="{base}imprint/">Legal Notice / Impressum</a>'
+            f'<a href="{base}privacy/">Privacy / Datenschutz</a></div>')
+
+
+def license_reader() -> str:
+    return (KIT_ROOT / "docs/license-reader.in.html").read_text("utf-8")
+
+
 def render_overview(template: str) -> str:
+    template = template.replace("@@WEBSITE_LINKS@@", website_links())
+    template = template.replace("@@LICENSE_READER@@", license_reader())
     names, expand = icon_expander()
     page = expand(template)
     return page.replace("@@ICON_SPRITE@@", icon_sprite(names)).replace("@@WEB_STYLES@@", web_styles())
