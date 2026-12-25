@@ -1,4 +1,4 @@
-import {coverGlass,glassContacts} from './glass.js';
+import {glassContacts} from './glass.js';
 import * as T from 'three';
 import {bases} from './oled.js';
 
@@ -22,33 +22,6 @@ function studio(renderer,scene,hdr){
 }
 function assemble(scene,root,front,oled,drift,isVideo=false){
   front.flipY=false;front.colorSpace=T.SRGBColorSpace;front.anisotropy=8;
-  if(!drift){
-  // Update just the two mode-dependent legends.
-  const legend=document.createElement('canvas');
-  legend.width=92*6;legend.height=72*6;
-  const label=legend.getContext('2d');
-  const ink=oled.ink=new T.CanvasTexture(legend);
-  ink.colorSpace=T.SRGBColorSpace;ink.flipY=false;ink.anisotropy=8;
-  label.scale(6,6);label.textAlign='center';label.textBaseline='middle';
-  let lastRoles;
-  oled.legend=([,shape,detail])=>{
-    const key=shape+'|'+detail;
-    if(lastRoles===key)return;
-    lastRoles=key;
-    label.drawImage(front.image,264*6,249*6,92*6,72*6,0,0,92,72);
-    [shape,detail].forEach((role,i)=>{
-      if(!role)return;
-      for(const row of [7,65]){
-        const x=23+i*46;
-        label.drawImage(front.image,262*6,(249+row-6)*6,6,72,x-22,row-6,44,12);
-        label.fillStyle='#eeeeee';label.font=(row===7?'9':'8')+'px Arial';
-        label.fillText(role.toUpperCase(),x,row,42);
-      }
-    });
-    ink.needsUpdate=true;
-  };
-  oled.legend(oled.labels[Math.round(bases[0]*70)]);
-  }
   // Project contact shadows in panel space.
   const ao=document.createElement('canvas');
   ao.width=isVideo?4*(oled.width||120):drift?3000:1800;ao.height=1520;
@@ -82,23 +55,11 @@ function assemble(scene,root,front,oled,drift,isVideo=false){
     if(!o.isMesh)return;
     const name=o.material.name.slice(4);
     const pos=new T.Vector3().setFromMatrixPosition(o.matrixWorld);
-    const i=drift?o.userData.index:Math.round((pos.x+41.31733)/15.57867);
+    const i=o.userData.index;
     if(name==='OLED'&&oled.atlas&&i!==oled.live){
       ringGeometry=o.geometry;
       fixedRings.push(o.matrixWorld);
       return;
-    }
-    if(name==='Smoked glass'){
-      // The glass samples a subrectangle of the full Filter Cult panel.
-      const geo=o.geometry;
-      geo.computeBoundingBox();
-      const size=geo.boundingBox.getSize(new T.Vector3());
-      const bounds=new T.Box2(),uv=geo.attributes.uv;
-      for(let j=0;j<uv.count;j++)bounds.expandByPoint(new T.Vector2().fromBufferAttribute(uv,j));
-      const m=coverGlass(size.x,size.y,oled.screen.material,{
-        uvRect:[bounds.min.x,bounds.min.y,bounds.max.x-bounds.min.x,bounds.max.y-bounds.min.y]
-      });
-      m.position.set(pos.x,pos.y,0);scene.add(m);return;
     }
     if(name==='OLED'){
       const m=new T.Mesh(o.geometry,oled.rings[i].material);
@@ -109,22 +70,11 @@ function assemble(scene,root,front,oled,drift,isVideo=false){
       const m=new T.MeshStandardMaterial({color,metalness,roughness});
       if(name==='Anodized graphite'){
         m.map=front;m.bumpMap=front;m.bumpScale=.021;m.envMapIntensity=.42;m.aoMap=contacts;
-        if(drift)m.onBeforeCompile=shader=>{
+        m.onBeforeCompile=shader=>{
           shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
             #include <map_fragment>
             diffuseColor.rgb *= mix(.98,1.52,smoothstep(.03,.38,max(diffuseColor.r,diffuseColor.g)));
           `);
-        };
-        else m.onBeforeCompile=shader=>{
-          shader.uniforms.legendMap={value:oled.ink};
-          shader.fragmentShader='uniform sampler2D legendMap;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-            vec2 pos=(vMapUv*vec2(450.,380.)-vec2(264.,249.))/vec2(92.,72.);
-            vec4 panel=texture2D(map,vMapUv);
-            vec4 legend=texture2D(legendMap,pos);
-            diffuseColor *= all(lessThan(abs(pos-.5),vec2(.5))) ? legend : panel;
-            diffuseColor.rgb *= mix(.98,1.5,smoothstep(.03,.38,max(diffuseColor.r,diffuseColor.g)));
-          `).replace('#include <opaque_fragment>',
-            'outgoingLight*=mix(.18,1.,texture2D(aoMap,vAoMapUv).r);\n#include <opaque_fragment>');
         };
         finish?.(m,isVideo?scene.name:drift?'Drift':'Filter',ao.width/4);
       }

@@ -261,7 +261,7 @@ async function start(){
     started=true;
     pending(true);
     downloadModel('auto').catch(()=>{model=null});
-    const {build}=await import('./3d/engine.js?v=28');
+    const {build}=await import('./3d/engine.js?v=30');
     await build({pending,loadModel:()=>downloadModel('auto').finally(()=>{model=null}),stops,canvas,small,pause,ease,clamp,fallback,
       get active(){return active},get position(){return position}});
   }catch(error){fallback(error)}

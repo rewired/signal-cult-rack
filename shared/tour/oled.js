@@ -105,48 +105,62 @@ export function ring(d,i,value,basesLocal=bases,depthsLocal=depths,connected=plu
   d.texture.needsUpdate=true;
 }
 export async function displays(){
-  const screen=surface(450,380,3);
+  const screen=surface(310,304,3);
   const rings=bases.map(()=>surface(44,44,7,false));
-  const [img,{labels,response}]=await Promise.all([new T.ImageLoader().loadAsync('assets/3d/screen.webp'),probe()]);
+  const [img,{labels,response}]=await Promise.all([new T.ImageLoader().loadAsync('assets/3d/screen.webp?v=2'),probe()]);
   const g=screen.ctx;
-  g.fillStyle='#000';g.fillRect(0,0,450,380);
-  g.drawImage(img,10,46,430,201);
-  g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.filter='blur(6px)';
-  g.drawImage(img,10,46,430,201);g.filter='none';g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  // Read the captured input trace once. The bars illustrate this fixed noise
+  // spectrum attenuated by the sampled response, not a live audio stream.
+  g.drawImage(img,0,0,310,304);
+  const pixels=g.getImageData(30,660,870,192).data;
+  const input=Array.from({length:290},(_,x)=>{
+    for(let y=0;y<192;y++){
+      const n=(y*870+3*x+1)*4;
+      if(pixels[n+1]>85)return 64-y/3;
+    }
+    return 0;
+  });
   const prev=[];
   function plot(t,edited=-1){
-    const values=valuesAt(t),[type,cut,res,drive,,,mix]=values;
+    const values=valuesAt(t),[,cut,res,drive,,,mix]=values;
     rings.forEach((r,i)=>{if(prev[i]!==values[i]||i===edited)ring(r,i,values[i])});
     if(prev.length&&values.every((v,i)=>prev[i]===v))return;
     prev.splice(0,7,...values);
-    const trace=response(values),mode=Math.round(type*70),hz=18*2**(cut*10);
-    output.legend?.(labels[mode]);
+    const trace=response(values),hz=18*2**(cut*10);
     g.save();
-    g.fillStyle='#000';g.fillRect(18,98,415,130);
-    g.fillRect(321,48,116,24);g.fillRect(280,74,155,22);
-    g.fillRect(13,48,149,25);g.fillRect(13,76,36,19);
-    const freqX=f=>20+410*Math.log10(f/20)/3;
+    g.drawImage(img,0,0,310,304);
+    g.fillStyle='#10100f';
+    g.fillRect(301,0,9,12);
+    g.fillRect(173,46,132,23);
+    g.fillRect(110,194,195,22);
+    g.fillRect(9,73,292,121);
+    g.fillRect(9,219,292,66);
+    g.textAlign='right';g.font='13px monospace';g.fillStyle=hot;
+    g.fillText(hz>=1000?(hz/1000).toFixed(2)+' kHz':Math.round(hz)+' Hz',300,62);
+    g.font='8px monospace';
+    g.fillText('RES '+Math.round(res*100)+'%  DRV '+Math.round(drive*100)+'%  MIX '+Math.round(mix*100)+'%',300,208);
+    const freqX=f=>10+290*Math.log10(f/20)/3;
     g.lineWidth=.45;g.strokeStyle='#383d3c';g.beginPath();
     for(const f of [20,50,100,200,500,1000,2000,5000,10000,20000]){
-      const x=freqX(f);g.moveTo(x,101);g.lineTo(x,226);
+      const x=freqX(f);g.moveTo(x,74);g.lineTo(x,190);g.moveTo(x,220);g.lineTo(x,284);
     }
-    for(let i=0;i<6;i++){g.moveTo(20,101+i*25);g.lineTo(430,101+i*25)}
+    for(let i=0;i<6;i++){g.moveTo(10,74+i*23.2);g.lineTo(300,74+i*23.2)}
     g.stroke();
     g.textAlign='left';g.font='6px monospace';g.fillStyle='#a5abaa';
-    [12,0,-12,-24,-36].forEach((v,i)=>g.fillText(v,22,109+25*i));
-    g.font='8px monospace';g.fillText(String(mode+1).padStart(2,'0')+'/71',20,89);
-    g.shadowColor='#12fac7';g.shadowBlur=11;g.fillStyle=hot;
-    g.font='13px monospace';g.fillText(labels[mode][0],18,66,139);
-    g.textAlign='right';g.fillText(hz>=1000?(hz/1000).toFixed(2)+' kHz':Math.round(hz)+' Hz',428,66);
-    g.font='8px monospace';g.fillText('RES '+Math.round(res*100)+'%  DRV '+Math.round(drive*100)+'%  MIX '+Math.round(mix*100)+'%',428,89);
-    g.beginPath();g.rect(20,99,410,129);g.clip();
-    g.fillRect(freqX(hz)-.6,220,1.2,6);
-    g.beginPath();
-    for(let x=0;x<=410;x++)g.lineTo(x+20,226-(trace[x]+48)*125/60);
-    g.strokeStyle='#20e6c13d';g.lineWidth=4;g.shadowBlur=22;g.stroke();
-    for(const radius of [26,13,6]){
-      g.strokeStyle='#7dffe3';g.lineWidth=1.28;g.shadowBlur=radius;g.stroke();
+    [12,0,-12,-24,-36].forEach((v,i)=>g.fillText(v,12,82+23.2*i));
+    g.fillStyle='#10100f';g.fillRect(25,196,25,16);
+    g.fillStyle=cyan;g.font='8px monospace';g.fillText('OUT',29,208);
+    for(let x=0;x<290;x+=5){
+      let h=0;
+      for(let j=x;j<x+5;j++)h=Math.max(h,input[j]+trace[Math.round(j*410/290)]*64/78);
+      g.fillRect(10+x,284,4,-Math.min(h,64));
     }
+    g.beginPath();input.forEach((v,x)=>g.lineTo(10+x,284-v));
+    g.strokeStyle='#b8b8b8';g.lineWidth=.9;g.stroke();
+    g.beginPath();g.arc(Math.max(10,freqX(hz)),190,2.4,0,7);g.fill();
+    g.beginPath();
+    for(let x=0;x<=410;x++)g.lineTo(10+x*290/410,190-clamp((trace[x]+48)/60)*116);
+    g.shadowColor=cyan;g.shadowBlur=6;g.strokeStyle=hot;g.lineWidth=1.5;g.stroke();
     g.restore();screen.texture.needsUpdate=true;
   }
   const output={screen,rings,plot,labels};plot(0);return output;

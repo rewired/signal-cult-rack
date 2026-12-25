@@ -45,8 +45,10 @@ def render(site):
         + fragment('src/filtercult/browser.hpp', 'struct Family', 'void selectFilter'),
         encoding='utf8',
     )
-    # Export the actual panel print calls, including two-line and inactive labels.
-    printing = fragment('src/filtercult/panel.hpp', 'label(g,25,260', '    }\n};\nstruct FilterWidget')
+    # Export the actual panel print calls, including the CV positions and inactive labels.
+    geometry = fragment('src/filtercult/panel.hpp', 'constexpr float cvX', 'struct Print:')
+    Path('build/panel-geometry.inc').write_text(geometry, encoding='utf8')
+    printing = fragment('src/filtercult/panel.hpp', 'label(g,190,319', '    }\n};\nstruct FilterWidget')
     printing = printing.replace('int mode=m?std::lround(m->shown(TYPE)):7;', '')
     Path('build/panel-print.inc').write_text(printing, encoding='utf8')
     subprocess.run(['g++', '-std=gnu++20', '-O2', 'docs/filtercult/render.cpp', '-o', 'build/examples.exe'], check=True)
@@ -67,7 +69,7 @@ def render(site):
             clips.append(uri(data.getvalue(), 'audio/wav', f'clip-{len(clips):02}.wav'))
 
     labels = print_rows(Path('build/panel-print.tsv'), len(rows))
-    assert all(20 <= len(items) <= 22 for items in labels)
+    assert all(14 <= len(items) <= 16 for items in labels)
     layout = json.loads(read('docs/filtercult/panel.json'))
     panel = pack(layout, Path('res/FilterCult.svg'), 'filter cult', 'SIGNAL CULT AUDIO')
     assets = {

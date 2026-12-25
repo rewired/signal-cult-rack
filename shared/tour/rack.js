@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {center} from './encoders.js';
+import {cvJack} from './encoders.js';
 const mm=5.08/15;
 export const left=-97.02,right=106.68,video=204.27;
 export function buildCase(parent,extra=0){
@@ -45,7 +45,7 @@ function sockets(seq){
   }
   outputs.push(source(left+185*mm,173*mm,'CLK OUT',5,0));
   const inputs=['Type','Cutoff','Resonance','Drive','Shape','Detail','Mix'].map((name,i)=>({
-    name,id:i,p:new T.Vector3(right+center(i),-147*mm,0)
+    name,id:i,p:new T.Vector3(right+cvJack(i)[0],cvJack(i)[1],0)
   }));
   for(let i=0;i<8;i++)inputs.push({name:'Drift · '+seq.names[i],id:i+7,p:new T.Vector3(left-284*mm,(124-i*38)*mm,0)});
   inputs.push({name:'Blend · MIX',id:15,p:new T.Vector3(video-29*mm,9*mm,0)});

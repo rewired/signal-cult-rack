@@ -10,6 +10,7 @@ using namespace cult;
 #include "response.hpp"
 
 namespace panelPrint {
+#include "../../build/panel-geometry.inc"
 struct Ink { const char* role; float a = 1.f; };
 Ink ink() { return {"panel"}; }
 Ink rgb(int) { return {"output"}; }

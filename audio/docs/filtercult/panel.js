@@ -7,22 +7,23 @@ function filterPanel(onType) {
   const theme = document.getElementById('panel-theme')
   let dark = true, current = 7
   const screen = document.getElementById('response')
-  screen.setAttribute('x',10)
-  screen.setAttribute('y',84)
-  screen.setAttribute('width',430)
-  screen.setAttribute('height',158)
+  screen.setAttribute('x',134)
+  screen.setAttribute('y',56)
+  screen.setAttribute('width',310)
+  screen.setAttribute('height',238)
+  screen.setAttribute('preserveAspectRatio','none')
   panel.overlay.append(screen)
   const display = document.createElementNS(panel.svg.namespaceURI,'text')
   display.setAttribute('font-family','monospace')
   display.setAttribute('font-size',12)
   display.setAttribute('fill','#20e6c1')
-  display.setAttribute('x',24)
-  display.setAttribute('y',71)
+  display.setAttribute('x',144)
+  display.setAttribute('y',32)
   panel.overlay.append(display)
   const setters = []
   for (const knob of filterLayout.knobs) {
     setters[knob.id] = panel.encoder(knob, {
-      radius:13, track:18, stroke:3.3, sweep:2.55, step:knob.id===0?1:0,
+      radius:11, track:15, stroke:3, sweep:2.55, step:knob.id===0?1:0,
       onChange(value) {
         if (knob.id===0) onType(value)
         else output.textContent=knob.name+' · '+Math.round(value*100)+'%'

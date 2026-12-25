@@ -1,6 +1,7 @@
 struct Display:widget::TransparentWidget {
     FilterCult* m=nullptr;
-    static constexpr int N=4096, W=410;
+    static constexpr int N=4096, W=290;
+    static constexpr float curveHeight=116.f;
     dsp::RealFFT fft{N};
     alignas(16) float in[N]{}, out[2*N]{};
     Sample history[N]{};
@@ -182,8 +183,8 @@ struct Display:widget::TransparentWidget {
             nvgStrokeColor(g,color);nvgStroke(g);
         }
     }
-    float dotPitch() const {return std::min(19.f,171.f/std::max(1,channels-1));}
-    float dotX(int ch) const {return 205+(ch-.5f*(channels-1))*dotPitch();}
+    float dotPitch() const {return std::min(19.f,150.f/std::max(1,channels-1));}
+    float dotX(int ch) const {return 116+(ch-.5f*(channels-1))*dotPitch();}
     void drawDots(NVGcontext* g) const {
         int selected=m->selected.load();
         for(int ch=0;ch<channels;ch++){
@@ -191,19 +192,19 @@ struct Display:widget::TransparentWidget {
             auto color=voiceColor(ch);
             if(selected==ch){
                 auto glow=color;
-                glow.a=.16f;circle(g,x,40,9.5f,glow);
-                glow.a=.38f;circle(g,x,40,6.6f,glow);
-                circle(g,x,40,5.2f,rgb(0xffffff));
-                circle(g,x,40,4.3f,color);
-                circle(g,x,40,2.1f,rgb(0xffffff,210));
+                glow.a=.16f;circle(g,x,58,9.5f,glow);
+                glow.a=.38f;circle(g,x,58,6.6f,glow);
+                circle(g,x,58,5.2f,rgb(0xffffff));
+                circle(g,x,58,4.3f,color);
+                circle(g,x,58,2.1f,rgb(0xffffff,210));
             }else{
-                if(ch==hoverDot)circle(g,x,40,5.2f,rgb(0xffffff,180));
+                if(ch==hoverDot)circle(g,x,58,5.2f,rgb(0xffffff,180));
                 color.a=m->view[ch].visible.load()||(!summed&&ch==front)?.92f:.42f;
                 if(hidden&(1u<<ch)){
                     color.a=.8f;
-                    circle(g,x,40,4.2f,color);
-                    line(g,x-3.1f,43.1f,x+3.1f,36.9f,rgb(0),1.9f);
-                }else circle(g,x,40,4.2f,color);
+                    circle(g,x,58,4.2f,color);
+                    line(g,x-3.1f,61.1f,x+3.1f,54.9f,rgb(0),1.9f);
+                }else circle(g,x,58,4.2f,color);
             }
         }
     }
@@ -214,14 +215,7 @@ struct Display:widget::TransparentWidget {
         const auto& v=live[front].values;
         int mode=std::clamp(int(v[TYPE]),0,ModeCount-1);
         auto col=voiceColor(front),muted=rgb(0x989891),grid=rgb(0x343432);
-        // Bright response, quieter outline and translucent fill for each accent.
-        static const int tones[][3]={
-            {0xff3727,0xe5334b,0xc8102e}, {0xffdf24,0xe6b42b,0xc68a0e},
-            {0x4af87a,0x32c66a,0x12904a}, {0x679fff,0x527de6,0x274fc5},
-            {0x25ffcf,0x1acaaa,0x009782}, {0xf47dff,0xd350e0,0x9b2eb7}
-        };
-        auto& tone=tones[voiceAccentIndex(m,front)];
-        const auto response=rgb(tone[0]), input=rgb(0x929292), output=rgb(tone[1]);
+        const auto response=col, input=rgb(0xbabac0), output=col;
         float hz=18*exp2f(10*v[CUT]);
         bool mixed=false;
         float low=hz,high=hz;
@@ -252,8 +246,8 @@ struct Display:widget::TransparentWidget {
             }
         }
         auto name=mixed?"Multiple types":modeName(mode);
-        float nameSize=std::min(17.f,266.f/name.size());
-        label(g,10,16,name,col,nameSize,NVG_ALIGN_LEFT,true);
+        float nameSize=std::min(17.f,350.f/name.size());
+        label(g,10,16,name,rgb(0xf4f4f4),nameSize,NVG_ALIGN_LEFT,true);
         bool notes=m&&m->notes.load();
         auto freq=cutoffText(low,notes);
         if(high>low){
@@ -267,62 +261,79 @@ struct Display:widget::TransparentWidget {
             freq=shortPitch(low)+" - "+shortPitch(high);
             if(!notes&&high<1000)freq+=" Hz";
         }
-        if(!summed&&(mode==kVowelXY||mode==kClassicDiode))
-            label(g,318,16,string::f("CUT %.0f",127*v[CUT]),muted,10,NVG_ALIGN_RIGHT,true);
-        label(g,420,16,freq,col,high>low?14:17,NVG_ALIGN_RIGHT,true);
-        label(g,10,40,mixed?"MULTI":string::f("%02d/%d",mode+1,ModeCount),muted,10,NVG_ALIGN_LEFT,true);
-        label(g,45,40,"IN",input,10,NVG_ALIGN_LEFT,true);
-        label(g,63,40,"OUT",output,10,NVG_ALIGN_LEFT,true);
-        if(channels>1){
-            label(g,105,40,summed?"SUM":string::f("%d/%d",front+1,channels),col,9,NVG_ALIGN_RIGHT,true);
-            drawDots(g);
+        label(g,300,58,freq,col,high>low?13:17,NVG_ALIGN_RIGHT,true);
+        label(g,10,33,mixed?"MULTI":string::f("%02d/%d",mode+1,ModeCount),muted,10,NVG_ALIGN_LEFT,true);
+        if(!mixed){
+            for(const auto& family:families){
+                if(std::find(family.modes.begin(),family.modes.end(),mode)==family.modes.end())continue;
+                label(g,51,33,family.title,muted,11,NVG_ALIGN_LEFT,true);
+                break;
+            }
         }
+        if(!summed&&(mode==kVowelXY||mode==kClassicDiode))
+            label(g,201,33,string::f("CUT %.0f",127*v[CUT]),muted,10,NVG_ALIGN_RIGHT,true);
+        label(g,10,205,"IN",input,10,NVG_ALIGN_LEFT,true);
+        label(g,29,205,"OUT",output,10,NVG_ALIGN_LEFT,true);
+        if(channels>1){
+            label(g,20,58,summed?"SUM":string::f("%d/%d",front+1,channels),col,10,NVG_ALIGN_CENTER,true);
+            drawDots(g);
+        }else label(g,10,58,"CUTOFF",muted,11,NVG_ALIGN_LEFT,true);
         if(summed){
             // Fixed columns keep the voice targets clear even at 16 channels.
             for(int i=0;i<3;i++){
-                float x=319+42*i;
+                float x=160+56*i;
                 auto value=minPct[i]==maxPct[i]?string::f("%d%%",minPct[i])
                     :string::f("%d-%d%%",minPct[i],maxPct[i]);
-                label(g,x,34,names[i],muted,9,NVG_ALIGN_CENTER,true);
-                label(g,x,46,value,col,10,NVG_ALIGN_CENTER,true);
+                label(g,x,199,names[i],muted,9,NVG_ALIGN_CENTER,true);
+                label(g,x,211,value,col,10,NVG_ALIGN_CENTER,true);
             }
         }else{
-            label(g,420,40,string::f("RES %.0f%% DRV %.0f%% MIX %.0f%%",100*v[RES],100*v[DRIVE],100*v[MIX]),col,channels>1?10:11,NVG_ALIGN_RIGHT,true);
+            label(g,300,205,string::f("RES %.0f%% DRV %.0f%% MIX %.0f%%",100*v[RES],100*v[DRIVE],100*v[MIX]),col,channels>1?10:11,NVG_ALIGN_RIGHT,true);
         }
         auto xpos=[](float f){return 10+W*log10f(f/20)/3;};
         for(int f:{20,50,100,200,500,1000,2000,5000,10000,20000}){
             float x=xpos(f);
-            line(g,x,55,x,180,grid,.6);
-            label(g,x,190,f<1000?std::to_string(f):std::to_string(f/1000)+"k",muted,10,NVG_ALIGN_CENTER,true);
+            line(g,x,74,x,190,grid,.6);
+            line(g,x,220,x,284,grid,.6);
+            label(g,x,295,f<1000?std::to_string(f):std::to_string(f/1000)+"k",muted,10,NVG_ALIGN_CENTER,true);
         }
         for(int i=0;i<=5;i++){
-            float y=55+25.f*i;
-            line(g,10,y,420,y,grid,.6);
-            if(i<5)label(g,12,y+5,std::to_string(12-12*i),muted,8,NVG_ALIGN_LEFT,true);
+            float y=74+curveHeight*i/5;
+            line(g,10,y,300,y,i==1?muted:grid,.6);
+            if(i<5)label(g,12,y+6,std::to_string(12-12*i),muted,9,NVG_ALIGN_LEFT,true);
         }
-        for(int t:{1,0,2}){
-            if(t==2){
-                drawVoices(g,10,55,W,125);
-                if(summed)continue;
-            }
+        drawVoices(g,10,74,W,curveHeight);
+        if(!summed){
             nvgBeginPath(g);
             for(int x=0;x<=W;x++){
-                float y=180-125.f/104*traces[t==2?2+front:t][x];
+                float y=74+curveHeight*(1-traces[2+front][x]/104);
                 if(!x)nvgMoveTo(g,10,y);else nvgLineTo(g,10+x,y);
             }
-            if(t==2){
-                nvgStrokeWidth(g,4.5);nvgStrokeColor(g,rgb(tone[0],45));nvgStroke(g);
-            }
-            nvgStrokeWidth(g,t==2?1.9:1);
-            nvgStrokeColor(g,t==2?response:t?output:input);nvgStroke(g);
-            if(t==1){
-                nvgBeginPath(g);nvgMoveTo(g,10,180);
-                for(int x=0;x<=W;x++)nvgLineTo(g,10+x,180-125.f/104*traces[t][x]);
-                nvgLineTo(g,420,180);nvgClosePath(g);
-                nvgFillColor(g,rgb(tone[2],125));nvgFill(g);
+            nvgStrokeWidth(g,1.9f);nvgStrokeColor(g,response);nvgStroke(g);
+            if(mode!=kVowelXY&&mode!=kClassicDiode){
+                float x=std::clamp(xpos(hz),10.f,300.f);
+                line(g,x,74,x,190,rgb(0xffffff,75),.8f);
+                line(g,x,220,x,284,rgb(0xffffff,75),.8f);
+                circle(g,x,74+curveHeight,2.4f,response);
             }
         }
-        if(!summed&&mode!=kVowelXY&&mode!=kClassicDiode)line(g,xpos(hz),173,xpos(hz),180,response,1.5);
+        // Keep the 5 V spectrum scale separate from the impulse response.
+        // Each bar retains the strongest output bin in its frequency interval.
+        constexpr float spectrumHeight=64.f;
+        nvgBeginPath(g);
+        for(int x=0;x<W;x+=5){
+            int end=std::min(x+5,W);
+            float peak=*std::max_element(traces[1]+x,traces[1]+(end==W?W+1:end));
+            float h=spectrumHeight*peak/104;
+            if(h>0)nvgRect(g,10+x,284-h,3.5f,h);
+        }
+        nvgFillColor(g,output);nvgFill(g);
+        nvgBeginPath(g);
+        for(int x=0;x<=W;x++){
+            float y=284-spectrumHeight*traces[0][x]/104;
+            if(!x)nvgMoveTo(g,10,y);else nvgLineTo(g,10+x,y);
+        }
+        nvgStrokeWidth(g,1.f);nvgStrokeColor(g,input);nvgStroke(g);
     }
 };
 
@@ -336,7 +347,7 @@ struct VoiceDot:widget::OpaqueWidget {
         visible=display->m&&display->channels>1&&ch<display->channels;
         if(visible){
             box.size={display->dotPitch(),23};
-            box.pos=display->box.pos.plus({display->dotX(ch)-box.size.x/2,29});
+            box.pos=display->box.pos.plus({display->dotX(ch)-box.size.x/2,47});
         }
         OpaqueWidget::step();
     }
@@ -389,7 +400,7 @@ struct CurveDrag:widget::Widget {
     Display* display=nullptr;
     bool dragging=false,hover=false;
     float before[2]{};
-    CurveDrag(){box.size={Display::W,125};}
+    CurveDrag(){box.size={Display::W,Display::curveHeight};}
     void onHover(const HoverEvent& e) override {e.consume(this);}
     void onEnter(const EnterEvent&) override {hover=true;}
     void onLeave(const LeaveEvent&) override {hover=false;}

@@ -1,4 +1,11 @@
-const {chromium}=require('playwright'),assert=require('node:assert')
+const assert=require('node:assert')
+const {chromium}=(()=>{
+ try {return require('playwright')}
+ catch(error){
+  if(error.code!=='MODULE_NOT_FOUND')throw error
+  return require('playwright-core')
+ }
+})()
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.BROWSER_EXE})
  try{
@@ -10,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  await p.evaluate(()=>document.fonts.ready)
  await p.screenshot({path:'build/manual.png'})
  await p.click('[data-action=light]');await p.click('#next')
- assert.match(await p.textContent('.item.active'),/Change Type$/)
+ assert.match(await p.textContent('.item.active'),/Browse$/)
  assert.equal(await p.getAttribute('html','lang'),'en')
  await p.click('.hot[title="CV & outer rings"]')
  assert.match(await p.textContent('.detail'),/Ctrl \+ Shift \+ right-click/)
@@ -56,7 +63,7 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  const fs=require('node:fs')
  for (const [chapter,file,folder] of [
    ['start','FilterCult.vcv','examples/filtercult/'],
-   ['start','signal cult.vcvm','shared/kit/docs/'],
+   ['start','signal cult.vcvm','../shared/kit/docs/'],
    ['notes','Chord.vcv','examples/filtercult/']
  ]) {
    await p.evaluate(id=>{location.hash=id},chapter)

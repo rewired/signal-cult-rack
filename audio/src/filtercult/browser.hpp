@@ -28,7 +28,7 @@ struct UnitsButton:widget::OpaqueWidget {
     }
 };
 
-#include "display.hpp"
+
 
 // Grouping is independent of the stored TYPE indices and CV order.
 struct Family {const char* title; std::vector<int> modes;};
@@ -65,6 +65,8 @@ void selectFilter(FilterCult* m,int mode){
     q->setValue(mode);
     APP->history->push(change);
 }
+#include "display.hpp"
+
 struct FilterBrowser:widget::OpaqueWidget {
     static constexpr int count=std::size(families);
     static constexpr float width=446,height=394,split=166,top=55,row=19.5;
@@ -109,8 +111,8 @@ struct FilterBrowser:widget::OpaqueWidget {
         if(!w)return false;
         auto a=w->getAbsoluteOffset({0,0}),b=w->getAbsoluteOffset(w->box.size);
         auto local=pos.minus(a).div(w->getAbsoluteZoom());
-        if(local.x>=189&&local.x<=261&&local.y>=51&&local.y<=73)return false;
-        return pos.x>=a.x&&pos.y>=a.y+42*w->getAbsoluteZoom()&&pos.x<b.x&&pos.y<b.y;
+        if(local.x>=382&&local.x<=406&&local.y>=9&&local.y<=33)return false;
+        return pos.x>=a.x&&pos.y>=a.y&&pos.x<b.x&&pos.y<b.y;
     }
     void onHover(const HoverEvent& e) override {
         mouse=localPos(e.pos);
@@ -120,7 +122,8 @@ struct FilterBrowser:widget::OpaqueWidget {
         if(passThrough(e.pos)){
             auto w=APP->scene->rack->getModule(id);
             Vec pos=e.pos.minus(w->getAbsoluteOffset({0,0})).div(w->getAbsoluteZoom());
-            if(pos.minus({103,282}).norm()>14)return;
+            auto* type=w->getParam(TYPE);
+            if(!type||pos.minus(type->getRelativeOffset(type->box.size.mult(.5f),w)).norm()>11)return;
         }
         e.consume(this);
         if(e.action!=GLFW_PRESS)return;

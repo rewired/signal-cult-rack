@@ -2,8 +2,14 @@ import * as T from 'three';
 import {bases,depths,plugged,names,defaults,valuesAt,clamp} from './oled.js';
 
 const mm=5.08/15;
-export const center=i=>(103+46*i-225)*mm;
-const capY=(190-282)*mm,jackY=(190-337)*mm;
+import layout from '../../audio/docs/filtercult/panel.json';
+export const center=i=>(layout.knobs[i].x-layout.width/2)*mm;
+export const capY=i=>(layout.height/2-layout.knobs[i].y)*mm;
+export const cvJack=i=>{
+  const {x,y}=layout.ports.find(p=>p.type==='input'&&p.id===i);
+  return [(x-layout.width/2)*mm,(layout.height/2-y)*mm];
+};
+export const knobScale=15/18;
 export function bindEncoders(canvas,camera,oled,time,stopOrbit,update,offset=0){
   const readout=document.querySelector('#readout'),ray=new T.Raycaster();
   let active=null,hover=null;
@@ -57,28 +63,29 @@ export function bindEncoders(canvas,camera,oled,time,stopOrbit,update,offset=0){
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((event.clientX-rect.left)*2/rect.width-1,1-(event.clientY-rect.top)*2/rect.height),camera);
     const at=z=>ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-z),new T.Vector3());
-    const face=at(.08),top=at(4.67);
+    const face=at(.08),top=at(4.67*knobScale);
     if(!face||!top)return null;
-    const glass=at(-.355);
+    const glass=at(.5);
     if(glass){
       const x=(glass.x-offset)/mm+225,y=190-glass.y/mm;
-      if(y>=48&&y<=76){
-        if(x>=163&&x<189)return {kind:'prev',i:0};
-        if(x>261&&x<=287)return {kind:'next',i:0};
-        if((x>=189&&x<=261)||(x>=13&&x<=160))return {kind:'menu',i:0};
+      if(y>=9&&y<=33){
+        if(x>=354&&x<=378)return {kind:'prev',i:0};
+        if(x>=410&&x<=434)return {kind:'next',i:0};
+        if(x>=382&&x<=406)return {kind:'menu',i:0};
       }
     }
     face.x-=offset;top.x-=offset;
     // The projected side of the cap belongs to Base, even at oblique views.
     const delta=top.clone().sub(face);delta.z=0;
     for(let i=0;i<7;i++){
-      const dx=center(i)-face.x,dy=capY-face.y;
+      const dx=center(i)-face.x,dy=capY(i)-face.y;
       const along=clamp((dx*delta.x+dy*delta.y)/Math.max(delta.lengthSq(),1e-8));
-      if(Math.hypot(dx-along*delta.x,dy-along*delta.y)<4.52)return {i,kind:'base'};
+      if(Math.hypot(dx-along*delta.x,dy-along*delta.y)<4.52*knobScale)return {i,kind:'base'};
     }
     for(let i=0;i<7;i++){
-      if(Math.hypot(center(i)-face.x,capY-face.y)<=7.54)return {i,kind:'depth'};
-      if(!offset&&Math.hypot(center(i)-face.x,jackY-face.y)<4.15)return {i,kind:'jack'};
+      if(Math.hypot(center(i)-face.x,capY(i)-face.y)<=18*mm)return {i,kind:'depth'};
+      const [x,y]=cvJack(i);
+      if(!offset&&Math.hypot(x-face.x,y-face.y)<4.15)return {i,kind:'jack'};
     }
     return null;
   }
