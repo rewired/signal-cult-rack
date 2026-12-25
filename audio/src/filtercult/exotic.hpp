@@ -330,7 +330,7 @@ struct Exotic {
             if(!shared){
                 if(a!=cache.fracA||b!=cache.fracB){
                     static constexpr auto tree=[] {
-                        struct Node {double offset=0; int depth=0;};
+                        struct Node {double offset; int depth;};
                         std::array<Node,15> nodes{};
                         for(int i=1;i<15;i++){
                             const auto parent=nodes[(i-1)/2];
