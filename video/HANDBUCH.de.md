@@ -214,7 +214,7 @@ Wähle **Audio** als Träger oder lade **28 Audio Trace**. **AUDIO IN** liest de
 
 Alle 56 Original-Presets sind unter **Phase modulation** und **Frequency modulation** auswählbar. Die Reglergruppen am erweiterten Panel legen Trägerform, Luma- und Farbverarbeitung, Jitter, Drift, Dropout, Feedback und Phosphor-Nachleuchten offen. Jeder Drehregler hat einen CV-Eingang. Im Kontextmenü stehen Farbmodus, Feedback-Modell, Feedback-Einspeisung und Dropout-Stufe. **Preview** kennzeichnet Looks, die unter anderem die externe Modulationsmatrix oder Time Jitter verwenden. Time Jitter verändert in Rack die Zeitbasis der Effektbewegung. Preset und Reglerwerte werden im Rack-Patch gespeichert.
 
-**COLOR MODE**, **FEEDBACK MODEL**, **FEEDBACK INJECTION** und **DROPOUT STAGE** stehen direkt am Panel. Die PM- und FM-Formeln, der Demo-Träger und die Werkspresets stammen aus SIGNAL CULT Broken FM von rewired-vfx und Contributors. Die Lizenz liegt bei [LICENSE](LICENSE).
+**COLOR MODE**, **FEEDBACK MODEL**, **FEEDBACK INJECTION** und **DROPOUT STAGE** stehen direkt am Panel. Die PM- und FM-Formeln, der Demo-Träger und die Werkspresets stammen aus SIGNAL CULT Broken FM von Signal Cult und Contributors. Die Lizenz liegt bei [LICENSE](LICENSE).
 
 ## Farbkanäle
 

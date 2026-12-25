@@ -2,7 +2,7 @@
 
 Copyright © 2026 Signal Cult contributors. The original software, documentation
 and technical LAN16 patch configurations use [GPL-3.0-or-later](LICENSE).
-The Signal Cult logo and both favicon variants are original work by rewired-vfx. The four light and dark brand SVGs are also available under [GPL-3.0-or-later](LICENSE). Earlier permissions remain valid.
+The Signal Cult logo and both favicon variants are original work by Signal Cult. The four light and dark brand SVGs are also available under [GPL-3.0-or-later](LICENSE). Earlier permissions remain valid.
 
 ## Software in the plugin
 

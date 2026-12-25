@@ -1,5 +1,5 @@
 #version 130
-// Adapted from SIGNAL CULT CRT SIM. Copyright (c) 2026, rewired-vfx and contributors.
+// Adapted from SIGNAL CULT CRT SIM. Copyright (c) 2026, Signal Cult and contributors.
 // See LICENSE for the license notice.
 in vec2 uv;out vec4 color;
 uniform sampler2D source;

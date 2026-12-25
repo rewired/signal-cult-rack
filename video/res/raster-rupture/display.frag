@@ -1,5 +1,5 @@
 #version 130
-// Adapted from SIGNAL CULT Raster Rupture. Copyright (c) 2026, rewired-vfx and contributors.
+// Adapted from SIGNAL CULT Raster Rupture. Copyright (c) 2026, Signal Cult and contributors.
 // See LICENSE for the license notice.
 in vec2 uv;
 uniform sampler2D rendered;uniform sampler2D sourceImage;uniform sampler2D maskImage;
