@@ -3164,9 +3164,18 @@ dialog.sc-license {
     reader.remove();
     reader.querySelector('iframe')?.remove();
     original.remove();
+    reader.querySelector('.sc-credits')?.remove();
     text.hidden = false;
   });
   const text = reader.querySelector('pre');
+  function credits(content, titleId) {
+    const article = document.createElement('article');
+    article.className = 'sc-credits';
+    article.tabIndex = 0;
+    article.setAttribute('aria-labelledby', titleId);
+    article.append(content.cloneNode(true));
+    return article;
+  }
   reader.addEventListener('click', event => {
     if (event.target === reader) reader.close();
     const button = event.target.closest('[data-credit-license]');
@@ -3177,8 +3186,7 @@ dialog.sc-license {
     title.textContent = button.textContent;
     license.setAttribute('aria-labelledby', title.id);
     const body = license.querySelector('pre');
-    body.setAttribute('aria-labelledby', title.id);
-    body.textContent = button.nextElementSibling.content.textContent;
+    body.replaceWith(credits(button.nextElementSibling.content, title.id));
     license.addEventListener('click', e => { if (e.target === license) license.close(); });
     license.addEventListener('close', () => license.remove(), {once:true});
     document.body.append(license);
@@ -3213,7 +3221,8 @@ dialog.sc-license {
     reader.showModal();
     text.scrollTop = 0;
     if (contentTemplate) {
-      text.replaceChildren(contentTemplate.content.cloneNode(true));
+      text.hidden = true;
+      reader.append(credits(contentTemplate.content, 'license-title'));
       return;
     }
     if (!link.href) {
