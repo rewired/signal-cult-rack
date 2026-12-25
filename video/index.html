@@ -4767,6 +4767,46 @@ function performancePlayer(film,poster,title,duration){
  ${hosted?'<button id="switchScore" onclick="switchScore()">Use YouTube player</button>':''}
  </div></figure>`
 }
+// Shared by the homepage film dialog and the optional player in the Video manual.
+// Only the explicit Allow action may create an iframe. Consent ends with this player.
+function youtubePermission(container, {privacy, explanation, allow, cancel}) {
+  const notice = document.createElement('p');
+  notice.textContent = "Loading this player shares your IP address, browser details and video choice with Google. YouTube may use cookies or local storage and process data in the US. Playback starts only when you press Play." + ' ' + explanation;
+  const link = document.createElement('a');
+  link.href = privacy;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = 'Privacy / Datenschutz ↗';
+  const actions = document.createElement('div');
+  actions.className = 'quicklinks';
+  function action(id, label, handler) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = id;
+    button.textContent = label;
+    button.onclick = handler;
+    actions.append(button);
+  }
+  action('load-video', 'Allow and load YouTube', allow);
+  action('decline', 'Cancel', cancel);
+  container.replaceChildren(notice, link, actions);
+}
+
+function youtubeFrame(title) {
+  const frame = document.createElement('iframe');
+  frame.title = title;
+  frame.allow = "autoplay 'none'; encrypted-media; picture-in-picture; fullscreen";
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  return frame;
+}
+
+function youtubeSource(id, seconds = 0) {
+  const url = new URL('https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id));
+  url.search = 'autoplay=0&playsinline=1&rel=0';
+  if (seconds > 0) url.searchParams.set('start', Math.floor(seconds));
+  return url.href;
+}
+
 function switchScore(){
  const video=$('#scorePlayer'), frame=$('#youtubeScore'), toggle=$('#switchScore')
  if(frame){
@@ -4779,12 +4819,13 @@ function switchScore(){
  const consent=document.createElement('dialog')
  consent.setAttribute('aria-labelledby','youtubeTitle')
  consent.style.width='min(92vw, 34rem)'
- consent.innerHTML='<h2 id="youtubeTitle">Load YouTube?</h2><p></p>'+
-  '<p>Choose Cancel to keep the local player. To withdraw consent, choose Use local player.</p>'+
-  '<p><a href="https://signal-cult.works/privacy/#youtube" target="_blank" rel="noopener">Privacy / Datenschutz ↗</a></p>'+
-  '<form class="quicklinks" method="dialog"><button value="cancel" autofocus>Cancel</button>'+
-  '<button value="allow">Allow and load YouTube</button></form>'
- consent.querySelector('p').textContent="Loading this player shares your IP address, browser details and video choice with Google. YouTube may use cookies or local storage and process data in the US. Playback starts only when you press Play."
+ consent.innerHTML='<h2 id="youtubeTitle">Load YouTube?</h2><div></div>'
+ youtubePermission(consent.querySelector('div'),{
+  privacy:"https://signal-cult.works/privacy/#youtube",
+  explanation:'Choose Cancel to keep the local player. To withdraw consent, choose Use local player.',
+  allow:()=>consent.close('allow'), cancel:()=>consent.close()
+ })
+ consent.querySelector('#decline').autofocus=true
  toggle.closest('figure').append(consent)
  consent.addEventListener('close',()=>{
   consent.remove()
@@ -4793,11 +4834,8 @@ function switchScore(){
  consent.showModal()
 }
 function loadScorePlayer(video,toggle){
- const embed=document.createElement('iframe')
+ const embed=youtubeFrame(video.getAttribute('aria-label'))
  embed.id='youtubeScore'
- embed.title=video.getAttribute('aria-label')
- embed.allow='encrypted-media; picture-in-picture; fullscreen'
- embed.referrerPolicy='strict-origin-when-cross-origin'
  video.style.display='none'
  video.after(embed)
  toggle.textContent='Use local player'
@@ -4809,7 +4847,7 @@ function seekScore(time){
  link.href='https://youtu.be/'+link.dataset.film+(seconds?'?t='+seconds:'')
  link.textContent=seconds?'Watch on YouTube at '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' ↗':'Watch on YouTube ↗'
  player.currentTime=time
- if(embed)embed.src='https://www.youtube-nocookie.com/embed/'+link.dataset.film+'?autoplay=0&playsinline=1&start='+seconds
+ if(embed)embed.src=youtubeSource(link.dataset.film,seconds)
  else player.play().catch(()=>{})
  ;(embed||player).scrollIntoView({block:'center'})
 }
@@ -6070,7 +6108,8 @@ dialog.sc-license {
 </template>
 <script>
 (() => {
-  const reader = document.getElementById('license-reader').content.querySelector('dialog');
+  const template = document.getElementById('license-reader').content.querySelector('dialog');
+  const reader = template.cloneNode(true);
   const original = document.createElement('a');
   original.className = 'original';
   original.textContent = 'New tab';
@@ -6085,12 +6124,27 @@ dialog.sc-license {
   const text = reader.querySelector('pre');
   reader.addEventListener('click', event => {
     if (event.target === reader) reader.close();
+    const button = event.target.closest('[data-credit-license]');
+    if (!button) return;
+    const license = template.cloneNode(true);
+    const title = license.querySelector('strong');
+    title.id = 'credit-license-title';
+    title.textContent = button.textContent;
+    license.setAttribute('aria-labelledby', title.id);
+    const body = license.querySelector('pre');
+    body.setAttribute('aria-labelledby', title.id);
+    body.textContent = button.nextElementSibling.content.textContent;
+    license.addEventListener('click', e => { if (e.target === license) license.close(); });
+    license.addEventListener('close', () => license.remove(), {once:true});
+    document.body.append(license);
+    license.showModal();
   });
   document.addEventListener('click', async event => {
     const link = event.target.closest('[data-license], [data-legal]');
     if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey ||
         event.altKey || event.shiftKey || !reader.showModal) return;
-    if (link.hasAttribute('data-license') && link.href && location.protocol === 'file:') return;
+    const contentTemplate = link.dataset.content && document.getElementById(link.dataset.content);
+    if (!contentTemplate && link.hasAttribute('data-license') && link.href && location.protocol === 'file:') return;
     event.preventDefault();
     const title = link.textContent.trim();
     reader.querySelector('strong').textContent = title;
@@ -6113,6 +6167,10 @@ dialog.sc-license {
     document.body.append(reader);
     reader.showModal();
     text.scrollTop = 0;
+    if (contentTemplate) {
+      text.replaceChildren(contentTemplate.content.cloneNode(true));
+      return;
+    }
     if (!link.href) {
       text.textContent = document.getElementById('license-text').content.textContent;
       return;

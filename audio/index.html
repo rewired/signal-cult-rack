@@ -211,7 +211,8 @@ dialog.sc-license {
 </template>
 <script>
 (() => {
-  const reader = document.getElementById('license-reader').content.querySelector('dialog');
+  const template = document.getElementById('license-reader').content.querySelector('dialog');
+  const reader = template.cloneNode(true);
   const original = document.createElement('a');
   original.className = 'original';
   original.textContent = 'New tab';
@@ -226,12 +227,27 @@ dialog.sc-license {
   const text = reader.querySelector('pre');
   reader.addEventListener('click', event => {
     if (event.target === reader) reader.close();
+    const button = event.target.closest('[data-credit-license]');
+    if (!button) return;
+    const license = template.cloneNode(true);
+    const title = license.querySelector('strong');
+    title.id = 'credit-license-title';
+    title.textContent = button.textContent;
+    license.setAttribute('aria-labelledby', title.id);
+    const body = license.querySelector('pre');
+    body.setAttribute('aria-labelledby', title.id);
+    body.textContent = button.nextElementSibling.content.textContent;
+    license.addEventListener('click', e => { if (e.target === license) license.close(); });
+    license.addEventListener('close', () => license.remove(), {once:true});
+    document.body.append(license);
+    license.showModal();
   });
   document.addEventListener('click', async event => {
     const link = event.target.closest('[data-license], [data-legal]');
     if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey ||
         event.altKey || event.shiftKey || !reader.showModal) return;
-    if (link.hasAttribute('data-license') && link.href && location.protocol === 'file:') return;
+    const contentTemplate = link.dataset.content && document.getElementById(link.dataset.content);
+    if (!contentTemplate && link.hasAttribute('data-license') && link.href && location.protocol === 'file:') return;
     event.preventDefault();
     const title = link.textContent.trim();
     reader.querySelector('strong').textContent = title;
@@ -254,6 +270,10 @@ dialog.sc-license {
     document.body.append(reader);
     reader.showModal();
     text.scrollTop = 0;
+    if (contentTemplate) {
+      text.replaceChildren(contentTemplate.content.cloneNode(true));
+      return;
+    }
     if (!link.href) {
       text.textContent = document.getElementById('license-text').content.textContent;
       return;
