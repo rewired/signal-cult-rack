@@ -2,7 +2,7 @@
 
 ## Scope
 
-Copyright © 2026 rewired-vfx and contributors. The original Signal Cult Video code, shaders, presets, graphics, documentation and technical setup of the example patches are licensed under the GNU General Public License, version 3 or any later version ([GPL-3.0-or-later](LICENSE)). The Signal Cult logo and both favicon variants are original work by rewired-vfx. The four light and dark brand SVGs are also available under [GPL-3.0-or-later](LICENSE). Earlier permissions remain valid. [Music, musical sequences and recordings](#music) are excluded.
+Copyright © 2026 Signal Cult and contributors. The original Signal Cult Video code, shaders, presets, graphics, documentation and technical setup of the example patches are licensed under the GNU General Public License, version 3 or any later version ([GPL-3.0-or-later](LICENSE)). The Signal Cult logo and both favicon variants are original work by Signal Cult. The four light and dark brand SVGs are also available under [GPL-3.0-or-later](LICENSE). Earlier permissions remain valid. [Music, musical sequences and recordings](#music) are excluded.
 
 Third-party material retains its own terms. The preview films are provided for demonstration. No separate reuse rights to the films are granted.
 
