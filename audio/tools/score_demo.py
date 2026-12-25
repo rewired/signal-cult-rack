@@ -38,18 +38,18 @@ def build(personal=False, studio=False):
                     -1 if i == 101 else 101], take=[0, 48000, []])
         if studio and i == 101:
             program = (ROOT / "audio/tools/score_trio.score").read_text(encoding="utf-8").strip()
-            data = dict(schema=2, program=program, settings=[0, -1, 1984, 0, -1], take=[0, 48000, []])
+            data = dict(schema=4, program=program, settings=[0, -1, 1984, 0, -1], take=[0, 48000, []])
         if studio and i == 103:
-            program = '(score "Image"\n  (let opacity (clamp bus))\n  (out poly 1 in)\n  (out cv 1 opacity))'
-            data = dict(schema=2, program=program, settings=[0, -1, 1984, 3, 101], take=[0, 48000, []])
+            program = '(score "Image"\n  (let opacity (clamp bus))\n  (out poly A in)\n  (out cv 1 opacity))'
+            data = dict(schema=4, program=program, settings=[0, -1, 1984, 3, 101], take=[0, 48000, []])
         add(dict(plugin="SignalCult", model="Score", id=i, data=data,
                  params=[dict(id=0, value=0), dict(id=1, value=0)]), x, y)
 
-    add(template(video, "Monitor"), 30, 0)
-    add(template(video, "Pattern"), 54, 0)
-    blend = add(template(video, "BlendPlus"), 30, 2)
+    add(template(video, "Monitor"), 50, 0)
+    add(template(video, "Pattern"), 78, 0)
+    blend = add(template(video, "BlendPlus"), 50, 2)
     blend["params"] = [dict(id=0, value=0)]
-    for model, x in [("VCO", 30), ("ADSR", 39), ("VCA-1", 48), ("AudioInterface2", 58)]:
+    for model, x in [("VCO", 50), ("ADSR", 59), ("VCA-1", 68), ("AudioInterface2", 78)]:
         m = add(template(audio, model), x, 1)
         if model == "VCA-1":
             m["params"][0]["value"] = 0.16
@@ -59,7 +59,7 @@ def build(personal=False, studio=False):
         if personal and model == "AudioInterface2":
             m["data"] = dict(audio=dict(driver=6, deviceName="Line (Steinberg UR816C)",
                                          sampleRate=48000.0, blockSize=256, inputOffset=0, outputOffset=0))
-    add(dict(id=90, plugin="Fundamental", model="Sum", version="2.6.4"), 53, 1)
+    add(dict(id=90, plugin="Fundamental", model="Sum", version="2.6.4"), 73, 1)
 
     def wire(src, out, dst, port, color):
         cables.append(dict(id=len(cables)+1, outputModuleId=src, outputId=out,
@@ -76,14 +76,14 @@ def build(personal=False, studio=False):
     wire(1, 0, 3, 0, 5)
     wire(3, 0, 4, 0, 5)
 
-    for target, hp, text, color in [(101, 20, "Director  RUN / RST", "#ffd788"),
-                                    (102, 20, "Music  Down one octave", "#ffae88"),
-                                    (103, 20, "Image  Light CV" if studio else "Image  Held notes", "#88eaff"),
+    for target, hp, text, color in [(101, 40, "Director  RUN / RST", "#ffd788"),
+                                    (102, 40, "Music  Down one octave", "#ffae88"),
+                                    (103, 40, "Image  Light CV" if studio else "Image  Held notes", "#88eaff"),
                                     (10, 9, "Sine voices", "#ffae88"),
                                     (3, 72, "Chord opacity", "#88eaff"),
                                     (4, 24, "Result", "#88eaff")]:
         width = float(len(text)*6+14)
-        labels.append(dict(moduleId=target, x=(hp*15-width)/2, y=1.0, width=width, size=11.0,
+        labels.append(dict(moduleId=target, x=(hp*15-width)/2, y=346.0 if hp == 40 else 1.0, width=width, size=11.0,
                            text=text, color=color, fontColor="#121216", angle=0.0, skew=0.0,
                            opacity=1.0, font=0))
     return dict(version="2.6.6", zoom=-0.7, gridOffset=[0, 0], modules=modules, cables=cables)

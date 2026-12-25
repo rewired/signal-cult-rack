@@ -1,3 +1,13 @@
+// Resolve old bookmarks through the generated link, including versioned downloads.
+function openScoreBookmark(){
+ if(!/^#score(?:-|\/|$)/.test(location.hash))return
+ const target=new URL(document.querySelector('header a[href$="#score"]').href)
+ target.search=location.search
+ target.hash=location.hash
+ location.replace(target)
+}
+openScoreBookmark()
+window.addEventListener('hashchange',openScoreBookmark)
 const pages=SC_MANUAL_CONFIG.pages.map(p=>p.id);
 const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit',...records.map(r=>r.title),'Ensemble & arp','Playback directions','CV & outputs','Reference'];
 const view=document.createElement('div')
@@ -360,7 +370,6 @@ SCManual.registerStateHook(({reason,state,page:chapter})=>{
 })
 const chapterPages=SC_MANUAL_CONFIG.pages
 for(const [i,p] of chapterPages.entries()){
- if(p.id.startsWith('score'))continue
  p.name=titles[i]
  p.searchItems=[]
  if(i<6){

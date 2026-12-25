@@ -236,6 +236,9 @@ struct Studio : widget::OpaqueWidget {
         Less,
         More,
         EditText,
+        OutputsMenu,
+        OpenScore,
+        SaveScore,
         Add = 100
     };
     explicit Studio(int64_t moduleId) : id(moduleId) {
@@ -271,6 +274,7 @@ struct Studio : widget::OpaqueWidget {
         if (revision == m->revision)
             return;
         revision = m->revision;
+        if (doc.exposed != m->edit.exposed) fitPending = true;
         doc = m->edit;
         compileDocument(doc, preview);
         if (selected >= 0 && !doc.present(selected))
@@ -322,7 +326,7 @@ struct Studio : widget::OpaqueWidget {
     bool hasInput(int i) const {
         return i >= ports || (i > 0 && i < bus && !doc.graph.nodes[i - 1].source());
     }
-    Type type(int i) const { return i == notesJack ? Poly : i == cvJack ? Value : doc.graph.type(i); }
+    Type type(int i) const { return i >= ports ? (noteEndpoint(i - ports) ? Poly : Value) : doc.graph.type(i); }
     int jackAt(Vec p, bool out) const {
         if (!out)
             for (int i = slots; i >= 1; --i)
@@ -385,7 +389,7 @@ struct Studio : widget::OpaqueWidget {
                                                  : op == Divide    ? 3
                                                  : op == Transpose ? -12
                                                  : op == Macro     ? 1
-                                                 : op == Cv        ? 1
+                                                 : (op == Cv || op == PolyInput || op == GateInput) ? 1
                                                  : op == Mutate    ? 4
                                                  : op == Flash     ? 8
                                                                    : 0};
@@ -419,6 +423,53 @@ struct Studio : widget::OpaqueWidget {
             return;
         }
         switch (command) {
+        case OpenScore:
+        case SaveScore:
+            scoreFileDialog(id,command==SaveScore);
+            if (command==OpenScore && (m = target()) && revision!=m->revision) {
+                selected = -1;
+                fitPending = true;
+                message.clear();
+                sync();
+            }
+            break;
+        case OutputsMenu: {
+            auto menu = createMenu();
+            menu->addChild(createMenuLabel("Output nodes / check to show"));
+            for (int kind = 0; kind < 3; ++kind) {
+                menu->addChild(createSubmenuItem(std::array<string,3>{"Poly", "CV", "Trigger"}[kind], "",
+                    [owner = id, kind](ui::Menu* list) {
+                        auto m = sc::findModule<Score>(owner);
+                        if (!m) return;
+                        for (int n = 0; n < (kind ? valueCount : polyCount); ++n) {
+                            int sink = kind == 0 ? polyIndex(n) : kind == 1 ? cvIndex(n) : trigIndex(n);
+                            int idx = ports + sink;
+                            bool ext = onExpander(sink);
+                            string detail = ext ? (m->hasOut.load() ?
+                                "score out" : "score out offline") : "score";
+                            list->addChild(createCheckMenuItem(outputName(sink) + " / " + detail, "",
+                                [owner, idx] {
+                                    auto s = sc::findModule<Score>(owner);
+                                    return s && s->edit.present(idx);
+                                }, [owner, idx, sink] {
+                                    auto s = sc::findModule<Score>(owner);
+                                    if (!s || s->pending || sink < 2) return;
+                                    Edit next = s->edit;
+                                    if (next.present(idx)) {
+                                        if (next.inputOf(idx) >= 0) return;
+                                        next.exposed &= ~(1u << sink);
+                                    } else {
+                                        next.exposed |= 1u << sink;
+                                        next.place(idx, {next.pos[notesJack].x, 40.f});
+                                    }
+                                    next.textCode.clear();
+                                    change(owner, next);
+                                }, sink < 2 || m->pending || m->edit.inputOf(idx) >= 0));
+                        }
+                    }));
+            }
+            break;
+        }
         case Close:
             requestDelete();
             break;
@@ -508,6 +559,59 @@ struct Studio : widget::OpaqueWidget {
         }
         }
     }
+    void addressMenu(int idx) {
+        auto host = target();
+        if (!host || host->pending) { message = "Apply or revert the draft first"; return; }
+        if (!idx) { routes(createMenu(), id); return; }
+        auto menu = createMenu();
+        auto choose = [owner=id, rev=host->revision, idx](int number, bool channel) {
+            auto m = sc::findModule<Score>(owner);
+            if (!m || m->pending || m->revision != rev) return;
+            auto next = m->edit;
+            if (idx >= ports) {
+                const int dest = ports + number;
+                if (dest == idx || next.inputOf(dest) >= 0) return;
+                next.wire(dest, next.inputOf(idx));
+                next.wire(idx, -1);
+                next.exposed |= 1u << number;
+                std::swap(next.pos[dest],next.pos[idx]);
+                if (idx >= ports+2) next.exposed &= ~(1u << (idx-ports));
+                else next.place(idx, {next.pos[dest].x,next.pos[dest].y+110});
+            } else {
+                auto& n = next.graph.nodes[idx-1];
+                (channel ? n.channel : n.arg) = number;
+            }
+            next.textCode.clear();
+            change(owner,next);
+        };
+        if (idx >= ports) {
+            int from = idx-ports;
+            menu->addChild(createMenuLabel("Route to"));
+            for (int k = 0; k < (noteEndpoint(from) ? polyCount : valueCount); ++k) {
+                int sink = noteEndpoint(from) ? polyIndex(k) : from < 20 ? cvIndex(k) : trigIndex(k);
+                bool busy = doc.inputOf(ports+sink) >= 0 && sink != from;
+                menu->addChild(createCheckMenuItem(outputName(sink), busy ? "In use" :
+                    onExpander(sink) && !host->hasOut ? "Offline" : "",
+                    [=]{ return sink==from; }, [=]{ choose(sink,false); },busy));
+            }
+            return;
+        }
+        Node n = doc.graph.nodes[idx-1];
+        menu->addChild(createMenuLabel(names[n.op]));
+        for (int k=1; k<=n.most(); ++k) {
+            Node choice=n;
+            choice.arg=k;
+            menu->addChild(createCheckMenuItem(string(names[n.op])+" "+std::to_string(k),
+                choice.requiresInputBank() && !host->hasIn ? "Offline" : "",
+                [=]{return n.arg==k;}, [=]{choose(k,false);}));
+        }
+        if (n.op == Cv)
+            menu->addChild(createSubmenuItem("Channel",std::to_string(n.channel),[=](ui::Menu* list) {
+                for (int k=1;k<=voices;++k)
+                    list->addChild(createCheckMenuItem(std::to_string(k),"",[=]{return k==n.channel;},
+                                                       [=]{choose(k,true);}));
+            }));
+    }
     void onButton(const ButtonEvent& e) override {
         OpaqueWidget::onButton(e);
         if (e.action != GLFW_PRESS || e.getTarget() == field)
@@ -547,7 +651,14 @@ struct Studio : widget::OpaqueWidget {
         }
         for (int i = blocks - 1; i >= 0; --i)
             if (doc.present(i) && Rect(origin(i), Vec(150, 74).mult(zoom)).contains(mouse)) {
-                selected = drag = i;
+                selected = i;
+                auto pos = mouse.minus(origin(i)).div(zoom);
+                if (pos.y < 29 && pos.x >= 93 && (i == 0 || i >= ports ||
+                    (i < bus && (doc.graph.nodes[i-1].signalInput() || doc.graph.nodes[i-1].op == Macro)))) {
+                    addressMenu(i);
+                    return;
+                }
+                drag = i;
                 return;
             }
         selected = -1;
@@ -736,19 +847,32 @@ struct Studio : widget::OpaqueWidget {
         button(386, 12, 49, "Fit", Fit);
         button(442, 12, 61, "Undo", Undo);
         button(510, 12, 61, "Redo", Redo);
-        if (w > 820)
-            p.label(590, 26, doc.title.substr(0, size_t((w - 790) / 9)), p.ink, 14);
+        button(578, 12, 88, "Outputs", OutputsMenu);
+        button(673,12,103,"Open Score",OpenScore);
+        button(783,12,122,"Save Score As",SaveScore);
+        if (w > 1120)
+            p.label(920, 26, doc.title.substr(0, size_t((w - 1110) / 10)), p.ink, 14);
         button(w - 178, 12, 83, m->transport ? "Stop" : "Run", Run, m->transport);
         button(w - 87, 12, 72, "Close", Close);
         if (view != 2) {
             p.rect(left, 56, right - left, bottom - 56, sc::surfacePalette(true).panelBottom);
-            p.label(17, 73, "DRAG TO ADD", p.muted, 11);
-            const int cols = 2, rows = (OpCount + 1) / 2;
-            const float rowHeight = std::min(31.f, (bottom - 90 - 70) / rows);
-            for (int i = 0; i < OpCount; ++i)
-                button(10 + (i % cols) * 72, 90 + int(i / cols) * rowHeight, 69, names[i],
-                       Add + i, false, std::min(27.f, rowHeight - 2));
-            float y = 90 + rows * rowHeight + 4;
+            p.label(17, 70, "INPUTS", p.muted, 11);
+            const int sources[] = {PolyInput, Cv, GateInput, Macro, ClockInput, Phase};
+            const float rowHeight = std::min(31.f, (bottom - 175) / ((OpCount+1)/2));
+            int cell = 0;
+            auto tile = [&](int op, float top) {
+                button(10 + (cell%2)*72, top + (cell/2)*rowHeight, 69, names[op],
+                       Add + op, false, rowHeight-2);
+                ++cell;
+            };
+            for (int op : sources) tile(op,80);
+            float top = 80 + rowHeight*3;
+            p.label(17,top+10,"OPERATIONS",p.muted,11);
+            cell = 0;
+            for (int op=0; op<OpCount; ++op)
+                if (std::find(std::begin(sources),std::end(sources),op)==std::end(sources))
+                    tile(op,top+20);
+            float y=top+24+((cell+1)/2)*rowHeight;
             button(10, y, 137, "Paste OMN", Import);
             button(10, y + 31, 137, "Copy OMN", Export);
             if (bottom > y + 125) {
@@ -787,24 +911,39 @@ struct Studio : widget::OpaqueWidget {
                         p.rect(x - 2, y0 - 2, 154, 78, p.ink, 8);
                     p.rect(x, y0, 150, 74, p.card, 7);
                     p.rect(x + 10, y0 + 29, 130, 1, p.rule);
-                    string name = i == notesJack ? "POLY OUT"
-                                  : i == cvJack  ? "CV OUT"
-                                  : i == 0       ? "POLY IN"
+                    string name = i >= ports ? outputName(i - ports) + " OUT"
+                                  : i == 0       ? "SOURCE"
                                   : i == bus     ? "CV BUS"
                                                  : names[n.op];
                     p.label(x + 13, y0 + 15, name, color, 15);
-                    if (i > 0 && i < bus)
+                    const bool selectable = n.signalInput() || n.op == Macro;
+                    if (i == 0 || i >= ports || selectable) {
+                        p.rect(x+104,y0+4,40,21,p.rule,4);
+                        p.label(x+111,y0+15,selectable ? std::to_string(n.arg)+"  v" : "  v",color,12);
+                    } else if (i > 0 && i < bus)
                         p.label(x + 119, y0 + 15, inlet(i), p.muted, 11);
                     string info = i == 0       ? modes[doc.mode]
                                   : i >= ports ? doc.ref(doc.inputOf(i))
                                                : doc.ids[i];
+                    if (i >= ports && onExpander(i - ports) && !m->hasOut.load())
+                        info = "Offline / " + info;
                     if (n.op == During)
                         info = n.arg < int(doc.sections.size()) ? "in " + doc.sections[n.arg].first : "Add a section";
-                    if (n.numbered())
+                    if (n.numbered() && !selectable)
                         info = info.substr(0, 9) + "   " + std::to_string(n.arg);
+                    if (selectable) {
+                        string detail = n.op == Cv ? "CH "+std::to_string(n.channel)+"   " : "";
+                        if (n.requiresInputBank() && !m->hasIn.load()) detail += "OFFLINE";
+                        else if (preview.reached[i]) {
+                            float value = m->nodeLevels[i].load(std::memory_order_relaxed);
+                            detail += n.type()==Poly ? std::to_string(int(value))+" voices" :
+                                rack::string::f("%.2f V",value);
+                        }
+                        p.label(x+14,y0+61,detail,p.muted,11);
+                    }
                     if (n.op == Omn)
                         info = doc.ids[i].substr(0, 6) + " / " + std::to_string(preview.phrases[i].size);
-                    p.label(x + 14, y0 + 50, info.substr(0, 15), p.ink, 14);
+                    p.label(x + 14, y0 + (selectable ? 42 : 50), info.substr(0, 15), p.ink, 14);
                     if (hasInput(i))
                         p.jack(at(i, false), i >= ports ? color : n.input() == Poly ? p.accent : p.note);
                     if (n.dual())

@@ -375,7 +375,7 @@
         32,
         0
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -391,8 +391,8 @@
         }
       ],
       "data": {
-        "schema": 2,
-        "program": "(score \"Director\"\n  (tempo 120)\n  (section Dawn 2)\n  (section Tide 2)\n  (section Dusk 2)\n  (let keys (omn \"e d3f3a3 stacc a3 stacc g3as3d4 stacc d3 stacc as2d3f3 stacc f3 stacc c3g3e4 stacc e3g3b3 stacc\"))\n  (let swell (curve (0 0.32) (2 0.85) (3 1) (4 0.85) (6 0.32)))\n  (let Energy (macro 1))\n  (let strength (multiply swell Energy))\n  (out poly 1 keys)\n  (out cv 1 strength))",
+        "schema": 4,
+        "program": "(score \"Director\"\n  (tempo 120)\n  (section Dawn 2)\n  (section Tide 2)\n  (section Dusk 2)\n  (let keys (omn \"e d3f3a3 stacc a3 stacc g3as3d4 stacc d3 stacc as2d3f3 stacc f3 stacc c3g3e4 stacc e3g3b3 stacc\"))\n  (let swell (curve (0 0.32) (2 0.85) (3 1) (4 0.85) (6 0.32)))\n  (let Energy (macro 1))\n  (let strength (multiply swell Energy))\n  (out poly A keys)\n  (out cv 1 strength))",
         "settings": [
           0,
           -1,
@@ -411,7 +411,7 @@
       "id": 1,
       "plugin": "SignalCult",
       "model": "Drift",
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -1120,11 +1120,11 @@
           },
           {
             "moduleId": 1,
-              "x": 331.0,
-              "y": 36.0,
-              "width": 88.0,
-              "size": 10.0,
-              "text": "Bass sequence",
+            "x": 331.0,
+            "y": 36.0,
+            "width": 88.0,
+            "size": 10.0,
+            "text": "Bass sequence",
             "color": "#ffd788",
             "fontColor": "#121216",
             "angle": 0.0,
@@ -1232,8 +1232,8 @@
           },
           {
             "moduleId": 101,
-            "x": 67.0,
-            "y": 1.0,
+            "x": 217.0,
+            "y": 346.0,
             "width": 166.0,
             "size": 11.0,
             "text": "1   Director / Energy   M1",
@@ -1246,8 +1246,8 @@
           },
           {
             "moduleId": 102,
-            "x": 76.0,
-            "y": 1.0,
+            "x": 226.0,
+            "y": 346.0,
             "width": 148.0,
             "size": 11.0,
             "text": "2   Music / Chords   M1",
@@ -1260,8 +1260,8 @@
           },
           {
             "moduleId": 103,
-            "x": 79.0,
-            "y": 1.0,
+            "x": 229.0,
+            "y": 346.0,
             "width": 142.0,
             "size": 11.0,
             "text": "3   Image / Light   M1",
@@ -1394,10 +1394,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        52,
+        72,
         0
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -1413,8 +1413,8 @@
         }
       ],
       "data": {
-        "schema": 2,
-        "program": "(score \"Music\"\n  (tempo 120)\n  (let voice (transpose 12 in))\n  (let Volume (macro 1))\n  (let gain (multiply bus Volume))\n  (out poly 1 voice)\n  (out cv 1 gain))",
+        "schema": 4,
+        "program": "(score \"Music\"\n  (tempo 120)\n  (let voice (transpose 12 in))\n  (let Volume (macro 1))\n  (let gain (multiply bus Volume))\n  (out poly A voice)\n  (out cv 1 gain))",
         "settings": [
           0,
           -1,
@@ -1434,10 +1434,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        72,
+        112,
         0
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -1453,8 +1453,8 @@
         }
       ],
       "data": {
-        "schema": 2,
-        "program": "(score \"Image\"\n  (tempo 120)\n  (let attack (divide (count in) 10))\n  (let wash (divide bus 2))\n  (let Light (macro 1))\n  (let opacity (multiply (add attack wash) Light))\n  (out poly 1 in)\n  (out cv 1 opacity))",
+        "schema": 4,
+        "program": "(score \"Image\"\n  (tempo 120)\n  (let attack (divide (count in) 10))\n  (let wash (divide bus 2))\n  (let Light (macro 1))\n  (let opacity (multiply (add attack wash) Light))\n  (out poly A in)\n  (out cv 1 opacity))",
         "settings": [
           0,
           -1,
@@ -1508,7 +1508,7 @@
         8,
         0
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": []
     },
     {
@@ -1516,10 +1516,10 @@
       "plugin": "SignalCult",
       "model": "Recorder",
       "pos": [
-        92,
+        152,
         0
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": []
     },
     {
@@ -1527,10 +1527,10 @@
       "plugin": "SignalCult",
       "model": "FormatMaster",
       "pos": [
-        104,
+        164,
         0
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 3,
@@ -1550,7 +1550,7 @@
         0,
         2
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -1578,7 +1578,7 @@
         10,
         2
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -1620,7 +1620,7 @@
         20,
         2
       ],
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 1,

@@ -24,14 +24,14 @@ def programs():
   (let swell (curve (0 0.32) (2 0.85) (3 1) (4 0.85) (6 0.32)))
   (let Energy (macro 1))
   (let strength (multiply swell Energy))
-  (out poly 1 keys)
+  (out poly A keys)
   (out cv 1 strength))""",
         """(score "Music"
   (tempo 120)
   (let voice (transpose 12 in))
   (let Volume (macro 1))
   (let gain (multiply bus Volume))
-  (out poly 1 voice)
+  (out poly A voice)
   (out cv 1 gain))""",
         """(score "Image"
   (tempo 120)
@@ -39,7 +39,7 @@ def programs():
   (let wash (divide bus 2))
   (let Light (macro 1))
   (let opacity (multiply (add attack wash) Light))
-  (out poly 1 in)
+  (out poly A in)
   (out cv 1 opacity))"""]
 
 
@@ -57,7 +57,7 @@ def build(personal=False):
                               params=[dict(id=k, value=v) for k, v in (params or {}).items()])
         width = float(len(text)*6+10)
         assert width <= hp*15
-        labels.append(dict(moduleId=i, x=(hp*15-width)/2, y=1.0, width=width, size=11.0,
+        labels.append(dict(moduleId=i, x=(hp*15-width)/2, y=346.0 if hp == 40 else 1.0, width=width, size=11.0,
                            text=text, color=color, fontColor="#121216", angle=0.0, skew=0.0,
                            opacity=1.0, font=0))
         return m
@@ -70,9 +70,9 @@ def build(personal=False):
     labels[:] = [label for label in labels if label["moduleId"] != 101]
     for i, program in enumerate(programs()):
         name = ["Director / Energy", "Music / Chords", "Image / Light"][i]
-        m = add(101+i, "Score", 32+20*i, 0, 20, f"{i+1}   {name}   M1",
+        m = add(101+i, "Score", 32+40*i, 0, 40, f"{i+1}   {name}   M1",
                 {0: 0, 1: 0, 2: 1.0}, [yellow, peach, cyan][i])
-        m["data"] = dict(schema=2, program=program, settings=[0, -1, 1984, 3 if i else 0,
+        m["data"] = dict(schema=4, program=program, settings=[0, -1, 1984, 3 if i else 0,
                          101 if i else -1], take=[0, 48000, []])
     # Mirror strict Send for the starter. Later transfers are explicit.
     def track(lane):
@@ -107,8 +107,8 @@ def build(personal=False):
     wire(102, 3, 91, 0, 3)
     wire(91, 0, 8, 0, 1)
     add(200, "Monitor", 8, 0, 24, "Picture")
-    add(201, "Recorder", 92, 0, 12, "AV take")
-    add(202, "FormatMaster", 104, 0, 18, "Project", {3: 3, 6: 3})
+    add(201, "Recorder", 152, 0, 12, "AV take")
+    add(202, "FormatMaster", 164, 0, 18, "Project", {3: 3, 6: 3})
     add(203, "Pattern", 0, 2, 10, "Blue rings", {0: 0, 1: 4, 2: 0, 3: 0.055})
     add(204, "Pattern", 10, 2, 10, "Gold stripes", {0: 1, 1: 3, 2: 0, 3: 0.58})
     modules[204]["data"] = dict(cvDepth=[1.0, 0.26, 1.0, 1.0], cvAdditive=[False, True, False, False])

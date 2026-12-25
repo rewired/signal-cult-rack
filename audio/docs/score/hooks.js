@@ -8,6 +8,9 @@ const rigs=[
  ['Horizon','96 BPM · Film ostinato. Six notes run over four accents.',light,[12,25.3]],
  ['Smoke','82 BPM · Trip-hop. Chords sit behind a crooked break.',light,[11.5,19.3]]
 ];
+SCManual.registerPageHook('score-language',({$})=>{
+ $('#threeInputs').onclick=()=>SCManual.download('Three Inputs.score',@@THREEINPUTS@@,'text/plain;charset=utf-8');
+});
 SCManual.registerPageHook('score-play',({$})=>{
  const host=$('#keynoteRigs');
  host.innerHTML=rigs.map(([name,text,chords],i)=>`<section><h3>${name}</h3><p>${text}</p>

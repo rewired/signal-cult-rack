@@ -1,6 +1,14 @@
 # Signal Cult Score — a modular composition environment
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Development plan](PLAN.md)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Development plan](PLAN.md)
+
+## Current Rack routing
+
+Open [Three Inputs.score](Three%20Inputs.score) in Studio with **Open Score**. The three physical banks `(poly-in 1)`, `(poly-in 2)` and `(poly-in 3)` feed A, B and C independently. SOURCE selects `in` on F. Use `(cv-in 7 3)` for CV jack 7, channel 3. Omitting the channel selects channel 1. The left expander adds Poly 2 and 3, CV 5–12 and Gate 1–8. The right expander adds E–H, CV 5–12 and TRIG 5–12.
+
+Apply or revert any code draft before using **Save Score As**. Files contain up to 32 KB of UTF-8 program text. Save your Rack patch for wiring and performance settings. See the [migration notes](../../CHANGELOG.md#unreleased) before loading older work.
+
+## Original design
 
 **Design proposal 0.1.** Score is a proposed module inside SignalCult. All controls, syntax, limits and protocols below are design targets. The [P3 lab](P3.md) and [P4 Studio](P4.md) implement a subset under the model ID `Score`. See [research notes](PROVENANCE.md) for implementation boundaries. The first instrument should be useful with an ordinary polyphonic synth, even in a patch with no Drift or Video.
 
@@ -105,7 +113,7 @@ Use a small declarative language with parenthesized forms. Score parses data and
   (seed 1984)
   (let theme (omn "q d4 mp e f4 a4 q c5 f -q"))
   (let answer (transpose -12 (reverse theme)))
-  (out poly 1 answer))
+  (out poly A answer))
 ```
 
 The source plays D4 for a quarter, F4 and A4 for an eighth each, C5 for a quarter, then a quarter rest. Reverse mirrors each interval around the end of the bar, including silence. The answer starts with a quarter rest, then C4, A3, F3 and D3. The velocity travels with the note. On the canvas this is OMN → Reverse → Transpose → Poly Out. Changing −12 to −7 edits the same argument as turning the Transpose control.

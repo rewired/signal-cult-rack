@@ -95,7 +95,7 @@ def generate(ref, mode, *, builder=None):
     return job
 
 MANUALS = {
-    'audio/drift': 'Drift.html', 'audio/filtercult': 'FilterCult.html',
+    'audio/drift': 'Drift.html', 'audio/score': 'Score.html', 'audio/filtercult': 'FilterCult.html',
     'video': 'Signal Cult - Visual Manual.html', 'link': 'Signal Cult Link.html',
     'patchport': 'Patchport.html',
 }
@@ -314,6 +314,8 @@ def manual_tests(job, origin, full_offline=False):
     tasks = [('audio', 'audio/docs/check-site.cjs')]
     for route, offline in MANUALS.items():
         extra = ['--extra', 'docs/check-extra.cjs'] if '/' not in route else []
+        if route == 'audio/score':
+            extra = ['--extra', 'docs/score/check-extra.cjs']
         if route == 'patchport':
             extra.extend(['--min-img-height', '760'])
         for flag, target in [('--site', job/'site'/route), ('--offline', offline)]:
@@ -398,7 +400,9 @@ def check(job, *, full_offline=False):
     save(job/'qa.json', dict(passed=False))
     verify(job)
     audio = job/'src/audio'
-    for name, target in [('Drift.html', b'FilterCult.html#tour'), ('FilterCult.html', b'Drift.html#all')]:
+    for name, target in [('Drift.html', b'Score.html#score'), ('FilterCult.html', b'Score.html#score'),
+                         ('Score.html', b'Drift.html#all'), ('Score.html', b'FilterCult.html#tour'),
+                         ('Drift.html', b'FilterCult.html#tour'), ('FilterCult.html', b'Drift.html#all')]:
         if target not in (audio/name).read_bytes():
             sys.exit('Broken offline cross-link in ' + name)
     before = fingerprints(job)

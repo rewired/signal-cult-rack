@@ -390,7 +390,7 @@
         24,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -410,8 +410,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Keynote\"\n  (tempo 82)\n  (let harmony (latch in (omn \"w d4f4a4c5 d4f4a4c5 as3d4f4a4 a3c4e4g4\")))\n  (out poly 1 harmony)\n  (out cv 1 none))",
+        "schema": 4,
+        "program": "(score \"Keynote\"\n  (tempo 82)\n  (let harmony (latch in (omn \"w d4f4a4c5 d4f4a4c5 as3d4f4a4 a3c4e4g4\")))\n  (out poly A harmony)\n  (out cv 1 none))",
         "settings": [
           -1,
           -1,
@@ -431,10 +431,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        44,
+        64,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -454,8 +454,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Broken Toy\"\n  (tempo 82)\n  (swing 60)\n  (let kick (omn \"e c2 ff stacc -s s c2 mf stacc -q -s s c2 ff stacc e c2 mf stacc -q\"))\n  (let snare (omn \"-q e c3 ff stacc marc -s s c3 p stacc -q s c3 ff stacc marc c3 pp stacc -s s c3 mp stacc\"))\n  (let hat (omn \"s c5 f stacc c5 pp stacc e c5 mf stacc s c5 p trem\"))\n  (let Break (macro 1))\n  (let drums (mix (stutter (mix kick snare) Break) (stutter hat Break)))\n  (out poly 1 drums)\n  (out cv 1 (invert (flash kick 5))))",
+        "schema": 4,
+        "program": "(score \"Broken Toy\"\n  (tempo 82)\n  (swing 60)\n  (let kick (omn \"e c2 ff stacc -s s c2 mf stacc -q -s s c2 ff stacc e c2 mf stacc -q\"))\n  (let snare (omn \"-q e c3 ff stacc marc -s s c3 p stacc -q s c3 ff stacc marc c3 pp stacc -s s c3 mp stacc\"))\n  (let hat (omn \"s c5 f stacc c5 pp stacc e c5 mf stacc s c5 p trem\"))\n  (let Break (macro 1))\n  (let drums (mix (stutter (mix kick snare) Break) (stutter hat Break)))\n  (out poly A drums)\n  (out cv 1 (invert (flash kick 5))))",
         "settings": [
           -1,
           -1,
@@ -475,10 +475,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        64,
+        104,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -498,8 +498,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Low Lamp\"\n  (tempo 82)\n  (swing 60)\n  (let walk (omn \"q. c2 f e c2 p stacc -q e ds2 mf leg f2 mf q. c2 f s g2 p stacc as1 mp stacc q c2 mf -q\"))\n  (let line (key walk in))\n  (out poly 1 line)\n  (out cv 1 (flash line 12)))",
+        "schema": 4,
+        "program": "(score \"Low Lamp\"\n  (tempo 82)\n  (swing 60)\n  (let walk (omn \"q. c2 f e c2 p stacc -q e ds2 mf leg f2 mf q. c2 f s g2 p stacc as1 mp stacc q c2 mf -q\"))\n  (let line (key walk in))\n  (out poly A line)\n  (out cv 1 (flash line 12)))",
         "settings": [
           -1,
           -1,
@@ -519,10 +519,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        84,
+        144,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -542,8 +542,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Smoke Room\"\n  (tempo 82)\n  (swing 60)\n  (let harmony (held in))\n  (let hand (omn \"e. c4d4e4f4 mp leg s d4e4 pp stacc -e e c4d4e4f4 p -s s f4 mf leg e. g4 p s e4 pp stacc h d4e4f4 mp e. g4 p leg s f4 pp stacc -q -e\"))\n  (let Loose (macro 1))\n  (let keys (arp (mutate hand Loose 4) harmony))\n  (out poly 1 keys)\n  (out cv 1 (level keys)))",
+        "schema": 4,
+        "program": "(score \"Smoke Room\"\n  (tempo 82)\n  (swing 60)\n  (let harmony (held in))\n  (let hand (omn \"e. c4d4e4f4 mp leg s d4e4 pp stacc -e e c4d4e4f4 p -s s f4 mf leg e. g4 p s e4 pp stacc h d4e4f4 mp e. g4 p leg s f4 pp stacc -q -e\"))\n  (let Loose (macro 1))\n  (let keys (arp (mutate hand Loose 4) harmony))\n  (out poly A keys)\n  (out cv 1 (level keys)))",
         "settings": [
           -1,
           -1,
@@ -1428,8 +1428,8 @@
           },
           {
             "moduleId": 101,
-            "x": 82.0,
-            "y": 1.0,
+            "x": 232.0,
+            "y": 346.0,
             "width": 136.0,
             "size": 11.0,
             "text": "1   KEYNOTE / HARMONY",
@@ -1442,8 +1442,8 @@
           },
           {
             "moduleId": 102,
-            "x": 103.0,
-            "y": 1.0,
+            "x": 253.0,
+            "y": 346.0,
             "width": 94.0,
             "size": 11.0,
             "text": "2   DRUMS   M1",
@@ -1456,8 +1456,8 @@
           },
           {
             "moduleId": 103,
-            "x": 121.0,
-            "y": 1.0,
+            "x": 271.0,
+            "y": 346.0,
             "width": 58.0,
             "size": 11.0,
             "text": "3   BASS",
@@ -1470,8 +1470,8 @@
           },
           {
             "moduleId": 104,
-            "x": 106.0,
-            "y": 1.0,
+            "x": 256.0,
+            "y": 346.0,
             "width": 88.0,
             "size": 11.0,
             "text": "4   LEAD   M1",

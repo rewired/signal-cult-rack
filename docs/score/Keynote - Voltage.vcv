@@ -390,7 +390,7 @@
         24,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -410,8 +410,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Keynote\"\n  (tempo 172)\n  (let harmony (latch in (omn \"w f4gs4c5 f4gs4c5 f4gs4c5 gs4c5ds5 ds4g4as4 cs4f4gs4 f4gs4c5 c4ds4g4\")))\n  (out poly 1 harmony)\n  (out cv 1 none))",
+        "schema": 4,
+        "program": "(score \"Keynote\"\n  (tempo 172)\n  (let harmony (latch in (omn \"w f4gs4c5 f4gs4c5 f4gs4c5 gs4c5ds5 ds4g4as4 cs4f4gs4 f4gs4c5 c4ds4g4\")))\n  (out poly A harmony)\n  (out cv 1 none))",
         "settings": [
           -1,
           -1,
@@ -431,10 +431,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        44,
+        64,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -454,8 +454,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Night Break\"\n  (tempo 172)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let kick (omn \"e c2 ff stacc e c2 mf stacc -q -e e c2 ff stacc -q e c2 ff stacc -e -q -s s c2 f stacc e c2 ff stacc -q\"))\n  (let snare (omn \"-q e c3 ff stacc marc -s s c3 pp stacc -s s c3 p stacc -e e c3 ff stacc marc -e -q e c3 ff stacc marc -s s c3 p stacc -s s c3 pp stacc -e e c3 ff stacc marc s c3 p stacc c3 mp stacc\"))\n  (let hat (omn \"e c5 f stacc c5 p stacc c5 mf stacc s c5 p stacc c5 pp stacc\"))\n  (let Break (macro 1))\n  (let cut (stutter snare Break))\n  (let drums (mix (mix kick cut) (chance hat 90)))\n  (let low (during Air (omn \"-w\") kick))\n  (let top (during Dark (omn \"-w\") cut))\n  (out poly 1 (mix (mix low top) (chance hat 90)))\n  (out cv 1 (invert (flash low 6))))",
+        "schema": 4,
+        "program": "(score \"Night Break\"\n  (tempo 172)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let kick (omn \"e c2 ff stacc e c2 mf stacc -q -e e c2 ff stacc -q e c2 ff stacc -e -q -s s c2 f stacc e c2 ff stacc -q\"))\n  (let snare (omn \"-q e c3 ff stacc marc -s s c3 pp stacc -s s c3 p stacc -e e c3 ff stacc marc -e -q e c3 ff stacc marc -s s c3 p stacc -s s c3 pp stacc -e e c3 ff stacc marc s c3 p stacc c3 mp stacc\"))\n  (let hat (omn \"e c5 f stacc c5 p stacc c5 mf stacc s c5 p stacc c5 pp stacc\"))\n  (let Break (macro 1))\n  (let cut (stutter snare Break))\n  (let drums (mix (mix kick cut) (chance hat 90)))\n  (let low (during Air (omn \"-w\") kick))\n  (let top (during Dark (omn \"-w\") cut))\n  (out poly A (mix (mix low top) (chance hat 90)))\n  (out cv 1 (invert (flash low 6))))",
         "settings": [
           -1,
           -1,
@@ -475,10 +475,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        64,
+        104,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -498,8 +498,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Voltage Bass\"\n  (tempo 172)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let roots (held in))\n  (let riff (omn \"e. c2 ff marc leg s ds2 leg e c2 stacc -s s c3 f stacc -e s c2 leg cs2 leg e c2 ff marc trem e gs1 leg q c2 ff marc leg e fs2 f leg e f2 leg s ds2 stacc c2 stacc -e e c3 ff trem e as1 leg\"))\n  (let Twist (macro 1))\n  (let Stutter (macro 2))\n  (let line (key (stutter (mutate riff Twist 2) Stutter) roots))\n  (out poly 1 (during Air (omn \"-w\") line))\n  (out cv 1 (level (omn \"e c4 ff c4 p s c4 f c4 mp e c4 ff c4 mp s c4 f c4 ff e c4 p c4 ff\"))))",
+        "schema": 4,
+        "program": "(score \"Voltage Bass\"\n  (tempo 172)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let roots (held in))\n  (let riff (omn \"e. c2 ff marc leg s ds2 leg e c2 stacc -s s c3 f stacc -e s c2 leg cs2 leg e c2 ff marc trem e gs1 leg q c2 ff marc leg e fs2 f leg e f2 leg s ds2 stacc c2 stacc -e e c3 ff trem e as1 leg\"))\n  (let Twist (macro 1))\n  (let Stutter (macro 2))\n  (let line (key (stutter (mutate riff Twist 2) Stutter) roots))\n  (out poly A (during Air (omn \"-w\") line))\n  (out cv 1 (level (omn \"e c4 ff c4 p s c4 f c4 mp e c4 ff c4 mp s c4 f c4 ff e c4 p c4 ff\"))))",
         "settings": [
           -1,
           -1,
@@ -519,10 +519,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        84,
+        144,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -542,8 +542,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Signals\"\n  (tempo 172)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let hand (omn \"q. c4d4e4 mp stacc e c5 p stacc -h -q s e4 p stacc f4 stacc g4 mp stacc -s h c4d4e4 pp trem\"))\n  (let Loose (macro 1))\n  (out poly 1 (arp (mutate hand Loose 4) in))\n  (out cv 1 (curve (0 0.2) (8 0.5) (24 0.35) (31 0.9) (32 0.2))))",
+        "schema": 4,
+        "program": "(score \"Signals\"\n  (tempo 172)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let hand (omn \"q. c4d4e4 mp stacc e c5 p stacc -h -q s e4 p stacc f4 stacc g4 mp stacc -s h c4d4e4 pp trem\"))\n  (let Loose (macro 1))\n  (out poly A (arp (mutate hand Loose 4) in))\n  (out cv 1 (curve (0 0.2) (8 0.5) (24 0.35) (31 0.9) (32 0.2))))",
         "settings": [
           -1,
           -1,
@@ -1428,8 +1428,8 @@
           },
           {
             "moduleId": 101,
-            "x": 82.0,
-            "y": 1.0,
+            "x": 232.0,
+            "y": 346.0,
             "width": 136.0,
             "size": 11.0,
             "text": "1   KEYNOTE / HARMONY",
@@ -1442,8 +1442,8 @@
           },
           {
             "moduleId": 102,
-            "x": 103.0,
-            "y": 1.0,
+            "x": 253.0,
+            "y": 346.0,
             "width": 94.0,
             "size": 11.0,
             "text": "2   DRUMS   M1",
@@ -1456,8 +1456,8 @@
           },
           {
             "moduleId": 103,
-            "x": 106.0,
-            "y": 1.0,
+            "x": 256.0,
+            "y": 346.0,
             "width": 88.0,
             "size": 11.0,
             "text": "3   BASS   M1",
@@ -1470,8 +1470,8 @@
           },
           {
             "moduleId": 104,
-            "x": 106.0,
-            "y": 1.0,
+            "x": 256.0,
+            "y": 346.0,
             "width": 88.0,
             "size": 11.0,
             "text": "4   LEAD   M1",

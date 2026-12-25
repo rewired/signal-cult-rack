@@ -8,7 +8,7 @@ VERSION = json.loads((ROOT / "plugin.json").read_bytes())["version"]
 PROGRAM = """(score "Crossing"
   (tempo 120)
   (let line (omn "e c4 f stacc e4 stacc g4 stacc b4 stacc a4 stacc g4 stacc d4 stacc e4 stacc"))
-  (out poly 1 line))"""
+  (out poly A line))"""
 
 
 def build(personal=False):
@@ -23,7 +23,7 @@ def build(personal=False):
         if title:
             width = float(len(title)*6+12)
             assert width <= hp*15
-            labels.append(dict(moduleId=i, x=(hp*15-width)/2, y=1.0, width=width, size=11.0,
+            labels.append(dict(moduleId=i, x=(hp*15-width)/2, y=346.0 if hp == 40 else 1.0, width=width, size=11.0,
                                text=title, color="#ffd788" if timing else "#ffae88",
                                fontColor="#121216", angle=0.0, skew=0.0, opacity=1.0, font=0))
         return m
@@ -35,13 +35,13 @@ def build(personal=False):
         controls["maps"][index].update(moduleId=101, paramId=param)
     source[101] = dict(id=101, plugin="SignalCult", model="Score", version=VERSION,
                        params=[dict(id=i, value=0) for i in [0, 1]],
-                       data=dict(schema=2, program=PROGRAM, settings=[0, -1, 1984, 0, -1], take=[0, 48000, []]))
-    add(101, 14, 0, 20, "1   SCORE / LEFT", True)
+                       data=dict(schema=4, program=PROGRAM, settings=[0, -1, 1984, 0, -1], take=[0, 48000, []]))
+    add(101, 14, 0, 40, "1   Phrase / left", True)
     source[1] = dict(id=1, plugin="SignalCult", model="Drift", version=VERSION,
                      params=[dict(id=i, value=v) for i, v in [(0, 0), (2, 0), (5, 120), (7, 12),
                                                               (12, 0), (25, 8), (26, 17)]],
                      data=dict(steps=[[1]*8 + [0]*120 + [-1]*8]))
-    add(1, 34, 0, 50, "2   DRIFT / RIGHT   -   TRACK 1", True)
+    add(1, 54, 0, 50, "2   DRIFT / RIGHT   -   TRACK 1", True)
     # Keep the Drift label in the strip below its header buttons.
     labels[-1].update(y=36.0, size=10.0)
 

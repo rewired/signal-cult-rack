@@ -84,8 +84,9 @@ def build(name, check, web=True, offline=True, combined=False, full_check=False)
             run(path, *python, "docs/build.py", "--manuals-only")
         if check:
             run(path, "node", "docs/check-site.cjs")
-            for chapter, file in [("drift", "Drift.html"), ("filtercult", "FilterCult.html")]:
-                run(path, "node", KIT / "check_manual.cjs", "--site", "_site/" + chapter, "--offline", file, *full)
+            for chapter, file in [("drift", "Drift.html"), ("score", "Score.html"), ("filtercult", "FilterCult.html")]:
+                extra = ["--extra", "docs/score/check-extra.cjs"] if chapter == "score" else []
+                run(path, "node", KIT / "check_manual.cjs", "--site", "_site/" + chapter, "--offline", file, *extra, *full)
         return
     file = {"link": "Signal Cult Link.html", "video": "Signal Cult - Visual Manual.html",
             "patchport": "Patchport.html"}[name]

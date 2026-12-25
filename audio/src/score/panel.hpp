@@ -15,6 +15,7 @@ inline void change(int64_t id, Edit next) {
                                                 [](Score* s, const Edit& v) { s->apply(v); });
     }
 }
+#include "files.hpp"
 inline void useExample(int64_t id, const Example& e) {
     auto m = sc::findModule<Score>(id);
     if (!m)
@@ -51,18 +52,33 @@ inline void routes(ui::Menu* menu, int64_t id) {
     auto m = sc::findModule<Score>(id);
     if (!m)
         return;
-    auto next = m->edit;
-    menu->addChild(createMenuLabel("Score " + std::to_string(id) + " / transport owner"));
-    for (int i = 0; i < Follow; ++i) {
-        next.mode = i;
-        next.source = -1;
-        option(menu, id, modes[i], next);
-    }
-    menu->addChild(createMenuLabel("Receive notes, value and transport / 1 sample per hop"));
+    auto pick = [id](int mode, int64_t source) {
+        if (auto host = sc::findModule<Score>(id)) {
+            auto next = host->edit;
+            next.mode = mode;
+            next.source = source;
+            change(id, next);
+        }
+    };
+    auto local = [&](int mode) {
+        bool offline = (mode == InputA || mode == InputB) && !m->hasIn.load();
+        menu->addChild(createCheckMenuItem(modes[mode], offline ? "Offline" : mode == Live ? "Local" : (mode == InputA || mode == InputB) ? "score in" : "",
+            [id, mode] {
+                auto host = sc::findModule<Score>(id);
+                return host && host->edit.mode == mode;
+            }, [=] { pick(mode, -1); }, offline));
+    };
+    menu->addChild(createMenuLabel("Input source"));
+    for (int mode : {Live, InputA, InputB, Loop})
+        local(mode);
+    menu->addChild(createMenuLabel("Receive from"));
+    bool found = false;
     for (auto other : APP->engine->getModuleIds()) {
         auto s = sc::findModule<Score>(other);
         if (!s || other == id)
             continue;
+        found = true;
+        auto label = "score " + number(other) + " / " + s->edit.title;
         bool blocked = false;
         for (int hops = 0; s && s->edit.mode == Follow; ++hops) {
             if (hops >= 15 || s->edit.source == id) {
@@ -71,16 +87,20 @@ inline void routes(ui::Menu* menu, int64_t id) {
             }
             s = sc::findModule<Score>(s->edit.source);
         }
-        next.mode = Follow;
-        next.source = other;
-        auto label = "Score " + number(other) + " / " + std::to_string(other);
-        menu->addChild(createMenuItem(
-            label,
-            blocked                   ? "Cycle / limit"
-            : m->edit.source == other ? "Connected"
-                                      : "",
-            [=] { change(id, next); }, blocked));
+        menu->addChild(createCheckMenuItem(label, blocked ? "Cycle / limit" : "",
+            [id, other] {
+                auto host = sc::findModule<Score>(id);
+                return host && host->edit.mode == Follow && host->edit.source == other;
+            }, [=] { pick(Follow, other); }, blocked));
     }
+    if (!found)
+        menu->addChild(createMenuLabel("No other score in this patch"));
+    menu->addChild(createMenuLabel("Demo"));
+    local(Demo);
+}
+inline void busRoutes(ui::Menu* menu, int64_t id) {
+    auto m = sc::findModule<Score>(id);
+    if (!m) return;
     menu->addChild(
         createSubmenuItem("BUS value / 1 sample delay",
                           m->edit.remote < 0 ? "Default" : number(m->edit.remote), [id](ui::Menu* list) {
@@ -105,185 +125,100 @@ inline void routes(ui::Menu* menu, int64_t id) {
     }
 }
 #include "studio.hpp"
-struct Screen : widget::OpaqueWidget {
-    sc::ui::PanelIcon arrow{pluginInstance, "expand_more"};
-    sc::ui::PanelIcon studio{pluginInstance, "open_in_new"};
-    Score* m = nullptr;
-    void onButton(const ButtonEvent& e) override {
-        if (!m || e.action != GLFW_PRESS || e.button != GLFW_MOUSE_BUTTON_LEFT)
-            return;
-        e.consume(this);
-        auto id = m->id;
-        float y = e.pos.y;
-        if (y < 55)
-            routes(createMenu(), id);
-        else if (y < 203)
-            openStudio(id);
-        else {
-            m->keep();
-        }
-    }
-    void draw(const DrawArgs& args) override {
-        auto vg = args.vg;
-        float w = box.size.x;
-        auto a = sc::displayAccent(m ? m->getAccentIndex() : 4);
-        auto ink = sc::surfacePalette(true);
-        auto rect = [&](float x, float y, float width, float height, NVGcolor color) {
-            nvgBeginPath(vg);
-            nvgRoundedRect(vg, x, y, width, height, 3);
-            nvgFillColor(vg, color);
-            nvgFill(vg);
-        };
-        rect(0, 0, w, box.size.y, ink.displayGlass);
-        if (!APP->window->uiFont)
-            return;
-        nvgFontFaceId(vg, APP->window->uiFont->handle);
-        auto label = [&](float x, float y, const std::string& str, NVGcolor c, float size = 11) {
-            nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-            nvgFillColor(vg, c);
-            nvgFontSize(vg, size);
-            nvgText(vg, x, y, str.c_str(), nullptr);
-        };
-        static const Edit blank;
-        const Edit& edit = m ? m->edit : blank;
-        auto& g = edit.graph;
-        label(10, 14, m ? "SCORE  " + number(m->id) : "SCORE", a);
-        // A patched clock or ramp replaces the written tempo.
-        const char* plays[] = {"PLAY", "CLOCK", "PHASE", "PLAY"};
-        const char* state = !m ? "STOP" : m->transport ? plays[m->driven] : m->state == 6 ? "WAIT" : "STOP";
-        label(128, 14, state, ink.mutedInk, 10);
-        int mask = m ? m->lanes.load() : 0;
-        for (int i = 0; i < voices; ++i)
-            rect(10 + i * 10.75f, 223, 8, 4, mask & (1 << i) ? a : ink.divider);
-        nvgSave(vg);
-        nvgTranslate(vg, 6, 27);
-        sc::ui::drawPanelControl(vg, {w - 12, 24},
-            edit.mode == Follow ? "Receive  " + number(edit.source) : modes[edit.mode],
-            {}, arrow, sc::panelAccent(m ? m->getAccentIndex() : 4));
-        nvgTranslate(vg, 0, 31);
-        sc::ui::drawPanelControl(vg, {w - 12, 24}, "Open Studio  /  Patch + Code", studio, {}, a);
-        nvgRestore(vg);
-        int row = 0;
-        for (int i = 1; i <= slots && row < 3; ++i)
-            if (edit.present(i)) {
-                int y = 97 + row++ * 21;
-                label(11, y, inlet(i), a, 10);
-                label(35, y, names[g.nodes[i - 1].op], ink.panelInk);
-                label(135, y, "< " + inlet(g.nodes[i - 1].src), ink.mutedInk, 10);
-            }
-        int part = m ? m->section.load() : 0;
-        string caption = part < int(edit.sections.size()) ? edit.sections[part].first : edit.title;
-        label(10, 157, caption.substr(0, 16), a, 10);
-        label(112, 157, "OUT " + inlet(g.notes) + "/" + inlet(g.cv), ink.mutedInk, 9);
-        rect(5, 166, w - 10, 36, ink.panelTop);
-        int used = 0, index = 0;
-        for (int i = 0; i < slots; ++i)
-            if (g.nodes[i].op == Macro) {
-                used |= 1 << (g.nodes[i].arg - 1);
-                index = i;
-            }
-        if (!used)
-            label(12, 184, "Add Macro in Studio", ink.mutedInk, 10);
-        else if (singleMacro(used)) {
-            const int macro = g.nodes[index].arg;
-            label(34, 184, "M" + std::to_string(macro) + "   " + edit.ids[index + 1].substr(0, 13), a);
-            label(142, 184, rack::string::f("%.0f%%", m ? m->params[Score::MacroBase + macro - 1].getValue() * 100 : 0.f), ink.panelInk, 10);
-        } else {
-            for (int i = 0; i < 8; ++i)
-                if (used & (1 << i))
-                    label(13 + i * 22, 172, "M" + std::to_string(i + 1), a, 8);
-        }
-        label(10, 212, "KEEP   " + std::to_string(m ? m->events.load() : 0), a);
-        label(96, 212, "SAVED   " + std::to_string(m ? m->kept.size : 0), ink.mutedInk, 10);
-        const char* status[] = {"",
-                                "Missing source",
-                                "Keep a take first",
-                                "Capture overflow",
-                                "Invalid input",
-                                "Route cycle / limit",
-                                "Waiting for clock"};
-        std::string msg = m ? m->warning : "";
-        if (msg.empty() && m)
-            msg = status[m->state.load()];
-        if (msg.empty())
-            msg = rack::string::f("%02d held      %4.2f V", m ? m->held.load() : 0,
-                                  m ? 10.f * m->level.load() : 0.f);
-        label(10, 238, msg, ink.panelInk);
-        rect(10, 251, w - 20, 5, ink.panelTop);
-        if (m && m->level > 0)
-            rect(10, 251, (w - 20) * m->level.load(), 5, a);
-    }
-};
-struct Panel : sc::ui::PanelBase {
-    Trimpot* knobs[8]{};
+#include "rack_panels.hpp"
+struct Panel : BankPanel {
     unsigned named = ~0u;
     void step() override {
-        int used = 0;
-        if (auto* m = static_cast<Score*>(module))
-            for (auto& n : m->edit.graph.nodes)
-                if (n.op == Macro)
-                    used |= 1 << (n.arg - 1);
-        if (auto* m = static_cast<Score*>(module); m && named != m->revision) {
-            named = m->revision;
-            for (int i = 0; i < 8; ++i)
-                m->getParamQuantity(Score::MacroBase + i)->name = "Macro " + std::to_string(i + 1);
-            for (int i = 0; i < slots; ++i)
-                if (auto& n = m->edit.graph.nodes[i]; n.op == Macro)
-                    m->getParamQuantity(Score::MacroBase + n.arg - 1)->name = m->edit.ids[i + 1];
+        if (auto* m = static_cast<Score*>(module)) {
+            if (m->saveGesture.exchange(false)) m->keep();
+            if (named != m->revision) {
+                named = m->revision;
+                for (int i = 0; i < 8; ++i)
+                    m->getParamQuantity(Score::MacroBase+i)->name = "Macro " + std::to_string(i+1);
+                for (int i = 0; i < slots; ++i) {
+                    const auto& n = m->edit.graph.nodes[i];
+                    if (n.op == Macro) m->getParamQuantity(Score::MacroBase+n.arg-1)->name = m->edit.ids[i+1];
+                }
+            }
         }
-        for (int i = 0; i < 8; ++i) {
-            knobs[i]->setVisible(used & (1 << i));
-            knobs[i]->box.pos.x = (singleMacro(used) ? 74.f : 74.f + i * 22.f) - knobs[i]->box.size.x / 2;
-            knobs[i]->box.pos.y = (singleMacro(used) ? 233.f : 239.f) - knobs[i]->box.size.y / 2;
-        }
-        sc::ui::PanelBase::step();
+        PanelBase::step();
     }
     explicit Panel(Score* m) {
-        setModule(m);
-        initPanel(pluginInstance, "res/Score.svg", "res/Score-dark.svg", m, "SCORE", 13);
-        auto chrome = new sc::ui::ThemeFramebuffer;
-        chrome->box.size = box.size;
-        addChild(chrome);
-        using Card = sc::ui::SectionCard;
-        chrome->addChild(new Card({6, 43}, {43, 301}, Card::Kind::Input));
-        chrome->addChild(new Card({251, 43}, {43, 301}, Card::Kind::Output));
-        auto text = [&](float x, float y, const char* s, bool out = false) {
-            chrome->addChild(new sc::ui::Caption({x - 22, y - 5}, {44, 10}, s, 8, out));
-        };
-        // Sockets keep their IDs. Only the order on the panel is new.
-        struct Socket {
-            const char* name;
-            int id;
-        };
-        const Socket in[] = {{"V/OCT", Score::Pitch}, {"GATE", Score::Gate},     {"VEL", Score::Vel},
-                             {"CV", Score::CvIn},     {"CLK", Score::ClockIn},   {"PHASE", Score::PhaseIn},
-                             {"RUN", Score::RunIn},   {"RST", Score::ResetIn}};
-        const Socket out[] = {{"V/OCT", Score::PitchOut}, {"GATE", Score::GateOut}, {"VEL", Score::VelOut},
-                              {"CV", Score::CvOut},       {"CLK", Score::ClockOut}, {"EOP", Score::EopOut},
-                              {"PHRASE", Score::PhraseOut}, {"FORM", Score::FormOut}};
+        begin(m, "Score", "score");
+        linkLed(10, m ? &m->hasIn : nullptr, true);
+        linkLed(590, m ? &m->hasOut : nullptr, false);
+        label(76,61,"POLY IN");
+        label(19,104,"1");
+        label(173,60,"SOURCE");
+        card(7,76,138,83);
+        card(7,175,138,75);
+        card(7,273,138,75);
+        input(44,104,Score::Pitch,"V/OCT");
+        input(83,104,Score::Gate,"GATE");
+        input(122,104,Score::Vel,"VEL");
+        for (int i = 0; i < 4; ++i)
+            input(25+34*i,142,i ? Score::CvBIn+i-1 : Score::CvIn, "CV "+std::to_string(i+1));
+        label(76,169,"PERFORMANCE",false,7.4f);
+        const char* actions[] = {"TRANS","CAP","MUT","FRZ","SEC","NEXT"};
+        for (int i = 0; i < 6; ++i)
+            input(37+39*(i%3),196+38*(i/3),Score::TransIn+i,actions[i]);
+        label(76,266,"TRANSPORT");
+        input(51,294,Score::ClockIn,"CLK");
+        input(101,294,Score::PhaseIn,"PHASE");
+        input(51,332,Score::RunIn,"RUN");
+        input(101,332,Score::ResetIn,"RST");
+        card(153,273,252,75);
+        dock(m ? &m->monitor : nullptr, nullptr, false, true);
+        outputBank(true);
+        auto screen = new Screen;
+        screen->m = m;
+        screen->box = {{153,78},{252,156}};
+        addChild(screen);
+        auto source = new sc::ui::PanelActionButton;
+        source->box = {{194,47},{103,25}};
+        source->chevron = {pluginInstance,"expand_more"};
+        source->value = [m]() -> string { return m && m->edit.mode == Follow ?
+            "Receive " + number(m->edit.source) : modes[m ? m->edit.mode : Live]; };
+        source->activate = [m] { if (m) routes(createMenu(), m->id); };
+        source->accent = [m] { return sc::panelAccent(m ? m->getAccentSpec() : sc::productAccent(sc::ProductId::Audio)); };
+        addChild(source);
+        auto studio = new sc::ui::PanelActionButton;
+        studio->box = {{303,47},{102,25}};
+        studio->icon = {pluginInstance,"open_in_new"};
+        studio->value = [] { return "Open Studio"; };
+        studio->accent = source->accent;
+        studio->activate = [m] { if (m) openStudio(m->id); };
+        addChild(studio);
+        addParam(createParamCentered<VCVLatch>({191,254},m,Score::Run));
+        addParam(createParamCentered<VCVButton>({271,254},m,Score::Reset));
+        addParam(createParamCentered<VCVButton>({351,254},m,Score::Keep));
+        label(219,254,"RUN"); label(299,254,"RST"); label(380,254,"KEEP");
         for (int i = 0; i < 8; ++i) {
-            float y = 69 + 37 * i;
-            text(27, y - 17, in[i].name);
-            addInput(createInputCentered<sc::ui::InputPort>({27, y}, m, in[i].id));
-            text(272, y - 17, out[i].name, true);
-            addOutput(createOutputCentered<sc::ui::OutputPort>({272, y}, m, out[i].id));
+            float x = 170 + (i%4)*63, y = 294 + (i/4)*38;
+            label(x+14,y-16,"M"+std::to_string(i+1));
+            input(x,y,Score::MacroIn+i,"");
+            sc::ui::addCvKnobPair(*this,{x+29,y},m,Score::MacroBase+i,Score::Influence+i,
+                [m,i] {
+                    sc::ui::CvKnobVisualState v;
+                    if (m) {
+                        auto mod = m->macro(i);
+                        v.baseNorm = m->params[Score::MacroBase+i].getValue();
+                        v.spanLow = mod.spanLow; v.spanHigh = mod.spanHigh; v.liveNorm = mod.liveNorm;
+                        v.cvConnected = m->inputs[Score::MacroIn+i].isConnected();
+                    }
+                    return v;
+                }, [m]() -> const sc::AccentSpec& {
+                    return m ? m->getAccentSpec() : sc::productAccent(sc::ProductId::Audio);
+                });
         }
-        text(94, 331, "RUN");
-        text(168, 331, "RST");
-        addParam(createParamCentered<VCVLatch>({124, 331}, m, Score::Run));
-        addParam(createParamCentered<VCVButton>({196, 331}, m, Score::Reset));
-        auto view = new Screen;
-        view->m = m;
-        view->box = {{55, 49}, {190, 264}};
-        addChild(view);
-        for (int i = 0; i < 8; ++i)
-            addParam(knobs[i] = createParamCentered<Trimpot>({74.f + i * 22.f, 239}, m, Score::MacroBase + i));
     }
     void appendContextMenu(ui::Menu* menu) override {
         PanelBase::appendContextMenu(menu);
         if (!module)
             return;
         int64_t id = module->id;
+        menu->addChild(createMenuItem("Open Score...", "", [id] { scoreFileDialog(id, false); }));
+        menu->addChild(createMenuItem("Save Score As...", "", [id] { scoreFileDialog(id, true); }));
         menu->addChild(createSubmenuItem("Send to Drift", "", [id](ui::Menu* list) {
             auto m = sc::findModule<Score>(id);
             if (!m)
@@ -342,7 +277,8 @@ struct Panel : sc::ui::PanelBase {
             for (int i = 0; i < 3; ++i)
                 choice(events[i], 2, i);
         }));
-        routes(menu, id);
+        menu->addChild(createSubmenuItem("Source", "", [id](ui::Menu* list) { routes(list, id); }));
+        busRoutes(menu, id);
         menu->addChild(createMenuItem("Open studio", "", [id] { openStudio(id); }));
         menu->addChild(createMenuItem("New chance seed", "", [id] {
             if (auto m = sc::findModule<Score>(id)) {

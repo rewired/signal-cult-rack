@@ -187,6 +187,7 @@ enum Op {
     Cv,
     Phase,
     Form,
+    PolyInput, GateInput, ClockInput,
     OpCount,
     Empty = OpCount
 };
@@ -195,12 +196,12 @@ constexpr const char* names[] = {"Held",       "Transpose",   "Chance %", "Count
                                  "Add CV",     "Multiply CV", "Pitch CV", "Curve", "Section", "Macro",
                                  "Latch",      "Key",         "Fit",      "Arp",   "Weave",
                                  "Mutate",     "Stutter",     "During",   "Mix",   "Level",
-                                 "Flash",      "Accents",     "CV In",    "Phase", "Form",  "Empty"};
+                                 "Flash",      "Accents",     "CV In",    "Phase", "Form", "Poly In", "Gate In", "Clock", "Empty"};
 constexpr int slots = 24, bus = slots + 1, ports = bus + 1;
 struct Node {
-    int op = Empty, src = -1, arg = 0, aux = -1;
+    int op = Empty, src = -1, arg = 0, aux = -1, channel = 1;
     bool source() const {
-        return op == Omn || op == Curve || op == Section || op == Macro || op == Cv || op == Form;
+        return op == Omn || op == Curve || op == Section || op == Macro || op == Form || op == ClockInput || signalInput();
     }
     bool paired() const {
         return op == Latch || op == Key || op == Fit || op == Arp || op == Weave || op == During || op == Mix;
@@ -209,32 +210,49 @@ struct Node {
         return op == SumCV || op == ProductCV || op == ShiftCV || op == Mutate || op == Stutter || paired();
     }
     bool optional() const { return op == Latch || op == During; }
+    bool signalInput() const { return op == Cv || op == PolyInput || op == GateInput; }
+    bool requiresInputBank() const {
+        return op == GateInput || (op == PolyInput && arg > 1) || (op == Cv && arg > 4);
+    }
     bool numbered() const {
         return op == Divide || op == Chance || op == Transpose || op == Macro || op == Mutate || op == Flash ||
-               op == Cv;
+               signalInput();
     }
     int least() const {
-        return op == Divide || op == Macro || op == Mutate || op == Flash || op == Cv ? 1 : op == Chance ? 0 : -48;
+        return op == Divide || op == Macro || op == Mutate || op == Flash || signalInput() ? 1 : op == Chance ? 0 : -48;
     }
-    int most() const { return op == Macro ? 8 : op == Cv ? voices : op == Mutate ? 64 : 100; }
+    int most() const { return op == Macro || op == GateInput ? 8 : op == PolyInput ? 3 : op == Cv ? 12 : op == Mutate ? 64 : 100; }
     Type type() const {
-        return op < Count || op == Omn || op == Reverse || op == ShiftCV || (op >= Latch && op <= Mix) ? Poly
+        return op == PolyInput || op < Count || op == Omn || op == Reverse || op == ShiftCV || (op >= Latch && op <= Mix) ? Poly
                                                                                                       : Value;
     }
     Type input() const { return op <= Count || op == Reverse || op == ShiftCV || op >= Latch ? Poly : Value; }
     Type second() const { return paired() ? Poly : Value; }
     bool operator==(const Node& n) const {
-        return op == n.op && src == n.src && arg == n.arg && aux == n.aux;
+        return op == n.op && src == n.src && arg == n.arg && aux == n.aux && channel == n.channel;
     }
 };
+// Endpoints 0 and 1 retain the original graph and saved position IDs.
+constexpr int polyCount = 8, valueCount = 12, endpoints = 32;
+constexpr int polyIndex(int n) { return n == 0 ? 0 : n + 1; }
+constexpr int cvIndex(int n) { return n == 0 ? 1 : 8 + n; }
+constexpr int trigIndex(int n) { return 20 + n; }
+constexpr bool noteEndpoint(int i) { return i != 1 && i <= 8; }
 struct Graph {
     // IDs 0 = note inlet, 1..24 = stable slots, 25 = remote value.
     std::array<Node, slots> nodes{
         {{Held, 0, 0}, {Count, 1, 0}, {Divide, 2, 3}, {Clamp, 3, 0}, {Transpose, 1, 0}, {Delay, 4, 0}}};
     int notes = 5, cv = 4, seed = 1984;
+    std::array<int, endpoints - 2> extra = [] {
+        std::array<int, endpoints - 2> a{};
+        a.fill(-1);
+        return a;
+    }();
+    int& route(int i) { return i == 0 ? notes : i == 1 ? cv : extra[i - 2]; }
+    int route(int i) const { return i == 0 ? notes : i == 1 ? cv : extra[i - 2]; }
     Type type(int id) const { return id == 0 ? Poly : id == bus ? Value : nodes[id - 1].type(); }
     bool operator==(const Graph& g) const {
-        return nodes == g.nodes && notes == g.notes && cv == g.cv && seed == g.seed;
+        return nodes == g.nodes && notes == g.notes && cv == g.cv && extra == g.extra && seed == g.seed;
     }
 };
 // A beat is eight units. Each onset group shares one duration and a velocity.
@@ -274,7 +292,11 @@ struct Plan {
     int swing = 50, width[ports]{}, cycle[ports]{};
     // The arrangement, or the longest phrase behind the note output without sections.
     int formUnits() const {
-        int own = graph.notes < 0 ? 0 : cycle[graph.notes];
+        int own = 0;
+        for (int i = 0; i < polyCount; ++i) {
+            int id = graph.route(polyIndex(i));
+            if (id >= 0) own = std::max(own, cycle[id]);
+        }
         return sections ? ends[sections - 1] * 32 : own ? own : 32;
     }
     // Unswung position from 0 to just below 1.
@@ -318,14 +340,18 @@ struct Plan {
         auto valid = [&](int i) {
             return i == -1 || i == 0 || i == bus || (i > 0 && i <= slots && g.nodes[i - 1].op != Empty);
         };
-        if (!valid(g.notes) || !valid(g.cv))
-            return "Missing output source";
+        for (int i = 0; i < endpoints; ++i) {
+            const int id = g.route(i);
+            if (!valid(id)) return "Missing output source";
+            if (id >= 0 && g.type(id) != (noteEndpoint(i) ? Poly : Value)) return "Wrong output type";
+        }
         int expected = 0;
         for (auto n : g.nodes) {
             if (n.op == Empty)
                 continue;
             ++expected;
             if (n.op < 0 || n.op >= OpCount || !valid(n.src) || n.arg < -48 || n.arg > 100 ||
+                n.channel < 1 || n.channel > (n.op == Cv ? voices : 1) ||
                 (n.numbered() && (n.arg < n.least() || n.arg > n.most())) ||
                 (n.op == During && n.arg < 0) || (n.source() && n.src != -1))
                 return "Invalid operation, source or amount";
@@ -334,8 +360,6 @@ struct Plan {
             if (n.src != -1 && g.type(n.src) != n.input())
                 return "Port type mismatch";
         }
-        if ((g.notes != -1 && g.type(g.notes) != Poly) || (g.cv != -1 && g.type(g.cv) != Value))
-            return "Wrong output type";
         int sorted[slots]{}, nSorted = 0;
         bool ready[ports]{};
         ready[0] = ready[bus] = true;
@@ -364,8 +388,7 @@ struct Plan {
                 open[waiting++] = id;
             }
         };
-        visit(g.notes);
-        visit(g.cv);
+        for (int i = 0; i < endpoints; ++i) visit(g.route(i));
         while (waiting) {
             auto n = g.nodes[open[--waiting] - 1];
             visit(n.src);
@@ -464,6 +487,10 @@ struct Signal {
     Notes notes;
     float value = 0;
 };
+struct ExternalInputs {
+    Notes poly[2]{};
+    float cv[128]{}, gate[8]{};
+};
 struct Runtime {
     Signal values[ports]{};
     float memory[ports]{};
@@ -479,12 +506,14 @@ struct Runtime {
     } cells[ports]{};
     // Retain unrelated live state and parameter edits. A rewired path must
     // forget old lane assignments, held chords and pending rolls.
-    void adopt(const Plan& before, const Plan& after) {
+    void adopt(const Plan& before, const Plan& after, bool sourceChanged = false) {
         bool changed[ports]{};
+        changed[0] = sourceChanged;
         for (int i = 1; i <= slots; ++i) {
             const auto& a = before.graph.nodes[i - 1];
             const auto& b = after.graph.nodes[i - 1];
-            changed[i] = !before.reached[i] || a.op != b.op || a.src != b.src || a.aux != b.aux;
+            changed[i] = !before.reached[i] || a.op != b.op || a.src != b.src || a.aux != b.aux ||
+                         (b.signalInput() && (a.arg != b.arg || a.channel != b.channel));
         }
         // Delay can close a cycle, so propagate until stable, at most once per slot.
         for (int pass = 0; pass < after.liveCount; ++pass) {
@@ -492,7 +521,7 @@ struct Runtime {
             for (int j = 0; j < after.liveCount; ++j) {
                 const int i = after.live[j];
                 const auto& n = after.graph.nodes[i - 1];
-                if (!changed[i] && ((n.src > 0 && changed[n.src]) || (n.aux > 0 && changed[n.aux])))
+                if (!changed[i] && ((n.src >= 0 && changed[n.src]) || (n.aux >= 0 && changed[n.aux])))
                     changed[i] = more = true;
             }
             if (!more)
@@ -565,7 +594,8 @@ struct Runtime {
         return step(plan, in, Moment{frame - 1, frame, frame + 1}, rate, macros);
     }
     Signal step(const Plan& plan, const Signal& in, const Moment& at, int rate, const float* macros = nullptr,
-                const float* cvs = nullptr) {
+                const float* cvs = nullptr, const ExternalInputs* ext = nullptr, const float* extraCv = nullptr,
+                const Notes* local = nullptr, bool clockHigh = false) {
         const int64_t frame = at.now;
         values[0] = in;
         values[bus].value = in.value;
@@ -595,8 +625,22 @@ struct Runtime {
             case Macro:
                 out.value = macros ? macros[n.arg - 1] : 1.f;
                 break;
+            case PolyInput:
+                out.notes = n.arg == 1 ? (local ? *local : Notes{}) : ext ? ext->poly[n.arg - 2] : Notes{};
+                break;
+            case GateInput:
+                out.value = ext ? ext->gate[n.arg - 1] : 0.f;
+                break;
+            case ClockInput:
+                out.value = clockHigh ? 1.f : 0.f;
+                break;
             case Cv:
-                out.value = cvs ? cvs[n.arg - 1] : 0.f;
+                if (n.arg == 1)
+                    out.value = cvs ? cvs[n.channel - 1] : 0.f;
+                else if (n.arg <= 4)
+                    out.value = extraCv ? extraCv[(n.arg - 2) * voices + n.channel - 1] : 0.f;
+                else
+                    out.value = ext ? ext->cv[(n.channel - 1) * 8 + n.arg - 5] : 0.f;
                 break;
             case Phase: {
                 int span = src.notes.span ? src.notes.span : 32;

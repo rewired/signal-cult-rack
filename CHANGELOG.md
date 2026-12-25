@@ -2,6 +2,21 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
+## Unreleased
+
+### Score adds two expanders, independent inputs and portable programs
+
+- **Play three instruments at once.** The 40 HP score reads Poly 1. Place score in (10 HP) directly on its left for Poly 2 and 3, eight more CV inputs and eight gates. SOURCE changes only the stream called `in`. Direct `(poly-in 1)`, `(poly-in 2)` and `(poly-in 3)` stay connected to their physical inputs.
+- **Route eight polyphonic parts.** Monitor A–H on the main panel. Place score out (12 HP) directly on the right for E–H and CV and TRIG 5–12. The lower LEDs indicate an active link.
+- **Open and save .score files.** Use **Open Score** or **Save Score As** in Studio or the module menu. Apply or revert pending edits first. The UTF-8 file contains the program. Save your Rack patch separately for wiring, controls and recorded gestures.
+- **Try the new routing.** Start with [Three Inputs.score](docs/score/Three%20Inputs.score) or the six updated Rack examples. The dedicated Score manual covers Studio, the language and both expanders.
+
+#### Breaking change for existing patches
+
+Back up your patches and allow room for the wider panel. Replace numeric poly destinations 1 through 8 with A through H. Move former expander inputs 1 and 2 to 2 and 3. Check unversioned text files by hand.
+
+Replace cv, cv-b, cv-c and cv-d with `(cv-in jack channel)` using jack 1, 2, 3 or 4 respectively. For ext-cv address n, use jack 5 + ((n − 1) modulo 8) and channel 1 + floor((n − 1) / 8). For example, ext-cv 9 becomes `(cv-in 5 2)`.
+
 ## 2.2.0
 
 Changes since [2.1.4](https://github.com/rewired/signal-cult-rack/releases/tag/v2.1.4) for the combined `SignalCult` plugin. Three new Video modules bring the total to 77. Patchport has a separate release cycle.

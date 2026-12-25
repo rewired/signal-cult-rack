@@ -1,9 +1,19 @@
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include "../shared/plugin.hpp"
 #include <sc/ui.hpp>
 #include "language.hpp"
 #include "examples.hpp"
 #include "transport.hpp"
 #include <map>
+#include <filesystem>
+#include <fstream>
+#include <osdialog.h>
 #include <mutex>
 #include <memory>
 
@@ -28,8 +38,8 @@ template <class T> struct Mailbox {
     }
 };
 
-enum Mode { Live, Demo, Loop, Follow };
-constexpr const char* modes[] = {"Local poly", "D-F-A demo", "Kept loop", "Receive"};
+enum Mode { Live, Demo, Loop, Follow, InputA, InputB };
+constexpr const char* modes[] = {"Poly 1", "D-F-A demo", "Kept loop", "Receive", "Poly 2", "Poly 3"};
 struct Routing {
     int mode = Live;
     int64_t source = -1, remote = -1;
@@ -74,10 +84,12 @@ struct Network {
     }
 };
 
+#include "io.hpp"
 struct Score : sc::ModuleBase {
-    enum { Run, Reset, MacroBase, NumParams = MacroBase + 8 };
-    enum { Pitch, Gate, Vel, RunIn, ResetIn, CvIn, ClockIn, PhaseIn, NumIn };
-    enum { PitchOut, GateOut, VelOut, CvOut, ClockOut, EopOut, PhraseOut, FormOut, NumOut };
+    enum { Run, Reset, MacroBase, Influence = MacroBase + 8, Keep = Influence + 8, NumParams };
+    enum { Pitch, Gate, Vel, RunIn, ResetIn, CvIn, ClockIn, PhaseIn, CvBIn, CvCIn, CvDIn, TransIn, CaptureIn, MutateIn, FreezeIn, SectionIn, NextIn, MacroIn, NumIn = MacroIn + 8 };
+    enum { PitchOut, GateOut, VelOut, CvOut, ClockOut, EopOut, PhraseOut, FormOut,
+           PolyB, Cv2 = PolyB + 9, Trig1 = Cv2 + 3, RunOut = Trig1 + 4, ResetOut, EosOut, EoaOut, NumOut };
     enum Drive { Internal, Clocked, Phased, Received };
     std::shared_ptr<Network> net;
     Frame frames[2];
@@ -109,14 +121,35 @@ struct Score : sc::ModuleBase {
     bool running = false, wasReset = false;
     std::atomic<int> section{0};
     std::atomic<int> lanes{0}, held{0}, state{0}, events{0};
-    std::atomic<float> level{0};
+    std::atomic<float> level{0}, externalTempo{0};
+    std::atomic<bool> clockHeld{false};
     // What each output lane played last. The studio draws it.
     struct Heard {
         std::atomic<float> pitch{0}, velocity{0};
         std::atomic<unsigned> attacks{0};
     } heard[voices];
     uint16_t sounding = 0;
-    OutputLanes lane;
+    std::atomic<bool> hasIn{false}, hasOut{false};
+    Packet<ExternalInputs> incoming[2];
+    BankMeter monitor;
+    MainFrame mainFrame, delayed;
+    Outputs expansion;
+    std::atomic<int> meters[8]{};
+    std::atomic<float> nodeLevels[ports]{};
+    bool delayedValid = false;
+    int64_t previousFrame = -2, previousOut = -1;
+    float pulse[12]{}, endSection = 0, endForm = 0, resetLeft = 0;
+    bool high[12]{};
+    int64_t lastTurn = 0;
+    int lastPart = 0, sectionControl = -1;
+    sc::SchmittGate capEdge, mutateEdge, nextEdge, freezeGate;
+    std::atomic<bool> saveGesture{false};
+    bool keepHigh = false;
+    uint32_t variation = 0;
+    sc::ui::CvModResult macro(int i) {
+        return sc::ui::evaluateCvModulation(params[MacroBase+i].getValue(), params[Influence+i].getValue(),
+            finite(inputs[MacroIn+i].getVoltage(), -10.f, 10.f), -10.f, 10.f, false);
+    }
     int pulses = 1;
     bool clockConnected = false;
     std::atomic<bool> clockCableChanged{false};
@@ -131,22 +164,42 @@ struct Score : sc::ModuleBase {
         Module::config(NumParams, NumIn, NumOut, 0);
         configSwitch(Run, 0, 1, 0, "Run", {"Stop", "Play"});
         configButton(Reset, "Reset");
+        configButton(Keep, "Keep last gesture");
+        leftExpander.producerMessage = &incoming[0];
+        leftExpander.consumerMessage = &incoming[1];
+        for (int i = 0; i < 8; ++i) {
+            auto label = "Macro " + std::to_string(i + 1);
+            configParam(Influence+i, -1.f, 1.f, 0.f, label + " influence", "%", 0.f, 100.f);
+            configInput(MacroIn+i, label + " CV");
+        }
+        const char* labels[] = {"CV 2", "CV 3", "CV 4", "Transpose (1 V/oct)", "Keep last gesture",
+                                "New variation", "Freeze position", "Section (0-10 V)", "Next section"};
+        for (int i = 0; i < 9; ++i) configInput(CvBIn+i, labels[i]);
+        for (int i = 0; i < 9; ++i)
+            configOutput(PolyB+i, outputName(polyIndex(1+i/3)) +
+                std::array<const char*,3>{" pitch", " gate", " velocity"}[i%3]);
+        for (int i = 0; i < 3; ++i) configOutput(Cv2+i, outputName(cvIndex(i+1)));
+        for (int i = 0; i < 4; ++i) configOutput(Trig1+i, outputName(trigIndex(i)));
+        configOutput(RunOut, "Run gate");
+        configOutput(ResetOut, "Reset trigger");
+        configOutput(EosOut, "End of section");
+        configOutput(EoaOut, "End of arrangement");
         for (int i = 0; i < 8; ++i)
             configParam(MacroBase + i, 0.f, 1.f, 1.f, "Macro " + std::to_string(i + 1), "%", 0.f, 100.f);
         for (int i = 0; i < NumParams; ++i)
             getParamQuantity(i)->randomizeEnabled = false;
-        configInput(Pitch, "Pitch (1 V/oct)");
-        configInput(Gate, "Gate");
-        configInput(Vel, "Velocity (0-10 V)");
+        configInput(Pitch, "Poly 1 pitch (1 V/oct)");
+        configInput(Gate, "Poly 1 gate");
+        configInput(Vel, "Poly 1 velocity (0-10 V)");
         configInput(RunIn, "Run gate");
         configInput(ResetIn, "Reset");
-        configInput(CvIn, "CV 1-16 (0-10 V, polyphonic)");
+        configInput(CvIn, "CV 1 (16 channels)");
         configInput(ClockIn, "Clock");
         configInput(PhaseIn, "Arrangement position (0-10 V for 0-100%)");
-        configOutput(PitchOut, "Pitch (1 V/oct)");
-        configOutput(GateOut, "Gate");
-        configOutput(VelOut, "Velocity");
-        configOutput(CvOut, "Graph value (0-10 V)");
+        configOutput(PitchOut, "Poly A pitch (1 V/oct)");
+        configOutput(GateOut, "Poly A gate");
+        configOutput(VelOut, "Poly A velocity");
+        configOutput(CvOut, "CV 1 (0-10 V)");
         configOutput(ClockOut, "Clock");
         configOutput(EopOut, "End of phrase trigger");
         configOutput(PhraseOut, "Phrase position (0-10 V)");
@@ -164,6 +217,11 @@ struct Score : sc::ModuleBase {
         net.reset();
     }
     void clear() {
+        sectionControl = -1;
+        variation = 0;
+        std::fill_n(high, 12, false);
+        std::fill_n(pulse, 12, 0.f);
+        endSection = endForm = resetLeft = 0;
         live = {};
         for (auto& g : gates)
             g.reset();
@@ -182,6 +240,10 @@ struct Score : sc::ModuleBase {
         transport = false;
         held = 0;
         lanes = 0;
+        for (auto& mask : meters) mask = 0;
+        delayedValid = false;
+        hasIn = false;
+        hasOut = false;
         level = 0;
     }
     void onSampleRateChange(const SampleRateChangeEvent&) override { clear(); }
@@ -213,7 +275,7 @@ struct Score : sc::ModuleBase {
             warning = msg;
             return false;
         }
-        if (next.mode < Live || next.mode > Follow) {
+        if (next.mode < Live || next.mode > InputB) {
             warning = "Invalid Score source";
             return false;
         }
@@ -264,7 +326,7 @@ struct Score : sc::ModuleBase {
         json_object_set_new(root, "settings",
                             json_pack("[iiiiI]", g.notes, g.cv, g.seed, edit.mode, json_int_t(edit.source)));
         json_object_set_new(root, "remote", json_integer(edit.remote));
-        json_object_set_new(root, "schema", json_integer(3));
+        json_object_set_new(root, "schema", json_integer(4));
         json_object_set_new(root, "clock", json_pack("[iii]", clockIn.load(), clockOut.load(), eopAt.load()));
         auto coords = json_array(), labels = json_array();
         for (auto point : edit.pos)
@@ -294,7 +356,7 @@ struct Score : sc::ModuleBase {
         json_int_t source = -1;
         auto nodes = json_object_get(root, "graph");
         auto schema = json_integer_value(json_object_get(root, "schema"));
-        if (schema < 1 || schema > 3 || (schema == 1 && json_array_size(nodes) != 6) ||
+        if (schema < 1 || schema > 4 || (schema == 1 && json_array_size(nodes) != 6) ||
             json_unpack(json_object_get(root, "settings"), "[iiiiI]", &g.notes, &g.cv, &g.seed, &next.mode,
                         &source)) {
             warning = "Invalid document";
@@ -325,6 +387,10 @@ struct Score : sc::ModuleBase {
             auto coords = json_object_get(root, "positions");
             if (!code) {
                 warning = "Missing score";
+                return;
+            }
+            if (schema < 4 && std::string(code).find("poly-in") != std::string::npos) {
+                warning = "Old poly-in numbers: migrate score";
                 return;
             }
             for (int i = 1; i <= slots; ++i) {
@@ -421,12 +487,12 @@ struct Score : sc::ModuleBase {
     void report(const Frame& f, float dt, int rate) {
         auto& plan = active.plan;
         if (!f.playing) {
-            outputs[ClockOut].setVoltage(0);
-            outputs[EopOut].setVoltage(0);
+            mainFrame.sync[0] = 0;
+            mainFrame.sync[1] = 0;
             // Waiting for a clock is not the beginning. Hold the position.
             if (!f.stalled) {
-                outputs[PhraseOut].setVoltage(0);
-                outputs[FormOut].setVoltage(0);
+                mainFrame.sync[2] = 0;
+                mainFrame.sync[3] = 0;
             }
             eopLeft = 0;
             return;
@@ -445,19 +511,98 @@ struct Score : sc::ModuleBase {
         eopTurn = turnOf(span);
         eopSpan = span;
         eopKind = kind;
-        outputs[EopOut].setVoltage(eopLeft > 0 ? 10.f : 0.f);
+        mainFrame.sync[1] = eopLeft > 0 ? 10.f : 0.f;
         eopLeft -= dt;
         double beats = double(f.at.now) * plan.tempo / (60. * rate) * clockOut;
-        outputs[ClockOut].setVoltage(beats + 1e-9 - std::floor(beats + 1e-9) < .5 ? 10.f : 0.f);
-        outputs[PhraseOut].setVoltage(float(plan.phase(f.at.now, rate, span)) * 10);
-        outputs[FormOut].setVoltage(float(plan.phase(f.at.now, rate, plan.formUnits())) * 10);
+        mainFrame.sync[0] = beats + 1e-9 - std::floor(beats + 1e-9) < .5 ? 10.f : 0.f;
+        mainFrame.sync[2] = float(plan.phase(f.at.now, rate, span)) * 10;
+        mainFrame.sync[3] = float(plan.phase(f.at.now, rate, plan.formUnits())) * 10;
+    }
+    void routeOutputs(const ProcessArgs& a, const Frame& f, bool frozen) {
+        const auto& plan = active.plan;
+        const auto& g = plan.graph;
+        const float dt = a.sampleTime;
+        auto& current = mainFrame;
+        current.shift = expansion.shift = finite(inputs[TransIn].getVoltage(), -10, 10);
+        if (!frozen) {
+            for (int i = 0; i < polyCount; ++i) {
+                const int src = g.route(polyIndex(i));
+                auto& dest = i < 4 ? current.poly[i] : expansion.poly[i-4];
+                const Notes empty{};
+                const auto& n = f.playing && src >= 0 ? runtime.values[src].notes : empty;
+                dest.play(n, f.first);
+                if ((a.frame & 63) == 0) meters[i].store(n.mask, std::memory_order_relaxed);
+            }
+        }
+        auto value = [&](int id) {
+            return f.playing && id >= 0 ? finite(runtime.values[id].value, 0.f, 1.f) : 0.f;
+        };
+        for (int i = 0; i < valueCount; ++i) {
+            auto& target = i < 4 ? static_cast<Outputs&>(current) : expansion;
+            int k = i < 4 ? i : i - 4;
+            if (!f.stalled) target.cv[k] = value(g.route(cvIndex(i))) * 10.f;
+            const float v = value(g.route(trigIndex(i)));
+            if (!high[i] && v >= .1f) pulse[i] = .001f;
+            high[i] = v >= (high[i] ? .01f : .1f);
+            if (!f.playing) pulse[i] = 0;
+            target.trig[k] = pulse[i] > 0 ? 10.f : 0.f;
+            if (pulse[i] > 0) pulse[i] -= dt;
+        }
+        if (f.playing) {
+            int part = plan.part(plan.barAt(f.at.now, int(a.sampleRate)));
+            int64_t turn = plan.turns(f.at.now, int(a.sampleRate), plan.formUnits());
+            if (!f.first && turn != lastTurn) endForm = .001f;
+            if (!f.first && (part != lastPart || turn != lastTurn)) endSection = .001f;
+            lastTurn = turn;
+            lastPart = part;
+        } else endSection = endForm = 0;
+        auto pulseOut = [dt](float& left) {
+            if (left <= 0) return 0.f;
+            left -= dt;
+            return 10.f;
+        };
+        current.sync[4] = f.playing ? 10.f : 0.f;
+        current.sync[5] = pulseOut(resetLeft);
+        current.sync[6] = pulseOut(endSection);
+        current.sync[7] = pulseOut(endForm);
+        // Rack flips the receiving module's buffers between frames. Delay the local
+        // jacks by that same frame only while an output expander is attached.
+        auto* right = rightExpander.module;
+        const bool linked = adjacent(right, outputModel);
+        hasOut.store(linked, std::memory_order_relaxed);
+        hasIn.store(adjacent(leftExpander.module, inputModel), std::memory_order_relaxed);
+        if (linked) {
+            auto& sink = right->leftExpander;
+            auto& p = *static_cast<Packet<Outputs>*>(sink.producerMessage);
+            p.frame = a.frame;
+            p.source = id;
+            p.data = expansion;
+            sink.requestMessageFlip();
+        }
+        static const MainFrame silence{};
+        const MainFrame& send = !linked ? current :
+            delayedValid && previousFrame == a.frame-1 && previousOut == right->id ? delayed : silence;
+        for (int i = 0; i < 4; ++i) {
+            send.poly[i].write(&outputs[i ? PolyB + 3*(i-1) : PitchOut], send.shift);
+            outputs[i ? Cv2+i-1 : CvOut].setVoltage(send.cv[i]);
+            outputs[Trig1+i].setVoltage(send.trig[i]);
+        }
+        for (int i = 0; i < 8; ++i)
+            outputs[i < 4 ? ClockOut+i : RunOut+i-4].setVoltage(send.sync[i]);
+        monitor.sample(a,id,4,&send,nullptr,send.sync);
+        if (linked) delayed = current;
+        previousOut = linked ? right->id : -1;
+        previousFrame = a.frame;
+        delayedValid = linked;
     }
     void process(const ProcessArgs& a) override {
         if (auto c = config.receive()) {
-            if (c->edit.mode != active.edit.mode || c->edit.source != active.edit.source)
+            if (c->edit.mode != active.edit.mode && c->edit.mode == Loop)
+                player = {};
+            if ((c->edit.mode == Follow) != (active.edit.mode == Follow) || c->edit.source != active.edit.source)
                 clear();
             else
-                runtime.adopt(active.plan, c->plan);
+                runtime.adopt(active.plan, c->plan, c->edit.mode != active.edit.mode);
             if (c->plan.tempo != active.plan.tempo || c->plan.formUnits() != active.plan.formUnits()) {
                 if (drive == Internal && c->plan.tempo > 0 && active.plan.tempo > 0)
                     tick = int64_t(std::llround(double(tick) * active.plan.tempo / c->plan.tempo));
@@ -483,6 +628,12 @@ struct Score : sc::ModuleBase {
         bool reset = params[Reset].getValue() > .5f;
         bool restart = resetGate.process(inputs[ResetIn]) || (reset && !wasReset);
         wasReset = reset;
+        const bool keepButton = params[Keep].getValue() > .5f;
+        if (capEdge.process(inputs[CaptureIn]) || (keepButton && !keepHigh)) saveGesture = true;
+        keepHigh = keepButton;
+        bool mutate = mutateEdge.process(inputs[MutateIn]);
+        bool nextPart = nextEdge.process(inputs[NextIn]);
+        freezeGate.process(inputs[FreezeIn]);
         Signal input;
         Moment at;
         int status = 0, hops = 0;
@@ -538,12 +689,21 @@ struct Score : sc::ModuleBase {
             else if (prev->playing)
                 input.value = prev->signal.value;
         }
-        if (ed.mode == Loop && !loop.size) {
-            play = false;
-            status = 2;
-        }
+        if (ed.mode == Loop && !loop.size) status = 2;
         if (restart || (!play && running && !stalled))
             clear();
+        if (mutate) ++variation;
+        if (restart) resetLeft = .001f;
+        if (play && drive == Internal && active.plan.sections) {
+            auto& plan = active.plan;
+            int select = inputs[SectionIn].isConnected() ?
+                std::min(plan.sections - 1, int(finite(inputs[SectionIn].getVoltage(), 0, 10)*.1f*plan.sections)) : -1;
+            if (nextPart || (select >= 0 && select != sectionControl)) {
+                int target = nextPart ? (plan.part(plan.barAt(tick, rate)) + 1) % plan.sections : select;
+                tick = target ? framesAt(4. * plan.ends[target-1], plan.tempo, rate) : 0;
+            }
+            sectionControl = select;
+        }
         const bool wanted = play;
         if (play && drive == Internal)
             at = {tick - 1, tick, tick + 1};
@@ -555,6 +715,11 @@ struct Score : sc::ModuleBase {
         if (wanted && !play && drive == Clocked)
             status = 6;
         stalled = stalled || (wanted && !play && running);
+        const bool freeze = play && freezeGate.isHigh() && running && !restart;
+        if (freeze) {
+            auto now = frames[(a.frame+1)&1].at.now;
+            at = {now,now,now};
+        }
         Frame& f = frames[a.frame & 1];
         f = {};
         f.stamp = a.frame;
@@ -564,14 +729,30 @@ struct Score : sc::ModuleBase {
         f.first = play && !running;
         f.stalled = stalled;
         f.hops = hops;
-        if (play) {
+        if (freeze) {
+            f.signal = frames[(a.frame+1)&1].signal;
+            f.signal.notes.onset = 0;
+        } else if (play) {
             tick = at.now;
             bool fault = false;
+            auto& packet = *static_cast<Packet<ExternalInputs>*>(leftExpander.consumerMessage);
+            auto* left = leftExpander.module;
+            const auto* ext = adjacent(left,inputModel) && packet.current(a.frame,left->id) ? &packet.data : nullptr;
+            if (ed.mode == InputA || ed.mode == InputB) {
+                if (ext)
+                    input.notes = ext->poly[ed.mode - InputA];
+                else
+                    status = 1;
+            }
+            auto local = sample(fault);
             if (ed.mode == Live)
-                input.notes = sample(fault);
+                input.notes = local;
+            // Direct physical reads include gates held across start/reset, without
+            // fabricating a new onset on the performance source.
+            local.mask = local.harmony();
             if (ed.mode == Demo)
                 input.notes = demo(tick, rate);
-            if (ed.mode == Loop)
+            if (ed.mode == Loop && loop.size)
                 input.notes = player.at(loop, tick, rate);
             if (recorder.step(input.notes, rate)) {
                 captured.send(recorder.take);
@@ -583,20 +764,23 @@ struct Score : sc::ModuleBase {
                 status = 4;
             float macros[8];
             for (int i = 0; i < 8; ++i)
-                macros[i] = params[MacroBase + i].getValue();
+                macros[i] = macro(i).liveNorm;
             float cvs[voices]{};
             for (int i = 0; i < inputs[CvIn].getChannels(); ++i)
                 cvs[i] = finite(inputs[CvIn].getVoltage(i), -10.f, 10.f) * .1f;
-            f.signal = runtime.step(active.plan, input, at, rate, macros, cvs);
+            float extra[3*voices]{};
+            for (int j = 0; j < 3; ++j)
+                for (int i = 0; i < inputs[CvBIn+j].getChannels(); ++i)
+                    extra[j*voices+i] = finite(inputs[CvBIn+j].getVoltage(i), -10, 10)*.1f;
+            int seed = active.plan.graph.seed;
+            active.plan.graph.seed = int(unsigned(seed) + variation);
+            f.signal = runtime.step(active.plan, input, at, rate, macros, cvs, ext, extra, &local, clockGate.isHigh());
+            active.plan.graph.seed = seed;
             running = true;
             tick = at.now + 1;
         }
         report(f, a.sampleTime, rate);
         auto& n = f.signal.notes;
-        if (f.first)
-            lane.start();
-        const uint16_t open = lane.step(n);
-        const int count = lane.channels;
         for (unsigned rise = n.mask & (~sounding | n.onset), k = 0; rise; rise >>= 1, ++k)
             if (rise & 1) {
                 heard[k].pitch.store(n.pitch[k], std::memory_order_relaxed);
@@ -604,18 +788,18 @@ struct Score : sc::ModuleBase {
                 heard[k].attacks.store(heard[k].attacks.load(std::memory_order_relaxed) + 1, std::memory_order_release);
             }
         sounding = n.mask;
-        for (int port = 0; port < 3; ++port)
-            outputs[port].setChannels(count);
-        for (int i = 0; i < count; ++i) {
-            outputs[PitchOut].setVoltage(lane.pitch[i], i);
-            outputs[GateOut].setVoltage((open & (1 << i)) ? 10.f : 0.f, i);
-            outputs[VelOut].setVoltage(lane.velocity[i], i);
-        }
-        if (!f.stalled)
-            outputs[CvOut].setVoltage(f.signal.value * 10);
+        routeOutputs(a, f, freeze);
         if ((a.frame & 127) == 0) {
+            for (int i = 1; i <= slots; ++i) {
+                if (!active.plan.reached[i]) continue;
+                auto& signal = runtime.values[i];
+                float reading = active.plan.graph.type(i) == Poly ? float(signal.notes.count()) : 10.f*signal.value;
+                nodeLevels[i].store(play ? reading : 0.f, std::memory_order_relaxed);
+            }
             section = active.plan.part(active.plan.barAt(tick ? tick - 1 : 0, rate));
             position = tick;
+            externalTempo = clock.period > 0 ? float(60. / (clock.period * pulses)) : 0.f;
+            clockHeld = stalled && clock.count > 0;
             driven = drive;
             clockRate = rate;
             lanes = n.mask;
@@ -629,5 +813,8 @@ struct Score : sc::ModuleBase {
 #include "panel.hpp"
 } // namespace score
 void registerScore(rack::Plugin* p) {
-    p->addModel(rack::createModel<score::Score, score::Panel>("Score"));
+    using namespace score;
+    p->addModel(mainModel = rack::createModel<Score, Panel>("Score"));
+    p->addModel(inputModel = rack::createModel<ScoreIn, InPanel>("ScoreIn"));
+    p->addModel(outputModel = rack::createModel<ScoreOut, OutPanel>("ScoreOut"));
 }

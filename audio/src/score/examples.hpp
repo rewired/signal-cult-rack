@@ -15,7 +15,7 @@ constexpr Example examples[] = {
   (let riff (omn "s c2 ff stacc marc c2 mf stacc c3 f stacc c2 mf stacc c2 f stacc ds2 stacc c3 stacc c2 mf stacc c2 ff stacc marc c2 mf stacc c3 f stacc as2 stacc c2 mf stacc g2 f stacc as2 stacc c3 stacc"))
   (let Twist (macro 1))
   (let line (key (mutate riff Twist 4) roots))
-  (out poly 1 line)
+  (out poly A line)
   (out cv 1 (accents line)))
 )"},
     {"Voltage Bass", "172 / root note", {0.12f, 0.15f}, R"((score "Voltage Bass"
@@ -26,7 +26,7 @@ constexpr Example examples[] = {
   (let Twist (macro 1))
   (let Stutter (macro 2))
   (let line (key (stutter (mutate riff Twist 2) Stutter) roots))
-  (out poly 1 line)
+  (out poly A line)
   (out cv 1 (level (omn "e c4 ff c4 p s c4 f c4 mp e c4 ff c4 mp s c4 f c4 ff e c4 p c4 ff"))))
 )"},
     {"Long Horizon", "96 / chord", {1, 1}, R"((score "Long Horizon"
@@ -44,7 +44,7 @@ constexpr Example examples[] = {
   (let choir (arp (omn "h c4 mp leg h d4 leg w e4 mf leg") harmony))
   (let two (during Distance clock (mix clock ground)))
   (let all (during Flood (mix two choir) two))
-  (out poly 1 all)
+  (out poly A all)
   (out cv 1 (curve (0 0.15) (8 0.4) (16 0.7) (23 1) (24 0.15))))
 )"},
     {"Smoke Room", "82 / chord", {0.15f, 1}, R"((score "Smoke Room"
@@ -55,7 +55,7 @@ constexpr Example examples[] = {
   (let hand (omn "e. c4d4e4f4 mp leg s d4e4 pp stacc -e e c4d4e4f4 p -s s f4 mf leg e. g4 p s e4 pp stacc h d4e4f4 mp e. g4 p leg s f4 pp stacc -q -e"))
   (let Loose (macro 1))
   (let keys (arp (mutate hand Loose 4) harmony))
-  (out poly 1 keys)
+  (out poly A keys)
   (out cv 1 (level keys)))
 )"},
     {"Skyline", "138 / chord", {1, 1}, R"((score "Skyline"
@@ -65,7 +65,7 @@ constexpr Example examples[] = {
   (let accents (omn "s c4 ff c4 mp stacc c4 mf stacc c4 f c4 mp stacc c4 mf stacc c4 ff stacc c4 mp stacc"))
   (let steps (omn "s c4 e4 d4 f4 e4 g4 d4 c4 a4 e4 f4 d4"))
   (let line (arp (weave accents steps) harmony))
-  (out poly 1 line)
+  (out poly A line)
   (out cv 1 (invert (flash (omn "q c4 ff") 7))))
 )"},
     {"Black Chords", "108 / chord", {1, 1}, R"((score "Black Chords"
@@ -78,7 +78,7 @@ constexpr Example examples[] = {
   (let reply (transpose 12 (reverse call)))
   (let line (fit (during Question call reply) harmony))
   (let pad (arp (omn "w c3d3e3 mp") harmony))
-  (out poly 1 (mix line pad))
+  (out poly A (mix line pad))
   (out cv 1 (flash line 6)))
 )"},
     {"Night Break", "172 / drums", {0.18f, 1}, R"((score "Night Break"
@@ -91,7 +91,7 @@ constexpr Example examples[] = {
   (let Break (macro 1))
   (let cut (stutter snare Break))
   (let drums (mix (mix kick cut) (chance hat 90)))
-  (out poly 1 drums)
+  (out poly A drums)
   (out cv 1 (invert (flash kick 6))))
 )"},
     {"Broken Toy", "94 / drums", {0.2f, 1}, R"((score "Broken Toy"
@@ -103,7 +103,7 @@ constexpr Example examples[] = {
   (let hat (omn "s c5 f stacc c5 pp stacc e c5 mf stacc s c5 p trem"))
   (let Break (macro 1))
   (let drums (mix (stutter (mix kick snare) Break) (stutter hat Break)))
-  (out poly 1 drums)
+  (out poly A drums)
   (out cv 1 (accents snare)))
 )"},
 };

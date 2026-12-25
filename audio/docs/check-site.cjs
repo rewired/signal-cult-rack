@@ -27,7 +27,7 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
     return route.abort()
    }
    if (process.env.SC_PAGES_URL) return route.continue()
-   const name = decodeURIComponent(url.slice(base.length))
+   const name = decodeURIComponent(url.slice(base.length).split('?')[0])
    const file = path.resolve(root, !name || name.endsWith('/') ? name+'index.html' : name)
    if (!file.startsWith(root+path.sep) || !fs.existsSync(file)) {
     errors.push(name)
@@ -49,7 +49,7 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
        box.top<=frame.top+1 && box.bottom>=frame.bottom-1
     }), 'Incomplete panel crop at '+width)
    }
-   assert.equal(await page.locator('article').count(),2)
+   assert.equal(await page.locator('article').count(),3)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert.equal(await page.locator('nav a').last().getAttribute('href'), process.env.SC_PAGES_HOME || registry.homeUrl)
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
@@ -57,7 +57,7 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.waitForURL(base+'#plate')
    assert.match(await page.locator('#plate').innerText(),/Plate 4P/)
    await page.goto(base)
-   for (const [module,chapter] of [['drift','all'],['filtercult','tour']]) {
+   for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
     await page.waitForSelector('article .hot')
@@ -134,6 +134,11 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.goto(base+'#'+hash)
    await page.waitForURL(base+'drift/#'+hash)
    await page.waitForSelector('article h1')
+  }
+  for(const path of ['', 'drift/']){
+   await page.goto(base+path+'?from=rack#score-studio/2')
+   await page.waitForURL(base+'score/?from=rack#score-studio/2')
+   await page.waitForSelector('article .hot')
   }
   assert.deepEqual(errors,[])
   console.log('Site links, screenshots, layouts and legacy bookmarks passed')

@@ -4,6 +4,12 @@
 
 **Konzeptstand 0.1.** Score ist ab Signal Cult 2.1.1 als eigenständiges Modul enthalten und noch in Entwicklung. Die englischen Dokumente enthalten die technische Spezifikation und die Abnahmekriterien. Dieser Einstieg beschreibt die Idee aus Sicht einer Performance. Das [P4-Studio](P4.md) ergänzt den [P3-Prototyp](P3.md) um einen frei verkabelbaren Graphen, Code und Piano Roll. Öffne im obersten Score **Open Studio**. Das Beispiel Night Study startet mit **Run**. Die folgenden Abschnitte beschreiben auch spätere Ausbaustufen. Siehe die [Recherche zu Herkunft und Schutzrechten](PROVENANCE.md).
 
+## Programme öffnen und speichern
+
+Öffne [Three Inputs.score](Three%20Inputs.score) mit **Open Score** im Studio oder im Kontextmenü. Die drei festen Poly-Eingänge spielen auf A, B und C. Nur F folgt in diesem Beispiel der Auswahl unter SOURCE. Dafür muss score out direkt rechts sitzen. Poly 2 und 3 liegen auf score in direkt links.
+
+Übernimm den Entwurf mit **Apply** oder verwirf ihn mit **Revert**. **Save Score As** speichert das Programm als UTF-8-Text. Speichere den Rack-Patch zusätzlich für Kabel, Regler und Aufnahme. Beachte bei älteren Programmen die [geänderten Adressen](../../CHANGELOG.md#unreleased).
+
 ## Spiel einen Akkord, die Maschine folgt
 
 Öffne einen der vier Patches [Voltage](Keynote%20-%20Voltage.vcv), [Body](Keynote%20-%20Body.vcv), [Horizon](Keynote%20-%20Horizon.vcv) oder [Smoke](Keynote%20-%20Smoke.vcv) mit dem P7-Build. Wähle in **MIDI to CV** dein Keyboard und drücke **RUN**. Drums, Bass und Lead spielen zunächst eine geschriebene Folge. Halte einen Akkord, dann ziehen alle Stimmen mit dem nächsten Anschlag nach und bleiben dort.
@@ -61,7 +67,7 @@ Im ersten Beispiel beschreibt die Zeichenkette innerhalb von `omn` einen Takt in
   (seed 1984)
   (let theme (omn "q d4 mp e f4 a4 q c5 f -q"))
   (let answer (transpose -12 (reverse theme)))
-  (out poly 1 answer))
+  (out poly A answer))
 ```
 
 Der Takt endet mit einer Viertelpause. Die Antwort beginnt deshalb mit dieser Pause und spielt danach C4, A3, F3 und D3. Im grafischen Editor stehen dafür vier Bausteine. Die beiden mittleren heißen Reverse und Transpose. Ersetzt du die Quelle durch eine eigene Aufnahme, bleibt die Verarbeitung erhalten.

@@ -120,6 +120,106 @@ void checkScore(std::ostream& log) {
     require(!m.apply(doc) && m.edit.comments.empty(), "Oversize graph accepted");
     log << "PASS OMN, size limit, saved gestures and atomic load\n";
 
+    auto unit = std::make_unique<Score>();
+    auto& host = *unit;
+    ScoreIn ins;
+    ScoreOut outs;
+    host.model = mainModel; ins.model = inputModel; outs.model = outputModel;
+    host.id = 11; ins.id = 10; outs.id = 12;
+    ins.rightExpander.module = outs.leftExpander.module = &host;
+    host.leftExpander.module = &ins;
+    host.rightExpander.module = &outs;
+    Edit banks;
+    static_cast<Document&>(banks) = Reader(banks).read(R"((score "Banks"
+        (let chord (poly-in 3)) (let ctl (cv-in 12)) (let hit (gate-in 8))
+        (out poly A chord) (out poly H chord) (out cv 4 ctl) (out cv 12 ctl)
+        (out trig 1 hit) (out trig 12 hit)))");
+    require(host.apply(banks), "Routing");
+    host.params[Score::Run].setValue(1);
+    for (auto& port : ins.inputs) port.channels = 1;
+    ins.inputs[3].setVoltage(1.5f);
+    ins.inputs[4].setVoltage(10);
+    ins.inputs[13].setVoltage(5);
+    ins.inputs[21].setVoltage(10);
+    auto step = [&](int f) {
+        engine::Module::ProcessArgs args{48000, 1.f / 48000, f};
+        ins.process(args); host.process(args); outs.process(args);
+        for (auto* sink : {&host.leftExpander, &outs.leftExpander})
+            std::swap(sink->consumerMessage, sink->producerMessage);
+        require(host.outputs[Score::Cv2+2].getVoltage() == outs.outputs[19].getVoltage(), "CV alignment");
+        require(host.outputs[Score::Trig1].getVoltage() == outs.outputs[27].getVoltage(), "Trigger alignment");
+    };
+    step(0); step(1); step(2);
+    require(outs.outputs[9].getVoltage() == 1.5f && outs.outputs[10].getVoltage() == 10 &&
+            outs.outputs[19].getVoltage() == 5 && outs.outputs[27].getVoltage() == 10, "Bank signals");
+    for (int i = 3; i < 60; ++i) step(i);
+    require(!outs.outputs[27].getVoltage(), "Trigger width");
+    host.leftExpander.module = nullptr;
+    step(60); step(61);
+    require(!outs.outputs[10].getVoltage() && !outs.outputs[19].getVoltage(), "Unplug input");
+    outs.leftExpander.module = nullptr;
+    host.rightExpander.module = nullptr;
+    step(62);
+    require(!outs.connected && !host.hasOut && !host.hasIn, "Unplug output");
+    log << "PASS bank signals, alignment, trigger width and detach\n";
+
+    host.leftExpander.module = &ins;
+    ins.inputs[0].setVoltage(-.5f);
+    ins.inputs[1].setVoltage(10);
+    host.inputs[Score::Pitch].channels = host.inputs[Score::Gate].channels = 1;
+    host.inputs[Score::Pitch].setVoltage(.75f);
+    host.inputs[Score::Gate].setVoltage(10);
+    int frame = 63;
+    for (int mode : {Live, Demo, Loop, InputA, InputB}) {
+        Edit selected;
+        static_cast<Document&>(selected) = Reader(selected).read(R"((score "Input" (out poly A in)
+            (out poly B (poly-in 1)) (out poly C (poly-in 2)) (out poly D (poly-in 3))))");
+        selected.mode = mode;
+        auto before = host.tick;
+        require(host.apply(selected), "Select expander");
+        auto saved = host.dataToJson();
+        b.dataFromJson(saved);
+        json_decref(saved);
+        require(b.edit.mode == mode, "Restore source");
+        for (int n = 0; n < 4; ++n) {
+            engine::Module::ProcessArgs args{48000, 1.f / 48000, frame++};
+            ins.process(args);
+            host.process(args);
+            std::swap(host.leftExpander.consumerMessage, host.leftExpander.producerMessage);
+        }
+        require(host.tick == before + 4, "Source reset transport");
+        require(host.outputs[Score::PolyB].getVoltage() == .75f &&
+                host.outputs[Score::PolyB+3].getVoltage() == -.5f &&
+                host.outputs[Score::PolyB+6].getVoltage() == 1.5f, "Independent physical inputs");
+        if (mode == InputA || mode == InputB)
+            require(host.outputs[Score::PitchOut].getVoltage() == (mode == InputA ? -.5f : 1.5f)
+                    && host.outputs[Score::GateOut].getVoltage() == 10, "Selected poly bank");
+    }
+    host.leftExpander.module = nullptr;
+    host.process({48000, 1.f / 48000, frame});
+    require(!host.outputs[Score::GateOut].getVoltage(), "Disconnected source");
+    require(host.outputs[Score::PolyB+1].getVoltage() == 10, "Local input lost after detach");
+    log << "PASS input source 1/2/3, restore and detach\n";
+
+    auto path = std::filesystem::u8path(asset::user(u8"Überprüfung.score"));
+    writeScoreFile(path, host.edit);
+    auto restored = readScoreFile(path);
+    require(restored.graph == host.edit.graph && restored.textCode == host.edit.textCode, "File round trip");
+    writeScoreFile(path, banks);
+    require(readScoreFile(path).graph == banks.graph, "Replace saved score");
+    auto broken = banks;
+    broken.textCode = "(score";
+    bool rejected = false;
+    try { writeScoreFile(path, broken); } catch (const std::exception&) { rejected = true; }
+    require(rejected && readScoreFile(path).graph == banks.graph, "Failed write preserves score");
+    for (auto bad : {std::string("(score"), std::string(32769,'x'), std::string(1,char(255))}) {
+        std::ofstream(path, std::ios::binary) << bad;
+        bool refused = false;
+        try { readScoreFile(path); } catch (const std::exception&) { refused = true; }
+        require(refused, "Invalid score file");
+    }
+    log << "PASS source independence, file round trip, overwrite and validation\n";
+
     CodeField field;
     field.setText(u8"Aä音B");
     require(field.getTextPosition({53, 10}) == 3, "UTF-8 hit test");
@@ -157,5 +257,8 @@ struct ScoreProbe : Panel {
 }
 }
 void registerScore(rack::Plugin* p) {
-    p->addModel(rack::createModel<score::Score, score::ScoreProbe>("Score"));
+    using namespace score;
+    p->addModel(mainModel = rack::createModel<Score, ScoreProbe>("Score"));
+    p->addModel(inputModel = rack::createModel<ScoreIn, InPanel>("ScoreIn"));
+    p->addModel(outputModel = rack::createModel<ScoreOut, OutPanel>("ScoreOut"));
 }

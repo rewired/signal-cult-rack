@@ -390,7 +390,7 @@
         24,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -410,8 +410,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Keynote\"\n  (tempo 126)\n  (let harmony (latch in (omn \"w d4f4a4 d4f4a4 f4a4c5 c4e4g4\")))\n  (out poly 1 harmony)\n  (out cv 1 none))",
+        "schema": 4,
+        "program": "(score \"Keynote\"\n  (tempo 126)\n  (let harmony (latch in (omn \"w d4f4a4 d4f4a4 f4a4c5 c4e4g4\")))\n  (out poly A harmony)\n  (out cv 1 none))",
         "settings": [
           -1,
           -1,
@@ -431,10 +431,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        44,
+        64,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -454,8 +454,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Iron Floor\"\n  (tempo 126)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let kick (during Air (omn \"-w\") (omn \"q c2 ff stacc\")))\n  (let snare (during Dark (omn \"-w\") (omn \"-q e c3 ff stacc marc -e -q e c3 ff stacc marc -s s c3 p stacc\")))\n  (let hat (omn \"s c5 p stacc c5 pp stacc c5 f stacc c5 p stacc\"))\n  (let Break (macro 1))\n  (out poly 1 (mix (mix kick (stutter snare Break)) hat))\n  (out cv 1 (invert (flash kick 5))))",
+        "schema": 4,
+        "program": "(score \"Iron Floor\"\n  (tempo 126)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let kick (during Air (omn \"-w\") (omn \"q c2 ff stacc\")))\n  (let snare (during Dark (omn \"-w\") (omn \"-q e c3 ff stacc marc -e -q e c3 ff stacc marc -s s c3 p stacc\")))\n  (let hat (omn \"s c5 p stacc c5 pp stacc c5 f stacc c5 p stacc\"))\n  (let Break (macro 1))\n  (out poly A (mix (mix kick (stutter snare Break)) hat))\n  (out cv 1 (invert (flash kick 5))))",
         "settings": [
           -1,
           -1,
@@ -475,10 +475,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        64,
+        104,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -498,8 +498,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Body Machine\"\n  (tempo 126)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let roots (held in))\n  (let riff (omn \"s c2 ff stacc marc c2 mf stacc c3 f stacc c2 mf stacc c2 f stacc ds2 stacc c3 stacc c2 mf stacc c2 ff stacc marc c2 mf stacc c3 f stacc as2 stacc c2 mf stacc g2 f stacc as2 stacc c3 stacc\"))\n  (let Twist (macro 1))\n  (let line (key (mutate riff Twist 4) roots))\n  (out poly 1 line)\n  (out cv 1 (accents line)))",
+        "schema": 4,
+        "program": "(score \"Body Machine\"\n  (tempo 126)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let roots (held in))\n  (let riff (omn \"s c2 ff stacc marc c2 mf stacc c3 f stacc c2 mf stacc c2 f stacc ds2 stacc c3 stacc c2 mf stacc c2 ff stacc marc c2 mf stacc c3 f stacc as2 stacc c2 mf stacc g2 f stacc as2 stacc c3 stacc\"))\n  (let Twist (macro 1))\n  (let line (key (mutate riff Twist 4) roots))\n  (out poly A line)\n  (out cv 1 (accents line)))",
         "settings": [
           -1,
           -1,
@@ -519,10 +519,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        84,
+        144,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -542,8 +542,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Black Chords\"\n  (tempo 126)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let harmony (held in))\n  (let call (omn \"e d4 f stacc d4 mf stacc a4 f stacc f4 mf stacc -e e e4 f leg q f4 e d4 f stacc d4 mf stacc a4 f stacc c5 mf stacc -e e a4 f leg q g4\"))\n  (let reply (transpose 12 (reverse call)))\n  (let line (fit (during Drop call reply) harmony))\n  (let pad (arp (omn \"w c3d3e3 mp\") harmony))\n  (out poly 1 (during Dark (omn \"-w\") (mix line pad)))\n  (out cv 1 (curve (0 0.2) (8 0.35) (24 0.75) (32 0.3))))",
+        "schema": 4,
+        "program": "(score \"Black Chords\"\n  (tempo 126)\n  (section Dark 8)\n  (section Drop 16)\n  (section Air 8)\n  (let harmony (held in))\n  (let call (omn \"e d4 f stacc d4 mf stacc a4 f stacc f4 mf stacc -e e e4 f leg q f4 e d4 f stacc d4 mf stacc a4 f stacc c5 mf stacc -e e a4 f leg q g4\"))\n  (let reply (transpose 12 (reverse call)))\n  (let line (fit (during Drop call reply) harmony))\n  (let pad (arp (omn \"w c3d3e3 mp\") harmony))\n  (out poly A (during Dark (omn \"-w\") (mix line pad)))\n  (out cv 1 (curve (0 0.2) (8 0.35) (24 0.75) (32 0.3))))",
         "settings": [
           -1,
           -1,
@@ -1428,8 +1428,8 @@
           },
           {
             "moduleId": 101,
-            "x": 82.0,
-            "y": 1.0,
+            "x": 232.0,
+            "y": 346.0,
             "width": 136.0,
             "size": 11.0,
             "text": "1   KEYNOTE / HARMONY",
@@ -1442,8 +1442,8 @@
           },
           {
             "moduleId": 102,
-            "x": 103.0,
-            "y": 1.0,
+            "x": 253.0,
+            "y": 346.0,
             "width": 94.0,
             "size": 11.0,
             "text": "2   DRUMS   M1",
@@ -1456,8 +1456,8 @@
           },
           {
             "moduleId": 103,
-            "x": 106.0,
-            "y": 1.0,
+            "x": 256.0,
+            "y": 346.0,
             "width": 88.0,
             "size": 11.0,
             "text": "3   BASS   M1",
@@ -1470,8 +1470,8 @@
           },
           {
             "moduleId": 104,
-            "x": 121.0,
-            "y": 1.0,
+            "x": 271.0,
+            "y": 346.0,
             "width": 58.0,
             "size": 11.0,
             "text": "4   LEAD",

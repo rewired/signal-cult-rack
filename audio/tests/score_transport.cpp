@@ -26,7 +26,7 @@ struct Rig {
     }
 };
 int main() {
-    const char* scale = "(tempo 120) (let a (omn \"s c4 d4 e4 f4 g4 a4 b4 c5\")) (out poly 1 a)";
+    const char* scale = "(tempo 120) (let a (omn \"s c4 d4 e4 f4 g4 a4 b4 c5\")) (out poly A a)";
     const std::vector<int> notes{0, 2, 4, 5, 7, 9, 11, 12};
     for (int rate : {44100, 48000, 96000})
         for (int perBeat : {1, 2, 4, 24})
@@ -87,8 +87,8 @@ int main() {
     {
         // An early pulse still gives every note its own gate. Slides stay open.
         for (bool slide : {false, true}) {
-            Rig r(slide ? "(tempo 120) (let a (omn \"s c4 leg d4 leg e4 leg f4 leg\")) (out poly 1 a)"
-                        : "(tempo 120) (let a (omn \"s c4 d4 e4 f4\")) (out poly 1 a)");
+            Rig r(slide ? "(tempo 120) (let a (omn \"s c4 leg d4 leg e4 leg f4 leg\")) (out poly A a)"
+                        : "(tempo 120) (let a (omn \"s c4 d4 e4 f4\")) (out poly A a)");
             ClockFollower clock;
             GateEdge edge;
             bool high = false;
@@ -207,8 +207,8 @@ int main() {
     }
     // Every downbeat, a receiver at any tempo has the new chord before it attacks.
     for (int own : {83, 90, 120, 174}) {
-        Rig source("(tempo 139) (let a (omn \"w d4 e4\")) (out poly 1 a)");
-        Rig receiver("(tempo " + std::to_string(own) + ") (let a (key (omn \"q c4\") in)) (out poly 1 a)");
+        Rig source("(tempo 139) (let a (omn \"w d4 e4\")) (out poly A a)");
+        Rig receiver("(tempo " + std::to_string(own) + ") (let a (key (omn \"q c4\") in)) (out poly A a)");
         Signal wire;
         Moment then{};
         std::vector<int> played;
@@ -228,7 +228,7 @@ int main() {
     }
     {
         Rig r("(tempo 120) (section A 1) (section B 3) (let a (omn \"q c4 d4\")) (let b (omn \"h e4 -h\"))"
-              " (out poly 1 (during A a b)) (out cv 1 (phase a))");
+              " (out poly A (during A a b)) (out cv 1 (phase a))");
         assert(r.plan.formUnits() == 128);
         for (int f : {0, 12000, 36000, 95999, 96000, 144000}) {
             r.run->step(r.plan, {}, f, 48000);
@@ -240,13 +240,13 @@ int main() {
         assert(r.plan.turns(95999, 48000, 16) == 1 && r.plan.turns(96000, 48000, 16) == 2);
     }
     {
-        Rig r("(let a (omn \"q c4\")) (out poly 1 a) (out cv 1 (multiply (cv 2) (form)))");
+        Rig r("(let a (omn \"q c4\")) (out poly A a) (out cv 1 (multiply (cv-in 1 2) (form)))");
         float cvs[voices]{0, .5f};
         auto s = r.run->step(r.plan, {}, Moment{11999, 12000, 12001}, 48000, nullptr, cvs);
         assert(std::abs(s.value - .25f) < 1e-6);
         assert(r.run->step(r.plan, {}, Moment{12000, 12001, 12002}, 48000).value == 0);
     }
-    for (auto bad : {"(let a (cv 0))", "(let a (cv 17))", "(let a (phase (cv 1)))"}) {
+    for (auto bad : {"(let a (cv-in 1 0))", "(let a (cv-in 1 17))", "(let a (phase (cv-in 1 1)))"}) {
         bool failed = false;
         try {
             Reader(Document{}).read(string("(score \"Bad\" ") + bad + ")");

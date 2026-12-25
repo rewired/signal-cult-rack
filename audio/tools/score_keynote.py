@@ -7,7 +7,7 @@ from score_drift import ROOT, VERSION, build as crossing
 HEADER = (ROOT / "audio/src/score/examples.hpp").read_text(encoding="utf-8")
 EXAMPLES = {name: code.replace("\r\n", "\n") for name, code in
             re.findall(r'\{"([^"]+)", "[^"]+", \{[^}]*\}, R"\((.*?)\n?\)"\}', HEADER, re.S)}
-OUTPUTS = re.compile(r"\n  \(out (?:poly|cv) 1 .*")
+OUTPUTS = re.compile(r"\n  \(out (?:poly A|cv 1) .*")
 
 
 def part(name, tail, sections=""):
@@ -27,7 +27,7 @@ def form(**bars):
 
 
 def arranged(line, quiet, tail=""):
-    return f"  (let rest (omn \"-w\"))\n  (out poly 1 (during {quiet} rest {line}))\n{tail})"
+    return f"  (let rest (omn \"-w\"))\n  (out poly A (during {quiet} rest {line}))\n{tail})"
 
 
 DARK = form(Dark=8, Drop=16, Air=8)
@@ -39,13 +39,13 @@ STYLES = {
         harmony="w f4gs4c5 f4gs4c5 f4gs4c5 gs4c5ds5 ds4g4as4 cs4f4gs4 f4gs4c5 c4ds4g4",
         drums=part("Night Break", """  (let low (during Air (omn "-w") kick))
   (let top (during Dark (omn "-w") cut))
-  (out poly 1 (mix (mix low top) (chance hat 90)))
+  (out poly A (mix (mix low top) (chance hat 90)))
   (out cv 1 (invert (flash low 6))))""", DARK),
-        bass=part("Voltage Bass", """  (out poly 1 (during Air (omn "-w") line))
+        bass=part("Voltage Bass", """  (out poly A (during Air (omn "-w") line))
   (out cv 1 (level (omn "e c4 ff c4 p s c4 f c4 mp e c4 ff c4 mp s c4 f c4 ff e c4 p c4 ff"))))""", DARK),
         lead=score("Signals", 172, """  (let hand (omn "q. c4d4e4 mp stacc e c5 p stacc -h -q s e4 p stacc f4 stacc g4 mp stacc -s h c4d4e4 pp trem"))
   (let Loose (macro 1))
-  (out poly 1 (arp (mutate hand Loose 4) in))
+  (out poly A (arp (mutate hand Loose 4) in))
   (out cv 1 (curve (0 0.2) (8 0.5) (24 0.35) (31 0.9) (32 0.2))))""", DARK)),
     "Body": dict(
         hint="126 BPM / EBM", tempo=126, cutoff=(0.52, 0.58), knobs=[1, 0.1, 0.15, 0.1],
@@ -54,10 +54,10 @@ STYLES = {
   (let snare (during Dark (omn "-w") (omn "-q e c3 ff stacc marc -e -q e c3 ff stacc marc -s s c3 p stacc")))
   (let hat (omn "s c5 p stacc c5 pp stacc c5 f stacc c5 p stacc"))
   (let Break (macro 1))
-  (out poly 1 (mix (mix kick (stutter snare Break)) hat))
+  (out poly A (mix (mix kick (stutter snare Break)) hat))
   (out cv 1 (invert (flash kick 5))))""", DARK),
-        bass=part("Body Machine", "  (out poly 1 line)\n  (out cv 1 (accents line)))", DARK),
-        lead=part("Black Chords", """  (out poly 1 (during Dark (omn "-w") (mix line pad)))
+        bass=part("Body Machine", "  (out poly A line)\n  (out cv 1 (accents line)))", DARK),
+        lead=part("Black Chords", """  (out poly A (during Dark (omn "-w") (mix line pad)))
   (out cv 1 (curve (0 0.2) (8 0.35) (24 0.75) (32 0.3))))""", DARK).replace("(tempo 108)", "(tempo 126)")
             .replace("\n  (section Question 4)\n  (section Answer 4)", "").replace("during Question", "during Drop")),
     "Horizon": dict(
@@ -66,23 +66,23 @@ STYLES = {
         drums=score("Distant Drums", 96, """  (let kick (during Distance (omn "-w") (omn "q. c2 ff stacc marc q. c2 mf stacc q c2 f stacc")))
   (let snare (during Flood (omn "-h -q e c3 f stacc s c3 mp stacc c3 mf stacc") (omn "-w")))
   (let hat (omn "e c5 pp stacc"))
-  (out poly 1 (mix (mix kick snare) hat))
+  (out poly A (mix (mix kick snare) hat))
   (out cv 1 (invert (flash kick 6))))""", SCENES),
         bass=score("Ground", 96, """  (let ground (arp (omn "w c2 f leg c2 leg") in))
-  (out poly 1 (during Distance (omn "-w") ground))
+  (out poly A (during Distance (omn "-w") ground))
   (out cv 1 (curve (0 0) (8 0.1) (16 0.4) (23 0.8) (24 0))))""", SCENES),
-        lead=part("Long Horizon", """  (out poly 1 (during Flood (mix clock choir) clock))
+        lead=part("Long Horizon", """  (out poly A (during Flood (mix clock choir) clock))
   (out cv 1 (curve (0 0.1) (8 0.35) (16 0.6) (23 1) (24 0.1))))""")),
     "Smoke": dict(
         hint="82 BPM / trip-hop", tempo=82, cutoff=(0.4, 0.52), knobs=[1, 0.12, 1, 0.15],
         harmony="w d4f4a4c5 d4f4a4c5 as3d4f4a4 a3c4e4g4",
-        drums=part("Broken Toy", """  (out poly 1 drums)
+        drums=part("Broken Toy", """  (out poly A drums)
   (out cv 1 (invert (flash kick 5))))""").replace("(tempo 94)", "(tempo 82)").replace("(swing 64)", "(swing 60)"),
         bass=score("Low Lamp", 82, """  (let walk (omn "q. c2 f e c2 p stacc -q e ds2 mf leg f2 mf q. c2 f s g2 p stacc as1 mp stacc q c2 mf -q"))
   (let line (key walk in))
-  (out poly 1 line)
+  (out poly A line)
   (out cv 1 (flash line 12)))""", swing=60),
-        lead=part("Smoke Room", "  (out poly 1 keys)\n  (out cv 1 (level keys)))")),
+        lead=part("Smoke Room", "  (out poly A keys)\n  (out cv 1 (level keys)))")),
 }
 
 
@@ -98,7 +98,7 @@ def build(style, personal=False):
     def label(i, hp, text, color):
         width = float(len(text)*6+10)
         assert width <= hp*15, text
-        labels.append(dict(moduleId=i, x=(hp*15-width)/2, y=1.0, width=width, size=11.0, text=text, color=color,
+        labels.append(dict(moduleId=i, x=(hp*15-width)/2, y=346.0 if hp == 40 else 1.0, width=width, size=11.0, text=text, color=color,
                            fontColor="#121216", angle=0.0, skew=0.0, opacity=1.0, font=0))
 
     def keep(i, x, y):
@@ -127,14 +127,14 @@ def build(style, personal=False):
     programs = [f"""(score "Keynote"
   (tempo {tune['tempo']})
   (let harmony (latch in (omn "{tune['harmony']}")))
-  (out poly 1 harmony)
+  (out poly A harmony)
   (out cv 1 none))""", tune["drums"], tune["bass"], tune["lead"]]
     for i, (program, knob) in enumerate(zip(programs, tune["knobs"])):
         name = ["1   KEYNOTE / HARMONY", "2   DRUMS", "3   BASS", "4   LEAD"][i]
         if "(macro 1)" in program:
             name += "   M1"
-        m = add(101+i, "Score", 24+20*i, 0, 20, name, {0: 0, 1: 0, 2: knob, 3: 0.12}, yellow, "SignalCult")
-        m["data"] = dict(schema=3, program=program, settings=[-1, -1, 1984+i, 3 if i else 0, 101 if i else -1],
+        m = add(101+i, "Score", 24+40*i, 0, 40, name, {0: 0, 1: 0, 2: knob, 3: 0.12}, yellow, "SignalCult")
+        m["data"] = dict(schema=4, program=program, settings=[-1, -1, 1984+i, 3 if i else 0, 101 if i else -1],
                          take=[0, 48000, []])
     for port in range(3):
         wire(600, port, 101, port, [2, 4, 3][port])

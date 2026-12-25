@@ -5,10 +5,70 @@
 using namespace score;
 int main() {
     Document p3;
+    {
+        auto io = Reader(p3).read(R"((score "Banks"
+            (let chord (poly-in 3)) (let ctl (cv-in 12 16)) (let hit (gate-in 8))
+            (let local (cv-in 4 16)) (out poly H chord) (out cv 12 ctl)
+            (out cv 4 local) (out trig 12 hit)))");
+        Plan plan;
+        assert(compileDocument(io, plan).empty());
+        auto round = Reader(p3).read(io.print());
+        assert(round.graph == io.graph && round.exposed == io.exposed);
+        assert(round.graph.route(polyIndex(7)) > 0 && round.graph.route(trigIndex(11)) > 0);
+        for (auto line : {"(out poly 1 none)", "(out poly I none)", "(out poly AA none)",
+                          "(let a (poly-in 0))", "(let a (cv-in 0))", "(let a (cv-in 13))",
+                          "(let a (cv-in 7 0))", "(let a (cv-in 7 17))", "(let a (cv 1))",
+                          "(let a (ext-cv 1))", "(out poly 9 none)", "(out cv 13 none)", "(out trig 0 none)",
+                          "(out trig 2 none) (out trig 2 none)", "(let a (poly-in 4))",
+                          "(let a (gate-in 9))", "(let a (ext-cv 129))", "(let a (cv-b 0))",
+                          "(let a (gate-in 1)) (out poly E a)"}) {
+            bool failed = false;
+            try {
+                auto invalid = Reader(p3).read(std::string("(score \"Bad\" ") + line + ")");
+                failed = !compileDocument(invalid, plan).empty();
+            } catch (...) { failed = true; }
+            assert(failed);
+        }
+    }
+    {
+        Document previous;
+        auto banks = Reader(previous).read(R"((score "Independent"
+           (let one (poly-in 1)) (let two (poly-in 2)) (let three (poly-in 3))
+           (out poly A one) (out poly B two) (out poly C three) (out poly F in)
+           (out cv 1 (cv-in 1)) (out cv 2 (cv-in 4 16))
+           (out cv 3 (cv-in 7 3)) (out cv 4 (cv-in 12 16))
+           (out trig 2 (gate-in 8)) (out trig 3 (clock))))");
+        Plan plan;
+        assert(compileDocument(banks, plan).empty());
+        assert(Reader(previous).read(banks.print()).graph == banks.graph);
+        ExternalInputs ext{};
+        Notes local{};
+        local.pitch[0] = 1;
+        ext.poly[0].pitch[0] = 2;
+        ext.poly[1].pitch[0] = 3;
+        ext.cv[18] = .7f;
+        ext.cv[127] = .9f;
+        ext.gate[7] = 1;
+        float first[voices]{.1f}, extra[3*voices]{};
+        extra[47] = .4f;
+        Runtime rt;
+        Signal source{};
+        for (int i = 0; i < 4; ++i) {
+            source.notes.pitch[0] = float(i);
+            rt.step(plan, source, Moment{i-1,i,i+1}, 48000, nullptr, first, &ext, extra, &local, true);
+            auto route = [&](int id) { return rt.values[plan.graph.route(id)]; };
+            for (int k = 0; k < 3; ++k)
+                assert(route(polyIndex(k)).notes.pitch[0] == k+1);
+            assert(route(polyIndex(5)).notes.pitch[0] == i);
+            assert(route(cvIndex(0)).value == .1f && route(cvIndex(1)).value == .4f);
+            assert(route(cvIndex(2)).value == .7f && route(cvIndex(3)).value == .9f);
+            assert(route(trigIndex(1)).value == 1 && route(trigIndex(2)).value == 1);
+        }
+    }
     Transfer copy;
     auto check = [&](std::string notes) {
         Plan plan;
-        auto doc = Reader(p3).read("(score \"Test\" (let a (omn \"" + notes + "\")) (out poly 1 a))");
+        auto doc = Reader(p3).read("(score \"Test\" (let a (omn \"" + notes + "\")) (out poly A a))");
         assert(compileDocument(doc, plan).empty());
         return copy.read(plan);
     };
@@ -79,7 +139,7 @@ int main() {
     }
     assert(Reader(d).read(d.print()).graph == d.graph);
     for (auto invalid :
-         {"(score \"x\" (out poly 1 bad))", "(score \"x\" (let a (omn \"q c4 trill\")))",
+         {"(score \"x\" (out poly A bad))", "(score \"x\" (let a (omn \"q c4 trill\")))",
           "(score \"x\" (let a (count a)))", "(score \"x\" (let a (held a)))", "(score \"x\" (tempo 0))"}) {
         bool failed = false;
         try {
@@ -90,7 +150,7 @@ int main() {
         assert(failed);
     }
     auto chords = Reader(d).read(
-        R"((score "Keys" (let chord (omn "q. d4f4a4 p stacc -s bb3 fs4")) (out poly 1 chord)))");
+        R"((score "Keys" (let chord (omn "q. d4f4a4 p stacc -s bb3 fs4")) (out poly A chord)))");
     assert(compileDocument(chords, p).empty());
     auto chord = chords.graph.notes;
     assert(p.render(chord, 0, 48000).mask == 7 && p.render(chord, 18000, 48000).mask == 0);
@@ -98,7 +158,7 @@ int main() {
     auto mixed = Reader(d).read(R"((score "Modulate"
     (let scale (multiply bus bus))
     (let shift (pitch-cv in scale))
-    (out poly 1 shift)
+    (out poly A shift)
     (out cv 1 (add scale scale))))");
     assert(compileDocument(mixed, p).empty());
     Runtime live;

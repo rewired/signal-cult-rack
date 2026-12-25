@@ -17,6 +17,11 @@
       "site": "../",
       "offline": "https://docs.signal-cult.works/audio/",
       "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
     }
   },
   "headerLinks": [
@@ -27,6 +32,10 @@
     {
       "label": "Drift",
       "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
     },
     {
       "label": "Listening Lab",

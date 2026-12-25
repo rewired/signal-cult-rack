@@ -47,7 +47,29 @@
         "Sequencer",
         "Utility"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/"
+      "manualUrl": "https://docs.signal-cult.works/audio/score/#score"
+    },
+    {
+      "slug": "ScoreIn",
+      "name": "Score In",
+      "description": "Two polyphonic note inputs, eight CV and eight gate inputs for Score",
+      "tags": [
+        "Expander",
+        "Polyphonic",
+        "Utility"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/score/#score-in"
+    },
+    {
+      "slug": "ScoreOut",
+      "name": "Score Out",
+      "description": "Four polyphonic note groups, eight CV outputs and eight triggers for Score",
+      "tags": [
+        "Expander",
+        "Polyphonic",
+        "Utility"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

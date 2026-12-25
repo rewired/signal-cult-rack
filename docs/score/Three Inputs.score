@@ -1,0 +1,13 @@
+(score "Three Inputs"
+  (tempo 124)
+  (let keyboard (poly-in 1))
+  (let bass (poly-in 2))
+  (let chords (poly-in 3))
+  (let motion (cv-in 7 3))
+  (let accent (gate-in 2))
+  (out poly A keyboard)
+  (out poly B bass)
+  (out poly C chords)
+  (out poly F in)
+  (out cv 5 motion)
+  (out trig 9 accent))

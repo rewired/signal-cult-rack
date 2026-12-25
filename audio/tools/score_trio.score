@@ -7,5 +7,5 @@
   (let tune (transpose 0 keys))
   (let held (count keys))
   (let light (divide held 3))
-  (out poly 1 tune)
+  (out poly A tune)
   (out cv 1 light))

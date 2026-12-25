@@ -47,7 +47,7 @@ Use win-x64 for Windows, lin-x64 for Linux, mac-x64 for Intel Macs or mac-arm64 
 
 **Extract each patches ZIP before opening the manuals.** Every example ZIP includes the nine-color Inklen Cable Colour Key preset `signal cult.vcvm` at its root.
 
-- Audio Patches includes Drift.html and FilterCult.html. Keep both in the same folder.
+- Audio Patches includes Drift.html, Score.html and FilterCult.html. Keep all three in the same folder.
 - Video Patches includes Signal Cult - Visual Manual.html.
 - Link LAN16 includes Signal Cult Link.html.
 

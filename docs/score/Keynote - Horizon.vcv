@@ -390,7 +390,7 @@
         24,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -410,8 +410,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Keynote\"\n  (tempo 96)\n  (let harmony (latch in (omn \"w d4f4a4 mp d4f4a4 as3d4f4 as3d4f4 f3a3c4 f3a3c4 c4e4g4 c4e4g4\")))\n  (out poly 1 harmony)\n  (out cv 1 none))",
+        "schema": 4,
+        "program": "(score \"Keynote\"\n  (tempo 96)\n  (let harmony (latch in (omn \"w d4f4a4 mp d4f4a4 as3d4f4 as3d4f4 f3a3c4 f3a3c4 c4e4g4 c4e4g4\")))\n  (out poly A harmony)\n  (out cv 1 none))",
         "settings": [
           -1,
           -1,
@@ -431,10 +431,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        44,
+        64,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -454,8 +454,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Distant Drums\"\n  (tempo 96)\n  (section Distance 8)\n  (section Closer 8)\n  (section Flood 8)\n  (let kick (during Distance (omn \"-w\") (omn \"q. c2 ff stacc marc q. c2 mf stacc q c2 f stacc\")))\n  (let snare (during Flood (omn \"-h -q e c3 f stacc s c3 mp stacc c3 mf stacc\") (omn \"-w\")))\n  (let hat (omn \"e c5 pp stacc\"))\n  (out poly 1 (mix (mix kick snare) hat))\n  (out cv 1 (invert (flash kick 6))))",
+        "schema": 4,
+        "program": "(score \"Distant Drums\"\n  (tempo 96)\n  (section Distance 8)\n  (section Closer 8)\n  (section Flood 8)\n  (let kick (during Distance (omn \"-w\") (omn \"q. c2 ff stacc marc q. c2 mf stacc q c2 f stacc\")))\n  (let snare (during Flood (omn \"-h -q e c3 f stacc s c3 mp stacc c3 mf stacc\") (omn \"-w\")))\n  (let hat (omn \"e c5 pp stacc\"))\n  (out poly A (mix (mix kick snare) hat))\n  (out cv 1 (invert (flash kick 6))))",
         "settings": [
           -1,
           -1,
@@ -475,10 +475,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        64,
+        104,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -498,8 +498,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Ground\"\n  (tempo 96)\n  (section Distance 8)\n  (section Closer 8)\n  (section Flood 8)\n  (let ground (arp (omn \"w c2 f leg c2 leg\") in))\n  (out poly 1 (during Distance (omn \"-w\") ground))\n  (out cv 1 (curve (0 0) (8 0.1) (16 0.4) (23 0.8) (24 0))))",
+        "schema": 4,
+        "program": "(score \"Ground\"\n  (tempo 96)\n  (section Distance 8)\n  (section Closer 8)\n  (section Flood 8)\n  (let ground (arp (omn \"w c2 f leg c2 leg\") in))\n  (out poly A (during Distance (omn \"-w\") ground))\n  (out cv 1 (curve (0 0) (8 0.1) (16 0.4) (23 0.8) (24 0))))",
         "settings": [
           -1,
           -1,
@@ -519,10 +519,10 @@
       "plugin": "SignalCult",
       "model": "Score",
       "pos": [
-        84,
+        144,
         0
       ],
-      "version": "2.1.4",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -542,8 +542,8 @@
         }
       ],
       "data": {
-        "schema": 3,
-        "program": "(score \"Long Horizon\"\n  (tempo 96)\n  (section Distance 8)\n  (section Closer 8)\n  (section Flood 8)\n  (let harmony (held in))\n  (let pulse (omn \"s c4 ff marc c4 mp stacc c4 stacc c4 stacc\"))\n  (let figure (omn \"s c3 e3 d3 c4 e3 d3\"))\n  (let clock (arp (weave pulse figure) harmony))\n  (let ground (arp (omn \"w c2 f leg c2 leg\") harmony))\n  (let choir (arp (omn \"h c4 mp leg h d4 leg w e4 mf leg\") harmony))\n  (let two (during Distance clock (mix clock ground)))\n  (let all (during Flood (mix two choir) two))\n  (out poly 1 (during Flood (mix clock choir) clock))\n  (out cv 1 (curve (0 0.1) (8 0.35) (16 0.6) (23 1) (24 0.1))))",
+        "schema": 4,
+        "program": "(score \"Long Horizon\"\n  (tempo 96)\n  (section Distance 8)\n  (section Closer 8)\n  (section Flood 8)\n  (let harmony (held in))\n  (let pulse (omn \"s c4 ff marc c4 mp stacc c4 stacc c4 stacc\"))\n  (let figure (omn \"s c3 e3 d3 c4 e3 d3\"))\n  (let clock (arp (weave pulse figure) harmony))\n  (let ground (arp (omn \"w c2 f leg c2 leg\") harmony))\n  (let choir (arp (omn \"h c4 mp leg h d4 leg w e4 mf leg\") harmony))\n  (let two (during Distance clock (mix clock ground)))\n  (let all (during Flood (mix two choir) two))\n  (out poly A (during Flood (mix clock choir) clock))\n  (out cv 1 (curve (0 0.1) (8 0.35) (16 0.6) (23 1) (24 0.1))))",
         "settings": [
           -1,
           -1,
@@ -1428,8 +1428,8 @@
           },
           {
             "moduleId": 101,
-            "x": 82.0,
-            "y": 1.0,
+            "x": 232.0,
+            "y": 346.0,
             "width": 136.0,
             "size": 11.0,
             "text": "1   KEYNOTE / HARMONY",
@@ -1442,8 +1442,8 @@
           },
           {
             "moduleId": 102,
-            "x": 118.0,
-            "y": 1.0,
+            "x": 268.0,
+            "y": 346.0,
             "width": 64.0,
             "size": 11.0,
             "text": "2   DRUMS",
@@ -1456,8 +1456,8 @@
           },
           {
             "moduleId": 103,
-            "x": 121.0,
-            "y": 1.0,
+            "x": 271.0,
+            "y": 346.0,
             "width": 58.0,
             "size": 11.0,
             "text": "3   BASS",
@@ -1470,8 +1470,8 @@
           },
           {
             "moduleId": 104,
-            "x": 121.0,
-            "y": 1.0,
+            "x": 271.0,
+            "y": 346.0,
             "width": 58.0,
             "size": 11.0,
             "text": "4   LEAD",

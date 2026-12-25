@@ -6,7 +6,7 @@ Run these commands at the monorepo root. The preview and dry run work without Pa
 
 ## Build and inspect
 
-Use Python 3.10+ with Pillow, Git with LFS, tar, FFmpeg, GNU C++20, Node.js 20+ and Playwright with Chromium. Check that the Python interpreter with Pillow comes before any Python bundled with the compiler. Set NODE_PATH for an external Playwright installation and BROWSER_EXE for a system Chrome or Edge. On Windows, use python -X utf8 if the console cannot print Unicode.
+Use Python 3.10+ with Pillow and markdown-it-py 3.0.0, Git with LFS, tar, FFmpeg, GNU C++20, Node.js 20+ and Playwright with Chromium. Check that the Python interpreter with Pillow comes before any Python bundled with the compiler. Set NODE_PATH for an external Playwright installation and BROWSER_EXE for a system Chrome or Edge. On Windows, use python -X utf8 if the console cannot print Unicode.
 
 For example, set these variables in the current PowerShell session if the dependencies are outside the normal search path. Adjust the locations to match your installation. Keep your regular Python first.
 

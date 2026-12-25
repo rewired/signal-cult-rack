@@ -371,7 +371,7 @@
       "id": 101,
       "plugin": "SignalCult",
       "model": "Score",
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -383,8 +383,8 @@
         }
       ],
       "data": {
-        "schema": 2,
-        "program": "(score \"Crossing\"\n  (tempo 120)\n  (let line (omn \"e c4 f stacc e4 stacc g4 stacc b4 stacc a4 stacc g4 stacc d4 stacc e4 stacc\"))\n  (out poly 1 line))",
+        "schema": 4,
+        "program": "(score \"Crossing\"\n  (tempo 120)\n  (let line (omn \"e c4 f stacc e4 stacc g4 stacc b4 stacc a4 stacc g4 stacc d4 stacc e4 stacc\"))\n  (out poly A line))",
         "settings": [
           0,
           -1,
@@ -407,7 +407,7 @@
       "id": 1,
       "plugin": "SignalCult",
       "model": "Drift",
-      "version": "2.1.2",
+      "version": "2.2.0",
       "params": [
         {
           "id": 0,
@@ -581,7 +581,7 @@
         ]
       },
       "pos": [
-        34,
+        54,
         0
       ]
     },
@@ -824,11 +824,11 @@
           },
           {
             "moduleId": 101,
-            "x": 96.0,
-            "y": 1.0,
-            "width": 108.0,
+            "x": 243.0,
+            "y": 346.0,
+            "width": 114.0,
             "size": 11.0,
-            "text": "1   SCORE / LEFT",
+            "text": "1   Phrase / left",
             "color": "#ffd788",
             "fontColor": "#121216",
             "angle": 0.0,

@@ -41,18 +41,25 @@ inline string flatOmn(string text) {
             ch = ' ';
     return text;
 }
-constexpr int notesJack = ports, cvJack = ports + 1, blocks = ports + 2;
+constexpr int notesJack = ports, cvJack = ports + 1, blocks = ports + endpoints;
+inline string outputName(int i) {
+    if (noteEndpoint(i)) return "Poly " + string(1, char('A' + (i ? i - 1 : 0)));
+    return i < 20 ? "CV " + std::to_string(i == 1 ? 1 : i - 7) : "Trig " + std::to_string(i - 19);
+}
+inline bool onExpander(int i) {
+    return noteEndpoint(i) ? i >= polyIndex(4) : i < 20 ? i >= cvIndex(4) : i >= trigIndex(4);
+}
 constexpr const char* keyword[] = {"held",   "transpose", "chance",  "count", "divide",   "clamp",   "delay",
                                    "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv", "curve", "current-section", "macro",
                                    "latch", "key", "fit", "arp", "weave", "mutate", "stutter", "during",
-                                   "mix", "level", "flash", "accents", "cv", "phase", "form"};
+                                   "mix", "level", "flash", "accents", "cv-in", "phase", "form", "poly-in", "gate-in", "clock"};
 constexpr const char* example = R"((score "Answer"
   (meter 4 4)
   (tempo 120)
   (seed 1984)
   (let theme (omn "q d4 mp e f4 a4 q c5 f -q"))
   (let answer (transpose -12 (reverse theme)))
-  (out poly 1 answer)))";
+  (out poly A answer)))";
 
 struct Position {
     float x = 0, y = 0;
@@ -62,6 +69,7 @@ struct Document {
     Graph graph;
     std::array<string, ports> ids{}, omn{};
     std::array<Position, blocks> pos{};
+    uint32_t exposed = 3;
     int tempo = 120, swing = 50;
     std::vector<std::pair<string, int>> sections;
     std::array<Envelope, ports> curves{};
@@ -82,7 +90,11 @@ struct Document {
         pos[notesJack] = {600, 40};
         pos[cvJack] = {600, 300};
     }
-    bool present(int i) const { return i == 0 || i >= bus || graph.nodes[i - 1].op != Empty; }
+    bool present(int i) const {
+        if (i < 0 || i >= blocks) return false;
+        if (i >= ports) return graph.route(i - ports) >= 0 || (exposed & (1u << (i - ports)));
+        return i == 0 || i == bus || graph.nodes[i - 1].op != Empty;
+    }
     void place(int id, Position desired) {
         for (int pass = 0; pass < blocks; ++pass) {
             bool occupied = false;
@@ -105,19 +117,13 @@ struct Document {
     int inputOf(int i) const {
         if (i > blocks)
             return graph.nodes[i - blocks - 1].aux;
-        if (i == notesJack)
-            return graph.notes;
-        if (i == cvJack)
-            return graph.cv;
+        if (i >= ports && i < blocks) return graph.route(i - ports);
         return i > 0 && i < bus ? graph.nodes[i - 1].src : -1;
     }
     void wire(int i, int from) {
         if (i > blocks)
             graph.nodes[i - blocks - 1].aux = from;
-        else if (i == notesJack)
-            graph.notes = from;
-        else if (i == cvJack)
-            graph.cv = from;
+        else if (i >= ports && i < blocks) graph.route(i - ports) = from;
         else if (i > 0 && i < bus)
             graph.nodes[i - 1].src = from;
     }
@@ -133,7 +139,7 @@ struct Document {
         curves[id] = {};
     }
     bool operator==(const Document& d) const {
-        return sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo && swing == d.swing &&
+        return exposed == d.exposed && sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo && swing == d.swing &&
                textCode == d.textCode && comments == d.comments && title == d.title;
     }
     string ref(int i) const { return i < 0 ? "none" : ids[i]; }
@@ -153,9 +159,10 @@ struct Document {
                     auto& c = curves[i];
                     for (int k = 0; k < c.count; ++k)
                         s << "(" << c.bars[k] << " " << c.levels[k] << ")";
-                } else if (n.op == Macro || n.op == Cv)
+                } else if (n.op == Macro || n.signalInput()) {
                     s << n.arg;
-                else if (n.op == Section || n.op == Form) {
+                    if (n.op == Cv && n.channel != 1) s << " " << n.channel;
+                } else if (n.op == Section || n.op == Form || n.op == ClockInput) {
                     // Positions in the form have no inlet.
                 } else if (n.op == Omn)
                     s << "\"" << flatOmn(omn[i]) << "\"";
@@ -172,7 +179,13 @@ struct Document {
                 }
                 s << "))\n";
             }
-        s << "  (out poly 1 " << ref(graph.notes) << ")\n  (out cv 1 " << ref(graph.cv) << "))";
+        for (int i = 0; i < endpoints; ++i) {
+            if (!present(ports + i)) continue;
+            const int num = noteEndpoint(i) ? (i ? i : 1) : i == 1 ? 1 : i < 20 ? i - 7 : i - 19;
+            s << "  (out " << (noteEndpoint(i) ? "poly" : i < 20 ? "cv" : "trig") << " "
+              << (noteEndpoint(i) ? string(1, char('A' + num - 1)) : std::to_string(num)) << " " << ref(graph.route(i)) << ")\n";
+        }
+        s << ")";
         return s.str();
     }
 };
@@ -561,9 +574,15 @@ struct Reader {
                 c.levels[i] = level;
                 expect(")");
             }
-        } else if (k == Macro || k == Cv)
+        } else if (k == Macro || n.signalInput()) {
             n.arg = integer();
-        else if (k == Section || k == Form) {
+            if (n.arg < n.least() || n.arg > n.most())
+                error(op + " expects 1-" + std::to_string(n.most()));
+            if (k == Cv && !next(")")) {
+                n.channel = integer();
+                if (n.channel < 1 || n.channel > voices) error("CV channel must be 1-16");
+            }
+        } else if (k == Section || k == Form || k == ClockInput) {
             // No arguments.
         } else if (k == Omn)
             d.omn[id] = pop(true);
@@ -599,9 +618,20 @@ struct Reader {
                 expression(pop());
             else if (key == "out") {
                 auto target = pop();
-                int id = target == "poly" ? notesJack : target == "cv" ? cvJack : -1;
-                if (id < 0 || integer() != 1)
-                    error("Use poly 1 or cv 1");
+                int number;
+                if (target == "poly") {
+                    string letter = pop();
+                    if (letter.size() != 1 || letter[0] < 'A' || letter[0] > 'H')
+                        error("Use out poly A-H");
+                    number = letter[0] - 'A' + 1;
+                } else number = integer();
+                if (number < 1 || number > (target == "poly" ? polyCount : valueCount) ||
+                    (target != "poly" && target != "cv" && target != "trig"))
+                    error("Use poly A-H, cv 1-12 or trig 1-12");
+                const int sink = target == "poly" ? polyIndex(number - 1) :
+                                 target == "cv" ? cvIndex(number - 1) : trigIndex(number - 1);
+                int id = ports + sink;
+                d.exposed |= 1u << sink;
                 if (assigned[id])
                     error("Duplicate output");
                 assigned[id] = true;
@@ -705,11 +735,20 @@ struct Reader {
                 d.place(id, {col * 200.f, 40.f + row * 130.f});
             }
         }
-        if (fresh)
+        if (fresh) {
+            d.pos[notesJack].x = d.pos[cvJack].x = 200.f;
             for (int k = 0; k < p.length; ++k) {
                 float x = (depth[p.order[k]] + 1) * 200.f;
                 d.pos[notesJack].x = std::max(d.pos[notesJack].x, x);
                 d.pos[cvJack].x = std::max(d.pos[cvJack].x, x);
+            }
+        }
+        int visible = 0;
+        for (int i = 2; i < endpoints; ++i)
+            if (d.present(ports + i)) {
+                if (fresh || !previous.present(ports + i))
+                    d.place(ports + i, {d.pos[notesJack].x + 190.f * ((visible + 2) / 7), 40.f});
+                ++visible;
             }
         d.textCode = std::move(s);
         return d;
