@@ -92,7 +92,7 @@ struct Ring:sc::ui::InfluenceRingKnob {
         state.hideLiveDot=true; // Draw selectable voice sectors above the base mark.
         sc::ui::drawCvKnob(g,geom,state,settings::preferDarkPanels,sc::kAccentColors[accentIndex(m)]);
         if(!cv&&!pitch)return;
-        if(cv)label(g,22,40,depth<0?"-":"+",col,8);
+        if(cv)label(g,geom.size*.5f,geom.size*.5f+geom.ringRadius-1,depth<0?"-":"+",col,8);
         int count=m->voices.load(std::memory_order_acquire);
         int selected=m->selected.load();
         bool sum=count>1&&selected<0;
@@ -117,10 +117,11 @@ struct Ring:sc::ui::InfluenceRingKnob {
             while(end<n&&dots[end].pos-a<.001f)++end;
             bool closePrev=a-previous<.27f;
             bool closeNext=end<n&&dots[end].pos-a<.27f;
-            offset=closePrev?-offset:(closeNext?-1.8f:0.f);
+            offset=closePrev?-offset:(closeNext?-1.3f:0.f);
             previous=a;
-            float x=22+(18+offset)*sin(a),y=22-(18+offset)*cos(a);
-            float radius=closePrev||closeNext?1.65f:(end-first>1?3.05f:2.1f);
+            const float center=geom.size*.5f, r=geom.ringRadius+offset;
+            float x=center+r*sin(a),y=center-r*cos(a);
+            float radius=closePrev||closeNext?1.65f:(end-first>1?2.7f:2.f);
             for(int j=first;j<end;j++)
                 targets[targetCount++]={{x,y},radius,j-first,end-first,dots[j].channel};
             auto color=[&](int j){return paletteColor(voiceAccentIndex(m,dots[j].channel),true);};
@@ -145,29 +146,32 @@ struct Ring:sc::ui::InfluenceRingKnob {
 };
 
 
+constexpr float cvX=23.f;
+constexpr float rowY(int i){return 65.f+37.f*i;}
+constexpr float inputX(int side){return 42.f+70.f*side;}
+constexpr float outputX(int side){return 338.f+70.f*side;}
+constexpr float patchY=338.f;
 struct Print:widget::TransparentWidget {
     FilterCult* m=nullptr;
     void draw(const DrawArgs& args) override {
         auto g=args.vg;
-        label(g,25,260,"NOTE",ink(),9);
-        label(g,25,315,"GATE",ink(),9);
+        label(g,190,319,"NOTE",ink(),10);
+        label(g,260,319,"GATE",ink(),10);
         for(int j=0;j<2;j++){
-            label(g,60,260+j*55,j?"IN R":"IN L",ink(),9);
-            label(g,424,260+j*55,j?"OUT R":"OUT L",settings::preferDarkPanels?rgb(0x252525):rgb(0xefefed),9);
+            label(g,inputX(j),319,j?"IN R":"IN L",ink(),10);
+            label(g,outputX(j),319,j?"OUT R":"OUT L",settings::preferDarkPanels?rgb(0x252525):rgb(0xefefed),10);
         }
         int mode=m?std::lround(m->shown(TYPE)):7;
         for(int i=0;i<COUNT;i++){
-            float x=103+i*46;
             const char* names[]={"TYPE","CUTOFF","RES","DRIVE","SHAPE","DETAIL","MIX"};
             bool aux=i==SHAPE||i==DETAIL;
-            auto s=aux?extra(mode,i):"";
+            auto sub=aux?extra(mode,i):i==CUT?"1 V/OCT":"";
             auto c=ink();
-            if(aux&&s.empty())c.a=.5;
-            label(g,x,256,names[i],c,10);
-            if(s=="Pre / Post Filter"||s=="LP / Notch / HP"){
-                label(g,x,309,s=="Pre / Post Filter"?"Pre / Post":"LP / Notch",c,8.5);
-                label(g,x,318,s=="Pre / Post Filter"?"Filter":"/ HP",c,8.5);
-            }else label(g,x,314,i==CUT?"1 V/OCT":aux?(s.empty()?"-":s):names[i],c,s.size()>8?8:9);
+            if(aux&&sub.empty())c.a=.5;
+            if(sub=="Pre / Post Filter")sub="Pre/Post";
+            if(sub=="LP / Notch / HP")sub="LP/N/HP";
+            label(g,64,rowY(i)-(sub.empty()?0:6),names[i],c,10);
+            if(!sub.empty())label(g,64,rowY(i)+7,sub,c,sub.size()>8?8:9);
         }
     }
 };
@@ -176,17 +180,14 @@ struct FilterWidget:ModuleWidget {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance,"res/FilterCult.svg"),asset::plugin(pluginInstance,"res/FilterCult-dark.svg")));
         sc::ui::addPanelScrews(*this, m);
-        sc::ui::addPanelBrand(*this, pluginInstance, "filter cult", 20.f, 220.f, true, "SIGNAL CULT AUDIO");
+        sc::ui::addPanelBrand(*this, pluginInstance, "filter cult", 20.f, 127.f, true, "SIGNAL CULT AUDIO");
         auto print=new Print;print->m=m;print->box.size=box.size;addChild(print);
         for(int dir : {-1,0,1}){
             auto* button=new sc::ui::PanelActionButton;
-            button->box.size={dir?22.f:72.f,22.f};
-            button->box.pos={225.f+49*dir-button->box.size.x*.5f,51.f};
+            button->box.pos={382.f+28*dir,9.f};
             button->text=dir<0?"Previous filter":dir>0?"Next filter":"Browse filter types";
-            if(dir)
-                button->icon=sc::ui::PanelIcon(pluginInstance,dir<0?"chevron_left":"chevron_right");
-            else
-                button->value=[] {return "Change type";};
+            button->icon=sc::ui::PanelIcon(pluginInstance,
+                dir<0?"chevron_left":dir>0?"chevron_right":"search");
             button->activate=[m,dir]{
                 if(!m)return;
                 if(!dir){openBrowser(m);return;}
@@ -195,26 +196,26 @@ struct FilterWidget:ModuleWidget {
             };
             addChild(button);
         }
-        auto display=new Display;display->m=m;display->box.pos={10,46};display->box.size={430,201};addChild(display);
+        auto display=new Display;display->m=m;display->box.pos={134,2};display->box.size={310,304};addChild(display);
         for(int ch=0;ch<16;ch++){
             auto dot=new VoiceDot;dot->display=display;dot->ch=ch;addChild(dot);
         }
-        auto sum=createWidgetCentered<SumButton>({108,86});sum->m=m;addChild(sum);
-        auto curve=createWidget<CurveDrag>({20,101});curve->display=display;addChild(curve);
-        auto units=createWidget<UnitsButton>({325,49});units->m=m;addChild(units);
+        auto sum=createWidgetCentered<SumButton>({154,60});sum->m=m;addChild(sum);
+        auto curve=createWidget<CurveDrag>({144,76});curve->display=display;addChild(curve);
+        auto units=createWidget<UnitsButton>({330,49});units->m=m;addChild(units);
         for(int i=0;i<COUNT;i++){
-            float x=103+i*46;
-            constexpr sc::ui::CvKnobGeometry geometry{44,18,13,3.3f,3.3f,2.1f,5.f,
-                                                      -sweep-sc::kFullRotation/4,2*sweep,13.5f};
-            auto pair=sc::ui::addCvKnobPair<Ring,Dial>(*this,{x,282},m,i,COUNT+i,{},{},geometry);
+            float x=cvX, y=rowY(i);
+            constexpr sc::ui::CvKnobGeometry geometry{36,15,11,3,3,2,5,
+                                                      -sweep-sc::kFullRotation/4,2*sweep,11.f};
+            auto pair=sc::ui::addCvKnobPair<Ring,Dial>(*this,{x+84,y},m,i,COUNT+i,{},{},geometry);
             if(i==TYPE){pair.center->snap=true;pair.center->smooth=false;}
-            addInput(createInputCentered<sc::ui::InputPort>({x,337},m,i));
+            addInput(createInputCentered<sc::ui::InputPort>({x,y},m,i));
         }
-        addInput(createInputCentered<sc::ui::InputPort>({25,282},m,NOTE));
-        addInput(createInputCentered<sc::ui::InputPort>({25,337},m,GATE));
+        addInput(createInputCentered<sc::ui::InputPort>({190,patchY},m,NOTE));
+        addInput(createInputCentered<sc::ui::InputPort>({260,patchY},m,GATE));
         for(int i=0;i<2;i++){
-            addInput(createInputCentered<sc::ui::InputPort>({60,282.f+55*i},m,LEFT+i));
-            addOutput(createOutputCentered<sc::ui::OutputPort>({424,282.f+55*i},m,i));
+            addInput(createInputCentered<sc::ui::InputPort>({inputX(i),patchY},m,LEFT+i));
+            addOutput(createOutputCentered<sc::ui::OutputPort>({outputX(i),patchY},m,i));
         }
     }
     void appendContextMenu(Menu* menu) override {

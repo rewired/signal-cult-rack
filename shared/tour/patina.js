@@ -46,7 +46,7 @@ const contactShader=`
 
 // Output strip bounds in panel coordinates. Send and Monitor have dark faces.
 const strips={
-  Drift:[642,177,97,170], Filter:[424,301.5,14,45.5],
+  Drift:[642,177,97,170], Filter:[372.5,331.5,71.5,21.5],
   Fractal:[1134,313,111,22], Receive:[153,202,17,148], Session:[161,237,38,109]
 };
 
@@ -82,9 +82,9 @@ export async function loadPatina(){
           #include <roughnessmap_fragment>
 
           ${glass?`
-            vec2 p=vGlassUv*vec2(${w===450?'450.,380.':w===335?'335.,188.4375':'237.,304.'});
-            float oil=(${w===450?
-              'contactOil(p-vec2(49.,221.),.87,54.,1.)*.43+contactOil(p-vec2(339.,56.),-.74,48.,0.)*.29':
+            vec2 p=vGlassUv*vec2(${w===310?'310.,304.':w===335?'335.,188.4375':'237.,304.'});
+            float oil=(${w===310?
+              'contactOil(p-vec2(49.,221.),.87,54.,1.)*.43+contactOil(p-vec2(260.,22.),-.74,48.,0.)*.29':
               w===335?'contactOil(p-vec2(303.,158.),-.83,48.,2.)*.32':
               'contactOil(p-vec2(209.,269.),1.12,51.,2.)*.37+contactOil(p-vec2(26.,39.),-.52,43.5,1.)*.24'});
             vec2 wipeUV=p/510.+${w===237?'vec2(.48,.35)':'vec2(.04,.08)'};

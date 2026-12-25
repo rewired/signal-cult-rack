@@ -14,11 +14,14 @@ async function check(page, width, theme) {
     for (let i=0; i<names.length; ++i) {
       choose(i)
       const labels = svg.querySelectorAll('text[opacity]')
-      if (labels.length<20 || labels.length>22) errors.push([i,'label count'])
+      if (labels.length<14 || labels.length>16) errors.push([i,'label count'])
       for (const label of labels) {
         const r = label.getBBox()
         if (!r.width || r.width>46 || r.x<0 || r.x+r.width>450 || r.y+r.height>380)
           errors.push([i,label.textContent,r.width])
+        // Keep the text clear of the CV plug and the outer ring in each row.
+        if (r.y<305 && (r.x<38 || r.x+r.width>88))
+          errors.push([i,'CV clearance',label.textContent,r.x,r.width])
       }
       if (!svg.textContent.includes(names[i]) || +slots[0].getAttribute('aria-valuenow')!==i)
         errors.push([i,'type'])
@@ -27,8 +30,8 @@ async function check(page, width, theme) {
     return [names.length, slots.length, svg.querySelectorAll('[data-port]').length,
       svg.querySelectorAll('image,foreignObject').length, errors, document.documentElement.scrollWidth]
   })
-  assert.deepEqual(result,[71,7,13,0,[],width])
-  assert.match(await panel.textContent(), /LP \/ Notch/)
+  assert.deepEqual(result,[81,7,13,0,[],width])
+  assert.match(await panel.textContent(), /LP\/N\/HP/)
   const type = panel.locator('[data-param="0"]')
   await type.press('ArrowRight')
   assert.equal(await type.getAttribute('aria-valuenow'),'51')
@@ -50,7 +53,7 @@ async function check(page, width, theme) {
     assert.equal(await checkSvg.locator('svg').first().evaluate(svg=>
       [...svg.querySelectorAll('use')].every(u=>u.getBBox().width>0)),true)
   } finally { await checkSvg.close() }
-  console.log('PASS',width,theme,'71 types, geometry, keyboard, offline SVG export')
+  console.log('PASS',width,theme,'81 types, geometry, keyboard, offline SVG export')
 }
 
 ;(async()=>{

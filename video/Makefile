@@ -34,11 +34,22 @@ ifeq ($(PIPEWIRE),1)
 SOURCES += src/sharing_pipewire.cpp
 EXTRA_CXXFLAGS += -DSC_PIPEWIRE
 EXTRA_LDFLAGS += -ldl
-DEPS += dep/pipewire/.ready
-dep/pipewire/.ready: tools/pipewire_headers.sh
+# Host pkg-config can succeed even when the Library compiler uses a bare sysroot.
+# Probe before including SDK flags that generate dependency files (-MD).
+PW_CFLAGS := $(shell pkg-config --cflags libpipewire-0.3 2>/dev/null)
+PW_SYSTEM := $(shell pkg-config --exists libpipewire-0.3 egl gbm 2>/dev/null && \
+	$(CXX) $(CXXFLAGS) $(EXTRA_FLAGS) $(EXTRA_CXXFLAGS) $(PW_CFLAGS) -E -x c++ \
+	-include EGL/egl.h -include EGL/eglext.h -include gbm.h -include pipewire/pipewire.h \
+	-include spa/param/video/format-utils.h /dev/null >/dev/null 2>&1 && echo yes)
+ifneq ($(PW_SYSTEM),yes)
+PW_CFLAGS := -isystem dep/pipewire/usr/include -isystem dep/pipewire/usr/include/pipewire-0.3 -isystem dep/pipewire/usr/include/spa-0.2
+DEPS += dep/pipewire/.headers-v2
+dep/pipewire/.headers-v2: tools/pipewire_headers.sh
 	bash $<
-build/src/sharing_pipewire.cpp.o: dep/pipewire/.ready
-build/src/sharing_pipewire.cpp.o: CXXFLAGS += -isystem dep/pipewire/usr/include -isystem dep/pipewire/usr/include/pipewire-0.3 -isystem dep/pipewire/usr/include/spa-0.2 $(shell pkg-config --cflags libpipewire-0.3 2>/dev/null)
+	touch $@
+build/src/sharing_pipewire.cpp.o: dep/pipewire/.headers-v2
+endif
+build/src/sharing_pipewire.cpp.o: CXXFLAGS += $(PW_CFLAGS)
 endif
 endif
 

@@ -10,7 +10,7 @@ Use the example patches from this revision. Earlier personal patches, presets an
 
 **[Signal Cult](https://docs.signal-cult.works/)** · [Manuals](https://docs.signal-cult.works/audio/) · [Deutsch](README.de.md)
 
-| Drift · Eight-track sequencer · 50 HP | Score · 40 HP | Filter Cult · 71 filter models · 30 HP |
+| Drift · Eight-track sequencer · 50 HP | Score · 40 HP | Filter Cult · 81 filter models · 30 HP |
 | --- | --- | --- |
 | <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | [![Score](docs/score/media/Score-dark.webp)](https://docs.signal-cult.works/audio/score/#score) | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
 | Write a melody and let a second voice answer it. Pin the notes you want to keep and let Drift vary the rest across eight tracks. | Play a chord and write the rhythm in OMN. | From transistor ladders and lowpass gates to vowel filters, modal resonators and Spectral Freeze. Shape up to 16 voices in stereo. |
@@ -18,7 +18,7 @@ Use the example patches from this revision. Earlier personal patches, presets an
 
 ## Listen in your browser
 
-**Filter Cult · [Hear all 71 filter models](https://docs.signal-cult.works/audio/filtercult/#lab)**
+**Filter Cult · [Hear all 81 filter models](https://docs.signal-cult.works/audio/filtercult/#lab)**
 
 Loop one phrase in the Listening Lab. Switch from **Acid Diode LP** to **Vowel Formant**, then try **Modal Resonator**. Use **Original** and **Filter** to hear what each model changes.
 

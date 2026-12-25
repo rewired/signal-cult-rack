@@ -2,7 +2,12 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
-## Unreleased
+## 2.2.1 (unreleased)
+
+### Filter Cult and Linux builds
+
+- Filter Cult now has 81 models and a revised 30 HP panel. Models 1–71 keep their TYPE positions. Full TYPE Influence now moves eight steps per volt. To preserve an existing CV sweep, multiply its saved TYPE Influence by 0.875 (100% becomes 87.5%).
+- Linux builds now check EGL, GBM and PipeWire headers with the target compiler and fetch verified headers when needed.
 
 ### Score adds two expanders, independent inputs and portable programs
 

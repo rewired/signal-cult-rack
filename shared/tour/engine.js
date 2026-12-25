@@ -8,10 +8,11 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadPatina} from './patina.js';
 import {sceneTools} from './scene.js';
 import {prepare,hardware,plate,videoTitle} from './drift.js';
-import {patchInputs,displays,displayUploads} from './oled.js';
+import {bases,patchInputs,displays,displayUploads} from './oled.js';
 
 import {wire} from './rack.js';
-import {center} from './encoders.js';
+import {center,capY,cvJack,knobScale} from './encoders.js';
+import filterLayout from '../../audio/docs/filtercult/panel.json';
 import {cableFocusPass} from './cable-focus.js';
 
 const v=(...args)=>new T.Vector3(...args),mm=5.08/15;
@@ -124,7 +125,7 @@ export async function build(state){
   const camera=new T.PerspectiveCamera(24,1,1,4000),scene=new T.Scene();
   const [gltf,seq,filter,front,hdr,finish]=await Promise.all([
     state.loadModel().then(bytes=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'assets/3d/')),prepare(true),displays(),
-    new T.TextureLoader().loadAsync('assets/3d/front.webp'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
+    new T.TextureLoader().loadAsync('assets/3d/front.webp?v=2'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
     loadPatina().catch(error=>{console.warn('Using clean panels',error);return null})
   ]);
   const {assemble,studio}=sceneTools({rack:true,finish});
@@ -133,13 +134,23 @@ export async function build(state){
   const drift=group(panels,-69,49),cult=group(panels,106,-49,28);
   seq.preview(assemble(drift,seq.build(drift,model),seq.front,seq,true));
   patchInputs(i=>i===1?seq.voltage(0,2):null);
-  assemble(cult,model,front,filter,false);
+  const filterRoot=new T.Group(),positions=items=>items.map(({x,y})=>[x,y]);
+  const filterPorts=positions(filterLayout.ports);
+  plate(filterRoot,filterPorts,filterLayout.width);
+  hardware(filterRoot,model,filterPorts,filterLayout.width,false,{
+    params:positions(filterLayout.knobs),scale:knobScale
+  });
+  const filterGlass=coverGlass(310*mm,304*mm,filter.screen.material);
+  filterGlass.position.set((134+155-225)*mm,(190-2-152)*mm,0);
+  cult.add(filterGlass);
+  filter.scale=knobScale;filter.bases=bases;
+  assemble(cult,filterRoot,front,filter,false);
   for(let i=0;i<7;i++)filter.plot(0,i);
   finish?.(seq.screen.material,'Drift',237,true);
-  finish?.(filter.screen.material,'Filter',450,true);
+  finish?.(filter.screen.material,'Filter',310,true);
   const upload=displayUploads(renderer,[seq.screen,filter.screen,filter.rings[1]]);
-  const audio=cable('audio'),a=drift.position.clone().add(v(284*mm,124*mm,0)),b=cult.position.clone().add(v(center(1),-147*mm,0));
-  audio.shape(a,b,2,false,0,[a.clone().add(v(0,-2,14)),v(21,61,42),v(8,-43,86),v(24,-121,92),b.clone().add(v(-24,-43,58)),b.clone().add(v(-7,-36,44)),b.clone().add(v(0,-15,34)),b.clone().add(v(0,-2,26))]);
+  const audio=cable('audio'),a=drift.position.clone().add(v(284*mm,124*mm,0)),b=cult.position.clone().add(v(...cvJack(1),0));
+  audio.shape(a,b,2,false,0,[a.clone().add(v(0,-2,14)),v(21,61,42),v(-1,-13,82),v(-2,-46,90),v(5,-62,89),b.clone().add(v(-20,-48,55)),b.clone().add(v(-7,-36,44)),b.clone().add(v(0,-15,34)),b.clone().add(v(0,-2,26))]);
   let playing=false,linkPanel,encoders,videoTask,linkTask,monitorGlass;
   const videoPanels=group(panels),videoCable=cable('video');
   const clip=document.createElement('video');
@@ -280,7 +291,7 @@ export async function build(state){
     const start=i?monitor
       :[-15,80,11,mobile?115:157,mobile?192:90,.5,.5,.69,-.18,-.08];
     const end=i?[808,37,11,mobile?57:100,mobile?98:68,.5,.5,-.4,-.23,.035]
-      :[b.x,b.y+4,b.z+12,mobile?55:88,mobile?95:52,.5,.5,-.59,-.32,.13];
+      :[b.x+17,b.y,b.z+6,mobile?56:101,mobile?95:64,.5,.5,-.32,-.21,.06];
     if(progress>=arrival){
       const readout=[865,14,1,mobile?83:120,mobile?139:88,.5,.5,-.14,-.65,.055];
       const tempo=[857,5,2,mobile?69:100,mobile?118:80,.5,.5,.06,-.62,-.025];
@@ -300,9 +311,11 @@ export async function build(state){
     }
     if(f<.20)return lerp(views[i],start,ease(f/.20));
     if(f<.5)return lerp(start,close,ease(t/.27));
-    if(f<.80)return lerp(close,end,ease((t-.8)/.2));
+    if(f<.70)return lerp(close,end,ease((t-.8)/.2));
+    const overview=[106,-49,28,183,181,.5,.5,-.105,-.055,.01];
+    if(f<.80)return lerp(end,overview,ease((f-.70)/.10));
     const crossing=ease((f-.80)/.20);
-    const frame=lerp(end,monitor,crossing);
+    const frame=lerp(overview,monitor,crossing);
     // Pull back between racks so the sideways move does not skim the panels.
     const lift=1+2.6*Math.sin(Math.PI*crossing)**2;
     frame[3]*=lift;frame[4]*=lift;
@@ -417,7 +430,7 @@ export async function build(state){
       renderer.shadowMap.needsUpdate=true;
       warm=true;
     }
-    const aperture=ease((.4-Math.abs(f-.5))/.1)*(position<1?1:ease((f-.535)/.075));
+    const aperture=ease((.4-Math.abs(f-.5))/.1)*(position<1?1-ease((f-.71)/.085):ease((f-.535)/.075));
     if(progress>=arrival&&depart<.997){
       const enter=ease((progress-arrival)/.24);
       const targetDepth=v(802,42,1).lerp(bpmReadout,enter).lerp(tempoCap,pullAt(progress));
@@ -425,7 +438,7 @@ export async function build(state){
       focus((1+.16*enter)*(1-depart),-targetDepth.applyMatrix4(camera.matrixWorldInverse).z,1);
     }else if(aperture>.005){
       const first=position<1;
-      const panel=f<.5?(first?v(-73,77,1):v(623,-35,1)):(first?v(106+center(1),-49-92*mm,30):v(802,42,1));
+      const panel=f<.5?(first?v(-73,77,1):v(623,-35,1)):(first?v(106+center(1),-49+capY(1),30):v(802,42,1));
       const plug=(f<.5?(first?a:palette):(first?b:send)).clone();plug.z+=15;
       const pull=1-ease((f-.20)/.12)+ease((f-.68)/.12);
       camera.updateMatrixWorld();

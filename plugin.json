@@ -3,7 +3,7 @@
   "name": "Signal Cult",
   "brand": "Signal Cult",
   "author": "Signal Cult",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "license": "GPL-3.0-or-later",
   "manualUrl": "https://rewired.github.io/signal-cult-rack/",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack",
@@ -23,7 +23,7 @@
     {
       "slug": "FilterCult",
       "name": "Filter Cult",
-      "description": "Polyphonic stereo filter with 71 models, modulation rings and a spectrum analyzer",
+      "description": "Polyphonic stereo filter with 81 models, modulation rings and a spectrum analyzer",
       "tags": [
         "Filter",
         "Polyphonic",

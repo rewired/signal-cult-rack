@@ -377,12 +377,15 @@ struct FilterCult : sc::ModuleBase {
                 const Channel* shared=nullptr;
                 if(s.p.mode==Fractal&&fractalSource!=&channel)shared=fractalSource;
                 if(s.p.mode==kClassicDiode&&side)shared=&channels[2*ch];
+                s.right=side!=0;
                 const double wet=5*channel.process(excitation*.2,s,rising,shared);
                 const double out=dry+mix*(wet-dry);
                 return std::isfinite(out)?float(std::clamp(out,-12.,12.)):0.f;
             };
             float a=render(0,dryL,l);
-            float b=rightConnected?render(1,dryR,r):a;
+            float b=(rightConnected||s.p.mode==StereoOrbit)?render(1,dryR,r):a;
+            if(!rightConnected&&s.p.mode!=StereoOrbit&&channels[2*ch+1].mode==StereoOrbit)
+                channels[2*ch+1].mode=-1;
             bool visible;
             {
                 auto& snapshot=view[ch];

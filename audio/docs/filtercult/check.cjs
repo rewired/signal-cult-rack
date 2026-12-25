@@ -1,4 +1,11 @@
-const {chromium}=require('playwright'),assert=require('node:assert')
+const assert=require('node:assert')
+const {chromium}=(()=>{
+ try {return require('playwright')}
+ catch(error){
+  if(error.code!=='MODULE_NOT_FOUND')throw error
+  return require('playwright-core')
+ }
+})()
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.BROWSER_EXE})
  try{
@@ -10,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  await p.evaluate(()=>document.fonts.ready)
  await p.screenshot({path:'build/manual.png'})
  await p.click('[data-action=light]');await p.click('#next')
- assert.match(await p.textContent('.item.active'),/Change Type$/)
+ assert.match(await p.textContent('.item.active'),/Browse$/)
  assert.equal(await p.getAttribute('html','lang'),'en')
  await p.click('.hot[title="CV & outer rings"]')
  assert.match(await p.textContent('.detail'),/Ctrl \+ Shift \+ right-click/)
@@ -34,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  await p.waitForSelector('#description h2:text-is("Karplus-Strong")')
  await p.click('#dry');await p.click('#wet')
  await p.evaluate(async()=>{
-  for(let i=0;i<71;i++){
+  for(let i=0;i<81;i++){
     choose(i)
     const trace=document.querySelector('#trace')
     if(!document.querySelector('#models .selected')||!trace.parentNode.getAttribute('aria-label').includes(document.querySelector('#description h2').textContent))throw Error(i)
@@ -56,7 +63,7 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  const fs=require('node:fs')
  for (const [chapter,file,folder] of [
    ['start','FilterCult.vcv','examples/filtercult/'],
-   ['start','signal cult.vcvm','shared/kit/docs/'],
+   ['start','signal cult.vcvm','../shared/kit/docs/'],
    ['notes','Chord.vcv','examples/filtercult/']
  ]) {
    await p.evaluate(id=>{location.hash=id},chapter)
@@ -65,6 +72,13 @@ const {chromium}=require('playwright'),assert=require('node:assert')
    ])
    assert.equal(download.suggestedFilename(),file)
    assert.ok(fs.readFileSync(await download.path()).equals(fs.readFileSync(folder+file)),file)
+ }
+ for(let id=71;id<81;id++){
+   await p.evaluate(()=>{location.hash='browser'})
+   const link=p.locator('#browser a[href="#lab/'+id+'"]')
+   const title=(await link.innerText()).split(' · ')[1]
+   await link.click()
+   await p.waitForFunction(title=>document.querySelector('#description h2')?.textContent===title,title)
  }
  for(const w of [1366,390]){
   await p.setViewportSize({width:w,height:844})
@@ -76,6 +90,6 @@ const {chromium}=require('playwright'),assert=require('node:assert')
   }
  }
  assert.deepEqual(errors,[])
- console.log('OK: 71 models, 73 audio files, desktop and mobile')
+ console.log('OK: 81 models, 83 audio files, desktop and mobile')
  }finally{await b.close()}
 })()

@@ -118,6 +118,12 @@ jobs:
           unzip -q sdk.zip
           export RACK_DIR="$PWD/Rack-SDK"
           if [[ $RUNNER_OS == Linux ]]; then
+            # Simulate a cross compiler whose sysroot lacks the host's media headers.
+            pkg-config --exists libpipewire-0.3 egl gbm
+            make -C video EXTRA_FLAGS=-nostdinc dep
+            for header in EGL/egl.h KHR/khrplatform.h gbm.h pipewire-0.3/pipewire/pipewire.h spa-0.2/spa/param/video/format-utils.h; do
+              test -s "video/dep/pipewire/usr/include/$header"
+            done
             for compiler in g++ clang++; do
               "$compiler" -std=c++17 -fsyntax-only audio/tests/score.cpp link/tests/transport.cpp
             done

@@ -66,7 +66,7 @@
     {
       "id": "tour",
       "name": "Panel tour",
-      "title": "Hear how 71 filters change the same sound.",
+      "title": "Hear how 81 filters change the same sound.",
       "bodyFile": "chapters/tour.html",
       "group": "Getting started",
       "image": "filter",
@@ -86,6 +86,7 @@
       "id": "plot",
       "name": "Display & CV",
       "title": "Reading the response curve",
+      "keywords": "Ctrl + right-click, Ctrl + Shift + right-click, Ctrl + Alt + right-click",
       "bodyFile": "chapters/plot.html",
       "group": "Controls"
     },
@@ -99,6 +100,7 @@
       "id": "voices",
       "name": "Voices & SUM",
       "title": "Viewing individual voices",
+      "keywords": "Ctrl + right-click, Ctrl + Shift + right-click, Ctrl + Alt + right-click",
       "bodyFile": "chapters/voices.html"
     },
     {
@@ -110,7 +112,7 @@
     {
       "id": "lab",
       "name": "Listening Lab",
-      "title": "Compare 71 filters",
+      "title": "Compare 81 filters",
       "bodyFile": "chapters/lab.html",
       "group": "Reference"
     },

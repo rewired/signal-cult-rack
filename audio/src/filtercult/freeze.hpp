@@ -156,7 +156,7 @@ public:
         std::memset(overlap,0,sizeof(overlap));
         std::memset(output,0,sizeof(output));
     }
-    double tick(double x,double f,double res,double tilt,bool hold){
+    double tick(double x,double f,double res,double tilt,bool hold,double threshold=-1,double rate=48000){
         if(!hold)latched=false;
         float y=frames?output[pos]:0.f;
         input[H+pos]=float(x);
@@ -176,9 +176,25 @@ public:
         const float invNf=1.f/std::max(1.f,nf);
         const float resFactor=float(1+res*res*200);
         const float tiltScale=float((tilt-.5)*1.8);
+        // Gate uses the same overlap/add transform as Freeze. The two modes
+        // are mutually exclusive, so frozenMag can hold the per-bin gains.
+        const bool gate=threshold>=0;
+        const float floor=gate?float(N/M_PI*std::exp2(-13+10*threshold)):0.f;
+        const float decay=gate?float(std::exp(-H/(rate*(.01+.99*tilt*tilt)))):0.f;
         const bool normFrame=(frames&63)==0;
         for(int i=0;i<=H;i++){
             const float lr=specRe[i], li=specIm[i];
+            if(gate){
+                const float offset=(i-nf)*invNf;
+                const float limit=floor*(1+res*std::min(16.f,offset*offset));
+                const float level=std::sqrt(lr*lr+li*li);
+                const float open=std::clamp(level/limit-.5f,0.f,1.f);
+                const float gain=std::max(open,frames?decay*frozenMag[i]:0.f);
+                frozenMag[i]=gain;
+                specRe[i]*=gain;
+                specIm[i]*=gain;
+                continue;
+            }
             if(capture){
                 const float dr=lr*prevRe[i]+li*prevIm[i];
                 const float di=li*prevRe[i]-lr*prevIm[i];
