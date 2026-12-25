@@ -70,7 +70,7 @@ if site:
     (site / 'plate/index.html').write_text(
         '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../#plate">'
         '<a href="../#plate">Plate 4P</a>', encoding='utf-8')
-    shutil.copyfile(root / 'NOTICES.md', assets / 'NOTICES.md')
+    shutil.copyfile(root / 'NOTICES.md', assets / 'NOTICES.txt')
     write_icon_license(assets)
     (site / 'index.html').write_text(render_overview(landing), encoding='utf-8')
 
