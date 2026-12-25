@@ -778,17 +778,8 @@ details{margin-top:21px;border-top:1px solid var(--line);padding:15px 0}summary{
   .sc-sharing-path > * + *::before {content:'↓';display:block;padding:0}
 }
 
-:root{--sc-bg:#0d0b0e;--sc-bg-side:#110f12;--sc-panel:#19171b;--sc-line:#393137;--sc-plate:#171518}
-header .header-links{gap:12px 20px}
-.header-links a{color:var(--sc-body)}
-.header-links a:first-child{color:var(--a-text)}
-.brand span{color:var(--a-text);font-size:29px}
-nav b,.eyebrow,.try small,.brand small{font-family:var(--sc-font-mono);font-weight:400}
-nav a,.item,.plate,.try,input[type=search],.detail,.tools button{border-radius:3px}
-nav a[aria-current]{box-shadow:inset 2px 0 var(--a);background:linear-gradient(90deg,var(--a-tint),transparent)}
-nav a:hover{background:var(--a-tint);text-decoration:none}
 .manual-cover{position:relative;overflow:hidden;isolation:isolate;min-height:clamp(375px,31vw,550px);display:flex;align-items:center;margin-bottom:36px;border-bottom:1px solid var(--sc-line)}
-.product-hero,.product-mark{--accent:var(--a)}
+.product-hero{--accent:var(--a)}
 .product-hero{position:absolute;width:61%;right:-2%;top:50%;transform:translateY(-50%);aspect-ratio:3/2;pointer-events:none;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 82%,transparent)}
 .product-hero:before{content:'';position:absolute;inset:0;background:url(assets/video-grey-9fe309c2bbaa.webp) center/contain no-repeat;mask-image:linear-gradient(transparent,#000 10%,#000 84%,transparent)}
 .product-hero .instrument{position:absolute;inset:0;height:100%;width:100%;max-width:none;mix-blend-mode:screen;mask-image:linear-gradient(transparent,#000 10%,#000 84%,transparent)}
@@ -802,6 +793,24 @@ nav a:hover{background:var(--a-tint);text-decoration:none}
 .erode{position:relative;display:inline-block;white-space:nowrap}
 .erode canvas{position:absolute;inset:-10% -5%;width:110%;height:120%;pointer-events:none}
 .erode.ready{color:transparent}
+@media(max-width:730px){
+ .manual-cover{display:flex;flex-direction:column-reverse;align-items:flex-start;padding-bottom:54px}
+ .product-hero{position:relative;align-self:center;top:auto;transform:none;width:min(110%,480px);right:auto;margin-top:12px}
+ .cover-copy{max-width:100%;padding:14px 0 0}.cover-copy .erode{font-size:19vw}
+ .entry-actions{font-size:14px;gap:15px}
+}
+@media print{.manual-cover{display:none}}
+
+:root{--sc-bg:#0d0b0e;--sc-bg-side:#110f12;--sc-panel:#19171b;--sc-line:#393137;--sc-plate:#171518}
+header .header-links{gap:12px 20px}
+.header-links a{color:var(--sc-body)}
+.header-links a:first-child{color:var(--a-text)}
+.brand span{color:var(--a-text);font-size:29px}
+nav b,.eyebrow,.try small,.brand small{font-family:var(--sc-font-mono);font-weight:400}
+nav a,.item,.plate,.try,input[type=search],.detail,.tools button{border-radius:3px}
+nav a[aria-current]{box-shadow:inset 2px 0 var(--a);background:linear-gradient(90deg,var(--a-tint),transparent)}
+nav a:hover{background:var(--a-tint);text-decoration:none}
+.product-mark{--accent:var(--a)}
 #content>.eyebrow{scroll-margin:20px}
 #content>.eyebrow:before{content:'';display:inline-block;width:23px;height:2px;background:var(--a);vertical-align:middle;margin-right:13px}
 #content>h1{position:relative;padding-right:140px;overflow-wrap:anywhere}
@@ -820,14 +829,10 @@ nav a:hover{background:var(--a-tint);text-decoration:none}
 }
 @media(max-width:730px){
  .header-links{gap:8px!important}
- .manual-cover{display:flex;flex-direction:column-reverse;align-items:flex-start;padding-bottom:54px}
- .product-hero{position:relative;align-self:center;top:auto;transform:none;width:min(110%,480px);right:auto;margin-top:12px}
- .cover-copy{max-width:100%;padding:14px 0 0}.cover-copy .erode{font-size:19vw}
- .entry-actions{font-size:14px;gap:15px}
  #content>h1{padding-right:79px}.product-mark{width:76px;height:56px;transform:translateY(-50%)}
  .sc-products{grid-template-columns:1fr}.sc-products a{font-size:32px}
 }
-@media print{.manual-cover,.sc-outro{display:none}}
+@media print{.sc-outro{display:none}}
 
 .manual-cover + .eyebrow + h1{padding-right:0}
 
@@ -5915,7 +5920,7 @@ for(const p of pages.filter(p=>!p.body))SCManual.registerPageHook(p.id,({path})=
   window.SCManual.registerStateHook(({reason, page, $}) => {
     if (reason !== 'page') return;
     const content = $('#content'), heading = $('#content > h1');
-    if (page.id === identity.home) {
+    if (page.id === identity.home && identity.intro) {
       cover(content);
     } else {
       const badge = document.createElement('span');

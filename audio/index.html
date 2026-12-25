@@ -78,7 +78,7 @@ nav a:last-child{padding:7px 15px;border:1px solid #525259;border-radius:6px}
 main{padding:clamp(28px,4vw,58px) 0}
 .tag,small{font:600 11px/1.5 var(--sc-font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
 h1,h2{font-family:var(--sc-font-display);font-weight:400;line-height:1.05;letter-spacing:-.03em}
-h1{font-size:clamp(36px,4.6vw,64px);margin:10px 0 18px}
+.audio-intro h2{margin:10px 0 18px}
 .audio-intro p{max-width:78ch;margin-bottom:12px}
 h2{font-size:clamp(29px,3vw,40px);margin:0}
 .grid{display:grid;grid-template-columns:5fr 3fr;gap:clamp(18px,2.4vw,36px)}
@@ -107,16 +107,38 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 .begin a:first-child{padding:9px 14px;background:var(--entry);color:#101115;border-radius:6px;text-decoration:none}
 .begin a:hover{text-decoration:underline}
 
-.audio-intro:has(.audio-art){display:grid;grid-template-columns:1fr 1.1fr;gap:3%;align-items:center;margin-bottom:32px}
-.audio-art{position:relative;isolation:isolate;aspect-ratio:3/2;background:url(assets/audio-grey.webp) center/cover}
-.audio-art canvas{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}
-.audio-art button{display:grid;place-items:center;padding:0;position:absolute;bottom:10px;right:10px;cursor:pointer;background:#111b;color:white;border:1px solid #666;width:38px;height:38px;border-radius:50%}
-@media(max-width:820px){.audio-intro:has(.audio-art){display:block}}
+.manual-cover{position:relative;overflow:hidden;isolation:isolate;min-height:clamp(375px,31vw,550px);display:flex;align-items:center;margin-bottom:36px;border-bottom:1px solid var(--sc-line)}
+.product-hero{--accent:var(--a)}
+.product-hero{position:absolute;width:61%;right:-2%;top:50%;transform:translateY(-50%);aspect-ratio:3/2;pointer-events:none;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 82%,transparent)}
+.product-hero:before{content:'';position:absolute;inset:0;background:url(assets/audio-grey.webp) center/contain no-repeat;mask-image:linear-gradient(transparent,#000 10%,#000 84%,transparent)}
+.product-hero .instrument{position:absolute;inset:0;height:100%;width:100%;max-width:none;mix-blend-mode:screen;mask-image:linear-gradient(transparent,#000 10%,#000 84%,transparent)}
+.cover-copy{position:relative;max-width:45%;padding:20px 0 42px}
+.cover-copy  .erode{font:clamp(69px,8.5vw,154px)/1 Ox;letter-spacing:-.05em;margin:19px 0 3px;color:var(--a)}
+.cover-copy p{font-size:clamp(17px,1.3vw,22px);max-width:20em;margin:8px 0 22px}
+.entry-actions{display:flex;gap:14px 20px;align-items:center;flex-wrap:wrap;font-weight:600;font-size:15px}
+.entry-actions button{background:var(--a-text);color:#090909;border:1px solid var(--a);border-radius:3px;padding:10px 18px}
+.entry-actions a{color:var(--sc-ink)}
+.sc-motion{position:absolute;bottom:15px;right:2px;height:36px;width:36px;border-radius:50%;border:1px solid #756369;color:white;background:#100b0e99;display:grid;place-items:center;cursor:pointer;padding:0}
+.erode{position:relative;display:inline-block;white-space:nowrap}
+.erode canvas{position:absolute;inset:-10% -5%;width:110%;height:120%;pointer-events:none}
+.erode.ready{color:transparent}
+@media(max-width:730px){
+ .manual-cover{display:flex;flex-direction:column-reverse;align-items:flex-start;padding-bottom:54px}
+ .product-hero{position:relative;align-self:center;top:auto;transform:none;width:min(110%,480px);right:auto;margin-top:12px}
+ .cover-copy{max-width:100%;padding:14px 0 0}.cover-copy .erode{font-size:19vw}
+ .entry-actions{font-size:14px;gap:15px}
+}
+@media print{.manual-cover{display:none}}
+
+.manual-cover{--accent:var(--sc-audio)}
+.cover-copy .tag{font-family:var(--sc-font-mono)}
+.entry-actions button{font:inherit;cursor:pointer}
+.audio-intro{scroll-margin:20px;margin-bottom:32px}
 </style>
 <script>document.fonts.load('32px Ox')</script>
 </head>
 <body>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="sc-arrow_back" viewBox="0 0 960 960"><path d="M287 513 527 753 480 800 160 480 480 160 527 207 287 447H800V513Z"/></symbol><symbol id="sc-arrow_forward" viewBox="0 0 960 960"><path d="M673 513H160V447H673L433 207L480 160L800 480L480 800L433 753Z"/></symbol><symbol id="sc-download" viewBox="0 0 960 960"><path d="M480 645 285 449 332 401 447 516V160H513V516L628 401L675 449ZM160 800V598H227V733H733V598H800V800Z"/></symbol><symbol id="sc-open_in_new" viewBox="0 0 960 960"><path d="M120 840V120H466V187H187V773H773V494H840V840ZM384 623 337 576 727 187H533V120H840V427H773V234Z"/></symbol><symbol id="sc-pause" viewBox="0 0 960 960"><path d="M523 760V200H760V760ZM200 760V200H437V760ZM590 693H693V267H590ZM267 693H370V267H267ZM267 267V693ZM590 267V693Z"/></symbol><symbol id="sc-play_arrow" viewBox="0 0 960 960"><path d="M320 758V198L760 478ZM387 478ZM387 637 636 478 387 319Z"/></symbol></svg>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="sc-arrow_back" viewBox="0 0 960 960"><path d="M287 513 527 753 480 800 160 480 480 160 527 207 287 447H800V513Z"/></symbol><symbol id="sc-arrow_downward" viewBox="0 0 960 960"><path d="M447 160V673L207 433L160 480L480 800L800 480L753 433L513 673V160Z"/></symbol><symbol id="sc-arrow_forward" viewBox="0 0 960 960"><path d="M673 513H160V447H673L433 207L480 160L800 480L480 800L433 753Z"/></symbol><symbol id="sc-download" viewBox="0 0 960 960"><path d="M480 645 285 449 332 401 447 516V160H513V516L628 401L675 449ZM160 800V598H227V733H733V598H800V800Z"/></symbol><symbol id="sc-open_in_new" viewBox="0 0 960 960"><path d="M120 840V120H466V187H187V773H773V494H840V840ZM384 623 337 576 727 187H533V120H840V427H773V234Z"/></symbol><symbol id="sc-pause" viewBox="0 0 960 960"><path d="M523 760V200H760V760ZM200 760V200H437V760ZM590 693H693V267H590ZM267 693H370V267H267ZM267 267V693ZM590 267V693Z"/></symbol><symbol id="sc-play_arrow" viewBox="0 0 960 960"><path d="M320 758V198L760 478ZM387 478ZM387 637 636 478 387 319Z"/></symbol></svg>
 <header>
 <div class="brand"><img src="assets/signal-cult-dark.svg" width="26" height="40" alt="">signal cult audio</div>
 <nav><a href="/"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_back"></use></svg> Signal Cult</a><a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a><a href="/video/">Video modules <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a>
@@ -124,21 +146,34 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <a href="/#combined">Signal Cult downloads <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-download"></use></svg></a></nav>
 </header>
 <main>
-<div class="audio-intro"><div>
+<section class="manual-cover">
+  <div class="product-hero" data-instrument="audio" aria-hidden="true"></div>
+  <div class="cover-copy">
+    <div class="tag">Signal Cult / VCV Rack 2</div>
+    <h1 class="erode">AUDIO</h1>
+    <p>Sequence notes with Drift and shape the sound with Filter Cult.</p>
+    <div class="entry-actions"><button type="button">Quick start <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_downward"></use></svg></button></div>
+  </div>
+  <button class="sc-motion" type="button" aria-label="Pause animation"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-pause"></use></svg><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-play_arrow"></use></svg></button>
+</section>
+<script>
+document.querySelector('.entry-actions button').onclick = () => {
+  const intro = document.querySelector('.audio-intro');
+  intro.focus({preventScroll:true});
+  intro.scrollIntoView();
+};
+</script>
+<script defer src="assets/illustrations.js"></script>
+<script defer src="assets/motion.js"></script>
+
+<div class="audio-intro" tabindex="-1">
 <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio modules</div>
-<h1>Write music and shape your sound.</h1>
+<h2>Write music and shape your sound.</h2>
 <p>Signal Cult Audio adds four modules to VCV Rack 2, a virtual modular synthesizer. Use Drift to tell an instrument which notes to play and when. Send the sound through Filter Cult to change its tone.</p>
 <p><a href="drift/#score">Score · WIP</a> plays written rhythms in the harmony of your keyboard. <a href="drift/#score-play">Hear four tracks change chord</a>.</p>
 <p id="plate"><a href="assets/Plate4P-dark.svg"><img src="assets/Plate4P-dark.svg" width="21" height="133" alt="Plate 4P dark"></a> <a href="assets/Plate4P-light.svg"><img src="assets/Plate4P-light.svg" width="21" height="133" alt="Plate 4P light"></a> <strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
 <p><strong>Try both in your browser.</strong> No installation needed.</p>
 <div class="begin"><a href="drift/#lab">Make a melody <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#lab">Compare 71 filters <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
-</div>
-<div class="audio-art" data-instrument="audio">
-  <button class="sc-motion" type="button" aria-label="Pause animation"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-pause"></use></svg><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-play_arrow"></use></svg></button>
-</div>
-<script defer src="assets/illustrations.js"></script>
-<script defer src="assets/motion.js"></script>
-
 </div>
 <p class="note"><strong>Score · WIP (work in progress).</strong> Score's controls and saved projects may change during development. Keep a backup before updating.</p>
 <details class="setup">
@@ -156,7 +191,7 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <a class="panel drift" href="drift/#all"><img src="assets/all-dark.svg" alt="Explore the Drift sequencer panel"></a>
 <div class="row"><h2>Drift</h2><small>Sequencer · 50 HP</small></div>
 <p>Start with a short melody, keep your favorite notes and let Drift vary the rest across eight tracks.</p>
-<div class="links"><a href="drift/#all">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
+<div class="links"><a href="drift/#start">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
 </article>
 <article>
 <a class="panel filter" href="filtercult/#tour"><img src="assets/filter-dark.svg" alt="Explore the Filter Cult stereo filter panel"></a>
