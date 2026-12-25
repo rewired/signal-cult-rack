@@ -54,7 +54,7 @@
   window.SCManual.registerStateHook(({reason, page, $}) => {
     if (reason !== 'page') return;
     const content = $('#content'), heading = $('#content > h1');
-    if (page.id === identity.home) {
+    if (page.id === identity.home && identity.intro) {
       cover(content);
     } else {
       const badge = document.createElement('span');

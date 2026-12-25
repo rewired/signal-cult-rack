@@ -57,14 +57,14 @@ if site:
     landing = with_intro(read(root / 'docs/index.html'))
     landing = landing.replace('@@VERSION@@', manifest['version'])
     landing = landing.replace('@@TOKENS_CSS@@', read(kit / 'docs/tokens.css'))
-    # Older pinned kits still build the plain overview until the shared update lands.
-    if (kit / 'docs/motion.js').exists():
-        for script in ('illustrations.js', 'motion.js'):
-            shutil.copyfile(kit / 'docs' / script, assets / script)
-        shutil.copyfile(kit / 'assets/brand/audio-grey.webp', assets / 'audio-grey.webp')
-        landing = landing.replace('@@AUDIO_ART@@', read(root / 'docs/audio-hero.html'))
-    else:
-        landing = landing.replace('@@AUDIO_ART@@', '')
+    for script in ('illustrations.js', 'motion.js'):
+        shutil.copyfile(kit / 'docs' / script, assets / script)
+    shutil.copyfile(kit / 'assets/brand/audio-grey.webp', assets / 'audio-grey.webp')
+    audio = json.loads(read(kit / 'docs/products.json'))['products']['audio']
+    landing = landing.replace('@@COVER_CSS@@', read(kit / 'docs/cover.css').replace(
+        '@@SCENE_IMAGE@@', 'assets/audio-grey.webp'))
+    landing = landing.replace('@@AUDIO_ART@@', read(root / 'docs/audio-hero.html')).replace(
+        '@@COVER_TEXT@@', audio['coverText'])
     # Preserve bookmarks to the retired standalone manual.
     (site / 'plate').mkdir(exist_ok=True)
     (site / 'plate/index.html').write_text(

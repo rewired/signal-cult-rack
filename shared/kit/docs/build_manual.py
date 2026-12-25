@@ -333,11 +333,14 @@ def render_manual(
                 return to_data_uri(data, "image/webp")
             return write_site_asset(site_dir, data, stem, "webp")
 
+        show_cover = cfg.get("showCover", True)
+        custom_css += "\n" + (KIT_DOCS / "cover.css").read_text("utf-8").replace(
+            "@@SCENE_IMAGE@@", artwork(product_id + "-grey") if show_cover else "none")
         custom_css += "\n" + (KIT_DOCS / "identity.css").read_text("utf-8").replace(
-            "@@PLATE_IMAGE@@", artwork("grey-plate")).replace("@@SCENE_IMAGE@@", artwork(product_id + "-grey"))
+            "@@PLATE_IMAGE@@", artwork("grey-plate"))
         identity = {
             "home": home_page,
-            "intro": prod["coverText"],
+            "intro": prod["coverText"] if show_cover else None,
             "channel": products["youtubeUrl"],
             "overview": products["homeUrl"] + "#plugins",
             "products": [

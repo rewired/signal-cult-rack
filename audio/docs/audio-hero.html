@@ -1,5 +1,19 @@
-<div class="audio-art" data-instrument="audio">
+<section class="manual-cover">
+  <div class="product-hero" data-instrument="audio" aria-hidden="true"></div>
+  <div class="cover-copy">
+    <div class="tag">Signal Cult / VCV Rack 2</div>
+    <h1 class="erode">AUDIO</h1>
+    <p>@@COVER_TEXT@@</p>
+    <div class="entry-actions"><button type="button">Quick start @@ICON:arrow_downward@@</button></div>
+  </div>
   <button class="sc-motion" type="button" aria-label="Pause animation">@@ICON:pause@@@@ICON:play_arrow@@</button>
-</div>
+</section>
+<script>
+document.querySelector('.entry-actions button').onclick = () => {
+  const intro = document.querySelector('.audio-intro');
+  intro.focus({preventScroll:true});
+  intro.scrollIntoView();
+};
+</script>
 <script defer src="assets/illustrations.js"></script>
 <script defer src="assets/motion.js"></script>

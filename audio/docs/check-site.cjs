@@ -42,6 +42,11 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
     await document.fonts.ready
     await Promise.all([...document.images].map(img=>img.decode()))
    })
+   assert.equal(await page.locator('.manual-cover h1').textContent(), 'AUDIO')
+   assert(await page.locator('.product-hero canvas').isVisible())
+   await page.click('.entry-actions button')
+   assert(await page.locator('.audio-intro').evaluate(el => el === document.activeElement))
+   assert.equal(page.url(), base)
    for (const image of await page.locator('.panel img').all()) {
     assert(await image.evaluate(img=>{
      const frame=img.parentElement.getBoundingClientRect(), box=img.getBoundingClientRect()
@@ -61,6 +66,14 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
     await page.waitForSelector('article .hot')
+    if (module === 'drift') {
+     for (const id of ['all','edit','all']) {
+      await page.goto(base+'drift/#'+id)
+      await page.waitForSelector('nav a[aria-current][href="#'+id+'"]', {state:"attached"})
+      assert.equal(await page.locator('.manual-cover').count(),0)
+      assert(await page.locator('#content > h1 .product-mark').isVisible())
+     }
+    }
     await page.click('header a[href="../"]')
     await page.waitForURL(base)
    }
