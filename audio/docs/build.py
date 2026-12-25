@@ -56,6 +56,8 @@ if site:
         shutil.copyfile(root / 'docs/panels' / filename, assets / filename)
     landing = with_intro(read(root / 'docs/index.html'))
     landing = landing.replace('@@VERSION@@', manifest['version'])
+    audio = json.loads(read(kit / 'docs/products.json'))['products']['audio']
+    landing = landing.replace('@@DOWNLOAD_URL@@', audio['releasesUrl'])
     landing = landing.replace('@@TOKENS_CSS@@', read(kit / 'docs/tokens.css'))
     # Older pinned kits still build the plain overview until the shared update lands.
     if (kit / 'docs/motion.js').exists():

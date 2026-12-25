@@ -2,7 +2,6 @@
   "prepareContent": "prepare.py",
   "outsideMarkers": true,
   "product": "link",
-  "releasesUrl": "https://docs.signal-cult.works/",
   "title": "Signal Cult Link · Visual manual",
   "description": "Share up to 16 independent CV signals per cable, polyphonic pitch, gates, triggers and Ableton Link transport across VCV Rack 2 sessions.",
   "brandTitle": "link",

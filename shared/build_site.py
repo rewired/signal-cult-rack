@@ -20,7 +20,12 @@ KIT = ROOT / "kit"
 def render_index(products: dict, combined=False) -> str:
     p = products["products"]
     manifest = json.loads((ROOT.parent / "plugin.json").read_text("utf-8"))
+    video = json.loads((ROOT.parent / "video/plugin.json").read_text("utf-8"))
+    video_slugs = {"Plate8P" if m["slug"] == "Plate" else m["slug"] for m in video["modules"]}
+    if not video_slugs or not video_slugs.issubset({m["slug"] for m in manifest["modules"]}):
+        raise ValueError("Video modules do not match the combined manifest")
     tokens = {
+        "VIDEO_MODULE_COUNT": str(len(video_slugs)),
         "MODULE_COUNT": str(len(manifest["modules"])),
         "MODEL_BYTES": str((ROOT / "assets/3d/filtercult.glb").stat().st_size),
         "HERO_PREVIEW": base64.b64encode((ROOT / "assets/grey-plate-preview.jpg").read_bytes()).decode("ascii"),
