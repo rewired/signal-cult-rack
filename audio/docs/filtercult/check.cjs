@@ -27,6 +27,8 @@ const {chromium}=(()=>{
  }
  await p.locator('#results a').last().click()
  await p.waitForURL('**#voices')
+ await p.fill('#search','Soft 2-Pole')
+ assert.match(await p.innerText('#results a[href="#lab/59"]'),/Soft 2-Pole$/)
  for(const query of ['CMOS Buzz','Wasp']){
   await p.fill('#search',query)
   assert.match(await p.innerText('#results a[href="#lab/60"]'),/CMOS Buzz$/)

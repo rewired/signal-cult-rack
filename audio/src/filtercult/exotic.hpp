@@ -13,7 +13,7 @@ enum NewMode {
 };
 struct Description {const char* title;const char* shape;const char* detail;};
 inline constexpr Description newModes[]={
-    {"K-35 / MS-20 style","LP to HP","Clip"},
+    {"Soft 2-Pole","LP to HP","Clip"},
     {"CMOS Buzz","LP to HP","Bias"},
     {"Steiner-Parker style","Mode","Diodes"},
     {"Dispersive Comb","Disperse","Damping"},
