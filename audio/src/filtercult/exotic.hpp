@@ -7,7 +7,9 @@ namespace cult {
 using namespace oxo::s2;
 enum NewMode {
     K35=kFilterModeCount,Wasp,Steiner,Dispersive,Modal,Pluck,ShiftFeedback,
-    Freeze,DynamicNotch,Chaos,Fractal,Sideband,ModeCount
+    Freeze,DynamicNotch,Chaos,Fractal,Sideband,
+    VectorFilter,TwinResonance,StereoOrbit,TiltEQ,HarmonicComb,MovingFormants,
+    SpectralGate,FeedbackMatrix,DynamicTilt,ResonantCluster,ModeCount
 };
 struct Description {const char* title;const char* shape;const char* detail;};
 inline constexpr Description newModes[]={
@@ -22,7 +24,17 @@ inline constexpr Description newModes[]={
     {"Dynamic Notch","Follow","Release"},
     {"Chaotic Filter","Chaos","Speed"},
     {"Fractal Bank","Spread","Balance"},
-    {"Hilbert Sideband","Sideband","Shift"}
+    {"Hilbert Sideband","Sideband","Shift"},
+    {"Vector Filter","X","Y"},
+    {"Twin Resonance","Spacing","Balance"},
+    {"Stereo Orbit","Width","Phase"},
+    {"Tilt EQ","Tilt","Width"},
+    {"Harmonic Comb","Harmonics","Detune"},
+    {"Moving Formants","Vowel","Spacing"},
+    {"Spectral Gate","Threshold","Release"},
+    {"Feedback Matrix","Routing","Saturation"},
+    {"Dynamic Tilt","Sensitivity","Release"},
+    {"Resonant Cluster","Density","Spread"}
 };
 static_assert(std::size(newModes)+kFilterModeCount==ModeCount);
 
@@ -160,7 +172,7 @@ struct Exotic {
         s=2*y-s;
         return y;
     }
-    double tick(double x,double cutoff,const FilterSlotSettings& p,bool held,bool patched,bool pluck,const Exotic* shared){
+    double tick(double x,double cutoff,const FilterSlotSettings& p,bool held,bool patched,bool pluck,const Exotic* shared,bool right=false){
         double safeCut=std::isfinite(cutoff)?std::clamp(cutoff,0.,127.):0.;
         if(safeCut!=cache.lastCut){
             cache.lastCut=safeCut;
@@ -371,6 +383,81 @@ struct Exotic {
             }
             double bp=z.bank[0].runBp(x,cache.sideG,cache.sideInv);
             return z.iq.shift(fastTanh(bp),f*b,2*a-1);
+        }
+        case VectorFilter:{
+            // Bilinear surface: LP/BP on the first edge, notch/HP opposite.
+            const double d=1.6-1.54*r;
+            auto t=z.bank[0].run(x,f,d);
+            return std::lerp(std::lerp(t.lp,d*t.bp,a),std::lerp(t.lp+t.hp,t.hp,a),b);
+        }
+        case TwinResonance:{
+            const double ratio=std::exp2(2*a),d=1.1-1.06*r;
+            const double lo=z.bank[0].run(x,f/ratio,d).bp;
+            const double hi=z.bank[1].run(x,f*ratio,d).bp;
+            return std::sqrt(d)*std::lerp(lo,hi,b);
+        }
+        case StereoOrbit:{
+            // Mirror the two phase networks around cutoff, even with mono input.
+            const double side=right?1.:-1.,d=1.4-1.3*r;
+            auto t=z.bank[0].run(x,f*std::exp2(side*a),d);
+            const double allpass=x-2*d*t.bp;
+            const double g=Section::coeffG(f*std::exp2(side*a*(4*b-2)));
+            return 2*pole(allpass,g/(1+g),z.a)-allpass;
+        }
+        case TiltEQ:
+        case DynamicTilt:{
+            const bool dynamic=p.mode==DynamicTilt;
+            double tilt=2*a-1;
+            if(dynamic){
+                const double level=std::abs(x);
+                const double tau=level>z.env?.003:.015+.985*b*b;
+                z.env+=(level-z.env)/(1+tau*rate);
+                tilt=2*std::clamp(z.env*std::exp2(6*a-1),0.,1.)-1;
+            }
+            const double width=dynamic?1:std::exp2(3*b);
+            const double d=1.8-1.25*r,gain=std::exp2(1.5*tilt);
+            const double low=z.bank[0].run(x,f/width,d).lp;
+            const double high=z.bank[1].run(x,f*width,d).hp;
+            return x+(gain-1)*high+(1/gain-1)*low;
+        }
+        case HarmonicComb:{
+            const double ratio=std::exp2((2*b-1)/24);
+            double taps=std::lerp(read(1/(f*ratio)),read(.5*ratio/f),a);
+            write(x+.96*r*fastTanh(taps));
+            return .5*(x+taps);
+        }
+        case MovingFormants:{
+            // Three continuous trajectories in log-frequency space.
+            const double phase=2*M_PI*a,spread=.55+.9*b,d=.35-.31*r;
+            double sum=0;
+            for(int i=0;i<3;i++){
+                double oct=(i-1)*spread+.42*std::cos(phase-2*M_PI*i/3);
+                sum+=(1-.22*i)*z.bank[i].run(x,f*std::exp2(oct),d).bp;
+            }
+            return .55*std::sqrt(d)*sum;
+        }
+        case SpectralGate:
+            return spectral->tick(x,f,r,b,false,a,rate);
+        case FeedbackMatrix:{
+            // Rotate the previous band outputs before bounded feedback.
+            const double angle=M_PI*a,c=std::cos(angle),s=std::sin(angle);
+            const double drive=1+9*b*b;
+            auto loop=[&](double v){return .94*r*fastTanh(drive*v)/drive;};
+            double l=x+loop(c*z.a-s*z.b),h=x+loop(s*z.a+c*z.b);
+            z.a=z.bank[0].run(l,f*.72,1).bp;
+            z.b=z.bank[1].run(h,f*1.39,1).bp;
+            return .5*(z.a+z.b);
+        }
+        case ResonantCluster:{
+            // Fade partials in continuously without leaving dormant filter states.
+            double sum=0,norm=0,d=.5-.47*r;
+            for(int i=0;i<9;i++){
+                const double w=std::clamp(1+8*a-i,0.,1.);
+                const int step=(i%2?1:-1)*((i+1)/2);
+                sum+=w*z.bank[i].run(x,f*std::exp2(.5*step*b),d).bp;
+                norm+=w;
+            }
+            return std::sqrt(d)*sum/norm;
         }
         default:return x;
         }

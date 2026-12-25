@@ -41,7 +41,7 @@ const {chromium}=(()=>{
  await p.waitForSelector('#description h2:text-is("Karplus-Strong")')
  await p.click('#dry');await p.click('#wet')
  await p.evaluate(async()=>{
-  for(let i=0;i<71;i++){
+  for(let i=0;i<81;i++){
     choose(i)
     const trace=document.querySelector('#trace')
     if(!document.querySelector('#models .selected')||!trace.parentNode.getAttribute('aria-label').includes(document.querySelector('#description h2').textContent))throw Error(i)
@@ -83,6 +83,6 @@ const {chromium}=(()=>{
   }
  }
  assert.deepEqual(errors,[])
- console.log('OK: 71 models, 73 audio files, desktop and mobile')
+ console.log('OK: 81 models, 83 audio files, desktop and mobile')
  }finally{await b.close()}
 })()

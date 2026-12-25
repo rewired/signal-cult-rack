@@ -38,7 +38,7 @@ static void testFastTanh() {
     std::printf("FilterCult fastTanh OK (max abs err = %.7f)\n", maxErr);
 }
 
-// Verify mono-to-stereo cable connect transition across all 71 models without NaN/Inf/explosion.
+// Verify mono-to-stereo cable connect transition across all models without NaN/Inf/explosion.
 static void testMonoToStereoTransition() {
     constexpr float sr = 48000.f;
     constexpr float dt = 1.f / sr;
@@ -55,7 +55,9 @@ static void testMonoToStereoTransition() {
         for (int i=0; i<cult::COUNT; ++i) values[i]=fc.params[i].getValue();
         const auto setting=FilterCult::setting(values,true,fc.tuning);
         auto reference = [&](cult::Channel& channel, float input) {
-            const double wet=5.*channel.tick(input*.2,setting);
+            auto side=setting;
+            side.right=&channel==&rightRef;
+            const double wet=5.*channel.tick(input*.2,side);
             CHECK(channel.mode == model); // non-finite DSP resets the channel
             CHECK(std::isfinite(wet) && std::abs(wet)<12.);
             return float(wet);
@@ -65,7 +67,7 @@ static void testMonoToStereoTransition() {
         fc.outputs[0].channels = 1;
         fc.outputs[1].channels = 1;
 
-        // 512 samples mono (RIGHT disconnected) -> L and R must match bit-identically.
+        // Only Stereo Orbit produces a stereo image from a mono input.
         for (int s = 0; s < 512; ++s) {
             const float x = 3.f * std::sin(2.f * 3.14159265f * 220.f * s * dt);
             fc.inputs[LEFT].setVoltage(x, 0);
@@ -73,10 +75,12 @@ static void testMonoToStereoTransition() {
             const float l = fc.outputs[0].getVoltage(0);
             const float r = fc.outputs[1].getVoltage(0);
             CHECK(std::isfinite(l) && std::isfinite(r));
-            CHECK(l == r);
+            if(model==cult::StereoOrbit)CHECK(std::fabs(r-reference(rightRef,x))<1e-5f);
+            else CHECK(l == r);
             CHECK(std::fabs(l-reference(leftRef,x)) < 1e-5f);
         }
 
+        rightRef.reset();
         // Connect RIGHT mid-stream with orthogonal frequency and verify clean finite transition.
         fc.inputs[RIGHT].channels = 1;
         double rightEnergy=0., difference=0.;

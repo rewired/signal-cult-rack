@@ -8,7 +8,7 @@
 
 **[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Handbücher](https://docs.signal-cult.works/audio/) · [English](README.md)
 
-| Drift · Achtspur-Sequenzer · 50 HP | Filter Cult · 71 Filtermodelle · 30 HP |
+| Drift · Achtspur-Sequenzer · 50 HP | Filter Cult · 81 Filtermodelle · 30 HP |
 | --- | --- |
 | <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
 | Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Von Ladder-Filtern und Lowpass-Gates über Vokalfilter und modale Resonatoren bis zu Spectral Freeze. Forme bis zu 16 Stimmen in Stereo. |
@@ -16,7 +16,7 @@
 
 ## Im Browser anhören
 
-**Filter Cult · [Alle 71 Filtermodelle anhören](https://docs.signal-cult.works/audio/filtercult/#lab)**
+**Filter Cult · [Alle 81 Filtermodelle anhören](https://docs.signal-cult.works/audio/filtercult/#lab)**
 
 Lass im Listening Lab dieselbe Phrase im Loop laufen. Wechsle von **Acid Diode LP** zu **Vowel Formant** und dann zu **Modal Resonator**. Mit **Original** und **Filter** hörst du direkt, was jedes Modell mit dem Klang macht.
 

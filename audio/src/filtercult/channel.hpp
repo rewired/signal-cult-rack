@@ -8,7 +8,7 @@ enum Control { TYPE, CUT, RES, DRIVE, SHAPE, DETAIL, MIX, COUNT };
 struct Setting {
     FilterSlotSettings p;
     double cutoff = 76, mix = 1;
-    bool held = true, patched = false;
+    bool held = true, patched = false, right = false;
 };
 
 struct Channel {
@@ -43,12 +43,12 @@ struct Channel {
         if (mode != p.mode) {
             mode = p.mode;
             classic.Reset();
-            if(mode>=kFilterModeCount){exotic.reset(mode==Freeze);other.Reset();}
+            if(mode>=kFilterModeCount){exotic.reset(mode==Freeze||mode==SpectralGate);other.Reset();}
             else other.Select(mode);
         }
         double y;
         if(mode>=kFilterModeCount){
-            y=exotic.tick(x,s.cutoff,p,s.held,s.patched,rising,shared?&shared->exotic:nullptr);
+            y=exotic.tick(x,s.cutoff,p,s.held,s.patched,rising,shared?&shared->exotic:nullptr,s.right);
         } else if (mode == kClassicDiode && shared) {
             y = classic.ProcessDiodeFrom(FilterModel::Drive(x, p.drive), shared->classic);
         } else if (mode <= kClassicDiode) {

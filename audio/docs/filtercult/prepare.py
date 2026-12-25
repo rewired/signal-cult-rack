@@ -54,17 +54,19 @@ def render(site):
     subprocess.run(['g++', '-std=gnu++20', '-O2', 'docs/filtercult/render.cpp', '-o', 'build/examples.exe'], check=True)
     subprocess.run(['./build/examples.exe'], check=True)
     rows = [line.split('\t') for line in read('build/labels.tsv').splitlines()]
-    assert sorted(int(row[0]) for row in rows) == list(range(71))
+    assert sorted(int(row[0]) for row in rows) == list(range(81))
     curves = [list(map(int, line.split())) for line in read('build/curves.txt').splitlines()]
     assert len(curves) == len(rows) and all(len(c) == 411 for c in curves)
     clips = []
     with open('build/clips.pcm', 'rb') as f:
         for _ in range(len(rows) + 1):
-            pcm = f.read(76800 * 2)
-            assert len(pcm) == 153600
+            channels = int.from_bytes(f.read(1), 'little')
+            assert channels in (1, 2)
+            pcm = f.read(76800 * 2 * channels)
+            assert len(pcm) == 153600 * channels
             data = io.BytesIO()
             with wave.open(data, 'wb') as wav:
-                wav.setparams((1, 2, 48000, 0, 'NONE', ''))
+                wav.setparams((channels, 2, 48000, 0, 'NONE', ''))
                 wav.writeframes(pcm)
             clips.append(uri(data.getvalue(), 'audio/wav', f'clip-{len(clips):02}.wav'))
 

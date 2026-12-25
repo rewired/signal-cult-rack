@@ -37,6 +37,24 @@ int main(){
         printf("Side %d lower/upper %.3f %.3f\n",side,abs(lo),abs(hi));
         assert(side==0?abs(lo)>10*abs(hi):abs(hi)>10*abs(lo));
     }
+    static_assert(Sideband==70&&VectorFilter==71&&ModeCount==81);
+    // Compare steady-state energy at two ends of the vector surface.
+    auto energyAt=[&](int mode,int shape,int detail,double hz,double level){
+        c.reset();
+        Setting p;
+        p.p.mode=mode;p.p.shape=shape;p.p.detail=detail;p.p.resonance=50;
+        p.cutoff=12.7*log2(1000./18);
+        double e=0;
+        for(int i=0;i<8192;i++){
+            double y=c.tick(level*sin(i*2*M_PI*hz/48000),p);
+            if(i>=4096)e+=y*y;
+        }
+        return e;
+    };
+    assert(energyAt(VectorFilter,0,0,100,.2)>100*energyAt(VectorFilter,127,127,100,.2));
+    assert(energyAt(TiltEQ,0,64,100,.2)>20*energyAt(TiltEQ,127,64,100,.2));
+    assert(energyAt(SpectralGate,0,64,937.5,.01)>1e-3);
+    assert(energyAt(SpectralGate,127,64,937.5,.01)<1e-9);
     for(int mode=K35;mode<ModeCount;mode++){
         s.p.mode=mode;s.held=true;
         double peak=0;

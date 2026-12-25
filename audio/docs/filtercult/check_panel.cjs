@@ -30,7 +30,7 @@ async function check(page, width, theme) {
     return [names.length, slots.length, svg.querySelectorAll('[data-port]').length,
       svg.querySelectorAll('image,foreignObject').length, errors, document.documentElement.scrollWidth]
   })
-  assert.deepEqual(result,[71,7,13,0,[],width])
+  assert.deepEqual(result,[81,7,13,0,[],width])
   assert.match(await panel.textContent(), /LP\/N\/HP/)
   const type = panel.locator('[data-param="0"]')
   await type.press('ArrowRight')
@@ -53,7 +53,7 @@ async function check(page, width, theme) {
     assert.equal(await checkSvg.locator('svg').first().evaluate(svg=>
       [...svg.querySelectorAll('use')].every(u=>u.getBBox().width>0)),true)
   } finally { await checkSvg.close() }
-  console.log('PASS',width,theme,'71 types, geometry, keyboard, offline SVG export')
+  console.log('PASS',width,theme,'81 types, geometry, keyboard, offline SVG export')
 }
 
 ;(async()=>{

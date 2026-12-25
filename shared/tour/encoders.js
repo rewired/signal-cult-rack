@@ -96,10 +96,10 @@ export function bindEncoders(canvas,camera,oled,time,stopOrbit,update,offset=0){
     readout.hidden=!h;
     if(!h)return;
     const {i,kind}=h;
-    const mode=Math.round(valuesAt(time())[0]*70);
+    const mode=Math.round(valuesAt(time())[0]*80);
     const extra=i===4||i===5?oled.labels[mode][i-3]:null;
     const title=extra||names[i];
-    const value=i===0?oled.labels[Math.round(bases[0]*70)][0]:
+    const value=i===0?oled.labels[Math.round(bases[0]*80)][0]:
       i===1?Math.round(18*2**(bases[i]*10))+' Hz':Math.round(bases[i]*100)+' %';
     const signed=(depths[i]>0?'+':'')+Math.round(depths[i]*100)+' %';
     const detail=kind==='jack'?'CV '+(plugged[i]?'trennen':'verbinden'):
@@ -112,7 +112,7 @@ export function bindEncoders(canvas,camera,oled,time,stopOrbit,update,offset=0){
     readout.dataset.connected=String(plugged[i]);
   }
   function edit(i,kind,x){
-    if(kind==='base')bases[i]=i?clamp(x):Math.round(clamp(x)*70)/70;
+    if(kind==='base')bases[i]=i?clamp(x):Math.round(clamp(x)*80)/80;
     else if(kind==='depth')depths[i]=Math.max(-1,Math.min(1,x));
     update(i);show({i,kind});
   }

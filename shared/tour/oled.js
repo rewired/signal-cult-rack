@@ -1,8 +1,8 @@
 import * as T from 'three';
-export const bases=[.1,.4,.55,.26,.5,.5,1];
+export const bases=[7/80,.4,.55,.26,.5,.5,1];
 export const depths=[0,.4,-.33,.56,0,0,0];
 export const plugged=[false,true,true,true,false,false,false];
-export const defaults=[.1,.60,.22,0,.5,.5,1];
+export const defaults=[7/80,.60,.22,0,.5,.5,1];
 export const names=['Type','Cutoff','Resonance','Drive','Shape','Detail','Mix'];
 export const clamp=v=>Math.min(1,Math.max(0,v));
 const cyan='#20e6c1', hot='#6dffe6';
@@ -18,7 +18,7 @@ export function valuesAt(t){
   if(wired)for(let i=0;i<7;i++)v[i]=wired(i)*.1;
   return bases.map((b,i)=>{
     const value=clamp(b+(plugged[i]?depths[i]*v[i]:0));
-    return i?value:Math.round(value*70)/70;
+    return i?value:Math.round(value*80)/80;
   });
 }
 async function probe(){
@@ -107,7 +107,7 @@ export function ring(d,i,value,basesLocal=bases,depthsLocal=depths,connected=plu
 export async function displays(){
   const screen=surface(310,304,3);
   const rings=bases.map(()=>surface(44,44,7,false));
-  const [img,{labels,response}]=await Promise.all([new T.ImageLoader().loadAsync('assets/3d/screen.webp?v=2'),probe()]);
+  const [img,{labels,response}]=await Promise.all([new T.ImageLoader().loadAsync('assets/3d/screen.webp?v=3'),probe()]);
   const g=screen.ctx;
   // Read the captured input trace once. The bars illustrate this fixed noise
   // spectrum attenuated by the sampled response, not a live audio stream.
