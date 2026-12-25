@@ -808,7 +808,7 @@ nav a:hover{background:var(--a-tint);text-decoration:none}
     </div>
   </header>
   <article id="content"></article>
-  <footer><div class="chapter-links"></div><div class="sc-website" role="navigation" aria-label="Signal Cult website and legal information"><a href="https://signal-cult.works/">Signal Cult</a><a href="https://signal-cult.works/imprint/">Legal Notice / Impressum</a><a href="https://signal-cult.works/privacy/">Privacy / Datenschutz</a></div></footer>
+  <footer><div class="chapter-links"></div><div class="sc-website" role="navigation" aria-label="Signal Cult website and legal information"><a href="https://signal-cult.works/">Signal Cult</a><a data-legal aria-haspopup="dialog" href="https://signal-cult.works/imprint/">Legal Notice / Impressum</a><a data-legal aria-haspopup="dialog" href="https://signal-cult.works/privacy/">Privacy / Datenschutz</a></div></footer>
 </main>
 <dialog aria-label="Enlarged Rack panel">
   <div class="row">
@@ -3483,6 +3483,16 @@ dialog.sc-license {
 .sc-license pre { margin:0; padding:20px; max-height:60dvh; overflow:auto;
   overscroll-behavior:contain; white-space:pre-wrap; overflow-wrap:anywhere;
   color:var(--sc-body); font:14px/1.6 var(--sc-font-mono) }
+.sc-license[open] { display:flex; flex-direction:column }
+.sc-license form { flex:none }
+.sc-license iframe { display:block; width:100%; min-height:0; height:68dvh; border:0 }
+.sc-license .original { margin-left:auto; font-size:14px; text-decoration:underline }
+@media(max-width:550px) {
+  .sc-license form { padding:8px 12px; gap:10px; font-size:14px }
+}
+.sc-license form button { width:auto; flex:none; height:auto; min-width:64px }
+.sc-license form strong { overflow-wrap:anywhere }
+.sc-license form .original { flex:none }
 </style>
 <template id="license-reader">
 <dialog class="sc-license" aria-labelledby="license-title">
@@ -3493,18 +3503,44 @@ dialog.sc-license {
 <script>
 (() => {
   const reader = document.getElementById('license-reader').content.querySelector('dialog');
-  reader.addEventListener('close', () => reader.remove());
+  const original = document.createElement('a');
+  original.className = 'original';
+  original.textContent = 'New tab';
+  original.target = '_blank';
+  original.rel = 'noopener noreferrer';
+  reader.addEventListener('close', () => {
+    reader.remove();
+    reader.querySelector('iframe')?.remove();
+    original.remove();
+    text.hidden = false;
+  });
   const text = reader.querySelector('pre');
   reader.addEventListener('click', event => {
     if (event.target === reader) reader.close();
   });
   document.addEventListener('click', async event => {
-    const link = event.target.closest('[data-license]');
+    const link = event.target.closest('[data-license], [data-legal]');
     if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey ||
         event.altKey || event.shiftKey || !reader.showModal) return;
-    if (link.href && location.protocol === 'file:') return;
+    if (link.hasAttribute('data-license') && link.href && location.protocol === 'file:') return;
     event.preventDefault();
-    reader.querySelector('strong').textContent = link.textContent.trim();
+    const title = link.textContent.trim();
+    reader.querySelector('strong').textContent = title;
+    if (link.hasAttribute('data-legal')) {
+      // Load the current bilingual original only after an explicit click.
+      const frame = document.createElement('iframe');
+      frame.title = title;
+      frame.referrerPolicy = 'no-referrer';
+      frame.src = link.href;
+      original.href = link.href;
+      original.setAttribute('aria-label', 'Open ' + title + ' in a new tab');
+      reader.querySelector('button').before(original);
+      text.hidden = true;
+      reader.append(frame);
+      document.body.append(reader);
+      reader.showModal();
+      return;
+    }
     text.textContent = 'Loading…';
     document.body.append(reader);
     reader.showModal();
