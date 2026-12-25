@@ -310,6 +310,11 @@ def render_manual(
         + "</pre></details>"
     )
 
+    if not offline:
+        credits_html = (credits_intro + '<button type="button" data-license aria-haspopup="dialog">'
+                        'Software, artwork and fonts</button>'
+                        '<template id="license-text">' + html.escape(notices_text) + '</template>')
+
     def link_label(label):
         if label.endswith(" ↗"):
             return html.escape(label[:-2]) + " @@ICON:open_in_new@@"
@@ -388,6 +393,8 @@ def render_manual(
         "REPO_URL": html.escape(cfg.get("repoUrl") or prod["repoUrl"]),
         "RELEASES_URL": html.escape(cfg.get("releasesUrl") or prod["releasesUrl"]),
         "CREDITS_HTML": credits_html,
+        "WEBSITE_LINKS": "" if offline else web_assets.website_links(),
+        "LICENSE_READER": "" if offline else web_assets.license_reader(),
         "CONFIG_JSON": json.dumps(runtime_config, ensure_ascii=False).replace("</", "<\\/"),
         "ASSETS_JSON": json.dumps(assets, ensure_ascii=False),
         "RACK_JSON_JS": (KIT_DOCS / "rack_json.js").read_text("utf-8"),
