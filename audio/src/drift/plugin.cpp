@@ -609,7 +609,15 @@ struct Drift : sc::ui::CvBankModule {
                 int local = meters[9+t].load(std::memory_order_relaxed);
                 int next = lanePos[t]+elapsedSteps;
                 lanePos[t] = local ? next%sc::Meter::unpack(local).steps() : -1;
-                if (local && (!next || next!=lanePos[t]) && !takes[t].playing) restartLine(t);
+                if (local && (!next || next!=lanePos[t]) && !takes[t].playing) {
+                    restartLine(t);
+                    // A local downbeat can fall between external quarter pulses.
+                    // Subtract the elapsed sixteenths from the next full pulse.
+                    if (ext && !pulse) {
+                        x.edgePhase = -.25 * phase16 * speedFor(t, l.p[Rate]);
+                        x.lastRate = l.p[Rate];
+                    }
+                }
             }
             if (restart) restartLine(t);
             // Use measured time only between pulses. At each edge recompute the

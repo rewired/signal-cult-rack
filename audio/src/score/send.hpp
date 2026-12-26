@@ -22,7 +22,7 @@ struct Transfer {
         if (id <= 0 || id >= bus || !plan.phrases[id].size)
             return "Connect a phrase to Poly Out";
         auto phrase = plan.phrases[id];
-        localMeter = plan.graph.nodes[id-1].localMeter;
+        localMeter = phrase.localMeter;
         if (plan.swing != 50)
             return "Set Score swing to 50. Use Drift swing after the copy";
         if (phrase.size > 64)

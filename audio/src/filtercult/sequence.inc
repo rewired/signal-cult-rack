@@ -59,10 +59,16 @@
         }
         install(factoryLists()[0]);
     }
-    int advanceList(){
+    CvFrame controlFrame(){
         CvFrame cv{};
         if(leftExpander.module&&leftExpander.module->model==controlModel&&!leftExpander.module->isBypassed())
             cv=*static_cast<CvFrame*>(leftExpander.consumerMessage);
+        return cv;
+    }
+    static float modulatedAux(const StepData& step, int i, const CvFrame& cv) {
+        return safeClamp(step.base[i] + cv.cv[i] * step.amount[i] * .1f, 0.f, 1.f);
+    }
+    int advanceList(const CvFrame& cv){
         for(int i=0;i<4;i++){
             auxCv[i].store(cv.cv[i],std::memory_order_relaxed);
             plugged[i].store(cv.connected[i],std::memory_order_relaxed);

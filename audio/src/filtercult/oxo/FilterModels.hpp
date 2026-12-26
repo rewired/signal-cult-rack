@@ -63,7 +63,8 @@ public:
     }
 
     void Select(int mode) {
-        if (mode == mode_) return;
+        // Channel already checks the active mode. A recycled bank can still
+        // remember this model from an earlier step and needs a fresh state.
         cutoff_ = -1000;
         mode_ = mode;
         Reset();

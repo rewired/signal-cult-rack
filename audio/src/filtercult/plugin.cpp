@@ -322,6 +322,16 @@ struct FilterRite : sc::ModuleBase {
         gating[ch]=enabled;
         return rising;
     }
+    void resetVoice(int ch) {
+        for (auto* bank : {channels, alternate}) {
+            bank[2*ch].reset();
+            bank[2*ch+1].reset();
+        }
+        tails[ch] = {};
+        resetGate(ch);
+        cutCache[ch] = {};
+        view[ch].tail = 0;
+    }
     void process(const ProcessArgs& args) override {
         bypassedLast=false;
         int n=voiceCount();
@@ -330,12 +340,7 @@ struct FilterRite : sc::ModuleBase {
             for(int i=0;i<active;i++){channels[2*i+1].reset();alternate[2*i+1].reset();}
         }
         stereoConnected=rightConnected;
-        for(int i=active;i<n;i++){
-            channels[2*i].reset();channels[2*i+1].reset();alternate[2*i+1].reset();
-            alternate[2*i].reset();tails[i]={};resetGate(i);
-            cutCache[i]={};
-            view[i].tail=0;
-        }
+        for(int i=active;i<n;i++)resetVoice(i);
         int monitor=selected.load(std::memory_order_relaxed);
         if(monitor>=n||(n==1&&monitor==0)){selected.store(-1,std::memory_order_relaxed);monitor=-1;}
         unsigned mask=hidden.load(std::memory_order_relaxed);
@@ -352,11 +357,12 @@ struct FilterRite : sc::ModuleBase {
             depthVal[i]=params[COUNT+i].getValue()*.1f*(i==TYPE?float(ModeCount-1):1.f);
             cvConn[i]=inputs[i].isConnected();
         }
-        const int slot=advanceList();
+        const auto cv = controlFrame();
+        const int slot=advanceList(cv);
         const auto step=readStep(slot);
         if(slot>=0){baseVal[TYPE]=float(step.mode);cvConn[TYPE]=false;}
         float aux[4];
-        for(int i=0;i<4;i++)aux[i]=safeClamp(step.base[i]+auxCv[i].load(std::memory_order_relaxed)*step.amount[i]*.1f,0.f,1.f);
+        for(int i=0;i<4;i++)aux[i]=modulatedAux(step,i,cv);
         baseVal[SHAPE]=aux[0];baseVal[DETAIL]=aux[1];
         const Channel* fractalSource=nullptr;
         Setting fractalSettings;
@@ -401,6 +407,11 @@ struct FilterRite : sc::ModuleBase {
                 fractalSource=&current[2*ch];
                 fractalSettings=s;
             }
+            // Each bank owns its stereo layout. A mono bank must advance only once,
+            // even while its partner renders a separate right channel.
+            const bool stereo = rightConnected || s.p.mode == StereoOrbit;
+            const bool oldStereo = rightConnected || tail.old.p.mode == StereoOrbit;
+            double monoWet = 0, monoOld = 0;
             auto render=[&](int side,float dry,float excitation){
                 auto& channel=current[2*ch+side];
                 const Channel* shared=nullptr;
@@ -408,18 +419,22 @@ struct FilterRite : sc::ModuleBase {
                 if(s.p.mode==kClassicDiode&&side)shared=&current[2*ch];
                 s.right=side!=0;
                 const double t=tail.left?std::min(1.,double(tail.total-tail.left)/tail.ramp):1.;
-                double wet=5*channel.process(excitation*.2,s,rising,shared)*t;
+                if (!side || stereo)
+                    monoWet = 5 * channel.process(excitation*.2, s, rising, shared);
+                double wet = monoWet * t;
                 if(tail.left){
                     auto old=tail.old;old.mix=1;old.right=side!=0;
-                    if(tail.spill){old.held=false;old.patched=true;}
-                    double prev=5*outgoing[2*ch+side].process(tail.spill?0.:excitation*.2,old,false);
-                    wet+=prev*(tail.spill?std::min(1.,double(tail.left)/tail.ramp):1.-t);
+                    // Freeze sustains the captured spectrum until the outgoing fade ends.
+                    if(tail.spill && old.p.mode != Freeze){old.held=false;old.patched=true;}
+                    if (!side || oldStereo)
+                        monoOld = 5 * outgoing[2*ch+side].process(tail.spill?0.:excitation*.2,old,false);
+                    wet+=monoOld*(tail.spill?std::min(1.,double(tail.left)/tail.ramp):1.-t);
                 }
                 const double out=dry+mix*(wet-dry);
                 return std::isfinite(out)?float(std::clamp(out,-12.,12.)):0.f;
             };
             float a=render(0,dryL,l);
-            float b=(rightConnected||s.p.mode==StereoOrbit||(tail.left&&tail.old.p.mode==StereoOrbit))?render(1,dryR,r):a;
+            float b=(stereo || (tail.left && oldStereo))?render(1,dryR,r):a;
             if(!rightConnected&&s.p.mode!=StereoOrbit&&current[2*ch+1].mode==StereoOrbit)
                 current[2*ch+1].mode=-1;
             if(tail.left)--tail.left;
@@ -448,22 +463,19 @@ struct FilterRite : sc::ModuleBase {
         if(!bypassedLast)scope.clear();
         bypassedLast=true;
         outputs[0].setChannels(n);outputs[1].setChannels(n);
+        // Observe the active step without advancing the sequencer in bypass.
+        const float baseShape = modulatedAux(readStep(selectedStep()), 0, controlFrame());
         for(int ch=0;ch<n;ch++){
-            if(ch>=active){
-                resetGate(ch);
-                channels[2*ch].reset();
-                channels[2*ch+1].reset();
-                view[ch].tail=0;
-            }
+            if(ch>=active)resetVoice(ch);
             updateGate(ch,patched,pitched);
             // A release during bypass must discard a held spectrum, even if the
             // gate rises again before processing resumes.
             auto* current=tails[ch].second?alternate:channels;
             if(current[2*ch].mode==Freeze){
-                float shape=params[SHAPE].getValue();
+                float shape=baseShape;
                 if(inputs[SHAPE].isConnected())
                     shape+=finiteOrZero(inputs[SHAPE].getPolyVoltage(ch))*params[COUNT+SHAPE].getValue()*.1f;
-                const bool hold=patched?gates[ch].isHigh():fastRoundPos(safeClamp(shape,0.f,1.f)*127)>95;
+                const bool hold=freezeHeld(patched,gates[ch].isHigh(),fastRoundPos(safeClamp(shape,0.f,1.f)*127));
                 if(!hold){
                     current[2*ch].exotic.spectral->release();
                     current[2*ch+1].exotic.spectral->release();

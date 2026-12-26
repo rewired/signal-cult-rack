@@ -238,6 +238,7 @@ inline string phrase(Plan& plan, int id, string text) {
     int begin=0;
     Phrase& p = plan.phrases[id];
     p.first = plan.used;
+    p.localMeter = local;
     double len = 0;
     int vel = 65;
     bool waiting = false, played = false, marked = false;
@@ -417,7 +418,9 @@ inline string compileDocument(const Document& d, Plan& plan) {
             }
             if (plan.used + p.size > capacity)
                 return "Compiled phrase limit (256 groups)";
-            plan.phrases[id] = {plan.used, p.size, p.span};
+            // Reverse the written groups, then apply the same local bar reset as the source.
+            plan.phrases[id] = p;
+            plan.phrases[id].first = plan.used;
             double end = 0;
             for (int j = 0; j < p.size; ++j) {
                 int ix = p.first + (n.op == Reverse ? p.size - 1 - j : j);
@@ -453,7 +456,7 @@ inline string compileDocument(const Document& d, Plan& plan) {
         auto width = [&](int from) { return from < 0 ? 0 : plan.width[from]; };
         auto p = plan.phrases[id];
         auto cycle = [&](int from) { return from < 0 ? 0 : plan.cycle[from]; };
-        plan.cycle[id] = n.localMeter ? sc::Meter::unpack(n.localMeter).units() : p.size ? p.span
+        plan.cycle[id] = p.localMeter ? sc::Meter::unpack(p.localMeter).units() : p.size ? p.span
                          : n.op == Mix || n.op == During ? std::max(cycle(n.src), cycle(n.aux))
                          : n.op == Latch                 ? 0
                                                          : cycle(n.src);

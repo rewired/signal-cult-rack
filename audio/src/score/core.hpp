@@ -298,6 +298,7 @@ struct Phrase {
     int first = 0, size = 0;
     double span = 0;
     int attacks = 0, written = 0;
+    int localMeter = 0; // Effective cycle, including transformations of written phrases.
 };
 struct Envelope {
     int count = 0;
@@ -465,7 +466,7 @@ struct Plan {
             return {};
         int64_t unit = int64_t(rate) * 60;
         // Compare neighbouring frames, so every boundary yields exactly one low sample or onset.
-        const int local = graph.nodes[id-1].localMeter;
+        const int local = p.localMeter;
         const auto lane = sc::Meter::unpack(local);
         int64_t pos = local ? at.now % (unit * lane.units()) : at.now;
         auto boundary = [unit](double u){ return int64_t(std::llround(u * unit)); };

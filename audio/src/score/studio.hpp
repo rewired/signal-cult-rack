@@ -664,7 +664,7 @@ struct Studio : widget::OpaqueWidget {
                     [owner,rev,j,ph,plan](sc::RhythmPosition& pos) {
                         auto h=sc::findModule<Score>(owner);
                         if(!h || h->revision!=rev) return false;
-                        int local=plan->graph.nodes[j-1].localMeter;
+                        int local=ph.localMeter;
                         pos.length=ph.written;
                         pos.meter=local?sc::Meter::unpack(local):plan->meter;
                         pos.head=-1;
@@ -1139,7 +1139,7 @@ struct Studio : widget::OpaqueWidget {
             }
         }
         float dx = (w - 195) / ph.span, dy = std::min(16.f, 84.f / std::max(1, hi - lo + 1));
-        int local = doc.graph.nodes[idToShow-1].localMeter;
+        int local = ph.localMeter;
         auto signature = local ? sc::Meter::unpack(local) : doc.meter;
         p.label(22,bottom+91,signature.name()+"  "+signature.groups().substr(0,13),p.muted,11);
         for (int t=0;t<ph.span;t+=2) {

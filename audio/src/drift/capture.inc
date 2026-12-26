@@ -92,6 +92,8 @@ void recallBars(int t) {
         d.art[j] = 0;
         d.rule[j] = Always;
     }
+    rhythms[t].disable();
+    meters[9+t] = 0;
     put(trackParamId(t, Length), span);
     put(trackParamId(t, Rate), 20);
     put(trackParamId(t, Direction), 0);

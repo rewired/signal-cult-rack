@@ -11,6 +11,9 @@ enum NewMode {
     VectorFilter,TwinResonance,StereoOrbit,TiltEQ,HarmonicComb,MovingFormants,
     SpectralGate,FeedbackMatrix,DynamicTilt,ResonantCluster,ModeCount
 };
+inline bool freezeHeld(bool patched, bool gate, int shape) {
+    return patched ? gate : shape > 95;
+}
 struct Description {const char* title;const char* shape;const char* detail;};
 inline constexpr Description newModes[]={
     {"Soft 2-Pole","LP to HP","Clip"},
@@ -309,7 +312,7 @@ struct Exotic {
             write(y);return y+.4*shifted;
         }
         case Freeze:
-            return spectral?spectral->tick(x,f,r,b,patched?held:a>.75,-1,rate,u,v2):x;
+            return spectral?spectral->tick(x,f,r,b,freezeHeld(patched,held,p.shape),-1,rate,u,v2):x;
         case DynamicNotch:{
             double level=std::abs(x);
             double tau=level>z.env?.000125*std::exp2(8*u):.01+.65*b*b;

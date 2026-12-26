@@ -368,18 +368,82 @@ static void rhythmClock(int rate) {
     d.rhythmBeat=1;
     CHECK(std::abs(d.bpmPeriod()-1./3)<1e-8);
 }
+static void localClock(int rate) {
+    for (int count : {3, 5, 7}) {
+        Drift d;
+        d.put(Bpm, 120);
+        sc::Rhythm r;
+        CHECK(r.parse("@q:xxxxxxxx"));
+        d.rhythms[0].store(r);
+        d.meters[9] = sc::Meter::standard(count, 8).pack();
+        const int beat = rate / 2, bar = count * beat / 2;
+        for (int f = 0; f <= 3 * bar + beat + 4; ++f) {
+            pulse(d, f, f % beat == 1, rate);
+            if (f < 1) continue;
+            int pos = (f - 1) % bar;
+            if (pos % beat > 2 && pos % beat < beat - 2 && pos < bar - 2)
+                CHECK(d.v[0].line.head == pos / beat);
+        }
+    }
+}
+
+static void keepRhythm() {
+    Drift d;
+    sc::Rhythm r;
+    CHECK(r.parse("@q:x--x"));
+    const int local = sc::Meter::standard(3, 8).pack();
+    d.meters[9] = local;
+    d.rhythms[0].store(r);
+    d.put(Bpm, 120);
+    for (int i = 0; i < 200000; ++i) step(d, i);
+    d.takeCommand(0, Grab);
+    d.switchTakes();
+    auto checkGrid = [&]() {
+        d.readControls(0);
+        auto& line = d.v[0].line;
+        CHECK(line.p[Length] == 32 && d.speedFor(0, line.p[Rate]) == 4);
+    };
+    CHECK(d.takes[0].playing);
+    checkGrid();
+    d.takeCommand(0, Keep);
+    checkGrid();
+    CHECK(!d.rhythms[0].load().form && !d.takes[0].playing && !d.meters[9]);
+    for (int i = 0; i < 32; ++i) CHECK(d.playedCell(0, i) == d.takes[0].cells[i]);
+    d.takeCommand(0, UndoTake);
+    CHECK(d.rhythms[0].load() == r && d.meters[9] == local);
+    d.takeCommand(0, Grab);
+    d.takeCommand(0, Keep);
+    sc::Rhythm replacement;
+    CHECK(replacement.parse("@et:Xxx"));
+    d.rhythms[0].store(replacement);
+    d.meters[9] = sc::Meter::standard(5, 8).pack();
+    d.takeCommand(0, UndoTake);
+    CHECK(d.rhythms[0].load() == replacement && d.meters[9] == sc::Meter::standard(5, 8).pack());
+    d.put(CaptureBars, 2);
+    d.recallBars(0);
+    checkGrid();
+    CHECK(!d.rhythms[0].load().form && !d.meters[9]);
+    auto state = d.dataToJson();
+    d.rhythms[0].store(r);
+    d.dataFromJson(state);
+    json_decref(state);
+    CHECK(!d.rhythms[0].load().form && !d.meters[9]);
+}
+
 int main() {
     asymmetric();
     Context context;
     contextSet(&context);
     random::init();
     for (int rate : {44100, 48000, 96000}) {
+        localClock(rate);
         rhythmClock(rate);
         for (int bpm : {120, 127})
             transport(rate, bpm);
         for (int gap : {2, 4})
             clockGap(rate, gap);
     }
+    keepRhythm();
     form();
     capture();
     takesAndReset();

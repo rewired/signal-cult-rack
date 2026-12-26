@@ -2,6 +2,8 @@
 struct Take {
     int cells[64]{}, before[64]{}, art[64]{}, rules[64]{}, length = 0, rate = 0, direction = 0;
     std::atomic<bool> ready{false}, playing{false}, undo{false};
+    unsigned rhythmRevision = TrackRhythm::none;
+    int localMeter = 0;
     std::atomic<int> span{32};
     std::atomic<int> queued{-1};
     void clear() {
@@ -46,6 +48,9 @@ void takeCommand(int t, int action) {
             d.art[j] = a.art[j];
             d.rule[j] = a.rules[j];
         }
+        rhythms[t].restore(a.rhythmRevision);
+        int inherited = 0;
+        meters[9+t].compare_exchange_strong(inherited, a.localMeter);
         put(trackParamId(t, Length), a.length);
         put(trackParamId(t, Rate), a.rate);
         put(trackParamId(t, Direction), a.direction);
@@ -62,6 +67,9 @@ void takeCommand(int t, int action) {
     if (action == Keep) {
         if (val(extra(t, Protect)))
             return;
+        // The audition ignores both the rhythm overlay and local bar restarts.
+        a.rhythmRevision = rhythms[t].disable();
+        a.localMeter = meters[9+t].exchange(0);
         a.length = val(trackParamId(t, Length));
         a.rate = val(trackParamId(t, Rate));
         a.direction = val(trackParamId(t, Direction));

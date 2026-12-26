@@ -5,6 +5,18 @@
 using namespace score;
 int main() {
     Document p3;
+    for (auto op : {"x", "(transpose 12 x)", "(held x)", "(reverse x)", "(reverse (transpose 12 x))"}) {
+        auto doc = Reader(p3).read(string(R"((score "Local" (let x (omn "e c4 stacc d4 stacc e4 stacc f4 stacc" (meter 3 8))) (out poly A )") + op + "))");
+        Plan plan;
+        assert(compileDocument(doc, plan).empty());
+        int id = plan.graph.notes;
+        assert(plan.cycle[id] == 12 && plan.formUnits() == 12);
+        auto first = plan.render(id, 0, 48000);
+        auto repeat = plan.render(id, 36000, 48000);
+        assert(first.span == 12 && repeat.onset && repeat.pitch[0] == first.pitch[0]);
+        Transfer copy;
+        assert(copy.read(plan).empty() && copy.localMeter == sc::Meter::standard(3, 8).pack());
+    }
     {
         auto mixedMeter = Reader(p3).read(R"((score "Five" (meter 5 8 (group 3 2))
           (section a 2) (section b 1 (meter 7 8))

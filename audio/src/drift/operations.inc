@@ -25,7 +25,34 @@ dsp::RingBuffer<int, 256> commands;
 int clockCount = 0;
 // Global, eight FORM slots, then eight independent track cycles.
 std::atomic<int> meters[17]{}, activeMeter{0};
-sc::RhythmSlot rhythms[8];
+// Keep the editor as the sole writer of the pattern. Capture can bypass one
+// revision atomically. A later edit automatically takes precedence over Undo.
+struct TrackRhythm {
+    sc::RhythmSlot pattern;
+    static constexpr unsigned none = 1; // Published revisions are always even.
+    std::atomic<unsigned> disabled{none};
+    void store(sc::Rhythm r) { pattern.store(r); }
+    bool read(sc::Rhythm& out) const {
+        const unsigned revision = pattern.version.load();
+        sc::Rhythm value;
+        if (!pattern.read(value) || revision != pattern.version.load()) return false;
+        out = disabled.load() == revision ? sc::Rhythm{} : value;
+        return true;
+    }
+    sc::Rhythm load() const {
+        sc::Rhythm value;
+        while (!read(value)) {}
+        return value;
+    }
+    unsigned disable() {
+        const unsigned revision = pattern.version.load();
+        if (revision & 1) return none; // An editor write is already in progress.
+        return disabled.exchange(revision) == revision ? none : revision;
+    }
+    void restore(unsigned revision) {
+        if (revision != none) disabled.compare_exchange_strong(revision, none);
+    }
+} rhythms[8];
 sc::Rhythm runningRhythm[8];
 int editLength(int t) {
     auto r=rhythms[t].load();

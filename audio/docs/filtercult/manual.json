@@ -484,7 +484,7 @@
           188,
           34,
           "Duration",
-          "For Crossfade or Spillover, click the time to cycle through 50, 250, 500, 1000, 2000, 5000 and 10000 ms. Here the outgoing filter can ring for up to 250 ms."
+          "For Crossfade or Spillover, click the time to cycle through 50, 250, 500, 1000, 2000, 5000 and 10000 ms. Here the outgoing filter can ring for up to 250 ms. Spillover keeps a frozen spectrum through the fade. Its Decay setting still applies."
         ],
         [
           595,

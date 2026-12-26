@@ -176,6 +176,111 @@ void gates() {
     std::puts("PASS physical gate edges, model changes and stereo pluck");
 }
 
+void bankReuse() {
+    for (int mode : {kClassicLow12, kModernLow24}) {
+        Rig r;
+        Playlist list;
+        list.steps = {{mode, Smooth}, {kClassicLow24, Hard}, {mode, Hard}};
+        r.d.install(list);
+        r.d.running = true;
+        r.set(CUT, .12f);
+        r.cable(LEFT, 4);
+        for (int i = 0; i < 2000; ++i) r.step();
+        CHECK(r.step() > 1);
+        r.cable(LEFT, 0);
+        r.d.jump = 1;
+        for (int i = 0; i < 48000; ++i) r.step();
+        CHECK(std::abs(r.step()) < 1e-6f);
+        r.d.jump = 2;
+        for (int i = 0; i < 512; ++i) CHECK(std::abs(r.step()) < 1e-6f);
+    }
+}
+
+void orbitFade() {
+    Rig r, mono, orbit;
+    Playlist list;
+    list.steps = {{kClassicLow12, Crossfade, 500}, {StereoOrbit, Crossfade, 500}};
+    r.d.install(list);
+    r.d.running = true;
+    mono.set(TYPE, kClassicLow12);
+    orbit.set(TYPE, StereoOrbit);
+    for (int i = 0; i < 5000; ++i) {
+        r.cable(LEFT, 4);
+        mono.cable(LEFT, 4);
+        r.step();
+        mono.step();
+    }
+    for (int to : {1, 0}) {
+        r.d.jump = to;
+        if (!to) mono.d.onReset({});
+        mono.set(TYPE, kClassicLow12);
+        for (int i = 0; i < 24000; ++i) {
+            float x = 3.f * std::sin(i * .05f);
+            for (Rig* rig : {&r, &mono, &orbit}) {
+                rig->cable(LEFT, x);
+                rig->step();
+            }
+            float t = float(i) / 24000;
+            for (int side : {0, 1}) {
+                float a = mono.d.outputs[side].getVoltage(), b = orbit.d.outputs[side].getVoltage();
+                CHECK(std::abs(r.d.outputs[side].getVoltage() - (to ? a+(b-a)*t : b+(a-b)*t)) < 2e-5f);
+            }
+        }
+    }
+}
+
+void playlistFreeze() {
+    for (bool spill : {false, true}) {
+        Rig r;
+        r.d.install(factoryLists().back());
+        r.d.running = true;
+        for (int i = 0; i < 48000; ++i) {
+            r.cable(LEFT, 4.f * std::sin(i * .06f));
+            r.step();
+        }
+        r.cable(LEFT, 0);
+        auto peak = [&](int frames) {
+            float result = 0;
+            while (frames--) result = std::max(result, std::abs(r.step()));
+            return result;
+        };
+        CHECK(peak(4096) > .1f);
+        if (spill) {
+            r.d.jump = 1;
+            peak(48000);
+            CHECK(peak(4096) > .1f);
+            CHECK(r.d.tails[0].left == 240000 - 48000 - 4096);
+            peak(240000 - 48000 - 4096 - 4800);
+            CHECK(peak(4800) > .1f && !r.d.tails[0].left);
+            CHECK(peak(1024) < 1e-5f);
+        } else {
+            r.step(true);
+            CHECK(peak(4096) > .1f);
+            // The expander can keep A high or release it during bypass.
+            ControlModule ctl;
+            ctl.rightExpander.module = &r.d;
+            r.d.leftExpander.module = &ctl;
+            r.set(auxParam(0, 0), .25f);
+            r.set(auxParam(0, 0, true), -1);
+            auto send = [&](float volts) {
+                ctl.inputs[3].channels = 1;
+                ctl.inputs[3].setVoltage(volts);
+                ctl.process({48000, 1.f/48000, r.frame});
+                std::swap(r.d.leftExpander.consumerMessage, r.d.leftExpander.producerMessage);
+            };
+            send(-7);
+            r.step(true);
+            CHECK(peak(4096) > .1f);
+            send(0);
+            r.step(true);
+            send(-7);
+            CHECK(peak(4096) < 1e-5f);
+            r.d.leftExpander.module = nullptr;
+            ctl.rightExpander.module = nullptr;
+        }
+    }
+}
+
 void bypass() {
     Rig rig;
     rig.cable(LEFT, NAN);
@@ -199,6 +304,19 @@ void bypass() {
     rig.cable(GATE, 10);
     rig.step(true);
     for (int i = 0; i < 4096; ++i) CHECK(rig.step() == 0);
+    rig.d.inputs[LEFT].channels = 2;
+    rig.step();
+    rig.d.running = true;
+    rig.step();
+    rig.d.jump = 1;
+    rig.step();
+    CHECK(rig.d.tails[1].second && rig.d.tails[1].left > 0);
+    rig.d.inputs[LEFT].channels = 1;
+    rig.step(true);
+    rig.d.inputs[LEFT].channels = 2;
+    rig.step(true);
+    CHECK(!rig.d.tails[1].second && !rig.d.tails[1].left);
+    CHECK(rig.d.alternate[2].mode == -1 && rig.d.channels[2].mode == -1);
     std::puts("PASS finite transparent bypass and held/released spectrum");
 }
 
@@ -437,6 +555,10 @@ int main() {
         m.leftExpander.module=nullptr;ctl.rightExpander.module=nullptr;
         std::puts("PASS Filter Rite CV inputs, STEP, RST, spillover and list persistence");
     }
+    bankReuse();
+    orbitFade();
+    playlistFreeze();
+    std::puts("PASS bank reuse, bidirectional Orbit fades, playlist Freeze bypass and five-second spillover");
     extendedControls();
     classic();
     gates();
