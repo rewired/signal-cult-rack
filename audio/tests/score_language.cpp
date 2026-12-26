@@ -8,6 +8,18 @@ int main() {
     Diagnostics initial;
     initial.check(p3.print(), p3, false, false, true);
     assert(initial.items.empty());
+    Document blank;
+    blank.clearGraph();
+    auto code = blank.print();
+    assert(code.find("(let ") == string::npos && code.find("(out ") == string::npos);
+    auto restored = Reader(p3).read(code, true);
+    for (int i = 0; i < blocks; ++i) assert(!restored.present(i));
+    initial.check(code, restored, false, false, true);
+    assert(initial.items.empty());
+    auto direct = Reader(restored).read(R"((score "Direct" (out poly A in)))");
+    assert(direct.present(0) && direct.present(notesJack) && direct.graph.notes == 0);
+    initial.check(R"((score "Unwired" (out poly A none)))", restored, false, false);
+    assert(!initial.errors && initial.warnings == 1);
     auto unused = p3;
     unused.graph.nodes[5] = {Delay, 4, 0};
     initial.check(unused.print(), unused, false, false, true);

@@ -562,6 +562,10 @@ struct Studio : widget::OpaqueWidget {
                 x1 = std::max(x1, p.x + 150);
                 y1 = std::max(y1, p.y + 74);
             }
+        if (x1 < x0) {
+            // Centre the workspace where the first node and standard ports will appear.
+            x0 = 0; y0 = 40; x1 = 750; y1 = 374;
+        }
         zoom = std::clamp(std::min((right - left - 46) / (x1 - x0), (bottom - 110) / (y1 - y0)), .18f, 1.35f);
         pan = {(left + right - zoom * (x1 + x0)) * .5f, (bottom + 60 - zoom * (y1 + y0)) * .5f};
     }
@@ -605,6 +609,7 @@ struct Studio : widget::OpaqueWidget {
             return;
         }
         Edit next = doc;
+        next.exposed |= Document::defaultOutputs;
         next.ids[i] = "n" + std::to_string(i);
         while (doc.find(next.ids[i]) != -1)
             next.ids[i] += "x";
@@ -773,18 +778,18 @@ struct Studio : widget::OpaqueWidget {
                                     return s && s->edit.present(idx);
                                 }, [owner, idx, sink] {
                                     auto s = sc::findModule<Score>(owner);
-                                    if (!s || s->pending || sink < 2) return;
+                                    if (!s || s->pending || (sink < 2 && s->edit.present(idx))) return;
                                     Edit next = s->edit;
                                     if (next.present(idx)) {
                                         if (next.inputOf(idx) >= 0) return;
                                         next.exposed &= ~(1u << sink);
                                     } else {
-                                        next.exposed |= 1u << sink;
-                                        next.place(idx, {next.pos[notesJack].x, 40.f});
+                                        next.exposed |= Document::defaultOutputs | (1u << sink);
+                                        if (sink >= 2) next.place(idx, {next.pos[notesJack].x, 40.f});
                                     }
                                     next.textCode.clear();
                                     change(owner, next);
-                                }, sink < 2 || m->pending || m->edit.inputOf(idx) >= 0));
+                                }, (sink < 2 && m->edit.present(idx)) || m->pending || m->edit.inputOf(idx) >= 0));
                         }
                     }));
             }

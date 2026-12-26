@@ -67,7 +67,7 @@ struct Diagnostics {
                     add(text, Severity::Warning, reader.primary[ports+i], outputName(i) + " may clip above 1. Try divide or clamp.");
             }
         }
-        if (!routed) add(text, Severity::Warning, {0, 1}, "No outputs assigned. Connect a destination.");
+        if (!routed && d.exposed) add(text, Severity::Warning, {0, 1}, "No outputs assigned. Connect a destination.");
         for (int i = 1; i <= slots; ++i) {
             if (!d.present(i) || plan.reached[i]) continue;
             const auto& n = d.graph.nodes[i-1];

@@ -15,7 +15,7 @@ void require(bool ok, const char* message) {
 void checkInitialize() {
     auto owner = std::make_unique<Score>();
     auto& m = *owner;
-    auto initial = m.dataToJson();
+    auto factory = m.dataToJson();
     Edit changed;
     changed.mode = Demo;
     changed.tempo = 75;
@@ -35,8 +35,32 @@ void checkInitialize() {
     m.frames[1].playing = true;
     m.onReset({});
     auto after = m.dataToJson();
-    require(json_equal(initial, after), "Initialize factory document");
-    json_decref(initial);
+    auto checkBlank = [](Score& host) {
+        for (int i = 0; i < blocks; ++i)
+            require(!host.edit.present(i), "Unexpected block after Initialize");
+        require(!host.active.plan.length, "Empty playback graph");
+        for (int i = 0; i < endpoints; ++i)
+            require(host.active.plan.graph.route(i) == -1, "Unexpected output assignment");
+    };
+    checkBlank(m);
+    auto restored = std::make_unique<Score>();
+    restored->dataFromJson(after);
+    restored->process({48000, 1.f / 48000, 0});
+    require(restored->warning.empty(), "Reload empty score");
+    checkBlank(*restored);
+    restored->params[Score::Run].setValue(1);
+    restored->inputs[Score::Gate].channels = 1;
+    restored->inputs[Score::Gate].setVoltage(10.f);
+    restored->inputs[Score::Pitch].channels = 1;
+    for (int frame = 1; frame <= 128; ++frame) {
+        restored->process({48000, 1.f / 48000, frame});
+        require(!restored->outputs[Score::GateOut].getVoltage() &&
+                !restored->outputs[Score::CvOut].getVoltage(), "Empty graph passes input");
+    }
+    restored->dataFromJson(factory);
+    restored->process({48000, 1.f / 48000, 129});
+    require(restored->active.plan.length && restored->edit.present(1), "Restore previous graph");
+    json_decref(factory);
     json_decref(after);
     for (auto* q : m.paramQuantities)
         require(m.params[q->paramId].getValue() == q->defaultValue, "Initialize parameters");

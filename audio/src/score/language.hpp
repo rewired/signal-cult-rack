@@ -78,7 +78,13 @@ struct Document {
     Graph graph;
     std::array<string, ports> ids{}, omn{};
     std::array<Position, blocks> pos{};
-    uint32_t exposed = 3;
+    static constexpr uint32_t defaultOutputs = 3;
+    uint32_t exposed = defaultOutputs;
+    void clearGraph() {
+        graph.nodes.fill(Node{});
+        for (int i = 0; i < endpoints; ++i) graph.route(i) = -1;
+        exposed = 0;
+    }
     int tempo = 120, swing = 50, beat = 0, swingUnit = 2;
     std::vector<std::pair<string, int>> sections;
     std::array<Envelope, ports> curves{};
@@ -102,7 +108,8 @@ struct Document {
     bool present(int i) const {
         if (i < 0 || i >= blocks) return false;
         if (i >= ports) return graph.route(i - ports) >= 0 || (exposed & (1u << (i - ports)));
-        return i == 0 || i == bus || graph.nodes[i - 1].op != Empty;
+        if (i == 0 || i == bus) return exposed != 0;
+        return graph.nodes[i - 1].op != Empty;
     }
     void place(int id, Position desired) {
         for (int pass = 0; pass < blocks; ++pass) {
@@ -951,6 +958,9 @@ struct Reader {
                     d.place(ports + i, {d.pos[notesJack].x + 190.f * ((visible + 2) / 7), 40.f});
                 ++visible;
             }
+        // Preserve a blank canvas on reload. Explicit disconnected outputs still count.
+        if (!p.length && std::none_of(assigned + ports, assigned + blocks, [](bool set) { return set; }))
+            d.exposed = 0;
         d.textCode = std::move(s);
         return d;
     }
