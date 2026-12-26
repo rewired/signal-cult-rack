@@ -40,8 +40,8 @@ Each plugin keeps only its **content and captures** under `docs/`:
 
 - `docs/manual.json` — declarative metadata (`product`, `title`, `description`, `capturesDir`, `notices`, `crossLinks`, `hooksCss`, `hooksJs`, optional `prepare` script, and `pages[]`).
 - `docs/captures/` — real Rack 2 screenshots captured at **2× zoom** (`760 px` height for standard 1-row panels), without cables covering labels, controls, or jacks. Provide both `-dark` and `-light` variants for every module (and optional secondary state variants such as `-offline-dark` / `-offline-light`).
-- Optional `docs/hooks.js` & `docs/hooks.css` — register interactive plugin-specific labs (e.g., Patchport Drum/CV calculators, Drift Melody Lab, Filter Cult Listening Lab, Video Preset Gallery) via `window.SCManual.registerPageHook(pageId, fn)`. Never modify the shared shell for a single plugin's lab.
-- Optional `docs/prepare.py` — generates dynamic data/media prior to rendering (e.g., Filter Cult's `render.cpp` DSP curves or Video's `docs/captures/` media and metadata).
+- Optional `docs/hooks.js` & `docs/hooks.css` — register interactive plugin-specific labs (e.g., Patchport Drum/CV calculators, Drift Melody Lab, Filter Rite Listening Lab, Video Preset Gallery) via `window.SCManual.registerPageHook(pageId, fn)`. Never modify the shared shell for a single plugin's lab.
+- Optional `docs/prepare.py` — generates dynamic data/media prior to rendering (e.g., Filter Rite's `render.cpp` DSP curves or Video's `docs/captures/` media and metadata).
 - Optional `docs/check-extra.cjs` — plugin-specific Playwright assertions invoked by `check_manual.cjs --extra`.
 
 ### Choosing the Right Marker Mode (`pinMode`)
@@ -50,7 +50,7 @@ Each plugin keeps only its **content and captures** under `docs/`:
 | --- | --- | --- |
 | `"overlay"` (default) | Point targets such as knobs and jacks. Numbers appear outside the capture by default. | `[x, y, "Name", "Description"]` |
 | `"rail"` | Narrow panels and text-heavy panels of any width. Place numbers outside the image and connect them to field edges. | `[x, y, "Name", "Description"]` |
-| `"rect"` | Wide rack overviews or dense multi-control zones (e.g., Drift, Filter Cult) | `[x, y, width, height, "Name", "Description"]` |
+| `"rect"` | Wide rack overviews or dense multi-control zones (e.g., Drift, Filter Rite) | `[x, y, width, height, "Name", "Description"]` |
 
 Capture individual modules in an isolated Rack session with no Stoermelder GLUE overlays. Hiding the GLUE panel alone can leave labels visible. Keep GLUE labels in connected patch overviews, tutorials and downloadable patches. In those contexts, use a short label describing the module's specific purpose or configured output in the example, such as `Circle` on Shape, `Cyan fill` on Vector Render, or `Kick decay` on an envelope. Avoid repeating the name already printed on the module. Keep GLUE label bounds clear of the native Signal Cult module title and signet, including on narrow panels. Use the actual module name in reference headings and control explanations.
 
@@ -144,7 +144,7 @@ Set `"interactiveExamples": true` in the manual configuration. Register `example
 | `SCManual.examples.interactiveControl` | Drive multiple readouts from one control | Pattern frequency, Vector Transform Shift Y, CRT locks, paired camera playback and Drift delay timing |
 | `SCManual.examples.imageComparison` | Compare labeled input, field and result canvases | Pixelate MIX |
 | `SCManual.examples.signalFlow` | Show independent paths between two endpoints | Link tempo and reception, Drift voice routing |
-| `SCManual.examples.stepByStep` | Select a step or advance through a sequence | FilterCult voice focus and solo, Patchport Learn and Assign |
+| `SCManual.examples.stepByStep` | Select a step or advance through a sequence | FilterRite voice focus and solo, Patchport Learn and Assign |
 
 Each factory takes a root and options with a title, a short hint and a flat initial state. Add labeled ranges and choices, then call `start(render)`. The render callback updates the stage and returns a short text explanation. Use `update(patch)` for direct manipulation. Keep the keyboard controls usable without dragging or double-clicking. Include a reset and check the initial state, edge cases, focus return and narrow layout. Label simulations and keep them independent of external connections.
 

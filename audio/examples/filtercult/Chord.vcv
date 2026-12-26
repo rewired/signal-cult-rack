@@ -4,7 +4,7 @@
     {
       "id": 1,
       "plugin": "SignalCult",
-      "model": "FilterCult",
+      "model": "FilterRite",
       "version": "2.1.4",
       "pos": [
         0,
@@ -180,7 +180,7 @@
           "No name",
           "No name",
           "No name",
-          "FILTER CULT",
+          "FILTER RITE",
           "No name",
           "No name",
           "No name",
@@ -608,11 +608,11 @@
         "labels": [
           {
             "moduleId": 1,
-            "x": 167.85,
+            "x": 174.0,
             "y": 1.0,
-            "width": 114.3,
+            "width": 102.0,
             "size": 15.0,
-            "text": "Filter Cult",
+            "text": "Resonator",
             "color": "#ffae88",
             "fontColor": "#121216",
             "angle": 0.0,

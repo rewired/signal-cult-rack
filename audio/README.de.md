@@ -8,17 +8,17 @@
 
 **[Download](https://docs.signal-cult.works/#combined)** · [Handbücher](https://docs.signal-cult.works/audio/) · [English](README.md)
 
-| Drift · Achtspur-Sequenzer · 50 HP | Score · 40 HP | Filter Cult · 81 Filtermodelle · 30 HP |
+| Drift · Achtspur-Sequenzer · 50 HP | Score · 40 HP | Filter Rite · 81 Filtermodelle · 30 HP |
 | --- | --- | --- |
-| <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | [![Score](docs/score/media/Score-dark.webp)](https://docs.signal-cult.works/audio/score/#score) | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
+| <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | [![Score](docs/score/media/Score-dark.webp)](https://docs.signal-cult.works/audio/score/#score) | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Rite" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
 | Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Spiele einen Akkord und schreibe den Rhythmus in OMN. | Von Ladder-Filtern und Lowpass-Gates über Vokalfilter und modale Resonatoren bis zu Spectral Freeze. Forme bis zu 16 Stimmen in Stereo. |
 | [Modul erkunden](https://docs.signal-cult.works/audio/drift/#all) · [Melody Lab](https://docs.signal-cult.works/audio/drift/#lab) · [Patches](https://docs.signal-cult.works/audio/drift/#patch) | [Hörbeispiele](https://docs.signal-cult.works/audio/score/#score-play) · [Studio](https://docs.signal-cult.works/audio/score/#score-studio) · [OMN](https://docs.signal-cult.works/audio/score/#score-language) | [Modul erkunden](https://docs.signal-cult.works/audio/filtercult/#tour) · [Listening Lab](https://docs.signal-cult.works/audio/filtercult/#lab) · [Erster Patch](https://docs.signal-cult.works/audio/filtercult/#start) |
 
-Setze [Filter Control · 8 HP](https://docs.signal-cult.works/audio/filtercult/#control) direkt links neben Filter Cult, um Modelllisten durchzuschalten und A–D per CV zu modulieren.
+Setze [Filter Rite CV · 8 HP](https://docs.signal-cult.works/audio/filtercult/#control) direkt links neben Filter Rite, um Modelllisten durchzuschalten und A–D per CV zu modulieren.
 
 ## Im Browser anhören
 
-**Filter Cult · [Alle 81 Filtermodelle anhören](https://docs.signal-cult.works/audio/filtercult/#lab)**
+**Filter Rite · [Alle 81 Filtermodelle anhören](https://docs.signal-cult.works/audio/filtercult/#lab)**
 
 Lass im Listening Lab dieselbe Phrase im Loop laufen. Wechsle von **Acid Diode LP** zu **Vowel Formant** und dann zu **Modal Resonator**. Mit **Original** und **Filter** hörst du direkt, was jedes Modell mit dem Klang macht.
 
@@ -60,7 +60,7 @@ python -X utf8 docs/build.py --site _site
 
 Das Plugin liegt in `dist/`. Mit `make manual` oder `python -X utf8 docs/build.py` erstellst du alle drei Offline-Handbücher und das Release-ZIP.
 
-Drift, Score und Filter Cult verwenden jeweils eine `manual.json` im eigenen Verzeichnis unter `docs/`. Der [gemeinsame Leitfaden](../shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) beschreibt, wie du Kapitel und interaktive Übungen ergänzt. Mit `python -X utf8 docs/build.py --manuals-only` erzeugst du die Offline-Handbücher. Mit installiertem Playwright prüfst du Drift über `node docs/check.cjs` und Filter Cult über `node docs/filtercult/check.cjs`. Prüfe nach dem Web-Build die Übersichtsseite mit `node docs/check-site.cjs`.
+Drift, Score und Filter Rite verwenden jeweils eine `manual.json` im eigenen Verzeichnis unter `docs/`. Der [gemeinsame Leitfaden](../shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) beschreibt, wie du Kapitel und interaktive Übungen ergänzt. Mit `python -X utf8 docs/build.py --manuals-only` erzeugst du die Offline-Handbücher. Mit installiertem Playwright prüfst du Drift über `node docs/check.cjs` und Filter Rite über `node docs/filtercult/check.cjs`. Prüfe nach dem Web-Build die Übersichtsseite mit `node docs/check-site.cjs`.
 
 Der Offline-Build legt das ZIP mit den Beispielpatches, allen drei Handbüchern und `signal cult.vcvm` unter `release/v<Version>/` ab. Dort entstehen auch die separaten HTML-Downloads und `SHA256SUMS.txt`. Lege das fertige Plugin vor dem Build in diesen Ordner, damit seine Prüfsumme enthalten ist. `--site` erzeugt nur die Webfassung. [Tests](tests/README.md) · [Änderungen](CHANGELOG.md)
 

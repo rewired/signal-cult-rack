@@ -238,11 +238,11 @@ struct Snapshot {
 				json_array_append_new(expanders,json_pack("[ii]",expId,id));
 			}
 		}
-		if(auto* sc=dynamic_cast<ShaderCult*>(m)) {
+		if(auto* sc=dynamic_cast<ShaderRite*>(m)) {
 			engine::Module* leftMod=sc;
 			int leftId=id;
-			for(int bank=0;bank<kShaderCultMaxBanks;++bank) {
-				auto* exp=dynamic_cast<ShaderCultCV*>(leftMod->rightExpander.module);
+			for(int bank=0;bank<kShaderRiteMaxBanks;++bank) {
+				auto* exp=dynamic_cast<ShaderRiteCV*>(leftMod->rightExpander.module);
 				if(!exp || exp->isBypassed() || ids.count(exp->id)) break;
 				int expId=int(ids.size());
 				ids[exp->id]=expId;
@@ -552,7 +552,7 @@ struct Export {
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
 			else if(auto* mesh=dynamic_cast<Mesh*>(module))
 				node.evaluator=std::make_unique<MeshEvaluator>(*mesh);
-			else if(dynamic_cast<MeshCV*>(module) || dynamic_cast<ShaderCultCV*>(module) ||
+			else if(dynamic_cast<MeshCV*>(module) || dynamic_cast<ShaderRiteCV*>(module) ||
 				(module->model && module->model->plugin==pluginInstance && module->model->slug=="TextCue")) {
 				struct ExpanderEvaluator final : VideoEvaluator {
 					Frame render(const RenderContext&,int) override { return {}; }
@@ -629,24 +629,24 @@ struct Export {
 				const bool meshPair=dynamic_cast<Mesh*>(leftMod) && dynamic_cast<MeshCV*>(rightMod);
 				const bool textPair=leftMod->model && leftMod->model->plugin==pluginInstance && leftMod->model->slug=="TextCue" &&
 					rightMod->model && rightMod->model->plugin==pluginInstance && rightMod->model->slug=="VectorText";
-				const bool shaderPair=(dynamic_cast<ShaderCult*>(leftMod) || dynamic_cast<ShaderCultCV*>(leftMod))
-					&& dynamic_cast<ShaderCultCV*>(rightMod);
+				const bool shaderPair=(dynamic_cast<ShaderRite*>(leftMod) || dynamic_cast<ShaderRiteCV*>(leftMod))
+					&& dynamic_cast<ShaderRiteCV*>(rightMod);
 				check(meshPair || textPair || shaderPair,"Invalid expander link");
 				leftMod->rightExpander.module=rightMod;
 				rightMod->leftExpander.module=leftMod;
 				expanderLinks.emplace_back(leftMod,rightMod);
 			}
-			// Reject cycles and oversized chains (every valid chain terminates in <= kShaderCultMaxBanks hops).
+			// Reject cycles and oversized chains (every valid chain terminates in <= kShaderRiteMaxBanks hops).
 			for(const auto& [leftMod,rightMod]:expanderLinks) {
 				Module* cur=rightMod;
-				for(int hops=0;cur && hops<kShaderCultMaxBanks;++hops) {
+				for(int hops=0;cur && hops<kShaderRiteMaxBanks;++hops) {
 					check(cur!=leftMod,"Cyclic expander link");
 					cur=cur->rightExpander.module;
 				}
 				check(!cur,"Cyclic or oversized expander chain");
 			}
 			// Prime expander chains (up to 4 hops) so Frame 0 sees initial values on sample 0.
-			for(int pass=0;pass<kShaderCultMaxBanks;++pass) {
+			for(int pass=0;pass<kShaderRiteMaxBanks;++pass) {
 				for(auto it=expanderLinks.rbegin();it!=expanderLinks.rend();++it) {
 					it->second->process({float(rate),1.f/rate,0});
 					if(it->first->rightExpander.messageFlipRequested) {
@@ -722,7 +722,7 @@ struct Export {
 		Module::ProcessArgs args{float(rate),1.f/rate,int64_t(processed)};
 		// On sample 0, propagate initial recorded expander CV lanes right-to-left before host process().
 		if(processed==0 && !expanderLinks.empty()) {
-			for(int pass=0;pass<kShaderCultMaxBanks;++pass) {
+			for(int pass=0;pass<kShaderRiteMaxBanks;++pass) {
 				for(auto it=expanderLinks.rbegin();it!=expanderLinks.rend();++it) {
 					it->second->process(args);
 					if(it->first->rightExpander.messageFlipRequested) {

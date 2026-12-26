@@ -1,6 +1,6 @@
 {
   "plugin": "SignalCult",
-  "model": "FilterControl",
+  "model": "FilterRiteCV",
   "width": 120,
   "height": 380,
   "ports": [

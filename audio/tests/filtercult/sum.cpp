@@ -10,8 +10,8 @@ int main(){
     contextSet(ctx);
     ctx->engine=new engine::Engine;
     ctx->engine->setSampleRate(48000);
-    auto test=new FilterCult;
-    auto reference=new FilterCult;
+    auto test=new FilterRite;
+    auto reference=new FilterRite;
     for(auto m:{test,reference}){
         ctx->engine->addModule(m);
         m->inputs[LEFT].channels=m->inputs[RIGHT].channels=4;

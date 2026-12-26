@@ -1254,11 +1254,11 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "vector_modules.hpp"
 #include "mesh.hpp"
 #include "mesh_cv.hpp"
-#include "shader_cult.hpp"
-#include "shader_cult_cv.hpp"
+#include "shader_rite.hpp"
+#include "shader_rite_cv.hpp"
 #include "blend_plus.hpp"
-#include "video_to_signal.hpp"
-#include "signal_to_video.hpp"
+#include "luma_probe.hpp"
+#include "luma_drive.hpp"
 #include "broken_fm.hpp"
 #include "video_synth.hpp"
 #include "shape_noise.hpp"
@@ -1335,8 +1335,8 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<Recorder, RecorderPanel>("Recorder"));
 	plugin->addModel(createModel<ChannelSplit, ChannelSplitPanel>("ChannelSplit"));
 	plugin->addModel(createModel<ChannelJoin, ChannelJoinPanel>("ChannelJoin"));
-	plugin->addModel(createModel<VideoToSignal, VideoToSignalPanel>("VideoToSignal"));
-	plugin->addModel(createModel<SignalToVideo, SignalToVideoPanel>("SignalToVideo"));
+	plugin->addModel(createModel<LumaProbe, LumaProbePanel>("LumaProbe"));
+	plugin->addModel(createModel<LumaDrive, LumaDrivePanel>("LumaDrive"));
 	plugin->addModel(createModel<ImageEffect<Pass::Grade>, ImageEffectPanel<Pass::Grade>>("Grade"));
 	plugin->addModel(createModel<Curves, CurvesPanel>("Curves"));
 	plugin->addModel(createModel<ColorRamp, ColorRampPanel>("ColorRamp"));
@@ -1360,8 +1360,8 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<CrtSim, CrtSimPanel>("CrtSim"));
 	plugin->addModel(createModel<Mesh, MeshPanel>("Mesh"));
 	plugin->addModel(createModel<MeshCV, MeshCVPanel>("MeshCV"));
-	plugin->addModel(createModel<ShaderCult, ShaderCultPanel>("ShaderCult"));
-	plugin->addModel(createModel<ShaderCultCV, ShaderCultCVPanel>("ShaderCultCV"));
+	plugin->addModel(createModel<ShaderRite, ShaderRitePanel>("ShaderRite"));
+	plugin->addModel(createModel<ShaderRiteCV, ShaderRiteCVPanel>("ShaderRiteCV"));
 	plugin->addModel(createModel<Scenes, ScenesPanel>("Scenes"));
 	plugin->addModel(createModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
 	plugin->addModel(createModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));

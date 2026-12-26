@@ -1,4 +1,4 @@
-# Filter Cult provenance
+# Filter Rite provenance
 
 [Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-vcv/) · [Audio credits](../NOTICES.md)
 

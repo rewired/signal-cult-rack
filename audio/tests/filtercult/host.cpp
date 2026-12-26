@@ -64,7 +64,7 @@ int main(int argc,char** argv){
         return 0;
     }
 
-    auto model=plugin::getModel("SignalCult","FilterCult");
+    auto model=plugin::getModel("SignalCult","FilterRite");
     if(!model || !plugin::getModel("SignalCult","Drift"))return 2;
     auto m=model->createModule();
     e->addModule(m);

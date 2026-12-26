@@ -8,8 +8,8 @@ Develop in rewired/signal-cult-rack. The root manifest controls the combined pac
 
 | Put in `signal-cult-rack/shared/kit/` | Keep Plugin-Local |
 | --- | --- |
-| Surface/accent palettes (`sc/palette.hpp`), brand headers/footers, procedural screws, `ThemeFramebuffer`, `OutputPort`, `PanelBase` | DSP engines (Drift sequencer, Filter Cult models, Video GPU shaders, Link networking, VST3 worker IPC) |
-| Combined CV knob renderer (`drawCvKnob`), `CvKnobPair`, `DynamicCvKnob`, shared buttons/toggles/glass, unified `Plate` | Domain-specific widgets (Video `VideoPort` & `DigitalCableLayer`, Patchport `CvConnectionStrip`, Filter Cult curve display) |
+| Surface/accent palettes (`sc/palette.hpp`), brand headers/footers, procedural screws, `ThemeFramebuffer`, `OutputPort`, `PanelBase` | DSP engines (Drift sequencer, Filter Rite models, Video GPU shaders, Link networking, VST3 worker IPC) |
+| Combined CV knob renderer (`drawCvKnob`), `CvKnobPair`, `DynamicCvKnob`, shared buttons/toggles/glass, unified `Plate` | Domain-specific widgets (Video `VideoPort` & `DigitalCableLayer`, Patchport `CvConnectionStrip`, Filter Rite curve display) |
 | Brand fonts/SVGs (`Oxanium-SemiBold.ttf`, `signal-cult-*.svg`), `signal cult.vcvm`, `.clang-format` | Module-specific panel SVGs (`res/*.svg`), plugin manifests (`plugin.json`), module captures (`docs/captures/`) |
 | Visual manual engine (`shell.in.html`, `manual.css`, `manual.js`, `tokens.css`, `build_manual.py`, `compact.py`, `check_manual.cjs`), `products.json` | Plugin manual content (`docs/manual.json`), interactive lab hooks (`docs/hooks.js`), custom `prepare.py`, `docs/check-extra.cjs` |
 

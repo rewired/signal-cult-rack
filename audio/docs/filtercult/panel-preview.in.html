@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signal Cult · Filter Cult SVG</title>
+<title>Signal Cult · Filter Rite SVG</title>
 <style>
 @font-face{font-family:Ox;src:url(data:font/ttf;base64,@@FONT@@);font-weight:600}
 *{box-sizing:border-box}
@@ -20,7 +20,7 @@ details{margin-top:16px;white-space:pre-wrap}
 </style>
 <main>
 <header><a href="https://docs.signal-cult.works/">Signal Cult for VCV Rack</a><small>Panel preview · @@VERSION@@</small></header>
-<nav><h1>Filter Cult</h1><select id="models" aria-label="Filter type"></select>
+<nav><h1>Filter Rite</h1><select id="models" aria-label="Filter type"></select>
 <button id="panel-theme">Light panel</button><button id="save">Save SVG</button></nav>
 <div id="filter-panel"></div>
 @@RESPONSE@@
@@ -48,7 +48,7 @@ document.getElementById('save').onclick=()=>{
     notices:document.querySelector('details').textContent
   })
   const link=document.createElement('a')
-  link.download='FilterCult-'+(Number(models.value)+1)+'.svg'
+  link.download='FilterRite-'+(Number(models.value)+1)+'.svg'
   link.href=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}))
   link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)

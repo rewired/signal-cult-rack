@@ -8,9 +8,9 @@ Install [PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster), 
 
 Peach labels identify voices and mixing. Yellow marks timing and modulation. Keep GLUE in the rack to display the labels.
 
-## Filter Cult
+## Filter Rite
 
-[Noise sweep](filtercult/FilterCult.vcv) and [four-note chord](filtercult/Chord.vcv) use Signal Cult Audio, VCV Free and MindMeld Modular. Select your device in Audio 2 before pressing RUN next to Scope. RST restarts the modulation.
+[Noise sweep](filtercult/FilterRite.vcv) and [four-note chord](filtercult/Chord.vcv) use Signal Cult Audio, VCV Free and MindMeld Modular. Select your device in Audio 2 before pressing RUN next to Scope. RST restarts the modulation.
 
 ## Drift patches
 

@@ -1,7 +1,7 @@
 #Project & playback
 @FormatMaster|Manage project storage, preview, offline video output and recording behavior for all Recorders.
 135,61|Project folder|Choose the base folder here. Green means the current patch folders are writable. Red means the path is missing or unavailable. Open the menu to reveal the folder or select an earlier take.
-72,106|Preview canvas|Select a preset or enter a Free size such as 640 × 360. Right-click and choose Half-size live canvas to halve both dimensions temporarily. This affects live feedback and Video to Signal. Offline output keeps its selected size.
+72,106|Preview canvas|Select a preset or enter a Free size such as 640 × 360. Right-click and choose Half-size live canvas to halve both dimensions temporarily. This affects live feedback and Luma Probe. Offline output keeps its selected size.
 210,106|Preview cadence|Project frame rate sets the preview cadence from 12 to 60 fps. The default is 30 fps. At 15 fps the preview can run more slowly than a 24 fps output.
 72,151|Output size|Select 1080p or 4K UHD. You can export the same take at both sizes.
 210,151|Take frame rate|Select the output cadence before recording. Takes keep their own rate when loaded again.
@@ -329,7 +329,7 @@ P1|Shift the lookup|Offset moves the sampling position across the whole ramp. Mi
 I0|Start with an image|Connect a color source or clip to IN. Monitor one output at a time. A white pixel means a high component value.
 60,115|Choose the analysis space|RGBA exposes the primaries. Lab + Alpha interprets the input as sRGB with D65 white. L* spans 0 to 100 and neutral a* and b* sit around middle gray.
 O0|Inspect hue|In HSV or HSL, the first channel encodes a full hue turn from black to white. The second is saturation. The third is Value or Lightness. Gray has zero hue and saturation.
-O3|Keep transparency|Patch alpha through to Join even when you process only one color component. These are pictures. Video to Signal converts them into voltages.
+O3|Keep transparency|Patch alpha through to Join even when you process only one color component. These are pictures. Luma Probe converts them into voltages.
 !Compare red and blue|The left monitor shows blue and the right shows red. Look for the same rings at different brightness levels. Switch Split to HSV and compare value on the left with hue on the right.
 ?The hue picture has a seam|Hue wraps at one complete turn. A large grayscale jump at that boundary can represent nearly identical colors.
 @ChannelJoin|Rebuild RGBA from up to four grayscale pictures, using the brightness at each input.
@@ -340,14 +340,14 @@ I3|Supply alpha|A free alpha jack gives full opacity. The alpha jack reads RGB l
 !Swap two primaries|The example crosses Split blue into Join red and red into blue. Green and alpha go straight through. Restore the straight wiring, then process only one component with Curves.
 ?Reconstruction looks wrong|Check the two color-space menus and cable order. Lab chroma encoded as black is different from the neutral value of an empty socket.
 #Signal conversion
-@VideoToSignal|Read a picture as a control voltage, a repeating audio waveform or a sequence of pixels.
+@LumaProbe|Read a picture as a control voltage, a repeating audio waveform or a sequence of pixels.
 105,170|Choose a scan|Scan row reads a horizontal line. Raster sends a reduced whole frame, one Rack sample per pixel. The example uses Scan row. For smoother graphics, right-click and enable Async readback. The last completed image drives CV and audio while the GPU works. This can add one or more updates of latency. Keep the default direct mode for timing-sensitive feedback.
 P0|Choose a row|In Scan row, move from the top to the bottom. CV Position picks a point along that row. Both scan modes multiply RGB luminance by alpha before converting it to voltage. CV maps black to 0 V and opaque white to 10 V.
 O1|Listen to the row|The audio output repeats the row as a waveform around zero. A uniform row is silent. Audio Frequency defaults to 55 Hz. Use Add to knob at +100% depth for 1 V/oct pitch control. The mean is removed and the output is limited to ±5 V.
 O2|Synchronize raster|In Raster mode, SYNC sends a 10 V pulse at the start of each frame. In Scan row it stays at 0 V. Connect it to the receiver’s SYNC input and match the raster sizes. A scanner can also clock other scanners through their sync inputs.
 !Turn rings into a waveform|Watch both monitors. Move ROW from 34% toward the center. Count the peaks as the scan crosses more rings. Move the probe from 63% to change the beam hue independently of the waveform.
 ?The CV moves but the audio is silent|In Scan row, monitor the source. Horizontal bands can be constant along a row. Rotate the source by 90 degrees or choose vertical stripes.
-@SignalToVideo|Convert one Rack channel into a flat gray field or reconstruct the output of a raster scanner.
+@LumaDrive|Convert one Rack channel into a flat gray field or reconstruct the output of a raster scanner.
 62,72|Choose Level or Raster|Level sets the entire frame from the current input. Raster assembles a picture from consecutive samples. Set the Level canvas independently when working without a project master.
 175,72|Match voltage range|For 0–10 V, 5 V is middle gray. For ±5 V, 0 V is middle gray. In Raster mode, choose 0–10 V for the scanner’s CV output and ±5 V for AUDIO. The receiver clips at black and white. An unplugged SIGNAL input gives black in both ranges.
 I0|Patch the signal path|Use a steady CV to test Level mode. In Raster mode insert an ordinary Rack processor between the scanner and SIGNAL. A gain control changes image brightness.

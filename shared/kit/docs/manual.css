@@ -162,7 +162,7 @@ code { font-family: var(--sc-font-mono); color: var(--a-text); overflow-wrap: an
 }
 .figure.rail-mode .rail-lead.active { opacity: 0.95; height: 2px; }
 
-/* Rect Mode (rectangular hotspot overlays for wide rack views / Drift / FilterCult) */
+/* Rect Mode (rectangular hotspot overlays for wide rack views / Drift / FilterRite) */
 .hot {
   position: absolute;
   border: 1.5px solid color-mix(in srgb, var(--a) 28%, transparent);

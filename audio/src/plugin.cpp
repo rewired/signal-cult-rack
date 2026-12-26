@@ -10,7 +10,7 @@ void registerAudio(rack::Plugin* plugin) {
 #endif
     pluginInstance = plugin;
     registerDrift(plugin);
-    registerFilterCult(plugin);
+    registerFilterRite(plugin);
     plugin->addModel(rack::createModel<audioPlates::Plate, audioPlates::Panel>(plateSlug));
     registerScore(plugin);
 }

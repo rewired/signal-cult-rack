@@ -95,7 +95,7 @@ def generate(ref, mode, *, builder=None):
     return job
 
 MANUALS = {
-    'audio/drift': 'Drift.html', 'audio/score': 'Score.html', 'audio/filtercult': 'FilterCult.html',
+    'audio/drift': 'Drift.html', 'audio/score': 'Score.html', 'audio/filtercult': 'FilterRite.html',
     'video': 'Signal Cult - Visual Manual.html', 'link': 'Signal Cult Link.html',
     'patchport': 'Patchport.html',
 }
@@ -400,9 +400,9 @@ def check(job, *, full_offline=False):
     save(job/'qa.json', dict(passed=False))
     verify(job)
     audio = job/'src/audio'
-    for name, target in [('Drift.html', b'Score.html#score'), ('FilterCult.html', b'Score.html#score'),
-                         ('Score.html', b'Drift.html#all'), ('Score.html', b'FilterCult.html#tour'),
-                         ('Drift.html', b'FilterCult.html#tour'), ('FilterCult.html', b'Drift.html#all')]:
+    for name, target in [('Drift.html', b'Score.html#score'), ('FilterRite.html', b'Score.html#score'),
+                         ('Score.html', b'Drift.html#all'), ('Score.html', b'FilterRite.html#tour'),
+                         ('Drift.html', b'FilterRite.html#tour'), ('FilterRite.html', b'Drift.html#all')]:
         if target not in (audio/name).read_bytes():
             sys.exit('Broken offline cross-link in ' + name)
     before = fingerprints(job)

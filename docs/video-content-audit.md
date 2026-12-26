@@ -56,8 +56,8 @@ Use **Modules → Video → panel** for direct lookup. The task headings below b
 | `#FieldOscillator` | Field Oscillator | Morph scan-locked waves or scan an image or live audio buffer. |
 | `#FlowField` | Flow Field | Generate directions or derive them from image gradients for advection. |
 | `#ReactionDiffusion` | Reaction Diffusion | Grow evolving patterns from seeds, triggers and a flow field. |
-| `#ShaderCult` | Shader Cult | Write custom GLSL using image channels, a buffer pass and CV. |
-| `#ShaderCultCV` | Shader Cult CV | Expand Shader Cult with more CV inputs for indexed shader parameters. |
+| `#ShaderRite` | Shader Rite | Write custom GLSL using image channels, a buffer pass and CV. |
+| `#ShaderRiteCV` | Shader Rite CV | Expand Shader Rite with more CV inputs for indexed shader parameters. |
 
 ### Bring in media and live pictures
 
@@ -142,8 +142,8 @@ Use **Modules → Video → panel** for direct lookup. The task headings below b
 | Fragment | Module | Typical use |
 | --- | --- | --- |
 | `#VectorScope` | Vector Scope | Draw oscillator figures or inspect polyphonic XYZ traces as an image. |
-| `#VideoToSignal` | Video to Signal | Read brightness as CV, listen to a scanned row or transmit a raster with sync. |
-| `#SignalToVideo` | Signal to Video | Turn voltage into a gray field or reconstruct a synchronized raster. |
+| `#LumaProbe` | Luma Probe | Read brightness as CV, listen to a scanned row or transmit a raster with sync. |
+| `#LumaDrive` | Luma Drive | Turn voltage into a gray field or reconstruct a synchronized raster. |
 
 ### Inspect, share and record
 
@@ -172,7 +172,7 @@ Each row names one primary track and a few suggested discovery terms. The introd
 | `#time-scan` | Video | Scan through time. Drive two Time Field histories from one LFO. | delay, CV |
 | `#vector-scope` | Audiovisual | Draw with sound. Compare pitch and phase in Vector Scope. | audio, XYZ |
 | `#drum-visuals` | Audiovisual | Animate a drum beat. Use the same beat for sound and figures. | percussion, scope |
-| `#scan-row` | Audiovisual | Turn rings into waves. Listen to Video to Signal and inspect the waveform. | sonification, scope |
+| `#scan-row` | Audiovisual | Turn rings into waves. Listen to Luma Probe and inspect the waveform. | sonification, scope |
 | `#raster-blue` | Audiovisual | Invert the blue channel. Process an audio-rate raster and rebuild the picture. | sync, channels |
 | `#blacker` | Audiovisual | Sequence a music video. Change a Drift velocity to fade the final Blend in Blacker Vespers. | arrangement, clock |
 | `#druckkammer` | Audiovisual | Make mushrooms dance. Trigger the cap's spots with the hi-hat. | Drift, SDF, drums |
@@ -208,8 +208,8 @@ Explain each common principle once on the overview or in Foundations. Link the c
 
 - **Scenes + 8 and Scenes + 16** are the closest pair. [ScenesPads](../video/src/scenes.hpp) configures eight buttons with zero ports versus sixteen buttons with a polyphonic input and output. Only the latter can trigger and report local pads by channel. Scenes itself owns storage, learning and transition timing. Share a pad workflow and show a port comparison.
 - **Blend and Blend+** share blend modes, checked in the preparer. Group routing and inserts change both wiring and operation. **Distance Field and Distance Field 3D** also differ in camera controls and surface outputs.
-- **Mesh CV and Shader Cult CV** target different hosts. One controls clips, parts and morphs, the other supplies indexed shader parameters. **Text Cue** drives timed text. Keep docking and assignment instructions with each expander.
-- **Split and Join**, **Video Send and Video Receive**, and **Video to Signal and Signal to Video** reverse signal direction. Pair their diagrams and retain separate jack tours.
+- **Mesh CV and Shader Rite CV** target different hosts. One controls clips, parts and morphs, the other supplies indexed shader parameters. **Text Cue** drives timed text. Keep docking and assignment instructions with each expander.
+- **Split and Join**, **Video Send and Video Receive**, and **Luma Probe and Luma Drive** reverse signal direction. Pair their diagrams and retain separate jack tours.
 - **Plate variants** share a visual design. Video adds a preview input and fullscreen interaction. Keep the Audio overview and Link plate destinations intact. **Vector Scope** draws traces from voltages despite its name. Route VEC users to Vector Render.
 
 ## Bridges to Audio
@@ -219,7 +219,7 @@ Use the [Drift manual source](../audio/docs/drift/manual.json) to distinguish Au
 - **Launch music from a look.** Give Scenes and Drift the same clock, reset and grid. Patch Scenes SCENE out to Drift WT and assign WT to Scene. Compare a populated slot with an empty one, where only the picture changes. Reset after HOLD. Link the Scenes panel to Drift's scene controls. The [Scenes tutorial notes](scenes/TUTORIAL.md) are workshop material outside the current count.
 - **Follow a score.** Start at Audio Drift `#score` and `#score-sync`. Route Score's current-section CV to Scenes SCENE in and match the section count in the menu. Check for the intended look at each boundary. This reverses who leads the performance. Keep the two wiring diagrams distinct.
 - **Follow the same composition.** Pair the Audio and Video chapters for Blacker Vespers and Druckkammer. Pair Audio `#silence` with Video's fractal flight. Let Audio explain the arrangement and Video show the visual response. In Blacker Vespers, “Visual score” labels a Drift role. It does not imply a Score module dependency.
-- **Cross the signal boundary.** Send sound to Vector Scope or Field Oscillator. For the reverse direction, scan a varying row with Video to Signal. A uniform row is silent. For a raster round trip, match sizes, connect SYNC directly and match the receiver range to CV or AUDIO. The blue-channel exercise tests this independently of musical pitch.
+- **Cross the signal boundary.** Send sound to Vector Scope or Field Oscillator. For the reverse direction, scan a varying row with Luma Probe. A uniform row is silent. For a raster round trip, match sizes, connect SYNC directly and match the receiver range to CV or AUDIO. The blue-channel exercise tests this independently of musical pitch.
 - **Capture sound with the image.** Link Media's audio outputs and Recorder's stereo inputs to the MP4 workflow. Distinguish take rendering from a live Spout capture before choosing the recording route.
 
 ## Pilot checks and evidence limits

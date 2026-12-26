@@ -2,7 +2,7 @@
 
 ## Software
 
-Copyright © 2026 Signal Cult and contributors. The Signal Cult Audio source for Drift, Filter Cult, Score and Plate, manual code, original written documentation and technical patch wiring are licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). The software comes without warranty. For published builds, use the matching tag in the [source repository](https://github.com/rewired/signal-cult-rack/tags).
+Copyright © 2026 Signal Cult and contributors. The Signal Cult Audio source for Drift, Filter Rite, Score and Plate, manual code, original written documentation and technical patch wiring are licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). The software comes without warranty. For published builds, use the matching tag in the [source repository](https://github.com/rewired/signal-cult-rack/tags).
 
 ## Music and recordings
 
@@ -16,7 +16,7 @@ This permission does not cover separate publication or redistribution of the sup
 
 | Material | Origin and terms |
 | --- | --- |
-| Filter Cult | Filter models in src/filtercult/oxo come from Oxo Synth2+ EngineCore under the [MIT license](licenses/OxoSynth2.txt). The EngineCore models include Synth1 response measurements and generated tables (Filter.hpp and MeasuredTables.hpp), and a model of Haible’s 1998 four-pole VCF (Jh2040.hpp). These references identify the measured instrument and circuit. The additional DSP, Rack integration and manual are covered by the project GPL. |
+| Filter Rite | Filter models in src/filtercult/oxo come from Oxo Synth2+ EngineCore under the [MIT license](licenses/OxoSynth2.txt). The EngineCore models include Synth1 response measurements and generated tables (Filter.hpp and MeasuredTables.hpp), and a model of Haible’s 1998 four-pole VCF (Jh2040.hpp). These references identify the measured instrument and circuit. The additional DSP, Rack integration and manual are covered by the project GPL. |
 | Sequencer and editor | Drift implements seeded scale selection, mutation, rhythmic distribution, pitch mapping, editing and scene playback in src/. The browser demonstrator is in docs/drift/lab.js. |
 | Integer mixer | The shifts and multipliers in the mix function in src/drift/line.hpp and its JavaScript counterpart match lowbias32 from Chris Wellons’ [hash-prospector](https://github.com/skeeto/hash-prospector). [Unlicense](licenses/hash-prospector.txt). |
 | Panels and diagrams | Signal Cult Audio panel templates in res/Drift*.svg and original signal-flow diagrams in docs/drift/media are covered by the project GPL. |

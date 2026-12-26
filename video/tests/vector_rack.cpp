@@ -246,7 +246,7 @@ void MonitorPanel::checkVectors() {
 		auto* render = dynamic_cast<VectorRenderPanel*>(rack->getModule(4));
 		auto* text=dynamic_cast<VectorTextPanel*>(rack->getModule(6));
 		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="glsl") {
-			checkShaderCult(rack, log);
+			checkShaderRite(rack, log);
 			log << "PASS" << std::endl;
 			APP->window->close();
 			return;

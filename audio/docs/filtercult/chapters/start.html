@@ -2,11 +2,11 @@
 <p class="lead">Noise makes it easy to hear which frequencies pass through a filter. In this patch, an LFO sweeps the cutoff so the sound alternates between bright and dark.</p>
 <p>Follow the red cable from WHITE on Noise to IN L. Leave IN R empty for mono. The green cable at CUT carries the sweep from the lower row. The two red cables at OUT L and OUT R carry the filtered sound.</p>
 <p><a href="#tour">Installation and compatibility notes</a></p>
-<a class="download" href="@@FilterCult@@" download="FilterCult.vcv">↓ FilterCult.vcv</a>
+<a class="download" href="@@FilterRite@@" download="FilterRite.vcv">↓ FilterRite.vcv</a>
 <img class="shot" src="@@patch@@" alt="Top row of the running noise patch with Modern LP 24, Scope, RUN, RST and Audio 2">
-<div class="signal"><b>Noise</b> → IN L → <b>Filter Cult</b> → OUT L / R → VCA → <b>Scope + Audio 2</b></div>
+<div class="signal"><b>Noise</b> → IN L → <b>Filter Rite</b> → OUT L / R → VCA → <b>Scope + Audio 2</b></div>
 <ol><li>Install Signal Cult, VCV Free, <a href="https://library.vcvrack.com/MindMeldModular/PatchMaster">PatchMaster</a>, <a href="https://library.vcvrack.com/Stoermelder-P1/Glue">GLUE</a> and <a href="https://library.vcvrack.com/Stoermelder-P1/Goto">GOTO</a> and <a href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a> in Rack 2. Save your current patch, then choose File → Open and select the downloaded patch.</li>
-<li>Choose your device in Audio 2. Both patches open stopped without a selected device. Shift+1 jumps to RUN and RST. GLUE marks the Sweep, Scope and Output stages. Press RUN next to Scope to start. Tap RST below RUN to restart the LFO.</li>
+<li>Choose your device in Audio 2. Both patches open stopped without a selected device. Shift+1 jumps to RUN and RST. GLUE marks the Sweep, Low pass, Scope and Output stages. Press RUN next to Scope to start. Tap RST below RUN to restart the LFO.</li>
 <li>The LFO reaches CUT through the Gate VCA below the visible row. Drag the outer Cutoff ring vertically to set Influence to 0%. The sweep stops. Now drag up and to the left in the response graph.</li></ol>
 <p>Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–9 for video. To apply the palette in Rack, enable loading colors and key mappings in Inklen and load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> from the preset menu.</p>
 <div class="try"><b>Listen to the slope</b><p>Click the magnifying glass below the graphs. In Models, type <b>Modern LP</b>, select <b>Modern LP 36</b> and click <b>Use model</b>. Repeat with <b>Modern LP 48</b>. Listen for the noise above the cutoff. Turn MIX down to zero to hear the original signal.</p></div>

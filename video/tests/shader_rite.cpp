@@ -10,9 +10,9 @@
 #include <thread>
 #include <memory>
 
-#include "../src/shader_cult_presets.hpp"
+#include "../src/shader_rite_presets.hpp"
 
-// Standalone unit test for production ShaderCultAudioRing, presets (GLSL 1.20/1.30 compat),
+// Standalone unit test for production ShaderRiteAudioRing, presets (GLSL 1.20/1.30 compat),
 // UTF-8 sanitizer, GLSL preprocessor, comment/#if-0/#define-safe entry-point detection,
 // multi-pass .glsl parser/serializer, and bounded file reader.
 
@@ -20,11 +20,11 @@ int main() {
 	using namespace video;
 
 	// 1. Presets sanity + GLSL 1.20 compatibility (no integer % or ivec4 comparisons)
-	const auto& presets = shaderCultPresets();
+	const auto& presets = shaderRitePresets();
 	assert(presets.size() == 8);
 	int twoPassCount = 0, cvCount = 0, soundCount = 0;
 	for (int i = 0; i < int(presets.size()); ++i) {
-		auto doc = shaderCultDocFromPreset(i);
+		auto doc = shaderRiteDocFromPreset(i);
 		assert(!doc.name.empty());
 		assert(!doc.imageCode.empty());
 		assert(hasGlslFunction(doc.imageCode, "mainImage"));
@@ -117,12 +117,12 @@ int main() {
 
 	// 5. Multi-pass parser: clears stale passes, handles mixed case, trailing comments, ignores /* //@cv */
 	{
-		ShaderCultDoc doc = shaderCultDocFromPreset(3); // has BufferA + CV
+		ShaderRiteDoc doc = shaderRiteDocFromPreset(3); // has BufferA + CV
 		doc.imageFeedback = true;
 		doc.soundCode = "vec2 mainSound(int s, float t) { return vec2(0.0); }";
 
 		// Importing a 1-pass Shadertoy file MUST clear Buffer A, CV, Sound and imageFeedback!
-		parseShaderCultFile("/*\n//@cv\n*/\nvoid mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n", doc);
+		parseShaderRiteFile("/*\n//@cv\n*/\nvoid mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n", doc);
 		assert(!doc.bufferAEnabled);
 		assert(doc.bufferACode.empty());
 		assert(doc.cvCode.empty());
@@ -138,7 +138,7 @@ int main() {
 			"void mainImage(out vec4 c, in vec2 p){ c=texture(iBufferA, p/iResolution.xy); }\n"
 			"//@CV\n"
 			"float mainCV(int ch){ return 0.25; }\n";
-		parseShaderCultFile(multi, doc);
+		parseShaderRiteFile(multi, doc);
 		assert(doc.bufferAEnabled);
 		assert(hasGlslFunction(doc.bufferACode, "mainImage"));
 		assert(hasGlslFunction(doc.imageCode, "mainImage"));
@@ -149,7 +149,7 @@ int main() {
 		const std::string withoutCv =
 			"//@Image\n"
 			"void mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n";
-		parseShaderCultFile(withoutCv, doc);
+		parseShaderRiteFile(withoutCv, doc);
 		assert(!doc.bufferAEnabled);
 		assert(doc.bufferACode.empty());
 		assert(doc.cvCode.empty());
@@ -158,9 +158,9 @@ int main() {
 
 	// 6. Bounded file loader: rejects missing file & oversized pass (> 64 KiB) without wiping doc
 	{
-		ShaderCultDoc doc = shaderCultDocFromPreset(0);
+		ShaderRiteDoc doc = shaderRiteDocFromPreset(0);
 		std::string err;
-		assert(!readShaderCultFileBounded("nonexistent_shader_12345.glsl", doc, err));
+		assert(!readShaderRiteFileBounded("nonexistent_shader_12345.glsl", doc, err));
 		assert(!err.empty());
 		assert(hasGlslFunction(doc.imageCode, "mainImage")); // untouched
 
@@ -171,16 +171,16 @@ int main() {
 			big += "void mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n";
 			f.write(big.data(), std::streamsize(big.size()));
 		}
-		assert(!readShaderCultFileBounded(tmpOversize.u8string(), doc, err));
+		assert(!readShaderRiteFileBounded(tmpOversize.u8string(), doc, err));
 		assert(err.find("64 KiB") != std::string::npos);
 		assert(hasGlslFunction(doc.imageCode, "mainImage")); // untouched
 		std::error_code ec;
 		std::filesystem::remove(tmpOversize, ec);
 	}
 
-	// 7. Production ShaderCultAudioRing wraparound, clamping, reset handshake
+	// 7. Production ShaderRiteAudioRing wraparound, clamping, reset handshake
 	{
-		ShaderCultAudioRing ring;
+		ShaderRiteAudioRing ring;
 		std::vector<float> block(1024 * 4, 0.f);
 		for (int i = 0; i < 1024; ++i) {
 			block[i * 4 + 0] = (i == 0) ? 5.f : (i == 1 ? NAN : float(i) / 1024.f);
@@ -213,28 +213,28 @@ int main() {
 
 	// Round trips must preserve every byte, including missing final newlines.
 	for (int i = 0; i < int(presets.size()); ++i) {
-		auto original = shaderCultDocFromPreset(i);
+		auto original = shaderRiteDocFromPreset(i);
 		for (int variant = 0; variant < 2; ++variant) {
 			if (variant) {
 				original.bufferAEnabled = false;
 				original.cvProbeSource = 1;
 				original.imageCode += "// no newline";
 			}
-			auto raw = serializeShaderCultFile(original);
-			ShaderCultDoc result;
+			auto raw = serializeShaderRiteFile(original);
+			ShaderRiteDoc result;
 			result.name = original.name;
 			for (int round = 0; round < 4; ++round) {
-				parseShaderCultFile(raw, result);
+				parseShaderRiteFile(raw, result);
 				assert(result == original);
-				assert(serializeShaderCultFile(result) == raw);
+				assert(serializeShaderRiteFile(result) == raw);
 			}
 		}
 	}
 	{
-		auto d = shaderCultDocFromPreset(3);
+		auto d = shaderRiteDocFromPreset(3);
 		d.bufferAEnabled = false;
 		d.imageFeedback = true;
-		parseShaderCultFile("//@bufferA\nx\n//@image\ny", d, nullptr, true);
+		parseShaderRiteFile("//@bufferA\nx\n//@image\ny", d, nullptr, true);
 		assert(!d.bufferAEnabled && d.imageFeedback);
 		auto base = d, draft = d;
 		draft.imageCode = "changed";
@@ -248,26 +248,26 @@ int main() {
 		const auto path = std::filesystem::temp_directory_path() /
 			("sc-roundtrip-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".glsl");
 		std::string err;
-		ShaderCultDoc doc, loaded;
+		ShaderRiteDoc doc, loaded;
 		doc.imageCode.assign(kShaderPassBytes, 'x');
 		doc.cvCode = "sample";
-		assert(writeShaderCultFile(path.u8string(), doc, err));
-		assert(readShaderCultFileBounded(path.u8string(), loaded, err) && loaded == doc);
-		doc.cvCode.assign(kShaderFileBytes - serializeShaderCultFile(doc).size() + doc.cvCode.size(), 'y');
-		assert(serializeShaderCultFile(doc).size() == kShaderFileBytes);
-		assert(writeShaderCultFile(path.u8string(), doc, err));
+		assert(writeShaderRiteFile(path.u8string(), doc, err));
+		assert(readShaderRiteFileBounded(path.u8string(), loaded, err) && loaded == doc);
+		doc.cvCode.assign(kShaderFileBytes - serializeShaderRiteFile(doc).size() + doc.cvCode.size(), 'y');
+		assert(serializeShaderRiteFile(doc).size() == kShaderFileBytes);
+		assert(writeShaderRiteFile(path.u8string(), doc, err));
 		auto tooBig = doc;
 		tooBig.cvCode += 'z';
-		assert(!writeShaderCultFile(path.u8string(), tooBig, err));
+		assert(!writeShaderRiteFile(path.u8string(), tooBig, err));
 		tooBig.cvCode.clear();
 		tooBig.imageCode += 'z';
-		assert(!writeShaderCultFile(path.u8string(), tooBig, err));
-		assert(readShaderCultFileBounded(path.u8string(), loaded, err) && loaded == doc);
+		assert(!writeShaderRiteFile(path.u8string(), tooBig, err));
+		assert(readShaderRiteFileBounded(path.u8string(), loaded, err) && loaded == doc);
 		std::filesystem::remove(path);
 	}
 	assert(hasGlslFunction("#if 0 || 1\nvoid mainImage(){}\n#endif", "mainImage"));
 	{
-		ShaderCultAudioRing ring;
+		ShaderRiteAudioRing ring;
 		float samples[4] = { .25f, -.25f };
 		auto old = ring.generation.load();
 		ring.requestClear();
@@ -291,7 +291,7 @@ int main() {
 	// Race real in-flight blocks against repeated resets. Each generation carries
 	// a distinct, exactly representable stereo pair.
 	{
-		auto ring = std::make_unique<ShaderCultAudioRing>();
+		auto ring = std::make_unique<ShaderRiteAudioRing>();
 		std::atomic<bool> stop{false};
 		std::thread producer([&] {
 			float block[4096]{};
@@ -329,6 +329,6 @@ int main() {
 		stop.store(true);
 		producer.join();
 	}
-	std::cout << "PASS: Shader Cult presets, GLSL, file round trips, conflicts, bounds, reset generations and refill targets\n";
+	std::cout << "PASS: Shader Rite presets, GLSL, file round trips, conflicts, bounds, reset generations and refill targets\n";
 	return 0;
 }

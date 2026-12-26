@@ -15,8 +15,8 @@
 
 namespace {
 struct Rig {
-    std::unique_ptr<FilterCult> module = std::make_unique<FilterCult>();
-    FilterCult& d = *module;
+    std::unique_ptr<FilterRite> module = std::make_unique<FilterRite>();
+    FilterRite& d = *module;
     int64_t frame = 0;
     float sr = 48000;
 
@@ -262,7 +262,7 @@ void coefficients() {
                 float v[COUNT];
                 for (int j = 0; j < COUNT; ++j) v[j] = d.params[j].getValue();
                 v[CUT] += .1f * d.inputs[CUT].getVoltage(ch);
-                auto s = FilterCult::setting(v, true, d.tuning);
+                auto s = FilterRite::setting(v, true, d.tuning);
                 for (int side : {0, 1}) {
                     double x = d.inputs[LEFT + side].getVoltage(ch) * .2;
                     double wet = ref[2 * ch + side].tick(x, s);
@@ -369,8 +369,8 @@ void analyzer() {
 }
 
 void snapshots() {
-    FilterCult::VoiceView view;
-    FilterCult::Snapshot last;
+    FilterRite::VoiceView view;
+    FilterRite::Snapshot last;
     last.values.fill(.25f);
     view.seq = 1;
     CHECK(!view.snapshot(last) && last.values[CUT] == .25f && last.gate);
@@ -435,7 +435,7 @@ int main() {
         CHECK(other.d.running);
         CHECK(other.d.snapshot()==m.snapshot());
         m.leftExpander.module=nullptr;ctl.rightExpander.module=nullptr;
-        std::puts("PASS Filter Control CV, STEP, RST, Spillover and list persistence");
+        std::puts("PASS Filter Rite CV inputs, STEP, RST, spillover and list persistence");
     }
     extendedControls();
     classic();

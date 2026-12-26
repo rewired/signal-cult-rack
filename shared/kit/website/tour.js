@@ -153,7 +153,7 @@ function pending(waiting){
   if(visible!==waiting)loader.hidden=!waiting;
 }
 async function readModel(response){
-  if(!response.ok)throw Error('Filter Cult GLB '+response.status);
+  if(!response.ok)throw Error('Filter Rite GLB '+response.status);
   // Fetch streams decoded bytes even when Pages sends the compressed length.
   const size=Number(loader.dataset.modelBytes);
   if(!size||!response.body)return response.arrayBuffer();

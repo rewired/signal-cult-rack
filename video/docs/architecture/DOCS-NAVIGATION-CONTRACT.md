@@ -34,7 +34,7 @@ Link without another breaking change, but Wave 2 only touches Video.
   cannot be changed, only the page that answers them.
 - Every module page's `id` is today identical to the Rack module `slug`
   (verified for `Fractal`, `DistanceField`, `Scenes`, `Blend`, `BlendPlus`,
-  `Mesh`, `MeshCV`, `ShaderCult`, `ShaderCultCV`, `VideoSend`, `VideoReceive`
+  `Mesh`, `MeshCV`, `ShaderRite`, `ShaderRiteCV`, `VideoSend`, `VideoReceive`
   in `plugin.json`). This id **is** the public contract with Rack's
   right-click "Manual" action and must not change for an existing module.
 - `chapters.txt` `#Category` headers (e.g. `Generators`, `Mixing`,
@@ -107,16 +107,16 @@ pages. These examples only prove the schema is implementable with real data.
 // Base module + CV expander: NOT a family page (different function/role),
 // cross-linked instead via comparisonGroup.
 {
-  "id": "ShaderCult", "kind": "module",
+  "id": "ShaderRite", "kind": "module",
   "menuSection": "modules", "menuGroup": "Signature effects",
   "comparisonGroup": "shadercult-bank", "task": ["generate"], "signalType": ["video", "cv"],
   "shortDescription": "Shadertoy-compatible GLSL studio with 2-pass buffer and GPU sound."
 }
 {
-  "id": "ShaderCultCV", "kind": "module",
+  "id": "ShaderRiteCV", "kind": "module",
   "menuSection": "modules", "menuGroup": "Signature effects",
   "comparisonGroup": "shadercult-bank", "task": ["generate"], "signalType": ["cv"],
-  "shortDescription": "Chainable CV expander for Shader Cult: 8 extra CV ins/outs per bank."
+  "shortDescription": "Chainable CV expander for Shader Rite: 8 extra CV ins/outs per bank."
 }
 
 // Plausible family-page candidate: same pad UI/behavior, only pad count differs.

@@ -73,6 +73,19 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.click('.begin a[href="#all"]')
    await page.waitForSelector('article .hot')
    await page.goto(base)
+   await page.click('.links a[href="filtercult/#intro"]')
+   await page.waitForURL(base+'filtercult/#intro')
+   for (const url of [base+'filtercult/#intro',base+'filtercult/']) {
+    await page.goto(url)
+    assert.equal(await page.innerText('#content > h1'),'Hear how 81 filters change the same sound.')
+    assert(await page.locator('#content .setup').isVisible())
+    assert.equal(await page.locator('.manual-cover, .tour').count(),0)
+    assert.deepEqual(await page.locator('.begin a').evaluateAll(nodes=>nodes.map(a=>a.hash)),['#tour','#lab','#start'])
+   }
+   await page.click('.begin a[href="#tour"]')
+   await page.waitForSelector('article .hot')
+   assert.equal(await page.locator('.manual-cover, #content .setup, #content .begin').count(),0)
+   await page.goto(base)
    for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)

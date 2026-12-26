@@ -24,7 +24,7 @@
     "DistanceField3D": 8,
     "FastBlur": 1,
     "Pixelate": 2,
-    "VideoToSignal": 1,
+    "LumaProbe": 1,
     "Grade": 1,
     "Curves": 1,
     "ColorRamp": 1,
@@ -53,8 +53,8 @@
     "VectorRender": 1,
     "Mesh": 3,
     "MeshCV": 1,
-    "ShaderCult": 2,
-    "ShaderCultCV": 1
+    "ShaderRite": 2,
+    "ShaderRiteCV": 1
   },
   "product": "video",
   "title": "Signal Cult Video · Visual manual",

@@ -167,10 +167,10 @@ extern "C" __declspec(dllexport) void profileGraph() {
 		out << "GPU " << glGetString(GL_RENDERER) << " " << glGetString(GL_VERSION) << "\n";
 		out << "WIDTH " << w << "\n";
 		std::vector<MonitorPanel*> monitors;
-		std::vector<VideoToSignalPanel*> taps;
+		std::vector<LumaProbePanel*> taps;
 		for (auto* panel : APP->scene->rack->getModules()) {
 			if (auto* m = dynamic_cast<MonitorPanel*>(panel)) monitors.push_back(m);
-			if (auto* t = dynamic_cast<VideoToSignalPanel*>(panel)) taps.push_back(t);
+			if (auto* t = dynamic_cast<LumaProbePanel*>(panel)) taps.push_back(t);
 			auto* m = panel->module;
 			if (m->model->slug == "PatchMaster") m->params.at(0).setValue(1.f);
 			out << "MODEL " << m->id << " " << m->model->slug << "\n";

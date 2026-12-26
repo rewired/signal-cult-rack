@@ -4,7 +4,7 @@ static void checkLegacyVideo(std::ostream& log) {
 	auto tick = [&](Module& m, int n = 1) {
 		while (n--) { m.process(args); ++args.frame; }
 	};
-	VideoToSignal m;
+	LumaProbe m;
 	auto silent = [&] {
 		check(m.outputs[m.CV].getVoltage() == 0 && m.outputs[m.AUDIO].getVoltage() == 0,
 			"stale video at converter outputs");
@@ -54,7 +54,7 @@ static void checkLegacyVideo(std::ostream& log) {
 	tick(m, 512);
 	silent();
 
-	SignalToVideo rev;
+	LumaDrive rev;
 	rev.params[rev.MODE].setValue(1);
 	rev.inputs[rev.SIGNAL].channels = 1;
 	for (int i = 1; i <= 3; ++i) {

@@ -1,10 +1,10 @@
 using signalcult::rgb;
 using signalcult::ink;
 using signalcult::circle;
-int accentIndex(FilterCult* m){
+int accentIndex(FilterRite* m){
     return m?std::clamp(int(m->params[COLOR].getValue()),0,5):0;
 }
-int voiceAccentIndex(FilterCult* m,int ch){
+int voiceAccentIndex(FilterRite* m,int ch){
     if(!ch)return accentIndex(m);
     // Order the other five accents by contrast with the selected base.
     static constexpr int order[6][5]={
@@ -14,7 +14,7 @@ int voiceAccentIndex(FilterCult* m,int ch){
     return order[accentIndex(m)][(ch-1)%5];
 }
 using signalcult::paletteColor;
-NVGcolor accent(FilterCult* m,bool glass=false){
+NVGcolor accent(FilterRite* m,bool glass=false){
     return paletteColor(accentIndex(m),glass);
 }
 void line(NVGcontext* g,float x,float y,float u,float v,NVGcolor c,float w=1){
@@ -32,7 +32,7 @@ float angle(float v){return (v*2-1)*sweep;}
 #include "browser.hpp"
 struct Dial:sc::ui::BaseCenterKnob {
     void onAction(const ActionEvent&) override {
-        if(paramId==TYPE)openBrowser(static_cast<FilterCult*>(module));
+        if(paramId==TYPE)openBrowser(static_cast<FilterRite*>(module));
     }
     Dial(){minAngle=-sweep;maxAngle=sweep;}
 };
@@ -42,7 +42,7 @@ struct Ring:sc::ui::InfluenceRingKnob {
     std::array<Target,16> targets{};
     int targetCount=0,lastHit=-1,doubleHit=-1;
     void onButton(const ButtonEvent& e) override {
-        auto m=static_cast<FilterCult*>(module);
+        auto m=static_cast<FilterRite*>(module);
         if(m&&m->voices.load()>1&&e.action==GLFW_PRESS){
             int hit=-1;
             float best=100;
@@ -68,14 +68,14 @@ struct Ring:sc::ui::InfluenceRingKnob {
         Knob::onButton(e);
     }
     void onDoubleClick(const DoubleClickEvent& e) override {
-        auto m=static_cast<FilterCult*>(module);
+        auto m=static_cast<FilterRite*>(module);
         if(m&&m->voices.load()>1&&doubleHit>=0){
             m->visualSolo(doubleHit);
             e.consume(this);
         }else InfluenceRingKnob::onDoubleClick(e);
     }
     void draw(const DrawArgs& args) override {
-        auto m=static_cast<FilterCult*>(module);
+        auto m=static_cast<FilterRite*>(module);
         int i=paramId-COUNT;
         auto g=args.vg;
         targetCount=0;
@@ -153,7 +153,7 @@ constexpr int inputIds[]={NOTE,GATE,CUT,RES,LEFT,RIGHT,DRIVE,MIX};
 constexpr float inputX[]={26,68,114,156};
 constexpr const char* portText[]={"NOTE","GATE","CUT","RES","IN L","IN R","DRV","MIX"};
 struct Print:widget::TransparentWidget {
-    FilterCult* m=nullptr;
+    FilterRite* m=nullptr;
     void draw(const DrawArgs& args) override {
         auto g=args.vg;
         for(int j=0;j<8;j++)label(g,inputX[j%4],276+42*(j/4),portText[j],ink(),10);
@@ -165,8 +165,8 @@ struct Print:widget::TransparentWidget {
 
     }
 };
-FilterCult* adjacent(ControlModule* c){
-    return c?sc::findModule<FilterCult>(c->rightExpander.moduleId):nullptr;
+FilterRite* adjacent(ControlModule* c){
+    return c?sc::findModule<FilterRite>(c->rightExpander.moduleId):nullptr;
 }
 struct ControlPrint:widget::TransparentWidget {
     ControlModule* control=nullptr;
@@ -188,9 +188,9 @@ struct ControlPrint:widget::TransparentWidget {
 struct ControlWidget:ModuleWidget {
     ControlWidget(ControlModule* c){
         setModule(c);
-        setPanel(createPanel(asset::plugin(pluginInstance,"res/FilterControl.svg"),asset::plugin(pluginInstance,"res/FilterControl-dark.svg")));
+        setPanel(createPanel(asset::plugin(pluginInstance,"res/FilterRiteCV.svg"),asset::plugin(pluginInstance,"res/FilterRiteCV-dark.svg")));
         sc::ui::addPanelScrews(*this,c);
-        sc::ui::addPanelBrand(*this,pluginInstance,"control",20.f,100.f,true,"SIGNAL CULT");
+        sc::ui::addPanelBrand(*this,pluginInstance,"filter rite cv",14.f,110.f,true,"SIGNAL CULT");
         auto print=new ControlPrint;print->control=c;print->box.size=box.size;addChild(print);
         for(int i=0;i<3;i++)addInput(createInputCentered<sc::ui::InputPort>({23.f+i*37,95},c,i));
         for(int i=0;i<4;i++){
@@ -225,14 +225,14 @@ struct ControlWidget:ModuleWidget {
                 }
             };
             dial->onDragDeltaFn=[=](bool ring,float delta){
-                if(auto m=sc::findModule<FilterCult>(drag->module)){
+                if(auto m=sc::findModule<FilterRite>(drag->module)){
                     auto q=m->getParamQuantity(drag->param);
                     q->setImmediateValue(q->getValue()+delta*(ring?2.f:1.f));
                 }
             };
             dial->onDragFinishFn=[=](bool){
-                auto m=sc::findModule<FilterCult>(drag->module);if(!m)return;
-                auto h=new history::ParamChange;h->moduleId=m->id;h->paramId=drag->param;h->name="change filter control";
+                auto m=sc::findModule<FilterRite>(drag->module);if(!m)return;
+                auto h=new history::ParamChange;h->moduleId=m->id;h->paramId=drag->param;h->name="change filter rite cv parameter";
                 h->oldValue=drag->before;h->newValue=m->params[drag->param].getValue();APP->history->push(h);
             };
             dial->onDoubleClickResetFn=[=](bool ring){
@@ -245,11 +245,11 @@ struct ControlWidget:ModuleWidget {
     }
 };
 struct FilterWidget:ModuleWidget {
-    FilterWidget(FilterCult* m){
+    FilterWidget(FilterRite* m){
         setModule(m);
-        setPanel(createPanel(asset::plugin(pluginInstance,"res/FilterCult.svg"),asset::plugin(pluginInstance,"res/FilterCult-dark.svg")));
+        setPanel(createPanel(asset::plugin(pluginInstance,"res/FilterRite.svg"),asset::plugin(pluginInstance,"res/FilterRite-dark.svg")));
         sc::ui::addPanelScrews(*this,m);
-        sc::ui::addPanelBrand(*this,pluginInstance,"filter cult",20.f,150.f,true,"SIGNAL CULT AUDIO");
+        sc::ui::addPanelBrand(*this,pluginInstance,"filter rite",20.f,150.f,true,"SIGNAL CULT AUDIO");
         auto print=new Print;print->m=m;print->box.size=box.size;addChild(print);
         for(int i=0;i<3;i++){
             auto b=new sc::ui::PanelActionButton;b->box.pos={206.f+i*48,319};
@@ -272,7 +272,7 @@ struct FilterWidget:ModuleWidget {
         for(int i=0;i<2;i++)addOutput(createOutputCentered<sc::ui::OutputPort>({380.f+42*i,338},m,i));
     }
     void appendContextMenu(Menu* menu) override {
-        auto m=static_cast<FilterCult*>(module);
+        auto m=static_cast<FilterRite*>(module);
         if(!m)return;
         int64_t modId=m->id;
         menu->addChild(new MenuSeparator);
@@ -284,7 +284,7 @@ struct FilterWidget:ModuleWidget {
                     return mod?size_t(mod->getParamQuantity(id)->getValue()):0;
                 },
                 [modId,id](size_t i){
-                    auto* mod=dynamic_cast<FilterCult*>(APP->engine->getModule(modId));
+                    auto* mod=dynamic_cast<FilterRite*>(APP->engine->getModule(modId));
                     if(!mod)return;
                     if(id==TYPE){selectFilter(mod,int(i));return;}
                     auto* pq=mod->getParamQuantity(id);

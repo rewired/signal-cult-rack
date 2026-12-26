@@ -1,12 +1,12 @@
 #pragma once
 
-#include "shader_cult.hpp"
+#include "shader_rite.hpp"
 
 namespace video {
 
-// 16 HP chainable expander docked to the right of Shader Cult (or another Shader Cult CV).
+// 16 HP chainable expander docked to the right of Shader Rite (or another Shader Rite CV).
 // Up to 4 units can be chained for +32 CV inputs (iParam[8..39]) and +32 CV outputs (mainCV 0..31).
-struct ShaderCultCV : StyledModule {
+struct ShaderRiteCV : StyledModule {
 	enum ParamIds {
 		P0, P1, P2, P3, P4, P5, P6, P7,
 		P0_CV, P1_CV, P2_CV, P3_CV, P4_CV, P5_CV, P6_CV, P7_CV,
@@ -56,10 +56,10 @@ struct ShaderCultCV : StyledModule {
 	float cachedAlpha = 1.f;
 	dsp::ClockDivider uiDivider;
 
-	ShaderCultUpMsg upBuf[2]{};
-	ShaderCultDownMsg downBuf[2]{};
+	ShaderRiteUpMsg upBuf[2]{};
+	ShaderRiteDownMsg downBuf[2]{};
 
-	ShaderCultCV() {
+	ShaderRiteCV() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, 0);
 		for (int i = 0; i < 8; ++i) {
 			const std::string name = string::f("Expander Param %d", i + 1);
@@ -87,8 +87,8 @@ struct ShaderCultCV : StyledModule {
 		next = clamp(next, 0, 2);
 		if (before == next) return;
 		setRangeMode(next);
-		sc::pushPropertyAction<ShaderCultCV, int>(this, "change Shader Cult CV output range", before, next,
-			[](ShaderCultCV* m, int v) { m->setRangeMode(v); });
+		sc::pushPropertyAction<ShaderRiteCV, int>(this, "change Shader Rite CV output range", before, next,
+			[](ShaderRiteCV* m, int v) { m->setRangeMode(v); });
 	}
 
 	void setSmoothMode(int next) {
@@ -101,8 +101,8 @@ struct ShaderCultCV : StyledModule {
 		next = clamp(next, 0, 3);
 		if (before == next) return;
 		setSmoothMode(next);
-		sc::pushPropertyAction<ShaderCultCV, int>(this, "change Shader Cult CV smoothing", before, next,
-			[](ShaderCultCV* m, int v) { m->setSmoothMode(v); });
+		sc::pushPropertyAction<ShaderRiteCV, int>(this, "change Shader Rite CV smoothing", before, next,
+			[](ShaderRiteCV* m, int v) { m->setSmoothMode(v); });
 	}
 
 	void onReset(const ResetEvent& e) override {
@@ -133,12 +133,12 @@ struct ShaderCultCV : StyledModule {
 		routingChanged();
 	}
 
-	static bool isShaderCultHostOrCv(const engine::Module* m) {
+	static bool isShaderRiteHostOrCv(const engine::Module* m) {
 		return m && m->model && m->model->plugin == pluginInstance &&
-			(m->model->slug == "ShaderCult" || m->model->slug == "ShaderCultCV");
+			(m->model->slug == "ShaderRite" || m->model->slug == "ShaderRiteCV");
 	}
-	static bool isShaderCultCv(const engine::Module* m) {
-		return m && m->model && m->model->plugin == pluginInstance && m->model->slug == "ShaderCultCV";
+	static bool isShaderRiteCv(const engine::Module* m) {
+		return m && m->model && m->model->plugin == pluginInstance && m->model->slug == "ShaderRiteCV";
 	}
 
 	void processBypass(const ProcessArgs&) override {
@@ -147,17 +147,17 @@ struct ShaderCultCV : StyledModule {
 			smoothedOut[i] = 0.f;
 			outputs[OUT0 + i].setVoltage(0.f);
 		}
-		if (isShaderCultCv(rightExpander.module) && rightExpander.module->leftExpander.producerMessage) {
-			auto* nextDown = static_cast<ShaderCultDownMsg*>(rightExpander.module->leftExpander.producerMessage);
-			*nextDown = ShaderCultDownMsg{};
+		if (isShaderRiteCv(rightExpander.module) && rightExpander.module->leftExpander.producerMessage) {
+			auto* nextDown = static_cast<ShaderRiteDownMsg*>(rightExpander.module->leftExpander.producerMessage);
+			*nextDown = ShaderRiteDownMsg{};
 			rightExpander.module->leftExpander.messageFlipRequested = true;
 		}
-		if (isShaderCultHostOrCv(leftExpander.module) && leftExpander.module->rightExpander.producerMessage) {
-			auto* upOut = static_cast<ShaderCultUpMsg*>(leftExpander.module->rightExpander.producerMessage);
-			upOut->magic = ShaderCultUpMsg::kMagic;
+		if (isShaderRiteHostOrCv(leftExpander.module) && leftExpander.module->rightExpander.producerMessage) {
+			auto* upOut = static_cast<ShaderRiteUpMsg*>(leftExpander.module->rightExpander.producerMessage);
+			upOut->magic = ShaderRiteUpMsg::kMagic;
 			upOut->bankCount = 0;
 			upOut->cvOutMask = 0;
-			std::fill_n(upOut->params, kShaderCultMaxCvOuts, 0.f);
+			std::fill_n(upOut->params, kShaderRiteMaxCvOuts, 0.f);
 			leftExpander.module->rightExpander.messageFlipRequested = true;
 		}
 	}
@@ -181,24 +181,24 @@ struct ShaderCultCV : StyledModule {
 
 		// 2. Downstream (Left -> Right): receive bank index & CV outputs from non-bypassed left neighbor
 		int myBank = 0;
-		ShaderCultDownMsg downIn{};
-		if (isShaderCultHostOrCv(leftExpander.module) && !leftExpander.module->isBypassed() && leftExpander.consumerMessage) {
-			const auto* msg = static_cast<const ShaderCultDownMsg*>(leftExpander.consumerMessage);
-			if (msg->magic == ShaderCultDownMsg::kMagic && msg->bankIndex > 0) {
+		ShaderRiteDownMsg downIn{};
+		if (isShaderRiteHostOrCv(leftExpander.module) && !leftExpander.module->isBypassed() && leftExpander.consumerMessage) {
+			const auto* msg = static_cast<const ShaderRiteDownMsg*>(leftExpander.consumerMessage);
+			if (msg->magic == ShaderRiteDownMsg::kMagic && msg->bankIndex > 0) {
 				downIn = *msg;
 				myBank = downIn.bankIndex;
 			}
 		}
 		bankIndex.store(myBank, std::memory_order_relaxed);
 
-		// Forward downstream to right ShaderCultCV if docked
-		if (isShaderCultCv(rightExpander.module) && rightExpander.module->leftExpander.producerMessage) {
-			auto* nextDown = static_cast<ShaderCultDownMsg*>(rightExpander.module->leftExpander.producerMessage);
-			if (myBank > 0 && myBank < kShaderCultMaxBanks + 1) {
+		// Forward downstream to right ShaderRiteCV if docked
+		if (isShaderRiteCv(rightExpander.module) && rightExpander.module->leftExpander.producerMessage) {
+			auto* nextDown = static_cast<ShaderRiteDownMsg*>(rightExpander.module->leftExpander.producerMessage);
+			if (myBank > 0 && myBank < kShaderRiteMaxBanks + 1) {
 				*nextDown = downIn;
 				nextDown->bankIndex = myBank + 1;
 			} else {
-				*nextDown = ShaderCultDownMsg{};
+				*nextDown = ShaderRiteDownMsg{};
 			}
 			rightExpander.module->leftExpander.messageFlipRequested = true;
 		}
@@ -215,7 +215,7 @@ struct ShaderCultCV : StyledModule {
 		}
 		const float alpha = cachedAlpha;
 
-		if (myBank >= 1 && myBank <= kShaderCultMaxBanks) {
+		if (myBank >= 1 && myBank <= kShaderRiteMaxBanks) {
 			const int baseCh = (myBank - 1) * 8;
 			for (int i = 0; i < 8; ++i) {
 				const float raw = downIn.cvOutputs[baseCh + i];
@@ -233,19 +233,19 @@ struct ShaderCultCV : StyledModule {
 			}
 		}
 
-		// 4. Upstream (Right -> Left): merge non-bypassed right neighbor's ShaderCultUpMsg with our own 8 params & output mask
-		if (isShaderCultHostOrCv(leftExpander.module) && leftExpander.module->rightExpander.producerMessage) {
-			auto* upOut = static_cast<ShaderCultUpMsg*>(leftExpander.module->rightExpander.producerMessage);
-			upOut->magic = ShaderCultUpMsg::kMagic;
+		// 4. Upstream (Right -> Left): merge non-bypassed right neighbor's ShaderRiteUpMsg with our own 8 params & output mask
+		if (isShaderRiteHostOrCv(leftExpander.module) && leftExpander.module->rightExpander.producerMessage) {
+			auto* upOut = static_cast<ShaderRiteUpMsg*>(leftExpander.module->rightExpander.producerMessage);
+			upOut->magic = ShaderRiteUpMsg::kMagic;
 			int totalBanks = 1;
 			uint32_t mergedMask = localOutMask;
 			for (int i = 0; i < 8; ++i) upOut->params[i] = localParams[i];
-			for (int i = 8; i < kShaderCultMaxCvOuts; ++i) upOut->params[i] = 0.f;
+			for (int i = 8; i < kShaderRiteMaxCvOuts; ++i) upOut->params[i] = 0.f;
 
-			if (isShaderCultCv(rightExpander.module) && !rightExpander.module->isBypassed() && rightExpander.consumerMessage) {
-				const auto* rMsg = static_cast<const ShaderCultUpMsg*>(rightExpander.consumerMessage);
-				if (rMsg->magic == ShaderCultUpMsg::kMagic && rMsg->bankCount > 0) {
-					const int rightBanks = clamp(rMsg->bankCount, 0, kShaderCultMaxBanks - 1);
+			if (isShaderRiteCv(rightExpander.module) && !rightExpander.module->isBypassed() && rightExpander.consumerMessage) {
+				const auto* rMsg = static_cast<const ShaderRiteUpMsg*>(rightExpander.consumerMessage);
+				if (rMsg->magic == ShaderRiteUpMsg::kMagic && rMsg->bankCount > 0) {
+					const int rightBanks = clamp(rMsg->bankCount, 0, kShaderRiteMaxBanks - 1);
 					totalBanks = 1 + rightBanks;
 					for (int i = 0; i < rightBanks * 8; ++i)
 						upOut->params[8 + i] = rMsg->params[i];
@@ -275,18 +275,18 @@ struct ShaderCultCV : StyledModule {
 	}
 };
 
-struct ShaderCultCVPanel : Panel {
+struct ShaderRiteCVPanel : Panel {
 	struct DynamicParamLabel : widget::TransparentWidget {
-		ShaderCultCV* source = nullptr;
+		ShaderRiteCV* source = nullptr;
 		int row = 0;
-		DynamicParamLabel(Vec centerLeft, ShaderCultCV* m, int r) : source(m), row(r) {
+		DynamicParamLabel(Vec centerLeft, ShaderRiteCV* m, int r) : source(m), row(r) {
 			box.pos = centerLeft.minus(Vec(0.f, 7.f));
 			box.size = Vec(64.f, 14.f);
 		}
 		void draw(const DrawArgs& args) override {
 			const int b = source ? source->bankIndex.load(std::memory_order_relaxed) : 0;
 			std::string txt;
-			if (b >= 1 && b <= kShaderCultMaxBanks)
+			if (b >= 1 && b <= kShaderRiteMaxBanks)
 				txt = string::f("P%d", 8 * b + row + 1);
 			else
 				txt = string::f("+%d", row + 1);
@@ -295,25 +295,25 @@ struct ShaderCultCVPanel : Panel {
 	};
 
 	struct DynamicOutLabel : widget::TransparentWidget {
-		ShaderCultCV* source = nullptr;
+		ShaderRiteCV* source = nullptr;
 		int row = 0;
-		DynamicOutLabel(Vec center, ShaderCultCV* m, int r) : source(m), row(r) {
+		DynamicOutLabel(Vec center, ShaderRiteCV* m, int r) : source(m), row(r) {
 			box.pos = center.minus(Vec(12.f, 7.f));
 			box.size = Vec(24.f, 14.f);
 		}
 		void draw(const DrawArgs& args) override {
 			const int b = source ? source->bankIndex.load(std::memory_order_relaxed) : 0;
-			const int idx = (b >= 1 && b <= kShaderCultMaxBanks) ? ((b - 1) * 8 + row + 1) : (row + 1);
+			const int idx = (b >= 1 && b <= kShaderRiteMaxBanks) ? ((b - 1) * 8 + row + 1) : (row + 1);
 			drawText(args.vg, {12.f, 7.f}, string::f("O%d", idx), 8.2f, NVG_ALIGN_CENTER, outputInk());
 		}
 	};
 
 	struct ChainBadge : widget::TransparentWidget {
-		ShaderCultCV* source = nullptr;
-		ChainBadge(Vec pos, Vec size, ShaderCultCV* m) : source(m) { box = {pos, size}; }
+		ShaderRiteCV* source = nullptr;
+		ChainBadge(Vec pos, Vec size, ShaderRiteCV* m) : source(m) { box = {pos, size}; }
 		void draw(const DrawArgs& args) override {
 			const int b = source ? source->bankIndex.load(std::memory_order_relaxed) : 0;
-			const bool ok = b >= 1 && b <= kShaderCultMaxBanks;
+			const bool ok = b >= 1 && b <= kShaderRiteMaxBanks;
 			const float cy = box.size.y * 0.5f;
 			nvgBeginPath(args.vg);
 			nvgCircle(args.vg, 10.f, cy, 3.2f);
@@ -321,13 +321,13 @@ struct ShaderCultCVPanel : Panel {
 			nvgFill(args.vg);
 			std::string msg = ok
 				? string::f("BANK %d \u00b7 P%d\u2013P%d", b, 8 * b + 1, 8 * b + 8)
-				: (b > kShaderCultMaxBanks ? "MAX 4 BANKS" : "DOCK RIGHT OF SHADER");
+				: (b > kShaderRiteMaxBanks ? "MAX 4 BANKS" : "DOCK RIGHT OF SHADER");
 			drawText(args.vg, {19.f, cy + 0.5f}, msg, 7.8f, NVG_ALIGN_LEFT,
 				ok ? rgb(0xf4f3ef) : themed(0xb2b2b6, 0x8f929b), "Nunito-Bold.ttf");
 		}
 	};
 
-	explicit ShaderCultCVPanel(ShaderCultCV* m) : Panel(m, 16, "Shader Cult CV") {
+	explicit ShaderRiteCVPanel(ShaderRiteCV* m) : Panel(m, 16, "Shader Rite CV") {
 		// Left/center 3+3+2 CV Input banks (x=12..166, w=154)
 		addChild(new Section({{inset, 46.f}, {154.f, 99.f}}, Section::Controls, 3));
 		addChild(new Section({{inset, 152.f}, {154.f, 99.f}}, Section::Controls, 3));
@@ -341,14 +341,14 @@ struct ShaderCultCVPanel : Panel {
 		auto accentFn = []() -> const sc::AccentSpec& { return sc::kSignalCultRed; };
 		constexpr float rowY[8] = {62.5f, 95.5f, 128.5f, 168.5f, 201.5f, 234.5f, 274.5f, 307.5f};
 		for (int i = 0; i < 8; ++i) {
-			addInput(createInputCentered<CvPort>({31.f, rowY[i]}, m, ShaderCultCV::IN0 + i));
-			auto knobs = sc::ui::addCvKnobPair(*this, {147.f, rowY[i]}, m, ShaderCultCV::P0 + i, ShaderCultCV::P0_CV + i,
+			addInput(createInputCentered<CvPort>({31.f, rowY[i]}, m, ShaderRiteCV::IN0 + i));
+			auto knobs = sc::ui::addCvKnobPair(*this, {147.f, rowY[i]}, m, ShaderRiteCV::P0 + i, ShaderRiteCV::P0_CV + i,
 				[m, i] { return m ? m->visual(i) : sc::ui::CvKnobVisualState{}; }, accentFn);
-			registerCvRow(getInput(ShaderCultCV::IN0 + i), 147.f, knobs);
+			registerCvRow(getInput(ShaderRiteCV::IN0 + i), 147.f, knobs);
 			addChild(new DynamicParamLabel({49.f, rowY[i]}, m, i));
 
 			addChild(new DynamicOutLabel({183.f, rowY[i]}, m, i));
-			addOutput(createOutputCentered<CvPort>({208.f, rowY[i]}, m, ShaderCultCV::OUT0 + i));
+			addOutput(createOutputCentered<CvPort>({208.f, rowY[i]}, m, ShaderRiteCV::OUT0 + i));
 		}
 
 		// Bottom glass chain badge + range toggle button
@@ -360,10 +360,10 @@ struct ShaderCultCVPanel : Panel {
 		rangeBtn->menuIndicator = false;
 		rangeBtn->label = [m] {
 			const int r = m ? m->rangeMode.load(std::memory_order_relaxed) : 0;
-			return std::string(ShaderCultCV::rangeShortLabels[clamp(r, 0, 2)]);
+			return std::string(ShaderRiteCV::rangeShortLabels[clamp(r, 0, 2)]);
 		};
 		rangeBtn->open = [id = m ? m->id : -1] {
-			if (auto* mod = sc::findModule<ShaderCultCV>(id)) {
+			if (auto* mod = sc::findModule<ShaderRiteCV>(id)) {
 				const int cur = mod->rangeMode.load(std::memory_order_relaxed);
 				mod->editRangeMode((cur + 1) % 3);
 			}
@@ -373,26 +373,26 @@ struct ShaderCultCVPanel : Panel {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		Panel::appendContextMenu(menu);
-		auto* m = static_cast<ShaderCultCV*>(module);
+		auto* m = static_cast<ShaderRiteCV*>(module);
 		if (!m) return;
 		const int64_t id = m->id;
 		menu->addChild(new ui::MenuSeparator);
 		menu->addChild(createSubmenuItem("CV output range",
-			ShaderCultCV::rangeShortLabels[clamp(m->rangeMode.load(std::memory_order_relaxed), 0, 2)],
+			ShaderRiteCV::rangeShortLabels[clamp(m->rangeMode.load(std::memory_order_relaxed), 0, 2)],
 			[id](ui::Menu* sub) {
 				for (int i = 0; i < 3; ++i) {
-					sub->addChild(createCheckMenuItem(ShaderCultCV::rangeMenuLabels[i], "",
-						[id, i] { auto* mod = sc::findModule<ShaderCultCV>(id); return mod && mod->rangeMode.load(std::memory_order_relaxed) == i; },
-						[id, i] { if (auto* mod = sc::findModule<ShaderCultCV>(id)) mod->editRangeMode(i); }));
+					sub->addChild(createCheckMenuItem(ShaderRiteCV::rangeMenuLabels[i], "",
+						[id, i] { auto* mod = sc::findModule<ShaderRiteCV>(id); return mod && mod->rangeMode.load(std::memory_order_relaxed) == i; },
+						[id, i] { if (auto* mod = sc::findModule<ShaderRiteCV>(id)) mod->editRangeMode(i); }));
 				}
 			}));
 		menu->addChild(createSubmenuItem("CV output smoothing",
-			ShaderCultCV::smoothMenuLabels[clamp(m->smoothMode.load(std::memory_order_relaxed), 0, 3)],
+			ShaderRiteCV::smoothMenuLabels[clamp(m->smoothMode.load(std::memory_order_relaxed), 0, 3)],
 			[id](ui::Menu* sub) {
 				for (int i = 0; i < 4; ++i) {
-					sub->addChild(createCheckMenuItem(ShaderCultCV::smoothMenuLabels[i], "",
-						[id, i] { auto* mod = sc::findModule<ShaderCultCV>(id); return mod && mod->smoothMode.load(std::memory_order_relaxed) == i; },
-						[id, i] { if (auto* mod = sc::findModule<ShaderCultCV>(id)) mod->editSmoothMode(i); }));
+					sub->addChild(createCheckMenuItem(ShaderRiteCV::smoothMenuLabels[i], "",
+						[id, i] { auto* mod = sc::findModule<ShaderRiteCV>(id); return mod && mod->smoothMode.load(std::memory_order_relaxed) == i; },
+						[id, i] { if (auto* mod = sc::findModule<ShaderRiteCV>(id)) mod->editSmoothMode(i); }));
 				}
 			}));
 	}

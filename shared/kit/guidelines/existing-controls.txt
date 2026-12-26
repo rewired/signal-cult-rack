@@ -25,8 +25,8 @@ video/src/map_panel.hpp MapSwitch
 video/src/plugin.cpp FullscreenPreview
 video/src/scenes_panel.hpp SceneButton
 video/src/scenes_panel.hpp ScenePad
-video/src/shader_cult.hpp Card
-video/src/shader_cult.hpp MomentaryRoundButton
+video/src/shader_rite.hpp Card
+video/src/shader_rite.hpp MomentaryRoundButton
 video/src/sharing_panel.hpp SyphonManualButton
 video/src/style.hpp CvParamWidget
 video/src/style.hpp RoundAction

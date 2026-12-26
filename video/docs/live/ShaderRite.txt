@@ -4,10 +4,10 @@
 223,92|Link or export .glsl|Link an external .glsl file for automatic hot-reload whenever you save in an external editor such as VS Code, or export the current multi-pass shader with //@bufferA, //@image, //@cv and //@sound directives.
 312,92|Buffer A toggle|Enable or disable the persistent 16-bit RGBA ping-pong Buffer A pass. Reads its previous frame via iBufferA and feeds both the Image pass and the BUF A output jack.
 149,125|P1 – P4|Normalized 0–1 shader parameters exposed as iParam[0..3] and uParam0..uParam3. Drag the knob center for Base and the outer ring for signed CV Influence (−100% to +100%).
-321,125|P5 – P8|Normalized 0–1 shader parameters exposed as iParam[4..7] and uParam4..uParam7. Dock up to four Shader Cult CV expanders on the right to extend iParam[8..39].
+321,125|P5 – P8|Normalized 0–1 shader parameters exposed as iParam[4..7] and uParam4..uParam7. Dock up to four Shader Rite CV expanders on the right to extend iParam[8..39].
 149,261|Speed|Shader time playback rate from −4× to +4× (default 1×) with ±10 V CV and signed Influence. Integrated at audio sample rate for deterministic live and offline Recorder playback.
 234,261|Reset & Hold|RST trigger (1 V threshold, 0.1 V rearm) and button reset iTime, iFrame, Buffer A and feedback history. HOLD freezes time and stateful buffers while keeping the current frame visible.
 79,306|CH 0 – CH 3|Four RGBA video inputs mapped to iChannel0..iChannel3 with iChannelResolution[4] and iChannelConnected. Unplugged channels sample opaque black cleanly.
 233,306|BUF A|Video output of the persistent Buffer A pass so downstream modules such as Relief, Islands or Time Field can read intermediate simulation state directly.
-265,306|OUT|Main RGBA video output of the Image pass. Right-click Shader Cult to enable Image 1-frame feedback (iFeedback) or choose the automatic CV probe source.
+265,306|OUT|Main RGBA video output of the Image pass. Right-click Shader Rite to enable Image 1-frame feedback (iFeedback) or choose the automatic CV probe source.
 313,306|L & R audio|Stereo ±5 V audio outputs driven by the optional Sound tab (vec2 mainSound(int samp, float time)) synthesized on the GPU at audio sample rate via a lock-free ring buffer.

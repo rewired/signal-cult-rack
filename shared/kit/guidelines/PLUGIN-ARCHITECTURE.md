@@ -26,7 +26,7 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 
 - All headers in `kit/cpp/include/sc/` **MUST** compile cleanly with `-Wall -Wextra -Werror` under **both**:
   - `-std=c++17` (Video, Patchport, Drift)
-  - `-std=gnu++20 -fno-char8_t -fno-finite-math-only` (FilterCult, Link)
+  - `-std=gnu++20 -fno-char8_t -fno-finite-math-only` (FilterRite, Link)
 - `kit/cpp/include/sc/` **MUST NOT** depend on Windows-only headers (`windows.h`, D3D11, WinSock, etc.).
 - Real-time audio/video paths (`Module::process()`) **MUST** remain lock-free and allocation-free. Never allocate memory, acquire blocking mutexes, or perform file/network I/O on the DSP thread.
 - Context-menu lambdas and `history::ModuleAction` undo/redo handlers **MUST** capture `int64_t moduleId` and resolve via `sc::findModule<T>(moduleId)`. Never capture raw `Module*` pointers across asynchronous UI callbacks.

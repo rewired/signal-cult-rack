@@ -15,7 +15,7 @@ namespace video {
 
 // Lock-free SPSC stereo ring buffer for GPU mainSound() -> audio thread playback.
 // Kept header-only without Rack dependencies so production code is directly unit-tested.
-struct ShaderCultAudioRing {
+struct ShaderRiteAudioRing {
 	static constexpr uint32_t kCap = 32768; // enough for a 100 ms frame at 192 kHz plus jitter
 	static constexpr uint32_t kMask = kCap - 1;
 	float left[kCap]{};
@@ -308,7 +308,7 @@ inline bool hasGlslFunction(const std::string& code, const char* name) {
 	return false;
 }
 
-struct ShaderCultDoc {
+struct ShaderRiteDoc {
 	std::string name = "Signal Plasma";
 	std::string filePath;
 	std::string imageCode;
@@ -319,7 +319,7 @@ struct ShaderCultDoc {
 	bool imageFeedback = false;
 	int cvProbeSource = 0; // 0 = Image, 1 = Buffer A (used when cvCode is empty)
 
-	bool operator==(const ShaderCultDoc& o) const {
+	bool operator==(const ShaderRiteDoc& o) const {
 		return name == o.name && filePath == o.filePath &&
 			imageCode == o.imageCode && bufferACode == o.bufferACode &&
 			cvCode == o.cvCode && soundCode == o.soundCode &&
@@ -328,7 +328,7 @@ struct ShaderCultDoc {
 	}
 };
 
-struct ShaderCultPreset {
+struct ShaderRitePreset {
 	const char* name;
 	const char* subtitle;
 	bool bufferAEnabled;
@@ -339,8 +339,8 @@ struct ShaderCultPreset {
 	const char* soundCode;
 };
 
-inline const std::array<ShaderCultPreset, 8>& shaderCultPresets() {
-	static const std::array<ShaderCultPreset, 8> presets{{
+inline const std::array<ShaderRitePreset, 8>& shaderRitePresets() {
+	static const std::array<ShaderRitePreset, 8> presets{{
 		{
 			"Signal Plasma",
 			"1-Pass · Domain-warped interference + optional CH 0 warp",
@@ -629,7 +629,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     fragColor = vec4(next, cur, 0.0, 1.0);
 }
 )GLSL",
-R"GLSL(// Custom CV Pass · Samples 8 wave heights across the tank for Shader Cult CV outputs
+R"GLSL(// Custom CV Pass · Samples 8 wave heights across the tank for Shader Rite CV outputs
 float mainCV(int ch) {
     int colIdx = ch - (ch / 8) * 8;
     float x = (float(colIdx) + 0.5) / 8.0;
@@ -786,7 +786,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 			"1-Pass + Custom CV + Sound · GPU modulator & stereo wavetable synth",
 			false, false,
 R"GLSL(// Signal Cult · CV & Sound Synth Lab
-// Visualizes the 8 harmonic CV waves (dock Shader Cult CV to tap OUT 1..8)
+// Visualizes the 8 harmonic CV waves (dock Shader Rite CV to tap OUT 1..8)
 // and drives stereo audio on L/R via the Sound tab!
 // P1: Base Freq  P2: Spread  P3: Warp  P4: Phase
 // P5: Mod Depth  P6: Stereo  P7: Brightness  P8: Harmonics
@@ -839,10 +839,10 @@ vec2 mainSound(int samp, float time) {
 	return presets;
 }
 
-inline ShaderCultDoc shaderCultDocFromPreset(int index) {
-	const auto& list = shaderCultPresets();
+inline ShaderRiteDoc shaderRiteDocFromPreset(int index) {
+	const auto& list = shaderRitePresets();
 	const auto& p = list[size_t(index >= 0 && index < int(list.size()) ? index : 0)];
-	ShaderCultDoc doc;
+	ShaderRiteDoc doc;
 	doc.name = p.name;
 	doc.imageCode = p.imageCode;
 	doc.bufferACode = p.bufferACode;
@@ -854,7 +854,7 @@ inline ShaderCultDoc shaderCultDocFromPreset(int index) {
 }
 
 // Match case-insensitive //@image, //@bufferA, //@cv, //@sound directives (allowing trailing comments/spaces).
-inline int matchShaderCultDirective(const std::string& line) {
+inline int matchShaderRiteDirective(const std::string& line) {
 	size_t p = 0;
 	while (p < line.size() && (line[p] == ' ' || line[p] == '\t')) ++p;
 	if (line.compare(p, 3, "//@") != 0) return -1;
@@ -875,15 +875,15 @@ inline int matchShaderCultDirective(const std::string& line) {
 inline constexpr size_t kShaderPassBytes = 65536;
 inline constexpr size_t kShaderFileBytes = 131072;
 
-inline bool validShaderPassSizes(const ShaderCultDoc& d) {
+inline bool validShaderPassSizes(const ShaderRiteDoc& d) {
 	return d.imageCode.size() <= kShaderPassBytes && d.bufferACode.size() <= kShaderPassBytes &&
 		d.cvCode.size() <= kShaderPassBytes && d.soundCode.size() <= kShaderPassBytes;
 }
 
-inline bool mergeShaderEdits(const ShaderCultDoc& base, const ShaderCultDoc& draft, ShaderCultDoc& live) {
+inline bool mergeShaderEdits(const ShaderRiteDoc& base, const ShaderRiteDoc& draft, ShaderRiteDoc& live) {
 	auto next = live;
-	for (auto field : {&ShaderCultDoc::imageCode, &ShaderCultDoc::bufferACode,
-			&ShaderCultDoc::cvCode, &ShaderCultDoc::soundCode}) {
+	for (auto field : {&ShaderRiteDoc::imageCode, &ShaderRiteDoc::bufferACode,
+			&ShaderRiteDoc::cvCode, &ShaderRiteDoc::soundCode}) {
 		if (draft.*field == base.*field) continue;
 		if (live.*field != base.*field && live.*field != draft.*field) return false;
 		next.*field = draft.*field;
@@ -895,7 +895,7 @@ inline bool mergeShaderEdits(const ShaderCultDoc& base, const ShaderCultDoc& dra
 }
 
 // Replace the pass set on import. A linked file without flags inherits the live switches.
-inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
+inline void parseShaderRiteFile(const std::string& raw, ShaderRiteDoc& doc, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
 	std::string text = sanitizeShaderUtf8(raw, hadInvalidUtf8);
 	const bool hadBuffer = !doc.bufferACode.empty();
 	bool enabled = !reload || !hadBuffer || doc.bufferAEnabled;
@@ -929,7 +929,7 @@ inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool
 		while (pos <= text.size()) {
 			size_t nl = text.find('\n', pos);
 			std::string line = nl == std::string::npos ? text.substr(pos) : text.substr(pos, nl - pos);
-			if (!inBlock && matchShaderCultDirective(line) >= 0) {
+			if (!inBlock && matchShaderRiteDirective(line) >= 0) {
 				hasDirectives = true;
 				break;
 			}
@@ -959,7 +959,7 @@ inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool
 	while (pos <= text.size()) {
 		size_t nl = text.find('\n', pos);
 		std::string line = nl == std::string::npos ? text.substr(pos) : text.substr(pos, nl - pos);
-		const int dir = !inBlock ? matchShaderCultDirective(line) : -1;
+		const int dir = !inBlock ? matchShaderRiteDirective(line) : -1;
 		if (dir >= 0) {
 			// A separator newline belongs to the marker only for an unterminated previous pass.
 			if (line.size() >= 10 && line.compare(line.size()-10, 10, " // sc-eol") == 0) {
@@ -985,7 +985,7 @@ inline void parseShaderCultFile(const std::string& raw, ShaderCultDoc& doc, bool
 }
 
 // Bounded, lock-safe file loader enforcing 128 KiB total and 64 KiB per-pass limits.
-inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& doc, std::string& errOut, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
+inline bool readShaderRiteFileBounded(const std::string& path, ShaderRiteDoc& doc, std::string& errOut, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
 	std::error_code ec;
 	const auto fpath = std::filesystem::u8path(path);
 	if (!std::filesystem::is_regular_file(fpath, ec)) {
@@ -1015,8 +1015,8 @@ inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& do
 	}
 	buf.resize(got);
 
-	ShaderCultDoc parsed = doc;
-	parseShaderCultFile(buf, parsed, hadInvalidUtf8, reload);
+	ShaderRiteDoc parsed = doc;
+	parseShaderRiteFile(buf, parsed, hadInvalidUtf8, reload);
 	if (!validShaderPassSizes(parsed)) {
 		errOut = "Shader pass exceeds 64 KiB limit";
 		return false;
@@ -1026,7 +1026,7 @@ inline bool readShaderCultFileBounded(const std::string& path, ShaderCultDoc& do
 	return true;
 }
 
-inline std::string serializeShaderCultFile(const ShaderCultDoc& doc) {
+inline std::string serializeShaderRiteFile(const ShaderRiteDoc& doc) {
 	std::string out;
 	if (doc.imageFeedback || doc.cvProbeSource || !doc.bufferACode.empty()) {
 		out = "//@shadercult ";
@@ -1051,6 +1051,6 @@ inline std::string serializeShaderCultFile(const ShaderCultDoc& doc) {
 	return out;
 }
 
-bool writeShaderCultFile(const std::string& path, const ShaderCultDoc& doc, std::string& error);
+bool writeShaderRiteFile(const std::string& path, const ShaderRiteDoc& doc, std::string& error);
 
 } // namespace video

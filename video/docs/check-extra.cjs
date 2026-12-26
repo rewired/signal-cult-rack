@@ -5,6 +5,11 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     await page.evaluate(id => { location.hash = id }, id)
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
+  for (const [oldId,id] of [['VideoToSignal','LumaProbe'],['SignalToVideo','LumaDrive'],['ShaderCult','ShaderRite'],['ShaderCultCV','ShaderRiteCV']]) {
+    await page.evaluate(key => { location.hash = key+'/1' }, oldId)
+    await page.waitForFunction(key => SCManual.getState().active.id === key, id)
+    assert.equal(await page.evaluate(() => location.hash), '#'+id+'/1')
+  }
   for (const [id, expected] of [
     ['Pattern',['480 × 270','24 fps']],
     ['TimeField',['1920 × 1080','24 fps']],
@@ -33,19 +38,19 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     links.map(link => link.getAttribute('href')))
   assert.deepEqual(cards, nav.filter(href => modules.includes(href)), 'Module cards must follow chapter order')
   assert.deepEqual([...cards].sort(), modules.sort(), 'Expected one card per Video module')
-  for (const [main, expander] of [['VectorText', 'TextCue'], ['Mesh', 'MeshCV'], ['ShaderCult', 'ShaderCultCV']]) {
+  for (const [main, expander] of [['VectorText', 'TextCue'], ['Mesh', 'MeshCV'], ['ShaderRite', 'ShaderRiteCV']]) {
     const index = nav.indexOf('#' + main)
     assert.ok(index >= 0, `Missing chapter for ${main}`)
     assert.equal(nav[index + 1], '#' + expander, `${expander} must follow ${main}`)
   }
-  for (const id of ['VectorSvg', 'VectorMerge', 'VectorSelect', 'VectorStyle', 'TextCue', 'MeshCV', 'ShaderCult', 'ShaderCultCV']) {
+  for (const id of ['VectorSvg', 'VectorMerge', 'VectorSelect', 'VectorStyle', 'TextCue', 'MeshCV', 'ShaderRite', 'ShaderRiteCV']) {
     assert.ok(await page.locator(`article a[href="#${id}"]`).count(), `Missing quick-start link to ${id}`)
     await visit(id)
     assert.ok(await page.locator('article .figure img').count(), `Missing panel tour for ${id}`)
     await visit('start')
   }
   for (const [id, words] of [
-    ['ShaderCult', ['Ctrl+Enter', 'Raymarching Monolith', 'iBufferA', 'mainSound', 'hot-reload']],
+    ['ShaderRite', ['Ctrl+Enter', 'Raymarching Monolith', 'iBufferA', 'mainSound', 'hot-reload']],
     ['Mesh', ['Ping-Pong', 'Clip crossfade', 'SC_DISPLAY_01', 'Part / Material ID']],
     ['VectorShape', ['Rounded Rectangle', 'Sides', 'Detail']],
     ['VectorRender', ['VIDEO', 'MASK', 'ID', 'DIST', 'signed distance field']],
@@ -76,7 +81,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     ['Fractal', 'INTERNAL RESOLUTION', 'Ultra · 100%'],
     ['DistanceField3D', 'INTERNAL RESOLUTION', 'Ultra · 100%'],
     ['Pattern', 'RESOLUTION PRESET', 'Free (1–4096 px per side)'],
-    ['SignalToVideo', 'LEVEL RESOLUTION', 'Free (1–4096 px per side)']
+    ['LumaDrive', 'LEVEL RESOLUTION', 'Free (1–4096 px per side)']
   ]) {
     await visit(module)
     const summary = page.locator('article .ref .entry button').filter({hasText: field}).locator('small')

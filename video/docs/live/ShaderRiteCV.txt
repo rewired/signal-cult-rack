@@ -1,4 +1,4 @@
 147,62|Bank inputs (+1 to +8)|Eight normalized 0–1 shader parameters with Base + signed Influence (−100% to +100%) and ±10 V CV jacks. Automatically map to iParam[8..15] on Bank 1, iParam[16..23] on Bank 2, iParam[24..31] on Bank 3 and iParam[32..39] on Bank 4.
-208,62|Shader CV outputs (O1 – O8)|Eight CV outputs driven by Shader Cult’s optional CV pass (float mainCV(int ch) for channels 0–31). When the CV tab is empty, Shader Cult automatically probes Image or Buffer A luminance and RGB channels.
-89,340|Chain status|Shows BANK 1–4 and the active parameter range (P9–P16 up to P33–P40) with a red LED when docked to the right of Shader Cult or another Shader Cult CV. Up to four expanders can be chained.
+208,62|Shader CV outputs (O1 – O8)|Eight CV outputs driven by Shader Rite’s optional CV pass (float mainCV(int ch) for channels 0–31). When the CV tab is empty, Shader Rite automatically probes Image or Buffer A luminance and RGB channels.
+89,340|Chain status|Shows BANK 1–4 and the active parameter range (P9–P16 up to P33–P40) with a red LED when docked to the right of Shader Rite or another Shader Rite CV. Up to four expanders can be chained.
 200,340|Output range & smoothing|Click to cycle CV output scaling between 0..10 V (unipolar 0..1), ±5 V (bipolar 0..1) and ±10 V (signed −1..+1). Right-click to choose output slew smoothing (Off, Fast, Medium or Slow).

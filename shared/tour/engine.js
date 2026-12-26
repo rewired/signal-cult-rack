@@ -126,7 +126,7 @@ export async function build(state){
   const camera=new T.PerspectiveCamera(24,1,1,4000),scene=new T.Scene();
   const [gltf,seq,filter,front,controlFront,hdr,finish]=await Promise.all([
     state.loadModel().then(bytes=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'assets/3d/')),prepare(true),displays(),
-    new T.TextureLoader().loadAsync('assets/3d/front.webp?v=4'),new T.TextureLoader().loadAsync('assets/3d/control.webp?v=1'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
+    new T.TextureLoader().loadAsync('assets/3d/front.webp?v=5'),new T.TextureLoader().loadAsync('assets/3d/control.webp?v=2'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
     loadPatina().catch(error=>{console.warn('Using clean panels',error);return null})
   ]);
   const {assemble,studio}=sceneTools({rack:true,finish});
@@ -358,7 +358,7 @@ export async function build(state){
     return renderer.compileAsync(root,camera,scene);
   }
   const ready=compileViews(scene);
-  // The first camera angle crops most of Filter Cult. Upload both panels
+  // The first camera angle crops most of Filter Rite. Upload both panels
   // before scrolling brings their large print and AO textures into view.
   panels.traverse(({material})=>{
     if(material?.aoMap){

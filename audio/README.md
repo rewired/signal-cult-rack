@@ -10,17 +10,17 @@ Use the example patches from this revision. Earlier personal patches, presets an
 
 **[Signal Cult](https://docs.signal-cult.works/)** · [Manuals](https://docs.signal-cult.works/audio/) · [Deutsch](README.de.md)
 
-| Drift · Eight-track sequencer · 50 HP | Score · 40 HP | Filter Cult · 81 filter models · 30 HP |
+| Drift · Eight-track sequencer · 50 HP | Score · 40 HP | Filter Rite · 81 filter models · 30 HP |
 | --- | --- | --- |
-| <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | [![Score](docs/score/media/Score-dark.webp)](https://docs.signal-cult.works/audio/score/#score) | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
+| <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | [![Score](docs/score/media/Score-dark.webp)](https://docs.signal-cult.works/audio/score/#score) | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Rite" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
 | Write a melody and let a second voice answer it. Pin the notes you want to keep and let Drift vary the rest across eight tracks. | Play a chord and write the rhythm in OMN. | From transistor ladders and lowpass gates to vowel filters, modal resonators and Spectral Freeze. Shape up to 16 voices in stereo. |
 | [Panel tour](https://docs.signal-cult.works/audio/drift/#all) · [Melody Lab](https://docs.signal-cult.works/audio/drift/#lab) · [Patches](https://docs.signal-cult.works/audio/drift/#patch) | [Listen](https://docs.signal-cult.works/audio/score/#score-play) · [Studio](https://docs.signal-cult.works/audio/score/#score-studio) · [OMN](https://docs.signal-cult.works/audio/score/#score-language) | [Panel tour](https://docs.signal-cult.works/audio/filtercult/#tour) · [Listening Lab](https://docs.signal-cult.works/audio/filtercult/#lab) · [First patch](https://docs.signal-cult.works/audio/filtercult/#start) |
 
-Add [Filter Control · 8 HP](https://docs.signal-cult.works/audio/filtercult/#control) directly to the left of Filter Cult to step through tagged model lists and modulate A–D. The [Step editor](https://docs.signal-cult.works/audio/filtercult/#browser) also works without the expander.
+Add [Filter Rite CV · 8 HP](https://docs.signal-cult.works/audio/filtercult/#control) directly to the left of Filter Rite to step through tagged model lists and modulate A–D. The [Step editor](https://docs.signal-cult.works/audio/filtercult/#browser) also works without the expander.
 
 ## Listen in your browser
 
-**Filter Cult · [Hear all 81 filter models](https://docs.signal-cult.works/audio/filtercult/#lab)**
+**Filter Rite · [Hear all 81 filter models](https://docs.signal-cult.works/audio/filtercult/#lab)**
 
 Loop one phrase in the Listening Lab. Switch from **Acid Diode LP** to **Vowel Formant**, then try **Modal Resonator**. Use **Original** and **Filter** to hear what each model changes.
 
@@ -34,7 +34,7 @@ Follow eight notes from left to right. The second voice enters two beats later, 
 2. In Rack, choose **Help → Open user folder** and quit Rack. Copy the packed `.vcvplugin` to the matching `plugins-<platform>-<architecture>` folder, restart Rack and search for **Signal Cult**.
 3. Right-click a module and choose **Manual**. For offline use, save all three Audio HTML files in the same folder.
 
-All examples use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). The [Filter Cult patches](examples/filtercult) also need VCV Free and MindMeld Modular. Check the dependencies in each Drift tutorial. Select your audio device and start at low volume before pressing **RUN**.
+All examples use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). The [Filter Rite patches](examples/filtercult) also need VCV Free and MindMeld Modular. Check the dependencies in each Drift tutorial. Select your audio device and start at low volume before pressing **RUN**.
 
 ## Cable colors
 
@@ -62,7 +62,7 @@ python -X utf8 docs/build.py --site _site
 
 Find the plugin in `dist/`. Run `make manual` or `python -X utf8 docs/build.py` to build all three offline manuals and the release ZIP.
 
-Drift, Score and Filter Cult each use a `manual.json` in their own directory under `docs/`. Follow the [shared template guide](../shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) to add chapters or interactive exercises. Run `python -X utf8 docs/build.py --manuals-only` for offline HTML. With Playwright installed, run `node docs/check.cjs` for Drift and `node docs/filtercult/check.cjs` for Filter Cult. Check the hub with `node docs/check-site.cjs` after building the site.
+Drift, Score and Filter Rite each use a `manual.json` in their own directory under `docs/`. Follow the [shared template guide](../shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) to add chapters or interactive exercises. Run `python -X utf8 docs/build.py --manuals-only` for offline HTML. With Playwright installed, run `node docs/check.cjs` for Drift and `node docs/filtercult/check.cjs` for Filter Rite. Check the hub with `node docs/check-site.cjs` after building the site.
 
 The offline build writes the patches ZIP with all three Audio manuals and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
 

@@ -21,7 +21,7 @@ struct ScanLine {
 	}
 };
 
-struct VideoToSignal : CvModule<3> {
+struct LumaProbe : CvModule<3> {
 	enum { ROW, POSITION, PITCH, MODE, RASTER_SIZE, PARAMS };
 	enum { IMAGE, ROW_CV, POSITION_CV, PITCH_CV, SYNC_IN, INPUTS };
 	enum { CV, AUDIO, SYNC, OUTPUTS };
@@ -60,7 +60,7 @@ struct VideoToSignal : CvModule<3> {
 	int activeRaster = -1;
 	bool followsSync = false;
 
-	VideoToSignal() {
+	LumaProbe() {
 		config(PARAMS, INPUTS, OUTPUTS, 0);
 		configParam(ROW, 0.f, 1.f, .5f, "Scan row", "%", 0.f, 100.f);
 		configParam(POSITION, 0.f, 1.f, .5f, "CV probe position", "%", 0.f, 100.f);
@@ -150,9 +150,9 @@ struct VideoToSignal : CvModule<3> {
 	}
 };
 
-struct VideoToSignalSink {
-	explicit VideoToSignalSink(VideoToSignal* m) : converter(m) {}
-	VideoToSignal* converter;
+struct LumaProbeSink {
+	explicit LumaProbeSink(LumaProbe* m) : converter(m) {}
+	LumaProbe* converter;
 	VideoProgram program;
 	RenderTarget scanTarget;
 	LiveRead readback;
@@ -183,11 +183,11 @@ struct VideoToSignalSink {
 		RenderContext sampling(program, time);
 		sampling.time = time;
 		sampling.format = chainProfileFormat;
-		const Frame source = ready ? readSampledVideo(GraphInput{converter->graphId(), VideoToSignal::IMAGE}, sampling) : Frame{};
+		const Frame source = ready ? readSampledVideo(GraphInput{converter->graphId(), LumaProbe::IMAGE}, sampling) : Frame{};
 #else
-		const Frame source = ready ? readSampledVideo(GraphInput{converter->graphId(), VideoToSignal::IMAGE}, {program, time}) : Frame{};
+		const Frame source = ready ? readSampledVideo(GraphInput{converter->graphId(), LumaProbe::IMAGE}, {program, time}) : Frame{};
 #endif
-		const Size size = raster ? rasterSizes[rasterIndex(*converter, VideoToSignal::RASTER_SIZE)].size : Size{ScanLine::length, 1};
+		const Size size = raster ? rasterSizes[rasterIndex(*converter, LumaProbe::RASTER_SIZE)].size : Size{ScanLine::length, 1};
 		if (!source.texture.id || converter->isBypassed()) {
 			status = !ready ? "Video shader unavailable" : "Connect a video source";
 			disconnect();
@@ -212,7 +212,7 @@ struct VideoToSignalSink {
 			hadSignal = true;
 			return;
 		}
-		const float row = converter->cv[VideoToSignal::ROW].value(converter->getParam(VideoToSignal::ROW).getValue());
+		const float row = converter->cv[LumaProbe::ROW].value(converter->getParam(LumaProbe::ROW).getValue());
 		program.draw(Pass::ReadRow, size, source.texture, {}, 0, row);
 		ScanLine line;
 		if(!readback.read(size, GL_RED, GL_FLOAT, line.pixels.data(), ScanLine::length*sizeof(float), async)) return;
@@ -234,39 +234,39 @@ struct VideoToSignalSink {
 	}
 };
 
-struct VideoToSignalPanel : Panel, VideoConsumer {
+struct LumaProbePanel : Panel, VideoConsumer {
 	bool samplesOnly(int port,const GraphSnapshot&) const override {
-		return module && !module->isBypassed() && port==VideoToSignal::IMAGE;
+		return module && !module->isBypassed() && port==LumaProbe::IMAGE;
 	}
-	VideoToSignalSink sink;
+	LumaProbeSink sink;
 
 	void appendContextMenu(ui::Menu* menu) override {
 		Panel::appendContextMenu(menu);
 		menu->addChild(createCheckMenuItem("Async readback (adds latency)", "",
 			[this]{return sink.async;},[this]{sink.async=!sink.async;sink.readback.release();}));
 	}
-	explicit VideoToSignalPanel(VideoToSignal* module) : Panel(module, 14, "Video to Signal"), sink{module} {
+	explicit LumaProbePanel(LumaProbe* module) : Panel(module, 14, "Luma Probe"), sink{module} {
 		controls(3);
-		cvRow(module, VideoToSignal::ROW, VideoToSignal::ROW_CV, module ? &module->cv[VideoToSignal::ROW] : nullptr, 0,
+		cvRow(module, LumaProbe::ROW, LumaProbe::ROW_CV, module ? &module->cv[LumaProbe::ROW] : nullptr, 0,
 			"Scan row");
-		cvRow(module, VideoToSignal::POSITION, VideoToSignal::POSITION_CV, module ? &module->cv[VideoToSignal::POSITION] : nullptr, 1,
+		cvRow(module, LumaProbe::POSITION, LumaProbe::POSITION_CV, module ? &module->cv[LumaProbe::POSITION] : nullptr, 1,
 			"CV position");
-		cvRow(module, VideoToSignal::PITCH, VideoToSignal::PITCH_CV, module ? &module->cv[VideoToSignal::PITCH] : nullptr, 2,
+		cvRow(module, LumaProbe::PITCH, LumaProbe::PITCH_CV, module ? &module->cv[LumaProbe::PITCH] : nullptr, 2,
 			"Audio pitch");
 		selectionButton(*this, Vec(inset, 158), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
 			return module && module->rasterMode() ? "Raster" : "Scan row";
-		}, [module] { if (module) parameterMenu(module, VideoToSignal::MODE, {"Scan row", "Raster"}); });
+		}, [module] { if (module) parameterMenu(module, LumaProbe::MODE, {"Scan row", "Raster"}); });
 		selectionButton(*this, Vec(inset, 158 + choicePitch), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
-			return rasterLabel(module ? rasterIndex(*module, VideoToSignal::RASTER_SIZE) : defaultRaster);
-		}, [module] { if (module) openRasterMenu(module, VideoToSignal::RASTER_SIZE); });
+			return rasterLabel(module ? rasterIndex(*module, LumaProbe::RASTER_SIZE) : defaultRaster);
+		}, [module] { if (module) openRasterMenu(module, LumaProbe::RASTER_SIZE); });
 		addChild(new Section({Vec(inset, 158 + 2.f * choicePitch), Vec(box.size.x - 2.f * inset, 31)}, Section::Glass));
 		inputSection(2);
-		videoIn(VideoToSignal::IMAGE);
-		signalIn(VideoToSignal::SYNC_IN, 1, "SYNC");
-		outputSection(VideoToSignal::OUTPUTS);
+		videoIn(LumaProbe::IMAGE);
+		signalIn(LumaProbe::SYNC_IN, 1, "SYNC");
+		outputSection(LumaProbe::OUTPUTS);
 		const char* labels[] = {"CV", "AUDIO", "SYNC"};
-		for (int port = 0; port < VideoToSignal::OUTPUTS; ++port)
-			signalOut(port, port, VideoToSignal::OUTPUTS, labels[port]);
+		for (int port = 0; port < LumaProbe::OUTPUTS; ++port)
+			signalOut(port, port, LumaProbe::OUTPUTS, labels[port]);
 	}
 
 	void step() override {

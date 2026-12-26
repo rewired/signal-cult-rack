@@ -10,8 +10,8 @@ This standard applies to Audio, Video, Link and Patchport, including first uses,
 | --- | --- | --- |
 | Open, reload, edit or navigate | `sc::ui::PanelActionButton`, Material Symbols Sharp and a tooltip | SVG, Text Cue |
 | Choose a technical value | E, recessed value and product-accented `expand_more` | Format Master |
-| Select a resource or named property | C + E, same field with a leading symbol | Mesh, SVG, Shader Cult |
-| Change a persistent mode | Named toggle with a readable state, no disclosure arrow | Shader Cult BUF A |
+| Select a resource or named property | C + E, same field with a leading symbol | Mesh, SVG, Shader Rite |
+| Change a persistent mode | Named toggle with a readable state, no disclosure arrow | Shader Rite BUF A |
 | Display a name, path or error | Passive readout, explicit actions in the resource menu | Mesh |
 | Operate transport or a mixer | Round transport or compact channel controls, preserve the fader path and cable clearance | Drift, Blend+ |
 | Adjust a modulated value | `addCvKnobPair` or `DynamicCvKnob`, reversible banks where applicable | SVG, Patchport |

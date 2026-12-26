@@ -1,12 +1,12 @@
 struct Display:widget::TransparentWidget {
-    FilterCult* m=nullptr;
+    FilterRite* m=nullptr;
     static constexpr int N=4096, W=290;
     static constexpr float curveHeight=116.f;
     dsp::RealFFT fft{N};
     alignas(16) float in[N]{}, out[2*N]{};
     Sample history[N]{};
     unsigned generation=0;
-    FilterCult::Snapshot live[16]{};
+    FilterRite::Snapshot live[16]{};
     float traces[18][W+1]{};
     struct CurveState {
         std::array<float,COUNT> values{};
@@ -128,7 +128,7 @@ struct Display:widget::TransparentWidget {
         }
         probeCursor=(probeCursor+4)%channels;
     }
-    static bool matches(const FilterCult::Snapshot& state,const CurveState& cache){
+    static bool matches(const FilterRite::Snapshot& state,const CurveState& cache){
         if(!cache.valid||state.gate!=cache.gate||state.patched!=cache.patched||
            std::abs(state.gain-cache.gain)>1e-4f)return false;
         for(int i=0;i<COUNT;i++)
@@ -150,7 +150,7 @@ struct Display:widget::TransparentWidget {
         cache.gain=state.gain;
         cache.patched=state.patched;
         cache.values=state.values;
-        auto s=FilterCult::setting(state.values.data(),state.gate,tuning);
+        auto s=FilterRite::setting(state.values.data(),state.gate,tuning);
         s.patched=state.patched;
         const double mix=s.mix;
         s.mix=1;
@@ -376,7 +376,7 @@ struct VoiceDot:widget::OpaqueWidget {
 // Separate target so a preceding click on a voice dot cannot count as
 // the first click of the SUM gesture.
 struct SumButton:widget::OpaqueWidget {
-    FilterCult* m=nullptr;
+    FilterRite* m=nullptr;
     bool hover=false;
     SumButton(){box.size={24,20};}
     void step() override {

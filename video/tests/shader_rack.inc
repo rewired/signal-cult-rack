@@ -1,8 +1,8 @@
 // Called from the isolated Rack test host, after offscreen processing has warmed up.
-void checkShaderCult(app::RackWidget* rack, std::ostream& log) {
-	auto* panel = dynamic_cast<ShaderCultPanel*>(rack->getModule(1));
-	requireVector(panel, "Shader Cult panel");
-	auto* host = static_cast<ShaderCult*>(panel->module);
+void checkShaderRite(app::RackWidget* rack, std::ostream& log) {
+	auto* panel = dynamic_cast<ShaderRitePanel*>(rack->getModule(1));
+	requireVector(panel, "Shader Rite panel");
+	auto* host = static_cast<ShaderRite*>(panel->module);
 	log << "frames " << panel->renderer.frameCounter << " banks " << host->expanderBanks.load()
 		<< " CV31 " << host->cvOutputValues[31].load() << std::endl;
 	requireVector(host->expanderBanks.load() == 4 && host->cvOutMask.load() == (1u << 31), "Fourth bank routing");
@@ -15,7 +15,7 @@ void checkShaderCult(app::RackWidget* rack, std::ostream& log) {
 	std::string err;
 	auto doc = host->getDoc();
 	doc.imageFeedback = true;
-	requireVector(writeShaderCultFile(path, doc, err), "Initial linked file");
+	requireVector(writeShaderRiteFile(path, doc, err), "Initial linked file");
 	panel->loadFromPath(path, true);
 	auto previous = panel->lastFileWrite;
 	std::ofstream(path, std::ios::binary) << std::string(kShaderPassBytes+1, 'x');
@@ -25,17 +25,17 @@ void checkShaderCult(app::RackWidget* rack, std::ostream& log) {
 	panel->step();
 	requireVector(panel->lastFileWrite == previous, "Failed reload advanced mtime");
 	doc.imageCode += "\n// external";
-	requireVector(writeShaderCultFile(path, doc, err), "Updated linked file");
+	requireVector(writeShaderRiteFile(path, doc, err), "Updated linked file");
 	std::filesystem::last_write_time(path, changed);
 	panel->nextFilePoll = 0;
 	panel->step();
 	requireVector(host->getDoc().imageCode == doc.imageCode && host->getDoc().imageFeedback, "Retry reload");
 	log << "Same timestamp retry and feedback passed" << std::endl;
 
-	using Kind = ShaderCultProgram::Kind;
+	using Kind = ShaderRiteProgram::Kind;
 	for (int i = 0; i < 8; ++i) {
-		const auto doc = shaderCultDocFromPreset(i);
-		ShaderCultProgram program;
+		const auto doc = shaderRiteDocFromPreset(i);
+		ShaderRiteProgram program;
 		requireVector(program.compileIfChanged(doc.imageCode, Kind::Image), "Preset Image");
 		program.release();
 		if (doc.bufferAEnabled) requireVector(program.compileIfChanged(doc.bufferACode, Kind::BufferA), "Preset Buffer A");
@@ -44,7 +44,7 @@ void checkShaderCult(app::RackWidget* rack, std::ostream& log) {
 		program.release();
 		if (!doc.soundCode.empty()) requireVector(program.compileIfChanged(doc.soundCode, Kind::Sound), "Preset Sound");
 	}
-	ShaderCultProgram program;
+	ShaderRiteProgram program;
 	const std::string image = "void mainImage(out vec4 c,in vec2 p){c=vec4(1.);}";
 	requireVector(program.compileIfChanged("#if 0 || 1\n"+image+"\n#endif", Kind::Image), "Conditional wrapper");
 	requireVector(program.compileIfChanged("#ifdef NOT_DEFINED\nvoid main(){}\n#else\n"+image+"\n#endif", Kind::Image)
@@ -57,20 +57,20 @@ void checkShaderCult(app::RackWidget* rack, std::ostream& log) {
 	requireVector(program.program == valid && !program.lastError.empty(), "Last good program retained");
 	log << "Presets and conditional compilation passed" << std::endl;
 
-	auto m = std::make_unique<ShaderCult>();
+	auto m = std::make_unique<ShaderRite>();
 	m->replayId = 401;
-	ShaderCultDoc d;
+	ShaderRiteDoc d;
 	d.bufferAEnabled = d.imageFeedback = true;
 	d.bufferACode = "void mainImage(out vec4 c,in vec2 p){c=texture(iBufferA,vec2(.5))+vec4(.125,0.,0.,0.);}";
 	d.imageCode = "void mainImage(out vec4 c,in vec2 p){c=texture(iBufferA,vec2(.5))+texture(iFeedback,vec2(.5));}";
 	m->setDoc(d);
-	auto copy = std::make_unique<ShaderCult>();
+	auto copy = std::make_unique<ShaderRite>();
 	copy->replayId = 402;
 	auto* saved = m->dataToJson();
 	copy->dataFromJson(saved);
 	json_decref(saved);
 	requireVector(copy->getDoc() == d, "Patch roundtrip");
-	ShaderCultState live;
+	ShaderRiteState live;
 	live.module = m.get();
 	auto replay = performance::makeModuleEvaluator(copy.get());
 	ReplayRoutes routes;
@@ -101,23 +101,23 @@ void checkShaderCult(app::RackWidget* rack, std::ostream& log) {
 	d.imageCode = image;
 	d.soundCode = "vec2 mainSound(int s,float t){return vec2(.25,-.25);}";
 	m->setDoc(d);
-	m->outputs[ShaderCult::OUT_AUDIO_L].channels = 1;
+	m->outputs[ShaderRite::OUT_AUDIO_L].channels = 1;
 	auto process = [&](float rate) { m->process({rate, 1.f/rate, 0}); };
 	process(48000);
 	ctx.time++;
 	live.renderNode(ctx, 0);
 	requireVector(m->audioRing.available() >= 4096, "GPU readback");
 	process(48000);
-	requireVector(m->outputs[ShaderCult::OUT_AUDIO_L].getVoltage() == 1.25f, "Audio scale");
+	requireVector(m->outputs[ShaderRite::OUT_AUDIO_L].getVoltage() == 1.25f, "Audio scale");
 	process(96000);
 	requireVector(!m->audioRing.available() && !m->lastAudioL, "Rate change invalidation");
 	ctx.time++;
 	live.renderNode(ctx, 0);
 	requireVector(live.soundSampleCursor == m->audioRing.available(), "Sample cursor reset");
-	m->outputs[ShaderCult::OUT_AUDIO_L].channels = 0;
+	m->outputs[ShaderRite::OUT_AUDIO_L].channels = 0;
 	process(96000);
 	requireVector(!m->audioRing.available(), "Disconnect invalidation");
-	m->outputs[ShaderCult::OUT_AUDIO_L].channels = 1;
+	m->outputs[ShaderRite::OUT_AUDIO_L].channels = 1;
 	process(96000);
 	ctx.time++;
 	live.renderNode(ctx, 0);

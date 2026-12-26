@@ -1,3 +1,12 @@
+// Preserve published chapter bookmarks, including control and lesson fragments.
+function followModuleBookmark(){
+ const [chapter,...path]=location.hash.slice(1).split('/')
+ const id=chapter==='VideoToSignal'?'LumaProbe':chapter==='SignalToVideo'?'LumaDrive':
+          chapter==='ShaderCult'?'ShaderRite':chapter==='ShaderCultCV'?'ShaderRiteCV':null
+ if(id)history.replaceState(history.state,'','#'+[id,...path].join('/'))
+}
+followModuleBookmark()
+window.addEventListener('hashchange',followModuleBookmark,true)
 const db=@@DATA@@, keys=@@CHAPTERS@@, $=s=>document.querySelector(s), view=document.createElement('div'), no=i=>String(i+1).padStart(2,'0'), E=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const scope=@@SCOPE@@
 const tutorials=@@TUTORIALS@@,tutorialImages=@@TUTORIALIMAGES@@
@@ -21,8 +30,8 @@ const keywords={
  Plate:'preview aspect ratio landscape square portrait RINGS 16:9 4:3 1:1 3:4 9:16',Splice:'experimental windows tape loop',VideoSend:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',VideoReceive:'spout windows syphon macos intel apple silicon linux pipewire dma-buf shm',
  Relief:'tidal memory molten tide',ReactionDiffusion:'tidal memory molten tide cellular current image processing',FlowField:'cellular current image processing',
  TileSampler:'quarter turn image processing',VideoQuantizer:'quarter turn image processing',
- ShaderCult:'glsl shadertoy custom shader buffer a 2-pass hot reload feedback mainimage maincv mainsound audio gpu',
- ShaderCultCV:'glsl shadertoy expander chainable sidecar cv output bank smoothed slew',
+ ShaderRite:'glsl shadertoy custom shader buffer a 2-pass hot reload feedback mainimage maincv mainsound audio gpu',
+ ShaderRiteCV:'glsl shadertoy expander chainable sidecar cv output bank smoothed slew',
  Scenes:'scene snapshot preset recall morph fade crossfade pads mpc launch cue learn automation drift score react hover preview note color palette',
  ScenesPlus:'scenes expander sidecar eight 8 more pads',
  ScenesPlus16:'scenes expander sidecar sixteen 16 more pads poly gates',
@@ -124,7 +133,7 @@ function moltenTide(){
   ${SCManual.helpButton("molten")}`
 }
 function streamGuide(k){
- if(k==='ShaderCult'){
+ if(k==='ShaderRite'){
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
    <p class="lead">Run Shadertoy-compatible GLSL inside VCV Rack — with 2-pass persistent <strong>Buffer A</strong>, four video inputs (<code>iChannel0..3</code>), up to 40 CV parameters (<code>iParam[0..39]</code>), live <code>.glsl</code> hot-reload, optional 32-channel CV outputs and stereo GPU audio (<code>mainSound</code>).</p>
@@ -132,16 +141,16 @@ function streamGuide(k){
    <h2>Start with a working shader</h2>
    <ol><li>Connect OUT to Monitor and select <strong>Signal Plasma</strong> under Presets. The pattern should move without a video input.</li><li>Click the pencil. The Image tab contains the fragment shader. Change a constant or color and press <strong>Ctrl+Enter</strong> (Compile). The monitor updates when compilation succeeds. A compiler error appears in the status area and the previous valid program remains active.</li><li>Patch an LFO into P1 and start with a small positive Influence. A parameter changes only when the shader reads it.</li></ol>
    <h2>Signal Cult I/O &amp; uniforms</h2>
-   <p>Write standard Shadertoy <code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code>. Available uniforms: <code>iResolution</code>, <code>iTime</code>, <code>iTimeDelta</code>, <code>iFrame</code>, <code>iChannel0..3</code>, <code>iChannelResolution[4]</code>, <code>iChannelConnected</code> (ivec4), <code>iBufferA</code> (previous Buffer A frame in Buffer A pass, current Buffer A in Image pass), <code>iFeedback</code> (previous Image frame when enabled), <code>iParam[0..39]</code> (0–1; 0–7 onboard, 8–39 from chained <a href="#ShaderCultCV">Shader Cult CV</a>; <code>uParam0..7</code> alias <code>iParam[0..7]</code>), <code>uSpeed</code> and <code>uReset</code>.</p>
-   <p>Optional passes: <code>float mainCV(int ch)</code> (channels 0–31 for <a href="#ShaderCultCV">Shader Cult CV</a>; leave empty for automatic Image/Buffer A probes) and <code>vec2 mainSound(int samp, float time)</code> for stereo ±5 V audio on <strong>L</strong> and <strong>R</strong>. Use <strong>File → Export &amp; link .glsl</strong> to edit externally with <code>//@bufferA</code>, <code>//@image</code>, <code>//@cv</code> and <code>//@sound</code> markers and automatic hot-reload. Every parameter, Buffer A state and chained expander replays deterministically in <a href="#Recorder">Recorder</a>.</p>
-   <p>Shader Cult supplies the Shadertoy entry point and common uniforms. Assign Rack controls through <code>iParam</code>. <code>iMouse</code> is zero, <code>iChannelTime</code> follows shader time and <code>iDate</code> uses a fixed date with shader time. The implementation uses desktop GLSL and supports Image and Buffer A. Shaders that require additional Shadertoy buffers or browser mouse interaction need adaptation.</p>
+   <p>Write standard Shadertoy <code>void mainImage(out vec4 fragColor, in vec2 fragCoord)</code>. Available uniforms: <code>iResolution</code>, <code>iTime</code>, <code>iTimeDelta</code>, <code>iFrame</code>, <code>iChannel0..3</code>, <code>iChannelResolution[4]</code>, <code>iChannelConnected</code> (ivec4), <code>iBufferA</code> (previous Buffer A frame in Buffer A pass, current Buffer A in Image pass), <code>iFeedback</code> (previous Image frame when enabled), <code>iParam[0..39]</code> (0–1; 0–7 onboard, 8–39 from chained <a href="#ShaderRiteCV">Shader Rite CV</a>; <code>uParam0..7</code> alias <code>iParam[0..7]</code>), <code>uSpeed</code> and <code>uReset</code>.</p>
+   <p>Optional passes: <code>float mainCV(int ch)</code> (channels 0–31 for <a href="#ShaderRiteCV">Shader Rite CV</a>; leave empty for automatic Image/Buffer A probes) and <code>vec2 mainSound(int samp, float time)</code> for stereo ±5 V audio on <strong>L</strong> and <strong>R</strong>. Use <strong>File → Export &amp; link .glsl</strong> to edit externally with <code>//@bufferA</code>, <code>//@image</code>, <code>//@cv</code> and <code>//@sound</code> markers and automatic hot-reload. Every parameter, Buffer A state and chained expander replays deterministically in <a href="#Recorder">Recorder</a>.</p>
+   <p>Shader Rite supplies the Shadertoy entry point and common uniforms. Assign Rack controls through <code>iParam</code>. <code>iMouse</code> is zero, <code>iChannelTime</code> follows shader time and <code>iDate</code> uses a fixed date with shader time. The implementation uses desktop GLSL and supports Image and Buffer A. Shaders that require additional Shadertoy buffers or browser mouse interaction need adaptation.</p>
    <h2>Choose a preset</h2>
    <ul><li><strong>Signal Plasma</strong> and <strong>Raymarching Monolith</strong> generate moving 2D and 3D images.</li><li><strong>Buffer A · Ink Trails</strong> and <strong>Buffer A · Wave Tank + CV</strong> demonstrate persistent state and simulation-driven CV.</li><li><strong>Chroma Warp &amp; Glitch</strong> and <strong>Kaleidoscope Tunnel</strong> use an image connected to CH 0.</li><li><strong>1-Frame Feedback Mirror</strong> uses the previous Image output.</li><li><strong>CV &amp; Sound Synth Lab</strong> demonstrates custom voltage and stereo audio generation.</li></ul>
    <h2>Two passes and feedback</h2><p>Enable BUF A to evaluate Buffer A first, then Image. Buffer A samples its previous frame with <code>iBufferA</code>, while Image samples the newly rendered Buffer A. BUF A exposes the simulation buffer to the rest of the Rack. The separate Image feedback option gives <code>iFeedback</code> the previous Image frame. RST clears both histories and restarts shader time. HOLD freezes their state.</p>
    <h2>Work in an external editor</h2><p>Use File to link a .glsl file or export and link the current shader. Save changes in your external editor to trigger a reload. A single-pass file can contain just <code>mainImage</code>. For multi-pass files use the four section markers shown below. The file limit is 128 KiB and each shader pass is limited to 64 KiB. Shader code is stored in the patch, so the linked file is optional for playback on another system.</p>
    <p>Keep the optional first line <code>//@shadercult 010</code> when editing an exported file. The three digits switch Buffer A, Image feedback and probing Buffer A instead of Image on (1) or off (0). This example enables only feedback. A section marker ending in <code>// sc-eol</code> preserves a pass that had no final newline. The file limit includes these markers. Export checks the complete file before replacing your existing copy.</p>
    <p>Hot-reload retries failed reads. Apply merges edits made in different tabs. If the same pass changed externally, copy your edits before reopening the editor to resolve the conflict.</p>
-   <p>CV and Sound can read connected video inputs without a Monitor, even when you scroll away from Shader Cult. Rack must keep processing graphics frames. Slow or suspended graphics updates can interrupt GPU audio. Reset, bypass, disconnecting both audio outputs, changing the sample rate or replacing the Sound code clears queued samples and restarts the Sound sample counter.</p>
+   <p>CV and Sound can read connected video inputs without a Monitor, even when you scroll away from Shader Rite. Rack must keep processing graphics frames. Slow or suspended graphics updates can interrupt GPU audio. Reset, bypass, disconnecting both audio outputs, changing the sample rate or replacing the Sound code clears queued samples and restarts the Sound sample counter.</p>
    <h2>Example 1 · CV-modulated video shader</h2>
    <p>Connect <a href="#Pattern">Pattern</a> to <strong>CH 0</strong>, <strong>OUT</strong> to <a href="#Monitor">Monitor</a> and an LFO to <strong>P1</strong>:</p>
    <pre><code>void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -155,7 +164,7 @@ function streamGuide(k){
     return 0.1 * sin(6.2831853 * hz * time * vec2(1.0, 1.005));
 }</code></pre>
    <h2>Example 2 · 2-Pass Buffer A trail + CV output</h2>
-   <p>Enable <strong>BUF A</strong>, dock <a href="#ShaderCultCV">Shader Cult CV</a> on the right, and patch <strong>O1</strong> into a filter or oscillator:</p>
+   <p>Enable <strong>BUF A</strong>, dock <a href="#ShaderRiteCV">Shader Rite CV</a> on the right, and patch <strong>O1</strong> into a filter or oscillator:</p>
    <pre><code>//@bufferA
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = fragCoord / iResolution.xy;
@@ -181,13 +190,13 @@ float mainCV(int ch) {
    </ul>`
   return
  }
- if(k==='ShaderCultCV'){
+ if(k==='ShaderRiteCV'){
   document.title=streams[k].name+' · Signal Cult Video'
   view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${streams[k].name}</h1>
-   <p class="lead">16 HP chainable sidecar docked to the right of <a href="#ShaderCult">Shader Cult</a> (or another Shader Cult CV). Chain up to four units for +32 CV inputs (<code>iParam[8..39]</code>) and 32 smoothed shader CV outputs.</p>
+   <p class="lead">16 HP chainable sidecar docked to the right of <a href="#ShaderRite">Shader Rite</a> (or another Shader Rite CV). Chain up to four units for +32 CV inputs (<code>iParam[8..39]</code>) and 32 smoothed shader CV outputs.</p>
    <template data-panel></template>
-   <h2>Try it in Rack</h2><p>Dock Shader Cult CV to the right of <a href="#ShaderCult">Shader Cult</a> and confirm the bottom badge reads <strong>BANK 1 · P9–P16</strong>. Dock up to three more units to extend to <strong>BANK 4 · P33–P40</strong>.</p>
-   <p>Patch any output <strong>O1–O8</strong> into another module (or back into Shader Cult). Without custom code in the <strong>CV</strong> tab, Shader Cult automatically probes Image or Buffer A luminance and RGB. Click the bottom-right button to switch voltage range (<strong>0..10V</strong>, <strong>±5V</strong>, <strong>±10V</strong>) and right-click for output slew smoothing.</p>`
+   <h2>Try it in Rack</h2><p>Dock Shader Rite CV to the right of <a href="#ShaderRite">Shader Rite</a> and confirm the bottom badge reads <strong>BANK 1 · P9–P16</strong>. Dock up to three more units to extend to <strong>BANK 4 · P33–P40</strong>.</p>
+   <p>Patch any output <strong>O1–O8</strong> into another module (or back into Shader Rite). Without custom code in the <strong>CV</strong> tab, Shader Rite automatically probes Image or Buffer A luminance and RGB. Click the bottom-right button to switch voltage range (<strong>0..10V</strong>, <strong>±5V</strong>, <strong>±10V</strong>) and right-click for output slew smoothing.</p>`
   return
  }
  if(k==='Mesh'){
@@ -745,8 +754,8 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <p>Live connections · <a href="#VideoSend">Video Send</a> · <a href="#VideoReceive">Video Receive</a> · <a href="#Splice">Theia Bridge (experimental)</a></p>
 <h2>Vector scenes, 3D and programmable shaders</h2>
 <p>Start with these chapters to explore the additions in Signal Cult 2.1.4.</p>
-<ul><li><a href="#VectorSvg">SVG</a> imports artwork with separate pivots, <a href="#VectorMerge">Vector Merge</a> combines layers, <a href="#VectorSelect">Vector Select</a> targets individual objects and <a href="#VectorStyle">Vector Style</a> assigns their colors and outlines.</li><li><a href="#VectorShape">Shape</a> creates ten primitives. <a href="#VectorRender">Vector Render</a> produces VIDEO, MASK, ID and DIST, and VEC tooltips show a preview of the geometry.</li><li><a href="#TextCue">Text Cue</a> drives Text with lyrics, subtitles or triggered lines.</li><li><a href="#Mesh">Mesh</a> plays animated GLB models and supports video-driven materials and diagnostic render passes. <a href="#MeshCV">Mesh CV</a> adds animation, morph and material modulation.</li><li><a href="#ShaderCult">Shader Cult</a> runs custom GLSL for video, control and stereo sound. Up to four <a href="#ShaderCultCV">Shader Cult CV</a> expanders add 32 parameter inputs and 32 voltage outputs.</li></ul>
-<h3>Playback and stability in 2.1.4</h3><p>Monitor initializes the floating preview's OpenGL state independently, including while Rack's module browser is open. This addresses <a href="https://github.com/rewired/signal-cult-rack/issues/1">the black external window reported in issue #1</a>. Mesh includes material, transparency, animation reset and model-switching corrections, Vector Render batches and caches scene geometry, and Shader Cult includes compilation, file-watch, memory and OpenGL compatibility improvements. Recorder also includes corrections for replaying captured expander controls.</p>
+<ul><li><a href="#VectorSvg">SVG</a> imports artwork with separate pivots, <a href="#VectorMerge">Vector Merge</a> combines layers, <a href="#VectorSelect">Vector Select</a> targets individual objects and <a href="#VectorStyle">Vector Style</a> assigns their colors and outlines.</li><li><a href="#VectorShape">Shape</a> creates ten primitives. <a href="#VectorRender">Vector Render</a> produces VIDEO, MASK, ID and DIST, and VEC tooltips show a preview of the geometry.</li><li><a href="#TextCue">Text Cue</a> drives Text with lyrics, subtitles or triggered lines.</li><li><a href="#Mesh">Mesh</a> plays animated GLB models and supports video-driven materials and diagnostic render passes. <a href="#MeshCV">Mesh CV</a> adds animation, morph and material modulation.</li><li><a href="#ShaderRite">Shader Rite</a> runs custom GLSL for video, control and stereo sound. Up to four <a href="#ShaderRiteCV">Shader Rite CV</a> expanders add 32 parameter inputs and 32 voltage outputs.</li></ul>
+<h3>Playback and stability in 2.1.4</h3><p>Monitor initializes the floating preview's OpenGL state independently, including while Rack's module browser is open. This addresses <a href="https://github.com/rewired/signal-cult-rack/issues/1">the black external window reported in issue #1</a>. Mesh includes material, transparency, animation reset and model-switching corrections, Vector Render batches and caches scene geometry, and Shader Rite includes compilation, file-watch, memory and OpenGL compatibility improvements. Recorder also includes corrections for replaying captured expander controls.</p>
 <p>${SCManual.helpButton("cables")} Compare spiral colours and sleeve markings.</p>
 <h2>Rack cable colors</h2>
 <p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–9 for video. If Rack keeps your own colors, enable loading colors and key mappings in Inklen, then load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> via the module’s preset menu. This changes the Rack palette.</p>
@@ -1005,13 +1014,13 @@ function factory(m){
  </section>`
 }
 function scopeCard(file,title,body,still=false){
- const pic=file==='ScanRow'?db.VideoToSignal.demoPoster:file==='RasterOut'?db.SignalToVideo.demoPoster:scope[file+'.png']
+ const pic=file==='ScanRow'?db.LumaProbe.demoPoster:file==='RasterOut'?db.LumaDrive.demoPoster:scope[file+'.png']
  const sound=file==='Kit'||file==='BloomKit'
  return visualCard({name:title,src:still?pic:scope[file+'.webm'],poster:still?null:pic,sound,note:body})
 }
 function converterViews(k){
- if(k==='VideoToSignal')return '<div class="sc-grid scopeGrid">'+scopeCard('RowBefore','Source · Pattern','Follow a horizontal line 34% down the image. Each light band produces a peak. The probe samples one point at 63% across.',true)+scopeCard('ScanRow','Receiver · Waveform','AUDIO drives X. CV drives HUE. Set TIME to 18.18 ms, then double it to see twice as many cycles.',true)+'</div>'
- if(k==='SignalToVideo')return '<div class="sc-grid scopeGrid">'+scopeCard('RasterBefore','Source · RGB','Split the original rings. Send only blue to the raster scanner.',true)+scopeCard('RasterGray','Processed blue','Use the bipolar AUDIO output. VCV 8vert inverts the voltage around zero. Send SYNC directly and delay it by one sample at the receiver.',true)+scopeCard('RasterOut','Result · Join','Patch the reconstructed image to B. Connect R, G and alpha directly from Split. Compare the colored bands and their edges.',true)+'</div>'
+ if(k==='LumaProbe')return '<div class="sc-grid scopeGrid">'+scopeCard('RowBefore','Source · Pattern','Follow a horizontal line 34% down the image. Each light band produces a peak. The probe samples one point at 63% across.',true)+scopeCard('ScanRow','Receiver · Waveform','AUDIO drives X. CV drives HUE. Set TIME to 18.18 ms, then double it to see twice as many cycles.',true)+'</div>'
+ if(k==='LumaDrive')return '<div class="sc-grid scopeGrid">'+scopeCard('RasterBefore','Source · RGB','Split the original rings. Send only blue to the raster scanner.',true)+scopeCard('RasterGray','Processed blue','Use the bipolar AUDIO output. VCV 8vert inverts the voltage around zero. Send SYNC directly and delay it by one sample at the receiver.',true)+scopeCard('RasterOut','Result · Join','Patch the reconstructed image to B. Connect R, G and alpha directly from Split. Compare the colored bands and their edges.',true)+'</div>'
  return ''
 }
 function scopeGallery(includePatch=true){
@@ -1046,8 +1055,8 @@ function motion(k,m){
   SdfBoolean:'Sweep A POS X on the lower Distance Field from −28% to +28%. The cap slides over the fixed stem before the union.',
   ChannelSplit:'Left · blue channel. Right · red channel. Both show the same instant.',
   Grade:'Left · original rings. Right · hue rotated by 135°.',
-  VideoToSignal:'A horizontal cut through the moving rings becomes a waveform. The brightness at the probe controls the trace color.',
-  SignalToVideo:'Only blue passes through VCV 8vert. Compare the rebuilt image with the source below.',
+  LumaProbe:'A horizontal cut through the moving rings becomes a waveform. The brightness at the probe controls the trace color.',
+  LumaDrive:'Only blue passes through VCV 8vert. Compare the rebuilt image with the source below.',
   Feedback:'Mushroom · Pixelate processes the previous frame on each pass. The fresh CRT SIM picture enters the loop separately.',
   BrokenFM:'Follow the bends in the scan lines as the Voronoi cells move.',
   GridRot:'Look for blocks that hold an earlier frame while the rings keep moving.',
@@ -1055,7 +1064,7 @@ function motion(k,m){
   CrtSim:'Watch the trace fade as the moving beam draws the next curve.',
   TimeField:'Two linear scans · Lighten'
  }
- return `<figure class="motion${pair?' pair':''}"><video aria-label="${E(m.name)} example" controls loop muted playsinline preload="metadata" ${m.demoPoster?'poster="'+m.demoPoster+'"':''} src="${url}"></video><figcaption><span class="label">▶ ${E(m.name)} · ${k==='TimeField'?8:['VideoToSignal','SignalToVideo'].includes(k)?4:3} seconds · @@PREVIEW_FPS@@ fps</span>${E(notes[k]||'')}${k==='Media'?' <a class="accent" href="'+url+'" download="Signal Cult - Mushroom.webm">Download Mushroom.webm ↓</a>':''}</figcaption></figure>`
+ return `<figure class="motion${pair?' pair':''}"><video aria-label="${E(m.name)} example" controls loop muted playsinline preload="metadata" ${m.demoPoster?'poster="'+m.demoPoster+'"':''} src="${url}"></video><figcaption><span class="label">▶ ${E(m.name)} · ${k==='TimeField'?8:['LumaProbe','LumaDrive'].includes(k)?4:3} seconds · @@PREVIEW_FPS@@ fps</span>${E(notes[k]||'')}${k==='Media'?' <a class="accent" href="'+url+'" download="Signal Cult - Mushroom.webm">Download Mushroom.webm ↓</a>':''}</figcaption></figure>`
 }
 function volumeStudies(m){
  if(!m.studies)return ''
@@ -1216,7 +1225,7 @@ const displayBounds={
  Recorder:{1:[12,56,156,111],2:[12,178,156,25],4:[49,234,86,26]},
  VideoSend:{2:[12,60,156,25],3:[12,96,156,157]},
  VideoReceive:{1:[12,60,156,25],2:[12,96,156,157]},
- SignalToVideo:{1:[12,60,102,25],2:[126,60,102,25]},
+ LumaDrive:{1:[12,60,102,25],2:[126,60,102,25]},
  ChannelJoin:{1:[12,253,96,25]},
  ReactionDiffusion:{23:[151,303,58,24]},
  TileSampler:{13:[99,241,162,25]},

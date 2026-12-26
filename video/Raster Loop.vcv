@@ -71,7 +71,7 @@
     {
       "id": 4,
       "plugin": "SignalCult",
-      "model": "VideoToSignal",
+      "model": "LumaProbe",
       "version": "2.1.4",
       "params": [
         {
@@ -119,7 +119,7 @@
     {
       "id": 6,
       "plugin": "SignalCult",
-      "model": "SignalToVideo",
+      "model": "LumaDrive",
       "version": "2.1.4",
       "params": [
         {

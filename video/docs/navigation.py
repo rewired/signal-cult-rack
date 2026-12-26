@@ -9,8 +9,8 @@ HP = {
     'ChannelJoin':8, 'SdfBoolean':36, 'Fractal':84, 'FastBlur':24, 'Media':16,
     'DistanceTransform':24, 'Pattern':10, 'Curves':18, 'Grade':12, 'TransferFunction':36,
     'FieldOscillator':36, 'ColorSynth':36, 'InterferenceField':36, 'DistanceField3D':84,
-    'Key':12, 'BlendPlus':72, 'Composite':24, 'Filter':24, 'VideoToSignal':14,
-    'SignalToVideo':16, 'BrokenFM':48, 'BucketRot':48, 'CrtSim':72, 'GridRot':122,
+    'Key':12, 'BlendPlus':72, 'Composite':24, 'Filter':24, 'LumaProbe':14,
+    'LumaDrive':16, 'BrokenFM':48, 'BucketRot':48, 'CrtSim':72, 'GridRot':122,
     'RasterRupture':60, 'TimeField':24, 'Noise':36, 'LFO':9, '8vert':8,
 }
 
@@ -22,7 +22,7 @@ ROLES = {
     'Blend':'Mix', 'Feedback':'Trails', 'FieldOscillator':'Oscillator',
     'TransferFunction':'Remap', 'ColorSynth':'Color mix', 'DistanceTransform':'Distance',
     'TimeField':'Time map', 'RasterRupture':'Rupture', 'CrtSim':'CRT', 'FastBlur':'Blur',
-    'InterferenceField':'Interference', 'VideoToSignal':'Scan out', 'SignalToVideo':'Raster in',
+    'InterferenceField':'Interference', 'LumaProbe':'Scan out', 'LumaDrive':'Raster in',
     'BrokenFM':'FM distortion', 'BucketRot':'Bucket delay', 'GridRot':'Grid delay',
     'VectorScope':'Trace', 'LFO':'Modulation', '8vert':'Level', 'Recorder':'Capture',
 }

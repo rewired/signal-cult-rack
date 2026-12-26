@@ -1,4 +1,4 @@
-#include "shader_cult_presets.hpp"
+#include "shader_rite_presets.hpp"
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -9,13 +9,13 @@
 
 namespace video {
 
-bool writeShaderCultFile(const std::string& path, const ShaderCultDoc& doc, std::string& error) {
+bool writeShaderRiteFile(const std::string& path, const ShaderRiteDoc& doc, std::string& error) {
 	namespace fs = std::filesystem;
 	if (!validShaderPassSizes(doc)) { error = "Pass exceeds 64 KiB limit"; return false; }
-	const auto bytes = serializeShaderCultFile(doc);
+	const auto bytes = serializeShaderRiteFile(doc);
 	if (bytes.size() > kShaderFileBytes) { error = "File exceeds 128 KiB limit"; return false; }
-	ShaderCultDoc check = doc;
-	parseShaderCultFile(bytes, check);
+	ShaderRiteDoc check = doc;
+	parseShaderRiteFile(bytes, check);
 	if (!(check == doc)) { error = "Check section markers and pass settings"; return false; }
 
 	// Reserve a unique sibling directory. Never truncate the destination on failure.

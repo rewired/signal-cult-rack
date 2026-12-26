@@ -137,7 +137,7 @@ Normalerweise bestimmt der Ausgang die Kennzeichnung. Ziehst du ein Bild zu **MA
 
 Ein **Format Master** im Patch gibt Generatoren und Media die gemeinsame Auflösung. Das Auflösungsmenü zeigt Seitenverhältnis, Pixelmaße und Megapixel und bietet **Free**. **PREVIEW** legt die Taktung und Größe der Vorschau fest. Bei niedrigerer Rack-Bildrate können Vorschaubilder ausfallen. Die Offline-Ausgabe hat eine eigene Bildrate. Die Wiedergabegeschwindigkeit von Clips bleibt dabei erhalten. Ohne Format Master verwenden Generatoren ihre lokalen Einstellungen. Falls mehrere Master im selben Patch aktiv sind, führt der mit der niedrigsten Modul-ID.
 
-Für Media ist **Fit** die Vorgabe. Das ganze Bild bleibt mit transparenten Rändern sichtbar. **Fill** füllt die Fläche und schneidet mittig zu. **Stretch** streckt auf die Projektmaße. **Pixel 1:1** zentriert das Bild ohne Skalierung. Jedes Media-Modul kann die Vorgabe im Kontextmenü überschreiben. Der Rastermodus von **Signal to Video** behält seine Pixelzahl für die CV-/Audio-Übertragung.
+Für Media ist **Fit** die Vorgabe. Das ganze Bild bleibt mit transparenten Rändern sichtbar. **Fill** füllt die Fläche und schneidet mittig zu. **Stretch** streckt auf die Projektmaße. **Pixel 1:1** zentriert das Bild ohne Skalierung. Jedes Media-Modul kann die Vorgabe im Kontextmenü überschreiben. Der Rastermodus von **Luma Drive** behält seine Pixelzahl für die CV-/Audio-Übertragung.
 
 **Scatter** wiederholt das Eingangsbild auf einer transparenten RGBA-Fläche. **SCATTER** mischt zwischen Raster und Zufallspositionen. **COUNT**, **COLUMNS**, **SIZE**, **SIZE VAR**, **ROT VAR**, **SEED** und **OPACITY** bestimmen die Kopien. Jeder Regler hat CV. Bei gleichem Seed bleibt die Verteilung pro Frame stabil. [Beispielpatch](Format%20Master.vcv)
 
@@ -153,7 +153,7 @@ Patchidee für Glasverzerrung: Schicke KEY aus **Distance Field** in **Distance 
 
 **Filter** bietet Gaussian Blur, Sharpen, High Pass, Sobel, Emboss, Median und Directional Blur. **Composite** simuliert PAL und NTSC mit Farbträger, Übersprechen, zeitlicher Phasenverschiebung und Zeilenstörungen.
 
-Aktiviere im Kontextmenü von Format Master **GPU profiling**. Der Wert im Titel zeigt die geglättete GPU-Zeit des Moduls selbst. Öffne das Menü während der Wiedergabe erneut. Die zweite Zeit schließt neu berechnete Vorgänger ein. Die Speicherangabe in MiB schätzt den Platzbedarf der Rendertexturen. **Half-size live canvas** halbiert die Abmessungen des Live-Bildes und lässt die Exportauflösung unverändert. **Async readback** in Video to Signal kann CV und Audio verzögern. Die optionale GPU-Farbwandlung in Media unterstützt passend gekennzeichnete BT.709-Clips mit begrenztem Wertebereich und 4:2:0-Abtastung. Farbverläufe können dabei anders aussehen.
+Aktiviere im Kontextmenü von Format Master **GPU profiling**. Der Wert im Titel zeigt die geglättete GPU-Zeit des Moduls selbst. Öffne das Menü während der Wiedergabe erneut. Die zweite Zeit schließt neu berechnete Vorgänger ein. Die Speicherangabe in MiB schätzt den Platzbedarf der Rendertexturen. **Half-size live canvas** halbiert die Abmessungen des Live-Bildes und lässt die Exportauflösung unverändert. **Async readback** in Luma Probe kann CV und Audio verzögern. Die optionale GPU-Farbwandlung in Media unterstützt passend gekennzeichnete BT.709-Clips mit begrenztem Wertebereich und 4:2:0-Abtastung. Farbverläufe können dabei anders aussehen.
 
 **WebM** nutzt VP9 in 10 oder 12 Bit und bei verbundenen Audiobuchsen Opus mit 48 kHz. Die Variante mit Alpha nutzt 8 Bit. FFmpeg benötigt libvpx-vp9 und für Ton libopus. Media erkennt die Alpha-Kennzeichnung und verwendet bei VP9 mit Transparenz den libvpx-Decoder.
 
@@ -223,16 +223,16 @@ Alle 56 Original-Presets sind unter **Phase modulation** und **Frequency modulat
 
 Alpha bleibt zwischen den Videomodulen als eigener Kanal erhalten. Der Monitor zeigt Transparenz vor Schwarz. Für Aufnahmen mit Transparenz wähle ein Format mit **+ Alpha**.
 
-**Video to Signal** macht einen Bildkanal als Spannung nutzbar. Patche beispielsweise den R-Ausgang von **Split** im Modus **RGBA** in **Video to Signal**. **Scan row** wählt die Bildzeile von oben nach unten. **CV position** wählt die Stelle in dieser Zeile, deren Helligkeit als **0–10 V** am CV-Ausgang anliegt. **Audio pitch** bestimmt die Frequenz, mit der die Zeile als periodische **±5-V-Wellenform** gelesen wird. Eine gleichmäßig helle Zeile ergibt eine konstante CV und einen stummen Audioausgang. Zeile und Position lassen sich per CV verschieben. Im Modus **Add to knob** addiert der Pitch-Eingang 1 V/Oktave.
+**Luma Probe** macht einen Bildkanal als Spannung nutzbar. Patche beispielsweise den R-Ausgang von **Split** im Modus **RGBA** in **Luma Probe**. **Scan row** wählt die Bildzeile von oben nach unten. **CV position** wählt die Stelle in dieser Zeile, deren Helligkeit als **0–10 V** am CV-Ausgang anliegt. **Audio pitch** bestimmt die Frequenz, mit der die Zeile als periodische **±5-V-Wellenform** gelesen wird. Eine gleichmäßig helle Zeile ergibt eine konstante CV und einen stummen Audioausgang. Zeile und Position lassen sich per CV verschieben. Im Modus **Add to knob** addiert der Pitch-Eingang 1 V/Oktave.
 
-**Signal to Video** macht aus **0–10 V** oder **±5 V** ein Graustufenbild. Im Modus **Level** bestimmt die momentane Spannung die Helligkeit der gesamten Fläche. Die Videoauflösung lässt sich per Preset oder frei einstellen.
+**Luma Drive** macht aus **0–10 V** oder **±5 V** ein Graustufenbild. Im Modus **Level** bestimmt die momentane Spannung die Helligkeit der gesamten Fläche. Die Videoauflösung lässt sich per Preset oder frei einstellen.
 
 Der Modus **Raster** verarbeitet ein ganzes, verkleinertes Bild mit einem Rack-Sample pro Pixel. Der Beispielpatch [Raster Loop.vcv](Raster%20Loop.vcv) bearbeitet den Rotkanal über VCV 8vert.
 
-1. Wähle **Raster** und dieselbe Rastergröße auf **Video to Signal** und **Signal to Video**.
+1. Wähle **Raster** und dieselbe Rastergröße auf **Luma Probe** und **Luma Drive**.
 2. Patche **CV OUT** oder **AUDIO OUT** über dein Rack-Modul an **SIGNAL**. Wähle am Empfänger **0–10 V** für den CV-Ausgang oder **±5 V** für Audio.
 3. Verbinde **SYNC OUT** direkt mit **SYNC IN**. Stelle **Sync delay** auf **1 Sample** pro zusätzlichem Rack-Modul im Signalweg, falls das Modul keine weitere Verzögerung einführt.
-4. Patche **Signal to Video → Join** an den gewünschten Kanal.
+4. Patche **Luma Drive → Join** an den gewünschten Kanal.
 
 Bei 48 kHz ergeben **64 × 36** ungefähr **20,8 Rasterbilder pro Sekunde**. Bei mehreren Farbkanälen kann ein Scanner den Takt vorgeben. Verbinde dazu seinen **SYNC OUT** mit **SYNC IN** der anderen Scanner. Jeder Empfänger erhält **SYNC OUT** seines eigenen Scanners. Filter, Verzögerungen und andere Audioeffekte können die Helligkeit benachbarter Pixel beeinflussen. Ohne Sync-Eingang tastet der Empfänger frei laufend ab und kann auch eine beliebige CV- oder Audioquelle als Rasterbild darstellen.
 
@@ -256,7 +256,7 @@ Bei installiertem **FFmpeg** lädt Media 10- und 12-Bit-Clips über einen 16-Bit
 
 Beim Rückwärtslauf hörst du den Ton rückwärts. Die Geschwindigkeit beeinflusst die Tonhöhe. Bei Pause, stehendem Playhead oder fehlender Tonspur bleiben die Audioausgänge still. Bei großen Positionssprüngen kann der Ton kurz aussetzen, bis der Puffer gefüllt ist. Verbinde OUT mit Monitor und L/R mit dem Stereomixer. Vertausche IN und OUT, um den Richtungswechsel zu hören und zu sehen.
 
-Generatoren und die meisten Effekte arbeiten mit **RGBA16F**. Diese Texturen runden präzise Quellwerte auf die darstellbare Float16-Stufe. Grade, Transform, die Kanalmischer und Signal to Video nutzen normierte 16-Bit-Texturen. Media speichert auch über WIC als 16-Bit-RGBA eingelesene Rasterbilder in einer normierten 16-Bit-Quelltextur. SVG wird mit 8 Bit pro Kanal rasterisiert.
+Generatoren und die meisten Effekte arbeiten mit **RGBA16F**. Diese Texturen runden präzise Quellwerte auf die darstellbare Float16-Stufe. Grade, Transform, die Kanalmischer und Luma Drive nutzen normierte 16-Bit-Texturen. Media speichert auch über WIC als 16-Bit-RGBA eingelesene Rasterbilder in einer normierten 16-Bit-Quelltextur. SVG wird mit 8 Bit pro Kanal rasterisiert.
 
 ## Video Send und Video Receive unter Windows
 

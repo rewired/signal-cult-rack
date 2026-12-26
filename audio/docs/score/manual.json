@@ -11,8 +11,8 @@
   "crossLinks": {
     "filtercult": {
       "site": "../filtercult/#tour",
-      "offline": "FilterCult.html#tour",
-      "versioned": "SignalCultAudio-{version}-FilterCult-Manual.html#tour"
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
     },
     "home": {
       "site": "../",
@@ -35,7 +35,7 @@
       "href": "@@LINK:drift@@"
     },
     {
-      "label": "Filter Cult",
+      "label": "Filter Rite",
       "href": "@@LINK:filtercult@@"
     }
   ],

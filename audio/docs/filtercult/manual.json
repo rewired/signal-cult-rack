@@ -1,11 +1,12 @@
 {
+  "showCover": false,
   "outsideMarkers": true,
   "product": "audio",
-  "productLabel": "Filter Cult",
-  "brandTitle": "filter cult",
+  "productLabel": "Filter Rite",
+  "brandTitle": "filter rite",
   "brandSubtitle": "Signal Cult Audio",
-  "title": "Filter Cult · Signal Cult Audio",
-  "titleSuffix": "Filter Cult · Signal Cult Audio",
+  "title": "Filter Rite · Signal Cult Audio",
+  "titleSuffix": "Filter Rite · Signal Cult Audio",
   "crossLinks": {
     "drift": {
       "site": "../drift/#all",
@@ -63,16 +64,23 @@
   ],
   "pages": [
     {
+      "id": "intro",
+      "group": "Start here",
+      "name": "Meet Filter Rite",
+      "title": "Hear how 81 filters change the same sound.",
+      "lead": "Filter Rite is a stereo filter for VCV Rack 2. Soften a bright melody, thin out a bass line or make a sound pulse by moving the filter over time.",
+      "bodyFile": "chapters/intro.html"
+    },
+    {
       "id": "tour",
       "name": "Panel tour",
-      "title": "Hear how 81 filters change the same sound.",
+      "title": "Filter Rite controls and connections",
       "bodyFile": "chapters/tour.html",
-      "group": "Getting started",
+      "group": "Explore the panel",
       "image": "filter",
       "w": 450,
       "h": 380,
       "pinMode": "rect",
-      "lead": "Filter Cult is a stereo filter for VCV Rack 2. Soften a bright melody, thin out a bass line or make a sound pulse by moving the filter over time.",
       "minPanelWidth": 345
     },
     {
@@ -83,7 +91,7 @@
     },
     {
       "id": "control",
-      "name": "Filter Control",
+      "name": "Filter Rite CV",
       "title": "Play a model list with CV or triggers",
       "bodyFile": "chapters/control.html",
       "image": "control",
@@ -97,7 +105,7 @@
           110,
           20,
           "List status",
-          "Place Control directly to the left of Filter Cult. Enable its list with the books button on Filter Cult."
+          "Place Filter Rite CV directly to the left of Filter Rite. Enable its list with the books button on Filter Rite."
         ],
         [
           8,
@@ -168,9 +176,381 @@
     },
     {
       "id": "browser",
-      "name": "Filter browser",
-      "title": "Comparing filters",
-      "bodyFile": "chapters/browser.html"
+      "name": "Model browser",
+      "title": "Find a filter by sound",
+      "bodyFile": "chapters/browser.html",
+      "keywords": "Models search tags favorites response Influence",
+      "image": "types",
+      "w": 1100,
+      "h": 720,
+      "pinMode": "rect",
+      "minPanelWidth": 520,
+      "points": [
+        [
+          202,
+          17,
+          444,
+          34,
+          "Browser tabs",
+          "Models selects one filter. Model lists lets you inspect a sequence. Step editor changes the order and transitions. Switch tabs to continue working in the same window."
+        ],
+        [
+          664,
+          17,
+          365,
+          34,
+          "Search",
+          "Type part of a name, family, sound or personal tag. Search ignores capitalization. A selected tag narrows the results further. Backspace removes characters."
+        ],
+        [
+          16,
+          75,
+          176,
+          34,
+          "Clear filters",
+          "Clear both the search text and the selected tag. Your favorites and saved tags stay intact."
+        ],
+        [
+          16,
+          122,
+          177,
+          500,
+          "Tags",
+          "Scroll the left column and click a tag to narrow the results. Click the same tag again to release it. Try a filter family or a sound such as Bright."
+        ],
+        [
+          228,
+          76,
+          332,
+          33,
+          "Results and sorting",
+          "The number counts matching models. Click A-Z to reverse the name order. Scroll the middle column or use the up and down arrow keys to browse."
+        ],
+        [
+          222,
+          350,
+          37,
+          39,
+          "Favorites",
+          "Click + beside a model or right-click its row. The + becomes a star. Select Favorite in the tag column to find it again. Repeat the gesture to remove the star."
+        ],
+        [
+          261,
+          350,
+          311,
+          39,
+          "Select a model",
+          "Click a name to inspect its response and controls on the right. Here Modal Resonator is selected. The patch keeps playing its existing settings until you apply the selection."
+        ],
+        [
+          614,
+          178,
+          449,
+          136,
+          "Response curve",
+          "Move Cutoff or Resonance and watch the curve change. Peaks show frequencies the model emphasizes. For recorded comparisons, open the Listening Lab in this manual."
+        ],
+        [
+          614,
+          329,
+          452,
+          137,
+          "Shared controls",
+          "Cutoff, Resonance, Drive and Mix apply across all steps. Drag the center vertically for the base value. Drag the ring for CV Influence from −100% to +100%. Negative values reverse the effect of incoming CV."
+        ],
+        [
+          615,
+          485,
+          450,
+          148,
+          "Model controls A–D",
+          "These assignments follow the selected filter. On Modal Resonator, A changes Material, B changes Decay, C moves Strike Position and D adjusts HF Decay. A dim knob with a dash has no assignment."
+        ],
+        [
+          20,
+          666,
+          312,
+          33,
+          "New list and Step editor",
+          "+ New list opens an empty sequence. Step editor opens the working list. To add the current selection to that list, use Add to list instead."
+        ],
+        [
+          358,
+          666,
+          238,
+          33,
+          "My tags",
+          "Click My tags, type short words separated by spaces and press Enter to save them locally. To remove a word, edit the field with Backspace and press Enter again."
+        ],
+        [
+          740,
+          666,
+          177,
+          33,
+          "Add to list",
+          "Append the model and its A–D settings to the working list and open the Step editor. If you arrived via Replace, this button reads Replace step and preserves the existing exit transition."
+        ],
+        [
+          942,
+          666,
+          140,
+          33,
+          "Use model",
+          "Apply this model and the edited settings to the patch. List playback switches off. The books button on Filter Rite lets you return to your active list."
+        ]
+      ]
+    },
+    {
+      "id": "lists",
+      "name": "Model lists",
+      "title": "Choose a list and inspect its steps",
+      "bodyFile": "chapters/lists.html",
+      "keywords": "Model lists favorites drafts save copy delete list",
+      "image": "lists",
+      "w": 1100,
+      "h": 720,
+      "pinMode": "rect",
+      "minPanelWidth": 520,
+      "points": [
+        [
+          202,
+          17,
+          444,
+          34,
+          "Browser tabs",
+          "Models selects one filter. Model lists lets you inspect a sequence. Step editor changes the order and transitions. Switch tabs to continue working in the same window."
+        ],
+        [
+          664,
+          17,
+          365,
+          34,
+          "Search lists",
+          "Type a list name, a tag, the name of a model inside a list or an exit type such as Spillover. A match selects the list. Use the step buttons to inspect its contents."
+        ],
+        [
+          16,
+          75,
+          176,
+          34,
+          "Clear filters",
+          "Clear both the search text and the selected tag. Your favorites and saved tags stay intact."
+        ],
+        [
+          16,
+          122,
+          177,
+          366,
+          "List tags",
+          "Click a tag to filter whole lists. For example, A/B finds Buzz / Ladder. Choose the same tag again to release it. Edit list tags in the Step editor."
+        ],
+        [
+          228,
+          76,
+          332,
+          33,
+          "Count and order",
+          "The count shows matching lists. Click A-Z to reverse the alphabetical order. Sorting lists leaves the sequence of steps inside each one unchanged."
+        ],
+        [
+          221,
+          164,
+          37,
+          40,
+          "Favorite or draft",
+          "Click + or right-click a row to mark the list as a favorite. A star in the + column means favorite. A separate star immediately before the name means a draft that only exists in this browser window."
+        ],
+        [
+          261,
+          164,
+          310,
+          40,
+          "Select a list",
+          "Click the name to inspect the list. The number at the right is its length. Changing Textures contains eight steps. Selecting a different list starts its inspection at step 01."
+        ],
+        [
+          611,
+          122,
+          215,
+          37,
+          "Previous step",
+          "Click the button with the left arrow and the list name to inspect the preceding step. From step 01 it wraps to the last step."
+        ],
+        [
+          862,
+          122,
+          198,
+          37,
+          "Next step",
+          "Click the right arrow to inspect the next step. Step 01 / 08 means the first of eight. After step 08 the display returns to 01. These buttons move through the draft without switching the live patch."
+        ],
+        [
+          614,
+          178,
+          449,
+          136,
+          "Selected response",
+          "The name above the arrows and the curve belong to the step on display. Step through the list to see how each model shapes the same input."
+        ],
+        [
+          614,
+          329,
+          452,
+          137,
+          "Shared controls",
+          "Cutoff, Resonance, Drive and Mix apply across all steps. Drag the center vertically for the base value. Drag the ring for CV Influence from −100% to +100%. Negative values reverse the effect of incoming CV."
+        ],
+        [
+          615,
+          485,
+          450,
+          148,
+          "Step controls A–D",
+          "Changes to the lower four knobs and their CV depths belong to this step. On Transistor Ladder 24 all four are dim. Advance to CMOS Buzz to see active assignments."
+        ],
+        [
+          20,
+          666,
+          312,
+          33,
+          "Create or edit",
+          "+ New list starts a blank sequence. Step editor and Edit steps open the current sequence. Use Save copy in the editor to keep a variation in your local library."
+        ],
+        [
+          740,
+          666,
+          177,
+          33,
+          "Edit steps",
+          "Open the selected step in the editor to set its exit, move it, duplicate it or replace its model. Editing a factory list leaves the original available."
+        ],
+        [
+          942,
+          666,
+          140,
+          33,
+          "Use list",
+          "Activate the sequence at the displayed step and close the window. Save your Rack patch to retain that sequence. A connected address CV on Filter Rite CV will then select the step."
+        ]
+      ]
+    },
+    {
+      "id": "steps",
+      "name": "Step editor",
+      "title": "Set up a filter sequence",
+      "bodyFile": "chapters/steps.html",
+      "keywords": "steps sequence clock STEP RST exit transition crossfade spillover model lists A–D",
+      "image": "editor",
+      "w": 1100,
+      "h": 720,
+      "pinMode": "rect",
+      "minPanelWidth": 520,
+      "points": [
+        [
+          12,
+          209,
+          477,
+          42,
+          "Step order",
+          "Click a row to edit it. The highlighted row is where playback starts when you click Use list. Here step 03 is Spectral Freeze. The 8 / 64 counter shows eight steps used out of 64."
+        ],
+        [
+          320,
+          76,
+          166,
+          33,
+          "Up and Down",
+          "Drag a row or use Up and Down to move it. Its model, A–D values, Influence settings and exit move together."
+        ],
+        [
+          665,
+          17,
+          361,
+          34,
+          "List name",
+          "Click the name to edit it. Use Backspace to remove characters. Give each variation a name you will recognize in Model lists."
+        ],
+        [
+          646,
+          147,
+          185,
+          34,
+          "On exit",
+          "Click the transition name to cycle through Default, Hard, Smooth, Crossfade and Spillover. This rule belongs to the step you are leaving. Here it applies when you leave Spectral Freeze, including a jump to another row."
+        ],
+        [
+          855,
+          147,
+          188,
+          34,
+          "Duration",
+          "For Crossfade or Spillover, click the time to cycle through 50, 250, 500, 1000, 2000, 5000 and 10000 ms. Here the outgoing filter can ring for up to 250 ms."
+        ],
+        [
+          595,
+          236,
+          423,
+          294,
+          "A–D and Influence",
+          "Drag a knob center vertically to change the value for this step. Drag its ring to set CV Influence from −100% to +100%. Negative values reverse the modulation. Here A freezes the spectrum, B tilts the tone, C smears spectral detail and D controls decay. A dash means that the model has no assignment for that knob."
+        ],
+        [
+          536,
+          593,
+          271,
+          33,
+          "Tags",
+          "Click Tags and enter search terms separated by spaces. Use them to find your saved copy in Model lists."
+        ],
+        [
+          833,
+          593,
+          214,
+          33,
+          "Default transition",
+          "Click to set the fallback for all steps marked Default. It starts at Smooth. The fallback uses 250 ms for Crossfade and 2000 ms for Spillover. A specific On exit choice overrides it."
+        ],
+        [
+          20,
+          665,
+          220,
+          34,
+          "New and Replace",
+          "New starts an empty list. Replace opens Models. Choose a model and click Replace step to change the selected row while retaining its exit type and duration."
+        ],
+        [
+          256,
+          665,
+          213,
+          34,
+          "Duplicate and Remove",
+          "Duplicate inserts a copy after the selected row. Give the copy different A–D settings to vary one model. Remove deletes the selected row from this draft."
+        ],
+        [
+          484,
+          665,
+          128,
+          34,
+          "Add model",
+          "Click + Add model, select a filter in Models and click Add to list. The new row goes at the end. Use Up or drag it to the desired position."
+        ],
+        [
+          780,
+          665,
+          142,
+          34,
+          "Save copy",
+          "Save a named copy to your local list library. If the name already exists, a number is added. Saving a copy leaves the current patch playing as before."
+        ],
+        [
+          942,
+          665,
+          140,
+          34,
+          "Use list",
+          "Apply the draft to Filter Rite and start at the highlighted row. Save the Rack patch to keep the active list with it. To keep the list for other patches too, click Save copy before Use list."
+        ]
+      ]
     },
     {
       "id": "voices",
@@ -207,6 +587,9 @@
     "guide.js"
   ],
   "assets": {
+    "types": "media/types.png",
+    "lists": "media/lists.png",
+    "editor": "media/editor.png",
     "filter-dark": "media/panel.png",
     "filter-light": "media/day.png",
     "control-dark": "media/control-dark.png",

@@ -10,7 +10,7 @@ Das [Hauptmanifest](../plugin.json) führt **80 Module** in Signal Cult 2.2.1 f�
 
 | Bereich | Aufgabe | Beispiel für den Signalweg |
 |---|---|---|
-| [Audio](https://docs.signal-cult.works/audio/) · 7 Module | Sequenzen und Phrasen entwickeln, Klang formen | Drift liefert Tonhöhe und Gate an eine Synthesizerstimme. Ihr Audiosignal läuft über Filter Cult zu Audio 2. |
+| [Audio](https://docs.signal-cult.works/audio/) · 7 Module | Sequenzen und Phrasen entwickeln, Klang formen | Drift liefert Tonhöhe und Gate an eine Synthesizerstimme. Ihr Audiosignal läuft über Filter Rite zu Audio 2. |
 | [Video](https://docs.signal-cult.works/video/) · 69 Module | Bilder erzeugen, verfremden, mischen und aufzeichnen | Eine Vektorform wird vervielfältigt, eingefärbt und in Pixel umgewandelt. Monitor zeigt das Ergebnis, Recorder zeichnet die Performance auf. |
 | [Link](https://docs.signal-cult.works/link/) · 4 Module | Polyphone Steuersignale zwischen Rack-Instanzen austauschen | Rechner A sendet Trigger. Rechner B empfängt sie und steuert damit seine eigenen Klänge oder Bilder. |
 | [Patchport](https://docs.signal-cult.works/patchport/) · 4 Module | Optionaler VST3-Host für Windows | Noten und Parametersteuerung kommen aus Rack. Das Instrument liefert Stereo oder mehrere getrennte Audiobusse zurück. |
@@ -38,8 +38,8 @@ Die Tabellen sind nach Einsatzgebiet sortiert. **Modul** ist der sichtbare Name,
 | Modul | ID im Patch | Aufgabe und Einsatz |
 |---|---|---|
 | **Drift** | `Drift` | Sequencer mit acht Spuren für Melodien und Rhythmen. Einzelne Schritte bearbeiten, Akkordfolgen festlegen, Frage und Antwort zwischen Spuren gestalten und Szenen verketten. |
-| **Filter Cult** | `FilterCult` | Polyphones Stereofilter mit 81 Modellen, Modelllisten mit Tags und individuellen Übergängen pro Schritt. |
-| **Filter Control** | `FilterControl` | 8 HP links neben Filter Cult. CV, STEP und RST steuern die Modellwahl. A–D modulieren die Modellparameter. |
+| **Filter Rite** | `FilterRite` | Polyphones Stereofilter mit 81 Modellen, Modelllisten mit Tags und individuellen Übergängen pro Schritt. |
+| **Filter Rite CV** | `FilterRiteCV` | 8 HP links neben Filter Rite. CV, STEP und RST steuern die Modellwahl. A–D modulieren die Modellparameter. |
 | **Score** | `Score` | Phrasen aufnehmen und Noten und Rhythmen in Score Studio bearbeiten. |
 | **Score In** | `ScoreIn` | Linke Erweiterung mit zwei polyphonen Noteneingängen, acht CV- und acht Gate-Eingängen. |
 | **Score Out** | `ScoreOut` | Rechte Erweiterung mit vier polyphonen Notengruppen, acht CV- und acht Trigger-Ausgängen. |
@@ -127,8 +127,8 @@ Die Tabellen sind nach Einsatzgebiet sortiert. **Modul** ist der sichtbare Name,
 
 | Modul | ID im Patch | Aufgabe und Einsatz |
 |---|---|---|
-| **Video to Signal** | `VideoToSignal` | Tastet das Bild ab und liefert CV, Audio oder einen synchronisierten Pixelstrom. |
-| **Signal to Video** | `SignalToVideo` | Wandelt CV und Audio in Graustufenbilder um oder rekonstruiert einen synchronen Pixelstrom. |
+| **Luma Probe** | `LumaProbe` | Tastet das Bild ab und liefert CV, Audio oder einen synchronisierten Pixelstrom. |
+| **Luma Drive** | `LumaDrive` | Wandelt CV und Audio in Graustufenbilder um oder rekonstruiert einen synchronen Pixelstrom. |
 
 ### Video · Vektorgrafik und Schrift
 
@@ -153,8 +153,8 @@ Die Tabellen sind nach Einsatzgebiet sortiert. **Modul** ist der sichtbare Name,
 | **Distance Field 3D** | `DistanceField3D` | Verknüpft zwei räumliche Grundkörper über boolesche Operationen, weiche Übergänge und Extrusion. |
 | **Mesh** | `Mesh` | Lädt statische und animierte GLB-Modelle mit Materialien, Skelettanimation und Morph-Zielen. Unterstützt CV-Wiedergabe und Rückkopplung um ein Bild. |
 | **Mesh CV** | `MeshCV` | Rechts an Mesh andocken. Steuert unter anderem Clip, Modellteil, Morph-Ziele, Verformung, Eigenleuchten, Sichtfeld und Schnittlage. |
-| **Shader Cult** | `ShaderCult` | Studio für eigene Shadertoy-kompatible GLSL-Effekte mit Buffer A, vier Bildkanälen, acht CV-Reglern, Live-Nachladen sowie CV- und Stereoausgabe. |
-| **Shader Cult CV** | `ShaderCultCV` | Bis zu vier Erweiterungen ergänzen jeweils acht CV-Eingänge und acht geglättete Ausgänge für Shader. |
+| **Shader Rite** | `ShaderRite` | Studio für eigene Shadertoy-kompatible GLSL-Effekte mit Buffer A, vier Bildkanälen, acht CV-Reglern, Live-Nachladen sowie CV- und Stereoausgabe. |
+| **Shader Rite CV** | `ShaderRiteCV` | Bis zu vier Erweiterungen ergänzen jeweils acht CV-Eingänge und acht geglättete Ausgänge für Shader. |
 
 ### Video · Szenenwechsel
 
@@ -238,7 +238,7 @@ Die Redaktion pflegt Kapitel, Abbildungen, interaktive Beispiele und Patchdateie
 |---|---|---|
 | Drift | [manual.json](../audio/docs/drift/manual.json) und [Melody Lab](../audio/docs/drift/lab.js) | `audio/Drift.html` |
 | Score | [manual.json](../audio/docs/score/manual.json) | `audio/Score.html` |
-| Filter Cult | [manual.json](../audio/docs/filtercult/manual.json) und [Paneldarstellung](../audio/docs/filtercult/panel.js) | `audio/FilterCult.html` |
+| Filter Rite | [manual.json](../audio/docs/filtercult/manual.json) und [Paneldarstellung](../audio/docs/filtercult/panel.js) | `audio/FilterRite.html` |
 | Video | [manual.json](../video/docs/manual.json), [Vorbereitung](../video/docs/prepare.py) und [Leitfäden](../video/docs/guides/) | `video/Signal Cult - Visual Manual.html` |
 | Link | [manual.json](../link/docs/manual.json) und [Vorbereitung](../link/docs/prepare.py) | `link/Signal Cult Link.html` |
 | Patchport | [manual.json](../patchport/docs/manual.json) und [Interaktionen](../patchport/docs/hooks.js) | `patchport/Patchport.html` |

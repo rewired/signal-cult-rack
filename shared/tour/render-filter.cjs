@@ -12,7 +12,7 @@ const {chromium}=require('playwright-core');
       const layer=root.children[1],parts=[...layer.children];
       const display=layer.querySelector('image[width="310"]');
       const logo=layer.querySelector('svg[x="20"]');
-      if(!display||!logo)throw Error('Check Filter Cult panel structure');
+      if(!display||!logo)throw Error('Check Filter Rite panel structure');
       const capture=display.href.baseVal;
       // The plate and printed legends remain. Three.js supplies screws, controls and ports.
       for(const node of [...parts.slice(1,parts.indexOf(logo)),...parts.slice(parts.indexOf(display))])node.remove();

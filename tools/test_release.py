@@ -81,7 +81,7 @@ class ReleaseTest(unittest.TestCase):
     def test_notes(self):
         (self.root/'CHANGELOG.md').write_text('## 2.2.0 (unreleased)\n\n[Guide](docs/a.md)\n## 2.1.0\nold')
         body = delivery.notes(self.root, VERSION)
-        for word in ('/blob/v2.2.0/docs/a.md', 'Drift.html', 'Score.html', 'FilterCult.html', 'signal cult.vcvm',
+        for word in ('/blob/v2.2.0/docs/a.md', 'Drift.html', 'Score.html', 'FilterRite.html', 'signal cult.vcvm',
                      'Signal Cult Link.html', 'Signal Cult - Visual Manual.html', 'Extract'):
             self.assertIn(word, body)
         self.assertNotIn('old', body.split('## Downloads')[0])

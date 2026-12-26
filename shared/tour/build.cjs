@@ -46,7 +46,7 @@ async function pack() {
 }
 pack().catch(e=>{console.error(e);process.exitCode=1});
 
-// The tour varies only cutoff. Sample Filter Cult's actual response at build time.
+// The tour varies only cutoff. Sample Filter Rite's actual response at build time.
 async function sample() {
   const noIO=()=>8;
   const {instance}=await WebAssembly.instantiate(fs.readFileSync(path.join(__dirname,'curve.wasm')),

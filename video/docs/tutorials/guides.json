@@ -296,7 +296,7 @@
   [
     "scan-row",
     "Turn rings into waves",
-    "VideoToSignal",
+    "LumaProbe",
     "Turn moving rings into audio and use Vector Scope to see what the scanner reads.",
     [],
     [
@@ -322,13 +322,13 @@
   [
     "raster-blue",
     "Invert the blue channel",
-    "SignalToVideo",
+    "LumaDrive",
     "Send blue through a Rack voltage processor and rebuild the image. This patch needs VCV Fundamental 8vert.",
     [],
     [
       [
         "Separate blue",
-        "Connect Pattern to Split. Route red, green and alpha straight to Join. Send blue to Video to Signal in Raster mode."
+        "Connect Pattern to Split. Route red, green and alpha straight to Join. Send blue to Luma Probe in Raster mode."
       ],
       [
         "Invert the samples",

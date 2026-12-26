@@ -308,9 +308,9 @@
       ]
     },
     {
-      "slug": "VideoToSignal",
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#VideoToSignal",
-      "name": "Video to Signal",
+      "slug": "LumaProbe",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#LumaProbe",
+      "name": "Luma Probe",
       "description": "Scan video to output CV, audio or a synchronized pixel stream",
       "tags": [
         "Visual",
@@ -318,9 +318,9 @@
       ]
     },
     {
-      "slug": "SignalToVideo",
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#SignalToVideo",
-      "name": "Signal to Video",
+      "slug": "LumaDrive",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#LumaDrive",
+      "name": "Luma Drive",
       "description": "Turn CV and audio into grayscale video or reconstruct a pixel stream",
       "tags": [
         "Visual",
@@ -578,17 +578,17 @@
       "tags": ["Visual", "Expander"]
     },
     {
-      "slug": "ShaderCult",
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ShaderCult",
-      "name": "Shader Cult",
+      "slug": "ShaderRite",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ShaderRite",
+      "name": "Shader Rite",
       "description": "Custom Shadertoy-compatible GLSL studio with 2-pass Buffer A, 4 video channels, 8 CV controls, live .glsl hot-reload, CV outputs and stereo GPU sound",
       "tags": ["Visual", "Effect"]
     },
     {
-      "slug": "ShaderCultCV",
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ShaderCultCV",
-      "name": "Shader Cult CV",
-      "description": "Chainable expander for Shader Cult (up to 4 units): +8 CV inputs (iParam[8..39]) and 8 smoothed shader CV outputs per bank",
+      "slug": "ShaderRiteCV",
+      "manualUrl": "https://rewired.github.io/signal-cult-rack/video/#ShaderRiteCV",
+      "name": "Shader Rite CV",
+      "description": "Chainable expander for Shader Rite (up to 4 units): +8 CV inputs (iParam[8..39]) and 8 smoothed shader CV outputs per bank",
       "tags": ["Visual", "Expander"]
     },
     {

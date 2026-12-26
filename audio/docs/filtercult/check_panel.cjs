@@ -40,7 +40,7 @@ async function check(page, width, theme) {
   await page.selectOption('#models','58')
   assert.equal(await panel.evaluate(el=>el.textContent.includes(names[58])),true)
   const [save] = await Promise.all([page.waitForEvent('download'),page.click('#save')])
-  const file=path.join(path.dirname(process.argv[2]),'FilterCult-'+theme+'.svg')
+  const file=path.join(path.dirname(process.argv[2]),'FilterRite-'+theme+'.svg')
   await save.saveAs(file)
   const xml = fs.readFileSync(file,'utf8')
   assert.doesNotMatch(xml, /<image\b|<script\b|data:image|<foreignObject|var\(--/i)

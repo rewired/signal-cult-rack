@@ -29,7 +29,7 @@ The scenes_sync program wires Drift to the Scenes timing core and compares the s
 
 For the manual, install Node.js and Playwright with Chromium or set BROWSER_EXE to the browser executable. Run `make manual` then `node docs/check.cjs`. Set MANUAL_URL to the deployed Drift manual URL (drift/), including its trailing slash, to test the online edition. The online server must support byte ranges for FLAC seeking.
 
-## Filter Cult and the combined plugin
+## Filter Rite and the combined plugin
 
 Use the same Rack SDK, profile and RACK_HOME as above. Add MindMeld Modular to the test profile for PatchMaster in the two filter examples. Run from the audio directory.
 
@@ -47,4 +47,4 @@ The headless `test-filtercult` target runs check, extended, sum, dsp_verify and 
 
 The host resolves both models from the SignalCult plugin. For patch tests it replaces Audio 2 with a passive stereo tap, checks stopped startup, starts playback, checks both channels and the chord pitches, then exercises RST and stops playback. Hardware playback is outside this test.
 
-Use `make site` to build both online manuals. The root lists both modules. Drift uses drift/ and Filter Cult uses filtercult/. Old root fragments redirect to Drift. The filter renderer needs a C++20 compiler. The offline checks use the HTML files from `make manual`.
+Use `make site` to build both online manuals. The root lists both modules. Drift uses drift/ and Filter Rite uses filtercult/. Old root fragments redirect to Drift. The filter renderer needs a C++20 compiler. The offline checks use the HTML files from `make manual`.

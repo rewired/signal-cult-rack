@@ -79,7 +79,7 @@ export function hardware(root,model,ports,width=750,vcv=false,encoders=null){
   const seen=new Set();
   model.traverse(o=>{
     if(!o.isMesh)return;
-    // Keep Filter Cult's physical screw clearances regardless of panel width.
+    // Keep Filter Rite's physical screw clearances regardless of panel width.
     if(o.parent.userData.part==='BoltFactory | M3'){
       const screw=new T.Mesh(o.geometry,o.material);
       screw.applyMatrix4(o.matrixWorld);

@@ -95,7 +95,7 @@ The baseline is 6614b76. The sampling contract covers the remaining eligible ima
 
 - Feedback samples its image, mask and return. Its history stays in the original format. Grid Rot requires RGBA16 when it blits images into history. It can sample compact input with history disabled.
 - Warp without a required map, inactive CRT SIM and Broken FM at zero mix can pass through their source. These paths keep RGBA16. A late transition to raw access after another reader cached a compact frame requires expansion before forwarding or copying.
-- Monitor preview, Video to Signal scans and Splice's outgoing resize sample the source. Video Send shares a texture with external software and keeps RGBA16. Sources without raster inputs and 3D are outside this change.
+- Monitor preview, Luma Probe scans and Splice's outgoing resize sample the source. Video Send shares a texture with external software and keeps RGBA16. Sources without raster inputs and 3D are outside this change.
 
 ### UHD verification
 
@@ -103,6 +103,6 @@ The isolated Windows Rack host on the RTX 2070 used a changing Pattern → Chann
 
 All 28 consumer configurations matched. The permanent fixture lists the modules in `grayReaders`. Four additional configurations verified RGBA16 fallback for Warp, CRT SIM, Broken FM and Grid Rot. Together these accounted for 256 Split draws. Coverage is per configuration and does not exhaust every mode or output.
 
-A separate live fan-out connected Monitor, Recorder, Video to Signal and Splice to a single UHD outlet. The preview, scan line, raster and local 1280 × 720 bridge target matched the full-storage reference at their respective output sizes. This test kept Recorder connected but idle. It did not open an external Theia or texture-sharing session.
+A separate live fan-out connected Monitor, Recorder, Luma Probe and Splice to a single UHD outlet. The preview, scan line, raster and local 1280 × 720 bridge target matched the full-storage reference at their respective output sizes. This test kept Recorder connected but idle. It did not open an external Theia or texture-sharing session.
 
 Tidal Memory matched for 36 live frames with two monitors and 16 replay frames. The three compact maps still save 142.383 MiB against forced RGBA16. The compact totals remain 697.493 MiB live and 744.953 MiB for standalone replay including packing. Other drivers and integrated GPUs were not tested.

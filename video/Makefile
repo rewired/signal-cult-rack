@@ -119,11 +119,11 @@ test-glb:
 	$(CXX) -std=c++17 -fno-unsafe-math-optimizations -isystem vendor tests/glb.cpp src/glb.cpp -o build/glb-test
 	./build/glb-test
 
-.PHONY: test-shader-cult
-test-shader-cult:
+.PHONY: test-shader-rite
+test-shader-rite:
 	mkdir -p build
-	$(CXX) -std=c++17 -Wall -Wextra -pthread tests/shader_cult.cpp src/shader_file.cpp -o build/shader-cult-test
-	./build/shader-cult-test
+	$(CXX) -std=c++17 -Wall -Wextra -pthread tests/shader_rite.cpp src/shader_file.cpp -o build/shader-rite-test
+	./build/shader-rite-test
 
 .PHONY: test-vector-mesh
 test-vector-mesh: $(filter build/vendor/libtess2/%,$(OBJECTS))
@@ -144,7 +144,7 @@ test-text-cue:
 	./build/text-cue-test
 
 .PHONY: test-native
-test-native: test-glb test-shader-cult test-vector-mesh test-svg-document test-text-cue
+test-native: test-glb test-shader-rite test-vector-mesh test-svg-document test-text-cue
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
 	$(CXX) -std=c++17 -O2 -pthread tests/latest_frame.cpp -o build/latest-frame-test

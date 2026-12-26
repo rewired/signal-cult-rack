@@ -13,20 +13,51 @@ const {chromium}=(()=>{
  p.setDefaultTimeout(4000)
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto(process.env.FILTER_MANUAL_URL||require('node:url').pathToFileURL(process.cwd()+'/FilterCult.html').href)
+ await p.goto(process.env.FILTER_MANUAL_URL||require('node:url').pathToFileURL(process.cwd()+'/FilterRite.html').href)
  await p.evaluate(()=>document.fonts.ready)
+ assert.equal(await p.locator('.manual-cover, .tour').count(),0)
+ assert(await p.locator('#content .setup').isVisible())
+ await p.click('.begin a[href="#tour"]')
+ await p.waitForSelector('article .hot')
+ assert.equal(await p.locator('.manual-cover, #content .setup, #content .begin').count(),0)
  await p.screenshot({path:'build/manual.png'})
  await p.click('[data-action=light]');await p.click('#next')
  assert.match(await p.textContent('.item.active'),/Models and lists$/)
  assert.equal(await p.getAttribute('html','lang'),'en')
+ await p.click('.detail a[href="#browser"]')
+ await p.waitForFunction(()=>SCManual.getState().active.id==='browser')
+ assert.equal(await p.locator('.hot').count(),14)
+ await p.click('.hot[title="My tags"]')
+ assert.match(await p.textContent('.detail'),/Enter/)
+ await p.click('#browser a[href="#lists"]')
+ await p.waitForFunction(()=>SCManual.getState().active.id==='lists')
+ assert.equal(await p.locator('.hot').count(),15)
+ await p.click('.hot[title="Next step"]')
+ assert.match(await p.textContent('.detail'),/01 \/ 08/)
+ await p.click('.hot[title="Use list"]')
+ assert.match(await p.textContent('.detail'),/displayed step/)
+ await p.click('#lists a[href="#steps"]')
+ await p.waitForFunction(()=>SCManual.getState().active.id==='steps')
+ await p.evaluate(()=>{location.hash='tour'})
+ await p.waitForFunction(()=>SCManual.getState().active.id==='tour')
  await p.click('.hot[title="CV inputs"]')
  assert.match(await p.textContent('.detail'),/signed Influence/)
+ await p.click('.hot[title="Step editor"]')
+ await p.click('.detail a[href="#steps"]')
+ await p.waitForFunction(()=>SCManual.getState().active.id==='steps')
+ assert.equal(await p.locator('.hot').count(),13)
+ await p.click('.hot[title="On exit"]')
+ assert.match(await p.textContent('.detail'),/step you are leaving/)
+ await p.click('.hot[title="Use list"]')
+ assert.match(await p.textContent('.detail'),/highlighted row/)
+ assert.match(await p.innerText('#content'),/Buzz \/ Ladder/)
  for(const phrase of ['Ctrl+right-click','Ctrl + Shift + right-click','Ctrl+Alt+right click']){
   await p.fill('input[type=search]',phrase)
   for (const id of ['plot','voices'])assert.equal(await p.locator('#results a[href="#'+id+'"]').count(),1)
  }
  await p.locator('#results a').last().click()
  await p.waitForURL('**#voices')
+ await p.waitForFunction(()=>SCManual.getState().active.id==='voices')
  await p.fill('#search','Soft 2-Pole')
  assert.match(await p.innerText('#results a[href="#lab/59"]'),/Soft 2-Pole$/)
  for(const query of ['CMOS Buzz','Wasp']){
@@ -64,7 +95,7 @@ const {chromium}=(()=>{
  await p.screenshot({path:'build/lab.png'})
  const fs=require('node:fs')
  for (const [chapter,file,folder] of [
-   ['start','FilterCult.vcv','examples/filtercult/'],
+   ['start','FilterRite.vcv','examples/filtercult/'],
    ['start','signal cult.vcvm','../shared/kit/docs/'],
    ['notes','Chord.vcv','examples/filtercult/']
  ]) {

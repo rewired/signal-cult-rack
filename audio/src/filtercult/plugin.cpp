@@ -113,7 +113,7 @@ struct Tuning {
         return 127*v;
     }
 };
-struct FilterCult : sc::ModuleBase {
+struct FilterRite : sc::ModuleBase {
     Channel channels[32];
 #include "sequence.inc"
     int active=0;
@@ -202,7 +202,7 @@ struct FilterCult : sc::ModuleBase {
 
     std::atomic<bool> notes{false};
     int divider=0;
-    FilterCult() {
+    FilterRite() {
         config(PARAM_END,NOTE+1,2);initSequence();
         for(int ch=0;ch<16;ch++){
             channels[2*ch].setFreezePhase(ch*16);alternate[2*ch].setFreezePhase(ch*16);alternate[2*ch+1].setFreezePhase(ch*16);
@@ -478,11 +478,11 @@ struct FilterCult : sc::ModuleBase {
     }
 };
 std::string ExtraQuantity::getLabel() {
-    auto title=extra(std::lround(static_cast<FilterCult*>(module)->shown(TYPE)),paramId);
+    auto title=extra(std::lround(static_cast<FilterRite*>(module)->shown(TYPE)),paramId);
     return title.empty()?name+" (inactive)":title;
 }
 void ControlModule::process(const ProcessArgs&){
-    auto* host=dynamic_cast<FilterCult*>(rightExpander.module);
+    auto* host=dynamic_cast<FilterRite*>(rightExpander.module);
     if(!host)return;
     auto& msg=*static_cast<CvFrame*>(host->leftExpander.producerMessage);
     msg.addressed=inputs[0].isConnected();msg.address=finiteOrZero(inputs[0].getVoltage());
@@ -492,7 +492,7 @@ void ControlModule::process(const ProcessArgs&){
 }
 #include "panel.hpp"
 }
-void registerFilterCult(Plugin* p) {
-    p->addModel(createModel<FilterCult,FilterWidget>("FilterCult"));
-    controlModel=createModel<ControlModule,ControlWidget>("FilterControl");p->addModel(controlModel);
+void registerFilterRite(Plugin* p) {
+    p->addModel(createModel<FilterRite,FilterWidget>("FilterRite"));
+    controlModel=createModel<ControlModule,ControlWidget>("FilterRiteCV");p->addModel(controlModel);
 }

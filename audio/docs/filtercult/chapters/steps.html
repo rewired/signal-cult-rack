@@ -1,0 +1,24 @@
+<section class="exercise" id="steps">
+<p class="lead">Click the middle button with the sliders below the display, or choose <b>Edit steps</b> in <a href="#lists">Model lists</a>. You can edit and apply a list without an expander. Add <a href="#control">Filter Rite CV</a> on the left to step through it with a clock or voltage.</p>
+<h2>What changes with each step?</h2>
+<p>A step holds one model, its A–D settings and CV depths, and the transition to the next sound. Cutoff, Resonance, Drive and Mix stay shared. Clicking a row selects it for editing. Click <b>Use list</b> to hear your changes in Rack.</p>
+<p>The books button below the display switches the list off and back on. <b>ALL MODELS / LIST OFF</b> means you are using the standalone model. With a list active, the header shows its name and position. For example, <b>03 / 08</b> means step three of eight.</p>
+<h2>Choose how a sound ends</h2>
+<p>To change the transition from step 03 to 04, select <b>03</b>. Click the button beside <b>On exit</b>. The last step also has an exit when the sequence loops back to the first.</p>
+<ul>
+<li><b>Default</b> follows the setting at the bottom right of the editor.</li>
+<li><b>Hard</b> switches immediately. An abrupt level change can click.</li>
+<li><b>Smooth</b> blends for 10 ms to soften the switch.</li>
+<li><b>Crossfade</b> sends live audio through both filters while one fades out and the other fades in.</li>
+<li><b>Spillover</b> stops feeding the old filter. Its existing sound can decay while the new filter takes over. A short, dry sound may leave little to hear.</li>
+</ul>
+<p>If another change occurs before a transition ends, only the most recent outgoing filter continues.</p>
+<h2>Try two steps with a clock</h2>
+<ol>
+<li>Connect a bright, continuous sound to IN L. Listen to OUT L and set Mix to 100%. Choose <b>Model lists → Buzz / Ladder → Edit steps</b>.</li>
+<li>Select row 01 and cycle <b>On exit</b> to <b>Crossfade</b>. Click the time until it reads <b>1000 ms</b>. Set row 02 to <b>Smooth</b>. Select row 01 again and click <b>Use list</b>.</li>
+<li>On Filter Rite CV leave the address input <b>CV</b> empty. Send a pulse to <b>STEP</b> every two seconds. Watch the counter alternate between 01 / 02 and 02 / 02. The move to the ladder takes a second. The return takes 10 ms.</li>
+<li>Pulse <b>RST</b> to return to 01. To select a row directly, patch 0–10 V into <b>CV</b>. For this two-step list, voltages below 5 V select 01 and 5–10 V selects 02. Unplug CV to use STEP again.</li>
+</ol>
+<p>For a longer tail, load <b>Tail test</b>. Step 01 uses Spectral Freeze with 5000 ms of Spillover. Give it a sound, advance once and wait five seconds before the next pulse. Compare the same change with <b>Hard</b>.</p>
+</section>

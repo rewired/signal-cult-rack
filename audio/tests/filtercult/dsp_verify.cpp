@@ -35,7 +35,7 @@ static void testFastTanh() {
         prev = approx;
     }
     CHECK(maxErr < 1e-4);
-    std::printf("FilterCult fastTanh OK (max abs err = %.7f)\n", maxErr);
+    std::printf("FilterRite fastTanh OK (max abs err = %.7f)\n", maxErr);
 }
 
 // Verify mono-to-stereo cable connect transition across all models without NaN/Inf/explosion.
@@ -44,7 +44,7 @@ static void testMonoToStereoTransition() {
     constexpr float dt = 1.f / sr;
     int64_t frame = 0;
     for (int model = 0; model < cult::ModeCount; ++model) {
-        FilterCult fc;
+        FilterRite fc;
         fc.params[TYPE].setValue(float(model));
         fc.params[CUT].setValue(0.55f);
         fc.params[RES].setValue(0.65f);
@@ -53,7 +53,7 @@ static void testMonoToStereoTransition() {
         cult::Channel leftRef, rightRef;
         float values[cult::COUNT];
         for (int i=0; i<cult::COUNT; ++i) values[i]=fc.params[i].getValue();
-        const auto setting=FilterCult::setting(values,true,fc.tuning);
+        const auto setting=FilterRite::setting(values,true,fc.tuning);
         auto reference = [&](cult::Channel& channel, float input) {
             auto side=setting;
             side.right=&channel==&rightRef;
@@ -100,14 +100,14 @@ static void testMonoToStereoTransition() {
         }
         CHECK(rightEnergy>1e-8 && difference>1e-8);
     }
-    std::printf("FilterCult mono->stereo transition across all %d models OK\n", cult::ModeCount);
+    std::printf("FilterRite mono->stereo transition across all %d models OK\n", cult::ModeCount);
 }
 
 // Verify SpectralFreeze polyphonic transient capture & rapid model switching stability.
 static void testPolyFreezeAndModelSwitching() {
     constexpr float sr = 48000.f;
     constexpr float dt = 1.f / sr;
-    FilterCult fc;
+    FilterRite fc;
     fc.inputs[LEFT].channels = 4;
     fc.outputs[0].channels = 4;
     fc.outputs[1].channels = 4;
@@ -156,7 +156,7 @@ static void testPolyFreezeAndModelSwitching() {
             }
         }
     }
-    std::printf("FilterCult poly freeze & rapid model switching (44.1/48/96 kHz) OK\n");
+    std::printf("FilterRite poly freeze & rapid model switching (44.1/48/96 kHz) OK\n");
 }
 
 int main() {

@@ -56,7 +56,7 @@ def prepare(config, *, site, project_root):
    if model in ('VectorShape','VectorText','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle'):return VECTOR
    if model=='VectorScope' and port>=2:return CV
    if model=='Media' and port in (1,2,3):return AUDIO
-   if model=='VideoToSignal':return (CV,AUDIO,TIMING)[port]
+   if model=='LumaProbe':return (CV,AUDIO,TIMING)[port]
    if (dest,inlet) in (('Blend',2),('Feedback',6),('DistanceTransform',0)) or (dest=='BlendPlus' and inlet in range(1,16,2)):return MASK
    if (model in ('DistanceField','SdfBoolean','VectorRender') and port==3) or (model=='DistanceTransform' and port==0) or (dest=='SdfBoolean' and inlet<4):return SDF
    if model=='ChannelSplit' or (dest in ('ChannelJoin','ColorSynth') and inlet<4):return CHANNEL
@@ -64,7 +64,7 @@ def prepare(config, *, site, project_root):
    return VIDEO
   if model=='8vert':
    if dest=='Merge':return PITCH
-   return CV if dest=='SignalToVideo' else AUDIO
+   return CV if dest=='LumaDrive' else AUDIO
   if model=='LFO':return CV
   raise ValueError(f'No cable color for {model} output {port}')
  for slug,patch in ex.items():
@@ -141,7 +141,7 @@ def prepare(config, *, site, project_root):
   cv={}
   for key,r in refs.items():
    if not key.startswith('I'):continue
-   if slug=='VideoToSignal' and key=='I3':cv['P2']=key
+   if slug=='LumaProbe' and key=='I3':cv['P2']=key
    elif r[2].upper().endswith(' CV'):
     param='P'+str(int(key[1:])-1) if slug=='Feedback' else controls[r[2].upper()[:-3]]
     assert param not in cv
@@ -214,7 +214,7 @@ def prepare(config, *, site, project_root):
  # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
  streams={}
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),('MeshCV',180),
-                   ('ShaderCult',360),('ShaderCultCV',240),
+                   ('ShaderRite',360),('ShaderRiteCV',240),
                    ('Scenes',300),('ScenesPlus',180),('ScenesPlus16',360),
                    ('VectorText',360),('TextCue',180),('VectorShape',180),('VectorSvg',240),('VectorArray',180),('VectorMerge',180),
                    ('VectorSelect',180),('VectorTransform',180),('VectorStyle',180),('VectorRender',240),
@@ -252,7 +252,7 @@ def prepare(config, *, site, project_root):
   ('Splice','Organization',['Plate']),
   ('Plate','Vector',['VectorText','TextCue','VectorShape','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle','VectorRender']),
   ('VectorRender','3D',['Mesh','MeshCV']),
-  ('MeshCV','Shaders',['ShaderCult','ShaderCultCV'])
+  ('MeshCV','Shaders',['ShaderRite','ShaderRiteCV'])
  ]:
   index=chapters.index(after)+1
   chapters[index:index]=slugs
@@ -308,7 +308,7 @@ def prepare(config, *, site, project_root):
  scope={p.name:uri(p,'video/webm' if p.suffix=='.webm' else 'image/png') for p in (docs/'scope').iterdir() if p.suffix in ('.png','.webm') and p.stem not in ('RasterOut','ScanRow')}
  scope['patch']=drumPatch
  scope['archive']=base64.b64encode(drumFile.read_bytes()).decode('ascii')
- for slug,file in [('VideoToSignal','ScanRow'),('SignalToVideo','RasterOut')]:
+ for slug,file in [('LumaProbe','ScanRow'),('LumaDrive','RasterOut')]:
   db[slug]['demoPoster']=uri(docs/'scope'/(file+'.png'))
  def musicVideo(folder,title,youtube):
   directory=docs/folder

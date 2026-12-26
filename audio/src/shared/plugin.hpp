@@ -3,4 +3,4 @@
 
 inline rack::Plugin* pluginInstance = nullptr;
 void registerDrift(rack::Plugin*);
-void registerFilterCult(rack::Plugin*);
+void registerFilterRite(rack::Plugin*);

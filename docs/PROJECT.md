@@ -10,7 +10,7 @@ Signal Cult brings sequencing, sound processing, image synthesis and networked c
 
 | Area | Role | Typical destination |
 |---|---|---|
-| [Audio](https://docs.signal-cult.works/audio/) | Drift writes patterns. Score Studio edits phrases and rhythms. Filter Cult processes sound. | Patch pitch and gates into a voice, then route its audio through the filter to Audio 2. |
+| [Audio](https://docs.signal-cult.works/audio/) | Drift writes patterns. Score Studio edits phrases and rhythms. Filter Rite processes sound. | Patch pitch and gates into a voice, then route its audio through the filter to Audio 2. |
 | [Video](https://docs.signal-cult.works/video/) | Sources feed effects, layers and output. Format Master sets the project context. | Monitor for preview, Recorder for a take, Video Send for another application. |
 | [Link](https://docs.signal-cult.works/link/) | A session connects Rack instances. Banks carry polyphonic control signals. | Receive drives local instruments or visual controls on the other computer. |
 | [Patchport](https://docs.signal-cult.works/patchport/) | Optional Windows VST3 host with a matching isolated worker. | Notes and parameter CV enter the host. Stereo and additional buses return to Rack. |
@@ -30,8 +30,8 @@ The tables group modules by practical use. Names and IDs follow the two package 
 | Module | Patch ID | What it does |
 |---|---|---|
 | **Drift** | `Drift` | Eight melodic tracks with call and response, chord progressions, scene chains and step editing. |
-| **Filter Cult** | `FilterCult` | Polyphonic stereo filter with 81 models, tagged lists and transitions for each step. |
-| **Filter Control** | `FilterControl` | Place this 8 HP expander to the left of Filter Cult. Select steps via CV, STEP and RST and modulate A–D. |
+| **Filter Rite** | `FilterRite` | Polyphonic stereo filter with 81 models, tagged lists and transitions for each step. |
+| **Filter Rite CV** | `FilterRiteCV` | Place this 8 HP expander to the left of Filter Rite. Select steps via CV, STEP and RST and modulate A–D. |
 | **Score** | `Score` | Capture phrases and edit notes and rhythms in Score Studio. |
 | **Score In** | `ScoreIn` | Left expander with two polyphonic note inputs, eight CV inputs and eight gates. |
 | **Score Out** | `ScoreOut` | Right expander with four polyphonic note groups, eight CV outputs and eight triggers. |
@@ -119,8 +119,8 @@ The tables group modules by practical use. Names and IDs follow the two package 
 
 | Module | Patch ID | What it does |
 |---|---|---|
-| **Video to Signal** | `VideoToSignal` | Scan video to output CV, audio or a synchronized pixel stream. |
-| **Signal to Video** | `SignalToVideo` | Turn CV and audio into grayscale video or reconstruct a pixel stream. |
+| **Luma Probe** | `LumaProbe` | Scan video to output CV, audio or a synchronized pixel stream. |
+| **Luma Drive** | `LumaDrive` | Turn CV and audio into grayscale video or reconstruct a pixel stream. |
 
 ### Video · Vector graphics and typography
 
@@ -145,8 +145,8 @@ The tables group modules by practical use. Names and IDs follow the two package 
 | **Distance Field 3D** | `DistanceField3D` | Combine two 3D primitives with Boolean operations, smooth blends and extrusion. |
 | **Mesh** | `Mesh` | Load static or animated GLB models with PBR, skinning, morph targets, CV playback, video modes, render passes and 1-frame feedback. |
 | **Mesh CV** | `MeshCV` | Expander for Mesh: dock on the right for CV control of clip, part, polyphonic morph targets, displacement, emissive, explode, FOV and 3D slice. |
-| **Shader Cult** | `ShaderCult` | Custom Shadertoy-compatible GLSL studio with 2-pass Buffer A, 4 video channels, 8 CV controls, live .glsl hot-reload, CV outputs and stereo GPU sound. |
-| **Shader Cult CV** | `ShaderCultCV` | Chainable expander for Shader Cult (up to 4 units): +8 CV inputs (iParam[8..39]) and 8 smoothed shader CV outputs per bank. |
+| **Shader Rite** | `ShaderRite` | Custom Shadertoy-compatible GLSL studio with 2-pass Buffer A, 4 video channels, 8 CV controls, live .glsl hot-reload, CV outputs and stereo GPU sound. |
+| **Shader Rite CV** | `ShaderRiteCV` | Chainable expander for Shader Rite (up to 4 units): +8 CV inputs (iParam[8..39]) and 8 smoothed shader CV outputs per bank. |
 
 ### Video · Scene recall
 
@@ -196,7 +196,7 @@ Save transport patches stopped at the beginning with reset released. Keep public
 
 ## 4. How a manual is made
 
-1. **Find the source.** [Drift](../audio/docs/drift/manual.json), [Score](../audio/docs/score/manual.json) and [Filter Cult](../audio/docs/filtercult/manual.json) have separate configurations. Plate 4P lives on the Audio overview at `#plate`. [Video](../video/docs/manual.json), [Link](../link/docs/manual.json) and [Patchport](../patchport/docs/manual.json) each have a product configuration. Score also has [development documents](score/PLAN.md).
+1. **Find the source.** [Drift](../audio/docs/drift/manual.json), [Score](../audio/docs/score/manual.json) and [Filter Rite](../audio/docs/filtercult/manual.json) have separate configurations. Plate 4P lives on the Audio overview at `#plate`. [Video](../video/docs/manual.json), [Link](../link/docs/manual.json) and [Patchport](../patchport/docs/manual.json) each have a product configuration. Score also has [development documents](score/PLAN.md).
 2. **Author in English first.** Give each page a stable ID, a title and a task. Explain signal type, units, range and visible result. For example, the Video entry `mp4` points via `bodyFile` to [the export guide](../video/docs/guides/mp4.html). Edit that source to change the instructions. Keep existing fragments when translating.
 3. **Prepare the assets.** Capture readable Rack panels in both themes. Keep the connected overview separate. Pair numbered markers with descriptions and a short exercise. Link uses `link/docs/capture.ps1`. Video stores individual PNG, WebP and WebM files in Git LFS under `video/docs/captures/`. Pull the actual files before generating pages. The kit also supplies SVG and tour panel utilities.
 4. **Assemble content.** A configured `prepareContent` script can add pages and data before rendering. Video uses `prepare.py`, `navigation.py` and `render_guides.py`. Extend behaviour through `hooks.js` and `window.SCManual.registerPageHook`. Drift's Melody Lab uses `audio/docs/drift/lab.js`. Keep shared search, zoom, themes and marker navigation in the kit.
@@ -219,7 +219,7 @@ The first Python command limits the run to Video. The next checks all products. 
 
 | Product | Local offline files |
 |---|---|
-| Audio | Keep `audio/Drift.html`, `audio/Score.html` and `audio/FilterCult.html` together. |
+| Audio | Keep `audio/Drift.html`, `audio/Score.html` and `audio/FilterRite.html` together. |
 | Video | `video/Signal Cult - Visual Manual.html` |
 | Link | `link/Signal Cult Link.html` |
 | Patchport | `patchport/Patchport.html` |

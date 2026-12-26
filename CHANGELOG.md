@@ -4,6 +4,14 @@
 
 ## 2.2.1 (unreleased)
 
+### Patch compatibility
+
+- Filter Cult and Filter Control are now **Filter Rite** (`FilterCult` → `FilterRite`) and **Filter Rite CV** (`FilterControl` → `FilterRiteCV`). Shader Cult and Shader Cult CV are now **Shader Rite** (`ShaderCult` → `ShaderRite`) and **Shader Rite CV** (`ShaderCultCV` → `ShaderRiteCV`).
+- Before upgrading, save your patches, shader sources and model lists. Rack cannot load modules with the previous IDs. Rebuild them using the new models and reconnect the same ports. Place Filter Rite CV on the left of Filter Rite and Shader Rite CV on the right of Shader Rite.
+
+- Video to Signal is now **Luma Probe** (model ID `VideoToSignal` → `LumaProbe`). Signal to Video is now **Luma Drive** (`SignalToVideo` → `LumaDrive`).
+- Before upgrading, save a copy of any patch using these modules and note the settings and cables. Rack cannot load the old IDs with 2.2.1. Insert the corresponding new modules, restore the settings and reconnect the same ports. Save the rebuilt patch under a new name. The Raster Loop example already uses the new IDs.
+
 ### Score and Drift
 
 - Choose a meter and group accents in both modules, including 5/8 as 2+3 or 3+2. Score sections and Drift FORM parts can change meter. Individual OMN phrases and Drift tracks can repeat independently. External clock pulses still count quarters at 1 PPQN.
@@ -11,11 +19,11 @@
 - Score Studio checks code drafts as you type. Jump to errors, save incomplete drafts and keep the last applied program playing. The Arp editor shares Drift's 16 modes and converts a preview to editable pattern code.
 - Score now highlights Macro expressions and leaves disconnected expander lights off. The expanded manual starts with the Three Lines workshop.
 
-### Filter Cult and Linux builds
+### Filter Rite and Linux builds
 
-- Filter Cult now offers 81 models on a 30 HP panel. Use the magnifying glass to search by name or tag. Build lists of up to 64 steps in the Step editor and set a transition for each exit. The books button switches between the list and the standalone model.
-- The optional 8 HP Filter Control sits immediately to the left. Patch CV for equal-width step selection across 0–10 V, or leave CV open and use STEP and RST. A–D control model-specific parameters with independent Influence.
-- Patch migration: remove old TYPE, SHAPE and DETAIL cables before upgrading. Reconnect SHAPE and DETAIL modulation to A and B on Filter Control. Replace TYPE sweeps with a model list and connect the source to CV. Check the step order and modulation depths before playback.
+- Filter Rite now offers 81 models on a 30 HP panel. Use the magnifying glass to search by name or tag. Build lists of up to 64 steps in the Step editor and set a transition for each exit. The books button switches between the list and the standalone model.
+- The optional 8 HP Filter Rite CV sits immediately to the left. Patch CV for equal-width step selection across 0–10 V, or leave CV open and use STEP and RST. A–D control model-specific parameters with independent Influence.
+- Patch migration: remove old TYPE, SHAPE and DETAIL cables before upgrading. Reconnect SHAPE and DETAIL modulation to A and B on Filter Rite CV. Replace TYPE sweeps with a model list and connect the source to CV. Check the step order and modulation depths before playback.
 - Linux builds now check EGL, GBM and PipeWire headers with the target compiler and fetch verified headers when needed.
 
 ### Score adds two expanders, independent inputs and portable programs

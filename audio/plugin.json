@@ -19,8 +19,8 @@
       "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/drift/#all"
     },
     {
-      "slug": "FilterCult",
-      "name": "Filter Cult",
+      "slug": "FilterRite",
+      "name": "Filter Rite",
       "description": "Polyphonic stereo filter with 81 models, modulation rings and a spectrum analyzer",
       "tags": [
         "Filter",
@@ -30,9 +30,9 @@
       "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour"
     },
     {
-      "slug": "FilterControl",
-      "name": "Filter Control",
-      "description": "8 HP left expander for Filter Cult with four modulation controls and CV, step and reset inputs",
+      "slug": "FilterRiteCV",
+      "name": "Filter Rite CV",
+      "description": "8 HP left expander for Filter Rite with four modulation controls and CV, step and reset inputs",
       "tags": ["Expander", "Controller"],
       "manualUrl": "https://docs.signal-cult.works/audio/filtercult/#control"
     },

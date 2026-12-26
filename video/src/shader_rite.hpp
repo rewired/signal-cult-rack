@@ -1,6 +1,6 @@
 #pragma once
 
-#include "shader_cult_presets.hpp"
+#include "shader_rite_presets.hpp"
 #include "map_panel.hpp"
 #include <osdialog.h>
 #include <algorithm>
@@ -16,29 +16,29 @@
 
 namespace video {
 
-// Chainable expander messages between ShaderCult (leftmost host) and up to 4 ShaderCultCV sidecars.
-inline constexpr int kShaderCultMaxBanks = 4;
-inline constexpr int kShaderCultOnboardParams = 8;
-inline constexpr int kShaderCultTotalParams = kShaderCultOnboardParams + kShaderCultMaxBanks * 8; // 40
-inline constexpr int kShaderCultMaxCvOuts = kShaderCultMaxBanks * 8; // 32
+// Chainable expander messages between ShaderRite (leftmost host) and up to 4 ShaderRiteCV sidecars.
+inline constexpr int kShaderRiteMaxBanks = 4;
+inline constexpr int kShaderRiteOnboardParams = 8;
+inline constexpr int kShaderRiteTotalParams = kShaderRiteOnboardParams + kShaderRiteMaxBanks * 8; // 40
+inline constexpr int kShaderRiteMaxCvOuts = kShaderRiteMaxBanks * 8; // 32
 
-struct ShaderCultUpMsg {
+struct ShaderRiteUpMsg {
 	uint64_t magic = 0;
 	int bankCount = 0;
-	float params[kShaderCultMaxCvOuts]{}; // Banks 1..4 (P9..P40), normalized 0..1
+	float params[kShaderRiteMaxCvOuts]{}; // Banks 1..4 (P9..P40), normalized 0..1
 	uint32_t cvOutMask = 0;               // Bit k = bank output k has a cable connected
 	static constexpr uint64_t kMagic = 0x5343534843555031ull; // "SCSHCUP1"
 };
 
-struct ShaderCultDownMsg {
+struct ShaderRiteDownMsg {
 	uint64_t magic = 0;
 	int bankIndex = 0;                       // 1..4 = docked bank, 0 = undocked
-	float cvOutputs[kShaderCultMaxCvOuts]{}; // Computed shader CV values for channels 0..31
+	float cvOutputs[kShaderRiteMaxCvOuts]{}; // Computed shader CV values for channels 0..31
 	bool hasCustomCv = false;
 	static constexpr uint64_t kMagic = 0x5343534843444E31ull; // "SCSHCDN1"
 };
 
-struct ShaderCultStatus {
+struct ShaderRiteStatus {
 	std::string imageError;
 	std::string bufferAError;
 	std::string cvError;
@@ -52,7 +52,7 @@ struct ShaderCultStatus {
 	double shaderTime = 0.0;
 };
 
-struct ShaderCult : StyledModule {
+struct ShaderRite : StyledModule {
 	enum ParamIds {
 		P1, P2, P3, P4, P5, P6, P7, P8, SPEED,
 		P1_CV, P2_CV, P3_CV, P4_CV, P5_CV, P6_CV, P7_CV, P8_CV, SPEED_CV,
@@ -77,7 +77,7 @@ struct ShaderCult : StyledModule {
 	static inline constexpr int kKnobCount = 9; // P1..P8 + SPEED
 
 	mutable std::mutex docMutex;
-	ShaderCultDoc doc = shaderCultDocFromPreset(0);
+	ShaderRiteDoc doc = shaderRiteDocFromPreset(0);
 	std::atomic<uint64_t> docRevision{1};
 	std::atomic<bool> bufferAEnabledAtomic{false};
 	std::atomic<bool> imageFeedbackAtomic{false};
@@ -87,14 +87,14 @@ struct ShaderCult : StyledModule {
 	dsp::ClockDivider uiDivider;
 
 	mutable std::mutex statusMutex;
-	ShaderCultStatus status;
+	ShaderRiteStatus status;
 
 	// Live CV visuals for onboard knobs (P1..P8 + SPEED)
 	std::array<std::atomic<bool>, kKnobCount> knobConnected{};
 	std::array<std::atomic<float>, kKnobCount> knobVolts{};
 
 	// Timed values for deterministic Recorder offline replay
-	std::array<TimedValue<float>, kShaderCultTotalParams> paramValues;
+	std::array<TimedValue<float>, kShaderRiteTotalParams> paramValues;
 	TimedValue<float> speedValue{1.f};
 	TimedValue<double> shaderTime{0.0};
 	TimedValue<unsigned> resets{0};
@@ -103,12 +103,12 @@ struct ShaderCult : StyledModule {
 	// Expander telemetry & CV outputs from GL thread
 	std::atomic<int> expanderBanks{0};
 	std::atomic<uint32_t> cvOutMask{0};
-	std::array<std::atomic<float>, kShaderCultMaxCvOuts> cvOutputValues{};
+	std::array<std::atomic<float>, kShaderRiteMaxCvOuts> cvOutputValues{};
 
 	// Audio output state
 	std::atomic<bool> soundConnected{false};
 	std::atomic<float> sampleRateAtomic{48000.f};
-	ShaderCultAudioRing audioRing;
+	ShaderRiteAudioRing audioRing;
 	float lastAudioL = 0.f, lastAudioR = 0.f;
 
 	// Engine-thread transport state
@@ -118,9 +118,9 @@ struct ShaderCult : StyledModule {
 	unsigned lastManualReset = 0;
 	unsigned resetCount = 0;
 	double clockAccum = 0.0;
-	ShaderCultUpMsg upBuf[2]{};
+	ShaderRiteUpMsg upBuf[2]{};
 
-	ShaderCult() {
+	ShaderRite() {
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, 0);
 		for (int i = 0; i < 8; ++i) {
 			const std::string pName = string::f("Param %d", i + 1);
@@ -154,15 +154,15 @@ struct ShaderCult : StyledModule {
 			knobConnected[i].store(false, std::memory_order_relaxed);
 			knobVolts[i].store(0.f, std::memory_order_relaxed);
 		}
-		for (int i = 0; i < kShaderCultMaxCvOuts; ++i) {
-			paramValues[kShaderCultOnboardParams + i].store(0.f, std::memory_order_relaxed);
+		for (int i = 0; i < kShaderRiteMaxCvOuts; ++i) {
+			paramValues[kShaderRiteOnboardParams + i].store(0.f, std::memory_order_relaxed);
 			cvOutputValues[i].store(0.f, std::memory_order_relaxed);
 		}
 		syncDocAtomics(doc);
 		uiDivider.setDivision(16);
 	}
 
-	void syncDocAtomics(const ShaderCultDoc& d) {
+	void syncDocAtomics(const ShaderRiteDoc& d) {
 		bufferAEnabledAtomic.store(d.bufferAEnabled && !d.bufferACode.empty(), std::memory_order_relaxed);
 		imageFeedbackAtomic.store(d.imageFeedback, std::memory_order_relaxed);
 		hasFilePathAtomic.store(!d.filePath.empty(), std::memory_order_relaxed);
@@ -180,13 +180,13 @@ struct ShaderCult : StyledModule {
 		return doc.filePath;
 	}
 
-	ShaderCultDoc getDoc() const {
+	ShaderRiteDoc getDoc() const {
 		std::lock_guard<std::mutex> lock(docMutex);
 		return doc;
 	}
 
-	void setDoc(const ShaderCultDoc& next) {
-		ShaderCultDoc clean = next;
+	void setDoc(const ShaderRiteDoc& next) {
+		ShaderRiteDoc clean = next;
 		clean.name = sanitizeShaderUtf8(clean.name);
 		clean.filePath = sanitizeShaderUtf8(clean.filePath);
 		clean.imageCode = sanitizeShaderUtf8(clean.imageCode);
@@ -207,12 +207,12 @@ struct ShaderCult : StyledModule {
 		++*takeRevision;
 	}
 
-	void editDoc(const ShaderCultDoc& next, const std::string& actionName = "edit shader") {
-		ShaderCultDoc before = getDoc();
+	void editDoc(const ShaderRiteDoc& next, const std::string& actionName = "edit shader") {
+		ShaderRiteDoc before = getDoc();
 		if (before == next) return;
 		setDoc(next);
-		sc::pushPropertyAction<ShaderCult, ShaderCultDoc>(this, actionName, before, next,
-			[](ShaderCult* m, const ShaderCultDoc& d) { m->setDoc(d); });
+		sc::pushPropertyAction<ShaderRite, ShaderRiteDoc>(this, actionName, before, next,
+			[](ShaderRite* m, const ShaderRiteDoc& d) { m->setDoc(d); });
 	}
 
 	void triggerReset() {
@@ -222,7 +222,7 @@ struct ShaderCult : StyledModule {
 
 	void onReset(const ResetEvent& e) override {
 		StyledModule::onReset(e);
-		setDoc(shaderCultDocFromPreset(0));
+		setDoc(shaderRiteDocFromPreset(0));
 		triggerReset();
 	}
 
@@ -257,7 +257,7 @@ struct ShaderCult : StyledModule {
 		audioRing.consumeClearIfPending();
 		expanderBanks.store(0, std::memory_order_relaxed);
 		cvOutMask.store(0, std::memory_order_relaxed);
-		for (int i = kShaderCultOnboardParams; i < kShaderCultTotalParams; ++i)
+		for (int i = kShaderRiteOnboardParams; i < kShaderRiteTotalParams; ++i)
 			paramValues[i].store(0.f, std::memory_order_relaxed);
 		lastAudioL = 0.f;
 		lastAudioR = 0.f;
@@ -265,10 +265,10 @@ struct ShaderCult : StyledModule {
 		outputs[OUT_AUDIO_R].setVoltage(0.f);
 		if (rightExpander.module && rightExpander.module->model &&
 			rightExpander.module->model->plugin == pluginInstance &&
-			rightExpander.module->model->slug == "ShaderCultCV" &&
+			rightExpander.module->model->slug == "ShaderRiteCV" &&
 			rightExpander.module->leftExpander.producerMessage) {
-			auto* down = static_cast<ShaderCultDownMsg*>(rightExpander.module->leftExpander.producerMessage);
-			*down = ShaderCultDownMsg{};
+			auto* down = static_cast<ShaderRiteDownMsg*>(rightExpander.module->leftExpander.producerMessage);
+			*down = ShaderRiteDownMsg{};
 			rightExpander.module->leftExpander.messageFlipRequested = true;
 		}
 	}
@@ -308,33 +308,33 @@ struct ShaderCult : StyledModule {
 			speedValue.store(spd, std::memory_order_relaxed);
 		}
 
-		// Read chained right ShaderCultCV expanders (up to 4 banks; ignore bypassed neighbor)
+		// Read chained right ShaderRiteCV expanders (up to 4 banks; ignore bypassed neighbor)
 		int banks = 0;
 		uint32_t outMask = 0;
 		const bool hasRightCv = rightExpander.module && rightExpander.module->model &&
 			rightExpander.module->model->plugin == pluginInstance &&
-			rightExpander.module->model->slug == "ShaderCultCV";
+			rightExpander.module->model->slug == "ShaderRiteCV";
 		if (hasRightCv && !rightExpander.module->isBypassed() && rightExpander.consumerMessage) {
-			const auto* msg = static_cast<const ShaderCultUpMsg*>(rightExpander.consumerMessage);
-			if (msg->magic == ShaderCultUpMsg::kMagic && msg->bankCount > 0) {
-				banks = clamp(msg->bankCount, 0, kShaderCultMaxBanks);
+			const auto* msg = static_cast<const ShaderRiteUpMsg*>(rightExpander.consumerMessage);
+			if (msg->magic == ShaderRiteUpMsg::kMagic && msg->bankCount > 0) {
+				banks = clamp(msg->bankCount, 0, kShaderRiteMaxBanks);
 				outMask = msg->cvOutMask;
 				for (int i = 0; i < banks * 8; ++i)
-					paramValues[kShaderCultOnboardParams + i].store(msg->params[i], std::memory_order_relaxed);
+					paramValues[kShaderRiteOnboardParams + i].store(msg->params[i], std::memory_order_relaxed);
 			}
 		}
-		for (int i = banks * 8; i < kShaderCultMaxCvOuts; ++i)
-			paramValues[kShaderCultOnboardParams + i].store(0.f, std::memory_order_relaxed);
+		for (int i = banks * 8; i < kShaderRiteMaxCvOuts; ++i)
+			paramValues[kShaderRiteOnboardParams + i].store(0.f, std::memory_order_relaxed);
 		expanderBanks.store(banks, std::memory_order_relaxed);
 		cvOutMask.store(outMask, std::memory_order_relaxed);
 
 		// Forward CV outputs + bank index downstream into expander chain
 		if (hasRightCv && rightExpander.module->leftExpander.producerMessage) {
-			auto* down = static_cast<ShaderCultDownMsg*>(rightExpander.module->leftExpander.producerMessage);
-			down->magic = ShaderCultDownMsg::kMagic;
+			auto* down = static_cast<ShaderRiteDownMsg*>(rightExpander.module->leftExpander.producerMessage);
+			down->magic = ShaderRiteDownMsg::kMagic;
 			down->bankIndex = 1;
 			down->hasCustomCv = hasCustomCvAtomic.load(std::memory_order_relaxed);
-			for (int i = 0; i < kShaderCultMaxCvOuts; ++i)
+			for (int i = 0; i < kShaderRiteMaxCvOuts; ++i)
 				down->cvOutputs[i] = cvOutputValues[i].load(std::memory_order_relaxed);
 			rightExpander.module->leftExpander.messageFlipRequested = true;
 		}
@@ -393,7 +393,7 @@ struct ShaderCult : StyledModule {
 		}
 
 		if (capture) {
-			for (int i = 0; i < kShaderCultTotalParams; ++i) paramValues[i].sampleAt(args.frame);
+			for (int i = 0; i < kShaderRiteTotalParams; ++i) paramValues[i].sampleAt(args.frame);
 			speedValue.sampleAt(args.frame);
 			shaderTime.sampleAt(args.frame);
 			resets.sampleAt(args.frame);
@@ -403,7 +403,7 @@ struct ShaderCult : StyledModule {
 
 	json_t* dataToJson() override {
 		json_t* root = StyledModule::dataToJson();
-		const ShaderCultDoc d = getDoc();
+		const ShaderRiteDoc d = getDoc();
 		json_object_set_new(root, "name", json_string(d.name.c_str()));
 		json_object_set_new(root, "filePath", json_string(d.filePath.c_str()));
 		json_object_set_new(root, "imageCode", json_string(d.imageCode.c_str()));
@@ -419,7 +419,7 @@ struct ShaderCult : StyledModule {
 	void dataFromJson(json_t* root) override {
 		StyledModule::dataFromJson(root);
 		if (!root) return;
-		ShaderCultDoc d = json_object_get(root, "imageCode") ? ShaderCultDoc{} : shaderCultDocFromPreset(0);
+		ShaderRiteDoc d = json_object_get(root, "imageCode") ? ShaderRiteDoc{} : shaderRiteDocFromPreset(0);
 		auto readStr = [&](const char* key, std::string& dst, size_t maxLen) {
 			json_t* v = json_object_get(root, key);
 			if (json_is_string(v) && json_string_length(v) <= maxLen)
@@ -441,8 +441,8 @@ struct ShaderCult : StyledModule {
 	}
 };
 
-// Dynamic GLSL program compiler & uniform cache for Shader Cult passes.
-struct ShaderCultProgram {
+// Dynamic GLSL program compiler & uniform cache for Shader Rite passes.
+struct ShaderRiteProgram {
 	GLuint program = 0;
 	bool attempted = false;
 	std::string lastError;
@@ -456,7 +456,7 @@ struct ShaderCultProgram {
 	GLint uParamSingle[8]{-1, -1, -1, -1, -1, -1, -1, -1};
 	GLint uSpeed = -1, uReset = -1, uHasBufferA = -1, uSoundOffset = -1, uSoundTimeOffset = -1, uProbeSource = -1;
 
-	~ShaderCultProgram() { release(); }
+	~ShaderRiteProgram() { release(); }
 
 	void release() {
 		if (program) glDeleteProgram(program);
@@ -762,11 +762,11 @@ struct ScopedPixelPack {
 	~ScopedPixelPack() { glPopClientAttrib(); }
 };
 
-struct ShaderCultState : SampledState {
+struct ShaderRiteState : SampledState {
 	static constexpr int outputCount = 2; // 0 = OUT (Image), 1 = BUF A (Buffer A)
 	bool accepts(int port) const { return port >= 0 && port < 4; }
 
-	ShaderCultProgram imageProg, bufAProg, cvProg, soundProg;
+	ShaderRiteProgram imageProg, bufAProg, cvProg, soundProg;
 	RenderTarget bufATarget[2];
 	RenderTarget imgTarget[2];
 	RenderTarget cvTarget;
@@ -793,10 +793,10 @@ struct ShaderCultState : SampledState {
 	double lastShaderTime = 0.0;
 	VideoProgram liveProgram;
 	uint64_t soundSampleCursor = 0;
-	ShaderCultDoc cachedDoc;
+	ShaderRiteDoc cachedDoc;
 	Frame cachedOut{}, cachedBufA{};
 
-	~ShaderCultState() override {
+	~ShaderRiteState() override {
 		if (glfwGetCurrentContext()) releaseState();
 	}
 
@@ -815,7 +815,7 @@ struct ShaderCultState : SampledState {
 		PackBinding bind(0);
 		for (int i = 0; i < 2; ++i) {
 			glBindBuffer(GL_PIXEL_PACK_BUFFER, cvPbo[i]);
-			glBufferData(GL_PIXEL_PACK_BUFFER, kShaderCultMaxCvOuts * 4 * sizeof(float), nullptr, GL_STREAM_READ);
+			glBufferData(GL_PIXEL_PACK_BUFFER, kShaderRiteMaxCvOuts * 4 * sizeof(float), nullptr, GL_STREAM_READ);
 		}
 	}
 
@@ -869,8 +869,8 @@ struct ShaderCultState : SampledState {
 		resetVideo();
 	}
 
-	void bindCommonUniforms(const ShaderCultProgram& p, Size res, float sTime, float dt, int frame,
-		const float params40[kShaderCultTotalParams], float speed, float sampleRate, bool isReset, bool hasBufA,
+	void bindCommonUniforms(const ShaderRiteProgram& p, Size res, float sTime, float dt, int frame,
+		const float params40[kShaderRiteTotalParams], float speed, float sampleRate, bool isReset, bool hasBufA,
 		const Texture channels[4], const int chanConn[4], Texture bufATex, Texture fbTex, Texture imgTex,
 		int soundOffset, float soundTimeOffset, int probeSource) {
 		if (p.uResolution >= 0) glUniform3f(p.uResolution, float(res.width), float(res.height), 1.f);
@@ -894,7 +894,7 @@ struct ShaderCultState : SampledState {
 			glUniform1fv(p.uChannelTime, 4, ctime);
 		}
 		if (p.uDate >= 0) glUniform4f(p.uDate, 2026.f, 1.f, 1.f, sTime);
-		if (p.uParamArr >= 0) glUniform1fv(p.uParamArr, kShaderCultTotalParams, params40);
+		if (p.uParamArr >= 0) glUniform1fv(p.uParamArr, kShaderRiteTotalParams, params40);
 		for (int i = 0; i < 8; ++i)
 			if (p.uParamSingle[i] >= 0) glUniform1f(p.uParamSingle[i], params40[i]);
 		if (p.uSpeed >= 0) glUniform1f(p.uSpeed, speed);
@@ -916,24 +916,24 @@ struct ShaderCultState : SampledState {
 		bindTex(p.uImage, 6, imgTex.id);
 	}
 
-	bool syncShaders(ShaderCult& m) {
+	bool syncShaders(ShaderRite& m) {
 		const uint64_t rev = m.docRevision.load(std::memory_order_acquire);
 		if (rev != seenDocRev) {
 			cachedDoc = m.getDoc();
 			seenDocRev = rev;
 			pendingVideoDocSync = true;
 			cvPboPrimed = false;
-			imageProg.compileIfChanged(cachedDoc.imageCode, ShaderCultProgram::Kind::Image);
+			imageProg.compileIfChanged(cachedDoc.imageCode, ShaderRiteProgram::Kind::Image);
 			if (cachedDoc.bufferAEnabled && !cachedDoc.bufferACode.empty())
-				bufAProg.compileIfChanged(cachedDoc.bufferACode, ShaderCultProgram::Kind::BufferA);
+				bufAProg.compileIfChanged(cachedDoc.bufferACode, ShaderRiteProgram::Kind::BufferA);
 			else
 				bufAProg.release();
 			if (m.cvOutMask.load(std::memory_order_relaxed) != 0 || !cachedDoc.cvCode.empty())
-				cvProg.compileIfChanged(cachedDoc.cvCode, ShaderCultProgram::Kind::Cv);
+				cvProg.compileIfChanged(cachedDoc.cvCode, ShaderRiteProgram::Kind::Cv);
 			else
 				cvProg.release();
 			if (!cachedDoc.soundCode.empty())
-				soundProg.compileIfChanged(cachedDoc.soundCode, ShaderCultProgram::Kind::Sound);
+				soundProg.compileIfChanged(cachedDoc.soundCode, ShaderRiteProgram::Kind::Sound);
 			else
 				soundProg.release();
 			return true;
@@ -941,7 +941,7 @@ struct ShaderCultState : SampledState {
 		return false;
 	}
 
-	void publishStatus(ShaderCult& m, double sTime) {
+	void publishStatus(ShaderRite& m, double sTime) {
 		std::lock_guard<std::mutex> lock(m.statusMutex);
 		m.status.imageError = imageProg.lastError;
 		m.status.bufferAError = bufAProg.lastError;
@@ -956,7 +956,7 @@ struct ShaderCultState : SampledState {
 	}
 
 	// Render stereo audio blocks on the GL thread when L/R audio jacks are patched.
-	void pumpSound(ShaderCult& m, const Texture channels[4], const int chanConn[4]) {
+	void pumpSound(ShaderRite& m, const Texture channels[4], const int chanConn[4]) {
 		if (!m.soundConnected.load(std::memory_order_relaxed) || m.isBypassed() || m.frozen.load(std::memory_order_relaxed))
 			return;
 		const auto generation = m.audioRing.generation.load(std::memory_order_acquire);
@@ -967,13 +967,13 @@ struct ShaderCultState : SampledState {
 			lastPump = -1.;
 			pumpInterval = .1;
 		}
-		constexpr uint32_t kChunk = ShaderCultAudioRing::chunk;
+		constexpr uint32_t kChunk = ShaderRiteAudioRing::chunk;
 		const float sr = std::max(1.f, m.sampleRateAtomic.load(std::memory_order_relaxed));
 		const double now = APP->window->getFrameTime();
 		if (lastPump >= 0. && now > lastPump)
 			pumpInterval = std::min(.2, std::max(now - lastPump, pumpInterval * .95));
 		lastPump = now;
-		const auto targetBuffered = ShaderCultAudioRing::target(sr, pumpInterval);
+		const auto targetBuffered = ShaderRiteAudioRing::target(sr, pumpInterval);
 		if (m.audioRing.available() >= targetBuffered || m.audioRing.freeSpace() < kChunk) return;
 
 		ScopedGlState glState;
@@ -981,8 +981,8 @@ struct ShaderCultState : SampledState {
 		if (!soundTarget.resize({int(kChunk), 1}, GL_RGBA32F) && !soundTarget.resize({int(kChunk), 1}, GL_RGBA16F))
 			return;
 
-		float params40[kShaderCultTotalParams]{};
-		for (int i = 0; i < kShaderCultTotalParams; ++i)
+		float params40[kShaderRiteTotalParams]{};
+		for (int i = 0; i < kShaderRiteTotalParams; ++i)
 			params40[i] = m.paramValues[i].load(std::memory_order_relaxed);
 		const float spd = m.speedValue.load(std::memory_order_relaxed);
 		const float sTime = float(m.shaderTime.load(std::memory_order_relaxed));
@@ -992,7 +992,7 @@ struct ShaderCultState : SampledState {
 
 		int chunks = 0;
 		ScopedPixelPack pack(0);
-		while (chunks < int(ShaderCultAudioRing::kCap / kChunk) && !m.audioRing.isClearPending() &&
+		while (chunks < int(ShaderRiteAudioRing::kCap / kChunk) && !m.audioRing.isClearPending() &&
 			m.audioRing.available() < targetBuffered && m.audioRing.freeSpace() >= kChunk) {
 			glBindFramebuffer(GL_FRAMEBUFFER, soundTarget.fbo);
 			glViewport(0, 0, int(kChunk), 1);
@@ -1011,10 +1011,10 @@ struct ShaderCultState : SampledState {
 	}
 
 	Frame renderNode(const RenderContext& context, int output) override {
-		auto& m = *static_cast<ShaderCult*>(module);
+		auto& m = *static_cast<ShaderRite*>(module);
 		if (output < 0 || output >= outputCount) return {};
 		if (m.isBypassed()) {
-			return output == 0 ? bypassExpansion.forward(readVideo(getInput(ShaderCult::CH0), context), targets[0]) : Frame{};
+			return output == 0 ? bypassExpansion.forward(readVideo(getInput(ShaderRite::CH0), context), targets[0]) : Frame{};
 		}
 		const uint64_t curDocRev = m.docRevision.load(std::memory_order_acquire);
 		const unsigned curRstRev = m.resets.load(std::memory_order_relaxed);
@@ -1027,7 +1027,7 @@ struct ShaderCultState : SampledState {
 		Texture channels[4]{};
 		int chanConn[4]{0, 0, 0, 0};
 		for (int i = 0; i < 4; ++i) {
-			chFrames[i] = readSampledVideo(getInput(ShaderCult::CH0 + i), context);
+			chFrames[i] = readSampledVideo(getInput(ShaderRite::CH0 + i), context);
 			if (chFrames[i].error) return chFrames[i];
 			channels[i] = chFrames[i].texture;
 			chanConn[i] = channels[i].id != 0 ? 1 : 0;
@@ -1054,8 +1054,8 @@ struct ShaderCultState : SampledState {
 			cvPboPrimed = false;
 		}
 
-		float params40[kShaderCultTotalParams]{};
-		for (int i = 0; i < kShaderCultTotalParams; ++i)
+		float params40[kShaderRiteTotalParams]{};
+		for (int i = 0; i < kShaderRiteTotalParams; ++i)
 			params40[i] = m.paramValues[i].load(std::memory_order_relaxed);
 		const float spd = m.speedValue.load(std::memory_order_relaxed);
 		const float sr = m.sampleRateAtomic.load(std::memory_order_relaxed);
@@ -1159,28 +1159,28 @@ struct ShaderCultState : SampledState {
 		return output == 0 ? cachedOut : cachedBufA;
 	}
 
-	void runCvPass(ShaderCult& m, float sTime, float dt, float sr, float spd,
-		const float params40[kShaderCultTotalParams], bool isReset, bool bufAActive,
+	void runCvPass(ShaderRite& m, float sTime, float dt, float sr, float spd,
+		const float params40[kShaderRiteTotalParams], bool isReset, bool bufAActive,
 		const Texture channels[4], const int chanConn[4], Texture curBufA, Texture curImg) {
-		if (!cvProg.attempted) cvProg.compileIfChanged(cachedDoc.cvCode, ShaderCultProgram::Kind::Cv);
+		if (!cvProg.attempted) cvProg.compileIfChanged(cachedDoc.cvCode, ShaderRiteProgram::Kind::Cv);
 		if (cvProg.program &&
-			(cvTarget.resize({kShaderCultMaxCvOuts, 1}, GL_RGBA32F) || cvTarget.resize({kShaderCultMaxCvOuts, 1}, GL_RGBA16F))) {
+			(cvTarget.resize({kShaderRiteMaxCvOuts, 1}, GL_RGBA32F) || cvTarget.resize({kShaderRiteMaxCvOuts, 1}, GL_RGBA16F))) {
 			glBindFramebuffer(GL_FRAMEBUFFER, cvTarget.fbo);
-			glViewport(0, 0, kShaderCultMaxCvOuts, 1);
+			glViewport(0, 0, kShaderRiteMaxCvOuts, 1);
 			glUseProgram(cvProg.program);
-			bindCommonUniforms(cvProg, {kShaderCultMaxCvOuts, 1}, sTime, dt, frameCounter, params40, spd, sr,
+			bindCommonUniforms(cvProg, {kShaderRiteMaxCvOuts, 1}, sTime, dt, frameCounter, params40, spd, sr,
 				isReset, bufAActive, channels, chanConn, curBufA, curImg, curImg, 0, 0.f, cachedDoc.cvProbeSource);
 			MapState::fullscreenQuad();
 
 			ensureCvPbos();
 			if (cvPbo[0] && cvPbo[1]) {
 				ScopedPixelPack pack(cvPbo[cvPboWrite]);
-				glReadPixels(0, 0, kShaderCultMaxCvOuts, 1, GL_RGBA, GL_FLOAT, nullptr);
+				glReadPixels(0, 0, kShaderRiteMaxCvOuts, 1, GL_RGBA, GL_FLOAT, nullptr);
 				if (cvPboPrimed) {
 					glBindBuffer(GL_PIXEL_PACK_BUFFER, cvPbo[1 - cvPboWrite]);
 					const auto* mapped = static_cast<const float*>(glMapBuffer(GL_PIXEL_PACK_BUFFER, GL_READ_ONLY));
 					if (mapped) {
-						for (int i = 0; i < kShaderCultMaxCvOuts; ++i) {
+						for (int i = 0; i < kShaderRiteMaxCvOuts; ++i) {
 							float v = mapped[i * 4];
 							if (!std::isfinite(v)) v = 0.f;
 							m.cvOutputValues[i].store(v, std::memory_order_relaxed);
@@ -1192,9 +1192,9 @@ struct ShaderCultState : SampledState {
 				cvPboPrimed = true;
 			} else {
 				ScopedPixelPack pack(0);
-				float readCv[kShaderCultMaxCvOuts * 4]{};
-				glReadPixels(0, 0, kShaderCultMaxCvOuts, 1, GL_RGBA, GL_FLOAT, readCv);
-				for (int i = 0; i < kShaderCultMaxCvOuts; ++i) {
+				float readCv[kShaderRiteMaxCvOuts * 4]{};
+				glReadPixels(0, 0, kShaderRiteMaxCvOuts, 1, GL_RGBA, GL_FLOAT, readCv);
+				for (int i = 0; i < kShaderRiteMaxCvOuts; ++i) {
 					float v = readCv[i * 4];
 					if (!std::isfinite(v)) v = 0.f;
 					m.cvOutputValues[i].store(v, std::memory_order_relaxed);
@@ -1380,9 +1380,9 @@ struct ShaderCodeField : ui::TextField {
 	}
 };
 
-struct ShaderCultEditor : ui::MenuOverlay {
+struct ShaderRiteEditor : ui::MenuOverlay {
 	struct Card : widget::OpaqueWidget {
-		ShaderCultEditor* owner = nullptr;
+		ShaderRiteEditor* owner = nullptr;
 		void onHoverScroll(const HoverScrollEvent& e) override {
 			if (owner && owner->handleScroll(e)) e.consume(this);
 			else OpaqueWidget::onHoverScroll(e);
@@ -1398,7 +1398,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 	};
 
 	int64_t moduleId = -1;
-	ShaderCultDoc draft, base;
+	ShaderRiteDoc draft, base;
 	bool fileImported = false;
 	bool filePathEdited = false;
 	std::function<void(const std::string&)> onExportedFile;
@@ -1448,9 +1448,9 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			infoMsg = "Pass exceeds 64 KiB limit";
 			return;
 		}
-		if (auto* m = sc::findModule<ShaderCult>(moduleId)) {
+		if (auto* m = sc::findModule<ShaderRite>(moduleId)) {
 			// Merge code edits onto latest live doc so concurrent menu/panel toggles aren't clobbered.
-			ShaderCultDoc merged = m->getDoc();
+			ShaderRiteDoc merged = m->getDoc();
 			if (fileImported) {
 				if (!(merged == base)) { infoMsg = "Source changed. Reopen before importing."; return; }
 				merged = draft;
@@ -1487,7 +1487,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 		static constexpr const char* hints[4] = {
 			"Image: void mainImage(out vec4 fragColor, in vec2 fragCoord) · iChannel0..3, iBufferA, iFeedback, iParam[0..39]",
 			"Buffer A: persistent 16F ping-pong pass · reads previous frame via iBufferA · feeds Image & BUF A out",
-			"CV Pass (optional): float mainCV(int ch) -> 0..31 for Shader Cult CV outputs · leave empty for auto-probe",
+			"CV Pass (optional): float mainCV(int ch) -> 0..31 for Shader Rite CV outputs · leave empty for auto-probe",
 			"Sound Pass (optional): vec2 mainSound(int samp, float time) -> stereo L/R audio (±5 V, Rack sample rate)"
 		};
 		nvgSave(vg);
@@ -1497,7 +1497,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 		// Live compiler error / status bar above bottom buttons
 		std::string statusLine = infoMsg;
 		bool isErr = false;
-		if (auto* m = sc::findModule<ShaderCult>(moduleId)) {
+		if (auto* m = sc::findModule<ShaderRite>(moduleId)) {
 			std::lock_guard<std::mutex> lock(m->statusMutex);
 			const std::string& err = activeTab == 0 ? m->status.imageError
 				: activeTab == 1 ? m->status.bufferAError
@@ -1525,7 +1525,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 		btnApplyClose->box = {{w - 118.f, h - 34.f}, {106.f, 24.f}};
 	}
 
-	explicit ShaderCultEditor(ShaderCult* m, std::function<void(const std::string&)> onExported = {})
+	explicit ShaderRiteEditor(ShaderRite* m, std::function<void(const std::string&)> onExported = {})
 		: moduleId(m->id), draft(m->getDoc()), base(draft), onExportedFile(std::move(onExported)) {
 		card->owner = this;
 		card->box.size = {720.f, 460.f};
@@ -1550,8 +1550,8 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			std::string p(path);
 			std::free(path);
 			std::string err;
-			ShaderCultDoc next = draft;
-			if (readShaderCultFileBounded(p, next, err)) {
+			ShaderRiteDoc next = draft;
+			if (readShaderRiteFileBounded(p, next, err)) {
 				next.filePath = p;
 				next.name = std::filesystem::u8path(p).stem().u8string();
 				draft = std::move(next);
@@ -1576,14 +1576,14 @@ struct ShaderCultEditor : ui::MenuOverlay {
 			std::free(path);
 			tabCode(activeTab) = field->text;
 			auto out = draft;
-			auto* live = sc::findModule<ShaderCult>(moduleId);
+			auto* live = sc::findModule<ShaderRite>(moduleId);
 			if (!live) return;
 			if (fileImported && !(live->getDoc() == base)) { infoMsg = "Source changed. Reopen before exporting."; return; }
 			if (!fileImported) {
 				out = live->getDoc();
 				if (!mergeShaderEdits(base, draft, out)) { infoMsg = "Pass changed externally"; return; }
 			}
-			if (writeShaderCultFile(p, out, infoMsg)) {
+			if (writeShaderRiteFile(p, out, infoMsg)) {
 				draft.filePath = p;
 				draft.name = std::filesystem::u8path(p).stem().u8string();
 				filePathEdited = true;
@@ -1626,7 +1626,7 @@ struct ShaderCultEditor : ui::MenuOverlay {
 	}
 };
 
-struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
+struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 	double nextFilePoll = 0.0;
 	std::filesystem::file_time_type lastFileWrite{};
 	std::string watchedPath;
@@ -1656,8 +1656,8 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 	};
 
 	struct StatusDisplay : widget::TransparentWidget {
-		ShaderCult* source = nullptr;
-		StatusDisplay(Vec pos, Vec size, ShaderCult* m) : source(m) { box = {pos, size}; }
+		ShaderRite* source = nullptr;
+		StatusDisplay(Vec pos, Vec size, ShaderRite* m) : source(m) { box = {pos, size}; }
 		void draw(const DrawArgs& args) override {
 			auto* vg = args.vg;
 			nvgSave(vg);
@@ -1716,8 +1716,8 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 	};
 
 	struct CenterBadge : widget::TransparentWidget {
-		ShaderCult* source = nullptr;
-		CenterBadge(Vec pos, Vec size, ShaderCult* m) : source(m) { box = {pos, size}; }
+		ShaderRite* source = nullptr;
+		CenterBadge(Vec pos, Vec size, ShaderRite* m) : source(m) { box = {pos, size}; }
 		void draw(const DrawArgs& args) override {
 			auto* vg = args.vg;
 			const int banks = source ? source->expanderBanks.load(std::memory_order_relaxed) : 0;
@@ -1751,16 +1751,16 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 	}
 
 	void openEditor() {
-		auto* m = static_cast<ShaderCult*>(module);
-		if (!m || m->id < 0 || APP->scene->getFirstDescendantOfType<ShaderCultEditor>()) return;
+		auto* m = static_cast<ShaderRite*>(module);
+		if (!m || m->id < 0 || APP->scene->getFirstDescendantOfType<ShaderRiteEditor>()) return;
 		const int64_t id = m->id;
-		APP->scene->addChild(new ShaderCultEditor(m, [id](const std::string& exportedPath) {
+		APP->scene->addChild(new ShaderRiteEditor(m, [id](const std::string& exportedPath) {
 			if (auto* p = findPanel(id)) p->syncWatchedFile(exportedPath);
 		}));
 	}
 
 	void linkGlslFile() {
-		auto* m = static_cast<ShaderCult*>(module);
+		auto* m = static_cast<ShaderRite*>(module);
 		if (!m) return;
 		auto* filters = osdialog_filters_parse("GLSL Shader:glsl,frag,fs,txt");
 		char* path = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, filters);
@@ -1772,17 +1772,17 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 	}
 
 	void exportGlslFile() {
-		auto* m = static_cast<ShaderCult*>(module);
+		auto* m = static_cast<ShaderRite*>(module);
 		if (!m) return;
 		auto* filters = osdialog_filters_parse("GLSL Shader:glsl,frag");
-		char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "shader_cult.glsl", filters);
+		char* path = osdialog_file(OSDIALOG_SAVE, nullptr, "shader_rite.glsl", filters);
 		osdialog_filters_free(filters);
 		if (!path) return;
 		std::string p(path);
 		std::free(path);
-		ShaderCultDoc d = m->getDoc();
+		ShaderRiteDoc d = m->getDoc();
 		std::string error;
-		if (!writeShaderCultFile(p, d, error)) {
+		if (!writeShaderRiteFile(p, d, error)) {
 			std::lock_guard<std::mutex> lock(m->statusMutex);
 			m->status.fileError = error;
 			return;
@@ -1793,7 +1793,7 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		syncWatchedFile(p);
 	}
 
-	static void toggleBufferA(ShaderCult* mod) {
+	static void toggleBufferA(ShaderRite* mod) {
 		if (!mod) return;
 		auto d = mod->getDoc();
 		d.bufferAEnabled = !d.bufferAEnabled;
@@ -1811,7 +1811,7 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 	}
 
 	void loadFromPath(const std::string& p, bool pushUndo) {
-		auto* m = static_cast<ShaderCult*>(module);
+		auto* m = static_cast<ShaderRite*>(module);
 		if (!m || p.empty()) return;
 		std::error_code ec;
 		const auto fpath = std::filesystem::u8path(p);
@@ -1822,9 +1822,9 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 			m->status.fileError = "File missing (using embedded source)";
 			return;
 		}
-		ShaderCultDoc d = m->getDoc();
+		ShaderRiteDoc d = m->getDoc();
 		std::string err;
-		if (!readShaderCultFileBounded(p, d, err, nullptr, !pushUndo)) {
+		if (!readShaderRiteFileBounded(p, d, err, nullptr, !pushUndo)) {
 			// A temporary lock may disappear without changing the last-write timestamp.
 			if (!pushUndo) nextFilePoll = APP->window->getFrameTime() + 1.;
 			std::lock_guard<std::mutex> lock(m->statusMutex);
@@ -1842,25 +1842,25 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 	}
 
 	void openPresetMenu() {
-		auto* m = static_cast<ShaderCult*>(module);
+		auto* m = static_cast<ShaderRite*>(module);
 		if (!m) return;
 		const int64_t id = m->id;
 		ui::Menu* menu = createMenu();
 		menu->addChild(createMenuLabel("Starter shaders"));
-		const auto& presets = shaderCultPresets();
+		const auto& presets = shaderRitePresets();
 		for (int i = 0; i < int(presets.size()); ++i) {
 			menu->addChild(createMenuItem(presets[i].name, presets[i].bufferAEnabled ? "2-Pass" : "",
 				[id, i] {
-					if (auto* mod = sc::findModule<ShaderCult>(id)) {
-						mod->editDoc(shaderCultDocFromPreset(i), "select shader preset");
+					if (auto* mod = sc::findModule<ShaderRite>(id)) {
+						mod->editDoc(shaderRiteDocFromPreset(i), "select shader preset");
 						mod->triggerReset();
 					}
 				}));
 		}
 		menu->addChild(new ui::MenuSeparator);
 		menu->addChild(createMenuItem("Blank Shadertoy template", "", [id] {
-			if (auto* mod = sc::findModule<ShaderCult>(id)) {
-				ShaderCultDoc d;
+			if (auto* mod = sc::findModule<ShaderRite>(id)) {
+				ShaderRiteDoc d;
 				d.name = "Untitled";
 				d.imageCode =
 					"void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
@@ -1874,13 +1874,13 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		}));
 	}
 
-	static ShaderCultPanel* findPanel(int64_t id) {
+	static ShaderRitePanel* findPanel(int64_t id) {
 		return (APP && APP->scene && APP->scene->rack)
-			? dynamic_cast<ShaderCultPanel*>(APP->scene->rack->getModule(id)) : nullptr;
+			? dynamic_cast<ShaderRitePanel*>(APP->scene->rack->getModule(id)) : nullptr;
 	}
 
 	void openFileMenu() {
-		auto* m = static_cast<ShaderCult*>(module);
+		auto* m = static_cast<ShaderRite*>(module);
 		if (!m) return;
 		const int64_t id = m->id;
 		ui::Menu* menu = createMenu();
@@ -1898,7 +1898,7 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 				if (auto* p = findPanel(id)) p->loadFromPath(fp, false);
 			}));
 			menu->addChild(createMenuItem("Unlink file (keep embedded code)", "", [id] {
-				if (auto* mod = sc::findModule<ShaderCult>(id)) {
+				if (auto* mod = sc::findModule<ShaderRite>(id)) {
 					auto nd = mod->getDoc();
 					nd.filePath.clear();
 					mod->editDoc(nd, "unlink shader file");
@@ -1907,7 +1907,7 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		}
 	}
 
-	explicit ShaderCultPanel(ShaderCult* m) : EvaluationPanel(m, 24, "Shader Cult") {
+	explicit ShaderRitePanel(ShaderRite* m) : EvaluationPanel(m, 24, "Shader Rite") {
 		// Top glass status display (y=44..78)
 		addChild(new Section({{inset, 44.f}, {336.f, 34.f}}, Section::Glass));
 		addChild(new StatusDisplay({inset, 44.f}, {336.f, 34.f}, m));
@@ -1921,7 +1921,7 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		actionButton(*this, {{277.f, 80.f}, {71.f, 24.f}}, [m] {
 			return (m && m->bufferAEnabledAtomic.load(std::memory_order_relaxed)) ? "BUF A ON" : "BUF A OFF";
 		}, [id = m ? m->id : -1] {
-			toggleBufferA(sc::findModule<ShaderCult>(id));
+			toggleBufferA(sc::findModule<ShaderRite>(id));
 		});
 
 		// Two 5-row CV parameter banks (y=108..278, row pitch 34 px)
@@ -1933,12 +1933,12 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 
 		// Left bank: P1..P4 + SPEED
 		static constexpr const char* leftLabels[5] = {"P1", "P2", "P3", "P4", "SPEED"};
-		const int leftParamIds[5] = {ShaderCult::P1, ShaderCult::P2, ShaderCult::P3, ShaderCult::P4, ShaderCult::SPEED};
-		const int leftCvInIds[5] = {ShaderCult::P1_IN, ShaderCult::P2_IN, ShaderCult::P3_IN, ShaderCult::P4_IN, ShaderCult::SPEED_IN};
+		const int leftParamIds[5] = {ShaderRite::P1, ShaderRite::P2, ShaderRite::P3, ShaderRite::P4, ShaderRite::SPEED};
+		const int leftCvInIds[5] = {ShaderRite::P1_IN, ShaderRite::P2_IN, ShaderRite::P3_IN, ShaderRite::P4_IN, ShaderRite::SPEED_IN};
 		for (int r = 0; r < 5; ++r) {
 			const int pid = leftParamIds[r];
 			addInput(createInputCentered<CvPort>({31.f, rowY[r]}, m, leftCvInIds[r]));
-			auto knobs = sc::ui::addCvKnobPair(*this, {149.f, rowY[r]}, m, pid, ShaderCult::P1_CV + pid,
+			auto knobs = sc::ui::addCvKnobPair(*this, {149.f, rowY[r]}, m, pid, ShaderRite::P1_CV + pid,
 				[m, pid] { return m ? m->knobVisual(pid) : sc::ui::CvKnobVisualState{}; }, accentFn);
 			registerCvRow(getInput(leftCvInIds[r]), 149.f, knobs);
 			addChild(new Caption({49.f, rowY[r]}, leftLabels[r], NVG_ALIGN_LEFT));
@@ -1947,41 +1947,41 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		// Right bank: P5..P8 + RST / HOLD row
 		static constexpr const char* rightLabels[4] = {"P5", "P6", "P7", "P8"};
 		for (int r = 0; r < 4; ++r) {
-			const int pid = ShaderCult::P5 + r;
-			addInput(createInputCentered<CvPort>({203.f, rowY[r]}, m, ShaderCult::P5_IN + r));
-			auto knobs = sc::ui::addCvKnobPair(*this, {321.f, rowY[r]}, m, pid, ShaderCult::P1_CV + pid,
+			const int pid = ShaderRite::P5 + r;
+			addInput(createInputCentered<CvPort>({203.f, rowY[r]}, m, ShaderRite::P5_IN + r));
+			auto knobs = sc::ui::addCvKnobPair(*this, {321.f, rowY[r]}, m, pid, ShaderRite::P1_CV + pid,
 				[m, pid] { return m ? m->knobVisual(pid) : sc::ui::CvKnobVisualState{}; }, accentFn);
-			registerCvRow(getInput(ShaderCult::P5_IN + r), 321.f, knobs);
+			registerCvRow(getInput(ShaderRite::P5_IN + r), 321.f, knobs);
 			addChild(new Caption({221.f, rowY[r]}, rightLabels[r], NVG_ALIGN_LEFT));
 		}
 
 		// Row 4 right: RST trigger jack + momentary RST param button (Take-recorded) + HOLD toggle
-		addInput(createInputCentered<CvPort>({203.f, rowY[4]}, m, ShaderCult::RST_IN));
-		addParam(createParamCentered<MomentaryRoundButton>({234.f, rowY[4]}, m, ShaderCult::RST_BUTTON));
+		addInput(createInputCentered<CvPort>({203.f, rowY[4]}, m, ShaderRite::RST_IN));
+		addParam(createParamCentered<MomentaryRoundButton>({234.f, rowY[4]}, m, ShaderRite::RST_BUTTON));
 		addChild(new Caption({251.f, rowY[4]}, "RST", NVG_ALIGN_LEFT));
-		addParam(createParamCentered<MapSwitch>({292.f, rowY[4]}, m, ShaderCult::HOLD_BUTTON));
+		addParam(createParamCentered<MapSwitch>({292.f, rowY[4]}, m, ShaderRite::HOLD_BUTTON));
 		addChild(new Caption({309.f, rowY[4]}, "HOLD", NVG_ALIGN_LEFT));
 
 		// Bottom I/O bar (symmetric: 134 px left video inputs, 56 px center glass, 134 px right outputs)
 		inputSection(4);
-		videoIn(ShaderCult::CH0, 0, "CH 0");
-		videoIn(ShaderCult::CH1, 1, "CH 1");
-		videoIn(ShaderCult::CH2, 2, "CH 2");
-		videoIn(ShaderCult::CH3, 3, "CH 3");
+		videoIn(ShaderRite::CH0, 0, "CH 0");
+		videoIn(ShaderRite::CH1, 1, "CH 1");
+		videoIn(ShaderRite::CH2, 2, "CH 2");
+		videoIn(ShaderRite::CH3, 3, "CH 3");
 
 		addChild(new Section({{152.f, ioTop}, {56.f, ioHeight}}, Section::Glass));
 		addChild(new CenterBadge({152.f, ioTop}, {56.f, ioHeight}, m));
 
 		outputSection(4);
-		videoOutput(ShaderCult::OUT_BUFA, 0, 4, "BUF A");
-		videoOutput(ShaderCult::OUT_VIDEO, 1, 4, "OUT");
-		signalOut(ShaderCult::OUT_AUDIO_L, 2, 4, "L");
-		signalOut(ShaderCult::OUT_AUDIO_R, 3, 4, "R");
+		videoOutput(ShaderRite::OUT_BUFA, 0, 4, "BUF A");
+		videoOutput(ShaderRite::OUT_VIDEO, 1, 4, "OUT");
+		signalOut(ShaderRite::OUT_AUDIO_L, 2, 4, "L");
+		signalOut(ShaderRite::OUT_AUDIO_R, 3, 4, "R");
 	}
 
 	void step() override {
 		EvaluationPanel::step();
-		auto* m = static_cast<ShaderCult*>(module);
+		auto* m = static_cast<ShaderRite*>(module);
 		if (!m) return;
 		const double now = APP->window->getFrameTime();
 		// Rack steps offscreen modules too. Use the same project clock, graph and
@@ -2025,7 +2025,7 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		EvaluationPanel::appendContextMenu(menu);
-		auto* m = static_cast<ShaderCult*>(module);
+		auto* m = static_cast<ShaderRite*>(module);
 		if (!m) return;
 		const int64_t id = m->id;
 		menu->addChild(new ui::MenuSeparator);
@@ -2041,29 +2041,29 @@ struct ShaderCultPanel : EvaluationPanel<VideoNode, ShaderCultState> {
 		menu->addChild(new ui::MenuSeparator);
 		const auto d = m->getDoc();
 		menu->addChild(createCheckMenuItem("Enable Buffer A (2-Pass)", "",
-			[id] { auto* mod = sc::findModule<ShaderCult>(id); return mod && mod->bufferAEnabledAtomic.load(std::memory_order_relaxed); },
-			[id] { toggleBufferA(sc::findModule<ShaderCult>(id)); }));
+			[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->bufferAEnabledAtomic.load(std::memory_order_relaxed); },
+			[id] { toggleBufferA(sc::findModule<ShaderRite>(id)); }));
 		menu->addChild(createCheckMenuItem("Image 1-frame feedback (iFeedback)", "",
-			[id] { auto* mod = sc::findModule<ShaderCult>(id); return mod && mod->imageFeedbackAtomic.load(std::memory_order_relaxed); },
+			[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->imageFeedbackAtomic.load(std::memory_order_relaxed); },
 			[id] {
-				if (auto* mod = sc::findModule<ShaderCult>(id)) {
+				if (auto* mod = sc::findModule<ShaderRite>(id)) {
 					auto nd = mod->getDoc();
 					nd.imageFeedback = !nd.imageFeedback;
 					mod->editDoc(nd, "toggle image feedback");
 				}
 			}));
 		menu->addChild(createMenuItem("Clear buffers & reset time", "", [id] {
-			if (auto* mod = sc::findModule<ShaderCult>(id)) mod->triggerReset();
+			if (auto* mod = sc::findModule<ShaderRite>(id)) mod->triggerReset();
 		}));
 		menu->addChild(new ui::MenuSeparator);
 		menu->addChild(createSubmenuItem("Auto-CV probe source (when CV tab empty)",
 			d.cvProbeSource == 0 ? "Image" : "Buffer A", [id](ui::Menu* sub) {
 				sub->addChild(createCheckMenuItem("Image", "",
-					[id] { auto* mod = sc::findModule<ShaderCult>(id); return mod && mod->getDoc().cvProbeSource == 0; },
-					[id] { if (auto* mod = sc::findModule<ShaderCult>(id)) { auto nd = mod->getDoc(); nd.cvProbeSource = 0; mod->editDoc(nd, "CV probe source"); } }));
+					[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->getDoc().cvProbeSource == 0; },
+					[id] { if (auto* mod = sc::findModule<ShaderRite>(id)) { auto nd = mod->getDoc(); nd.cvProbeSource = 0; mod->editDoc(nd, "CV probe source"); } }));
 				sub->addChild(createCheckMenuItem("Buffer A", "",
-					[id] { auto* mod = sc::findModule<ShaderCult>(id); return mod && mod->getDoc().cvProbeSource == 1; },
-					[id] { if (auto* mod = sc::findModule<ShaderCult>(id)) { auto nd = mod->getDoc(); nd.cvProbeSource = 1; mod->editDoc(nd, "CV probe source"); } }));
+					[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->getDoc().cvProbeSource == 1; },
+					[id] { if (auto* mod = sc::findModule<ShaderRite>(id)) { auto nd = mod->getDoc(); nd.cvProbeSource = 1; mod->editDoc(nd, "CV probe source"); } }));
 			}));
 	}
 };

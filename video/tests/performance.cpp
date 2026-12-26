@@ -1437,12 +1437,12 @@ static std::vector<uint16_t> grayTerminalPixels(RenderContext ctx,Size size,bool
 	auto* split=chain.add("ChannelSplit");
 	auto* monitor=static_cast<MonitorPanel*>(chain.add("Monitor"));
 	auto* recorder=chain.add("Recorder");
-	auto* scan=static_cast<VideoToSignalPanel*>(chain.add("VideoToSignal"));
+	auto* scan=static_cast<LumaProbePanel*>(chain.add("LumaProbe"));
 	auto* bridge=static_cast<SplicePanel*>(chain.add("Splice"));
 	chain.connect(source,split->getInput(0));
 	chain.connect(split,monitor->getInput(0));
 	chain.connect(split,recorder->getInput(Recorder::IMAGE));
-	chain.connect(split,scan->getInput(VideoToSignal::IMAGE));
+	chain.connect(split,scan->getInput(LumaProbe::IMAGE));
 	chain.connect(split,bridge->getInput(0));
 	ctx.format.master=0;
 	ctx.format.size=size;
@@ -1570,10 +1570,10 @@ static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostrea
 		// The take records the CV lane, so the upstream scanner is live only.
 		ChainFixture external,chain;
 		auto* color=external.add("ColorSource");
-		auto* scanner=static_cast<VideoToSignalPanel*>(external.add("VideoToSignal"));
-		auto* level=chain.add("SignalToVideo");
-		external.connect(color,scanner->getInput(VideoToSignal::IMAGE));
-		chain.connect(scanner,level->getInput(SignalToVideo::SIGNAL),VideoToSignal::CV);
+		auto* scanner=static_cast<LumaProbePanel*>(external.add("LumaProbe"));
+		auto* level=chain.add("LumaDrive");
+		external.connect(color,scanner->getInput(LumaProbe::IMAGE));
+		chain.connect(scanner,level->getInput(LumaDrive::SIGNAL),LumaProbe::CV);
 		chain.connect(level,input);
 		auto frames=compareChain(chain,input,ctx,0,[&](int i){
 			for(int p:{ColorSource::RED,ColorSource::GREEN,ColorSource::BLUE})
@@ -1584,12 +1584,12 @@ static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostrea
 			for(int j=0;j<512;++j)
 				scanner->module->process({48000.f,1.f/48000,i*512+j});
 			// This fixture runs process() manually, including cable propagation.
-			auto& cv=level->module->inputs[SignalToVideo::SIGNAL];
+			auto& cv=level->module->inputs[LumaDrive::SIGNAL];
 			cv.channels=1;
-			cv.setVoltage(scanner->module->outputs[VideoToSignal::CV].getVoltage());
+			cv.setVoltage(scanner->module->outputs[LumaProbe::CV].getVoltage());
 		});
 		check(frames.front()[0]<.05f && frames.back()[0]>.95f,"CV brightness frozen");
-		log<<"PASS scan row to captured CV to SignalToVideo"<<std::endl;
+		log<<"PASS scan row to captured CV to LumaDrive"<<std::endl;
 	}
 	{
 		ChainFixture chain;

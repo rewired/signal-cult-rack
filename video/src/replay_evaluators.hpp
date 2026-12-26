@@ -57,8 +57,8 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<BrokenFmState>>(m);
 	if (auto* m = dynamic_cast<RasterRupture*>(module))
 		return std::make_unique<ModuleEvaluator<RasterRuptureState>>(m);
-	if (auto* m = dynamic_cast<SignalToVideo*>(module))
-		return std::make_unique<ModuleEvaluator<SignalToVideoState>>(m);
+	if (auto* m = dynamic_cast<LumaDrive*>(module))
+		return std::make_unique<ModuleEvaluator<LumaDriveState>>(m);
 	if (auto* m = dynamic_cast<VectorShape*>(module))
 		return std::make_unique<ModuleEvaluator<VectorShapeState>>(m);
 	if (auto* m = dynamic_cast<VectorSvg*>(module))
@@ -83,8 +83,8 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<SharingState<false>>>(m);
 	if (auto* m = dynamic_cast<Splice*>(module))
 		return std::make_unique<ModuleEvaluator<SpliceState>>(m);
-	if (auto* m = dynamic_cast<ShaderCult*>(module))
-		return std::make_unique<ModuleEvaluator<ShaderCultState>>(m);
+	if (auto* m = dynamic_cast<ShaderRite*>(module))
+		return std::make_unique<ModuleEvaluator<ShaderRiteState>>(m);
 	return {};
 }
 

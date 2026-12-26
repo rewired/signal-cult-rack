@@ -35,15 +35,15 @@ and add module-specific display graphics to `overlay`. Update the theme and
 labels together. Use `serialize()` with the font declaration and license notices
 for an independent SVG. From 2.1.4 onward, use the [tour exporter](docs/tour_panels/README.md) for the combined plugin. Keep the original Rack captures for visual comparison.
 
-The [Filter Cult Listening Lab](../../audio/docs/filtercult/panel.js) uses
+The [Filter Rite Listening Lab](../../audio/docs/filtercult/panel.js) uses
 the panel print code and the 71 reference responses from the audio manual build.
 To regenerate the standalone preview from the repository root, build the manual
 first and run the following commands with the workspace browser dependencies.
 
 ```sh
 python audio/docs/filtercult/build.py
-python audio/docs/filtercult/panel_preview.py audio/build/FilterCult-Vector.html
-node audio/docs/filtercult/check_panel.cjs audio/build/FilterCult-Vector.html
+python audio/docs/filtercult/panel_preview.py audio/build/FilterRite-Vector.html
+node audio/docs/filtercult/check_panel.cjs audio/build/FilterRite-Vector.html
 ```
 
 The test opens the exported SVGs offline at both theme settings. It also checks

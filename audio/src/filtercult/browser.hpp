@@ -12,7 +12,7 @@ std::string cutoffText(float hz,bool notes){
 }
 
 struct UnitsButton:widget::OpaqueWidget {
-    FilterCult* m=nullptr;
+    FilterRite* m=nullptr;
     bool hover=false;
     UnitsButton(){box.size={110,22};}
     void onEnter(const EnterEvent&) override {hover=true;}
@@ -54,7 +54,7 @@ const Family families[]={
     {"Experimental",{ShiftFeedback,Freeze,DynamicNotch,Chaos,Fractal,Sideband}}
 };
 
-void selectFilter(FilterCult* m,int mode){
+void selectFilter(FilterRite* m,int mode){
     if(!m)return;
     auto q=m->getParamQuantity(TYPE);
     if(q->getValue()==mode)return;
@@ -74,13 +74,13 @@ struct BrowserState {
     int index=0,rule=Smooth;
     bool enabled=false;
     bool operator==(const BrowserState&)const=default;
-    void apply(FilterCult* m)const{
+    void apply(FilterRite* m)const{
         m->writeStep(-1,single);
         m->install(list,index);m->fallback=rule;m->running=enabled;
         for(int i=0;i<8;i++)m->params[auxMain(i)].setValue(main[i]);
     }
     static int auxMain(int i){return (i%4==3?MIX:CUT+i%4)+(i>=4?COUNT:0);}
-    static BrowserState from(FilterCult* m){
+    static BrowserState from(FilterRite* m){
         BrowserState s{m->snapshot(),m->readStep(-1)};
         s.index=m->cursor;s.enabled=m->running;s.rule=m->fallback;
         for(int i=0;i<8;i++)s.main[i]=m->params[auxMain(i)].getValue();
@@ -106,9 +106,9 @@ struct FilterBrowser:widget::OpaqueWidget {
     int page=0,model=0,chosen=0,offset=0,tagOffset=0,pick=0,action=0,field=0,drag=-1,dragStep=-1;
     bool ring=false,reverse=false;
     std::array<StepData,ModeCount> presets;
-    std::string file=asset::user("SignalCult-FilterCult-lists.json");
-    FilterCult* target(){return sc::findModule<FilterCult>(id);}
-    explicit FilterBrowser(FilterCult* m,bool editor):id(m->id),state(BrowserState::from(m)){
+    std::string file=asset::user("SignalCult-FilterRite-lists.json");
+    FilterRite* target(){return sc::findModule<FilterRite>(id);}
+    explicit FilterBrowser(FilterRite* m,bool editor):id(m->id),state(BrowserState::from(m)){
         page=editor?2:0;pick=state.index;
         model=m->modelAt(m->selectedStep());
         for(int i=0;i<ModeCount;i++)presets[i].mode=i;
@@ -225,8 +225,8 @@ struct FilterBrowser:widget::OpaqueWidget {
         if(!page){state.single=presets[model];state.list=before.list;state.index=before.index;}
         else state.index=pick;
         state.apply(m);
-        sc::pushPropertyAction<FilterCult,BrowserState>(m,"apply Filter Cult selection",before,state,
-            [](FilterCult* m,const BrowserState& s){s.apply(m);});
+        sc::pushPropertyAction<FilterRite,BrowserState>(m,"apply Filter Rite selection",before,state,
+            [](FilterRite* m,const BrowserState& s){s.apply(m);});
         requestDelete();
     }
     void add(){
@@ -415,7 +415,7 @@ struct FilterBrowser:widget::OpaqueWidget {
         };
         nvgSave(g);nvgTranslate(g,origin.x,origin.y);nvgScale(g,scale,scale);
         rect(0,0,width,height,rgb(0x15191b),12);
-        text(24,34,"FILTER CULT",fg,21);
+        text(24,34,"FILTER RITE",fg,21);
         button(202,34,132,"Models",page==0);button(343,34,144,"Model lists",page==1);button(498,34,148,"Step editor",page==2);
         button(664,34,365,page==2?state.list.name+(field==1?"|":""):query.empty()?"Type to search":query+"|",field==1);
         button(1044,34,40,"X");
@@ -503,7 +503,7 @@ struct FilterBrowser:widget::OpaqueWidget {
         nvgRestore(g);
     }
 };
-void openBrowser(FilterCult* m,bool editor=false){
+void openBrowser(FilterRite* m,bool editor=false){
     if(!m)return;
     for(auto* child:APP->scene->children)if(auto existing=dynamic_cast<FilterBrowser*>(child);existing&&existing->id==m->id)return;
     APP->scene->addChild(new FilterBrowser(m,editor));

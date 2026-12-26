@@ -19,7 +19,7 @@ The host records widget geometry and the plugin's NanoVG calls in both themes. T
 
 Each SVG embeds renamed WOFF subsets of the fonts used for its labels. Rack supplies DejaVu Sans, Nunito Bold, Share Tech Mono and DSEG7 Classic Mini Regular. The kit supplies Oxanium SemiBold. Each subset retains the original attribution and includes its licence in the font name table. The exporter converts FontStash ascender and descender metrics to SVG sizes and baselines. Screw angles and live readouts can vary between runs. Review diffs before committing regenerated files.
 
-Link example connections, readouts, switch caps and lights are illustrations. No partner session is required. Plate's aspect ratios use the same label geometry as the video hook. Its moving picture remains a separate clip. Other media, including lessons and patch examples, retain their own assets. SVG panel controls are illustrations under the tour markers. The Filter Cult lab has its own interactive controls.
+Link example connections, readouts, switch caps and lights are illustrations. No partner session is required. Plate's aspect ratios use the same label geometry as the video hook. Its moving picture remains a separate clip. Other media, including lessons and patch examples, retain their own assets. SVG panel controls are illustrations under the tour markers. The Filter Rite lab has its own interactive controls.
 
 Review both themes after UI changes. Extend drawing.py if the native UI adds a new drawing primitive. Check new Rack-provided widgets separately because their implementation lives outside the plugin. Never use a bitmap fallback in a panel.
 

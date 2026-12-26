@@ -2,7 +2,7 @@
 
 namespace video {
 
-struct SignalToVideo : StyledModule {
+struct LumaDrive : StyledModule {
 	enum { MODE, RANGE, RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RASTER_SIZE, SYNC_DELAY, PARAMS };
 	enum { SIGNAL, SYNC, INPUTS };
 
@@ -18,7 +18,7 @@ struct SignalToVideo : StyledModule {
 	bool external = false;
 	bool collecting = false;
 
-	SignalToVideo() {
+	LumaDrive() {
 		config(PARAMS, INPUTS, 1, 0);
 		configSwitch(MODE, 0.f, 1.f, 0.f, "Mode", {"Level", "Raster"});
 		configSwitch(RANGE, 0.f, 1.f, 0.f, "Signal range", {"0–10 V", "±5 V"});
@@ -99,7 +99,7 @@ struct SignalToVideo : StyledModule {
 	}
 };
 
-struct SignalToVideoState : EvaluationState {
+struct LumaDriveState : EvaluationState {
 	static constexpr int outputCount = 1;
 	bool accepts(int) const { return false; }
 	RasterFrame current;
@@ -107,11 +107,11 @@ struct SignalToVideoState : EvaluationState {
 	std::array<uint16_t, maxRasterSamples * 4> transfer{};
 
 	void drainFrames() {
-		auto* converter = static_cast<SignalToVideo*>(module);
+		auto* converter = static_cast<LumaDrive*>(module);
 		if (!converter)
 			return;
 		const bool raster = converter->rasterMode();
-		const Size size = rasterSizes[rasterIndex(*converter, SignalToVideo::RASTER_SIZE)].size;
+		const Size size = rasterSizes[rasterIndex(*converter, LumaDrive::RASTER_SIZE)].size;
 		const auto revision = converter->generation.load();
 		if (!raster || current.size != size || current.generation != revision)
 			current.valid = false;
@@ -124,12 +124,12 @@ struct SignalToVideoState : EvaluationState {
 	}
 
 	Frame renderNode(const RenderContext& context, int) override {
-		auto* converter = static_cast<SignalToVideo*>(module);
+		auto* converter = static_cast<LumaDrive*>(module);
 		if (converter->isBypassed())
 			return {};
 		const bool isRaster = converter->rasterMode();
 		drainFrames();
-		const Size size = isRaster ? rasterSizes[rasterIndex(*converter, SignalToVideo::RASTER_SIZE)].size
+		const Size size = isRaster ? rasterSizes[rasterIndex(*converter, LumaDrive::RASTER_SIZE)].size
 			: context.format.canvas(converter->resolution());
 		auto& target = targets[0];
 		if (target.texture.size != size)
@@ -164,20 +164,20 @@ struct SignalToVideoState : EvaluationState {
 	}
 };
 
-struct SignalToVideoPanel : EvaluationPanel<VideoNode, SignalToVideoState> {
-	using Adapter = EvaluationPanel<VideoNode, SignalToVideoState>;
-	SignalToVideo* converter;
+struct LumaDrivePanel : EvaluationPanel<VideoNode, LumaDriveState> {
+	using Adapter = EvaluationPanel<VideoNode, LumaDriveState>;
+	LumaDrive* converter;
 	Choice* alignChoice = nullptr;
-	explicit SignalToVideoPanel(SignalToVideo* module) : Adapter(module, 16, "Signal to Video"), converter(module) {
+	explicit LumaDrivePanel(LumaDrive* module) : Adapter(module, 16, "Luma Drive"), converter(module) {
 		selectionButton(*this, Vec(inset, bodyTop), Vec(102, choiceHeight), [this] {
 			return converter && converter->rasterMode() ? "Raster" : "Level";
-		}, [this] { if (converter) parameterMenu(converter, SignalToVideo::MODE, {"Level", "Raster"}); });
+		}, [this] { if (converter) parameterMenu(converter, LumaDrive::MODE, {"Level", "Raster"}); });
 		selectionButton(*this, Vec(126, bodyTop), Vec(102, choiceHeight), [this] {
-			return converter && converter->getParam(SignalToVideo::RANGE).getValue() >= .5f ? "±5 V" : "0–10 V";
-		}, [this] { if (converter) parameterMenu(converter, SignalToVideo::RANGE, {"0–10 V", "±5 V"}); });
+			return converter && converter->getParam(LumaDrive::RANGE).getValue() >= .5f ? "±5 V" : "0–10 V";
+		}, [this] { if (converter) parameterMenu(converter, LumaDrive::RANGE, {"0–10 V", "±5 V"}); });
 		selectionButton(*this, Vec(inset, bodyTop + choicePitch), Vec(216, choiceHeight), [this] {
 			if (converter && converter->rasterMode())
-				return rasterLabel(rasterIndex(*converter, SignalToVideo::RASTER_SIZE));
+				return rasterLabel(rasterIndex(*converter, LumaDrive::RASTER_SIZE));
 			const auto project = currentProjectFormat();
 			if (project.master >= 0)
 				return "Master  " + sizeLabel(project.size);
@@ -188,14 +188,14 @@ struct SignalToVideoPanel : EvaluationPanel<VideoNode, SignalToVideoState> {
 			if (!converter)
 				return;
 			if (converter->rasterMode())
-				openRasterMenu(converter, SignalToVideo::RASTER_SIZE);
+				openRasterMenu(converter, LumaDrive::RASTER_SIZE);
 			else if (currentProjectFormat().master < 0)
 				openResolutions(converter);
 		});
 		alignChoice = new Choice;
 		alignChoice->box = math::Rect(Vec(inset, bodyTop + 2.f * choicePitch), Vec(216, choiceHeight));
 		alignChoice->label = [this] {
-			return string::f("Sync delay: %d samples", converter ? static_cast<int>(converter->getParam(SignalToVideo::SYNC_DELAY).getValue()) : 0);
+			return string::f("Sync delay: %d samples", converter ? static_cast<int>(converter->getParam(LumaDrive::SYNC_DELAY).getValue()) : 0);
 		};
 		alignChoice->open = [this] {
 			if (!converter)
@@ -203,16 +203,16 @@ struct SignalToVideoPanel : EvaluationPanel<VideoNode, SignalToVideoState> {
 			auto* menu = createMenu();
 			for (int delay : {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 24, 32, 48, 64}) {
 				menu->addChild(createCheckMenuItem(std::to_string(delay) + " samples", "",
-					[this, delay] { return converter->getParam(SignalToVideo::SYNC_DELAY).getValue() == delay; },
-					[this, delay] { converter->getParamQuantity(SignalToVideo::SYNC_DELAY)->setValue(delay); }));
+					[this, delay] { return converter->getParam(LumaDrive::SYNC_DELAY).getValue() == delay; },
+					[this, delay] { converter->getParamQuantity(LumaDrive::SYNC_DELAY)->setValue(delay); }));
 			}
 		};
 		alignChoice->visible = false;
 		addChild(alignChoice);
 		addChild(new Section({Vec(inset, bodyTop + 3.f * choicePitch), Vec(216, 42)}, Section::Glass));
 		inputSection(2);
-		signalIn(SignalToVideo::SIGNAL, 0, "SIGNAL");
-		signalIn(SignalToVideo::SYNC, 1, "SYNC");
+		signalIn(LumaDrive::SIGNAL, 0, "SIGNAL");
+		signalIn(LumaDrive::SYNC, 1, "SYNC");
 		videoOut();
 	}
 

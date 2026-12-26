@@ -9,12 +9,12 @@ static void checkFeedbackTake(PortWidget* input,RenderContext& ctx,std::ostream&
 	auto* insert=chain.add("Curves");
 	auto* second=chain.add("Monitor")->getInput(0);
 	auto* send=chain.add("Monitor")->getInput(0);
-	auto* pulse=chain.add("VideoToSignal");
+	auto* pulse=chain.add("LumaProbe");
 	chain.connect(source,panel->getInput(Feedback::IMAGE));
 	chain.connect(mask,panel->getInput(Feedback::MASK));
 	chain.connect(panel,insert->getInput(Curves::VIDEO),Feedback::SEND);
 	chain.connect(insert,panel->getInput(Feedback::RETURN_IN));
-	chain.connect(pulse,panel->getInput(Feedback::RESET),VideoToSignal::SYNC);
+	chain.connect(pulse,panel->getInput(Feedback::RESET),LumaProbe::SYNC);
 	chain.connect(panel,input);
 	chain.connect(panel,second);
 	chain.connect(panel,send,Feedback::SEND);

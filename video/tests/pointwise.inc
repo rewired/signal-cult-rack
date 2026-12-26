@@ -56,8 +56,8 @@ static void checkToneOperations(PortWidget* input, RenderContext& ctx, std::ostr
 			probes.push_back({join->module->id, 0});
 			probes.push_back({curves.id, 0});
 			if (partial) {
-				auto* cv = modulation.add("VideoToSignal");
-				chain.connect(cv, curvePanel->getInput(Curves::MIX_CV), VideoToSignal::CV);
+				auto* cv = modulation.add("LumaProbe");
+				chain.connect(cv, curvePanel->getInput(Curves::MIX_CV), LumaProbe::CV);
 			}
 			return compareChain(chain, input, ctx, partial ? 6 : 8, [&](int i) {
 				auto& p = color->module->params;
@@ -399,8 +399,8 @@ static void checkPointwise(PortWidget* input, RenderContext& ctx, std::ostream& 
 				key = chain.add("Key");
 				// Rack propagates this CV in normal use. Supply the lane explicitly
 				// in the manual sample loop and let the take record it.
-				auto* cv = modulation.add("VideoToSignal");
-				chain.connect(cv, grade->getInput(ImageEffect<Pass::Grade>::firstCv + 1), VideoToSignal::CV);
+				auto* cv = modulation.add("LumaProbe");
+				chain.connect(cv, grade->getInput(ImageEffect<Pass::Grade>::firstCv + 1), LumaProbe::CV);
 				chain.connect(grade, key->getInput(0));
 				chain.connect(key, blend->getInput(B::mask));
 				probes.push_back({key->module->id, 0});

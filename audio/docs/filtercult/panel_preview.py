@@ -18,7 +18,7 @@ def preview():
     lab = read(HERE / "chapters/lab.html")
     graph = lab[lab.index('<svg id="response"'):lab.index('</svg>') + 6]
     data = json.loads(read(HERE / "panel.json"))
-    layout = pack(data, AUDIO / "res/FilterCult.svg", "filter cult", "SIGNAL CULT AUDIO")
+    layout = pack(data, AUDIO / "res/FilterRite.svg", "filter rite", "SIGNAL CULT AUDIO")
     models = sorted((line.split("\t") for line in read(AUDIO / "build/labels.tsv").splitlines()),
                     key=lambda row: int(row[0]))
     values = [list(map(int, line.split())) for line in read(AUDIO / "build/curves.txt").splitlines()]

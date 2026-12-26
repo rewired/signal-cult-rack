@@ -74,7 +74,7 @@ def render(site):
     labels = print_rows(Path('build/panel-print.tsv'), len(rows))
     assert all(14 <= len(items) <= 16 for items in labels)
     layout = json.loads(read('docs/filtercult/panel.json'))
-    panel = pack(layout, Path('res/FilterCult.svg'), 'filter cult', 'SIGNAL CULT AUDIO')
+    panel = pack(layout, Path('res/FilterRite.svg'), 'filter rite', 'SIGNAL CULT AUDIO')
     assets = {
         'PANEL_LAYOUT': panel,
         'PANEL_PRINT': json.dumps(labels),
@@ -88,7 +88,7 @@ def render(site):
         ('audio', 'docs/filtercult/media/Chord.wav', 'audio/wav'),
         *((p.stem, p, 'image/png') for p in Path('docs/filtercult/media').glob('*.png') if p.stem not in ('day','panel')),
         ('panel', 'docs/filtercult/media/panel.png', 'image/png'),
-        *((p, 'examples/filtercult/' + p + '.vcv', 'application/json') for p in ('Chord', 'FilterCult')),
+        *((p, 'examples/filtercult/' + p + '.vcv', 'application/json') for p in ('Chord', 'FilterRite')),
     ]:
         assets[key] = uri(Path(path).read_bytes(), mime, Path(path).name)
     return assets

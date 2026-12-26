@@ -8,7 +8,7 @@ include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
 build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
-# Filter Cult needs C++20 and finite-value checks.
+# Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
 
 .PHONY: manual site

@@ -119,7 +119,7 @@ struct Driver : widget::Widget {
         meter = static_cast<Meter*>(rig->module);
         x = 0;
         auto* drift = add("SignalCultAudio", "Drift", x, 1);
-        auto* filter = add("SignalCultAudio", "FilterCult", x, 1);
+        auto* filter = add("SignalCultAudio", "FilterRite", x, 1);
         if (!peer) cable(pattern, 0, monitor, 0, "#e548d0");
         cable(drift, 32, rig, 0, "#3695ef");
         cable(rig, 0, filter, 7, "#f3374b");
@@ -176,7 +176,7 @@ struct Driver : widget::Widget {
         if (frame >= 16 && meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {
             std::ofstream out(report / "passed.txt");
             out << "Engine frames " << frames << ", Drift clocks " << meter->clocks
-                << ", Filter Cult non-silent samples " << meter->samples
+                << ", Filter Rite non-silent samples " << meter->samples
                 << ", Link matched samples " << meter->received << "\n";
             if (fs::exists(report.parent_path() / (peer ? "A" : "B") / "passed.txt")) {
                 done = true;
