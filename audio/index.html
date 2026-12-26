@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signal Cult Audio · Drift and Filter Cult for VCV Rack 2</title>
-<meta name="description" content="Explore Drift and Filter Cult for VCV Rack 2. Interactive panel tours, sound examples, downloadable patches and two listening labs.">
+<title>Signal Cult Audio · Drift, Score and Filter Rite for VCV Rack 2</title>
+<meta name="description" content="Explore Drift, Score and Filter Rite for VCV Rack 2. Interactive panel tours, sound examples, downloadable patches and two listening labs.">
 <link rel="icon" href="assets/signal-cult-favicon-dark.svg">
 <script>
 // Drift originally owned every fragment on the site root.
 function openLegacyChapter(){
-  if(location.hash && location.hash!=='#plate') location.replace('drift/'+location.search+location.hash);
+  if(location.hash && location.hash!=='#plate') location.replace((/^#score(?:-|\/|$)/.test(location.hash)?'score/':'drift/')+location.search+location.hash);
 }
 openLegacyChapter();
 addEventListener('hashchange',openLegacyChapter);
@@ -81,21 +81,23 @@ h1,h2{font-family:var(--sc-font-display);font-weight:400;line-height:1.05;letter
 .audio-intro h2{margin:10px 0 18px}
 .audio-intro p{max-width:78ch;margin-bottom:12px}
 h2{font-size:clamp(29px,3vw,40px);margin:0}
-.grid{display:grid;grid-template-columns:5fr 3fr;gap:clamp(18px,2.4vw,36px)}
+.grid{display:grid;grid-template-columns:5fr 2fr 3fr;gap:clamp(18px,2.4vw,36px)}
 article{display:flex;flex-direction:column;min-width:0}
 #plate a{float:left;margin:0 6px 6px 0}#plate{display:flow-root}
 .panel{display:block;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px #0005,0 0 0 1px #49494e;margin-bottom:24px}
 .panel img{display:block;width:100%;height:100%}
 .drift{aspect-ratio:750/380}
+.score{aspect-ratio:300/380}
 .filter{aspect-ratio:450/380}
 .panel:hover{box-shadow:0 0 0 2px var(--accent)}
 small{color:var(--muted)}
 p{color:#c8c8cf;margin:12px 0 22px;max-width:62ch}
+article p a{text-decoration:underline;text-underline-offset:3px}
 .links{margin-top:auto;gap:18px}
 .links a:first-child{background:var(--accent);color:#08211c;border-radius:6px;padding:9px 16px;font-weight:600}
 .links a:first-child:hover{background:#84ffe4}
 footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
-@media(max-width:820px){.grid{grid-template-columns:1fr;gap:46px}.filter{width:min(100%,520px);align-self:center}.panel{margin-bottom:20px}header{gap:12px}.brand{font-size:21px}nav,footer{gap:12px}.row{gap:8px}}
+@media(max-width:1000px){.score{width:min(100%,360px);align-self:center}.grid{grid-template-columns:1fr;gap:46px}.filter{width:min(100%,520px);align-self:center}.panel{margin-bottom:20px}header{gap:12px}.brand{font-size:21px}nav,footer{gap:12px}.row{gap:8px}}
 :root{--entry:#20e6c1}
 .setup{margin:14px 0 24px;border-block:1px solid var(--line);padding:0;overflow-wrap:anywhere}
 .setup summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:revert;display:list-item}
@@ -151,7 +153,7 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
   <div class="cover-copy">
     <div class="tag">Signal Cult / VCV Rack 2</div>
     <h1 class="erode">AUDIO</h1>
-    <p>Sequence notes with Drift and shape the sound with Filter Cult.</p>
+    <p>Sequence notes with Drift, play chords in Score and shape the sound with Filter Rite.</p>
     <div class="entry-actions"><button type="button">Quick start <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_downward"></use></svg></button></div>
   </div>
   <button class="sc-motion" type="button" aria-label="Pause animation"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-pause"></use></svg><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-play_arrow"></use></svg></button>
@@ -169,11 +171,11 @@ document.querySelector('.entry-actions button').onclick = () => {
 <div class="audio-intro" tabindex="-1">
 <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio modules</div>
 <h2>Write music and shape your sound.</h2>
-<p>Signal Cult Audio adds four modules to VCV Rack 2, a virtual modular synthesizer. Use Drift to tell an instrument which notes to play and when. Send the sound through Filter Cult to change its tone.</p>
-<p><a href="drift/#score">Score · WIP</a> plays written rhythms in the harmony of your keyboard. <a href="drift/#score-play">Hear four tracks change chord</a>.</p>
+<p>Signal Cult Audio includes seven modules for VCV Rack 2. Start a melody with Drift, play chords with Score and shape the sound with Filter Rite.</p>
+<p><a href="score/#score">Score</a> plays written rhythms in the harmony of your keyboard. <a href="score/#score-play">Hear four tracks change chord</a>.</p>
 <p id="plate"><a href="assets/Plate4P-dark.svg"><img src="assets/Plate4P-dark.svg" width="21" height="133" alt="Plate 4P dark"></a> <a href="assets/Plate4P-light.svg"><img src="assets/Plate4P-light.svg" width="21" height="133" alt="Plate 4P light"></a> <strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
-<p><strong>Try both in your browser.</strong> No installation needed.</p>
-<div class="begin"><a href="drift/#lab">Make a melody <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#lab">Compare 71 filters <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+<p><strong>Try the modules in your browser.</strong> No installation needed.</p>
+<div class="begin"><a href="drift/#lab">Make a melody <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="score/#score-play">Play a chord <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#lab">Compare 81 filters <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
 </div>
 <p class="note"><strong>Score · WIP (work in progress).</strong> Score's controls and saved projects may change during development. Keep a backup before updating.</p>
 <details class="setup">
@@ -194,10 +196,16 @@ document.querySelector('.entry-actions button').onclick = () => {
 <div class="links"><a href="drift/#start">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
 </article>
 <article>
-<a class="panel filter" href="filtercult/#tour"><img src="assets/filter-dark.svg" alt="Explore the Filter Cult stereo filter panel"></a>
-<div class="row"><h2>Filter Cult</h2><small>Stereo filter · 30 HP</small></div>
-<p>Turn a bright sound into a soft pulse. In the first patch, listen for a sweep from dark to bright.</p>
-<div class="links"><a href="filtercult/#tour">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
+<a class="panel score" href="score/#score"><img src="assets/Score-dark.webp" alt="Explore the Score panel"></a>
+<div class="row"><h2>Score</h2><small>40 HP</small></div>
+<p>Play a chord and hear it shape a bass line. Edit rhythms in <a href="score/#score-studio">Studio</a>. Expand the patch with <a href="score/#score-in">Score In</a> and <a href="score/#score-out">Score Out</a>.</p>
+<div class="links"><a href="score/#score">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="score/#score-language">OMN</a></div>
+</article>
+<article>
+<a class="panel filter" href="filtercult/#tour"><img src="assets/filter-dark.png" alt="Explore the Filter Rite stereo filter panel"></a>
+<div class="row"><h2>Filter Rite</h2><small>Stereo filter · 30 HP</small></div>
+<p>Turn a bright sound into a soft pulse. Add <a href="filtercult/#control">Filter Rite CV</a> to step through a list of models and modulate A–D.</p>
+<div class="links"><a href="filtercult/#intro">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
 </article>
 </div>
 </main>

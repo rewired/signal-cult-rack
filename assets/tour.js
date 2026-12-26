@@ -153,7 +153,7 @@ function pending(waiting){
   if(visible!==waiting)loader.hidden=!waiting;
 }
 async function readModel(response){
-  if(!response.ok)throw Error('Filter Cult GLB '+response.status);
+  if(!response.ok)throw Error('Filter Rite GLB '+response.status);
   // Fetch streams decoded bytes even when Pages sends the compressed length.
   const size=Number(loader.dataset.modelBytes);
   if(!size||!response.body)return response.arrayBuffer();
@@ -202,7 +202,7 @@ async function start(){
     started=true;
     pending(true);
     downloadModel('auto').catch(()=>{model=null});
-    const {build}=await import('./3d/engine.js?v=29');
+    const {build}=await import('./3d/engine.js?v=31');
     await build({pending,loadModel:()=>downloadModel('auto').finally(()=>{model=null}),stops,canvas,small,pause,ease,clamp,fallback,
       get active(){return active},get position(){return position}});
   }catch(error){fallback(error)}
