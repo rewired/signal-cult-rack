@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.1 (unreleased)
+## 2.2.1
 
 Filter Cult adds models 72–81. Use the new Filter Control expander for A–D and model list selection. See the [combined changelog](../CHANGELOG.md) for TYPE, SHAPE and DETAIL cable migration. Stereo Orbit produces a stereo image from IN L alone. Spectral Gate delays its wet path by 512 samples.
 

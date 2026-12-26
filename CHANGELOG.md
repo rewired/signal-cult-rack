@@ -2,7 +2,7 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
-## 2.2.1 (unreleased)
+## 2.2.1
 
 ### Patch compatibility
 
