@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.2 (unreleased)
+## 2.2.2
 
 Drift now occupies 68 HP. Leave 18 HP more room in existing racks. The header is clear for dragging.
 The six display tabs sit above the track rows. RUN accepts a gate, and each track has ROLL and MUTE inputs.
