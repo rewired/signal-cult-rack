@@ -1,6 +1,6 @@
 # Signal Cult Video · 70 Module für Videosynthese direkt in VCV Rack
 
-**Ascend** · Mit V/OCT und Gate zeichnest du bis zu 16 Stimmen als bewegte Pianorolle. Wähle einen von acht Stilen. Trace zeichnet Änderungen von Farbe, Breite und Bewegung entlang jeder Note auf. Verbinde IMAGE mit Monitor oder verarbeite die Noten über VEC und Vector Render weiter.
+**Pitch Halo** · Mit V/OCT und Gate zeichnest du bis zu 16 Stimmen als bewegte Pianorolle. Wähle einen von acht Stilen. Trace zeichnet Änderungen von Farbe, Breite und Bewegung entlang jeder Note auf. Verbinde IMAGE mit Monitor oder verarbeite die Noten über VEC und Vector Render weiter.
 
 **Scenes in 2.2.0** · Mit [drei Beispielpatches](../docs/scenes/TUTORIAL.md) kannst du Bilder über Drift umschalten, eine Drift-Bank über Scenes auswählen oder Ebenen mit Blend+ überblenden. Dafür brauchst du [Signal Cult 2.2.0](../docs/2.2.0.md).
 

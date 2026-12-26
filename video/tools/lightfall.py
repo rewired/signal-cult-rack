@@ -73,6 +73,7 @@ def build(personal):
     panel["tileNames"][8] = "LIGHTFALL"
     panel["maps"][5].update(moduleId=7, paramId=0)
     add(3, 8, 0, 24, "Full light", CYAN, "Monitor")
+    # Pitch Halo keeps its original Rack model ID for saved patches.
     add(2, 32, 0, 27, "Eight trails", CYAN, "Ascend", {
         0: .05, 1: .44, 2: .31, 3: .265, 4: .26, 5: .02, 6: 0, 7: 0, 8: .11,
         9: 0, 10: 24, 11: 65, 12: .95, 13: .29, 14: .37, 15: .10, 16: .66, 17: .56,

@@ -2,7 +2,7 @@
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Device-neutral patch](../examples/Lightfall.vcv)
 
-Use a combined Signal Cult development build containing Ascend and the keyboard orientation fix. The released version number alone does not identify this build. Choose a stereo output on Audio 2 for the device-neutral file. Start at a low monitoring level.
+Use a combined Signal Cult development build containing Pitch Halo and the keyboard orientation fix. The released version number alone does not identify this build. Choose a stereo output on Audio 2 for the device-neutral file. Start at a low monitoring level.
 
 ## Play
 
@@ -12,9 +12,10 @@ Press **RUN** once beside **Full light**. The first notes rise from the keyboard
 
 ## Three experiments
 
-1. **Compare the two screens.** The left monitor shows IMAGE. The right monitor shows VEC through **Clean shapes**. The keyboard, grid, extra glow and sparks only appear on the left. Set STYLE on **Eight trails** to Classic, Neon, Ribbon, Comet, Embers, Crystal, Rain or Radial. Rain falls from the top. Try Hidden instead of Piano and Grid off with Radial.
+1. **Compare the two screens.** The left monitor shows IMAGE. The right monitor shows VEC through **Clean shapes**. The keyboard, grid, extra glow and sparks only appear on the left. Set STYLE on **Eight trails** (Pitch Halo) to Classic, Neon, Ribbon, Comet, Embers, Crystal, Rain or Radial. Rain falls from the top. Try Hidden instead of Piano and Grid off with Radial.
 2. **Freeze or draw.** Start with Ribbon and Trace. In Latch, each attack holds its first modulation values. Live moves the whole held note. Trace leaves earlier bends in place. Press RST after switching for a fresh comparison. Set BEND Influence to zero for straighter lines in Classic, then turn it up to about +12% for stronger movement.
 3. **Hear the colour.** Set the colour source to Hue CV to isolate the independent Drift voltages. Turn HUE Influence through zero to a negative value. Velocity still drives loudness, brightness and the spray of sparks. Change the attack of **Bloom** and watch WIDTH and GLOW follow the audible envelope.
+4. **Hear the bend.** Keep the cable from **Sway** to BEND connected. Patch the same output to FM on **Glass** and raise the FM amount very slightly from zero. Each voice now bends in time with its own modulation. Return FM to zero to restore the original tuning. This shares the movement source. Pitch Halo itself sends no motion CV back to the oscillator.
 
 Drag a knob centre vertically to change its base. Drag its outer ring vertically to change the signed CV depth. The live dot reports the first channel.
 
@@ -42,7 +43,7 @@ Keep Drift on **All on 8**. Each channel carries a separate part. The other seve
 
 ## Required modules
 
-- Signal Cult development build with Drift, Ascend, Vector Render and two Monitors
+- Signal Cult development build with Drift, Pitch Halo, Vector Render and two Monitors
 - [VCV Audio 2](https://library.vcvrack.com/Core/AudioInterface2), [VCO](https://library.vcvrack.com/Fundamental/VCO), [VCF](https://library.vcvrack.com/Fundamental/VCF), [ADSR](https://library.vcvrack.com/Fundamental/ADSR), [VCA](https://library.vcvrack.com/Fundamental/VCA-1), [LFO](https://library.vcvrack.com/Fundamental/LFO), [Split](https://library.vcvrack.com/Fundamental/Split), [VC Mixer](https://library.vcvrack.com/Fundamental/VCMixer), [Delay](https://library.vcvrack.com/Fundamental/Delay) and [Pulses](https://library.vcvrack.com/Fundamental/Pulses)
 - [MindMeld PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster) and [Valley Plateau](https://library.vcvrack.com/Valley/Plateau)
 - [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey), [PackOne GLUE](https://library.vcvrack.com/Stoermelder-P1/Glue) and [GOTO](https://library.vcvrack.com/Stoermelder-P1/Goto)

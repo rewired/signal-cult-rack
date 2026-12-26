@@ -1,6 +1,14 @@
-# Ascend verification
+# Pitch Halo verification
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/)
+
+## Rack identity
+
+Pitch Halo keeps the Rack model ID `Ascend` and the existing manual fragment.
+Lightfall and earlier personal patches load with the same ports and parameters.
+The Windows rename check reproduced all eight orientation-corrected reference
+frames byte for byte. Both Lightfall variants restored 23 modules, cable
+routing, labels, six navigation targets, transport and stereo output.
 
 ## Reproduction
 

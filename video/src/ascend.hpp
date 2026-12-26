@@ -450,7 +450,7 @@ struct AscendState : VectorState {
             for (int64_t j = head - 1; j >= first; j--) {
                 A::Point p;
                 if (head - j > A::capacity || !l.events[j % A::capacity].get(j, p)) {
-                    error = "Ascend history overflow";
+                    error = "Pitch Halo history overflow";
                     return;
                 }
                 if (p.frame > now)
@@ -488,14 +488,14 @@ struct AscendState : VectorState {
         raster.sourceVersion = picture ? pictureVersion : version;
         if (!raster.ensurePrograms() || !raster.renderWorkSurface(*scene, size, 1, 1, 1, 1) ||
             !raster.resolveSurface(targets[output], size, output != 0))
-            return {{}, "Ascend rasterization failed"};
+            return {{}, "Pitch Halo rasterization failed"};
         return {targets[output].texture, nullptr, contentVersion()};
     }
 };
 
 struct AscendPanel : EvaluationPanel<VectorPanel, AscendState> {
     using Adapter = EvaluationPanel<VectorPanel, AscendState>;
-    explicit AscendPanel(Ascend* m) : Adapter(m, "Ascend", 27) {
+    explicit AscendPanel(Ascend* m) : Adapter(m, "Pitch Halo", 27) {
         using A = Ascend;
         const char* labels[] = {"VEL",  "HUE",   "WIDTH",       "SPEED",     "GLOW",     "BURST",
                                 "BEND", "TWIST", "PERSPECTIVE", "DIRECTION", "LOW NOTE", "KEYS"};
@@ -540,7 +540,7 @@ struct AscendPanel : EvaluationPanel<VectorPanel, AscendState> {
                             [id, i, j] {
                                 if (auto* a = sc::findModule<A>(id)) {
                                     auto* action = new history::ParamChange;
-                                    action->name = "change Ascend setting";
+                                    action->name = "change Pitch Halo setting";
                                     action->moduleId = id;
                                     action->paramId = A::MODE + i;
                                     action->oldValue = a->params[A::MODE + i].getValue();

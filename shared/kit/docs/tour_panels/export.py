@@ -214,7 +214,7 @@ def job(folder, file, theme, mode, fonts):
     export = json.loads(file.read_text("utf8"))
     model = export["model"]
     layout = rack_layout(export)
-    layout.update(screws=[], title=model)
+    layout.update(screws=[], title="Pitch Halo" if model == "Ascend" else model)
     name = model
     if model == "Drift":
         name = DRIFT[int(file.stem[5])]

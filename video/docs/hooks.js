@@ -36,7 +36,7 @@ const keywords={
  ScenesPlus:'scenes expander sidecar eight 8 more pads',
  ScenesPlus16:'scenes expander sidecar sixteen 16 more pads poly gates',
  TextCue:'text cue expander lrc srt lyrics subtitles timing sync trigger offset prog actv',
- Ascend:'piano keys note roll pitch gate velocity polyphonic music classic neon ribbon comet embers crystal rain radial latch live trace glow burst',
+ Ascend:'pitch halo ascend piano keys note roll pitch gate velocity polyphonic music classic neon ribbon comet embers crystal rain radial latch live trace glow burst',
  VectorShape:'vector shape circle rectangle triangle polygon star ring rounded line arc cross',
  VectorSvg:'cv input position optimize connected cables vector svg import path emblem logo preset embedded nanosvg stroke fill',
  VectorMerge:'vector merge combine layers gate order painter vec',
