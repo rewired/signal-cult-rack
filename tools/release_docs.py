@@ -71,10 +71,11 @@ def examples(job, dest):
                 require(data == (base/file).read_bytes(), file)
                 standalone = prefix+(name+'-' if product == 'audio' else '')+'Manual.html'
                 if product == 'audio':
-                    other = next(n for n in names if n != name)
-                    link = f'href="{other}.html#'.encode()
-                    require(link in data, 'Missing cross-link in '+file)
-                    data = data.replace(link, f'href="{prefix}{other}-Manual.html#'.encode())
+                    for other in names:
+                        if other != name:
+                            link = f'href="{other}.html#'.encode()
+                            require(link in data, f'Missing link to {other} in {file}')
+                            data = data.replace(link, f'href="{prefix}{other}-Manual.html#'.encode())
                 origin = base/file if product == 'link' else folder/standalone
                 require(origin.read_bytes() == data, standalone)
                 shutil.copyfile(origin, dest/standalone)
@@ -110,7 +111,7 @@ def build(sha, folder):
         examples(job, target)
         info = dict(source=sha, driver=key, job=job.name, files=hashes(target),
                     inputs=pages.fingerprints(job), build_seconds=round(time.monotonic()-start, 2))
-        require(len(info['files']) == 7, 'Unexpected documentation downloads')
+        require(len(info['files']) == 8, 'Unexpected documentation downloads')
         write(state, info)
     if not info.get('checked') or not (job/'qa.json').exists() or pages.digest(job/'qa.json') != info['checked']:
         start = time.monotonic()

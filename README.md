@@ -14,7 +14,9 @@
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
-## What's new in 2.2.0
+## What's new in 2.2.1
+
+Browse 81 models and sequence transitions in [Filter Rite](https://docs.signal-cult.works/audio/filtercult/#tour). Use [Score](https://docs.signal-cult.works/audio/score/#score) with its two expanders and share grouped meters with [Drift](https://docs.signal-cult.works/audio/drift/). Back up beta patches before upgrading. Six module IDs have changed.
 
 Read the [changelog](CHANGELOG.md) for new features, fixes and compatibility notes.
 

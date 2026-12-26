@@ -6,6 +6,8 @@
 
 ### Patch compatibility
 
+- Signal to Video and Video to Signal are now Luma Drive (`SignalToVideo` → `LumaDrive`) and Luma Probe (`VideoToSignal` → `LumaProbe`). Replace these modules and reconnect their cables when moving a patch to 2.2.1.
+
 - Filter Cult and Filter Control are now **Filter Rite** (`FilterCult` → `FilterRite`) and **Filter Rite CV** (`FilterControl` → `FilterRiteCV`). Shader Cult and Shader Cult CV are now **Shader Rite** (`ShaderCult` → `ShaderRite`) and **Shader Rite CV** (`ShaderCultCV` → `ShaderRiteCV`).
 - Before upgrading, save your patches, shader sources and model lists. Rack cannot load modules with the previous IDs. Rebuild them using the new models and reconnect the same ports. Place Filter Rite CV on the left of Filter Rite and Shader Rite CV on the right of Shader Rite.
 
@@ -20,6 +22,8 @@
 - Score now highlights Macro expressions and leaves disconnected expander lights off. The expanded manual starts with the Three Lines workshop.
 
 ### Filter Rite and Linux builds
+
+- Fixed Filter Rite transitions and freeze, Drift timing and capture, and meter propagation in Score. Mixed-direction text now handles repeated number separators consistently.
 
 - Filter Rite now offers 81 models on a 30 HP panel. Use the magnifying glass to search by name or tag. Build lists of up to 64 steps in the Step editor and set a transition for each exit. The books button switches between the list and the standalone model.
 - The optional 8 HP Filter Rite CV sits immediately to the left. Patch CV for equal-width step selection across 0–10 V, or leave CV open and use STEP and RST. A–D control model-specific parameters with independent Influence.

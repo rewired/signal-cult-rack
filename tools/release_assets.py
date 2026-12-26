@@ -59,7 +59,7 @@ def assemble(job, folder, version):
     for package in packages:
         run(src, 'shared/kit/check_licenses.py', package)
     paths = sorted(p for p in assets.iterdir() if p.name != 'SHA256SUMS.txt')
-    require(len(paths) == 15, 'Unexpected release contents')
+    require(len(paths) == 16, 'Unexpected release contents')
     from pages import digest
     (assets/'SHA256SUMS.txt').write_bytes(''.join(f'{digest(p)}  {p.name}\n' for p in paths).encode())
     return hashes(assets)

@@ -118,7 +118,7 @@ checks above and confirms the current head before requesting a fresh build.
 A tag does not trigger a second combined build. Patchport remains independent.
 
 The local exporter uses the web and offline builders from tools/local_manuals.py
-and the product packagers. The Pages checks exercise five manuals at 390 and
+and the product packagers. The Pages checks exercise six manuals at 390 and
 1440 px, including full offline marker checks, the tour, links and bookmarks.
 Keep panel, patch and actual Rack interaction checks in the development review.
 Set SC_BUILD_JOBS and SC_PAGES_JOBS to reduce the default three product workers

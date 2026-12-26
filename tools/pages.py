@@ -382,7 +382,8 @@ def report(job, before):
         sys.exit('Inputs changed during tests')
     manual = (job/'manuals.log').read_text('utf8')
     crawl_log = (job/'crawl.log').read_text('utf8')
-    if manual.count('PASS SITE(') != 10 or manual.count('PASS OFFLINE(') != 10 or crawl_log.count('PASS ') != 3:
+    expected = 2 * len(MANUALS)  # Desktop and mobile for each edition.
+    if manual.count('PASS SITE(') != expected or manual.count('PASS OFFLINE(') != expected or crawl_log.count('PASS ') != 3:
         sys.exit('Incomplete test results')
     sizes = {k:v['bytes'] for k,v in manifest.items()}
     summary = dict(read(job/'source.json'), files=len(sizes), bytes=sum(sizes.values()),
