@@ -11,7 +11,7 @@ static void registerTests(){
    if(p>=lo&&p<=hi)assert(p==result);
   }
  }
- Drift m;
+ PlayingDrift m;
  for(int t=0;t<8;t++){
   assert(m.val(RangeLow+t)==-120&&m.val(RangeHigh+t)==120);
   assert(!m.getParamQuantity(RangeLow+t)->randomizeEnabled);
@@ -36,7 +36,7 @@ static void registerTests(){
  m.put(RangeHigh,0);assert(!first().hit);
  m.put(RangeLow,7);assert(!first().hit);
  // Verify real gate/pitch behavior with octave CV from an external module.
- Drift d;
+ PlayingDrift d;
  for(auto& o:d.outputs)o.channels=1;
  d.put(trackParamId(0,Chance),100);d.put(RangeLow,-24);d.put(RangeHigh,-13);
  d.inputs[OctaveIn].channels=1;d.inputs[OctaveIn].setVoltage(5.f);

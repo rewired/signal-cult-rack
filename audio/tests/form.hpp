@@ -1,7 +1,7 @@
 #pragma once
 static void chordTests(){
  static_assert(ChordIn==17&&FillIn==18&&ExternalRun==19&&RollIn==20&&MuteIn==28&&InputCount==36);
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  auto& in=m.inputs[ChordIn];
  m.put(Scale,2);m.put(trackParamId(0,Chance),100);m.put(RoleAt,2);
@@ -39,7 +39,7 @@ static void chordTests(){
 static void chordTimingTests(){
  static_assert(ChordTiming==358);
  for(int timing=0;timing<3;timing++){
-  Drift m;
+  PlayingDrift m;
   assert(m.val(ChordTiming)==0);
   m.put(ChordTiming,timing);m.put(RoleAt,2);m.put(trackParamId(0,Chance),100);
   m.put(trackParamId(0,Rate),17);m.put(Bpm,120);
@@ -69,7 +69,7 @@ static void voiceLeadingTests(){
  const int chords[][5]={{-10,-7,-3,4},{-14,-7,-3,2},{-15,-7,0,5},{-12,-5,2,7},
                          {-17,-10,-2,5,9},{-14,-7,-3,2},{-15,-8,-5,2},{-15,-8,-5,1,10}};
  for(int mode=0;mode<3;mode++){
-  Drift m;
+  PlayingDrift m;
   assert(m.val(VoiceLeading)==0);
   m.put(VoiceLeading,1);m.put(ChordTiming,mode);
   for(auto& o:m.outputs)o.channels=1;
@@ -131,7 +131,7 @@ static void voiceLeadingTests(){
 static void formTests(){
  chordTests();chordTimingTests();voiceLeadingTests();
  static_assert(Page==307&&FormOn==308&&RoleAt==334&&PhraseAt==350);
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  assert(!m.val(FormOn)&&!m.val(ReplyAt)&&!m.val(RoleAt));
  m.put(Scale,2);m.put(trackParamId(0,Chance),100);m.readMap();m.readControls(0);
@@ -171,7 +171,7 @@ static void formTests(){
  m.put(Reset,0);for(int i=0;i<12;i++)beat();assert(m.formPos==0&&m.formBar==1);
  m.put(FormLoop,0);for(int i=0;i<12;i++)beat();
  assert(!m.val(FormOn)&&m.formPos<0&&!m.chordDegree&&m.val(Run));
- Drift internal;
+ PlayingDrift internal;
  for(auto& o:internal.outputs)o.channels=1;
  internal.put(FormOn,1);internal.put(ChordAt,1);internal.put(ChordAt+1,4);
  for(int i=0;i<96000;i++)internal.process({48000,1.f/48000,i});

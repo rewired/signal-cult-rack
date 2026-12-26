@@ -109,7 +109,7 @@
           145,
           30,
           "RUN and RST buttons",
-          "With local transport and RUN unpatched, click RUN to start or stop. Press RST to return to the beginning and keep your work. To start over, right-click the panel and choose Initialize Score → Reset everything and stop. Rack’s Initialize does the same. Both leave the canvas empty, remove every node and connection, discard the draft and recorded take, reset macros and clock settings, and switch RUN off. Add a node or choose a destination under Outputs to show the standard ports again. A connected RUN gate still controls playback."
+          "A new Score starts stopped with an empty canvas. With local transport and RUN unpatched, click RUN to start or stop. Press RST to return to the beginning and keep your work. To start over, right-click the panel and choose Initialize Score → Reset everything and stop. Rack’s Initialize does the same. Both leave the canvas empty, remove every node and connection, discard the draft and recorded take, reset macros and clock settings, and switch RUN off. Add a node or choose a destination under Outputs to show the standard ports again. A connected RUN gate still controls playback."
         ],
         [
           153,

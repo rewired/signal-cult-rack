@@ -1,6 +1,7 @@
 #include <engine/Engine.hpp>
 #undef PRIVATE
 #include "../src/drift/plugin.cpp"
+#include "playing_drift.hpp"
 #include <cstdio>
 #include <cstdlib>
 // Report a failing condition on stderr and exit without opening a Windows abort dialog.
@@ -47,7 +48,7 @@ int main(){
  random::init();
  testDriftSeedTooltip();
  {
-  Drift test;
+  PlayingDrift test;
   test.params[trackParamId(0,Length)].setValue(10000);
   assert(test.val(trackParamId(0,Length))==64);
   test.params[trackParamId(0,Length)].setValue(16);
@@ -72,7 +73,7 @@ int main(){
  }
  puts("walks and scales OK");fflush(stdout);
  for(int r=0;r<29;r++){
-  Drift m;m.inputs[0].channels=1;m.params[trackParamId(0,Rate)].setValue(r);
+  PlayingDrift m;m.inputs[0].channels=1;m.params[trackParamId(0,Rate)].setValue(r);
   for(int frame=0;frame<=32000;frame++){
    m.inputs[0].setVoltage(frame%500==0?10:0);
    m.process({1000,.001f,frame});
@@ -84,7 +85,7 @@ int main(){
   }
  }
  puts("29 clock rates OK");
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  m.params[trackParamId(0,Chance)].setValue(100);
  m.params[trackParamId(0,Length)].setValue(2);

@@ -1,6 +1,6 @@
 #include <chrono>
 static void performanceTests(){
- Drift m;
+ PlayingDrift m;
  static_assert(Mutation==4&&CycleChance==5&&Humanize==15&&HumanizeIn==16);
  assert(m.getInputInfo(10)->name.find("CYC CHANCE (Cycle Chance")!=std::string::npos);
  const auto& humanizeLabel=m.getInputInfo(HumanizeIn)->name;
@@ -70,7 +70,7 @@ static void performanceTests(){
  for(int i=0;i<8;i++){lead.advance(0);assert(lead.event(i,lead,2,0,0).semi==original[i]);}
  puts("mutation reset and octave follower OK");
  puts("extra CV, custom scale, Euclid, edit lock, morph, history, clipboard, track lock, scene timing and persistence OK");
- Drift rhythm;
+ PlayingDrift rhythm;
  for(auto& o:rhythm.outputs)o.channels=1;
  rhythm.params[GlobalSwing].setValue(15);rhythm.params[extra(0,Swing)].setValue(10);
  rhythm.params[trackParamId(0,Chance)].setValue(100);rhythm.params[extra(0,Repeats)].setValue(4);
@@ -89,7 +89,7 @@ static void performanceTests(){
  for(int i=48000;i<96000;i++){rhythm.process({48000,1.f/48000,i});assert(rhythm.outputs[32].getVoltage()==0&&rhythm.v[0].phase==phase);}
  puts("ratchet edges, swing timing, velocity poly and stopped clock freeze OK");
  for(int hz:{44100,48000,96000}){
-  Drift fast;
+  PlayingDrift fast;
   for(auto& o:fast.outputs)o.channels=1;
   for(int t=0;t<8;t++){
    fast.params[trackParamId(t,Length)].setValue(64);fast.params[trackParamId(t,Rate)].setValue(28);

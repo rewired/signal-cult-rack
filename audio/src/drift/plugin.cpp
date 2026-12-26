@@ -234,7 +234,7 @@ struct Drift : sc::ui::CvBankModule {
             q->snapEnabled = true;
             return q;
         };
-        configSwitch(Run, 0, 1, 1, "Run", {"Paused", "Playing"});
+        configSwitch(Run, 0, 1, 0, "Run", {"Paused", "Playing"});
         configSwitch(Hold, 0, 1, 0, "Freeze", {"Off", "On"});
         configButton(Reset, "Restart");
         configButton(Roll, "New seed at next loop");
@@ -350,11 +350,6 @@ struct Drift : sc::ui::CvBankModule {
     }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
-        // Empty cells normally inherit generated notes. Leave them editable
-        // without pinning rests or muting the track.
-        put(Run, 0);
-        for (int t = 0; t < 8; ++t)
-            put(trackParamId(t, Chance), 0);
         cvRightBanks = 0;
         setAccentIndex(val(Color));
         for (auto& output : outputs)

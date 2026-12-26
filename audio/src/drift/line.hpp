@@ -31,7 +31,7 @@ struct Spec {
     const char* name;
     int lo, hi, initial;
 };
-constexpr Spec spec[] = {{"Chance", 0, 100, 78},
+constexpr Spec spec[] = {{"Chance", 0, 100, 0},
                          {"Variation", -100, 100, 0},
                          {"Octave jump", -100, 100, 0},
                          {"Gate %", 5, 100, 55},

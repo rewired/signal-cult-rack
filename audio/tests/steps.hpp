@@ -4,7 +4,7 @@ static void stepTests(){
   Cell c{255,8,100,p,g,shift};
   assert(c.pack()>=0&&Cell::unpack(c.pack()).pack()==c.pack());
  }
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  m.put(trackParamId(0,Length),4);m.put(trackParamId(0,Chance),0);
  auto& cells=m.pattern[0].cell;
@@ -41,7 +41,7 @@ static void stepTests(){
  assert(hits>25&&hits<75);
  // External pulses at 120 BPM. An early first step starts on reset,
  // then two ratchets straddle the next cycle without a boundary retrigger.
- Drift ext;
+ PlayingDrift ext;
  for(auto& o:ext.outputs)o.channels=1;
  ext.inputs[0].channels=1;ext.put(trackParamId(0,Length),2);
  ext.pattern[0].cell[0]=Cell{128,2,0,15,5,-5}.pack();

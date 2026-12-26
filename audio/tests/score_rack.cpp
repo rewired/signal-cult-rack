@@ -15,6 +15,9 @@ void require(bool ok, const char* message) {
 void checkInitialize() {
     auto owner = std::make_unique<Score>();
     auto& m = *owner;
+    auto inserted = m.dataToJson();
+    require(!m.active.plan.length && !m.params[Score::Run].getValue(), "New Score is empty and stopped");
+    require(m.apply(Edit{}), "Load populated graph");
     auto factory = m.dataToJson();
     Edit changed;
     changed.mode = Demo;
@@ -35,6 +38,8 @@ void checkInitialize() {
     m.frames[1].playing = true;
     m.onReset({});
     auto after = m.dataToJson();
+    require(json_equal(inserted, after), "New Score matches Initialize");
+    json_decref(inserted);
     auto checkBlank = [](Score& host) {
         for (int i = 0; i < blocks; ++i)
             require(!host.edit.present(i), "Unexpected block after Initialize");

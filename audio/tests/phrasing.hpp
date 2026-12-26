@@ -8,7 +8,7 @@ static void phrasingTests(){
  }
  assert(mask==124);
  for(int shape=0;shape<3;shape++){
-  Drift m;
+  PlayingDrift m;
   for(auto& o:m.outputs)o.channels=1;
   auto& d=m.pattern[0];
   m.put(trackParamId(0,Length),3);

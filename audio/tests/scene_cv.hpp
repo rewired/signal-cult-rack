@@ -2,7 +2,7 @@
 // Scene CV on WT. Returning to the active scene withdraws the queued change.
 static void sceneCvTests(){
  auto play=[](int next,int last){
-  auto d=std::make_unique<Drift>();
+  auto d=std::make_unique<PlayingDrift>();
   for(int i=0;i<8;i++)d->storeScene(i);
   d->activeScene=0;d->put(MacroInput,4);
   d->inputs[0].channels=d->inputs[WeightIn].channels=1;
@@ -24,7 +24,7 @@ static void sceneCvTests(){
  assert(play(4,4)==std::make_pair(4,120));
  assert(play(0,0)==std::make_pair(0,137));
  // Connecting the cable still recalls the scene at its voltage.
- Drift d;d.storeScene(2);d.put(Bpm,137);
+ PlayingDrift d;d.storeScene(2);d.put(Bpm,137);
  d.put(MacroInput,4);d.inputs[WeightIn].channels=1;d.inputs[WeightIn].setVoltage(3.125f);
  d.process({1000,.001f,0});
  assert(d.activeScene==2&&d.val(Bpm)==120);

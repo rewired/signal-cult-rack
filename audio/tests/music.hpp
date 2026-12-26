@@ -1,6 +1,6 @@
 #pragma once
 static void musicTests(){
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  m.put(trackParamId(0,Length),2);m.put(trackParamId(1,Length),2);
  auto& a=m.pattern[0];auto& b=m.pattern[1];
@@ -41,11 +41,11 @@ static void musicTests(){
  m.put(trackParamId(0,Follow),2);m.put(music(0,Idea),0);m.put(music(0,Relation),3);m.readControls(0);
  b.cell[0]=1;assert(m.sound(0,0,m.source(0)).event.hit);
  b.cell[0]=128;assert(!m.sound(0,0,m.source(0)).event.hit);
- Drift f;f.put(ChordAt,1);f.put(ChordAt+1,3);f.put(BarsAt,1);f.put(RepeatsAt,2);
+ PlayingDrift f;f.put(ChordAt,1);f.put(ChordAt+1,3);f.put(BarsAt,1);f.put(RepeatsAt,2);
  f.advanceForm();f.advanceForm();assert(f.formPos==0&&f.partRepeat==2);
  f.advanceForm();assert(f.formPos==1);
  f.put(TransitionAt+1,3);f.put(BarsAt+1,1);f.advanceForm();assert(!f.val(Run));
- Drift h;h.put(RecordExternal,1);h.inputs[ChordIn].channels=1;h.inputs[ChordIn].setVoltage(.5f);
+ PlayingDrift h;h.put(RecordExternal,1);h.inputs[ChordIn].channels=1;h.inputs[ChordIn].setVoltage(.5f);
  h.inputs[FillIn].channels=1;
  for(int i=0;i<2010;i++){
   h.inputs[FillIn].setVoltage(i%250<10?10.f:0.f);
@@ -54,7 +54,7 @@ static void musicTests(){
  assert(h.recordedBars==1);h.recallBars(0);
  assert(Cell::unpack(h.pattern[0].cell[0]).pitch==134&&h.pattern[0].cell[1]==1);
  assert(h.val(trackParamId(0,Length))==16&&h.val(trackParamId(0,Rate))==20);
- Drift lead,slave;
+ PlayingDrift lead,slave;
  lead.rightExpander.module=&slave;slave.leftExpander.module=&lead;
  slave.put(LinkLeft,1);lead.storeScene(3);slave.storeScene(3);
  lead.requested=3;

@@ -210,6 +210,11 @@ struct Score : sc::ModuleBase {
         configOutput(FormOut, "Arrangement position (0-10 V)");
         setDefaultAccent(sc::ProductId::Audio);
         hasSelectableAccent = true;
+        clearGraph();
+    }
+    void clearGraph() {
+        edit.clearGraph();
+        active.plan.compile(edit.graph);
     }
     void onAdd(const AddEvent&) override {
         net = Network::join();
@@ -285,12 +290,11 @@ struct Score : sc::ModuleBase {
         ++initialization;
         setClock({1, 1, 0});
         edit = {};
-        edit.clearGraph();
         draft.clear();
         pending = false;
         ++revision;
         active = {};
-        active.plan.compile(edit.graph);
+        clearGraph();
         kept = {};
         latest = {};
         loop = {};

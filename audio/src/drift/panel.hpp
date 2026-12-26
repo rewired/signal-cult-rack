@@ -318,15 +318,14 @@ struct Lane : widget::OpaqueWidget {
             rect(g, 10, 5, 10, 2, col);
         if (follow)
             label(g, 15, 25, "<" + std::to_string(follow), col, 9, NVG_ALIGN_CENTER, true);
-        int n = std::clamp(m ? m->view[t].n.load() : 16, 1, 64), head = m ? m->view[t].head.load() : t + 2;
+        int n = std::clamp(m ? m->view[t].n.load() : 16, 1, 64), head = m ? m->view[t].head.load() : -1;
         int job = m ? m->val(Ensemble + t) : 0;
         if (job)
             label(g, 46, 9, jobs[job], dim ? rgb(0x909095) : white, 9, NVG_ALIGN_CENTER, true);
-        const bool empty = m && std::all_of(m->view[t].notes, m->view[t].notes + n,
+        const bool empty = !m || std::all_of(m->view[t].notes, m->view[t].notes + n,
                                             [](int pitch) { return pitch == 999; });
         float dx = (job ? 249.f : 288.f) / n;
         for (int j = 0; j < n; j++) {
-            int semi = m ? m->view[t].notes[j].load() : int(mix(j + t * 101) % 25) - 12;
             float x = (job ? 73 : 34) + j * dx, w = dx * .8f;
             if (m && Cell::unpack(m->pattern[t].cell[j]).pitch)
                 rect(g, x, 27, w, 2, white);
@@ -334,6 +333,7 @@ struct Lane : widget::OpaqueWidget {
                 rect(g, x, 2, w, 26, nvgTransRGBA(col, 64), 1);
             if (empty)
                 continue;
+            int semi = m->view[t].notes[j].load();
             float y = semi == 999 ? 25 : 14 - std::tanh(semi / 15.f) * 10;
             auto color = j == head ? white : nvgTransRGBA(col, dim ? 43 : focus ? 240 : 162);
             rect(g, x, y, w, semi == 999 ? 1 : 3, color, 1);
@@ -356,7 +356,7 @@ struct KeyButton : app::Switch {
     void draw(const DrawArgs& args) override {
         auto m = static_cast<Drift*>(module);
         auto g = args.vg;
-        bool on = m ? m->val(paramId) : paramId == Run;
+        bool on = m && m->val(paramId);
         if (m && paramId == Run)
             on = m->running;
         if (m && paramId == FillButton)

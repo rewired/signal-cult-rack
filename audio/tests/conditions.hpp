@@ -1,6 +1,6 @@
 #pragma once
 static void conditionTests(){
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  auto& d=m.pattern[0];
  m.put(trackParamId(0,Length),6);
@@ -40,7 +40,7 @@ static void conditionTests(){
  m.perform(CopyTrack);m.perform(PasteTrack|(1<<4));assert(m.pattern[1].rule[2]==OnFill);
  assert(!m.v[0].previous&&!m.v[0].visits[5]);
  // A gate arriving after an early attack cannot make it fire on the grid.
- Drift e;
+ PlayingDrift e;
  for(auto& o:e.outputs)o.channels=1;
  e.put(trackParamId(0,Length),3);
  e.pattern[0].cell[0]=1;

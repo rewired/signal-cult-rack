@@ -1,6 +1,7 @@
 #include <engine/Engine.hpp>
 #undef PRIVATE
 #include "../src/drift/plugin.cpp"
+#include "playing_drift.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -25,7 +26,7 @@ static void pulse(Drift& d, int frame, bool high, int rate) {
 }
 
 static void transport(int rate, int bpm) {
-    Drift d;
+    PlayingDrift d;
     d.put(Bpm, bpm);
     d.put(FormOn, 1);
     d.put(FormLoop, 0);
@@ -54,7 +55,7 @@ static void transport(int rate, int bpm) {
 }
 
 static void clockGap(int rate, int gap) {
-    Drift d;
+    PlayingDrift d;
     d.put(trackParamId(0, Rate), 20);
     const int beat = rate / 2, resume = beat * (1 + gap);
     for (int i = 0; i <= resume; ++i)
@@ -80,7 +81,7 @@ static void clockGap(int rate, int gap) {
 }
 
 static void form() {
-    Drift d;
+    PlayingDrift d;
     d.put(FormOn, 1);
     d.put(LoopThrough, 2);
     d.put(ChordAt, 1);
@@ -115,7 +116,7 @@ static void form() {
 static void capture() {
     for (int gain : {5, 50, 100, 150, 200}) {
         for (int offset : {-20, 0, 10, 100}) {
-            Drift d;
+            PlayingDrift d;
             d.put(trackParamId(0, Offset), offset);
             d.put(trackParamId(0, Gain), gain);
             d.put(Scale, 12);
@@ -134,7 +135,7 @@ static void capture() {
             }
         }
     }
-    Drift d;
+    PlayingDrift d;
     d.put(Scale, 12);
     d.pattern[0].cell[0] = Cell{128}.pack();
     d.pattern[0].cell[1] = Cell{140}.pack();
@@ -161,7 +162,7 @@ static void capture() {
 }
 
 static void takesAndReset() {
-    Drift d;
+    PlayingDrift d;
     step(d, 0);
     d.v[0].count = 12;
     d.v[0].noteEvent.tied = d.v[0].noteEvent.hit = true;
@@ -188,7 +189,7 @@ static void takesAndReset() {
 }
 
 static void linkedChain(bool stopClock, bool external) {
-    auto chain = std::make_unique<Drift[]>(4);
+    auto chain = std::make_unique<PlayingDrift[]>(4);
     auto& leader = chain[0];
     leader.put(StopClock, stopClock);
     for (int k = 0; k < 4; ++k) {
@@ -231,7 +232,7 @@ static void linkedChain(bool stopClock, bool external) {
 }
 
 static void earlySeedAndLinkLoss() {
-    Drift d;
+    PlayingDrift d;
     d.put(trackParamId(0, Length), 2);
     d.pattern[0].cell[0] = Cell{128, 0, 0, 0, 5, -5}.pack();
     d.pattern[0].cell[1] = 1;
@@ -244,6 +245,7 @@ static void earlySeedAndLinkLoss() {
     }
     CHECK(d.view[0].gate && d.v[0].line.lastSeed == 500);
     auto follower = std::make_unique<Drift>();
+    follower->put(Run, 1);
     follower->put(LinkLeft, 1);
     follower->leftExpander.module = &d;
     d.rightExpander.module = follower.get();
@@ -260,7 +262,7 @@ static void earlySeedAndLinkLoss() {
 }
 
 static void snapshotAndQueue() {
-    Drift d;
+    PlayingDrift d;
     for (int i = 0; i < 256; ++i)
         CHECK(d.send(QueuePart, i % 8));
     CHECK(!d.send(SaveScene, 1));
@@ -293,7 +295,7 @@ static void snapshotAndQueue() {
 }
 
 static void asymmetric() {
-    Drift d;
+    PlayingDrift d;
     d.put(Bpm,120);
     d.put(Run,1);
     d.put(FormOn,1);
@@ -320,7 +322,7 @@ static void asymmetric() {
     CHECK(d.meters[0]==sc::Meter::unpack(d.meters[0]).pack() && d.meters[2] && d.meters[9]);
 }
 static void rhythmClock(int rate) {
-    Drift d;
+    PlayingDrift d;
     d.put(Bpm,120);
     d.meters[0]=sc::Meter{7,8,21}.pack();
     sc::Rhythm r;
@@ -370,7 +372,7 @@ static void rhythmClock(int rate) {
 }
 static void localClock(int rate) {
     for (int count : {3, 5, 7}) {
-        Drift d;
+        PlayingDrift d;
         d.put(Bpm, 120);
         sc::Rhythm r;
         CHECK(r.parse("@q:xxxxxxxx"));
@@ -388,7 +390,7 @@ static void localClock(int rate) {
 }
 
 static void keepRhythm() {
-    Drift d;
+    PlayingDrift d;
     sc::Rhythm r;
     CHECK(r.parse("@q:x--x"));
     const int local = sc::Meter::standard(3, 8).pack();
@@ -435,6 +437,12 @@ static void initializeDrift() {
     auto fresh = std::make_unique<Drift>();
     Drift& d = *module;
     step(d, 0);
+    CHECK(!d.val(Run) && d.waiting && !d.running);
+    for (int t = 0; t < 8; ++t) {
+        CHECK(!d.val(trackParamId(t, Chance)) && !d.liveGate[t]);
+        for (int j = 0; j < 64; ++j)
+            CHECK(d.view[t].notes[j] == 999 && !d.pattern[t].cell[j]);
+    }
     for (auto* q : d.paramQuantities)
         if (q)
             d.params[q->paramId].setValue(q->defaultValue == q->maxValue ? q->minValue : q->maxValue);
@@ -458,10 +466,8 @@ static void initializeDrift() {
     CHECK(d.barStep == -1 && d.quarterPhase == -1 && d.beat == 0);
     for (auto* q : d.paramQuantities) {
         if (!q) continue;
-        float expected = q->paramId == Run ? 0.f : q->defaultValue;
-        for (int t = 0; t < 8; ++t)
-            if (q->paramId == trackParamId(t, Chance)) expected = 0.f;
-        CHECK(d.params[q->paramId].getValue() == expected);
+        CHECK(d.params[q->paramId].getValue() == q->defaultValue);
+        CHECK(fresh->params[q->paramId].getValue() == q->defaultValue);
     }
     for (int t = 0; t < 8; ++t) {
         CHECK(!d.takes[t].ready && !d.takes[t].playing && !d.takes[t].undo);
@@ -501,12 +507,22 @@ static void initializeDrift() {
     CHECK(d.liveGate[0] && d.liveGate[1] && !d.liveGate[2]);
     CHECK(d.view[0].notes[0] != 999 && d.view[0].notes[1] == 999);
     CHECK(d.view[1].notes[0] != 999 && d.view[2].notes[0] == 999);
+
+    auto savedParams = d.paramsToJson();
+    auto savedData = d.dataToJson();
+    fresh->paramsFromJson(savedParams);
+    fresh->dataFromJson(savedData);
+    json_decref(savedParams);
+    json_decref(savedData);
+    step(*fresh, 0);
+    CHECK(fresh->running && fresh->val(trackParamId(1, Chance)) == 100);
+    CHECK(fresh->liveGate[0] && fresh->liveGate[1] && !fresh->liveGate[2]);
 }
 
 static void polyExpanders() {
     using namespace driftio;
     InUnit left;
-    Drift host;
+    PlayingDrift host;
     OutUnit right;
     Model hostType, inType, outType;
     host.model = hostModel = &hostType;

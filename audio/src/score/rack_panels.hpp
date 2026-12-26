@@ -14,7 +14,11 @@ struct Screen : widget::TransparentWidget {
             nvgFontSize(vg,size);
             nvgText(vg,x,y,v.c_str(),nullptr);
         };
-        static const Edit blank;
+        static const Edit blank = [] {
+            Edit e;
+            e.clearGraph();
+            return e;
+        }();
         const Edit& edit = m ? m->edit : blank;
         int section = m ? m->section.load() : 0;
         const char* drives[] = {"PLAY","CLOCK","PHASE","FOLLOW"};

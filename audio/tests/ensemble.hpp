@@ -5,7 +5,7 @@ static void ensembleTests(){
   int k=arpIndex(mode,j,n,999999);
   assert(k>=0&&k<n);
  }
- Drift m;
+ PlayingDrift m;
  m.put(trackParamId(0,Chance),100);m.put(trackParamId(0,Rate),20);m.put(Scale,3);m.put(Root,2);
  m.readMap();m.readControls(0);
  auto step=[&](int j){return m.sound(0,j,m.source(0));};

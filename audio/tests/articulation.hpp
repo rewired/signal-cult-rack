@@ -1,6 +1,6 @@
 #pragma once
 static void articulationTests(){
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  auto& d=m.pattern[0];
  for(int dynamic=0;dynamic<=6;dynamic++)for(int flam=0;flam<=15;flam++){
@@ -41,7 +41,7 @@ static void articulationTests(){
  m.perform(CopyTrack);m.perform(PasteTrack|(1<<4));assert(m.pattern[1].art[0]==saved);
  // With an external clock, eight hits in 125 ms leave just 6.25 ms
  // for the grace interval. The remaining seven ratchets stay on their grid.
- Drift fast;
+ PlayingDrift fast;
  for(auto& o:fast.outputs)o.channels=1;
  fast.inputs[0].channels=1;fast.inputs[0].setVoltage(10);
  fast.put(trackParamId(0,Rate),20);

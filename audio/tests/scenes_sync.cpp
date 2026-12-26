@@ -28,6 +28,7 @@ struct Rig {
 
     explicit Rig(bool leads = false) : driftLeads(leads) {
         // Root identifies the launched slot, including a restart of the active scene.
+        drift.put(Run, 1);
         drift.put(Bpm, 300);
         for (int i = 0; i < scenes::count; i++) {
             drift.put(Root, i);

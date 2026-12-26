@@ -1,6 +1,6 @@
 #pragma once
 static void phraseTests(){
- Drift m;
+ PlayingDrift m;
  for(auto& o:m.outputs)o.channels=1;
  m.put(Scale,3);m.put(Root,2);m.put(PhraseAt,1);m.put(Landing,2);
  m.put(trackParamId(0,Chance),100);m.put(trackParamId(0,Length),8);
