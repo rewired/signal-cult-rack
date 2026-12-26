@@ -217,6 +217,13 @@ struct Panel : BankPanel {
         if (!module)
             return;
         int64_t id = module->id;
+        menu->addChild(createSubmenuItem("Initialize Score", "", [id](ui::Menu* sub) {
+            sub->addChild(createMenuLabel("Clears the score, draft and recorded take"));
+            sub->addChild(createMenuItem("Reset everything and stop", "", [id]() {
+                if (auto* widget = APP->scene->rack->getModule(id))
+                    widget->resetAction();
+            }));
+        }));
         menu->addChild(createMenuItem("Open Score...", "", [id] { scoreFileDialog(id, FileCommand::Open); }));
         menu->addChild(createMenuItem("Save Score As...", "", [id] { scoreFileDialog(id, FileCommand::Save); }));
         menu->addChild(createMenuItem("Save Draft As...", "", [id] { scoreFileDialog(id, FileCommand::Draft); }, !static_cast<Score*>(module)->pending));

@@ -108,7 +108,7 @@ struct Score : sc::ModuleBase {
     Edit edit;
     std::string warning, draft;
     bool pending = false;
-    unsigned revision = 0;
+    unsigned revision = 0, initialization = 0;
     std::atomic<int64_t> position{0};
     std::atomic<int> clockRate{48000};
     int64_t tick = 0;
@@ -238,7 +238,7 @@ struct Score : sc::ModuleBase {
         ramp.restart();
         eopLeft = 0;
     }
-    void onBypass(const BypassEvent&) override {
+    void clearPlayback() {
         clear();
         frames[0] = frames[1] = Frame{};
         transport = false;
@@ -250,10 +250,39 @@ struct Score : sc::ModuleBase {
         hasOut = false;
         level = 0;
     }
+    void onBypass(const BypassEvent&) override { clearPlayback(); }
     void onSampleRateChange(const SampleRateChangeEvent&) override { clear(); }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
-        clear();
+        setAccentIndex(sc::defaultAccentIndex(sc::ProductId::Audio));
+        clearPlayback();
+        // Unlike a transport restart, Initialize forgets the clock source and pending gestures.
+        clock = {};
+        drive = driven = Internal;
+        pulses = 1;
+        clockConnected = clockCableChanged = false;
+        clockHeld = false;
+        externalTempo = 0;
+        eopSpan = 32;
+        eopKind = eopTurn = lastTurn = lastPart = 0;
+        wasReset = keepHigh = saveGesture = false;
+        for (auto* gate : {&runGate, &resetGate, &clockGate, &capEdge, &mutateEdge, &nextEdge, &freezeGate})
+            gate->reset();
+        position = section = state = sounding = 0;
+        for (auto& lane : heard) {
+            lane.pitch = lane.velocity = 0;
+            lane.attacks = 0;
+        }
+        for (auto& value : nodeLevels) value = 0;
+        previousFrame = -2;
+        previousOut = -1;
+        mainFrame = delayed = {};
+        expansion = {};
+        std::fill_n(monitor.until, 8, 0);
+        monitor.updates.send({});
+        for (auto& output : outputs) output.clearVoltages();
+        warning.clear();
+        ++initialization;
         setClock({1, 1, 0});
         edit = {};
         draft.clear();

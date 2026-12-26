@@ -208,7 +208,7 @@ struct Studio : widget::OpaqueWidget {
     CodeField* field = new CodeField;
     Edit doc;
     Plan preview;
-    unsigned revision = ~0u;
+    unsigned revision = ~0u, initialization = 0;
     int adding = -1;
     int view = 1, selected = -1, drag = -1, wireFrom = -1, wireTo = -1;
     Vec pan, mouse, down;
@@ -475,6 +475,15 @@ struct Studio : widget::OpaqueWidget {
         if (revision == m->revision)
             return;
         revision = m->revision;
+        if (initialization != m->initialization) {
+            initialization = m->initialization;
+            message.clear();
+            trace.clear();
+            listening = false;
+            now = 0;
+            selected = drag = wireFrom = wireTo = adding = -1;
+            fitPending = true;
+        }
         if (doc.exposed != m->edit.exposed) fitPending = true;
         doc = m->edit;
         compileDocument(doc, preview);
