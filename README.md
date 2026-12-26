@@ -20,7 +20,7 @@ Browse 81 models and sequence transitions in [Filter Rite](https://docs.signal-c
 
 Read the [changelog](CHANGELOG.md) for new features, fixes and compatibility notes.
 
-The [2.2.0 guide](docs/2.2.0.md) walks through Scenes and Link setup. The [root manifest](plugin.json) lists 80 modules across Audio (7), Video (69) and Link (4), including the three plates. It also sets the package version. Use the commit hash to identify a development build.
+The [2.2.0 guide](docs/2.2.0.md) walks through Scenes and Link setup. The [root manifest](plugin.json) lists 81 modules across Audio (7), Video (70) and Link (4), including the three plates. It also sets the package version. Use the commit hash to identify a development build.
 
 - **Scenes** stores and recalls visual settings. Try the [three guided patches](docs/scenes/TUTORIAL.md) to switch pictures from Drift, change Drift banks from Scenes or fade between layers with Blend+. Scenes + 8 and Scenes + 16 add more pads.
 - **Link** works on a private LAN from Rack. For Internet sessions, build and run the [optional desktop bridge](link/internet/README.md) on both computers. It carries control signals over WebRTC or direct TCP. Audio, video and Ableton Link clock sync stay local.

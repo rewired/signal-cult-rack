@@ -25,6 +25,7 @@ std::vector<unsigned char> pixelsOf(const Frame& frame) {
 }
 
 #include "shader_rack.inc"
+#include "ascend_rack.inc"
 
 void captureVectorPanel(widget::Widget* panel, std::string name) {
 	const bool monitor = dynamic_cast<MonitorPanel*>(panel) != nullptr;
@@ -245,6 +246,22 @@ void MonitorPanel::checkVectors() {
 		auto* transform = dynamic_cast<VectorTransformPanel*>(rack->getModule(3));
 		auto* render = dynamic_cast<VectorRenderPanel*>(rack->getModule(4));
 		auto* text=dynamic_cast<VectorTextPanel*>(rack->getModule(6));
+		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="ascend") {
+			auto* panel=dynamic_cast<AscendPanel*>(rack->getModule(1));
+			requireVector(panel,"Ascend fixture");
+			if(frame==20) {
+				captureVectorPanel(panel,"ascend-dark");
+				settings::preferDarkPanels=false;
+				return;
+			}
+			if(frame<26) return;
+			captureVectorPanel(panel,"ascend-light");
+			RenderContext ctx(preview->program,APP->window->getFrameTime()+100);
+			checkAscend(ctx,log);
+			log << "PASS" << std::endl;
+			APP->window->close();
+			return;
+		}
 		if (std::string(std::getenv("SC_VECTOR_PROBE"))=="glsl") {
 			checkShaderRite(rack, log);
 			log << "PASS" << std::endl;

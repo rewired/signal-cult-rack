@@ -54,6 +54,7 @@ def prepare(config, *, site, project_root):
   dest=target['model']
   if source['plugin']=='SignalCult':
    if model in ('VectorShape','VectorText','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle'):return VECTOR
+   if model=='Ascend':return [VIDEO,MASK,CHANNEL,VECTOR][port]
    if model=='VectorScope' and port>=2:return CV
    if model=='Media' and port in (1,2,3):return AUDIO
    if model=='LumaProbe':return (CV,AUDIO,TIMING)[port]
@@ -216,7 +217,7 @@ def prepare(config, *, site, project_root):
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),('MeshCV',180),
                    ('ShaderRite',360),('ShaderRiteCV',240),
                    ('Scenes',300),('ScenesPlus',180),('ScenesPlus16',360),
-                   ('VectorText',360),('TextCue',180),('VectorShape',180),('VectorSvg',240),('VectorArray',180),('VectorMerge',180),
+                   ('Ascend',405),('VectorText',360),('TextCue',180),('VectorShape',180),('VectorSvg',240),('VectorArray',180),('VectorMerge',180),
                    ('VectorSelect',180),('VectorTransform',180),('VectorStyle',180),('VectorRender',240),
                    ('TileSampler',360),('VideoQuantizer',210),('ReactionDiffusion',360),('FlowField',360),('Relief',360),('Islands',360)]:
   panels=[docs/'panels'/f'{key}-{theme}.svg' for theme in ('light','dark')]
@@ -231,6 +232,7 @@ def prepare(config, *, site, project_root):
   streams[key]=dict(name=mods[key],pins=pins,size=[width,0,0,2,width*2,760],
                     )
  for slug,examples in {
+  'Ascend':['Classic','Neon','Ribbon','Comet','Embers','Crystal','Rain','Radial'],
   'ReactionDiffusion':['Labyrinth','Turbulent ribbons','Coral','Branches','Spots','Thick walls','Islands'],
   'FlowField':['Vortex','Contour'],
   'Islands':['ID','Random','Color','Size','Center','UV','Gradient','Edge'],
@@ -250,8 +252,8 @@ def prepare(config, *, site, project_root):
   ('Pixelate','Processing',['VideoQuantizer','Relief']),
   ('GridRot','Live video',['VideoSend','VideoReceive','Splice']),
   ('Splice','Organization',['Plate']),
-  ('Plate','Vector',['VectorText','TextCue','VectorShape','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle','VectorRender']),
-  ('VectorRender','3D',['Mesh','MeshCV']),
+  ('Plate','Vector',['VectorText','TextCue','VectorShape','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle','VectorRender','Ascend']),
+  ('Ascend','3D',['Mesh','MeshCV']),
   ('MeshCV','Shaders',['ShaderRite','ShaderRiteCV'])
  ]:
   index=chapters.index(after)+1

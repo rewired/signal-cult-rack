@@ -15,7 +15,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     ['TimeField',['1920 × 1080','24 fps']],
     ['SdfBoolean',['Follows the input']],
     ...['VectorShape','VectorText','TextCue','VectorSvg','VectorArray','VectorTransform',
-        'VectorSelect','VectorStyle','VectorRender'].map(id=>[id,['−10 to +10 V','Half the picture height']]),
+        'VectorSelect','VectorStyle','VectorRender','Ascend'].map(id=>[id,['−10 to +10 V','Half the picture height']]),
     ['VectorMerge',['Half the picture height']]
   ]) {
     await visit(id)
@@ -52,6 +52,7 @@ module.exports = async ({page, assert, isOfflineFile}) => {
   for (const [id, words] of [
     ['ShaderRite', ['Ctrl+Enter', 'Raymarching Monolith', 'iBufferA', 'mainSound', 'hot-reload']],
     ['Mesh', ['Ping-Pong', 'Clip crossfade', 'SC_DISPLAY_01', 'Part / Material ID']],
+    ['Ascend', ['16 pitch and gate pairs', 'Ribbon', 'Trace', 'Vector Render', 'Embers', 'Crystal', 'Radial']],
     ['VectorShape', ['Rounded Rectangle', 'Sides', 'Detail']],
     ['VectorRender', ['VIDEO', 'MASK', 'ID', 'DIST', 'signed distance field']],
     ['TextCue', ['LRC', 'SRT', 'Trigger', 'PROG']]

@@ -3,6 +3,8 @@
 namespace video::performance {
 
 std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
+	if (auto* m = dynamic_cast<Ascend*>(module))
+		return std::make_unique<ModuleEvaluator<AscendState>>(m);
 	if (auto* m = dynamic_cast<FlowField*>(module))
 		return std::make_unique<ModuleEvaluator<FlowFieldState>>(m);
 	if (auto* m = dynamic_cast<VideoQuantizer*>(module))

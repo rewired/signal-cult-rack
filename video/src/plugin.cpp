@@ -1285,6 +1285,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "vector_text.hpp"
 #include "vector_extended.hpp"
 #include "scenes_panel.hpp"
+#include "ascend.hpp"
 #include "replay_evaluators.hpp"
 #ifdef _WIN32
 __declspec(dllexport)
@@ -1379,6 +1380,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<Scenes, ScenesPanel>("Scenes"));
 	plugin->addModel(createModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
 	plugin->addModel(createModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));
+    plugin->addModel(createModel<Ascend, AscendPanel>("Ascend"));
     plugin->addModel(createModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
 }
 

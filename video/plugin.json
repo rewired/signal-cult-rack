@@ -625,6 +625,16 @@
       ]
     },
     {
+      "slug": "Ascend",
+      "manualUrl": "https://docs.signal-cult.works/video/#Ascend",
+      "name": "Ascend",
+      "description": "Polyphonic piano roll with eight visual styles, per-note modulation, trails and vector geometry",
+      "tags": [
+        "Visual",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Plate",
       "manualUrl": "https://docs.signal-cult.works/video/#Plate",
       "name": "Plate",
