@@ -322,6 +322,8 @@ struct Lane : widget::OpaqueWidget {
         int job = m ? m->val(Ensemble + t) : 0;
         if (job)
             label(g, 46, 9, jobs[job], dim ? rgb(0x909095) : white, 9, NVG_ALIGN_CENTER, true);
+        const bool empty = m && std::all_of(m->view[t].notes, m->view[t].notes + n,
+                                            [](int pitch) { return pitch == 999; });
         float dx = (job ? 249.f : 288.f) / n;
         for (int j = 0; j < n; j++) {
             int semi = m ? m->view[t].notes[j].load() : int(mix(j + t * 101) % 25) - 12;
@@ -330,6 +332,8 @@ struct Lane : widget::OpaqueWidget {
                 rect(g, x, 27, w, 2, white);
             if (j == head)
                 rect(g, x, 2, w, 26, nvgTransRGBA(col, 64), 1);
+            if (empty)
+                continue;
             float y = semi == 999 ? 25 : 14 - std::tanh(semi / 15.f) * 10;
             auto color = j == head ? white : nvgTransRGBA(col, dim ? 43 : focus ? 240 : 162);
             rect(g, x, y, w, semi == 999 ? 1 : 3, color, 1);

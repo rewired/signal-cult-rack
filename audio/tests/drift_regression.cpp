@@ -456,9 +456,13 @@ static void initializeDrift() {
     CHECK(!d.cvRightBanks && d.commands.empty() && d.waiting && !d.recordedBars);
     CHECK(d.activeScene == -1 && d.requested == -1 && d.copied == -1);
     CHECK(d.barStep == -1 && d.quarterPhase == -1 && d.beat == 0);
-    for (auto* q : d.paramQuantities)
-        if (q)
-            CHECK(d.params[q->paramId].getValue() == (q->paramId == Run ? 0.f : q->defaultValue));
+    for (auto* q : d.paramQuantities) {
+        if (!q) continue;
+        float expected = q->paramId == Run ? 0.f : q->defaultValue;
+        for (int t = 0; t < 8; ++t)
+            if (q->paramId == trackParamId(t, Chance)) expected = 0.f;
+        CHECK(d.params[q->paramId].getValue() == expected);
+    }
     for (int t = 0; t < 8; ++t) {
         CHECK(!d.takes[t].ready && !d.takes[t].playing && !d.takes[t].undo);
         CHECK(d.view[t].ghost[63] == 999 && d.view[t].pending == -1);
@@ -471,10 +475,32 @@ static void initializeDrift() {
     CHECK(d.waiting && !d.val(Run) && !d.outputs[32].getVoltage());
     d.put(Run, 1);
     step(d, 18);
-    step(*fresh, 18);
     CHECK(!d.waiting && d.barStep == 0);
-    for (int i = 0; i < int(d.outputs.size()); ++i)
-        CHECK(d.outputs[i].getVoltage() == fresh->outputs[i].getVoltage());
+    // Exercise every preview slot and a full 64-step cycle with external clock.
+    for (int t = 0; t < 8; ++t)
+        d.put(trackParamId(t, Length), 64);
+    for (int frame = 19; frame < 19 + 160 * 256; ++frame) {
+        pulse(d, frame, frame % 256 == 0, 48000);
+        for (int t = 0; t < 8; ++t) {
+            CHECK(!d.liveGate[t] && !d.outputs[BusOut + 1].getVoltage(t));
+            CHECK(!d.outputs[BusOut + 3].getVoltage(t));
+        }
+    }
+    for (int t = 0; t < 8; ++t) {
+        CHECK(d.view[t].n == 64 && d.v[t].started);
+        for (int j = 0; j < 64; ++j)
+            CHECK(d.view[t].notes[j] == 999 && !d.pattern[t].cell[j]);
+    }
+    // A written note must work immediately without unmuting or enabling generation.
+    d.onReset({});
+    d.inputs[0].channels = 0;
+    d.pattern[0].cell[0] = 128;
+    d.put(trackParamId(1, Chance), 100);
+    d.put(Run, 1);
+    step(d, 50000);
+    CHECK(d.liveGate[0] && d.liveGate[1] && !d.liveGate[2]);
+    CHECK(d.view[0].notes[0] != 999 && d.view[0].notes[1] == 999);
+    CHECK(d.view[1].notes[0] != 999 && d.view[2].notes[0] == 999);
 }
 
 static void polyExpanders() {

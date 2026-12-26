@@ -94,7 +94,7 @@ struct View {
         for (auto& x : why)
             x = Unheard;
         for (auto& x : notes)
-            x = 0;
+            x = 999;
         for (auto& x : live)
             x = 0;
         for (auto& x : vel)
@@ -350,8 +350,11 @@ struct Drift : sc::ui::CvBankModule {
     }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
-        // Initialize leaves the first beat ready for an explicit RUN.
+        // Empty cells normally inherit generated notes. Leave them editable
+        // without pinning rests or muting the track.
         put(Run, 0);
+        for (int t = 0; t < 8; ++t)
+            put(trackParamId(t, Chance), 0);
         cvRightBanks = 0;
         setAccentIndex(val(Color));
         for (auto& output : outputs)
