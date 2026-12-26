@@ -4,6 +4,7 @@
 #include <thread>
 #include "line.hpp"
 #include <sc/meter_menu.hpp>
+#include <sc/rhythm_editor.hpp>
 using namespace rack;
 using namespace drift;
 std::string controlName(int c) {
@@ -137,7 +138,7 @@ struct Drift : sc::ui::CvBankModule {
             lastBpm = bpm;
             cachedBpmPeriod = 60. / bpm;
         }
-        return cachedBpmPeriod;
+        return cachedBpmPeriod/sc::Rhythm::factors[rhythmBeat.load()];
     }
     std::atomic<unsigned> inputMask{0};
     bool patched(int i) const { return inputMask.load(std::memory_order_relaxed) & (1u << i); }
@@ -256,6 +257,11 @@ struct Drift : sc::ui::CvBankModule {
             auto signatures = json_array();
             for (auto& m : meters) json_array_append_new(signatures,json_integer(m.load()));
             json_object_set_new(j,"meters",signatures);
+            auto grooves=json_array();
+            for(auto& slot:rhythms) json_array_append_new(grooves,json_string(slot.load().code().c_str()));
+            json_object_set_new(j,"rhythms",grooves);
+            json_object_set_new(j,"rhythmBeat",json_integer(rhythmBeat.load()));
+            json_object_set_new(j,"swingGrid",json_integer(swingGrid.load()));
             std::atomic_thread_fence(std::memory_order_acquire);
             if (sceneRevision.load(std::memory_order_relaxed) == before)
                 return j;
@@ -265,6 +271,18 @@ struct Drift : sc::ui::CvBankModule {
     void dataFromJson(json_t* j) override {
         resetPlayback();
         readPerformance(j);
+        auto grooves=json_object_get(j,"rhythms");
+        for(int i=0;i<8;++i) {
+            auto value=json_array_get(grooves,i);
+            sc::Rhythm r;
+            if(json_is_integer(value)) r=sc::Rhythm::legacy(json_integer_value(value));
+            else if(json_is_string(value) && !r.parse(json_string_value(value))) r={};
+            rhythms[i].store(r);
+        }
+        auto beat=json_integer_value(json_object_get(j,"rhythmBeat"));
+        rhythmBeat=beat>=0 && beat<4 ? beat:0;
+        auto grid=json_integer_value(json_object_get(j,"swingGrid"));
+        swingGrid=grid==1||grid==2||grid==4?grid:0;
         auto signatures = json_object_get(j,"meters");
         for (int i=0;i<17;++i) {
             int value = int(json_integer_value(json_array_get(signatures,i)));
@@ -321,6 +339,12 @@ struct Drift : sc::ui::CvBankModule {
             l.p[Length] = takes[t].span.load();
             l.p[Rate] = 20;
             l.p[Direction] = 0;
+        }
+        auto& rhythm=runningRhythm[t];
+        rhythms[t].read(rhythm);
+        if(rhythm.form && !takes[t].playing) {
+            if(rhythm.follow) rhythm.size=l.p[Length];
+            else l.p[Length]=rhythm.size;
         }
         view[t].oct.store(l.p[Octave], std::memory_order_relaxed);
         view[t].humanize.store(l.p[Humanize], std::memory_order_relaxed);
@@ -592,7 +616,7 @@ struct Drift : sc::ui::CvBankModule {
             // fractional position so prediction errors cannot accumulate across beats.
             bool stepNow = !x.started || x.phase >= 1. - 1e-10;
             if (ext && pulse && run && !freeze) {
-                double rate = rates[l.p[Rate]];
+                double rate = speedFor(t,l.p[Rate]);
                 double pos = (!x.started || x.lastRate != l.p[Rate]) ? 0 : x.edgePhase + rate;
                 x.edgePhase = pos - std::floor(pos + 1e-10);
                 if (x.edgePhase < 1e-10)
@@ -646,7 +670,7 @@ struct Drift : sc::ui::CvBankModule {
                     (val(RoleAt + t) || val(Landing + t) || val(Ensemble + t) || val(Memory + t) ||
                      val(Dialogue + t) || val(Colour + t)) &&
                     !Cell::unpack(playedCell(t, x.line.head)).pitch) {
-                    x.chordWait = int(std::min(.001 * a.sampleRate, .1 / (delta * rates[x.line.p[Rate]])));
+                    x.chordWait = int(std::min(.001 * a.sampleRate, .1 / (delta * speedFor(t,x.line.p[Rate]))));
                     if (timing) {
                         // An extremely fast line can have a shorter settling window.
                         chordLatchWait = std::min(chordLatchWait, x.chordWait);
@@ -861,7 +885,7 @@ struct Drift : sc::ui::CvBankModule {
             bool grace = false;
             if (x.flamMs && motion && !x.chordWait && audible && x.noteEvent.hit && local >= 0 && local < 1) {
                 if (!x.mainStart) {
-                    float increment = delta * rates[l.p[Rate]] *
+                    float increment = delta * speedFor(t,l.p[Rate]) *
                                       (x.uneven ? 1.f / x.edges[1] : x.repeatCount) /
                                       std::max(.01f, 1.f - std::max(0.f, x.noteEvent.delay));
                     float gap = std::min((1 - local) * .4f, increment * a.sampleRate * x.flamMs * .001f);
@@ -915,7 +939,7 @@ struct Drift : sc::ui::CvBankModule {
                 outputs[jackHub].setVoltage(data[c], ch);
             }
             if (motion) {
-                double advance = delta * rates[l.p[Rate]];
+                double advance = delta * speedFor(t,l.p[Rate]);
                 if (ext && elapsed + a.sampleTime >= period - 1e-10)
                     x.phase = std::min(.999999, x.phase + advance);
                 else

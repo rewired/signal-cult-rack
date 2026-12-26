@@ -1,0 +1,5 @@
+(score "Five - Moving Weight"
+  (tempo 120)
+  (meter 5 8 (group 2 3))
+  (let line (omn "@e:XxXxx e c4 d4 c4 a4 e4"))
+  (out poly A line))

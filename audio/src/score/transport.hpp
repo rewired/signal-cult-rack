@@ -3,13 +3,13 @@
 
 namespace score {
 // Convert a position in quarter notes to frames at the written tempo. Never arrive before a boundary.
-inline int64_t framesAt(double beats, int tempo, int rate) {
+inline int64_t framesAt(double beats, double tempo, int rate) {
     return int64_t(std::ceil(beats * rate * 60 / tempo - 1e-6));
 }
 // A receiver keeps its own tempo in the document, but moves with its source.
 // Round down. An early attack would still read the previous chord.
-inline Moment convert(Moment m, int from, int to) {
-    auto turn = [&](int64_t x) { return x < 0 ? x : x * from / to; };
+inline Moment convert(Moment m, double from, double to) {
+    auto turn = [&](int64_t x) { return x < 0 ? x : int64_t(x * from / to); };
     return from == to ? m : Moment{turn(m.last), turn(m.now), turn(m.next), m.backward};
 }
 // The look-ahead closes a gate just before the next attack. It must not fall back while moving on,
@@ -66,7 +66,7 @@ struct ClockFollower {
         if (count)
             ++count;
     }
-    bool step(int perBeat, int tempo, int rate, Moment& at) {
+    bool step(int perBeat, double tempo, int rate, Moment& at) {
         if (!count) {
             // A reset can arrive a few samples after its own pulse.
             if (!seen || since > .001)
@@ -99,7 +99,7 @@ struct PhaseFollower {
     void rebase() {
         last = -1;
     }
-    void step(double phase, int units, int tempo, int rate, Moment& at) {
+    void step(double phase, double units, double tempo, int rate, Moment& at) {
         phase = std::clamp(phase, 0., 1.);
         if (previous >= 0) {
             if (phase - previous < -.5) {

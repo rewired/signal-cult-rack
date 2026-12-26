@@ -1,0 +1,5 @@
+(score "Dotted and Triplet"
+  (tempo 120)
+  (meter 6 8 (group 3 3))
+  (let line (omn "q. c4 g4"))
+  (out poly A line))

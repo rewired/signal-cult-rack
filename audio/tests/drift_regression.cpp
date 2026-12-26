@@ -319,12 +319,62 @@ static void asymmetric() {
     json_decref(saved);
     CHECK(d.meters[0]==sc::Meter::unpack(d.meters[0]).pack() && d.meters[2] && d.meters[9]);
 }
+static void rhythmClock(int rate) {
+    Drift d;
+    d.put(Bpm,120);
+    d.meters[0]=sc::Meter{7,8,21}.pack();
+    sc::Rhythm r;
+    CHECK(r.parse("@bar:Xxxxx"));
+    d.rhythms[0].store(r);
+    d.swingGrid=4;
+    auto state=d.dataToJson();
+    d.rhythms[0].store({});
+    d.dataFromJson(state);
+    json_decref(state);
+    CHECK(d.rhythms[0].load().code()=="@bar:Xxxxx" && d.swingGrid==4);
+    int prev=-1,hits=0;
+    for(int f=0;f<=7*rate+4;++f) {
+        pulse(d,f,f%(rate/2)==0,rate);
+        int head=d.v[0].line.head;
+        if(prev==head) continue;
+        if(std::abs(f-hits*rate*.35)>2) std::fprintf(stderr,"rate %d event %d at %d head %d\n",rate,hits,f,head);
+        CHECK(head==hits%5 && std::abs(f-hits*rate*.35)<=2);
+        prev=head;
+        ++hits;
+    }
+    CHECK(hits==21);
+    sc::Rhythm longGrid;
+    CHECK(longGrid.parse("@s+:"+std::string(63,'x')+"X"));
+    d.rhythms[0].store(longGrid);
+    d.put(trackParamId(0,Length),64);
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==64 && d.runningRhythm[0].level(63)==1);
+    auto saved=d.dataToJson();
+    d.rhythms[0].store({});
+    d.dataFromJson(saved);
+    json_decref(saved);
+    CHECK(d.rhythms[0].load()==longGrid);
+    d.put(trackParamId(0,Length),26);
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==26);
+    longGrid.follow=false;
+    d.rhythms[0].store(longGrid);
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==64);
+    d.rhythms[0].store({});
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==26);
+    CHECK(sc::Rhythm::legacy(1115441).code()=="@e:XxXxx");
+    d.rhythmBeat=1;
+    CHECK(std::abs(d.bpmPeriod()-1./3)<1e-8);
+}
 int main() {
     asymmetric();
     Context context;
     contextSet(&context);
     random::init();
     for (int rate : {44100, 48000, 96000}) {
+        rhythmClock(rate);
         for (int bpm : {120, 127})
             transport(rate, bpm);
         for (int gap : {2, 4})

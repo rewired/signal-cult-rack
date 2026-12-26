@@ -80,7 +80,7 @@ void arrange(int t, int j, const Line& l, Line::Event& noteEvent, int& why, int&
         return chord.count ? chord.voice(p, 2, l.p[Octave]) : voiceChord(map.notes(), root, p, degree, 2);
     };
     auto test = [&](int amount) { return int(h % 100) < amount; };
-    int slot = int(std::round(4 * j / rates[l.p[Rate]])) % laneMeter(t).steps();
+    int slot = int(std::round(4 * j / speedFor(t,l.p[Rate]))) % laneMeter(t).steps();
     if (job == 1) {
         noteEvent.semi = tonic(root + 12 * (l.p[Octave] - 1));
         if (!chord.count && pos == span - 1 && test(40))

@@ -79,7 +79,7 @@ struct Document {
     std::array<string, ports> ids{}, omn{};
     std::array<Position, blocks> pos{};
     uint32_t exposed = 3;
-    int tempo = 120, swing = 50;
+    int tempo = 120, swing = 50, beat = 0, swingUnit = 2;
     std::vector<std::pair<string, int>> sections;
     std::array<Envelope, ports> curves{};
     string title = "Untitled", comments, textCode;
@@ -148,7 +148,7 @@ struct Document {
         curves[id] = {};
     }
     bool operator==(const Document& d) const {
-        return meter == d.meter && partMeter == d.partMeter && exposed == d.exposed && sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo && swing == d.swing &&
+        return meter == d.meter && partMeter == d.partMeter && exposed == d.exposed && sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && beat == d.beat && swingUnit == d.swingUnit && tempo == d.tempo && swing == d.swing &&
                textCode == d.textCode && comments == d.comments && title == d.title;
     }
     string ref(int i) const { return i < 0 ? "none" : ids[i]; }
@@ -156,6 +156,8 @@ struct Document {
         std::ostringstream s;
         s << comments << "(score \"" << title << "\"\n  " << meterCode(meter) << "\n  (tempo " << tempo << ")\n  (seed "
           << graph.seed << ")\n";
+        if (beat) s << "  (beat " << sc::Rhythm::beats[beat] << ")\n";
+        if (swingUnit != 2) s << "  (swing-grid " << (swingUnit==4?"e":"z") << ")\n";
         if (swing != 50)
             s << "  (swing " << swing << ")\n";
         for (size_t j=0; j<sections.size(); ++j) {
@@ -211,27 +213,54 @@ struct Document {
 };
 constexpr const char* dynamics[] = {"pp", "p", "mp", "mf", "f", "ff"};
 constexpr int velocities[] = {20, 35, 50, 65, 80, 100};
-inline int duration(const string& token) {
-    if (token.empty() || token.size() > 2 || (token.size() == 2 && token[1] != '.'))
-        return 0;
-    auto i = string("whqes").find(token[0]);
-    if (i == string::npos)
-        return 0;
-    int units = 32 >> i;
-    return token.size() == 1 ? units : units + units / 2;
-}
+inline double duration(const string& token) { return sc::Rhythm::duration(token); }
 inline string phrase(Plan& plan, int id, string text) {
     if (text.size() > 8192)
         return "Phrase too long";
-    if (text.size() > 1 && text.front() == '(' && text.back() == ')')
-        text = text.substr(1, text.size() - 2);
-    std::istringstream input(text);
+    sc::Rhythm grid;
+    if (!text.empty() && text[0]=='@') {
+        auto sep=text.find_first_of(" \t\n");
+        if (sep==string::npos || !grid.parse(text.substr(0,sep))) return "Expected rhythm such as @et:Xxx";
+        text.erase(0,sep+1);
+    }
+    const int local=plan.graph.nodes[id-1].localMeter;
+    int bar=(local?sc::Meter::unpack(local):plan.meter).units();
+    if(text.size()>1 && text.front()=='(' && text.back()==')' && text.find("(tuplet")!=0)
+        text=text.substr(1,text.size()-2);
+    string spaced;
+    for(char c:text) {
+        if(c=='(' || c==')' || c=='~') spaced+=string(" ")+c+" ";
+        else spaced+=c;
+    }
+    std::istringstream input(spaced);
+    bool tie=false, tuple=false;
+    double ratio=1, elapsed=0;
+    int begin=0;
     Phrase& p = plan.phrases[id];
     p.first = plan.used;
-    int len = 0, vel = 65;
+    double len = 0;
+    int vel = 65;
     bool waiting = false, played = false, marked = false;
     string token;
     while (input >> token) {
+        if(token=="(") {
+            int n,m;
+            if(tuple || waiting || !(input>>token>>n>>m) || token!="tuplet" || n<2 || n>64 || m<1 || m>64)
+                return "Expected (tuplet N M events), N 2..64 and M 1..64";
+            tuple=true; ratio=double(m)/n; begin=plan.used;
+            continue;
+        }
+        if(token==")") {
+            if(!tuple || waiting || plan.used==begin) return "Incomplete tuplet";
+            ratio=1; tuple=false;
+            continue;
+        }
+        if(token=="~") {
+            if(!played || tie || waiting || plan.groups[plan.used-1].tremolo || plan.groups[plan.used-1].shortGate)
+                return "Tie after a sustained pitch or chord";
+            tie=true;
+            continue;
+        }
         int dyn = -1;
         for (int i = 0; i < 6; ++i)
             if (token == dynamics[i])
@@ -258,7 +287,7 @@ inline string phrase(Plan& plan, int id, string text) {
             continue;
         }
         bool rest = token.front() == '-';
-        int units = duration(rest ? token.substr(1) : token);
+        double units = duration(rest ? token.substr(1) : token);
         if (units && !rest) {
             if (waiting)
                 return "Expected pitch before " + token;
@@ -289,15 +318,40 @@ inline string phrase(Plan& plan, int id, string text) {
             }
         }
         e.velocity = vel;
-        e.end = p.span += units;
-        plan.groups[plan.used++] = e;
-        ++p.size;
+        elapsed+=units*ratio;
+        e.end=p.span=std::round(elapsed*sc::Rhythm::ticks)/sc::Rhythm::ticks;
+        if(tie) {
+            auto& prev=plan.groups[plan.used-1];
+            if(grid.form || !e.count || e.count!=prev.count || !std::equal(e.pitch,e.pitch+e.count,prev.pitch))
+                return "Tie requires identical pitches and written durations without a grid";
+            prev.end=e.end; tie=false;
+        } else {
+            plan.groups[plan.used++] = e;
+            ++p.size;
+        }
         played = !rest;
         waiting = false;
         marked = false;
     }
-    if (!p.size || waiting)
+    if (tuple || tie || !p.size || waiting)
         return "Expected a complete OMN event";
+    p.written=p.size;
+    if(grid.form) {
+        if(grid.follow) grid.size=std::min(64,p.written);
+        int length=grid.follow?p.written:grid.size;
+        if(p.first+length>capacity) return "More than 256 groups";
+        for(int i=p.written;i<length;++i)
+            plan.groups[p.first+i]=plan.groups[p.first+i%p.written];
+        plan.used=p.first+length;
+        p.size=length;
+        for(int i=0;i<length;++i) {
+            auto& e=plan.groups[p.first+i];
+            int level=grid.level(i);
+            if(level==3) e.count=0;
+            e.accent=level==1?20:level==2?-20:0;
+            e.end=p.span=std::round((i+1)*grid.units(bar)*sc::Rhythm::ticks)/sc::Rhythm::ticks;
+        }
+    }
     return {};
 }
 inline string compileDocument(const Document& d, Plan& plan) {
@@ -307,7 +361,9 @@ inline string compileDocument(const Document& d, Plan& plan) {
         return "Tempo must be 20 to 400 BPM";
     if (d.swing < 50 || d.swing > 75)
         return "Swing must be 50 to 75";
-    plan.tempo = d.tempo;
+    if(d.beat<0 || d.beat>3 || (d.swingUnit!=1 && d.swingUnit!=2 && d.swingUnit!=4)) return "Invalid beat or swing grid";
+    plan.tempo = d.tempo * sc::Rhythm::factors[d.beat];
+    plan.swingUnit = d.swingUnit;
     plan.swing = d.swing;
     plan.meter = d.meter;
     plan.sections = 0;
@@ -362,7 +418,7 @@ inline string compileDocument(const Document& d, Plan& plan) {
             if (plan.used + p.size > capacity)
                 return "Compiled phrase limit (256 groups)";
             plan.phrases[id] = {plan.used, p.size, p.span};
-            int end = 0;
+            double end = 0;
             for (int j = 0; j < p.size; ++j) {
                 int ix = p.first + (n.op == Reverse ? p.size - 1 - j : j);
                 auto e = plan.groups[ix];
@@ -414,17 +470,21 @@ inline string exportOmn(const Plan& plan, int id) {
     if (id <= 0 || id >= bus || !plan.phrases[id].size)
         return {};
     auto p = plan.phrases[id];
-    int last = 0;
+    double last = 0;
     std::ostringstream s;
     for (int j = 0; j < p.size; ++j) {
         auto e = plan.groups[p.first + j];
         if (j)
             s << " ";
-        if (!e.count)
-            s << "-";
-        for (auto t : {"w", "h", "q", "e", "s", "w.", "h.", "q.", "e.", "s."})
-            if (duration(t) == e.end - last)
-                s << t;
+        string found;
+        for(auto b:{"w","h","q","e","s","z"})
+            for(auto f:{"",".","..","t","5","7","9"}) {
+                string name=string(b)+f;
+                if(std::abs(duration(name)-(e.end-last))<1./sc::Rhythm::ticks) found=name;
+            }
+        if(found.empty() || e.accent) return {};
+        if(!e.count) s<<"-";
+        s<<found;
         last = e.end;
         if (!e.count)
             continue;
@@ -757,6 +817,15 @@ struct Reader {
             else if (key == "tempo") {
                 d.tempo = integer();
                 tempoRange = fault;
+            } else if (key == "beat") {
+                auto value=pop();
+                d.beat=0;
+                while (d.beat<4 && value!=sc::Rhythm::beats[d.beat]) ++d.beat;
+                if(d.beat==4) error("Beat expects q, q., e or h");
+            } else if (key == "swing-grid") {
+                auto value=pop();
+                if(value!="e" && value!="s" && value!="z") error("Swing grid expects e, s or z");
+                d.swingUnit=value=="e"?4:value=="s"?2:1;
             } else if (key == "swing") {
                 d.swing = integer();
                 swingRange = fault;

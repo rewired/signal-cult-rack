@@ -8,6 +8,7 @@
 #include "../shared/plugin.hpp"
 #include <sc/ui.hpp>
 #include <sc/meter_menu.hpp>
+#include <sc/rhythm_editor.hpp>
 #include "language.hpp"
 #include "diagnostics.hpp"
 #include "examples.hpp"
@@ -58,7 +59,7 @@ struct Config {
 struct Frame {
     int64_t stamp = -1;
     Moment at;
-    int tempo = 120;
+    double tempo = 120;
     // A stalled source waits for its clock and keeps its place.
     bool playing = false, first = false, stalled = false;
     int hops = 0;
@@ -113,7 +114,8 @@ struct Score : sc::ModuleBase {
     int64_t tick = 0;
     ClockFollower clock;
     PhaseFollower ramp;
-    int drive = Internal, eopSpan = 32, eopKind = 0;
+    double eopSpan = 32;
+    int drive = Internal, eopKind = 0;
     int64_t eopTurn = 0;
     float eopLeft = 0;
     // Pulses per quarter note and the event behind EOP. Set from the menu.
@@ -281,7 +283,7 @@ struct Score : sc::ModuleBase {
             warning = "Invalid Score source";
             return false;
         }
-        bool same = edit.graph == next.graph && edit.omn == next.omn && edit.tempo == next.tempo && edit.swing == next.swing &&
+        bool same = edit.graph == next.graph && edit.omn == next.omn && edit.tempo == next.tempo && edit.beat == next.beat && edit.swingUnit == next.swingUnit && edit.swing == next.swing &&
                     edit.meter == next.meter && edit.partMeter == next.partMeter && edit.sections == next.sections && edit.curves == next.curves &&
                     edit.mode == next.mode && edit.source == next.source && edit.remote == next.remote;
         edit = next;
@@ -500,9 +502,9 @@ struct Score : sc::ModuleBase {
             return;
         }
         const int kind = eopAt.load(std::memory_order_relaxed);
-        const int span = f.signal.notes.span ? f.signal.notes.span : plan.meter.units();
+        const double span = f.signal.notes.span ? f.signal.notes.span : plan.meter.units();
         // Test the length that was running, so a change of phrase alone is not an end.
-        auto turnOf = [&](int units) {
+        auto turnOf = [&](double units) {
             if (kind == 0)
                 return plan.turns(f.at.now, rate, units);
             int64_t turn = plan.turns(f.at.now, rate, plan.formUnits());

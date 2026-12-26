@@ -101,6 +101,110 @@ def build(mixed, personal=False):
     return dict(version="2.6.6", zoom=0.4, gridOffset=[-2.0, -0.08], modules=modules, cables=cables)
 
 
+# Each pattern uses one bit pair per cell, least significant pair first.
+def rhythm(base, form, pattern):
+    cells = sum("xXo-".index(c) << (2*i) for i,c in enumerate(pattern))
+    return (cells << 16) | (len(pattern) << 8) | (base << 4) | form
+
+
+LESSONS = {
+    "Five - Moving Weight": [2,3],
+    "Seven - Long Ending": [2,2,3],
+    "Nine - Three Pulses": [3,3,3],
+    "Eleven - Short Ending": [3,3,3,2],
+    "Thirteen - Mirror": [3,2,3,2,3],
+    "Three over Five in Seven": [2,2,3],
+    "Dotted and Triplet": [3,3],
+}
+
+
+def workshop(name, personal=False):
+    p = build(False,personal)
+    modules = {m["id"]:m for m in p["modules"]}
+    groups = LESSONS[name]
+    n = sum(groups)
+    starts = [sum(groups[:i]) for i in range(len(groups))]
+    mask = "".join("X" if i in starts else "x" for i in range(n))
+    seq = ["c4","d4","g4","a4","e4","b3","d4","e4","g4","e4","a3","e4","d4"]
+    notes = ["c4" if i in starts else seq[i] for i in range(n)]
+    left = "@e:"+mask+" e "+" ".join(notes)
+    right = rhythm(3,1,mask)
+    count = n
+    if name=="Three over Five in Seven":
+        left = "(tuplet 3 7 e c4 g4 d4)"
+        right = rhythm(6,1,"Xxxxx")
+        count = 5
+    elif name=="Dotted and Triplet":
+        left = "q. c4 g4"
+        right = rhythm(3,4,"XxxXxxXxx")
+        count = 9
+    grouping = " ".join(map(str,groups))
+    program_text = (f'(score "{name}"\n  (tempo 120)\n  (meter {n} 8 (group {grouping}))\n'
+                    f'  (let line (omn "{left}"))\n  (out poly A line))')
+    modules[101]["data"]["program"] = program_text
+    d = modules[1]
+    for param in d["params"]:
+        if param["id"]==25:
+            param["value"]=count
+    pitches = [116 if i==0 or (count==n and i in starts) else [119,123,128,123][i%4] for i in range(count)]
+    d["data"].update(meters=[meter(n,starts)]+[0]*16, rhythms=[right]+[0]*7,
+                     steps=[pitches+[0]*(128-count)+[-1]*8])
+    for label in modules[620]["data"]["labels"]:
+        if label["moduleId"] not in (1,101):
+            continue
+        is_left=label["moduleId"]==101
+        role = grouping.replace(" ","+")
+        if count!=n:
+            role = ("3 in 7" if is_left else "5 in 7") if count==5 else ("Dotted q" if is_left else "Triplet e")
+        text=role+("  /  LEFT" if is_left else "  /  RIGHT")
+        width=float(len(text)*6+12)
+        label.update(text=text,width=width,x=((600 if is_left else 750)-width)/2)
+    return p
+
+
+LONG_GRIDS = ("Sixty Four - Last Light", "Thirteen - Twenty Six")
+
+
+def long_grid(name, personal=False):
+    """Two playback lengths beyond the compact editor. The first uses all four rows."""
+    patch = build(False, personal)
+    modules = {m["id"]: m for m in patch["modules"]}
+    full = name == LONG_GRIDS[0]
+    n = 64 if full else 26
+    signature = "(meter 4 4)" if full else "(meter 13 8 (group 3 2 3 2 3))"
+    code = (15 << 10) | (4 << 5) | 4 if full else meter(13, [0, 3, 5, 8, 10])
+    starts = [0, 16, 32, 48, 63] if full else [0, 6, 10, 16, 20]
+    notes = ["c4", "e4", "g4", "d4", "a3", "d4", "g4", "e4"]
+    seq = [notes[(i + 2*(i//16)) % 8] for i in range(n)]
+    seq[-1] = "c5"
+    left = "".join("X" if i in starts else "-" if i%4==3 else "o" if i%2 else "x" for i in range(n))
+    if full:
+        right = ("X--x--x---x-x---"*3) + "X--x--x---x-x--X"
+    else:
+        right = "".join("x" if i*7 % n < 7 else "-" for i in range(n))
+    assert len(right) == n
+    modules[101]["data"]["program"] = (
+        f'(score "{name}"\n  (tempo 120)\n  {signature}\n'
+        f'  (let line (omn "@s+:{left} s {" ".join(seq)}"))\n  (out poly A line))')
+    d = modules[1]
+    for param in d["params"]:
+        if param["id"] in (25, 26):
+            param["value"] = n if param["id"]==25 else 20
+    pitches = [[116,119,123,128][(i//2+i//16)%4] for i in range(n)]
+    pitches[-1] = 135
+    d["data"].update(meters=[code]+[0]*16, rhythms=["@s+:"+right]+[""]*7,
+                     steps=[pitches+[0]*(128-n)+[-1]*8])
+    for label in modules[620]["data"]["labels"]:
+        if label["moduleId"] not in (101,1):
+            continue
+        left_side = label["moduleId"]==101
+        text = (("64th accent" if full else "3+2+3+2+3") + " / LEFT" if left_side
+                else ("Four bars" if full else "7 in 26") + " / RIGHT")
+        width = float(len(text)*6+12)
+        label.update(text=text,width=width,x=((600 if left_side else 750)-width)/2)
+    return patch
+
+
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output",type=Path)
@@ -110,3 +214,9 @@ if __name__ == "__main__":
     for mixed,name in [(True,"Five and Seven"),(False,"Three against Five")]:
         (args.output/(name+".vcv")).write_bytes(json.dumps(build(mixed,args.personal),indent=2).encode("utf8"))
         (args.output/(name+".score")).write_bytes((program(mixed)+"\n").encode("utf8"))
+
+    for name in [*LESSONS, *LONG_GRIDS]:
+        patch = (long_grid if name in LONG_GRIDS else workshop)(name,args.personal)
+        code = next(m for m in patch["modules"] if m["id"]==101)["data"]["program"]
+        (args.output/(name+".vcv")).write_bytes(json.dumps(patch,indent=2).encode("utf8"))
+        (args.output/(name+".score")).write_bytes((code+"\n").encode("utf8"))

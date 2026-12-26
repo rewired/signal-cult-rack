@@ -98,7 +98,7 @@ struct Editor : widget::OpaqueWidget {
             if (m->takes[track()].ready)
                 detail = choosingRule = artOpen = phraseOpen = false;
             stepIndex = std::min(
-                stepIndex, (m->takes[track()].playing ? m->takes[track()].span.load() : m->val(trackParamId(track(), Length))) - 1);
+                stepIndex, (m->takes[track()].playing ? m->takes[track()].span.load() : m->editLength(track())) - 1);
         }
         Widget::step();
     }
@@ -144,7 +144,7 @@ struct Editor : widget::OpaqueWidget {
         if (pos.x < 25 || pos.x >= 233 || pos.y < 57 || pos.y >= 213)
             return;
         int t = track(), j = stepIndex / 16 * 16 + int((pos.x - 25) / 13);
-        if (j >= m->val(trackParamId(t, Length)))
+        if (j >= m->editLength(t))
             return;
         stepIndex = j;
         Cell c = Cell::unpack(m->pattern[t].cell[j]);
@@ -186,7 +186,7 @@ struct Editor : widget::OpaqueWidget {
                 setValue(m, Page, 0);
             return;
         }
-        int n = m->takes[t].playing ? m->takes[t].span.load() : m->val(trackParamId(t, Length));
+        int n = m->takes[t].playing ? m->takes[t].span.load() : m->editLength(t);
         if (page == 1 && m->takes[t].ready && y >= 55) {
             if (y >= 249 && y < 271) {
                 if (x >= 5 && x < 113)
@@ -472,7 +472,7 @@ struct Editor : widget::OpaqueWidget {
             auto q = m->getParamQuantity(dragId);
             dragAmount += delta.x - delta.y;
             float maximum =
-                dragId == extra(track(), Pulses) ? float(m->val(trackParamId(track(), Length))) : q->maxValue;
+                dragId == extra(track(), Pulses) ? float(m->editLength(track())) : q->maxValue;
             float range = maximum - q->minValue;
             m->params[dragId].setValue(clamp(
                 std::round(std::min(float(original), maximum) + dragAmount * std::max(.12f, range / 125)),
@@ -498,7 +498,7 @@ struct Editor : widget::OpaqueWidget {
         if (!m || !m->val(Page))
             return;
         auto g = args.vg;
-        int t = track(), page = m->val(Page), n = m->val(trackParamId(t, Length));
+        int t = track(), page = m->val(Page), n = m->editLength(t);
         auto col = accent(m, true), white = rgb(0xefefed), muted = rgb(0xa6a6a4), black = rgb(0x10100e);
         auto txt = [&](float x, float y, std::string s, NVGcolor c, float size = 11) {
             label(g, x, y, s, c, size, NVG_ALIGN_CENTER, true);
@@ -628,6 +628,9 @@ struct Editor : widget::OpaqueWidget {
             auto signature = sc::Meter::unpack(local ? local :
                 (m->val(Run) ? m->activeMeter.load() : m->meters[0].load()));
             double speed = m->takes[t].playing ? 4. : rates[m->val(trackParamId(t,Rate))];
+            auto pulseGrid=m->rhythms[t].load();
+            if(pulseGrid.follow) pulseGrid.size=m->editLength(t);
+            if(pulseGrid.form && !m->takes[t].playing) speed=8./pulseGrid.units(signature.units());
             const int bgHex[3] = {0x19191b, 0x303032, 0x252526};
             for (int b = 0; b < 3; b++) {
                 nvgBeginPath(g);

@@ -30,6 +30,41 @@ void label(NVGcontext* g, float x, float y, std::string_view s, NVGcolor color, 
     nvgFillColor(g, color);
     nvgText(g, x, y, s.data(), s.data() + s.size());
 }
+inline void openRhythm(int64_t owner,int t) {
+    auto host=findDrift(owner);
+    if(!host) return;
+    auto r=host->rhythms[t].load();
+    if(!r.form) {
+        r.size=host->val(trackParamId(t,Length));
+        r.follow=true;
+        double rate=rates[host->val(trackParamId(t,Rate))];
+        for(int b=0;b<6;++b) if(std::abs(rate*(32>>b)-8)<1e-8) r.base=b;
+    }
+    sc::rhythmEditor("drift   /   Track "+std::to_string(t+1),
+        {r,host->rhythmBeat.load(),host->swingGrid.load()},true,
+        [owner,t](sc::RhythmPosition& pos) {
+            auto d=findDrift(owner);
+            if(!d) return false;
+            pos.length=d->val(trackParamId(t,Length));
+            int local=d->meters[9+t].load();
+            pos.meter=sc::Meter::unpack(local?local:(d->val(Run)?d->activeMeter.load():d->meters[0].load()));
+            pos.head=d->val(Run)?d->view[t].head.load():-1;
+            return true;
+        },
+        [owner,t](const sc::RhythmEdit& after) {
+            auto d=findDrift(owner);
+            if(!d) return false;
+            sc::RhythmEdit before{d->rhythms[t].load(),d->rhythmBeat.load(),d->swingGrid.load()};
+            auto set=[t](Drift* target,const sc::RhythmEdit& value) {
+                target->rhythms[t].store(value.pattern);
+                target->rhythmBeat=value.beat;
+                target->swingGrid=value.swing;
+            };
+            set(d,after);
+            sc::pushPropertyAction<Drift,sc::RhythmEdit>(d,"Change rhythm",before,after,set);
+            return true;
+        });
+}
 struct Field : app::Knob {
     sc::ui::PanelIcon arrow{pluginInstance, "expand_more"};
     int control = -1;
@@ -48,7 +83,15 @@ struct Field : app::Knob {
             return;
         std::vector<std::string> options;
         if (control == Rate)
+        {
             options.assign(ratios, ratios + 29);
+            for(int k=0;k<29;++k)
+                for(int b=0;b<6;++b) for(int f=1;f<=7;++f) {
+                    sc::Rhythm r{b,f};
+                    if(std::abs(rates[k]*r.units(0)-8)<1e-8)
+                        options[k]=std::string(sc::Rhythm::bases[b])+sc::Rhythm::forms[f]+"   /   "+ratios[k];
+                }
+        }
         if (control == Direction)
             options.assign(walks, walks + 15);
         if (paramId == Root)
@@ -67,6 +110,8 @@ struct Field : app::Knob {
         int64_t id = m->id;
         int param = paramId;
         int sel = m->val(Selected);
+        if(control==Rate)
+            menu->addChild(createMenuItem("Rhythm editor","",[id,sel]{openRhythm(id,sel);}));
         for (int i = 0; i < int(options.size()); i++)
             menu->addChild(createCheckMenuItem(
                 options[i], "",
@@ -103,6 +148,11 @@ struct Field : app::Knob {
             s = walks[x];
         if (control == Rate)
             s = ratios[x];
+        if (m && (control==Length || control==Rate)) {
+            auto r=m->rhythms[t].load();
+            if (r.form && !m->takes[t].playing)
+                s=control==Length ? std::to_string(m->editLength(t)) : r.code().substr(1,r.code().find(':')-1);
+        }
         if (control == Follow)
             s = x ? "TRACK " + s : "Off";
         if (control == Seed) {
@@ -510,6 +560,9 @@ struct DriftWidget : sc::ui::CvBankPanel {
         if (!m)
             return;
         int64_t modId = m->id;
+        int track=m->val(Selected);
+        menu->addChild(createMenuItem("Rhythm editor","Track "+std::to_string(track+1),
+            [modId,track]{panel::openRhythm(modId,track);}));
         auto choice = [&](int i, std::string name, std::vector<std::string> labels) {
             menu->addChild(createIndexSubmenuItem(
                 name, labels,

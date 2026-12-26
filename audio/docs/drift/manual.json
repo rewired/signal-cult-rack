@@ -179,7 +179,12 @@
     },
     {
       "id": "meter",
-      "keywords": "5/8 7/8 signature polymeter grouping odd meter"
+      "keywords": "5/8 7/8 signature polymeter grouping odd meter",
+      "name": "Meter and polymeter"
+    },
+    {
+      "id": "rhythm",
+      "keywords": "rhythm editor 64 steps Follow Length Follow Meter Fit to Bar rotate duplicate copy paste Euclidean Fill swing beat 5/8 6/8 7/8 9/8 11/8 13/8 odd meters polyrhythm polymeter dots tuplets triplets ties"
     }
   ],
   "interactiveExamples": true,

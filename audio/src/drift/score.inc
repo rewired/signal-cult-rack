@@ -12,6 +12,7 @@ struct Mapping {
             return "Stop Drift, disable Hold, Form and Follow";
         if (d->inputMask.load() & ~2u)
             return "Disconnect Drift modulation and clock";
+        if (d->rhythmBeat.load()) return "Set Drift Beat to q";
         if (d->val(Bpm) != phrase.tempo)
             return "Set Drift to " + std::to_string(phrase.tempo) + " BPM";
         if (d->val(GlobalSwing) || d->val(Solo) || d->flag(FillButton))
@@ -29,6 +30,7 @@ struct Mapping {
             before.push_back(d->val(i));
         for (int lane = 0; lane < phrase.width; ++lane) {
             int t = first + lane;
+            if(d->rhythms[t].load().form) return "Disable the destination rhythm grid";
             auto prefix = "Track " + std::to_string(t + 1) + " / ";
             if (d->val(extra(t, Protect)))
                 return prefix + "locked";

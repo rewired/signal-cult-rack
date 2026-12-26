@@ -89,4 +89,17 @@ def prepare(config, *, site, project_root):
     assets['INSTALL'] = read(root / 'docs/install.html')
     assets['METERPATCHES'] = js([load_composition(root.parent / 'docs/score' / (name+'.vcv'))
                                     for name in ['Five and Seven','Three against Five']])
+    rhythm = (root / 'docs/rhythm-workshops.html').read_text('utf8')
+    capture = (root / 'docs/drift/rhythm.png').read_bytes()
+    src = (write_site_asset(site, capture, 'drift-rhythm', 'png') if site
+           else 'data:image/png;base64,' + base64.b64encode(capture).decode('ascii'))
+    heading = '<h2>Use the Rhythm editor</h2>'
+    rhythm = rhythm.replace(heading, heading + f'<figure><img src="{src}" style="width:100%;height:auto" '
+                            'alt="Rhythm editor in drift showing seven hits across 26 sixteenths.">'
+                            '<figcaption>A full bar of 13/8 grouped 3+2+3+2+3. The second row continues the first.</figcaption></figure>')
+    names = ['Five - Moving Weight', 'Seven - Long Ending', 'Nine - Three Pulses', 'Eleven - Short Ending', 'Thirteen - Mirror', 'Three over Five in Seven', 'Dotted and Triplet', 'Five and Seven', 'Three against Five',
+             'Sixty Four - Last Light', 'Thirteen - Twenty Six']
+    assets['RHYTHMPATCHES'] = js([[name, load_composition(root.parent / 'docs/score' / (name+'.vcv'))]
+                                    for name in names])
+    assets['RHYTHMLAB'] = js(rhythm)
     return assets

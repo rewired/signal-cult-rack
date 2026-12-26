@@ -30,3 +30,18 @@ Use [the architecture guide](PLUGIN-ARCHITECTURE.md) for sizing, palettes, compo
 ## Review and enforcement
 
 Run `python assemble.py check` at the repository root. It checks common local C++ widget declarations against [the existing inventory](existing-controls.txt). Remove entries when migrating old code. Never add an inventory entry solely to make the check pass. A genuine domain-specific surface needs a documented reason and review of its reusable parts. The check is intentionally limited to source patterns. Review hand-drawn regions, embedded editors, template aliases and changes to existing widgets manually.
+
+## Rhythm editor
+
+Use \`sc::rhythmEditor\` from Studio or a track action. The 936 × 596 modal
+scales uniformly. It uses shared panel buttons in both themes and four rows
+of 16 numbered 52 × 51 cells. Click to cycle normal x, accent X, soft o and
+rest -. Click a dim cell or use −/+ to set 1–64 steps. Follow Length uses
+the source count. Follow Meter toggles vertical guides. Gold indicates a
+bar and white a group. The underline and step number show playback.
+Fit to Bar divides a bar equally. Rotate wraps and Duplicate caps at 64.
+Clear resets the cells. HITS and Euclidean Fill replace the active mask.
+Copy and Paste transfer a fixed grid via the text clipboard. Beat and Swing
+Grid are global. Apply or Enter commits one undoable edit. Cancel or Escape
+discards it. Off restores source timing. Preserve letter states and step
+numbers independently of color.

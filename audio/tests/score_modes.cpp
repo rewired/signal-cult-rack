@@ -61,6 +61,54 @@ static std::vector<int> pitches(const std::vector<Hit>& hits) {
 }
 using V = std::vector<int>;
 int main() {
+    {
+        sc::Rhythm r;
+        assert(r.parse("@s:"+string(64,'x')));
+        for(int i=0;i<64;++i) r.set(i,i%4);
+        sc::Rhythm copy;
+        assert(copy.parse(r.code()) && copy==r);
+        copy.rotate(1);
+        assert(copy.level(0)==3 && copy.level(32)==3);
+        copy.rotate(-1);
+        assert(copy==r);
+        assert(!copy.parse("@s:"+string(65,'X')));
+        for(int n=1;n<=64;++n) for(int h=0;h<=n;++h) {
+            r.size=n; r.fill(h);
+            int hits=0;
+            for(int j=0;j<n;++j) hits+=r.level(j)==0;
+            assert(hits==h);
+        }
+        assert(r.parse("@s:Xxox-"));
+        r.duplicate(); assert(r.code()=="@s:Xxox-Xxox-");
+        Lab full("(let a (omn \"@s:"+string(63,'x')+"- e c4 d4\")) (out poly A a)");
+        auto ph=full.plan.phrases[full.doc.graph.notes];
+        assert(ph.written==2 && ph.size==64 && full.play(64).size()==63);
+        Lab follow("(let a (omn \"@s+:X- e c4 d4 f4 g4\")) (out poly A a)");
+        assert(follow.play(4).size()==3);
+        Lab shortGrid("(let a (omn \"@s:X- e c4 d4 f4 g4\")) (out poly A a)");
+        assert(shortGrid.play(4).size()==2);
+    }
+    {
+        assert(duration("q..")==14 && duration("z.")==1.5 && duration("e5")==0);
+        Lab pulse(R"code((meter 7 8 (group 2 2 3)) (let a (omn "(tuplet 3 7 e c4 g4 d4)")) (out poly A a))code");
+        auto hits=pulse.play(14*4);
+        assert(hits.size()==12);
+        for(int i=0;i<12;++i) assert(std::abs(hits[i].at-i*14./3)<.0002);
+        Lab beat(R"((beat q.) (swing-grid e) (let a (omn "et e5 f5 g5 -et z.. d5")) (out poly A a))");
+        assert(beat.plan.tempo==180 && beat.plan.swingUnit==4);
+        Lab tied(R"((meter 5 8) (let a (omn "h c4 q d4 ~ e d4 e f4")) (out poly A a))");
+        assert(tied.play(16).size()==3);
+        Lab mask(R"((meter 7 8) (let a (omn "@bar:Xox-x e c4 d4 g4 a4 b4")) (out poly A a))");
+        auto h=mask.play(14);
+        assert(h.size()==4 && h[0].velocity>h[1].velocity);
+        for(auto f:{"et","e5t","e7t","e9t"}) {
+            int n=f[1]=='t'?3:f[1]-'0';
+            string body=f;
+            for(int i=0;i<n;++i) body+=" e5";
+            Lab run("(let a (omn \""+body+"\")) (out poly A a)");
+            assert(int(run.play(n==3?4:n==9?16:8).size())==n);
+        }
+    }
     for (int rate : {44100, 48000, 96000}) {
         // Written harmony first, then the hand, then still the hand after release.
         Lab key("(let r (latch in (omn \"w d4\"))) (let a (key (omn \"q c3 e3\") r)) (out poly A a)", rate);

@@ -3,6 +3,7 @@
 #include <array>
 #include "../shared/arp.hpp"
 #include "../../../shared/kit/cpp/include/sc/meter.hpp"
+#include "../../../shared/kit/cpp/include/sc/rhythm.hpp"
 #include <cmath>
 #include <cstdint>
 
@@ -14,7 +15,7 @@ struct Moment {
     bool backward = false;
 };
 struct Notes {
-    int span = 0; // Length of the phrase behind these notes in OMN units, zero for live input.
+    double span = 0; // Length of the phrase behind these notes in OMN units, zero for live input.
     // Attacks behind a written phrase since the start, -1 for live input.
     int64_t order = -1;
     int lanes = 0;
@@ -285,7 +286,8 @@ struct Graph {
 };
 // A beat is eight units. Each onset group shares one duration and a velocity.
 struct Group {
-    int end = 0;
+    double end = 0;
+    int accent = 0;
     int count = 0;
     int8_t pitch[voices]{};
     int velocity = 65;
@@ -293,7 +295,9 @@ struct Group {
     bool shortGate = false, legato = false, tremolo = false, marcato = false;
 };
 struct Phrase {
-    int first = 0, size = 0, span = 0, attacks = 0;
+    int first = 0, size = 0;
+    double span = 0;
+    int attacks = 0, written = 0;
 };
 struct Envelope {
     int count = 0;
@@ -332,10 +336,11 @@ struct Plan {
     // Sections with the same name share the index of the first one.
     int sections = 0, ends[16]{}, name[16]{};
     Envelope curves[ports]{};
-    int swing = 50, width[ports]{}, cycle[ports]{};
+    int swing = 50, swingUnit = 2, width[ports]{};
+    double cycle[ports]{};
     // The arrangement, or the longest phrase behind the note output without sections.
-    int formUnits() const {
-        int own = 0;
+    double formUnits() const {
+        double own = 0;
         for (int i = 0; i < polyCount; ++i) {
             int id = graph.route(polyIndex(i));
             if (id >= 0) own = std::max(own, cycle[id]);
@@ -343,11 +348,11 @@ struct Plan {
         return sections ? boundaries[sections] : meter != sc::Meter{} ? meter.units() : own ? own : meter.units();
     }
     // Unswung position from 0 to just below 1.
-    double phase(int64_t frame, int rate, int units) const {
-        const int64_t length = int64_t(rate) * 60 * units;
-        return double(frame * tempo * 8 % length) / length;
+    double phase(int64_t frame, int rate, double units) const {
+        const double length = rate * 60. * units;
+        return std::fmod(frame * tempo * 8, length) / length;
     }
-    int64_t turns(int64_t frame, int rate, int units) const {
+    int64_t turns(int64_t frame, int rate, double units) const {
         return frame * tempo * 8 / (int64_t(rate) * 60 * units);
     }
     // Position in OMN units times 60 * rate. Swing delays the second sixteenth of each eighth.
@@ -355,13 +360,13 @@ struct Plan {
         int64_t raw = frame * tempo * 8;
         if (swing == 50 || raw <= 0)
             return raw;
-        const int64_t step = int64_t(rate) * 120, pair = step * 2, late = pair * swing / 100;
+        const int64_t step = int64_t(rate) * 60 * swingUnit, pair = step * 2, late = pair * swing / 100;
         int64_t x = raw % pair;
         return raw - x + (x < late ? x * step / late : step + (x - late) * step / (pair - late));
     }
     double barAt(int64_t frame, int rate) const {
         const int64_t scale = int64_t(rate)*60;
-        auto raw = frame*tempo*8;
+        int64_t raw = frame*tempo*8;
         auto p = locate(raw/scale);
         return double(p.bar % (sections ? ends[sections-1] : 1)) +
             (p.place + double(raw%scale)/scale)/p.signature.units();
@@ -377,7 +382,7 @@ struct Plan {
     // The part of the order that reaches an output. Everything else rests.
     int live[slots]{}, liveCount = 0;
     bool reached[ports]{};
-    int tempo = 120;
+    double tempo = 120;
     Group groups[capacity]{};
     int used = 0;
     Phrase phrases[ports]{};
@@ -463,19 +468,21 @@ struct Plan {
         const int local = graph.nodes[id-1].localMeter;
         const auto lane = sc::Meter::unpack(local);
         int64_t pos = local ? at.now % (unit * lane.units()) : at.now;
-        int64_t t = pos % (unit * p.span);
+        auto boundary = [unit](double u){ return int64_t(std::llround(u * unit)); };
+        const auto period = boundary(p.span);
+        int64_t t = pos % period;
         int64_t next = t + at.next - at.now;
         int64_t last = t + at.last - at.now;
         int lo = p.first, hi = lo + p.size;
         while (lo < hi) {
             int mid = (lo + hi) / 2;
-            if (groups[mid].end * unit <= t)
+            if (boundary(groups[mid].end) <= t)
                 lo = mid + 1;
             else
                 hi = mid;
         }
         auto& e = groups[lo];
-        int64_t start = (lo == p.first ? 0 : groups[lo - 1].end) * unit, end = e.end * unit;
+        int64_t start = lo == p.first ? 0 : boundary(groups[lo - 1].end), end = boundary(e.end);
         bool first = last < start || last >= end, high = next < end;
         if (e.shortGate)
             high = 2 * t < start + end;
@@ -488,7 +495,7 @@ struct Plan {
         Notes n;
         n.lanes = e.count;
         n.span = local ? lane.units() : p.span;
-        n.order = pos / (unit * p.span) * p.attacks + e.rank;
+        n.order = pos / period * p.attacks + e.rank;
         const auto all = uint16_t((1u << e.count) - 1);
         if (high)
             n.mask = all;
@@ -503,11 +510,11 @@ struct Plan {
         // Articulate group starts once per written attack, including through Arp.
         auto accentAt = (pos - t + start)/unit;
         auto metric = local ? Point{lane,0,accentAt} : locate(accentAt);
-        int lift = metric.signature != sc::Meter{} && !(metric.place%2) &&
+        int lift = !((pos-t+start)%unit) && metric.signature != sc::Meter{} && !(metric.place%2) &&
                    metric.signature.group(int(metric.place/2)) ? (metric.place ? 6 : 12) : 0;
         for (int k = 0; k < e.count; ++k) {
             n.pitch[k] = e.pitch[k] / 12.f;
-            n.velocity[k] = std::min(100, e.velocity + lift + (e.marcato ? 20 : 0)) * .1f;
+            n.velocity[k] = std::clamp(e.velocity + e.accent + lift + (e.marcato ? 20 : 0),1,100) * .1f;
         }
         return n;
     }
@@ -697,7 +704,7 @@ struct Runtime {
                     out.value = ext ? ext->cv[(n.channel - 1) * 8 + n.arg - 5] : 0.f;
                 break;
             case Phase: {
-                int span = src.notes.span ? src.notes.span : plan.meter.units();
+                double span = src.notes.span ? src.notes.span : plan.meter.units();
                 out.value = float(plan.phase(frame, rate, span));
                 break;
             }

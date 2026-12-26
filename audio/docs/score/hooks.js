@@ -120,3 +120,10 @@ SCManual.registerPageHook('score-meter',({$})=>{
  $('#fiveSeven').onclick=()=>SCManual.download('Five and Seven.vcv',meterPatches[0]);
  $('#threeFive').onclick=()=>SCManual.download('Three against Five.vcv',meterPatches[1]);
 });
+
+SCManual.registerPageHook('score-rhythm',({$})=>{
+ const downloads=@@RHYTHMPATCHES@@;
+ downloads.forEach(([name,data],i)=>{
+  $('#rhythmPatch'+i).onclick=()=>SCManual.download(name+'.vcv',data);
+ });
+});

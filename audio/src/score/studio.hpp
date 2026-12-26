@@ -233,7 +233,7 @@ struct Studio : widget::OpaqueWidget {
     bool listening = false; // Attacks from before the Studio opened are not new.
     double now = 0;
     void listen(Score* m) {
-        double at = m->position.load() * double(doc.tempo) * 8 / (60. * m->clockRate.load());
+        double at = m->position.load() * (doc.tempo*sc::Rhythm::factors[doc.beat]) * 8 / (60. * m->clockRate.load());
         // After a restart, a jump or while playing backwards, drop what now lies ahead.
         if (at < now)
             trace.erase(std::remove_if(trace.begin(), trace.end(), [&](const Sounded& s) { return s.from > at; }),
@@ -285,7 +285,7 @@ struct Studio : widget::OpaqueWidget {
         SaveScore,
         SaveDraft,
         PreviousIssue, NextIssue,
-        ChooseMeter,
+        ChooseMeter, EditRhythm,
         Add = 100
     };
     explicit Studio(int64_t moduleId) : id(moduleId) {
@@ -637,6 +637,72 @@ struct Studio : widget::OpaqueWidget {
             return;
         }
         switch (command) {
+        case EditRhythm: {
+            if(m->pending) break;
+            std::vector<int> choices;
+            for(int j=1;j<=slots;++j) if(doc.graph.nodes[j-1].op==Omn) choices.push_back(j);
+            if(choices.empty()) { message="Add an OMN phrase first"; break; }
+            auto launch=[owner=id,rev=m->revision](int j) {
+                auto host=sc::findModule<Score>(owner);
+                if(!host || host->revision!=rev || host->pending) return;
+                const auto& d=host->edit;
+                auto plan=std::make_shared<Plan>();
+                if(!compileDocument(d,*plan).empty()) return;
+                auto ph=plan->phrases[j];
+                sc::Rhythm r;
+                auto body=d.omn[j];
+                if(!body.empty() && body[0]=='@') {
+                    auto end=body.find_first_of(" \t\n");
+                    if(!r.parse(body.substr(0,end))) return;
+                    body.erase(0,end+1);
+                } else {
+                    r.size=std::clamp(ph.written,1,64);
+                    r.follow=true;
+                    for(int b=0;b<6;++b) if(plan->groups[ph.first].end==(32>>b)) r.base=b;
+                }
+                sc::rhythmEditor("score   /   "+d.ids[j],{r,d.beat,d.swingUnit},false,
+                    [owner,rev,j,ph,plan](sc::RhythmPosition& pos) {
+                        auto h=sc::findModule<Score>(owner);
+                        if(!h || h->revision!=rev) return false;
+                        int local=plan->graph.nodes[j-1].localMeter;
+                        pos.length=ph.written;
+                        pos.meter=local?sc::Meter::unpack(local):plan->meter;
+                        pos.head=-1;
+                        if(h->transport && ph.size) {
+                            int rate=h->clockRate.load();
+                            double at=plan->clock(h->position.load(),rate)/(rate*60.);
+                            if(local) at=std::fmod(at,pos.meter.units());
+                            double phase=std::fmod(at,ph.span);
+                            int i=0;
+                            while(i+1<ph.size && plan->groups[ph.first+i].end<=phase) ++i;
+                            pos.head=i%64;
+                        }
+                        return true;
+                    },
+                    [owner,rev,j,body](const sc::RhythmEdit& value) {
+                        auto h=sc::findModule<Score>(owner);
+                        if(!h || h->revision!=rev || h->pending) return false;
+                        auto next=h->edit;
+                        auto code=value.pattern.code();
+                        next.omn[j]=(code.empty()?"":code+" ")+body;
+                        next.beat=value.beat;
+                        next.swingUnit=value.swing;
+                        next.textCode.clear();
+                        auto test=std::make_unique<Plan>();
+                        if(!compileDocument(next,*test).empty()) return false;
+                        change(owner,next);
+                        return true;
+                    });
+            };
+            if(choices.size()==1) launch(choices.front());
+            else {
+                auto list=createMenu();
+                list->addChild(createMenuLabel("Rhythm / choose OMN phrase"));
+                for(int j:choices)
+                    list->addChild(createMenuItem(doc.ids[j],j==selected?"Selected":"",[launch,j]{launch(j);}));
+            }
+            break;
+        }
         case ChooseMeter: {
             if (m->pending) { message = "Apply or revert the draft first"; break; }
             auto menu = createMenu();
@@ -793,7 +859,7 @@ struct Studio : widget::OpaqueWidget {
         }
         case Export: {
             int i = selected > 0 && selected < bus ? selected : doc.graph.notes;
-            auto s = exportOmn(preview, i);
+            auto s = i>0 && i<=slots && doc.graph.nodes[i-1].op==Omn ? doc.omn[i] : exportOmn(preview, i);
             if (s.empty()) {
                 message = "Select a finite OMN phrase within octaves 0 to 9";
                 break;
@@ -1082,12 +1148,12 @@ struct Studio : widget::OpaqueWidget {
             if (level || t%8==0)
                 p.rect(165+t*dx,bottom+15,level==2?2:1,90,level==2?p.accent:level?p.muted:p.rule);
         }
-        int last = 0;
+        double last = 0;
         for (int j = 0; j < ph.size; ++j) {
             auto& e = preview.groups[ph.first + j];
             for (int k = 0; k < e.count; ++k) {
                 float x = 165 + last * dx, y = bottom + 18 + (hi - e.pitch[k]) * dy;
-                float width = std::max(1.f, (e.end - last) * dx * (e.shortGate ? .5f : 1.f) - 2);
+                float width = std::max(1.f, float(e.end - last) * dx * (e.shortGate ? .5f : 1.f) - 2);
                 p.rect(x, y, width, std::max(1.f, dy - 1),
                        sc::displayAccent(m->getAccentIndex(), .33f + .0067f * e.velocity), 2);
                 if (width > 35) {
@@ -1101,7 +1167,7 @@ struct Studio : widget::OpaqueWidget {
             }
             last = e.end;
         }
-        double t = m->position.load() * double(doc.tempo) * 8 / (60. * m->clockRate.load());
+        double t = m->position.load() * (doc.tempo*sc::Rhythm::factors[doc.beat]) * 8 / (60. * m->clockRate.load());
         p.rect(165 + float(std::fmod(t, ph.span)) * dx, bottom + 13, 2, 94, p.ink);
     }
     void draw(const DrawArgs& args) override {
@@ -1120,7 +1186,8 @@ struct Studio : widget::OpaqueWidget {
             buttons.push_back({{{x, y}, {width, height}}, text, cmd, hot});
         };
         p.label(17, 26, "SCORE", p.accent, 18);
-        p.label(90, 26, number(id), p.muted);
+        if(w<1320 && !m->pending) button(84,12,68,"Rhythm",EditRhythm);
+        else p.label(90, 26, number(id), p.muted);
         for (int i = 0; i < 3; ++i)
             button(158 + i * 71, 12, 66, std::array<string, 3>{"Patch", "Split", "Code"}[i], i, view == i);
         button(386, 12, 49, "Fit", Fit);
@@ -1133,7 +1200,8 @@ struct Studio : widget::OpaqueWidget {
         else if (w >= 1250) {
             auto meter = preview.sections ? preview.signatures[std::clamp(m->section.load(),0,preview.sections-1)] : doc.meter;
             button(912,12,133,std::to_string(doc.tempo)+" bpm   "+meter.name()+"  v",ChooseMeter);
-            if (w > 1310) p.label(1055,26,doc.title.substr(0,size_t((w-1240)/10)),p.ink,14);
+            if(w>=1320) button(1052,12,83,"Rhythm",EditRhythm);
+            if(w>1420) p.label(1145,26,doc.title.substr(0,size_t((w-1330)/10)),p.ink,14);
         }
         else if (w > 1120)
             p.label(920, 26, doc.title.substr(0, size_t((w - 1110) / 10)), p.ink, 14);
