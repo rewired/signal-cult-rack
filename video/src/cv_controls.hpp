@@ -79,6 +79,9 @@ inline void fieldMenu(ui::Menu* menu, FieldRoute& r) {
 	menu->addChild(createMenuItem("Clear field modulation","",[&r]{r.clear();}));
 }
 
+// Only seed new controls. Patch and take data restore their own ranges.
+inline std::atomic<bool> defaultDirectCvBipolar{false};
+
 struct CvControl {
 	FieldRoute field;
 	std::atomic<float> depth{1.f};
@@ -87,7 +90,7 @@ struct CvControl {
 	std::atomic<bool> connected{false};
 	std::atomic<bool> locked{false};
 	std::atomic<bool> additive{false};
-	std::atomic<bool> bipolar{false};
+	std::atomic<bool> bipolar{defaultDirectCvBipolar.load(std::memory_order_relaxed)};
 
 	float update(float base, Input& input, float scale, float low, float high, bool cyclic = false, bool stepped = false) {
 		const bool patched = input.isConnected();
@@ -184,6 +187,14 @@ struct CvOffsetSlider : ui::Slider {
 	}
 };
 
+inline void addDirectCvRanges(ui::Menu* menu, std::atomic<bool>& range) {
+	for (bool bipolar : {false, true}) {
+		menu->addChild(createCheckMenuItem(bipolar ? "\u00b15 V (bipolar)" : "0\u201310 V", "",
+			[&range, bipolar] { return range.load(std::memory_order_relaxed) == bipolar; },
+			[&range, bipolar] { range.store(bipolar, std::memory_order_relaxed); }));
+	}
+}
+
 inline void openCvSettings(CvControl& control, const std::string& label) {
 	auto* menu = createMenu();
 	menu->addChild(createMenuLabel(label + " \u00b7 CV modulation"));
@@ -193,11 +204,7 @@ inline void openCvSettings(CvControl& control, const std::string& label) {
 			[&control, additive] { control.additive.store(additive, std::memory_order_relaxed); }));
 	}
 	menu->addChild(createMenuLabel("Direct CV range"));
-	for (bool bipolar : {false, true}) {
-		menu->addChild(createCheckMenuItem(bipolar ? "\u00b15 V (bipolar)" : "0\u201310 V", "",
-			[&control, bipolar] { return control.bipolar.load(std::memory_order_relaxed) == bipolar; },
-			[&control, bipolar] { control.bipolar.store(bipolar, std::memory_order_relaxed); }));
-	}
+	addDirectCvRanges(menu, control.bipolar);
 	if(control.field.supported)
 		menu->addChild(createSubmenuItem("Video field",control.field.depth||control.field.offset?"Active":"Off",[&control](ui::Menu* sub){fieldMenu(sub,control.field);}));
 	auto* slider = new CvDepthSlider(control);
@@ -210,6 +217,11 @@ inline void openCvSettings(CvControl& control, const std::string& label) {
 		option->inverted = inverted;
 		menu->addChild(option);
 	}
+	menu->addChild(new ui::MenuSeparator);
+	menu->addChild(createSubmenuItem("Signal Cult Video default range", "", [](ui::Menu* sub) {
+		sub->addChild(createMenuLabel("New modules only"));
+		addDirectCvRanges(sub, defaultDirectCvBipolar);
+	}));
 }
 
 inline constexpr const char* cvSettingsShortcut = RACK_MOD_CTRL_NAME "+Right-click";

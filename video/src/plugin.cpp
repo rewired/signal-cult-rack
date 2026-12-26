@@ -1286,6 +1286,20 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "vector_extended.hpp"
 #include "scenes_panel.hpp"
 #include "replay_evaluators.hpp"
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+json_t* settingsToJson() {
+	return json_pack("{s:b}", "videoDirectCvBipolar", int(video::defaultDirectCvBipolar.load()));
+}
+
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+void settingsFromJson(json_t* root) {
+	video::defaultDirectCvBipolar.store(json_is_true(json_object_get(root, "videoDirectCvBipolar")));
+}
+
 void registerVideo(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
     constexpr const char* plateSlug = "Plate8P";
