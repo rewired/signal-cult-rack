@@ -16,7 +16,7 @@
         "Polyphonic",
         "Clock"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/drift/#all"
+      "manualUrl": "https://docs.signal-cult.works/audio/drift/#all"
     },
     {
       "slug": "FilterRite",
@@ -27,7 +27,7 @@
         "Polyphonic",
         "Visual"
       ],
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour"
+      "manualUrl": "https://docs.signal-cult.works/audio/filtercult/#tour"
     },
     {
       "slug": "FilterRiteCV",
@@ -38,7 +38,7 @@
     },
     {
       "slug": "Plate",
-      "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/#plate",
+      "manualUrl": "https://docs.signal-cult.works/audio/#plate",
       "name": "Plate",
       "description": "4 HP editable row label with row selection and navigation",
       "tags": [
@@ -82,5 +82,5 @@
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
   "changelogUrl": "https://github.com/rewired/signal-cult-rack/blob/main/audio/CHANGELOG.md",
-  "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/"
+  "manualUrl": "https://docs.signal-cult.works/audio/"
 }
