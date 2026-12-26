@@ -8,7 +8,8 @@ headers() {
     local file=${1##*/}
     curl -fsSL --retry 3 "https://archive.ubuntu.com/ubuntu/pool/main/$1" -o "$file"
     echo "$2  $file" | sha256sum -c -
-    dpkg-deb --fsys-tarfile "$file" | tar -xf - "${3:-./usr/include}"
+    # All five pinned archives use zstd, already required by Rack packaging.
+    ar p "$file" data.tar.zst | zstd -dq | tar -xf - "${3:-./usr/include}"
 }
 # EGL includes khrplatform.h. Keep the SDK's own GL headers.
 headers libg/libglvnd/libgl-dev_1.4.0-1_amd64.deb 6cda0891ca38204ab3a9a2a9279ecb99989ab100d6e48101306efce28f0759a2 ./usr/include/KHR

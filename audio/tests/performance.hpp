@@ -80,7 +80,7 @@ static void performanceTests(){
   rhythm.process({48000,1.f/48000,i});
   bool high=rhythm.outputs[1].getVoltage()>0;
   if(high&&!prev){if(i>=24000&&first<0)first=i;edges++;}
-  if(i<24000)assert(std::abs(rhythm.outputs[VelOut+7].getVoltage(0)-6)<.0001);
+  if(i<24000)assert(std::abs(rhythm.outputs[BusOut+3].getVoltage(0)-6)<.0001);
   prev=high;
  }
  assert(edges==8&&std::abs(first-30000)<=1);

@@ -3,7 +3,7 @@
   "name": "Signal Cult",
   "brand": "Signal Cult",
   "author": "Signal Cult",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "license": "GPL-3.0-or-later",
   "manualUrl": "https://docs.signal-cult.works/",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack",
@@ -24,6 +24,26 @@
         "Clock"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/drift/#all"
+    },
+    {
+      "slug": "DriftInPoly",
+      "name": "Drift In Poly",
+      "description": "Eight assignable polyphonic inputs for Drift, one channel per track",
+      "tags": [
+        "Expander",
+        "Polyphonic"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drift/#drift-in"
+    },
+    {
+      "slug": "DriftOutPoly",
+      "name": "Drift Out Poly",
+      "description": "Eight assignable polyphonic outputs for Drift, one channel per track",
+      "tags": [
+        "Expander",
+        "Polyphonic"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drift/#drift-out"
     },
     {
       "slug": "FilterRite",

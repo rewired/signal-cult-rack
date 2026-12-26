@@ -884,7 +884,7 @@
       "model": "SEQ3",
       "version": "2.6.4",
       "pos": [
-        55,
+        73,
         1
       ],
       "params": [
@@ -958,7 +958,7 @@
       "model": "ADSR",
       "version": "2.6.4",
       "pos": [
-        78,
+        96,
         1
       ],
       "params": [
@@ -986,7 +986,7 @@
       "model": "Trummor2",
       "version": "2.0.17",
       "pos": [
-        88,
+        106,
         1
       ],
       "params": [
@@ -1038,7 +1038,7 @@
       "model": "VCA-1",
       "version": "2.6.4",
       "pos": [
-        109,
+        127,
         1
       ],
       "params": [
@@ -1058,7 +1058,7 @@
       "model": "AudioInterface2",
       "version": "2.6.6",
       "pos": [
-        113,
+        131,
         1
       ],
       "params": [
@@ -1077,7 +1077,7 @@
       "model": "Goto",
       "version": "2.7.0",
       "pos": [
-        120,
+        138,
         1
       ],
       "params": [],
@@ -1136,7 +1136,7 @@
       "model": "Glue",
       "version": "2.7.0",
       "pos": [
-        123,
+        141,
         1
       ],
       "params": [],
@@ -1228,8 +1228,8 @@
           },
           {
             "moduleId": 1,
-            "x": 347.0,
-            "y": 37.0,
+            "x": 482.0,
+            "y": 1.0,
             "width": 56.0,
             "size": 9.0,
             "text": "Pulse 120",

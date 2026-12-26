@@ -196,7 +196,7 @@ int main(int argc,char** argv){
        }
        if(page==3){
           auto click=[&](float x,float y){ widget::Widget::ButtonEvent e{};widget::EventContext c;
-            e.context=&c;e.button=0;e.action=1;e.pos={x,y};w->onButton(e);};
+            e.context=&c;e.button=0;e.action=1;e.pos={430+(x-207)*397/237,75+(y-47)*276/304};w->onButton(e);};
           tick();
           for(int k=3;k>=0;k--){m->params[5].setValue(120-4*k);engine->stepBlock(64);click(266,269);click(266+116*(k%2),119+38*(k/2));engine->stepBlock(64);}
           click(382,119);

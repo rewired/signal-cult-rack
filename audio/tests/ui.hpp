@@ -13,20 +13,21 @@ struct UIProbe:widget::Widget {
   auto click=[&](float x,float y){
    widget::Widget::ButtonEvent e{};widget::EventContext ctx;
    e.context=&ctx;e.button=GLFW_MOUSE_BUTTON_LEFT;e.action=GLFW_PRESS;e.mods=0;
-   e.pos=math::Vec(x+60,y);panel->onButton(e);
+   if(y>355)e.pos=math::Vec(465+65.25f*std::clamp(int((x-328)/32),0,5),62);
+   else e.pos=math::Vec(430+(x-147)*397/237,75+(y-47)*276/304);panel->onButton(e);
   };
   auto check=[&](const char* name,bool ok){fprintf(stderr,"verify %s %s\n",name,ok?"PASS":"failed");};
   auto screenshot=[&](const char* f){APP->window->screenshot(asset::user(std::string(f)+".png"));};
   if(frame==3){APP->scene->rackScroll->zoomToModules();settings::preferDarkPanels=true;}
   if(frame==10){
-   auto button=[&](int id,int x,int y,bool momentary){
+   auto button=[&](int id,float x,float y,bool momentary){
     auto b=dynamic_cast<app::Switch*>(panel->getParam(id));
     return b&&b->box.getCenter()==math::Vec(x,y)&&b->momentary==momentary;
    };
-   check("RUN RST HOLD FILL ALL positions and modes",button(0,187,15,false)&&button(2,238,15,true)
-    &&button(1,289,15,false)&&button(376,340,15,true)&&button(4,412,15,true));
-   check("ROLL beside SEED",button(3,520,71,true));
-   check("FILL IN in left bank",panel->getInput(18)->box.getCenter()==math::Vec(36,15));
+   check("RUN RST HOLD FILL ALL positions and modes",button(0,364,90,false)&&button(2,399,90,true)
+    &&button(1,364,120.5f,false)&&button(376,399,120.5f,true)&&button(4,399,181.5f,true));
+   check("ROLL beside ALL",button(3,364,181.5f,true));
+   check("FILL IN in left bank",panel->getInput(18)->box.getCenter()==math::Vec(177,120.5f));
    ui::Menu menu;
    panel->appendContextMenu(&menu);
    int found=0;
@@ -40,7 +41,7 @@ struct UIProbe:widget::Widget {
     }
    }
    check("manual menu",found==1);
-   check("Rack manual target",m->model->getManualUrl()=="https://rewired.github.io/signal-cult-rack/audio/drift/#all");
+   check("Rack manual target",m->model->getManualUrl()=="https://docs.signal-cult.works/audio/drift/#all");
   }
   if(frame==18)screenshot("overview");
   if(frame==22)click(375,367);

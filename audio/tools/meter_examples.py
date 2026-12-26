@@ -60,9 +60,8 @@ def build(mixed, personal=False):
     source[1] = dict(id=1, plugin="SignalCult", model="Drift", version=VERSION,
                      params=[dict(id=i,value=v) for i,v in params.items()],
                      data=dict(meters=data,steps=[pitches+[0]*(128-len(pitches))+[-1]*8]))
-    add(1,54,0,50,"FORM   /   5 + 7" if mixed else "5 EIGHTHS   /   RIGHT",True)
-    # Keep the Drift label in the strip below its header buttons.
-    labels[-1].update(y=36.0, size=10.0)
+    add(1,54,0,68,"FORM   /   5 + 7" if mixed else "5 EIGHTHS   /   RIGHT",True)
+    labels[-1].update(y=1.0, size=10.0)
 
     def wire(src, out, dst, port, color):
         cables.append(dict(id=len(cables)+1, outputModuleId=src, outputId=out,
@@ -158,7 +157,7 @@ def workshop(name, personal=False):
             role = ("3 in 7" if is_left else "5 in 7") if count==5 else ("Dotted q" if is_left else "Triplet e")
         text=role+("  /  LEFT" if is_left else "  /  RIGHT")
         width=float(len(text)*6+12)
-        label.update(text=text,width=width,x=((600 if is_left else 750)-width)/2)
+        label.update(text=text,width=width,x=((600 if is_left else 1020)-width)/2)
     return p
 
 
@@ -201,7 +200,7 @@ def long_grid(name, personal=False):
         text = (("64th accent" if full else "3+2+3+2+3") + " / LEFT" if left_side
                 else ("Four bars" if full else "7 in 26") + " / RIGHT")
         width = float(len(text)*6+12)
-        label.update(text=text,width=width,x=((600 if left_side else 750)-width)/2)
+        label.update(text=text,width=width,x=((600 if left_side else 1020)-width)/2)
     return patch
 
 

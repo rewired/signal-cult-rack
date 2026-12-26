@@ -538,7 +538,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        75,
+        93,
         1
       ],
       "params": [
@@ -13532,7 +13532,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        55,
+        73,
         1
       ],
       "params": [
@@ -13548,7 +13548,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        65,
+        83,
         1
       ],
       "params": [
@@ -13576,7 +13576,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        84,
+        102,
         1
       ],
       "params": [
@@ -13596,7 +13596,7 @@
       "plugin": "Core",
       "version": "2.6.6",
       "pos": [
-        88,
+        106,
         1
       ],
       "params": [
@@ -13615,7 +13615,7 @@
       "model": "Glue",
       "version": "2.7.0",
       "pos": [
-        110,
+        128,
         1
       ],
       "params": [],
@@ -13749,8 +13749,8 @@
           },
           {
             "moduleId": 1,
-            "x": 347.0,
-            "y": 37.0,
+            "x": 482.0,
+            "y": 1.0,
             "width": 56.0,
             "size": 9.0,
             "text": "Pulse score",
@@ -13828,7 +13828,7 @@
       "model": "Goto",
       "version": "2.7.0",
       "pos": [
-        114,
+        132,
         1
       ],
       "params": [],

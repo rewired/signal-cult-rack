@@ -39,6 +39,7 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 - **Theme:** Follow Rack's global `rack::settings::preferDarkPanels`. Never add per-module theme enums or theme submenus. Keep control centers, hit areas, screw coordinates, and text baselines identical across Light and Dark.
 - **Caching:** Wrap static NanoVG chrome (headers, footers, static labels, `Plate` faces) in `sc::ui::ThemeFramebuffer` so theme or revision changes invalidate cleanly without redrawing every frame.
 - **Header & Footer:** Use `sc::ui::PanelBrand` (`30 px` signet + `Oxanium-SemiBold` `12.2 px` title at baseline `Y = 25.3`, tracking ≤ `0.8`; footer `13 px` signet + `Nunito-Bold` `7.5 px` uppercase product label).
+- **Panel title color:** Across all Signal Cult Rack products, including Audio, Video, Link and Patchport, use the neutral theme text from `PanelBrand` (`panelGray(20, 244)`) for module names and suffixes. Apply this to expanders, panel studies and manual illustrations as well. Never tint titles with a product accent or a user-selected accent. Any departure from neutral text requires prior explicit agreement with the project owner and is limited to the Signal Cult grey/red brand palette. Preserve the official signet unchanged.
 - **Signal Flow & Outputs:** Inputs on the left (`sc::ui::InputPort`), controls beside them, outputs on the right inside a contrasting surface (`#242425` Light / `#F3F3F0` Dark) using inverted-contrast `sc::ui::OutputPort` jacks.
 - **Cable colors:** Use the nine-color [Signal Cult Inklen preset](../docs/signal%20cult.vcvm), in key order. The Video `DigitalCableLayer` reads the main colors from slots 5–9. IMAGE (magenta), DIST (orange) and VEC (turquoise) use a near-black contrast stripe (`#101012`), MASK (charcoal) uses off-white (`#eeeeee`), and CHANNEL (silver) uses dark violet (`#492252`). Each spiral has an 11:5 primary-to-contrast width ratio. Use two wide sleeve rings for IMAGE, two narrow for MASK, three narrow for DIST, one narrow for CHANNEL, and narrow–wide–narrow for VEC. The visual override leaves the stored Rack colors intact.
 - **Video port rings:** Draw every video input and output in the primary color for its declared signal kind, using the same palette lookup as the digital cable layer. Keep a thin contrasting outline so charcoal and light gray are visible in both themes. Output rings are wider. Capture manual panels with the canonical nine-color palette.
@@ -59,6 +60,16 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 Use Standard by default. Use Compact when the panel needs the extra row or when several controls share a panel with a resource browser or preview. Select the profile once per panel and calculate centers with `sc::ui::rowY(row, grid)`. Use a 12 px side inset. Place primary signal jacks on the lower I/O line at Y 306 when a module uses a horizontal I/O bank. Keep inputs left and outputs right, and check that plugs clear the adjacent controls. In both themes keep the same centers, target sizes and label baselines.
 
 Reserve the first rows for resource selection and related actions on modules that load content. Put a preview or status display outside the patching column. Keep status text together and keep the footer clear for branding and rails. Use SVG as the reference for a 16 HP Compact panel.
+
+### Patching ergonomics and jack alignment
+
+Plan cable routes in the first panel sketch. Start with the connections people will use together. Leave room to insert and remove plugs, read labels and operate nearby controls with those cables in place.
+
+Align jack centers in consistent rows and columns wherever practical. When a row represents one track or channel, aim to carry its centerline across input banks, display rows, outputs and adjacent expanders. Give plug clearance, readable labels and access to controls priority when exact alignment would compromise them.
+
+In dense banks, **alternate label placement to group related rows**. For example, put RUN and RST above their jacks and HOLD and FILL below theirs. The labels frame the two rows as one group while the jack centers stay on the grid. Repeat this pattern where it makes the grouping clearer. Keep each label close enough to its jack that the association is unambiguous.
+
+Check a representative dense patch at 100% in Light and Dark. Trace a channel across the panel, repatch a jack and adjust its neighboring controls. For reversible CV banks, check both orientations.
 
 ### Reversible CV input banks
 

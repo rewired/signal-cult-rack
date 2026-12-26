@@ -8,7 +8,7 @@
 
 **[Download](https://docs.signal-cult.works/#combined)** · [Handbücher](https://docs.signal-cult.works/audio/) · [English](README.md)
 
-| Drift · Achtspur-Sequenzer · 50 HP | Score · 40 HP | Filter Rite · 81 Filtermodelle · 30 HP |
+| Drift · Achtspur-Sequenzer · 68 HP · Drift In Poly + Drift Out Poly (8 HP + 8 HP) | Score · 40 HP | Filter Rite · 81 Filtermodelle · 30 HP |
 | --- | --- | --- |
 | <a href="https://docs.signal-cult.works/audio/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | [![Score](docs/score/media/Score-dark.webp)](https://docs.signal-cult.works/audio/score/#score) | <a href="https://docs.signal-cult.works/audio/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Rite" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
 | Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Spiele einen Akkord und schreibe den Rhythmus in OMN. | Von Ladder-Filtern und Lowpass-Gates über Vokalfilter und modale Resonatoren bis zu Spectral Freeze. Forme bis zu 16 Stimmen in Stereo. |

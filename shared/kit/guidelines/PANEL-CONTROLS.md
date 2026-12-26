@@ -4,6 +4,14 @@
 
 This standard applies to Audio, Video, Link and Patchport, including first uses, new modules, expanders and custom controls drawn inside displays. Start with the interaction, then select an existing control. Do not design a new control family inside a module.
 
+Before placing controls, review [patching ergonomics and jack alignment](PLUGIN-ARCHITECTURE.md#patching-ergonomics-and-jack-alignment), including how to group paired rows with alternating labels.
+
+Check module names and suffixes in both themes against the [panel title color rule](PLUGIN-ARCHITECTURE.md). Keep them neutral and independent of control accents.
+
+## Expander connection lights
+
+Use `sc::ui::addDockLight` at both ends of a Score or Drift connection. The passive LED is centered 10 px from the adjoining edge at Y 359. A live link lights both dots and joins them with a 2 px line. Disconnection, a mismatched model or bypass extinguishes the line. The line makes the state readable without relying on color. The indicator has no hit area or gesture.
+
 ## Choose a control
 
 | User intent | Shared contract | Reference |

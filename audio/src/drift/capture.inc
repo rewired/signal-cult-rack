@@ -107,7 +107,8 @@ struct Transport {
     bool external = false, locked = false, clockRunning = false;
     double beat = 0, elapsed = 0;
 };
-Transport linkBuffers[2];
+struct Receiver : Transport { driftio::Incoming poly; };
+Receiver linkBuffers[2];
 uint64_t lastUpstreamFrame = 0;
 bool linked() {
     return val(LinkLeft) && leftExpander.module && leftExpander.module->model == model;

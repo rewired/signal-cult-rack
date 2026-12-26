@@ -120,6 +120,12 @@ jobs:
           if [[ $RUNNER_OS == Linux ]]; then
             # Simulate a cross compiler whose sysroot lacks the host's media headers.
             pkg-config --exists libpipewire-0.3 egl gbm
+            # Exercise the fallback with only the required tools on PATH.
+            tools=$(mktemp -d)
+            for tool in bash mkdir curl sha256sum ar zstd tar; do
+              ln -s "$(command -v "$tool")" "$tools/$tool"
+            done
+            (cd video && PATH="$tools" bash tools/pipewire_headers.sh)
             make -C video EXTRA_FLAGS=-nostdinc dep
             for header in EGL/egl.h KHR/khrplatform.h gbm.h pipewire-0.3/pipewire/pipewire.h spa-0.2/spa/param/video/format-utils.h; do
               test -s "video/dep/pipewire/usr/include/$header"

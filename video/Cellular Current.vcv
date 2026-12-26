@@ -746,7 +746,7 @@
       "model": "Monitor",
       "version": "2.1.4",
       "pos": [
-        54,
+        72,
         1
       ],
       "params": []
@@ -757,7 +757,7 @@
       "model": "ColorRamp",
       "version": "2.1.4",
       "pos": [
-        79,
+        97,
         1
       ],
       "params": [
@@ -820,7 +820,7 @@
       "model": "ADSR",
       "version": "2.6.4",
       "pos": [
-        104,
+        122,
         1
       ],
       "params": [
@@ -848,7 +848,7 @@
       "model": "Trummor2",
       "version": "2.0.17",
       "pos": [
-        114,
+        132,
         1
       ],
       "params": [
@@ -900,7 +900,7 @@
       "model": "VCA-1",
       "version": "2.6.4",
       "pos": [
-        135,
+        153,
         1
       ],
       "params": [
@@ -920,7 +920,7 @@
       "model": "AudioInterface2",
       "version": "2.6.6",
       "pos": [
-        139,
+        157,
         1
       ],
       "params": [
@@ -939,7 +939,7 @@
       "model": "Goto",
       "version": "2.7.0",
       "pos": [
-        145,
+        163,
         1
       ],
       "params": [],
@@ -998,7 +998,7 @@
       "model": "Glue",
       "version": "2.7.0",
       "pos": [
-        148,
+        166,
         1
       ],
       "params": [],
@@ -1104,8 +1104,8 @@
           },
           {
             "moduleId": 1,
-            "x": 347.0,
-            "y": 37.0,
+            "x": 482.0,
+            "y": 1.0,
             "width": 56.0,
             "size": 9.0,
             "text": "Pulse 120",

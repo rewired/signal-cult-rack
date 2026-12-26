@@ -348,7 +348,7 @@ bool allows(int t, const Line& line) {
         return pass % 4 == (rule == FirstBar ? 0u : 3u);
     }
     case OnFill:
-        return filling.load();
+        return trackFill(t);
     case Previous:
         return x.previous;
     default:

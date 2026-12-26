@@ -84,7 +84,7 @@
       "id": "all",
       "group": "Explore the panel",
       "image": "all",
-      "w": 750,
+      "w": 1020,
       "h": 380,
       "pinMode": "rect",
       "minPanelWidth": 565
@@ -92,7 +92,7 @@
     {
       "id": "edit",
       "image": "edit",
-      "w": 750,
+      "w": 1020,
       "h": 380,
       "pinMode": "rect",
       "minPanelWidth": 565
@@ -100,7 +100,7 @@
     {
       "id": "play",
       "image": "play",
-      "w": 750,
+      "w": 1020,
       "h": 380,
       "pinMode": "rect",
       "minPanelWidth": 565
@@ -108,7 +108,7 @@
     {
       "id": "bank",
       "image": "bank",
-      "w": 750,
+      "w": 1020,
       "h": 380,
       "pinMode": "rect",
       "minPanelWidth": 565
@@ -116,7 +116,7 @@
     {
       "id": "key",
       "image": "key",
-      "w": 750,
+      "w": 1020,
       "h": 380,
       "pinMode": "rect",
       "minPanelWidth": 565
@@ -124,7 +124,7 @@
     {
       "id": "form",
       "image": "form",
-      "w": 750,
+      "w": 1020,
       "h": 380,
       "pinMode": "rect",
       "minPanelWidth": 565
@@ -193,6 +193,162 @@
     {
       "id": "rhythm",
       "keywords": "rhythm editor 64 steps Follow Length Follow Meter Fit to Bar rotate duplicate copy paste Euclidean Fill swing beat 5/8 6/8 7/8 9/8 11/8 13/8 odd meters polyrhythm polymeter dots tuplets triplets ties"
+    },
+    {
+      "id": "drift-in",
+      "group": "Poly expanders",
+      "name": "Drift In Poly",
+      "title": "Drift In Poly",
+      "lead": "Place this 8 HP module directly left of Drift. The two edge lights confirm the connection. Each jack carries up to eight channels, one per track in order. Transfer takes one sample. Click a selector to change its assignment. Choices used elsewhere are dimmed. The tour shows the defaults.",
+      "image": "DriftInPoly",
+      "w": 120,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          7,
+          77.0,
+          106,
+          26,
+          "1 · SEED",
+          "0–10 V selects seed 0–999 or 0–999999 in wide mode. A change queues a new pattern."
+        ],
+        [
+          7,
+          107.5,
+          106,
+          26,
+          "2 · FILL",
+          "A high gate enables fill steps on that track."
+        ],
+        [
+          7,
+          138.0,
+          106,
+          26,
+          "3 · CHNC",
+          "Positive CV raises the probability of hits. +5 V adds 50 percentage points."
+        ],
+        [
+          7,
+          168.5,
+          106,
+          26,
+          "4 · VAR",
+          "Bipolar CV shifts variation up or down."
+        ],
+        [
+          7,
+          199.0,
+          106,
+          26,
+          "5 · OCT",
+          "Each volt adds 0.6 octaves, rounded to the closest octave."
+        ],
+        [
+          7,
+          229.5,
+          106,
+          26,
+          "6 · LEN",
+          "Modulates loop length between 1 and 64 steps."
+        ],
+        [
+          7,
+          260.0,
+          106,
+          26,
+          "7 · HOLD",
+          "A high gate pauses this track and silences its gate."
+        ],
+        [
+          7,
+          290.5,
+          106,
+          26,
+          "8 · RST",
+          "A rising edge restarts this track. Return to 0.1 V or less before the next trigger."
+        ]
+      ],
+      "body": "<h3>Other assignments</h3><p>SOLO isolates held channels. RUN enables tracks while high and CLK advances them on rising edges. TRNS adds pitch at 1 V/oct. MUT, DEG, JUMP, RATE, GATE, TIE, ROT, CYC, HMNZ and VEL offset mutation, degrees, octave jump, rate, gate length, tie, rotation, cycle chance, humanize and velocity. CV is limited to ±10 V and each control stays within its range. Gates switch on at 1 V. Missing channels leave tracks alone.</p><h3>Try this</h3><p>Patch a mono 5 V gate into HOLD while Drift runs. Only track 1 pauses. Release it and watch the row move again.</p>"
+    },
+    {
+      "id": "drift-out",
+      "group": "Poly expanders",
+      "name": "Drift Out Poly",
+      "title": "Drift Out Poly",
+      "lead": "Place this 8 HP module directly right of Drift. The two edge lights confirm the connection. Each jack carries up to eight channels, one per track in order. Transfer takes one sample. Click a selector to change its assignment. Choices used elsewhere are dimmed. The tour shows the defaults.",
+      "image": "DriftOutPoly",
+      "w": 120,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          7,
+          77.0,
+          106,
+          26,
+          "1 · EOS",
+          "10 V for half a step at the end of each cycle, independent of direction."
+        ],
+        [
+          7,
+          107.5,
+          106,
+          26,
+          "2 · PHAS",
+          "0–10 V ramp through the cycle."
+        ],
+        [
+          7,
+          138.0,
+          106,
+          26,
+          "3 · STEP",
+          "0–10 V maps the current step from first to last."
+        ],
+        [
+          7,
+          168.5,
+          106,
+          26,
+          "4 · CHG",
+          "10 V trigger when a sounding pitch changes."
+        ],
+        [
+          7,
+          199.0,
+          106,
+          26,
+          "5 · RAT",
+          "10 V trigger for each new hit, including ratchets."
+        ],
+        [
+          7,
+          229.5,
+          106,
+          26,
+          "6 · ACC",
+          "10 V while a hit exceeds the base velocity."
+        ],
+        [
+          7,
+          260.0,
+          106,
+          26,
+          "7 · RAND",
+          "A repeatable 0–10 V value for each step."
+        ],
+        [
+          7,
+          290.5,
+          106,
+          26,
+          "8 · FRST",
+          "10 V during the first half of step one."
+        ]
+      ],
+      "body": "<h3>Other assignments</h3><p>LAST marks the last step for half a step. REST, MUTE, FILL and ACT show rests, mute, fill and active note gates. ROLL triggers when a queued seed takes effect. These gates and triggers use 10 V. SCN gives 1.25 V per scene above scene 1.</p><h3>Try this</h3><p>Connect EOS to an oscilloscope and set track 1 to four steps. Channel 1 pulses once every four steps.</p>"
     }
   ],
   "interactiveExamples": true,
@@ -222,7 +378,11 @@
     "key-dark": "panels/key-dark.svg",
     "key-light": "panels/key-light.svg",
     "form-dark": "panels/form-dark.svg",
-    "form-light": "panels/form-light.svg"
+    "form-light": "panels/form-light.svg",
+    "DriftInPoly-light": "panels/DriftInPoly-light.svg",
+    "DriftInPoly-dark": "panels/DriftInPoly-dark.svg",
+    "DriftOutPoly-light": "panels/DriftOutPoly-light.svg",
+    "DriftOutPoly-dark": "panels/DriftOutPoly-dark.svg"
   },
   "projectRoot": "../..",
   "prepareContent": "prepare.py"
