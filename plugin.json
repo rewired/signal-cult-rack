@@ -109,6 +109,18 @@
       "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
     },
     {
+      "slug": "Rift",
+      "name": "Rift",
+      "description": "Two coupled nonlinear oscillators with stereo audio and polyphonic XYZ for Vector Scope",
+      "tags": [
+        "Oscillator",
+        "Chaos",
+        "LFO",
+        "Polyphonic"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/rift/#rift"
+    },
+    {
       "slug": "FormatMaster",
       "manualUrl": "https://docs.signal-cult.works/video/#FormatMaster",
       "name": "Format Master",

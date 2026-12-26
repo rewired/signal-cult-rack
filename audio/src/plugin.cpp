@@ -1,6 +1,7 @@
 #include "shared/plugin.hpp"
 
 #include "plate.hpp"
+void registerRift(rack::Plugin*);
 void registerScore(rack::Plugin*);
 void registerAudio(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
@@ -13,6 +14,7 @@ void registerAudio(rack::Plugin* plugin) {
     registerFilterRite(plugin);
     plugin->addModel(rack::createModel<audioPlates::Plate, audioPlates::Panel>(plateSlug));
     registerScore(plugin);
+    registerRift(plugin);
 }
 
 #ifndef SC_COMBINED

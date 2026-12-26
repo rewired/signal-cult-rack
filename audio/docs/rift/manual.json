@@ -1,0 +1,231 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Rift",
+  "brandTitle": "rift",
+  "title": "Rift · Signal Cult Audio",
+  "titleSuffix": "Rift · Signal Cult Audio",
+  "assets": {
+    "Rift-dark": "media/Rift-dark.webp",
+    "Rift-light": "media/Rift-light.webp"
+  },
+  "pages": [
+    {
+      "id": "rift",
+      "name": "Rift",
+      "group": "Audio and motion",
+      "title": "Hear two trajectories and draw them in space",
+      "lead": "Rift uses 36 HP. Patch L and R to a quiet stereo output and X, Y and Z to Vector Scope. Connect its Trace output to Monitor. Drag each knob center vertically for the base value and its ring for signed Influence (−100% to +100%). A ±10 V input at full Influence spans the full control range from the base, clipped at the endpoints.",
+      "image": "Rift",
+      "w": 540,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          59,
+          52,
+          124,
+          27,
+          "System A",
+          "Start with Integrator for rounded loops. Lorenz moves between lobes, Rossler winds around a spiral and Chua can switch between two scrolls. A model change keeps the current coordinates. Send RST for a repeatable start."
+        ],
+        [
+          319,
+          52,
+          124,
+          27,
+          "System B",
+          "Choose independently from the same four models. B starts on Lorenz. Turn Couple down to hear each model in isolation."
+        ],
+        [
+          6,
+          47,
+          48,
+          75,
+          "IN A and IN B",
+          "Inject external audio or CV into the corresponding X derivative. Energy sets the strength. The input is limited to ±10 V."
+        ],
+        [
+          6,
+          123,
+          48,
+          75,
+          "V/OCT A and B",
+          "Add one volt to double the simulation speed within its limits. The pitch of a trajectory can change as its shape changes."
+        ],
+        [
+          6,
+          199,
+          48,
+          75,
+          "CLK and HIT",
+          "Each rising edge adds a kick in opposite Y directions. Use CLK for repeated pulses and HIT for accents. Simultaneous edges count once. Gate thresholds are 1 V on and 0.1 V off."
+        ],
+        [
+          6,
+          275,
+          48,
+          75,
+          "HOLD and RST",
+          "Hold high to freeze coordinates and ENV, mute audio and suppress events. Release to continue. RST takes priority and clears memory and delay on a rising edge. Repeat with identical inputs and sample rate."
+        ],
+        [
+          59,
+          86,
+          125,
+          74,
+          "Rate and Energy · A and B",
+          "<b>Rate</b> Move from slow CV to audio over 16 octaves of time scaling. The upper limit depends on sample rate. Very slow motion can be inaudible after DC removal. <b>Energy</b> Adjust the force of CLK, HIT and external signals, and the internal drive of each model. The matching controls on the right affect B."
+        ],
+        [
+          59,
+          162,
+          125,
+          74,
+          "Chaos and Damp · A and B",
+          "<b>Chaos</b> Change the nonlinear feedback or model coefficient. Sweep slowly to find transitions between repeating and irregular paths. Some settings settle to a point. Use HIT or RST to restart motion. <b>Damp</b> Reduce motion by taking energy out of all three coordinates. The matching controls on the right affect B."
+        ],
+        [
+          59,
+          238,
+          125,
+          74,
+          "Fold and Memory · A and B",
+          "<b>Fold</b> Blend a sine fold into the audio. The XYZ coordinates remain unchanged. <b>Memory</b> Feed a smoothed copy of X into the system. Raise it gradually to hear the equilibrium shift. The matching controls on the right affect B."
+        ],
+        [
+          59,
+          314,
+          125,
+          36,
+          "Level · A and B",
+          "<b>Level</b> Adjust the individual voice before the stereo mix. XYZ remains active even at zero. The matching controls on the right affect B."
+        ],
+        [
+          189,
+          52,
+          125,
+          27,
+          "Coupling mode",
+          "Sync pulls X values together. Repel pushes them apart. Cross adds Y and Z. Ring multiplies the other X by the receiving Y. Inject applies X directly. Mutate varies Chaos instead of injecting force."
+        ],
+        [
+          189,
+          86,
+          125,
+          112,
+          "A to B, B to A and Couple",
+          "Set the two directions separately. Couple scales both. Set it to zero to isolate the systems or turn just one direction down to make one system lead."
+        ],
+        [
+          189,
+          200,
+          125,
+          74,
+          "Bias and Delay",
+          "Bias offsets both systems around a neutral midpoint. Delay reads the other X coordinate up to 40 ms in the past with a quadratic control curve. Cross still uses current Y and Z."
+        ],
+        [
+          189,
+          276,
+          125,
+          74,
+          "Drive and Spread",
+          "Drive increases saturation in the force path. It has no effect in Mutate. Spread moves from identical mono sums to A on the left and B on the right."
+        ],
+        [
+          449,
+          46,
+          85,
+          110,
+          "A, B and L/R",
+          "A and B carry individual DC-blocked audio. L and R carry the stereo mix. All four outputs are bounded to ±5 V."
+        ],
+        [
+          449,
+          178,
+          85,
+          44,
+          "X and Y",
+          "Each axis carries two channels within ±5 V. Channel 1 is A and channel 2 is B. Connect all three to the matching Vector Scope inputs and select XYZ."
+        ],
+        [
+          449,
+          224,
+          85,
+          96,
+          "Z, ENV and EVENT",
+          "Z supplies the third coordinate for both voices at ±5 V. ENV follows combined XY movement at 0–10 V. EVENT emits 10 V for 1 ms when A passes B on X. It rearms once A falls behind B by 0.05 internal units."
+        ]
+      ],
+      "markerEdges": [
+        "top",
+        "top",
+        "left",
+        "left",
+        "left",
+        "left",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Start with Couple at zero and Spread at maximum. Raise A to B and Couple while keeping B to A at zero. Listen for changes on the right and watch the second path bend. Switch to Repel, then pulse RST to repeat.",
+      "keywords": "chaos attractor Lorenz Rossler Chua Vector Scope XYZ"
+    }
+  ]
+}
