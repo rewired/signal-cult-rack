@@ -270,7 +270,7 @@ constexpr bool noteEndpoint(int i) { return i != 1 && i <= 8; }
 struct Graph {
     // IDs 0 = note inlet, 1..24 = stable slots, 25 = remote value.
     std::array<Node, slots> nodes{
-        {{Held, 0, 0}, {Count, 1, 0}, {Divide, 2, 3}, {Clamp, 3, 0}, {Transpose, 1, 0}, {Delay, 4, 0}}};
+        {{Held, 0, 0}, {Count, 1, 0}, {Divide, 2, 3}, {Clamp, 3, 0}, {Transpose, 1, 0}}};
     int notes = 5, cv = 4, seed = 1984;
     std::array<int, endpoints - 2> extra = [] {
         std::array<int, endpoints - 2> a{};

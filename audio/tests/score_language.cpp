@@ -5,6 +5,13 @@
 using namespace score;
 int main() {
     Document p3;
+    Diagnostics initial;
+    initial.check(p3.print(), p3, false, false, true);
+    assert(initial.items.empty());
+    auto unused = p3;
+    unused.graph.nodes[5] = {Delay, 4, 0};
+    initial.check(unused.print(), unused, false, false, true);
+    assert(!initial.errors && initial.warnings == 1);
     for (auto op : {"x", "(transpose 12 x)", "(held x)", "(reverse x)", "(reverse (transpose 12 x))"}) {
         auto doc = Reader(p3).read(string(R"((score "Local" (let x (omn "e c4 stacc d4 stacc e4 stacc f4 stacc" (meter 3 8))) (out poly A )") + op + "))");
         Plan plan;

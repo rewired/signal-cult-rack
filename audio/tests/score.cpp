@@ -79,6 +79,7 @@ void graph() {
     assert(p.compile(bad) && p.graph == g);
     // A previous-sample feedback path alternates between its initial zero and one.
     g.nodes[2] = {Invert, 6, 0};
+    g.nodes[5] = {Delay, 4, 0};
     g.cv = 6;
     assert(!p.compile(g));
     r = Runtime{};

@@ -12,7 +12,45 @@ void require(bool ok, const char* message) {
         throw std::runtime_error(message);
 }
 
+void checkInitialize() {
+    auto owner = std::make_unique<Score>();
+    auto& m = *owner;
+    auto initial = m.dataToJson();
+    Edit changed;
+    changed.mode = Demo;
+    changed.tempo = 75;
+    require(m.apply(changed), "Prepare queued edit");
+    m.params[Score::Run].setValue(1);
+    m.params[Score::MacroBase].setValue(.2f);
+    m.params[Score::Influence].setValue(-1.f);
+    m.setClock({24, 12, 1});
+    m.setAccentIndex(0);
+    m.pending = m.saveGesture = m.transport = m.delayedValid = true;
+    m.draft = m.warning = "unfinished";
+    m.clock.period = .4;
+    m.position = m.tick = 123;
+    m.kept.size = m.latest.size = m.loop.size = 1;
+    m.playback.send(m.kept);
+    m.captured.send(m.latest);
+    m.frames[1].playing = true;
+    m.onReset({});
+    auto after = m.dataToJson();
+    require(json_equal(initial, after), "Initialize factory document");
+    json_decref(initial);
+    json_decref(after);
+    for (auto* q : m.paramQuantities)
+        require(m.params[q->paramId].getValue() == q->defaultValue, "Initialize parameters");
+    require(!m.pending && !m.saveGesture && m.warning.empty() && m.draft.empty(), "Initialize editor");
+    require(!m.transport && !m.position && !m.tick && !m.clock.period && !m.delayedValid &&
+            !m.frames[1].playing, "Initialize transport");
+    require(!m.latest.size && !m.loop.size && !m.captured.receive(), "Initialize takes");
+    m.process({48000, 1.f / 48000, 0});
+    require(!m.loop.size && m.active.edit.mode == Live && !m.running, "No stale updates after Initialize");
+}
+
 void checkScore(std::ostream& log) {
+    checkInitialize();
+    log << "PASS Score Initialize\n";
     auto owner = std::make_unique<Score>();
     auto receiver = std::make_unique<Score>();
     auto& m = *owner;
