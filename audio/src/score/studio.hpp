@@ -661,7 +661,7 @@ struct Studio : widget::OpaqueWidget {
                     for(int b=0;b<6;++b) if(plan->groups[ph.first].end==(32>>b)) r.base=b;
                 }
                 sc::rhythmEditor("score   /   "+d.ids[j],{r,d.beat,d.swingUnit},false,
-                    [owner,rev,j,ph,plan](sc::RhythmPosition& pos) {
+                    [owner,rev,ph,plan](sc::RhythmPosition& pos) {
                         auto h=sc::findModule<Score>(owner);
                         if(!h || h->revision!=rev) return false;
                         int local=ph.localMeter;
