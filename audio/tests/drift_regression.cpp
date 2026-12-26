@@ -430,11 +430,60 @@ static void keepRhythm() {
     CHECK(!d.rhythms[0].load().form && !d.meters[9]);
 }
 
+static void initializeDrift() {
+    auto module = std::make_unique<Drift>();
+    auto fresh = std::make_unique<Drift>();
+    Drift& d = *module;
+    step(d, 0);
+    for (auto* q : d.paramQuantities)
+        if (q)
+            d.params[q->paramId].setValue(q->defaultValue == q->maxValue ? q->minValue : q->maxValue);
+    d.cvRightBanks = 1;
+    d.commands.push(1);
+    d.activeScene = d.requested = d.copied = 4;
+    d.recordedBars = 12;
+    d.meters[0] = 123;
+    d.rhythmBeat = d.swingGrid = 2;
+    for (int t = 0; t < 8; ++t) {
+        d.bank[t].valid = true;
+        d.pattern[t].cell[63] = 123;
+        d.motifs[t].length = 1;
+        d.takes[t].ready = d.takes[t].playing = d.takes[t].undo = true;
+        d.view[t].ghost[63] = 7;
+        d.view[t].pending = 123;
+    }
+    d.onReset({});
+    CHECK(!d.cvRightBanks && d.commands.empty() && d.waiting && !d.recordedBars);
+    CHECK(d.activeScene == -1 && d.requested == -1 && d.copied == -1);
+    CHECK(d.barStep == -1 && d.quarterPhase == -1 && d.beat == 0);
+    for (auto* q : d.paramQuantities)
+        if (q)
+            CHECK(d.params[q->paramId].getValue() == (q->paramId == Run ? 0.f : q->defaultValue));
+    for (int t = 0; t < 8; ++t) {
+        CHECK(!d.takes[t].ready && !d.takes[t].playing && !d.takes[t].undo);
+        CHECK(d.view[t].ghost[63] == 999 && d.view[t].pending == -1);
+    }
+    auto actual = d.dataToJson(), expected = fresh->dataToJson();
+    CHECK(json_equal(actual, expected));
+    json_decref(actual);
+    json_decref(expected);
+    step(d, 17);
+    CHECK(d.waiting && !d.val(Run) && !d.outputs[32].getVoltage());
+    d.put(Run, 1);
+    step(d, 18);
+    step(*fresh, 18);
+    CHECK(!d.waiting && d.barStep == 0);
+    for (int i = 0; i < int(d.outputs.size()); ++i)
+        CHECK(d.outputs[i].getVoltage() == fresh->outputs[i].getVoltage());
+}
+
 int main() {
     asymmetric();
     Context context;
     contextSet(&context);
     random::init();
+    context.engine = new engine::Engine;
+    initializeDrift();
     for (int rate : {44100, 48000, 96000}) {
         localClock(rate);
         rhythmClock(rate);

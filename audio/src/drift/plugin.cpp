@@ -83,7 +83,12 @@ struct View {
     std::atomic<int> head{-1}, pending{-1}, n{16}, notes[64]{}, live[8]{}, vel[64]{}, hits[64]{}, oct{0},
         humanize{0};
     std::atomic<bool> gate{false}, sleeping{false};
-    View() {
+    View() { clear(); }
+    void clear() {
+        head = pending = -1;
+        n = 16;
+        oct = humanize = 0;
+        gate = sleeping = false;
         for (auto& x : ghost)
             x = 999;
         for (auto& x : why)
@@ -114,6 +119,7 @@ struct Drift : sc::ui::CvBankModule {
     dsp::SchmittTrigger clockTrig, rstTrig, rollTrig;
     dsp::BooleanTrigger resetButton, oneButton, allButton;
     double elapsed = 0, period = .5, beat = 0;
+    bool needsRefresh = true;
     bool external = false, locked = false, waiting = true;
     bool measured = false, following = false;
     bool lastFrozen = false, lastFilling = false;
@@ -160,10 +166,15 @@ struct Drift : sc::ui::CvBankModule {
         lastFrozen = lastFilling = measured = following = false;
         frozen = filling = false;
         lastUpstreamFrame = 0;
-        for (auto& track : view) {
-            track.gate = track.sleeping = false;
-            track.pending = track.head = -1;
-        }
+        for (auto& track : view)
+            track.clear();
+        currentMeter = {};
+        quarterPhase = barStep = -1;
+        std::fill_n(lanePos, 8, -1);
+        std::fill_n(runningRhythm, 8, sc::Rhythm{});
+        liveRoot = liveWeight = 0;
+        recordingExternal = false;
+        needsRefresh = true;
         clockTrig.reset();
         clockTrig.process(0);
         rstTrig.reset();
@@ -175,9 +186,6 @@ struct Drift : sc::ui::CvBankModule {
         allButton.reset();
         for (auto& x : v)
             x = Voice{};
-        for (auto& track : view)
-            for (auto& w : track.why)
-                w = Unheard;
     }
 #include "operations.inc"
     Drift() {
@@ -308,6 +316,12 @@ struct Drift : sc::ui::CvBankModule {
     }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
+        // Initialize leaves the first beat ready for an explicit RUN.
+        put(Run, 0);
+        cvRightBanks = 0;
+        setAccentIndex(val(Color));
+        for (auto& output : outputs)
+            output.clearVoltages();
         resetPerformance();
         resetPlayback();
     }
@@ -561,8 +575,9 @@ struct Drift : sc::ui::CvBankModule {
         if (barEdge)
             switchTakes();
         bool refresh =
-            barEdge || (a.frame % 64) == 0 || restart || launched || (ext && pulse) || (tick && flag(FormOn));
+            needsRefresh || barEdge || (a.frame % 64) == 0 || restart || launched || (ext && pulse) || (tick && flag(FormOn));
         if (refresh) {
+            needsRefresh = false;
             unsigned mask = 0;
             for (int i = 0; i < InputCount; i++)
                 if (inputs[i].isConnected())

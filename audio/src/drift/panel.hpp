@@ -560,6 +560,13 @@ struct DriftWidget : sc::ui::CvBankPanel {
         if (!m)
             return;
         int64_t modId = m->id;
+        menu->addChild(createSubmenuItem("Initialize Drift", "", [modId](Menu* sub) {
+            sub->addChild(createMenuLabel("Clears all tracks, scenes, motifs and takes"));
+            sub->addChild(createMenuItem("Reset everything and stop", "", [modId]() {
+                if (auto* widget = APP->scene->rack->getModule(modId))
+                    widget->resetAction();
+            }));
+        }));
         int track=m->val(Selected);
         menu->addChild(createMenuItem("Rhythm editor","Track "+std::to_string(track+1),
             [modId,track]{panel::openRhythm(modId,track);}));
