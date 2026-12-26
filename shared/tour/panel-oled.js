@@ -3,10 +3,13 @@ import {BPM} from './transport.js';
 import * as T from 'three';
 import {surface,ring} from './oled.js';
 
+// The palette cable is on the third CV input of the eighth bank.
+export const paletteInput = [1130,128.125];
 // Fractal has one patched control. Only that ring needs texture uploads during playback.
 export function fractalEncoders(layout){
   const bases=layout.params.map(p=>p[2]);
-  const live=layout.params.findIndex(([x,y])=>x===1161&&y===128.125);
+  const live=layout.ports.findIndex(([x,y])=>x===paletteInput[0]&&y===paletteInput[1]);
+  if(!layout.params[live])throw Error('Missing Fractal palette encoder');
   const depths=bases.map((_,i)=>i===live ? .38 : 0);
   const connected=depths.map(Boolean);
   const atlas=surface(44*8,44*6,4,false),rings=[];

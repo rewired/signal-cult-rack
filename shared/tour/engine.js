@@ -1,6 +1,6 @@
 import {coverGlass} from './glass.js';
 import {createTransport,monitorPulse} from './transport.js';
-import {fractalEncoders,tempoEncoder,linkDisplays,videoDisplays} from './panel-oled.js';
+import {paletteInput,fractalEncoders,tempoEncoder,linkDisplays,videoDisplays} from './panel-oled.js';
 import {MeshoptDecoder} from 'meshoptimizer';
 import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
@@ -183,8 +183,8 @@ export async function build(state){
   async function loadVideo(){
     const video=group(videoPanels,444,-56);
     const [layout,fractalImage,monitorImage,still]=await Promise.all([
-      fetch('assets/3d/fractal-layout.json').then(r=>r.json()),
-      new T.ImageLoader().loadAsync('assets/3d/fractal-dark.webp'),
+      fetch('assets/3d/fractal-layout.json?v=2').then(r=>r.json()),
+      new T.ImageLoader().loadAsync('assets/3d/fractal-dark.webp?v=2'),
       new T.ImageLoader().loadAsync('assets/3d/monitor-dark.webp'),
       new T.TextureLoader().loadAsync('assets/3d/bulb.jpg')
     ]);
@@ -193,7 +193,6 @@ export async function build(state){
     const paint=panel.getContext('2d',{willReadFrequently:true});
     paint.drawImage(fractalImage,0,0);
     paint.scale(2,2);
-    videoTitle(paint,'fractal');
   
     function erase(x,y,r,offset){
       const sample=paint.getImageData(2*(x+offset),2*y,1,1).data;
@@ -271,7 +270,7 @@ export async function build(state){
     compileViews(link);
     dirty=renderer.shadowMap.needsUpdate=true;
   }
-  const cv=cable('link'),send=v(802+62*mm,124*mm,0),palette=pointOnPanel(1130,128.125).add(v(444,-56,0));
+  const cv=cable('link'),send=v(802+62*mm,124*mm,0),palette=pointOnPanel(...paletteInput).add(v(444,-56,0));
   cv.shape(palette,send,2,false,0,[palette.clone().add(v(0,-6,16)),v(630,-91,60),v(706,-106,74),v(774,-65,67),v(804,-29,58),send.clone().add(v(-3,-13,36))]);
   const focus=cableFocusPass(renderer,scene,camera,cords,[panels]);
   let w,h,dirty=true;

@@ -31,7 +31,12 @@ const url=process.argv[2]||'http://127.0.0.1:8776/';
       await tour.waitForFunction(file=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/'+file)),file);
       assert.ok(requests.has(file),file);
       assert.equal(await tour.locator('.tour-words span:visible').count(),0);
-      if(index===2.28)assert.ok(!requests.has('session-dark.webp'));
+      const assets=new Set([...requests].map(name=>name.split('?')[0]));
+      for(const name of ['front.webp','control.webp'])assert.ok(assets.has(name),name);
+      if(index===2.28){
+        assert.ok(!requests.has('session-dark.webp'));
+        for(const name of ['fractal-layout.json','fractal-dark.webp'])assert.ok(assets.has(name),name);
+      }
     }
     await tour.locator('#still').scrollIntoViewIfNeeded();
     for(const name of ['silence','vespers','druckkammer']){

@@ -4,6 +4,8 @@ import {editors,tabs} from './drift-pages.js';
 import * as T from 'three';
 import {surface,ring,clamp} from './oled.js';
 const mm=5.08/15,X=x=>(x-375)*mm,Y=y=>(190-y)*mm;
+// Rack audio/src/drift/panel.hpp: CV input, caption/value, encoder.
+const cvRow={input:91,caption:109,encoder:186};
 const rows=Array.from({length:8},(_,i)=>i),cy=i=>66+38*i;
 const mint='#20e6c1',white='#efefec',dark='#202023';
 const fields=[[77,60],[141,66],[211,28],[243,83],[330,53]];
@@ -22,7 +24,7 @@ export function panelTitle(g,x,title,theme='dark'){
   g.fillText(title,x,25.3);
   g.restore();
 }
-// The original Fractal and Monitor textures include their old printed titles.
+// The Monitor capture includes its old printed title.
 export function videoTitle(g,title){
   g.save();
   g.fillStyle='#252527';g.fillRect(40,12,65,18);
@@ -51,7 +53,7 @@ function print(data,svg,logo){
   });
   for(const i of rows){
     text(g,560,cy(i),'0'+(i+1),11,dark,'center','monospace');
-    text(g,139,cy(i)-7,data.panelNames[i],9,white,'left','Arial',60);
+    text(g,cvRow.caption,cy(i)-6,data.panelNames[i],9,white,'left','Arial',56);
     text(g,458,cy(i)-8,data.panelNames[i+8],9,white,'left');
   }
   text(g,470,10,'LOW');text(g,514,10,'HIGH');
@@ -100,7 +102,7 @@ export function hardware(root,model,ports,width=750,vcv=false,encoders=null){
     if(['Bushing','Socket cavity','Graphite PVD','Satin nickel'].includes(name)){
       ports.forEach(([x,y],i)=>put(x,y,i));
     }else if(encoders)encoders.params.forEach(([x,y],i)=>put(x,y,i,encoders.scale));
-    else if(width===750)rows.forEach(i=>put(122,cy(i),i,.74));
+    else if(width===750)rows.forEach(i=>put(cvRow.encoder,cy(i),i,.74));
   });
 }
 function display(scene,w,h,x,y,k=3){
@@ -145,7 +147,7 @@ export async function prepare(racked=false){
   let screen,footer,registers,values,keys,redraw,markers;
   const ports=[...data.inputPlaces,[560,17]];
   for(const i of rows){
-    ports.push([91,cy(i)]);
+    ports.push([cvRow.input,cy(i)]);
     for(let j=0;j<5;j++)ports.push([595+32*j,cy(i)]);
   }
   function build(scene,model){
@@ -155,7 +157,7 @@ export async function prepare(racked=false){
     screen=display(scene,237,304,207,47,3);
     registers=[0,1].map(i=>display(scene,42,19,449+44*i,18));
     footer=display(scene,503,20,77,358,3);
-    values=rows.map(i=>[display(scene,56,13,138,cy(i)+1),display(scene,i?76:49,15,455,cy(i)+1)]);
+    values=rows.map(i=>[display(scene,56,13,cvRow.caption-2,cy(i)+1),display(scene,i?76:49,15,455,cy(i)+1)]);
     return root;
   }
   function label(i,n){
@@ -339,10 +341,10 @@ export async function prepare(racked=false){
       const dist=u=>Math.hypot(x-u,y-cy(i));
       if(x>=207&&x<444&&pages.page)return ['editor',0,pages.hit(x-207,y-47)];
       if(x>=207&&x<444)return [x>=420?'solo':x>=400?'mute':'lane',i];
-      if(!racked&&dist(91)<12)return ['jack',i];
-      if(Math.hypot(b.x-X(122),b.y-Y(cy(i)))<3.2||dist(122)<9)return ['base',i];
-      if(dist(122)<16.5)return ['depth',i];
-      if(x>138&&x<202)return ['base',i];
+      if(!racked&&dist(cvRow.input)<12)return ['jack',i];
+      if(Math.hypot(b.x-X(cvRow.encoder),b.y-Y(cy(i)))<3.2||dist(cvRow.encoder)<9)return ['base',i];
+      if(dist(cvRow.encoder)<16.5)return ['depth',i];
+      if(x>=cvRow.caption-2&&x<cvRow.encoder-16)return ['base',i];
       if(x>=449&&x<535)return ['base',8+i];
     }
     function show(h){
