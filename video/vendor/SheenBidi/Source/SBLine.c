@@ -17,6 +17,7 @@
 #include <SBConfig.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "PairingLookup.h"
 #include "SBAlgorithm.h"
@@ -30,33 +31,26 @@
 typedef struct _LineContext {
     const SBBidiType *refTypes;
     SBLevel *fixedLevels;
-    SBUInteger runCount;
-    SBLevel maxLevel;
 } LineContext, *LineContextRef;
 
-static SBLevel CopyLevels(SBLevel *destination,
-    const SBLevel *source, SBUInteger length, SBUInteger *runCount)
+/* Signal Cult modification: count actual runs after the L1 resets.
+ * Every nonempty line starts with one run, even without level changes. */
+static SBUInteger CountRuns(const SBLevel *levels, SBUInteger length, SBLevel *maxLevel)
 {
-    SBLevel lastLevel = SBLevelInvalid;
-    SBLevel maxLevel = 0;
-    SBUInteger totalRuns = 0;
+    SBUInteger index;
+    SBUInteger count = 1;
+    *maxLevel = levels[0];
 
-    while (length--) {
-        SBLevel level = *(source++);
-        *(destination++) = level;
-
-        if (level != lastLevel) {
-            totalRuns += 1;
-
-            if (level > maxLevel) {
-                maxLevel = level;
+    for (index = 1; index < length; index++) {
+        if (levels[index] != levels[index - 1]) {
+            count += 1;
+            if (levels[index] > *maxLevel) {
+                *maxLevel = levels[index];
             }
         }
     }
 
-    *runCount = totalRuns;
-
-    return maxLevel;
+    return count;
 }
 
 static LineContextRef CreateLineContext(const SBBidiType *types, const SBLevel *levels, SBUInteger length)
@@ -77,7 +71,7 @@ static LineContextRef CreateLineContext(const SBBidiType *types, const SBLevel *
 
         context->refTypes = types;
         context->fixedLevels = fixedLevels;
-        context->maxLevel = CopyLevels(fixedLevels, levels, length, &context->runCount);
+        memcpy(fixedLevels, levels, sizeLevels);
 
         return context;
     }
@@ -144,7 +138,6 @@ static void ResetLevels(LineContextRef context, SBLevel baseLevel, SBUInteger ch
             SetNewLevel(levels + index, length + 1, baseLevel);
             length = 0;
             reset = SBTrue;
-            context->runCount += 1;
             break;
 
         case SBBidiTypeLRE:
@@ -164,8 +157,6 @@ static void ResetLevels(LineContextRef context, SBLevel baseLevel, SBUInteger ch
             if (reset) {
                 SetNewLevel(levels + index, length + 1, baseLevel);
                 length = 0;
-
-                context->runCount += 1;
             }
             break;
 
@@ -258,16 +249,21 @@ SB_INTERNAL SBLineRef SBLineCreate(SBParagraphRef paragraph,
              && lineOffset >= paragraph->offset
              && (lineOffset + lineLength) <= (paragraph->offset + paragraph->length));
 
+    if (!lineLength) {
+        return NULL;
+    }
+
     context = CreateLineContext(refTypes, refLevels, lineLength);
 
     if (context) {
+        SBLevel maxLevel;
         ResetLevels(context, paragraph->baseLevel, lineLength);
 
-        line = AllocateLine(context->runCount);
+        line = AllocateLine(CountRuns(context->fixedLevels, lineLength, &maxLevel));
 
         if (line) {
             line->runCount = InitializeRuns(line->fixedRuns, context->fixedLevels, lineLength, lineOffset);
-            ReorderRuns(line->fixedRuns, line->runCount, context->maxLevel);
+            ReorderRuns(line->fixedRuns, line->runCount, maxLevel);
 
             line->codepointSequence = paragraph->algorithm->codepointSequence;
             line->offset = lineOffset;

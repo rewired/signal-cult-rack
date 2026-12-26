@@ -154,8 +154,13 @@ ifndef ARCH_WIN
 	./build/process-test
 endif
 
-.PHONY: test-typography
-test-typography: | sc-sync-brand
+.PHONY: test-typography test-bidi
+test-bidi:
+	mkdir -p build
+	$(CC) -std=c11 -Ivendor/SheenBidi/Headers tests/bidi.c -o build/bidi-test
+	./build/bidi-test
+
+test-typography: | sc-sync-brand test-bidi
 test-typography: build/src/typography.cpp.o build/src/harfbuzz.cpp.o $(filter build/vendor/libtess2/% build/vendor/SheenBidi/%,$(OBJECTS))
 	$(CXX) -std=c++17 tests/typography.cpp $^ $(if $(ARCH_WIN),-ldwrite) $(if $(ARCH_MAC),-framework CoreText -framework CoreFoundation) -o build/typography-test
 	./build/typography-test

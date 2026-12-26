@@ -17,6 +17,7 @@
 #include <SBConfig.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "BidiChain.h"
 #include "BidiTypeLookup.h"
@@ -66,6 +67,9 @@ static ParagraphContextRef CreateParagraphContext(const SBBidiType *types, SBLev
         RunQueueInitialize(&context->runQueue);
         IsolatingRunInitialize(&context->isolatingRun);
 
+        /* Signal Cult modification: link 0 is the sentinel. BidiChainIsSingle
+         * also reads the code units skipped when equal types are merged. */
+        memcpy(fixedTypes + 1, types, sizeof(*types) * length);
         PopulateBidiChain(&context->bidiChain, types, length);
 
         return context;
