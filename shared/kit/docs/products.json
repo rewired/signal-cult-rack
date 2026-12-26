@@ -3,12 +3,13 @@
   "homeUrl": "https://docs.signal-cult.works/",
   "brandUrl": "https://signal-cult.works/",
   "legacyHomeUrl": "https://rewired.github.io/signal-cult-rack/",
+  "repoUrl": "https://github.com/rewired/signal-cult-rack",
   "youtubeUrl": "https://www.youtube.com/@Signal-Cult",
   "vcvRackUrl": "https://vcvrack.com/Rack",
   "products": {
     "audio": {
       "id": "audio",
-      "coverText": "Sequence notes with Drift and shape the sound with Filter Cult.",
+      "coverText": "Sequence notes with Drift, play chords in Score and shape the sound with Filter Cult.",
       "name": "Audio",
       "fullName": "Signal Cult Audio",
       "slug": "SignalCult",
@@ -21,7 +22,7 @@
       "plateUrl": "https://docs.signal-cult.works/audio/#plate",
       "repoUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
       "releasesUrl": "https://docs.signal-cult.works/#combined",
-      "summary": "Write drum patterns and melodies on eight tracks with Drift. Shape the sound with 81 filter models in Filter Cult.",
+      "summary": "Write drum patterns and melodies on eight tracks with Drift. Turn chords into rhythms with Score. Shape the sound with 81 filter models in Filter Cult.",
       "legacySiteUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
     },
     "video": {
@@ -65,6 +66,7 @@
       "name": "Patchport",
       "fullName": "Signal Cult Patchport",
       "slug": "Patchport",
+      "platformLabel": "VCV Rack 2 · Windows x64",
       "status": "Optional plugin · Windows x64",
       "optional": true,
       "accent": "#20e6c1",

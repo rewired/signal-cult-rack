@@ -3,31 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signal Cult · Audio, Video, Link and Patchport for VCV Rack</title>
-<meta name="description" content="Signal Cult brings audio, video and network modules to VCV Rack 2, a virtual modular synthesizer. Watch three music videos, download the patches and see how they work.">
-<link rel="canonical" href="@@HOME_URL@@">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Signal Cult · Audio, Video, Link and Patchport for VCV Rack">
-<meta property="og:description" content="Signal Cult brings audio, video and network modules to VCV Rack 2, a virtual modular synthesizer. Watch three music videos, download the patches and see how they work.">
-<meta property="og:url" content="@@HOME_URL@@">
-<meta property="og:image" content="@@HOME_URL@@assets/share.jpg">
-<meta property="og:image:alt" content="Signal Cult artwork from the landing page">
-<meta name="twitter:card" content="summary_large_image">
+@@METADATA@@
 <link rel="icon" href="assets/signal-cult-favicon-dark.svg">
-<style>@@WEB_STYLES@@</style>
-<script>document.fonts.load('32px Ox')</script>
-<link rel="stylesheet" href="site.css?v=17">
+@@FONT_HEAD@@
+<link rel="stylesheet" href="site.css?v=20">
 <script defer src="site.js?v=6"></script>
 <script defer src="assets/motion.js"></script>
 <script type="module" src="assets/tour.js?v=33"></script>
 </head>
-<body>
-@@ICON_SPRITE@@
-<a class="skip-main" href="#main">Skip to main content</a>
-<header><div class="wrap bar">
-  <a class="brand" href="./"><img src="assets/signal-cult-dark.svg" width="26" height="40" alt="">signal <b>cult</b></a>
-  <nav aria-label="Main"><a href="#tour">Modules</a><a href="#patches">Performances</a><a target="_blank" rel="noopener noreferrer" href="https://github.com/rewired/signal-cult-rack">GitHub @@ICON:open_in_new@@</a></nav>
-</div></header>
+@@HEADER@@
 <main id="main" tabindex="-1">
 <section class="invocation" aria-labelledby="headline">
   <div class="sc-scene" aria-hidden="true"><img src="assets/grey-plate.webp" srcset="assets/grey-plate-512.webp 512w, assets/grey-plate-768.webp 768w, assets/grey-plate-1024.webp 1024w, assets/grey-plate-1600.webp 1600w, assets/grey-plate.webp 3200w" width="3200" height="1800" decoding="async" alt="" sizes="(max-width:760px) max(498px,124vw), (max-width:1000px) 943px, (max-width:1650px) max(1032px,89vw), 1480px" fetchpriority="high" style="background:center/cover url(data:image/jpeg;base64,@@HERO_PREVIEW@@)"><canvas></canvas></div>
@@ -39,53 +23,11 @@
       <div class="facts">@@MODULE_COUNT@@ modules · Free &amp; open source · GPL-3.0+</div>
       <div class="actions"><a class="primary" href="#tour">Explore modules @@ICON:arrow_downward@@</a><a class="outline" href="#combined" aria-haspopup="dialog">Download @@ICON:arrow_downward@@</a></div>
     </div>
-    <div class="readout"><span class="label">Fig. 01 <em>/</em> The invocation</span><button class="sc-motion" aria-label="Pause animation">@@ICON:pause@@@@ICON:play_arrow@@</button></div>
+    @@READOUT@@
   </div>
 </section>
 
-<div id="plugins"></div><section id="tour" class="offline" aria-label="3D module tour">
- <div class="tour-stage">
-  <canvas id="view" aria-hidden="true"></canvas>
-  <div class="tour-loading" data-model-bytes="@@MODEL_BYTES@@" hidden>
-   <span role="status">LOADING DATA</span><span aria-hidden="true"></span>
-   <progress max="100" aria-label="Loading 3D data"></progress>
-  </div>
-  <div class="tour-top wrap">
-   <nav aria-label="Tour"><a href="#audio-tour">01 Audio</a><a href="#video-tour">02 Video</a><a href="#link-tour">03 Link</a></nav>
-   <a href="#patches" aria-label="Skip to performances"><span>Performances</span><span class="short">Skip</span> ↓</a>
-  </div>
-  <div class="tour-words" aria-hidden="true">
-   <span class="erode" data-at=".005">8 TRACKS</span>
-   <span class="erode" data-at=".154">POLYMETER</span>
-   <span class="erode" data-at=".303">81 FILTERS</span>
-   <span class="erode" data-at=".452">16 VOICES</span>
-   <span class="erode" data-at="1.65">52 VIDEO MODULES</span>
-   <span class="erode" data-at="1.80">VIDEO TO SOUND</span>
-   <span class="erode" data-at="1.95">4K RENDERING</span>
-   <span class="erode" data-at="2.10">LIVE VIDEO I/O</span>
-   <span class="erode" data-at="2.94">CV OVER LAN</span>
-   <span class="erode" data-at="3.10">ABLETON LINK</span>
-   <span class="erode" data-at="3.73">SECURED SESSIONS</span>
-  </div>
-  <div class="tour-text">
-   <article><div class="label">01 &nbsp; / &nbsp; Drift + Filter Cult</div><h2 class="erode">AUDIO</h2>
-   <p><strong>140 steps before it all lines up again.</strong> Give the kick four steps, the bass seven and <a href="@@AUDIO_SITE@@filtercult/#tour">Filter Cult’s</a> cutoff five. <a href="@@AUDIO_SITE@@drift/">Drift</a> runs all three at once.</p>
-   <div class="actions"><a target="_blank" rel="noopener noreferrer" href="@@AUDIO_SITE@@">Audio manual ↗</a><a href="#combined" aria-haspopup="dialog">Download ↓</a></div></article>
-   <article><div class="label">02 &nbsp; / &nbsp; Fractal + Monitor</div><h2 class="erode">VIDEO</h2>
-   <p><strong>Take a kick drum into the third dimension.</strong> Dive into a <a href="@@VIDEO_SITE@@#Fractal">fractal</a> on every beat. Spin a 3D model with your bassline. <a href="@@VIDEO_SITE@@#VideoSend">Send</a> and <a href="@@VIDEO_SITE@@#VideoReceive">receive</a> live video via Spout, Syphon or PipeWire.</p>
-   <div class="actions"><a target="_blank" rel="noopener noreferrer" href="@@VIDEO_SITE@@">Video manual ↗</a><a href="#combined" aria-haspopup="dialog">Download ↓</a></div></article>
-   <article><div class="label">03 &nbsp; / &nbsp; Session + Send + Receive</div><h2 class="erode">LINK</h2>
-   <p><strong>Two machines. One instrument.</strong> Play a chord on one laptop. Let the other turn each note into light. Link carries <a href="@@LINK_SITE@@#poly">16 voices per cable</a> across your LAN.</p>
-   <div class="actions"><a target="_blank" rel="noopener noreferrer" href="@@LINK_SITE@@">Link manual ↗</a><a href="#combined" aria-haspopup="dialog">Download ↓</a></div></article>
-  </div>
-  <div class="tour-bottom wrap">
-   <a id="tour-next" href="#audio-tour">Audio overview ↓</a>
-   <div class="tour-track"></div>
-   <a href="assets/3d/CREDITS.md">3D credits</a><button class="sc-motion" aria-label="Pause animation">@@ICON:pause@@@@ICON:play_arrow@@</button>
-  </div>
- </div>
- <div id="audio-tour"></div><div id="video-tour"></div><div id="link-tour"></div>
-</section>
+<div id="plugins"></div>@@TOUR@@
 <section class="wrap" aria-label="Optional plugin">
   <article class="optional" id="patchport">
     <div>
@@ -123,7 +65,7 @@
   </div>
   <div class="patch">
     <img data-src="assets/druckkammer.webp" width="360" height="360" alt="" loading="lazy">
-    <div><h3>Druckkammer</h3><p>The hi-hat lights up the spots on a mushroom.</p></div>
+    <div><h3>Druckkammer</h3><p>The hi-hat changes the size of the white spots on the mushroom cap.</p></div>
     <a class="tutorial" href="@@VIDEO_SITE@@#druckkammer" aria-label="Tutorial for Druckkammer">Tutorial @@ICON:arrow_forward@@</a>
     <a class="youtube" href="https://www.youtube.com/watch?v=Yor1v_KSNAs" target="_blank" rel="noopener noreferrer" aria-label="Watch Druckkammer on YouTube">YouTube @@ICON:open_in_new@@</a>
   </div>
@@ -137,35 +79,13 @@
 
 
 </main>
-<footer class="wrap bar"><span>© 2026 Signal Cult · <a href="assets/Signal-Cult.txt">Artwork</a> · <a href="assets/GPL-3.0.txt">GPL</a> · <a href="assets/Oxanium-OFL.txt">Font</a> · <a href="assets/Material-Symbols.txt">Icons</a></span>
-<nav aria-label="Project source directories"><a target="_blank" rel="noopener noreferrer" href="@@AUDIO_REPO@@">Audio @@ICON:open_in_new@@</a><a target="_blank" rel="noopener noreferrer" href="@@VIDEO_REPO@@">Video @@ICON:open_in_new@@</a><a target="_blank" rel="noopener noreferrer" href="@@LINK_REPO@@">Link @@ICON:open_in_new@@</a><a target="_blank" rel="noopener noreferrer" href="@@PATCHPORT_REPO@@">Patchport @@ICON:open_in_new@@</a></nav>
-<a href="@@YOUTUBE_URL@@" target="_blank" rel="noopener noreferrer">YouTube @@ICON:open_in_new@@</a>
-  <a target="_blank" rel="noopener noreferrer" href="@@VCV_RACK_URL@@">Get VCV Rack @@ICON:open_in_new@@</a>
-  <nav class="brand-links" aria-label="Signal Cult website and legal information">
-    <a href="@@BRAND_URL@@">Signal Cult @@ICON:open_in_new@@</a>
-    <a href="@@BRAND_URL@@imprint/">Legal Notice / Impressum</a>
-    <a href="@@BRAND_URL@@privacy/">Privacy / Datenschutz</a>
-  </nav>
-</footer>
+@@FOOTER@@
 <dialog aria-labelledby="film">
   <div class="bar"><h3 id="film"></h3><button aria-label="Close preview">@@ICON:close@@</button></div>
   <video controls playsinline preload="none" aria-label="Instrumental patch performance"></video>
   <div class="bar"><a id="watch" target="_blank" rel="noopener noreferrer">Full video on YouTube @@ICON:open_in_new@@</a><a id="lesson">Open tutorial @@ICON:arrow_forward@@</a></div>
 </dialog>
-<dialog id="combined" aria-labelledby="beta-title">
- <form method="dialog"><button aria-label="Close downloads">×</button></form>
- <div class="label">VCV Rack 2 · Signal Cult @@RACK_VERSION@@</div>
- <h2 id="beta-title">Download Signal Cult</h2>
- <p>One plugin includes Audio, Video and Link. Download directly from GitHub. Choose the build that matches your copy of Rack.</p>
- <div class="packages">
-   <a data-build="win-x64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-win-x64.vcvplugin">Windows · x64 ↓</a>
-   <a data-build="mac-arm64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-mac-arm64.vcvplugin">macOS · Apple silicon ↓</a>
-   <a data-build="mac-x64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-mac-x64.vcvplugin">macOS · Intel ↓</a>
-   <a data-build="lin-x64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-lin-x64.vcvplugin">Linux · x64 ↓</a>
- </div>
- <p>Save the <code>.vcvplugin</code> file in the <code id="plugin-folder">plugins-&lt;OS&gt;-&lt;CPU&gt;</code> folder inside your <a target="_blank" rel="noopener noreferrer" href="https://vcvrack.com/manual/Installing">Rack user folder</a>, then restart Rack.</p>
- <p><a class="release-link" target="_blank" rel="noopener noreferrer" href="https://github.com/rewired/signal-cult-rack/releases/tag/v@@RACK_VERSION@@">Release notes, patches and offline manuals&nbsp;↗</a></p>
- <p>Patchport has a <a target="_blank" rel="noopener noreferrer" href="@@PATCHPORT_SITE@@download/">separate download&nbsp;↗</a>.</p>
-</dialog>
+@@DOWNLOADS@@
+@@LICENSE_READER@@
 </body>
 </html>

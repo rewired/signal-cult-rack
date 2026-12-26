@@ -1,0 +1,44 @@
+<section id="tour" class="offline" aria-label="3D module tour">
+ <div class="tour-stage">
+  <canvas id="view" aria-hidden="true"></canvas>
+  <div class="tour-loading" data-model-bytes="@@MODEL_BYTES@@" hidden>
+   <span role="status">LOADING DATA</span><span aria-hidden="true"></span>
+   <progress max="100" aria-label="Loading 3D data"></progress>
+  </div>
+  <div class="tour-top wrap">
+   <nav aria-label="Tour"><a href="#audio-tour">01 Audio</a><a href="#video-tour">02 Video</a><a href="#link-tour">03 Link</a></nav>
+   <a href="@@TOUR_NEXT@@" aria-label="@@TOUR_SKIP@@"><span>@@TOUR_LABEL@@</span><span class="short">Skip</span> ↓</a>
+  </div>
+  <div class="tour-words" aria-hidden="true">
+   <span class="erode" data-at=".005">8 TRACKS</span>
+   <span class="erode" data-at=".154">POLYMETER</span>
+   <span class="erode" data-at=".303">81 FILTERS</span>
+   <span class="erode" data-at=".452">16 VOICES</span>
+   <span class="erode" data-at="1.65">@@VIDEO_MODULE_COUNT@@ VIDEO MODULES</span>
+   <span class="erode" data-at="1.80">VIDEO TO SOUND</span>
+   <span class="erode" data-at="1.95">4K RENDERING</span>
+   <span class="erode" data-at="2.10">LIVE VIDEO I/O</span>
+   <span class="erode" data-at="2.94">CV OVER LAN</span>
+   <span class="erode" data-at="3.10">ABLETON LINK</span>
+   <span class="erode" data-at="3.73">SECURED SESSIONS</span>
+  </div>
+  <div class="tour-text">
+   <article><div class="label">01 &nbsp; / &nbsp; Drift + Filter Cult</div><h2 class="erode">AUDIO</h2>
+   <p><strong>140 steps before it all lines up again.</strong> Set <a href="@@AUDIO_SITE@@drift/">Drift</a> to four steps for kick, seven for bass and five for <a href="@@AUDIO_SITE@@filtercult/#tour">Filter Cult’s</a> cutoff. <a href="@@AUDIO_SITE@@filtercult/#lab/71">Hear Vector Filter and compare all 81 models.</a></p>
+   <div class="actions"><a target="_blank" rel="noopener noreferrer" href="@@AUDIO_SITE@@">Audio manual ↗</a><a href="#combined" aria-haspopup="dialog">Download ↓</a></div></article>
+   <article><div class="label">02 &nbsp; / &nbsp; Fractal + Monitor</div><h2 class="erode">VIDEO</h2>
+   <p><strong>Take a kick drum into the third dimension.</strong> Dive into a <a href="@@VIDEO_SITE@@#Fractal">fractal</a> on every beat. Spin a 3D model with your bassline. <a href="@@VIDEO_SITE@@#VideoSend">Send</a> and <a href="@@VIDEO_SITE@@#VideoReceive">receive</a> live video via Spout, Syphon or PipeWire.</p>
+   <div class="actions"><a target="_blank" rel="noopener noreferrer" href="@@VIDEO_SITE@@">Video manual ↗</a><a href="#combined" aria-haspopup="dialog">Download ↓</a></div></article>
+   <article><div class="label">03 &nbsp; / &nbsp; Session + Send + Receive</div><h2 class="erode">LINK</h2>
+   <p><strong>Two machines. One instrument.</strong> Play a chord on one laptop. Let the other turn each note into light. Link carries <a href="@@LINK_SITE@@#poly">16 voices per cable</a> across your LAN.</p>
+   <div class="actions"><a target="_blank" rel="noopener noreferrer" href="@@LINK_SITE@@">Link manual ↗</a><a href="#combined" aria-haspopup="dialog">Download ↓</a></div></article>
+  </div>
+  <div class="tour-bottom wrap">
+   <a id="tour-next" href="#audio-tour">Audio overview ↓</a>
+   <div class="tour-track"></div>
+   <a data-license data-content="tour-credits" aria-haspopup="dialog" target="_blank" rel="noopener" href="assets/3d/CREDITS.md">3D credits</a><button class="sc-motion" aria-label="Pause animation">@@ICON:pause@@@@ICON:play_arrow@@</button>
+  </div>
+ </div>
+ <div id="audio-tour"></div><div id="video-tour"></div><div id="link-tour"></div>
+</section>
+<template id="tour-credits">@@TOUR_CREDITS@@</template>

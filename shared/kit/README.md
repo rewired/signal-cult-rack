@@ -57,3 +57,5 @@ The [Oxanium font](assets/brand/Oxanium-OFL.txt) uses OFL 1.1. Product notices c
 
 Run `python3 shared/kit/check_licenses.py dist/Plugin.vcvplugin` from a consumer
 checkout with zstd on PATH. The checker also accepts a Patches or LAN16 ZIP.
+
+See [Shared website components](website/README.md) for landing page templates and checks.

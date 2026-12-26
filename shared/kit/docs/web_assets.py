@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import html
+import json
 import re
 from pathlib import Path
 
@@ -52,7 +54,36 @@ def write_icon_license(assets: Path) -> None:
         + license_text, encoding="utf-8")
 
 
+def legal_links(base, *, local=False):
+    links = []
+    for path, label in (("imprint", "Legal Notice / Impressum"), ("privacy", "Privacy / Datenschutz")):
+        if local:
+            links.append(f'<a href="{path}/index.html" class="legal-link">{label}</a>')
+        else:
+            links.append(f'<a data-legal aria-haspopup="dialog" href="{html.escape(base)}{path}/">{label}</a>')
+    return "".join(links)
+
+
+def youtube_script():
+    notice = (KIT_ROOT / "docs/youtube-notice.txt").read_text("utf-8").strip()
+    return (KIT_ROOT / "website/youtube.js").read_text("utf-8").replace(
+        "@@YOUTUBE_NOTICE@@", json.dumps(notice, ensure_ascii=False))
+
+
+def website_links() -> str:
+    products = json.loads((KIT_ROOT / "docs/products.json").read_text("utf-8"))
+    base = products["brandUrl"]
+    return ('<div class="sc-website" role="navigation" aria-label="Signal Cult website and legal information">'
+            f'<a href="{html.escape(base)}">Signal Cult</a>{legal_links(base)}</div>')
+
+
+def license_reader() -> str:
+    return (KIT_ROOT / "docs/license-reader.in.html").read_text("utf-8")
+
+
 def render_overview(template: str) -> str:
+    template = template.replace("@@WEBSITE_LINKS@@", website_links())
+    template = template.replace("@@LICENSE_READER@@", license_reader())
     names, expand = icon_expander()
     page = expand(template)
     return page.replace("@@ICON_SPRITE@@", icon_sprite(names)).replace("@@WEB_STYLES@@", web_styles())

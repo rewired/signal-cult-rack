@@ -1,0 +1,25 @@
+<dialog id="combined" aria-labelledby="beta-title">
+ <form method="dialog"><button aria-label="Close downloads">×</button></form>
+ <div class="label">VCV Rack 2 · Signal Cult @@RACK_VERSION@@</div>
+ <h2 id="beta-title">Download Signal Cult</h2>
+ <p>One plugin includes Audio, Video and Link. Download directly from GitHub. Choose the build that matches your copy of Rack.</p>
+ <div class="platform-check">
+   <button id="detect-platform" type="button" aria-describedby="platform-note">Detect my platform</button>
+   <span id="platform-note">Optional. Checks your OS and CPU locally. Nothing is sent or saved.</span>
+ </div>
+ <div id="platform-result" role="status"></div>
+ <div class="packages">
+   <a data-build="win-x64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-win-x64.vcvplugin">Windows · x64 ↓</a>
+   <a data-build="mac-arm64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-mac-arm64.vcvplugin">macOS · Apple silicon ↓</a>
+   <a data-build="mac-x64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-mac-x64.vcvplugin">macOS · Intel ↓</a>
+   <a data-build="lin-x64" href="https://github.com/rewired/signal-cult-rack/releases/download/v@@RACK_VERSION@@/SignalCult-@@RACK_VERSION@@-lin-x64.vcvplugin">Linux · x64 ↓</a>
+ </div>
+ <p>Save the <code>.vcvplugin</code> file in the <code id="plugin-folder">plugins-&lt;OS&gt;-&lt;CPU&gt;</code> folder inside your <a target="_blank" rel="noopener noreferrer" href="https://vcvrack.com/manual/Installing">Rack user folder</a>, then restart Rack.</p>
+ <p><a class="release-link" target="_blank" rel="noopener noreferrer" href="https://github.com/rewired/signal-cult-rack/releases/tag/v@@RACK_VERSION@@">Release notes, patches and offline manuals&nbsp;↗</a></p>
+ <p>Patchport has a <a target="_blank" rel="noopener noreferrer" href="@@PATCHPORT_SITE@@download/">separate download&nbsp;↗</a>.</p>
+</dialog>
+<script>
+(() => {
+@@DOWNLOAD_JS@@
+})();
+</script>

@@ -438,6 +438,7 @@ function performancePlayer(film,poster,title,duration){
  ${hosted?'<button id="switchScore" onclick="switchScore()">Use YouTube player</button>':''}
  </div></figure>`
 }
+@@YOUTUBE_JS@@
 function switchScore(){
  const video=$('#scorePlayer'), frame=$('#youtubeScore'), toggle=$('#switchScore')
  if(frame){
@@ -447,11 +448,26 @@ function switchScore(){
   return
  }
  video.pause()
- const embed=document.createElement('iframe')
+ const consent=document.createElement('dialog')
+ consent.setAttribute('aria-labelledby','youtubeTitle')
+ consent.style.width='min(92vw, 34rem)'
+ consent.innerHTML='<h2 id="youtubeTitle">Load YouTube?</h2><div></div>'
+ youtubePermission(consent.querySelector('div'),{
+  privacy:@@YOUTUBE_PRIVACY@@,
+  explanation:'Choose Cancel to keep the local player. To withdraw consent, choose Use local player.',
+  allow:()=>consent.close('allow'), cancel:()=>consent.close()
+ })
+ consent.querySelector('#decline').autofocus=true
+ toggle.closest('figure').append(consent)
+ consent.addEventListener('close',()=>{
+  consent.remove()
+  if(consent.returnValue==='allow' && video.isConnected) loadScorePlayer(video,toggle)
+ },{once:true})
+ consent.showModal()
+}
+function loadScorePlayer(video,toggle){
+ const embed=youtubeFrame(video.getAttribute('aria-label'))
  embed.id='youtubeScore'
- embed.title=video.getAttribute('aria-label')
- embed.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'
- embed.referrerPolicy='strict-origin-when-cross-origin'
  video.style.display='none'
  video.after(embed)
  toggle.textContent='Use local player'
@@ -463,7 +479,7 @@ function seekScore(time){
  link.href='https://youtu.be/'+link.dataset.film+(seconds?'?t='+seconds:'')
  link.textContent=seconds?'Watch on YouTube at '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' ↗':'Watch on YouTube ↗'
  player.currentTime=time
- if(embed)embed.src='https://www.youtube-nocookie.com/embed/'+link.dataset.film+'?autoplay=1&start='+seconds
+ if(embed)embed.src=youtubeSource(link.dataset.film,seconds)
  else player.play().catch(()=>{})
  ;(embed||player).scrollIntoView({block:'center'})
 }

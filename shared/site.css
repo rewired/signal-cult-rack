@@ -171,11 +171,6 @@ sup{font:12px var(--sc-font-mono);color:var(--sc-video-text);letter-spacing:.08e
 .sc-outro .actions,.sc-outro .label{justify-content:center}
 .sc-outro h2{font-size:clamp(32px,6.6vw,112px);letter-spacing:.02em;margin-top:27px;color:var(--white)}
 footer{padding:24px 0}
-footer .brand-links{order:4;flex-basis:100%;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
-footer .brand-links a:first-child{margin-right:auto;color:var(--white);font-weight:600}
-@media(max-width:760px){
- footer .brand-links{margin-top:0;padding-top:12px;flex-direction:column;align-items:flex-start;gap:0}
-}
 @media(max-width:1000px){
  .wrap{width:91%}.copy{max-width:48%}.copy .actions a{padding:0 14px;gap:10px}
  .stage{grid-template-columns:minmax(0,1fr);gap:30px}
@@ -273,7 +268,14 @@ body>header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--
 #combined{width:min(92vw,570px);padding:clamp(20px,4vw,36px);background:var(--sc-bg-side)}
 #combined::backdrop{background:#000b;backdrop-filter:blur(8px)}
 #combined form{float:right}
-#combined button{font:26px/1 Arial}
+#combined form button{font:26px/1 Arial}
+.platform-check{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+#detect-platform{width:auto;height:auto;min-height:44px;padding:10px 14px;border:1px solid var(--sc-audio);border-radius:4px;color:var(--sc-audio);font:600 15px/1.3 var(--sc-font-body)}
+#detect-platform:hover{color:var(--sc-bg-deep);background:var(--sc-audio)}
+#detect-platform:disabled{opacity:.65;cursor:progress}
+#platform-note{flex:1 1 200px;color:var(--sc-muted);font-size:14px;line-height:1.45}
+#platform-result:not(:empty){margin-top:12px;font-size:15px;color:var(--sc-ink)}
+#combined .packages{margin:16px 0}
 #combined h2{margin:20px 0;font-size:clamp(26px,4vw,37px)}
 #combined p{font-size:15px;margin-top:12px}
 #combined p a{color:var(--sc-ink);text-decoration:underline;text-underline-offset:3px}
@@ -345,4 +347,26 @@ dialog .packages a{text-decoration:none;padding:12px;border:1px solid #ffffff36;
  .tour-top>a{gap:4px}
  footer nav{gap:8px 14px}
  .facts{font-size:12px}
+}
+
+.sc-license .sc-credits {
+  display:block; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere;
+  padding:clamp(18px,4vw,32px); color:var(--sc-body); font:normal 16px/1.6 system-ui,sans-serif;
+}
+.sc-license .sc-credits h1 { margin:0 0 1em; color:var(--sc-ink); font:700 clamp(21px,4vw,28px)/1.2 system-ui,sans-serif; letter-spacing:normal; text-transform:none }
+.sc-license .sc-credits p { max-width:none; margin:0 0 1em; font:inherit; color:inherit }
+.sc-license .sc-credits p:last-child { margin-bottom:0 }
+.sc-license .sc-credits pre { padding:0; max-height:none; overflow:visible }
+.sc-license .sc-credits [data-credit-license] {
+  display:inline; width:auto; height:auto; white-space:nowrap; background:none; padding:0; border:0; min-height:0; font:inherit;
+}
+.sc-license .sc-credits [data-credit-license], .sc-license .sc-credits a {
+  color:var(--sc-audio); text-decoration:underline; text-underline-offset:.18em;
+}
+
+/* Docs landing page overrides. Shared styles live in kit/website/base.css. */
+footer .brand-links{order:4;flex-basis:100%;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+footer .brand-links a:first-child{margin-right:auto;color:var(--white);font-weight:600}
+@media(max-width:760px){
+ footer .brand-links{margin-top:0;padding-top:12px;flex-direction:column;align-items:flex-start;gap:0}
 }

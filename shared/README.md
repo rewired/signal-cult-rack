@@ -6,7 +6,7 @@ Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. U
 
 | Project | Try it | Download |
 | --- | --- | --- |
-| [Audio](https://github.com/rewired/signal-cult-rack/tree/main/audio) | Write a sequence in [Drift’s Melody Lab](https://docs.signal-cult.works/audio/drift/#lab) or compare 81 filters in [Filter Cult’s Listening Lab](https://docs.signal-cult.works/audio/filtercult/#lab). Label an instrument row with [Plate 4P](https://docs.signal-cult.works/audio/#plate). | [Download Signal Cult](https://docs.signal-cult.works/#combined) |
+| [Audio](https://github.com/rewired/signal-cult-rack/tree/main/audio) | Write a sequence in [Drift’s Melody Lab](https://docs.signal-cult.works/audio/drift/#lab), play chords in [Score](https://docs.signal-cult.works/audio/score/#score) or compare 81 filters in [Filter Cult’s Listening Lab](https://docs.signal-cult.works/audio/filtercult/#lab). Label an instrument row with [Plate 4P](https://docs.signal-cult.works/audio/#plate). | [Download Signal Cult](https://docs.signal-cult.works/#combined) |
 | [Video](https://github.com/rewired/signal-cult-rack/tree/main/video) | [Play Tidal Memory with Islands](https://docs.signal-cult.works/video/#Islands). [Animate a scene with drums](https://docs.signal-cult.works/video/#drum-visuals) or explore the fractal corridor in [The Architecture of Silence](https://docs.signal-cult.works/video/#labyrinth). Preview a video row with [Plate 8P](https://docs.signal-cult.works/video/#Plate). | [Download Signal Cult](https://docs.signal-cult.works/#combined) |
 | [Link](https://github.com/rewired/signal-cult-rack/tree/main/link) | Send [16 CV values per cable](https://docs.signal-cult.works/link/#poly) or polyphonic pitch, gates and triggers. [Test two computers on a LAN](https://docs.signal-cult.works/link/#lan) with the [LAN16 test patches](https://docs.signal-cult.works/link/#lan) and optional Ableton Link sync. Separate module banks with [Plate 2P](https://docs.signal-cult.works/link/#plate). | [Download Signal Cult](https://docs.signal-cult.works/#combined) |
 
@@ -17,6 +17,7 @@ Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. U
 This directory contains the landing page and the common kit for the following products.
 
 - **`kit/cpp/include/sc/`** — Shared C++17 (and GNU++20-clean) UI, CV knob, panel brand, screw, and `Plate` headers.
+- [Shared website components](kit/website/README.md) include the download dialog, tour loader, site navigation and optional YouTube player.
 - **`kit/docs/`** — Shared visual manual template engine (`build_manual.py`, `shell.in.html`, `tokens.css`, `manual.css`, `manual.js`, `check_manual.cjs`) and central product registry (`products.json`).
 - **`kit/guidelines/`** — Binding [Plugin Architecture](kit/guidelines/PLUGIN-ARCHITECTURE.md), [Documentation Template](kit/guidelines/DOCS-TEMPLATE-GUIDE.md), and [Governance](kit/guidelines/GOVERNANCE.md) rules.
 
@@ -26,11 +27,11 @@ Start with the three guidelines above and shared/kit in this monorepo. Use the f
 
 Write the English chapter first. Capture the full module in Rack at 2× in Light and Dark with no cables covering the controls. Keep the connected rack overview separate. A logo refresh only needs new module captures. Map every marker to its explanation and include a short exercise with a visible or audible result. Check zoom, search, downloads and navigation at 390 and 1440 pixels in the site and offline manual.
 
-The [shared template](kit/guidelines/DOCS-TEMPLATE-GUIDE.md) builds the Video, Drift, Filter Cult, Link and Patchport manuals from a manual.json file per manual. The Audio and Video build commands also assemble the project site and release files. Use the shared helpers for galleries, comparison sliders, searchable choices, extra panel controls and Rack downloads. Keep DSP rendering, lesson content and product-specific interactions in project hooks. The [fixture](kit/docs/fixture/) exercises the extension points online and offline.
+The [shared template](kit/guidelines/DOCS-TEMPLATE-GUIDE.md) builds the Video, Drift, Score, Filter Cult, Link and Patchport manuals from a manual.json file per manual. The Audio and Video build commands also assemble the project site and release files. Use the shared helpers for galleries, comparison sliders, searchable choices, extra panel controls and Rack downloads. Keep DSP rendering, lesson content and product-specific interactions in project hooks. The [fixture](kit/docs/fixture/) exercises the extension points online and offline.
 
 The previous `link/` path forwards readers to the [Link manual](https://docs.signal-cult.works/link/) and preserves chapter links.
 
-Run `python3 build_site.py --site _site` (or `--sync-root`) to rebuild the landing page from `index.in.html`, `site.base.css`, `kit/docs/tokens.css`, and `kit/docs/products.json`. Generate all sites locally. Only the contents of `_site/` belong in a Pages deployment.
+Run `python3 build_site.py --site _site` (or `--sync-root`) to rebuild the landing page from the [shared website components](kit/website/README.md), `index.in.html`, `site.base.css`, `kit/docs/tokens.css`, and `kit/docs/products.json`. Generate all sites locally. Only the contents of `_site/` belong in a Pages deployment.
 
 The site uses Oxanium SemiBold under the [SIL Open Font License](assets/Oxanium-OFL.txt).
 
@@ -43,6 +44,8 @@ Music, recordings and video excerpts © 2026 Signal Cult. All rights reserved. T
 ### Local 3D tour
 
 Run `python build_site.py --combined --site _site --sync-root` from shared. Serve the result over HTTP. The tour loads locally bundled code on approach. Reduced motion and unavailable WebGL use static chapters. The monitor plays a loop from the Fractal manual.
+
+After a Fractal panel export, set NODE_PATH to the browser-testing dependencies and BROWSER_EXE to Chromium or Edge. Run `node tour/render-fractal.cjs` to refresh both textures and validate all 48 CV rows against the Rack SVG.
 
 To rebuild the viewer, install the pinned dependencies with `npm ci --prefix ../../tools/landing-build` after copying tour/package*.json to that directory. Set NODE_PATH to its absolute node_modules directory and run `node tour/build.cjs`. For browser checks, set NODE_PATH to tools/browser-testing/node_modules and run `node tour/check.cjs http://127.0.0.1:8776/` against the local server. Keep the rebuilt files in assets/3d with the sources. The model uses Meshopt compression. Keep the [asset credits](assets/3d/CREDITS.md) with the site.
 

@@ -3,57 +3,39 @@
 from __future__ import annotations
 
 import argparse
-import base64
 import os
-import html
 import json
 import re
 import shutil
 from pathlib import Path
 
-from kit.docs.web_assets import render_overview, write_icon_license
+from kit.docs.web_assets import write_icon_license
+from kit.website import landing
 
 ROOT = Path(__file__).resolve().parent
 KIT = ROOT / "kit"
 
 
 def render_index(products: dict, combined=False) -> str:
-    p = products["products"]
-    manifest = json.loads((ROOT.parent / "plugin.json").read_text("utf-8"))
-    tokens = {
-        "MODULE_COUNT": str(len(manifest["modules"])),
-        "MODEL_BYTES": str((ROOT / "assets/3d/filtercult.glb").stat().st_size),
-        "HERO_PREVIEW": base64.b64encode((ROOT / "assets/grey-plate-preview.jpg").read_bytes()).decode("ascii"),
-        "RACK_VERSION": html.escape(manifest["version"]),
-        "HOME_URL": html.escape(products["homeUrl"]),
-        "BRAND_URL": html.escape(products["brandUrl"]),
-        "VCV_RACK_URL": html.escape(products["vcvRackUrl"]),
-        "YOUTUBE_URL": html.escape(products["youtubeUrl"]),
+    metadata = {
+        "title": "Signal Cult · Audio, Video, Link and Patchport for VCV Rack",
+        "description": "Signal Cult brings audio, video and network modules to VCV Rack 2, a virtual modular synthesizer. Watch three music videos, download the patches and see how they work.",
+        "image": "assets/share.jpg",
+        "alt": "Signal Cult artwork from the landing page",
     }
-    for key, prod in p.items():
-        prefix = key.upper()
-        tokens[f"{prefix}_NAME"] = html.escape(prod["name"])
-        tokens[f"{prefix}_STATUS"] = html.escape(prod["status"])
-        tokens[f"{prefix}_SUMMARY"] = html.escape(prod["summary"])
-        site = products["homeUrl"] + key + "/" if combined else prod["siteUrl"]
-        tokens[f"{prefix}_SITE"] = html.escape(site)
-        tokens[f"{prefix}_PLATE"] = html.escape(prod.get("plateUrl", prod["siteUrl"]))
-        tokens[f"{prefix}_REPO"] = html.escape(prod["repoUrl"])
-        tokens[f"{prefix}_RELEASES"] = html.escape(prod["releasesUrl"])
-
-    template = (ROOT / "index.in.html").read_text("utf-8")
-    template = render_overview(template)
-    return re.sub(r"@@([A-Z0-9_]+)@@", lambda m: tokens[m.group(1)], template)
+    navigation = ('<a href="#tour">Modules</a><a href="#patches">Performances</a>'
+                  '<a target="_blank" rel="noopener noreferrer" href="@@REPO_URL@@">GitHub @@ICON:open_in_new@@</a>')
+    return landing.render((ROOT / "index.in.html").read_text("utf-8"), products,
+                          metadata=metadata, navigation=navigation, combined=combined)
 
 
 def render_css() -> str:
-    tokens_css = (KIT / "docs" / "tokens.css").read_text("utf-8").strip()
-    site_css = (ROOT / "site.base.css").read_text("utf-8").strip()
-    return f"{tokens_css}\n\n{site_css}\n"
+    return landing.stylesheet() + "\n" + (ROOT / "site.base.css").read_text("utf-8").strip() + "\n"
 
 
 def copy_identity(target: Path) -> None:
     write_icon_license(target)
+    shutil.copyfile(KIT / "website/tour.js", target / "tour.js")
     for name in ("illustrations.js", "motion.js"):
         shutil.copy2(KIT / "docs" / name, target / name)
     shutil.copy2(KIT / "LICENSE", target / "GPL-3.0.txt")

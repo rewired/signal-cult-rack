@@ -80,6 +80,7 @@ header, footer {
   flex-wrap: wrap;
 }
 header { border-bottom: 1px solid var(--sc-line); margin-bottom: 32px; }
+.chapter-links { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; width: 100%; }
 footer { border-top: 1px solid var(--sc-line); margin-top: 38px; }
 .header-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 

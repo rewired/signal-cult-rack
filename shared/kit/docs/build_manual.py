@@ -246,6 +246,9 @@ def render_manual(
         return re.sub(r"@@([a-zA-Z0-9_]+)@@", replace, text) if content else text
 
     product_id = cfg.get("product", "audio")
+    if product_id == "video":
+        content["YOUTUBE_JS"] = web_assets.youtube_script()
+        content["YOUTUBE_PRIVACY"] = json.dumps(products["brandUrl"] + "privacy/#youtube")
     prod = products["products"].get(product_id, products["products"]["audio"])
     version = load_version(project_root, cfg)
 
@@ -310,6 +313,11 @@ def render_manual(
         + "</pre></details>"
     )
 
+    if not offline:
+        credits_html = (credits_intro + '<button type="button" data-license aria-haspopup="dialog">'
+                        'Software, artwork and fonts</button>'
+                        '<template id="license-text">' + html.escape(notices_text) + '</template>')
+
     def link_label(label):
         if label.endswith(" ↗"):
             return html.escape(label[:-2]) + " @@ICON:open_in_new@@"
@@ -333,11 +341,14 @@ def render_manual(
                 return to_data_uri(data, "image/webp")
             return write_site_asset(site_dir, data, stem, "webp")
 
+        show_cover = cfg.get("showCover", True)
+        custom_css += "\n" + (KIT_DOCS / "cover.css").read_text("utf-8").replace(
+            "@@SCENE_IMAGE@@", artwork(product_id + "-grey") if show_cover else "none")
         custom_css += "\n" + (KIT_DOCS / "identity.css").read_text("utf-8").replace(
-            "@@PLATE_IMAGE@@", artwork("grey-plate")).replace("@@SCENE_IMAGE@@", artwork(product_id + "-grey"))
+            "@@PLATE_IMAGE@@", artwork("grey-plate"))
         identity = {
             "home": home_page,
-            "intro": prod["coverText"],
+            "intro": prod["coverText"] if show_cover else None,
             "channel": products["youtubeUrl"],
             "overview": products["homeUrl"] + "#plugins",
             "products": [
@@ -381,10 +392,12 @@ def render_manual(
         "HEADER_EXTRA_LINKS": header_extra,
         "PRODUCT_LABEL": html.escape(cfg.get("productLabel") or prod["name"]),
         "VERSION": html.escape(version),
-        "PLATFORM_LABEL": html.escape(cfg.get("platformLabel") or "VCV Rack 2 · Windows x64"),
+        "PLATFORM_LABEL": html.escape(cfg.get("platformLabel") or prod.get("platformLabel") or "VCV Rack 2 · Windows x64 · macOS (Intel and Apple silicon) · Linux x64"),
         "REPO_URL": html.escape(cfg.get("repoUrl") or prod["repoUrl"]),
         "RELEASES_URL": html.escape(cfg.get("releasesUrl") or prod["releasesUrl"]),
         "CREDITS_HTML": credits_html,
+        "WEBSITE_LINKS": "" if offline else web_assets.website_links(),
+        "LICENSE_READER": "" if offline else web_assets.license_reader(),
         "CONFIG_JSON": json.dumps(runtime_config, ensure_ascii=False).replace("</", "<\\/"),
         "ASSETS_JSON": json.dumps(assets, ensure_ascii=False),
         "RACK_JSON_JS": (KIT_DOCS / "rack_json.js").read_text("utf-8"),

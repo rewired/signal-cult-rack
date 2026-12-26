@@ -661,7 +661,7 @@
     const navIdx = navPages.indexOf(p);
     const prev = navIdx > 0 ? navPages[navIdx - 1] : null;
     const next = navIdx >= 0 ? navPages[navIdx + 1] || navPages[0] : navPages[0];
-    $('footer').innerHTML =
+    $('.chapter-links').innerHTML =
       (prev ? '<a href="' + pageLink(prev) + '">@@ICON:chevron_left@@ ' + esc(prev.name) + '</a>' : '<span></span>') +
       (next ? '<a href="' + pageLink(next) + '">' + esc(next.name) + ' @@ICON:chevron_right@@</a>' : '<span></span>');
 
