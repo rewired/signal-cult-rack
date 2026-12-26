@@ -1152,7 +1152,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        50,
+        68,
         0
       ],
       "params": [
@@ -1168,7 +1168,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        59,
+        77,
         0
       ],
       "params": [
@@ -1196,7 +1196,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        75,
+        93,
         0
       ],
       "params": [
@@ -1216,7 +1216,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        68,
+        86,
         0
       ],
       "params": [
@@ -1240,7 +1240,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        81,
+        99,
         0
       ],
       "params": [
@@ -1256,7 +1256,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        90,
+        108,
         0
       ],
       "params": [
@@ -1284,7 +1284,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        99,
+        117,
         0
       ],
       "params": [
@@ -1304,7 +1304,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        105,
+        123,
         0
       ],
       "params": [
@@ -1320,7 +1320,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        114,
+        132,
         0
       ],
       "params": [
@@ -1348,7 +1348,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        123,
+        141,
         0
       ],
       "params": [
@@ -2196,7 +2196,7 @@
         "labels": [
           {
             "moduleId": 1,
-            "x": 351.0,
+            "x": 486.0,
             "y": 1.0,
             "width": 48.0,
             "size": 11.0,

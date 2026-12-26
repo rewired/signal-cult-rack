@@ -26,6 +26,26 @@
       "manualUrl": "https://docs.signal-cult.works/audio/drift/#all"
     },
     {
+      "slug": "DriftInPoly",
+      "name": "Drift In Poly",
+      "description": "Eight assignable polyphonic inputs for Drift, one channel per track",
+      "tags": [
+        "Expander",
+        "Polyphonic"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drift/#drift-in"
+    },
+    {
+      "slug": "DriftOutPoly",
+      "name": "Drift Out Poly",
+      "description": "Eight assignable polyphonic outputs for Drift, one channel per track",
+      "tags": [
+        "Expander",
+        "Polyphonic"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drift/#drift-out"
+    },
+    {
       "slug": "FilterRite",
       "name": "Filter Rite",
       "description": "Polyphonic stereo filter with 81 models, modulation rings and a spectrum analyzer",

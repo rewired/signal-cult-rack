@@ -176,38 +176,21 @@ struct Field : app::Knob {
         if (paramId == Bpm && m && m->patched(0))
             s = "EXT";
         float w = box.size.x;
-        if (control == Rate || control == Direction || control == Follow ||
-            paramId == Target || paramId == Root || paramId == Scale) {
-            const bool track = control >= 0;
-            if (track)
-                label(g, 9, 10, title, ink(), parameterLabelSize, NVG_ALIGN_LEFT);
-            nvgSave(g);
-            if (track)
-                nvgTranslate(g, 5.f, 16.f);
-            sc::ui::drawPanelControl(g, {track ? w - 9.f : w, 20.f}, track ? s : title + s,
-                                     {}, arrow, accent(m), true, APP->event->getHoveredWidget() == this,
-                                     APP->event->getDraggedWidget() == this);
-            nvgRestore(g);
-            return;
-        }
         if (control >= 0) {
-            label(g, 9, 10, title, ink(), parameterLabelSize, NVG_ALIGN_LEFT);
-            label(g, 7, 25, s, accent(m), (control == Seed && s.size() > 6) || s.size() > 8 ? 11 : 13,
-                  NVG_ALIGN_LEFT, true);
+            rect(g, 0, 0, w - 1, 28, rgb(0x222224), 2);
+            label(g, w / 2, 7, title, rgb(0xefefee), 8.5f);
+            if (control == Follow && x)
+                s = "T" + std::to_string(x);
+            float font = std::min(11.f, (w - 3.f) * 1.8f / std::max<size_t>(1, s.size()));
+            label(g, w / 2, 20, s, accent(m, true), font, NVG_ALIGN_CENTER, true);
+        } else if (paramId == Target || paramId == Root || paramId == Scale) {
+            sc::ui::drawPanelControl(g, {w, 20.f}, s, {}, arrow, accent(m), true,
+                                     APP->event->getHoveredWidget() == this,
+                                     APP->event->getDraggedWidget() == this);
         } else {
-            rect(g, 0, 1, w, 18, rgb(0x10100e), 3);
-            if (paramId == Bpm && s != "EXT") {
-                auto meter = sc::Meter::unpack(m ? (m->val(Run) ? m->activeMeter.load() : m->meters[0].load()) : 0);
-                label(g, 15, 10, meter == sc::Meter{} ? "BPM" : meter.name(), accent(m, true), 10, NVG_ALIGN_CENTER, true);
-                static const std::string dsegPath = asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf");
-                auto font = APP->window->loadFont(dsegPath);
-                if (font) {
-                    nvgFontFaceId(g, font->handle);
-                    nvgFontSize(g, 15);
-                    nvgText(g, 44, 10, s.c_str(), nullptr);
-                }
-            } else
-                label(g, w / 2, 10, title + s, accent(m, true), 12, NVG_ALIGN_CENTER, true);
+            rect(g, 0, 0, w, 20, rgb(0x10100e), 3);
+            label(g, w / 2, 10, s + (paramId == Weight ? " %" : ""), accent(m, true), 13, NVG_ALIGN_CENTER,
+                  true);
         }
     }
 };
@@ -228,10 +211,10 @@ struct RegisterField : app::Knob {
         int t = m ? m->val(Selected) : 0;
         int lo = m ? m->val(RangeLow + t) : -120, hi = m ? m->val(RangeHigh + t) : 120;
         bool open = upper ? hi == 120 : lo == -120;
-        label(g, 21, 9, upper ? "HIGH" : "LOW", ink(), headerLabelSize);
-        rect(g, 0, 16, 42, 19, rgb(0x10100e), 3);
+        label(g, 21, 7, upper ? "HIGH" : "LOW", rgb(0xefefee), headerLabelSize);
+        rect(g, 0, 14, 41, 14, rgb(0x10100e), 3);
         auto color = lo > hi ? rgb(0xff5b53) : open ? rgb(0xb9b9ba) : accent(m, true);
-        label(g, 21, 25, open ? "Open" : registerName(upper ? hi : lo), color, 12, NVG_ALIGN_CENTER, true);
+        label(g, 21, 20, open ? "Open" : registerName(upper ? hi : lo), color, 12, NVG_ALIGN_CENTER, true);
     }
 };
 struct DialCenter : sc::ui::BaseCenterKnob {
@@ -283,8 +266,8 @@ struct Dial : sc::ui::InfluenceRingKnob {
         state.spanLow = std::max(0.f, base + lo);
         state.spanHigh = std::min(1.f, base + hi);
         sc::ui::drawCvKnob(g, geom, state, settings::preferDarkPanels, sc::kAccentColors[m ? m->val(Color) : 4]);
-        const float textX = 109.f - box.pos.x;
-        label(g, textX, 10, panelNames[c], ink(), parameterLabelSize, NVG_ALIGN_LEFT);
+        const float textX = 238.f - box.pos.x;
+        label(g, textX, 10, panelNames[c], ink(), 8.5f, NVG_ALIGN_LEFT);
         label(g, textX, 23, depth ? "CV " + std::to_string(d) : std::to_string(live),
               active || depth ? color : ink(), 11, NVG_ALIGN_LEFT, true);
     }
@@ -295,7 +278,7 @@ struct Lane : widget::OpaqueWidget {
     int t = 0;
     void onButton(const ButtonEvent& e) override {
         if (m && e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {
-            int i = e.pos.x >= 213 ? Solo : e.pos.x >= 193 ? trackParamId(t, Mute) : Selected;
+            int i = e.pos.x >= 355 ? Solo : e.pos.x >= 328 ? trackParamId(t, Mute) : Selected;
             if (i == Selected && m->val(Selected) == t) {
                 setValue(m, Page, 1);
                 e.consume(this);
@@ -324,44 +307,44 @@ struct Lane : widget::OpaqueWidget {
         bool muted = m && m->val(trackParamId(t, Mute)), solo = m && m->val(Solo) == t + 1;
         bool dim = muted || (m && (m->view[t].sleeping || (m->val(Solo) && !solo)));
         if (focus) {
-            rect(g, 1, 1, 235, 36, nvgTransRGBA(col, 29), 4);
-            rect(g, 1, 5, 3, 28, col, 1);
+            rect(g, 1, 0, 393, 30, nvgTransRGBA(col, 29), 4);
+            rect(g, 1, 1, 3, 28, col, 1);
         }
         if (t)
-            rect(g, 7, 0, 223, .5, rgb(0x363638));
-        label(g, 15, 17, std::to_string(t + 1), focus ? col : white, 15, NVG_ALIGN_CENTER, true);
+            rect(g, 7, 0, 381, .5, rgb(0x363638));
+        label(g, 16, 15, "0" + std::to_string(t + 1), focus ? col : white, 15, NVG_ALIGN_CENTER, true);
         int follow = m ? m->val(trackParamId(t, Follow)) : 0;
         if (m && m->val(extra(t, Protect)))
             rect(g, 10, 5, 10, 2, col);
         if (follow)
-            label(g, 15, 29, "<" + std::to_string(follow), col, 9, NVG_ALIGN_CENTER, true);
+            label(g, 15, 25, "<" + std::to_string(follow), col, 9, NVG_ALIGN_CENTER, true);
         int n = std::clamp(m ? m->view[t].n.load() : 16, 1, 64), head = m ? m->view[t].head.load() : t + 2;
         int job = m ? m->val(Ensemble + t) : 0;
         if (job)
             label(g, 46, 9, jobs[job], dim ? rgb(0x909095) : white, 9, NVG_ALIGN_CENTER, true);
-        float dx = (job ? 125.f : 163.f) / n;
+        float dx = (job ? 249.f : 288.f) / n;
         for (int j = 0; j < n; j++) {
             int semi = m ? m->view[t].notes[j].load() : int(mix(j + t * 101) % 25) - 12;
-            float x = (job ? 64 : 26) + j * dx, w = dx * .8f;
+            float x = (job ? 73 : 34) + j * dx, w = dx * .8f;
             if (m && Cell::unpack(m->pattern[t].cell[j]).pitch)
-                rect(g, x, 32, w, 2, white);
+                rect(g, x, 27, w, 2, white);
             if (j == head)
-                rect(g, x, 4, w, 30, nvgTransRGBA(col, 64), 1);
-            float y = semi == 999 ? 29 : 19 - std::tanh(semi / 15.f) * 14;
+                rect(g, x, 2, w, 26, nvgTransRGBA(col, 64), 1);
+            float y = semi == 999 ? 25 : 14 - std::tanh(semi / 15.f) * 10;
             auto color = j == head ? white : nvgTransRGBA(col, dim ? 43 : focus ? 240 : 162);
             rect(g, x, y, w, semi == 999 ? 1 : 3, color, 1);
             if (semi != 999)
-                rect(g, x, y + 3, w, std::max(0.f, 30 - y), nvgTransRGBA(col, dim ? 10 : 38));
+                rect(g, x, y + 3, w, std::max(0.f, 23 - y), nvgTransRGBA(col, dim ? 10 : 38));
         }
         for (int j = 0; j < 2; j++) {
             bool on = j ? solo : muted;
-            circle(g, 203 + j * 20, 19, 8.5, on ? col : rgb(0x303032));
-            label(g, 203 + j * 20, 19, j ? "S" : "M", on ? rgb(0x10100e) : white, 10);
+            circle(g, 341 + j * 27, 15, 11, on ? col : rgb(0x303032));
+            label(g, 341 + j * 27, 15, j ? "S" : "M", on ? rgb(0x10100e) : white, 10);
         }
         if (m && m->view[t].pending >= 0)
             circle(g, 22, 6, 2, col);
         if ((m && m->view[t].gate) || (!m && t % 2 == 0))
-            circle(g, 232, 19, 2, col);
+            circle(g, 387, 15, 2, col);
     }
 };
 struct KeyButton : app::Switch {
@@ -370,6 +353,8 @@ struct KeyButton : app::Switch {
         auto m = static_cast<Drift*>(module);
         auto g = args.vg;
         bool on = m ? m->val(paramId) : paramId == Run;
+        if (m && paramId == Run)
+            on = m->running;
         if (m && paramId == FillButton)
             on = m->filling;
         if (m && paramId == Hold)
@@ -379,7 +364,7 @@ struct KeyButton : app::Switch {
         circle(g, 10, 10, 10, rgb(0x080808));
         circle(g, 10, 10, 8.5, on ? accent(m, true) : rgb(0x48484a));
         circle(g, 10, 10, 5.5, on ? accent(m, true) : rgb(0x343436));
-        label(g, 10, paramId == Roll ? -4 : 29, name, ink(), headerLabelSize);
+        label(g, 10, (paramId == Hold || paramId == FillButton) ? 29 : -9, name, ink(), headerLabelSize);
     }
 };
 // Keep physical grouping independent of port IDs for patch compatibility.
@@ -388,94 +373,74 @@ struct InputPlace {
     float x, y;
     const char* label;
 };
-constexpr InputPlace inputPlaces[] = {
-    {FillIn, 36, 15, "FILL IN"}, {0, 21, 82, "CLK IN"},        {1, 51, 82, "RST"},
-    {3, 21, 125, "HOLD"},        {2, 51, 125, "ALL"},          {RootIn, 21, 198, "ROOT"},
-    {ChordIn, 51, 198, "CHRD"},  {4, 21, 271, "SEED"},         {WeightIn, 51, 271, "WT"},
-    {OctaveIn, 21, 314, "OCT"},  {HumanizeIn, 51, 314, "HMNZ"}};
-// Position is independent of the IDs stored in patches and automation.
+constexpr float row(int t) {
+    return 90.f + 30.5f * t;
+}
+constexpr InputPlace inputPlaces[] = {{0, 21, 62, "CLK"},
+                                      {ExternalRun, 146, row(0), "RUN"},
+                                      {1, 177, row(0), "RST"},
+                                      {3, 146, row(1), "HOLD"},
+                                      {FillIn, 177, row(1), "FILL"},
+                                      {2, 146, row(3), "ALL"},
+                                      {4, 177, row(3), "SEED"},
+                                      {RootIn, 146, row(4), "ROOT"},
+                                      {ChordIn, 177, row(4), "CHRD"},
+                                      {WeightIn, 146, row(6), "WT"},
+                                      {OctaveIn, 177, row(6), "OCT"},
+                                      {HumanizeIn, 146, row(7), "HMNZ"}};
 struct ButtonPlace {
     int id;
     float x, y;
     const char* label;
     bool momentary;
 };
-constexpr ButtonPlace buttons[] = {{Run, 187, 15, "RUN", false},   {Reset, 238, 15, "RST", true},
-                                   {Hold, 289, 15, "HOLD", false}, {FillButton, 340, 15, "FILL", true},
-                                   {All, 412, 15, "ALL", true},    {Roll, 520, 71, "ROLL", true}};
-constexpr float outputX(int i) {
-    return 595.f + 32 * i;
+constexpr ButtonPlace buttons[] = {
+    {Run, 364, row(0), "RUN", false},   {Reset, 399, row(0), "RST", true},
+    {Hold, 364, row(1), "HOLD", false}, {FillButton, 399, row(1), "FILL", true},
+    {Roll, 364, row(3), "ROLL", true},  {All, 399, row(3), "ALL", true}};
+constexpr float outputX(int c) {
+    return 905.625f + 31.25f * c;
 }
-constexpr float clockOutX = 560.f;
+constexpr float clockOutX = 854;
 struct Print : widget::TransparentWidget {
-    std::shared_ptr<window::Svg> light =
-        window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-light.svg"));
-    std::shared_ptr<window::Svg> dark =
-        window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-dark.svg"));
-    std::shared_ptr<window::Svg> faviconLight =
-        window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-favicon-light.svg"));
-    std::shared_ptr<window::Svg> faviconDark =
-        window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-favicon-dark.svg"));
-    void drawFooter(NVGcontext* g) {
-        const bool isDark = settings::preferDarkPanels;
-        const auto& mini = isDark ? (faviconDark ? faviconDark : dark) : (faviconLight ? faviconLight : light);
-        nvgSave(g);
-        float miniW = 0.f;
-        if (mini)
-            miniW = sc::ui::drawSignet(g, *mini, Vec(589.f, 368.f), 14.f);
-        auto font = APP->window->loadFont(sc::ui::brandFooterFontPath());
-        nvgFontFaceId(g, (font ? font : APP->window->uiFont)->handle);
-        nvgFontSize(g, 8);
-        nvgTextLetterSpacing(g, 1.1f);
-        nvgTextAlign(g, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-        nvgFillColor(g, ink());
-        nvgText(g, 589.f + (miniW > 0.f ? miniW + 5.f : 0.f), 368, "SIGNAL CULT AUDIO", nullptr);
-        nvgRestore(g);
-    }
     Drift* m = nullptr;
     void draw(const DrawArgs& args) override {
         auto g = args.vg;
-        drawFooter(g);
-        label(g, 36, 57, "SYNC", ink(), headerLabelSize);
-        label(g, 36, 173, "KEY", ink(), headerLabelSize);
-        label(g, 36, 246, "CV", ink(), headerLabelSize);
+        auto out = settings::preferDarkPanels ? rgb(0x252525) : rgb(0xefefed);
+        auto fg = ink();
         for (auto p : inputPlaces) {
             const char* names[] = {"WT", "NRG", "TNS", "MTF", "SCN"};
-            label(g, p.x, p.y + 19, m && p.id == WeightIn ? names[m->val(MacroInput)] : p.label, ink(),
-                  headerLabelSize);
+            if (!p.id)
+                label(g, 46, 62, "CLK", fg, 9);
+            else
+                label(g, p.x, p.y + (p.y == row(0) || p.y == row(3) || p.y == row(6) ? -19 : 19),
+                      m && p.id == WeightIn ? names[m->val(MacroInput)] : p.label, fg, 8.5f);
         }
-        auto outInk = rgb(settings::preferDarkPanels ? 0x252525 : 0xefefed);
-        label(g, clockOutX, 34, "CLK OUT", outInk, headerLabelSize);
-        rect(g, 578, 9, .65, 336, nvgTransRGBA(outInk, 55));
-        for (int t = 0; t < 8; t++) {
-            label(g, clockOutX, 66 + 38 * t, string::f("%02d", t + 1), outInk, 11, NVG_ALIGN_CENTER, true);
-            rect(g, 547, 47 + 38 * t, 190, .6, nvgTransRGBA(outInk, 40));
+        label(g, 73.25, 62, "ROLL", fg, 9);
+        label(g, 105.75, 62, "MUTE", fg, 9);
+        label(g, 878, 62, "CLK", out, 8.5);
+        label(g, 63, 334, "TRACK INPUTS", fg, 9);
+        label(g, 267, 62, "MODULATION", fg, 9);
+        label(g, 237, 335, "CV TARGET", fg, 9);
+        label(g, 864, 334, "POLY 8", out, 9);
+        const char* cols[] = {"V/OCT", "GATE", "DRIFT", "VEL"};
+        const char* globals[] = {"BPM", "ROOT", "SCALE", "WEIGHT"};
+        for (int i = 0; i < 4; i++) {
+            label(g, outputX(i), 62, cols[i], out, 8.5f);
+            label(g, 381.5, 206 + 37 * i, globals[i], fg, 9);
         }
-        const char* outs[] = {"V/OCT", "GATE", "DRIFT", "EOS", "VEL"};
-        for (int i = 0; i < 5; i++) {
-            nvgSave(g);
-            nvgTranslate(g, outputX(i) - 6, 37);
-            nvgRotate(g, nvgDegToRad(-45.f));
-            label(g, 0, 0, outs[i], outInk, headerLabelSize, NVG_ALIGN_LEFT);
-            nvgRestore(g);
+        for (int i = 0; i < 8; i++) {
+            for (bool o : {false, true}) {
+                float x = o ? 838 : 5, w = o ? 177 : 117;
+                if ((m ? m->val(Selected) : 0) == i) {
+                    auto c = accent(m, o ? !settings::preferDarkPanels : settings::preferDarkPanels);
+                    rect(g, x + 2, row(i) - 15, w - 4, 30, nvgTransRGBA(c, 43), 3);
+                    rect(g, x + 2, row(i) - 14, 3, 28, c, 1);
+                }
+                label(g, x + 26, row(i), "0" + std::to_string(i + 1), o ? out : fg, 11);
+                rect(g, x + 6, row(i) - 15.5f, w - 12, .6, nvgTransRGBA(o ? out : fg, 40));
+            }
         }
-        label(g, 659, 10,
-              m && m->val(Poly) ? "OUTPUTS  /  x" + std::to_string(1 << m->val(Poly)) : "OUTPUTS  /  MONO",
-              outInk, headerLabelSize);
-    }
-};
-struct PrintBuffer : sc::ui::ThemeFramebuffer {
-    Drift* m = nullptr;
-    int lastPoly = -1, lastMacro = -1;
-    void step() override {
-        int poly = m ? m->val(Poly) : 0;
-        int macro = m ? m->val(MacroInput) : 0;
-        if (poly != lastPoly || macro != lastMacro) {
-            lastPoly = poly;
-            lastMacro = macro;
-            setDirty();
-        }
-        sc::ui::ThemeFramebuffer::step();
     }
 };
 } // namespace panel
@@ -484,73 +449,78 @@ struct DriftWidget : sc::ui::CvBankPanel {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Drift.svg"),
                              asset::plugin(pluginInstance, "res/Drift-dark.svg")));
-        // Drift's bottom row has controls in the center, so keep its footer on the right.
-        sc::ui::addPanelBrand(*this, pluginInstance, "drift", 76.f, 167.f, false);
-        auto fb = new panel::PrintBuffer;
-        fb->m = m;
+        sc::ui::addPanelBrand(*this, pluginInstance, "drift", 21, 135, true, "SIGNAL CULT AUDIO");
+        sc::ui::addPanelScrews(*this, m);
+        sc::ui::addDockLight(*this, m ? &m->hasIn : nullptr, true);
+        sc::ui::addDockLight(*this, m ? &m->hasOut : nullptr, false);
         auto print = new panel::Print;
         print->m = m;
         print->box.size = box.size;
-        fb->addChild(print);
-        addChild(fb);
-        sc::ui::addPanelScrews(*this, m);
-        for (int i = 0; i < 2; i++) {
-            auto bound = createParam<panel::RegisterField>({449.f + 44 * i, 2}, m, i ? RangeHigh : RangeLow);
-            bound->upper = i;
-            bound->box.size = {42, 37};
-            addParam(bound);
-        }
+        addChild(print);
         for (auto p : panel::inputPlaces)
             addInput(createInputCentered<sc::ui::InputPort>({p.x, p.y}, m, p.id));
         for (auto p : panel::buttons) {
-            auto b = createParam<panel::KeyButton>({p.x - 10, p.y - 10}, m, p.id);
-            b->box.size = {20, 20};
+            auto b = createParamCentered<panel::KeyButton>({p.x, p.y}, m, p.id);
+            b->box = Rect(p.x - 10, p.y - 10, 20, 20);
             b->momentary = p.momentary;
             b->name = p.label;
             addParam(b);
         }
-        addOutput(createOutputCentered<sc::ui::OutputPort>({panel::clockOutX, 17}, m, 32));
+        addOutput(createOutputCentered<sc::ui::OutputPort>({panel::clockOutX, 62}, m, 32));
+        constexpr int widths[] = {36, 32, 36, 61, 30, 47, 30, 35};
+        constexpr const char* names[] = {"SEED", "LEN", "RATE", "DIRECTION", "OCT", "FOLLOW", "TIE", "HUM"};
+        float x = 433;
         for (int t = 0; t < 8; t++) {
-            float y = 66 + 38 * t;
-            addInput(createInputCentered<sc::ui::InputPort>({91, y}, m, 5 + t));
-            constexpr sc::ui::CvKnobGeometry geometry{32, 13, 10, 3, 3, 2, 5, -4.08f, 5.02f, 10};
+            float y = panel::row(t);
+            addInput(createInputCentered<sc::ui::InputPort>({73.25f, y}, m, RollIn + t));
+            addInput(createInputCentered<sc::ui::InputPort>({105.75f, y}, m, MuteIn + t));
+            addInput(createInputCentered<sc::ui::InputPort>({220, y}, m, 5 + t));
+            constexpr sc::ui::CvKnobGeometry geometry{30, 13, 10, 2, 2.8f, 2, 5, -4.08f, 5.02f, 10};
             auto pair = sc::ui::addCvKnobPair<panel::Dial, panel::DialCenter>(
-                *this, {186, y}, m, trackParamId(0, t), trackParamId(0, Count + t), {}, {}, geometry);
-            registerCvRow(getInput(5 + t), 186.f, pair);
+                *this, {315, y}, m, trackParamId(0, t), trackParamId(0, Count + t), {}, {}, geometry);
+            registerCvRow(getInput(5 + t), 315.f, pair);
             static_cast<panel::Dial*>(pair.ring)->c = t;
             static_cast<panel::DialCenter*>(pair.center)->c = t;
             auto lane = new panel::Lane;
             lane->m = m;
             lane->t = t;
-            lane->box = Rect(207, y - 19, 237, 38);
+            lane->box = Rect(431, y - 15, 395, 30);
             addChild(lane);
-            auto field = createParam<panel::Field>({449, y - 18}, m, trackParamId(0, Seed + t));
-            field->box.size = {t == 0 ? 56.f : 86.f, 36};
+            auto field = createParam<panel::Field>({x, 320}, m, trackParamId(0, Seed + t));
+            field->box.size = {float(widths[t]), 28};
             field->control = Seed + t;
-            field->title = panelNames[Seed + t];
+            field->title = names[t];
             addParam(field);
-            for (int c = 0; c < 5; c++)
+            x += widths[t];
+            for (int c = 0; c < 4; c++)
                 addOutput(createOutputCentered<sc::ui::OutputPort>({panel::outputX(c), y}, m,
-                                                                   c == 4 ? VelOut + t : t * 4 + c));
+                                                                   c == 3 ? VelOut + t : t * 4 + c));
         }
-        auto field = [&](int i, float x, float w, std::string title) {
-            auto f = createParam<panel::Field>({x + 60, 358}, m, i);
-            f->title = title;
+        for (int c = 0; c < 4; c++)
+            addOutput(createOutputCentered<sc::ui::OutputPort>({panel::outputX(c), 334}, m, BusOut + c));
+        for (int i = 0; i < 2; i++) {
+            auto bound = createParam<panel::RegisterField>({x + 42 * i, 320}, m, i ? RangeHigh : RangeLow);
+            bound->upper = i;
+            bound->box.size = {42, 28};
+            addParam(bound);
+        }
+        auto field = [&](int i, float x, float y, float w) {
+            auto f = createParam<panel::Field>({x, y}, m, i);
             f->box.size = {w, 20};
             addParam(f);
         };
-        field(Target, 17, 60, "CV ");
-        field(Bpm, 81, 66, "BPM ");
-        field(Root, 151, 28, "");
-        field(Scale, 183, 83, "");
-        field(Weight, 270, 53, "WT ");
+        field(Target, 277.5f, 325, 51);
+        field(Bpm, 349, 212, 65);
+        field(Root, 349, 249, 65);
+        field(Scale, 349, 286, 65);
+        field(Weight, 349, 323, 65);
         auto tabs = new panel::Tabs;
         tabs->m = m;
-        tabs->box = Rect(388, 358, 192, 20);
+        tabs->box = Rect(434, 51, 389, 21);
         addChild(tabs);
         auto editor = new panel::Editor;
         editor->m = m;
-        editor->box = Rect(207, 47, 237, 304);
+        editor->box = Rect(430, 75, 397, 276);
         editor->setVisible(false);
         addChild(editor);
     }

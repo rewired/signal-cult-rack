@@ -17,7 +17,9 @@ struct ManualProbe:widget::Widget {
   }
   if(!capturePatch.empty()){
    if(frame==35)APP->window->screenshot(asset::user(capturePatch+".png"));
-   if(frame==41)APP->window->close();
+   if(frame==40)settings::preferDarkPanels=false;
+   if(frame==53)APP->window->screenshot(asset::user(capturePatch+"-light.png"));
+   if(frame==59)APP->window->close();
    return;
   }
   // Advance the panel fixture only between views so dark and light match.
@@ -50,7 +52,7 @@ struct ManualProbe:widget::Widget {
     auto click=[&](float x,float y){
      widget::Widget::ButtonEvent e{};widget::EventContext ctx;
      e.context=&ctx;e.button=GLFW_MOUSE_BUTTON_LEFT;e.action=GLFW_PRESS;
-     e.pos=math::Vec(x,y);panel->onButton(e);
+     e.pos=math::Vec(430+(x-207)*397/237,75+(y-47)*276/304);panel->onButton(e);
     };
     for(int k=3;k>=0;k--){
      m->params[5].setValue(120-4*k);

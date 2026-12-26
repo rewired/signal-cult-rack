@@ -98,6 +98,7 @@ struct View {
             x = 1;
     }
 };
+#include "poly.hpp"
 struct Drift : sc::ui::CvBankModule {
     struct SeedQuantity : engine::ParamQuantity {
         int track = 0;
@@ -109,6 +110,18 @@ struct Drift : sc::ui::CvBankModule {
             return text;
         }
     };
+    std::atomic<bool> hasIn{false}, hasOut{false}, running{false};
+    const driftio::Incoming emptyInput{};
+    const driftio::Incoming* incoming = &emptyInput;
+    sc::SchmittGate runGate, rollJack[8], resetJack[8], clockJack[8];
+    int lastPolySeed[8]{};
+    bool trackFill(int t) const { return filling.load() || incoming->get(driftio::FillGate, t) >= 1; }
+    struct OutputState {
+        dsp::PulseGenerator pitch, roll, ratchet;
+        float lastPitch = 0, random = 0;
+        int lastPart = -1;
+        bool gate = false;
+    } events[8];
     Voice v[8];
     View view[8];
     dsp::SchmittTrigger clockTrig, rstTrig, rollTrig;
@@ -140,9 +153,19 @@ struct Drift : sc::ui::CvBankModule {
         }
         return cachedBpmPeriod/sc::Rhythm::factors[rhythmBeat.load()];
     }
-    std::atomic<unsigned> inputMask{0};
-    bool patched(int i) const { return inputMask.load(std::memory_order_relaxed) & (1u << i); }
+    std::atomic<uint64_t> inputMask{0};
+    bool patched(int i) const { return inputMask.load(std::memory_order_relaxed) & (uint64_t{1} << i); }
     void resetPlayback() {
+        incoming = &emptyInput;
+        runGate.reset();
+        for (int i = 0; i < 8; i++) {
+            lastPolySeed[i] = -1;
+            for (auto* edge : {&rollJack[i], &resetJack[i], &clockJack[i]}) {
+                edge->reset();
+                edge->process(0);
+            }
+            events[i] = OutputState{};
+        }
         inner.ready = false;
         chordLatchWait = 0;
         chord.count = 0;
@@ -181,7 +204,17 @@ struct Drift : sc::ui::CvBankModule {
     }
 #include "operations.inc"
     Drift() {
-        config(paramCount, InputCount, VelOut + 8, 0);
+        std::fill_n(lastPolySeed, 8, -1);
+        config(paramCount, InputCount, BusOut + 4, 0);
+        configInput(ExternalRun, "Run gate (high runs, low pauses)");
+        for (int i = 0; i < 8; i++) {
+            const auto prefix = "Track " + std::to_string(i + 1) + " / ";
+            configInput(RollIn + i, prefix + "Roll on next cycle");
+            configInput(MuteIn + i, prefix + "Mute while high");
+        }
+        const char* buses[] = {"V/OCT", "Gate", "Drift", "Velocity"};
+        for (int i = 0; i < 4; i++)
+            configOutput(BusOut + i, std::string("Poly 8 / ") + buses[i]);
         leftExpander.producerMessage = &linkBuffers[0];
         leftExpander.consumerMessage = &linkBuffers[1];
         configureExtras();
@@ -205,7 +238,7 @@ struct Drift : sc::ui::CvBankModule {
         integer(Selected, 0, 7, 0, "Edit track")->displayOffset = 1;
         integer(Solo, 0, 8, 0, "Solo");
         integer(Target, 0, 8, 1, "CV track (0 = poly)");
-        configSwitch(Poly, 0, 3, 3, "Output grouping", {"Mono", "Pairs", "Groups of four", "All on 8"});
+        configSwitch(Poly, 0, 3, 0, "Output grouping", {"Mono", "Pairs", "Groups of four", "All on 8"});
         configSwitch(Color, 0, 5, 4, "Accent color",
                      {"Red", "Yellow", "Green", "Blue", "Turquoise", "Purple"})
             ->randomizeEnabled = false;
@@ -296,13 +329,14 @@ struct Drift : sc::ui::CvBankModule {
         return std::min(7, int(std::floor(safeVoltage(volts, 0.f, 10.f) * 8.f / 10.f)));
     }
     void processBypass(const ProcessArgs&) override {
+        hasIn = hasOut = running = false;
         sendTransport(Transport{});
     }
     void onExpanderChange(const ExpanderChangeEvent& e) override {
         Module::onExpanderChange(e);
         if (e.side == 0) {
-            linkBuffers[0] = Transport{};
-            linkBuffers[1] = Transport{};
+            linkBuffers[0] = Receiver{};
+            linkBuffers[1] = Receiver{};
             lastUpstreamFrame = 0;
         }
     }
@@ -316,6 +350,18 @@ struct Drift : sc::ui::CvBankModule {
         auto& l = v[t].line;
         for (int c = 0; c < Count; c++) {
             int x = val(trackParamId(t, c));
+            if (incoming != &emptyInput) {
+                using namespace driftio;
+                constexpr int sources[] = {ChanceCV,  VariationCV, JumpCV, GateCV,   MutateCV, CycleCV,
+                                           DegreesCV, RotateCV,    -1,     LengthCV, RateCV,   -1,
+                                           OctaveCV,  -1,          TieCV,  HumanCV};
+                if (c <= Humanize && sources[c] >= 0 && incoming->has(sources[c], t)) {
+                    float voltage = incoming->get(sources[c], t);
+                    float scale =
+                        c == Octave ? .6f : (spec[c].hi - spec[c].lo) / (spec[c].lo < 0 ? 20.f : 10.f);
+                    x = std::clamp(x + int(std::round(voltage * scale)), spec[c].lo, spec[c].hi);
+                }
+            }
             if (c < 8) {
                 auto& in = inputs[5 + c];
                 if (in.isConnected() && (!target || target == t + 1)) {
@@ -350,6 +396,8 @@ struct Drift : sc::ui::CvBankModule {
         view[t].humanize.store(l.p[Humanize], std::memory_order_relaxed);
         for (int c = 0; c < ExtraCount; c++)
             v[t].fx[c] = val(extra(t, c));
+        v[t].fx[Velocity] = std::clamp(
+            v[t].fx[Velocity] + int(std::round(incoming->get(driftio::VelocityCV, t) * 10)), 1, 100);
         if (pattern[t].knownSeed < 0)
             pattern[t].knownSeed = l.p[Seed];
         bool early = false;
@@ -374,7 +422,23 @@ struct Drift : sc::ui::CvBankModule {
         return v[t].line;
     }
     void process(const ProcessArgs& a) override {
-        auto& upstream = *static_cast<Transport*>(leftExpander.consumerMessage);
+        auto& upstream = *static_cast<Receiver*>(leftExpander.consumerMessage);
+        using namespace driftio;
+        bool left = matches(leftExpander.module, inputModel),
+             right = matches(rightExpander.module, outputModel);
+        hasIn.store(left, std::memory_order_relaxed);
+        hasOut.store(right, std::memory_order_relaxed);
+        incoming =
+            left && upstream.poly.frame == a.frame - 1 && upstream.poly.source == leftExpander.module->id
+                ? &upstream.poly
+                : &emptyInput;
+        Outgoing* packet =
+            right ? static_cast<Outgoing*>(rightExpander.module->leftExpander.producerMessage) : nullptr;
+        if (packet) {
+            packet->source = id;
+            packet->frame = a.frame;
+        }
+        runGate.process(inputs[ExternalRun].getVoltage());
         const bool hasLeader = linked();
         // A bypassed leader must not silently switch a follower to its local RUN setting.
         bool sync = hasLeader && upstream.valid && !leftExpander.module->isBypassed();
@@ -384,7 +448,9 @@ struct Drift : sc::ui::CvBankModule {
         else
             lastUpstreamFrame = 0;
         bool ext = sync ? upstream.external : inputs[0].isConnected();
-        bool run = hasLeader ? (sync && upstream.run) : flag(Run);
+        bool run = hasLeader ? (sync && upstream.run)
+                             : (inputs[ExternalRun].isConnected() ? runGate.isHigh() : flag(Run));
+        running.store(run, std::memory_order_relaxed);
         // HOLD and FILL are level controls, unlike edge-triggered external capture.
         bool freeze = flag(Hold) || inputs[3].getVoltage() >= 1.f;
         if (sync)
@@ -563,10 +629,12 @@ struct Drift : sc::ui::CvBankModule {
         bool refresh =
             barEdge || (a.frame % 64) == 0 || restart || launched || (ext && pulse) || (tick && flag(FormOn));
         if (refresh) {
-            unsigned mask = 0;
+            uint64_t mask = 0;
             for (int i = 0; i < InputCount; i++)
                 if (inputs[i].isConnected())
-                    mask |= 1u << i;
+                    mask |= uint64_t{1} << i;
+            if (left && std::any_of(incoming->channels, incoming->channels + 8, [](int n) { return n > 0; }))
+                mask |= uint64_t{1} << InputCount;
             inputMask.store(mask, std::memory_order_relaxed);
             readMap();
             int target = val(Target);
@@ -601,7 +669,11 @@ struct Drift : sc::ui::CvBankModule {
             readChord();
             updateVoices = true;
         }
-        bool due[8]{};
+        bool due[8]{}, paused[8]{}, soloGate[8]{}, anySolo = false;
+        for (int t = 0; t < 8; t++) {
+            soloGate[t] = incoming->get(SoloGate, t) >= 1;
+            anySolo |= soloGate[t];
+        }
         for (int t = 0; t < 8; t++) {
             auto& x = v[t];
             auto& l = x.line;
@@ -619,7 +691,22 @@ struct Drift : sc::ui::CvBankModule {
                     }
                 }
             }
-            if (restart) restartLine(t);
+            if (restart || resetJack[t].process(incoming->get(ResetGate, t)))
+                restartLine(t);
+            const bool rollEdge = rollJack[t].process(inputs[RollIn + t].getVoltage());
+            if (rollEdge)
+                x.pending = (l.p[Seed] + 1 + random::u32() % 999999) % 1000000;
+            int polySeed = incoming->has(SeedCV, t) ? int(std::round(std::max(0.f, incoming->get(SeedCV, t)) *
+                                                                     (val(WideSeed) ? 99999.9f : 99.9f)))
+                                                    : -1;
+            if (polySeed >= 0 && polySeed != lastPolySeed[t])
+                x.pending = polySeed;
+            lastPolySeed[t] = polySeed;
+            paused[t] = incoming->get(HoldGate, t) >= 1 ||
+                        (incoming->has(RunGate, t) && incoming->get(RunGate, t) < 1);
+            const bool clockEdge = clockJack[t].process(incoming->get(ClockGate, t));
+            if (paused[t])
+                continue;
             // Use measured time only between pulses. At each edge recompute the
             // fractional position so prediction errors cannot accumulate across beats.
             bool stepNow = !x.started || x.phase >= 1. - 1e-10;
@@ -634,6 +721,11 @@ struct Drift : sc::ui::CvBankModule {
                 x.phase = x.edgePhase;
                 x.lastRate = l.p[Rate];
             }
+            if (incoming->has(ClockGate, t)) {
+                stepNow = clockEdge;
+                if (clockEdge)
+                    x.phase = 0;
+            }
             if ((motion || restart) && stepNow) {
                 due[t] = true;
                 if (x.phase >= 1. - 1e-10)
@@ -646,6 +738,7 @@ struct Drift : sc::ui::CvBankModule {
                 x.odd = x.started ? !x.odd : false;
                 x.started = true;
                 if (x.seedDue()) {
+                    events[t].roll.trigger();
                     params[trackParamId(t, Seed)].setValue(x.pending);
                     // A preview made with the old seed cannot stand in for the new step.
                     x.earlyHead = -1;
@@ -717,6 +810,8 @@ struct Drift : sc::ui::CvBankModule {
                 priorNote[t] = v[t].noteEvent.semi;
             }
         }
+        for (int i = 0; i < 4; i++)
+            outputs[BusOut + i].setChannels(8);
         int group = 1 << val(Poly);
         const int groupMask = group - 1;
         int solo = val(Solo);
@@ -725,7 +820,9 @@ struct Drift : sc::ui::CvBankModule {
             auto& x = v[t];
             auto& l = x.line;
             auto& ui = view[t];
-            bool audible = transition != 2 && !l.p[Mute] && (!solo || solo == t + 1);
+            bool muted = l.p[Mute] || inputs[MuteIn + t].getVoltage() >= 1;
+            bool audible =
+                !paused[t] && transition != 2 && !muted && (anySolo ? soloGate[t] : (!solo || solo == t + 1));
             auto muteReason = [&]() {
                 return transition == 2 ? TransitionRest : l.p[Mute] ? MutedTrack : OtherSolo;
             };
@@ -835,13 +932,13 @@ struct Drift : sc::ui::CvBankModule {
                 x.current = x.start + (x.end - x.start) * f * f * (3 - 2 * f);
                 if (!x.chordWait && notePhase >= x.noteEvent.delay) {
                     if (x.fillPending) {
-                        if (x.noteEvent.hit && !filling.load())
+                        if (x.noteEvent.hit && !trackFill(t))
                             ui.why[l.head] = RuleMiss + OnFill;
-                        x.noteEvent.hit &= filling.load();
+                        x.noteEvent.hit &= trackFill(t);
                         x.fillPending = false;
                     }
                     // Sample FILL once at the attack, including shifted and delayed notes.
-                    if (x.onset && x.noteEvent.hit && filling.load()) {
+                    if (x.onset && x.noteEvent.hit && trackFill(t)) {
                         int style = val(FillStyle + t);
                         if (style == 4) {
                             ui.why[x.earlyHead >= 0 ? x.earlyHead : l.head] = BreakFill;
@@ -932,6 +1029,42 @@ struct Drift : sc::ui::CvBankModule {
             }
             float data[] = {x.pitch, gate ? float(l.p[drift::Level]) : 0.f, x.current - driftOffset,
                             motion && x.eos && f < .5f ? 10.f : 0.f, x.vel};
+            data[0] += incoming->get(PitchCV, t);
+            for (int i = 0; i < 4; i++)
+                outputs[BusOut + i].setVoltage(data[i == 3 ? 4 : i], t);
+            auto& evt = events[t];
+            if (due[t])
+                evt.random = (mix(l.p[Seed] + l.head + unsigned(l.pass) * 67) % 10001) * .001f;
+            if (gate && std::abs(evt.lastPitch - data[0]) > 1e-5f)
+                evt.pitch.trigger();
+            if (gate)
+                evt.lastPitch = data[0];
+            int sub = int(std::floor(local));
+            if (gate && (!evt.gate || sub != evt.lastPart || due[t]))
+                evt.ratchet.trigger();
+            evt.gate = gate;
+            evt.lastPart = sub;
+            bool change = evt.pitch.process(a.sampleTime), rat = evt.ratchet.process(a.sampleTime),
+                 rolled = evt.roll.process(a.sampleTime);
+            if (packet) {
+                auto& cv = packet->cv;
+                int len = std::max(1, l.p[Length]);
+                cv[End][t] = paused[t] ? 0 : data[3];
+                cv[Phase][t] = x.started ? 10.f * ((x.count + len - 1) % len + f) / len : 0;
+                cv[Step][t] = 10.f * std::clamp(l.head, 0, len - 1) / std::max(1, len - 1);
+                cv[Change][t] = change ? 10 : 0;
+                cv[Ratchet][t] = rat ? 10 : 0;
+                cv[Accent][t] = gate && x.velocity > v[t].fx[Velocity] ? 10 : 0;
+                cv[Random][t] = evt.random;
+                cv[First][t] = motion && !paused[t] && x.started && l.head == 0 && f < .5f ? 10 : 0;
+                cv[Last][t] = motion && !paused[t] && x.started && l.head == len - 1 && f < .5f ? 10 : 0;
+                cv[Rest][t] = motion && !paused[t] && x.started && !x.noteEvent.hit ? 10 : 0;
+                cv[RollPulse][t] = rolled ? 10 : 0;
+                cv[Muted][t] = muted ? 10 : 0;
+                cv[FillState][t] = trackFill(t) ? 10 : 0;
+                cv[Active][t] = gate ? 10 : 0;
+                cv[driftio::Scene][t] = std::max(0, activeScene.load()) * 1.25f;
+            }
             const bool hub = ((t + 1) & groupMask) == 0;
             const int chCount = hub ? group : 1;
             const int hubTrack = t | groupMask;
@@ -946,18 +1079,27 @@ struct Drift : sc::ui::CvBankModule {
                     outT.setVoltage(data[c]);
                 outputs[jackHub].setVoltage(data[c], ch);
             }
-            if (motion) {
+            if (motion && !paused[t]) {
                 double advance = delta * speedFor(t,l.p[Rate]);
                 if (ext && elapsed + a.sampleTime >= period - 1e-10)
                     x.phase = std::min(.999999, x.phase + advance);
                 else
                     x.phase += advance;
+                if (incoming->has(ClockGate, t))
+                    x.phase = std::min(1., x.phase);
             }
         }
+        if (packet)
+            rightExpander.module->leftExpander.requestMessageFlip();
     }
 };
+#include "poly.inc"
 #include "panel.hpp"
 #include "score.inc"
+#include "poly_panel.hpp"
 void registerDrift(Plugin* p) {
-    p->addModel(createModel<Drift, DriftWidget>("Drift"));
+    using namespace driftio;
+    p->addModel(hostModel = createModel<Drift, DriftWidget>("Drift"));
+    p->addModel(inputModel = createModel<InUnit, PolyPanel<true>>("DriftInPoly"));
+    p->addModel(outputModel = createModel<OutUnit, PolyPanel<false>>("DriftOutPoly"));
 }

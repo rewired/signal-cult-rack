@@ -141,8 +141,8 @@ int main(int argc,char** argv){
   auto m=e->getModule(id);
   if(m->model->slug!="Drift")continue;
   count++;
-  assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-rack/audio/drift/#all");
-  assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==682);
+  assert(m->model->getManualUrl()=="https://docs.signal-cult.works/audio/drift/#all");
+  assert(m->getNumInputs()==36&&m->getNumOutputs()==45&&m->getNumParams()==682);
   ui::Menu menu;
   ctx->scene->rack->getModule(id)->appendContextMenu(&menu);
   assert(menu.children.size()>=14);

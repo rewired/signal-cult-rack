@@ -1,6 +1,6 @@
 #pragma once
 static void chordTests(){
- static_assert(ChordIn==17&&FillIn==18&&InputCount==19);
+ static_assert(ChordIn==17&&FillIn==18&&ExternalRun==19&&RollIn==20&&MuteIn==28&&InputCount==36);
  Drift m;
  for(auto& o:m.outputs)o.channels=1;
  auto& in=m.inputs[ChordIn];

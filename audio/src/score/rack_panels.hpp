@@ -58,20 +58,6 @@ struct Screen : widget::TransparentWidget {
         }
     }
 };
-struct DockLight : widget::TransparentWidget {
-    const std::atomic<bool>* link = nullptr;
-    bool left = false;
-    void draw(const DrawArgs& args) override {
-        auto vg=args.vg;
-        const bool active = link && link->load(std::memory_order_relaxed);
-        auto c = active ? sc::displayAccent(sc::productAccent(sc::ProductId::Audio)) : nvgRGB(42,43,44);
-        if (active) {
-            nvgBeginPath(vg); nvgRect(vg,left?0:10,5,10,2); nvgFillColor(vg,c); nvgFill(vg);
-        }
-        nvgBeginPath(vg); nvgCircle(vg,10,6,5); nvgFillColor(vg,nvgRGB(14,15,16)); nvgFill(vg);
-        nvgBeginPath(vg); nvgCircle(vg,10,6,3.3f); nvgFillColor(vg,c); nvgFill(vg);
-    }
-};
 struct DockDisplay : widget::TransparentWidget {
     engine::Module* owner = nullptr;
     BankMeter* meter = nullptr;
@@ -182,18 +168,13 @@ struct BankPanel : sc::ui::PanelBase {
         chrome->box.size = box.size;
         addChild(chrome);
     }
-    void linkLed(float x,const std::atomic<bool>* flag,bool left) {
-        auto v = new DockLight;
-        v->link=flag; v->left=left; v->box={{x-10,353},{20,12}};
-        addChild(v);
-    }
     void dock(BankMeter* meter,const std::atomic<bool>* flag,bool input,bool main=false) {
         auto v = new DockDisplay;
         v->box={{main?413.f:6.f,47},{main?180.f:box.size.x-12,25}};
         v->owner=module; v->meter=meter; v->main=main;
         v->input=input; v->link=flag;
         addChild(v);
-        if (!main) linkLed(input?box.size.x-10:10,flag,!input);
+        if (!main) sc::ui::addDockLight(*this,flag,!input);
     }
     void card(float x,float y,float w,float h,bool out=false) {
         using Card=sc::ui::SectionCard;

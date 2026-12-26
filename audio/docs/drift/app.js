@@ -9,7 +9,7 @@ function openScoreBookmark(){
 openScoreBookmark()
 window.addEventListener('hashchange',openScoreBookmark)
 // Panel and workshop indices start at ALL, after the introductory page.
-const lessons=SC_MANUAL_CONFIG.pages.filter(p=>p.id!=='start')
+const lessons=SC_MANUAL_CONFIG.pages.filter(p=>p.id!=='start'&&!p.id.startsWith('drift-'))
 const pages=lessons.map(p=>p.id);
 const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit',...records.map(r=>r.title),'Ensemble & arp','Playback directions','CV & outputs','Reference','Meter and polymeter','Rhythm workshops'];
 const view=document.createElement('div')
@@ -31,7 +31,7 @@ function panel(arg){
  const c=chapters[page],list=tour[page];
  view.innerHTML=title(c[2])+`
  <div class="group">${chapters.map((a,i)=>`<button class="${i===page?'selected':''}" onclick="go('${pages[i]}')">${a[0]}</button>`).join('')}</div>
- <p class="caption">Click any numbered stop, jack or knob. The six buttons along the bottom switch views.</p>
+ <p class="caption">Click any numbered stop, jack or knob. The six buttons above the display switch views.</p>
  <template id="tourStart"></template>
  <div class="try"><div class="cap">Try this</div><p>${c[3]}</p>${page===3?'<button style="margin-top:8px" onclick="download(patches[0],\'Drift - Four Scenes\')">↓ Four Scenes.vcv</button>':''}</div>
  <h2>More controls</h2><div class="pills">${[...(page?fields:[]),...common].map(a=>shortcut(a[0])).join('')}</div>`;
@@ -88,6 +88,7 @@ function panel(arg){
    el.setAttribute('aria-pressed',String(active))
   })
   $('.guide').innerHTML=`<div class="cap">${jack>=0?'Input '+(jack+1)+' / '+inputs.length:pos<0?'Panel · Detail':c[0]+' &nbsp; / &nbsp; Stop '+(pos+1)}</div><h2>${p[0]}</h2><div class="exercise-value">${p[1]}</div><p>${p[2]}</p><div class="tip">${p[3]}</div><div class="row"><button id="prev" aria-label="Previous stop">←</button><span>${jack>=0?'<a href="#cv">CV & outputs</a>':pos<0?'Tour':(pos+1)+' / '+list.length}</span><button id="next">${jack>=0?'Next input':pos<0?'Back to tour':pos===list.length-1?'Start over':'Next'} →</button></div>`;
+  if(id===77) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#drift-out">Find EOS on Drift Out Poly →</a>');
   if((id>=87&&id<=91)||[19,59,82,83].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#relay">Velvet Relay tutorial →</a>');
   if([81,86,32].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/86">Try ratchets, legato and glide →</a>');
   if(id===81||id===78||id===85) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/85">Hear accents, ghost notes and flams →</a>');
@@ -153,7 +154,7 @@ const extras=[
  ['The melody stays the same','Check Follow and any pinned notes. ROLL usually waits for a new cycle. At 100% MORPH you hear B. Check whether an external voltage is controlling SEED.'],
  ['The knob does not move with CV','Check the CV target at the bottom left. The pointer shows the base value. The dot and numerical readout show the modulation. Drag the outer ring to adjust depth.'],
  ['The scene will not launch','Exit STORE mode before recalling a scene. GRID BAR waits for the next four-beat boundary. Turn on RUN, turn off HOLD and check TRACK LOCK.'],
- ['The last output sounds different','Each jack in row eight carries eight channels by default. A mono receiver often reads only channel one. Choose Output grouping → Mono in the module menu or use a splitter.'],
+ ['The last output sounds different','With All on 8 selected, row eight carries eight channels. A mono receiver often reads only channel one. Choose Output grouping → Mono in the module menu or use a splitter.'],
  ['Module menu and accent color','Right-click an empty area of the panel. Manual or Ctrl+F1 opens this module online. Open visual manual opens the same online guide. Accent color applies to this instance. Scale sets the shared key map. Output grouping selects Mono, Pairs, Groups of four or All on 8. Drift range selects 0 to 10 V or −5 to 5 V. Clock during freeze keeps CLK OUT running or stops it during HOLD. On the selected track, Direction changes playback order. Follow borrows the seed and mutations from another track. Clear step edits removes the written overrides. Gate voltage sets the high level from 1 to 10 V. Pitch gain scales the pitch output from 5% to 200%. Pitch offset adds −10 to +10 V in 0.1 V units. The final pitch is limited to ±10 V.'],
  ['Changing values','Drag a knob or number vertically. Right-click a standard parameter field for direct entry. In PLAY, right-click resets a value. In the grid it releases a pitch.'],
  ['Saving a patch','Save the Rack patch to keep parameters, custom scale, step edits, capture B, seed history and scenes. Playback position, mutation progress and the clipboard reset on reload.'],
@@ -174,7 +175,7 @@ function meterLab(){
  $('#threeFive').onclick=()=>SCManual.download('Three against Five.vcv',meterPatches[1]);
 }
 function reference(arg){
- view.innerHTML=title('Open a question or jump straight to a control on the panel.')+'<h2>Troubleshooting & settings</h2>'+extras.map(([name,body],i)=>`<details class="entry" id="f${i}"><summary>${name}</summary><p>${body}</p></details>`).join('')+'<h2>All controls</h2>'+points.map((p,i)=>[p,i]).sort(([a],[b])=>a[0].localeCompare(b[0],'en')).map(([p,i])=>`<details class="entry"><summary>${p[0]}<small>${p[1]}</small></summary><p>${p[2]} ${p[3]}</p><a href="#${section(i)}">Show on panel →</a></details>`).join('');
+ view.innerHTML=title('Open a question or jump straight to a control on the panel.')+'<h2>Troubleshooting & settings</h2>'+extras.map(([name,body],i)=>`<details class="entry" id="f${i}"><summary>${name}</summary><p>${body}</p></details>`).join('')+'<h2>All controls</h2>'+points.map((p,i)=>[p,i]).sort(([a],[b])=>a[0].localeCompare(b[0],'en')).map(([p,i])=>`<details class="entry"><summary>${p[0]}<small>${p[1]}</small></summary><p>${p[2]} ${p[3]}</p><a href="#${i===77?'drift-out':section(i)}">Show on panel →</a></details>`).join('');
  if(/^f\d+$/.test(arg)&&document.getElementById(arg)){let item=document.getElementById(arg);item.open=true;requestAnimationFrame(()=>item.scrollIntoView({block:'center'}))}
 }
 function auditionInput(id,full,btn){
@@ -211,7 +212,7 @@ function cv(){
  <p class="caption">Drift limits the eight knob inputs to ±10 V. At full positive depth, +10 V adds the full parameter span and −10 V subtracts it. The ring shows the usual sweep for 0–10 V on unipolar controls or ±5 V on bipolar controls. The live dot can go beyond this arc. Drift rounds the change to whole units and clips the result to the parameter limits.</p>
  <h2>CHORD IN · CHRD</h2><p>Patch up to 16 pitches at 1 V/oct. FORM sorts them low to high. Free ignores the input, Nearest follows the nearest pitch class, and Bass and Voice 2 through Voice 5 follow the first five pitches plus the track octave. With fewer voices the list wraps. Pinned notes and rests keep priority. Right-click Drift and choose Chord input timing to sample on each note (default), beat or four-beat bar. <a href="#mercy/timing">Compare the three timing modes →</a> · <a href="#mercy/leading">Hear Direct and Smooth voice leading →</a></p>
  <h2>Polyphonic routing</h2><p>The CV field at the bottom left routes the eight inputs beside the knobs plus OCT (Octave) and HMNZ (Humanize). In Poly mode, channels 1–8 control the corresponding tracks. A mono signal controls all eight.</p>
- <div class="card"><div class="cap">Output grouping</div><p>Mono keeps every track separate. Pairs combines two tracks at a time in rows 2, 4, 6 and 8. Groups of four uses rows 4 and 8. All on 8 combines every channel in row 8. This applies to all five output columns.</p></div>`;
+ <div class="card"><div class="cap">Output grouping</div><p>Mono keeps every track separate. Pairs combines two tracks at a time in rows 2, 4, 6 and 8. Groups of four uses rows 4 and 8. All on 8 combines every channel in row 8. This affects all four output columns. The dedicated POLY 8 row always carries all eight tracks. Find EOS on <a href="#drift-out">Drift Out Poly</a>.</p></div>`;
  const update=()=>{let [base,depth,volts]=$$('.controls input').map(i=>{i.previousElementSibling.textContent=i.value+' '+i.dataset.unit;return +i.value});const clip=x=>Math.max(0,Math.min(100,x)),end=clip(base+depth),delta=depth*volts/10,value=clip(base+Math.sign(delta)*Math.round(Math.abs(delta)));$('#span').style.left=Math.min(base,end)+'%';$('#span').style.width=Math.abs(base-end)+'%';$('#dot').style.left=value+'%';$('#value').textContent='Chance  '+value.toLocaleString('en-US')+' %   ·   Ring '+Math.min(base,end)+'–'+Math.max(base,end)+' %'};
  $$('.controls input').forEach(i=>i.oninput=update);update()
 }
@@ -346,26 +347,26 @@ function panelActions(page){
   zones.push([x,y,w,h,tab?chapters[id][0]:points[id][0],tab?'tab':'control',id])
  }
  common.forEach(v=>hot(v));
- for(let i=0;i<chapters.length;i++)hot([i,388+i*32,358,32,20],null,true);
+ for(let i=0;i<chapters.length;i++)hot([i,434+i*65.25,51,62.75,21],null,true);
  if(page){
-  fields.forEach(v=>hot(v));
-  if(page!==1)hot(trackHeader);
-  if(page===4)hot(trackLock);
-  hot([0,416,51,23,21],null,true);
+  hot([rollId,349,167,30,29]);
+  if(page!==1)hot(editorRect(trackHeader));
+  if(page===4)hot(editorRect(trackLock));
+  hot(editorRect([0,416,51,23,21]),null,true);
   zones.at(-1)[4]='Back to overview';
  }
  for(let i=0;i<8;i++){
-  const y=66+i*38;
-  // The center above each bipolar ring edits the parameter itself.
-  if(i)hot([25,106,y-16,32,32]);
-  hot([7+i,112,y-10,20,20]);
-
+  const y=90+i*30.5;
+  hot([rollJack,59,y-14,28,28]);
+  hot([muteJack,92,y-14,28,28]);
+  hot([25,300,y-15,30,30]);
+  hot([7+i,305,y-10,20,20]);
   if(page===0){
-   if(i!==0)hot([0,207,y-18,25,36]);
-   if(i!==1)hot([1,232,y-18,165,36]);
-   if(i!==0)hot([2,397,y-12,46,24]);
+   if(i!==0)hot([0,431,y-15,31,30]);
+   if(i!==1)hot([1,465,y-15,288,30]);
+   if(i!==0)hot([2,762,y-14,53,28]);
   }
-  if(i)outputIds.forEach((id,j)=>hot([id,579+32*j,y-17,32,34]));
+  outputIds.forEach((id,j)=>hot([id,891.625+31.25*j,y-14,28,28]));
  }
  return zones
 }
@@ -385,7 +386,7 @@ for(const [i,p] of lessons.entries()){
  if(i<6){
   p.points=tour[i].map(([id,...rect])=>[...rect,points[id][0],points[id].slice(1).join('<br>')])
   p.pointIds=tour[i].map(([id])=>id)
-  if(i===0)p.markerEdges=['top','top','top','top','top','right','right','right','right','right']
+  if(i===0)p.markerEdges=['top','top','top','left',...fields.map(()=>'bottom')]
   p.hotspots=panelActions(i)
  }
  SCManual.registerPageHook(p.id,render)

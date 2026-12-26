@@ -28,18 +28,18 @@ struct Tabs : widget::OpaqueWidget {
     Drift* m = nullptr;
     void onButton(const ButtonEvent& e) override {
         if (m && e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {
-            setValue(m, Page, std::clamp(int(e.pos.x / 32), 0, 5));
+            setValue(m, Page, std::clamp(int(e.pos.x / 65.25f), 0, 5));
             e.consume(this);
         } else
             OpaqueWidget::onButton(e);
     }
     void draw(const DrawArgs& a) override {
-        const char* names[] = {"ALL", "EDIT", "PLAY", "BANK", "KEY", "FORM"};
+        const char* names[] = {"TRACKS", "EDIT", "PLAY", "BANK", "KEY", "FORM"};
         int page = m ? m->val(Page) : 0;
         for (int i = 0; i < 6; i++) {
             bool on = page == i;
-            rect(a.vg, i * 32, 1, 31, 18, on ? accent(m, true) : rgb(0x10100e), 3);
-            label(a.vg, i * 32 + 15.5, 10, names[i], on ? rgb(0x10100e) : rgb(0xececea), 9);
+            rect(a.vg, i * 65.25f, 0, 62.75f, 21, on ? accent(m, true) : rgb(0x10100e), 3);
+            label(a.vg, i * 65.25f + 31.375f, 10.5f, names[i], on ? rgb(0x10100e) : rgb(0xececea), 9);
         }
     }
 };
@@ -64,10 +64,23 @@ struct Editor : widget::OpaqueWidget {
     Rect formOption(int i) const { return Rect(5 + i * 77, 200, 73, 28); }
     int optionId(int i) { return (i == 0 ? RoleAt : i == 1 ? PhraseAt : ReplyAt) + track(); }
     Drift* m = nullptr;
+    // Keep every editor and nested overlay in the same logical coordinates.
+    static constexpr float sx = 397.f / 237.f, sy = 276.f / 304.f;
+    static Vec logical(Vec p) { return {p.x / sx, p.y / sy}; }
+    static void label(NVGcontext* g, float x, float y, std::string_view text, NVGcolor color, float size,
+                      int align = NVG_ALIGN_CENTER, bool mono = false) {
+        nvgSave(g);
+        nvgTranslate(g, x, y);
+        nvgScale(g, 1.08f / sx, 1.08f / sy);
+        panel::label(g, 0, 0, text, color, size, align, mono);
+        nvgRestore(g);
+    }
     int hoverColumn = -1;
     void onHover(const HoverEvent& e) override {
-        hoverColumn =
-            e.pos.y >= 57 && e.pos.y < 234 && e.pos.x >= 25 && e.pos.x < 233 ? int((e.pos.x - 25) / 13) : -1;
+        hoverColumn = logical(e.pos).y >= 57 && logical(e.pos).y < 234 && logical(e.pos).x >= 25 &&
+                              logical(e.pos).x < 233
+                          ? int((logical(e.pos).x - 25) / 13)
+                          : -1;
         OpaqueWidget::onHover(e);
     }
     void onLeave(const LeaveEvent& e) override {
@@ -173,16 +186,16 @@ struct Editor : widget::OpaqueWidget {
         e.consume(this);
         dragId = -1;
         paintTrack = -1;
-        point = e.pos;
-        int t = track(), page = m->val(Page), x = e.pos.x, y = e.pos.y;
+        point = logical(e.pos);
+        int t = track(), page = m->val(Page), x = logical(e.pos).x, y = logical(e.pos).y;
         if (y < 29) {
-            if (prevTrack.contains(e.pos))
+            if (prevTrack.contains(logical(e.pos)))
                 setValue(m, Selected, wrap(t - 1, 8));
-            else if (nextTrack.contains(e.pos))
+            else if (nextTrack.contains(logical(e.pos)))
                 setValue(m, Selected, wrap(t + 1, 8));
-            else if (lockTrack.contains(e.pos))
+            else if (lockTrack.contains(logical(e.pos)))
                 setValue(m, extra(t, Protect), !m->val(extra(t, Protect)));
-            else if (closePage.contains(e.pos))
+            else if (closePage.contains(logical(e.pos)))
                 setValue(m, Page, 0);
             return;
         }
@@ -204,65 +217,65 @@ struct Editor : widget::OpaqueWidget {
         stepIndex = std::min(stepIndex, n - 1);
         if (page == 1) {
             if (detail) {
-                if (prevPage.contains(e.pos))
+                if (prevPage.contains(logical(e.pos)))
                     stepIndex = std::max(0, stepIndex - 1);
-                else if (nextPage.contains(e.pos))
+                else if (nextPage.contains(logical(e.pos)))
                     stepIndex = std::min(n - 1, stepIndex + 1);
-                else if (backToGrid.contains(e.pos))
+                else if (backToGrid.contains(logical(e.pos)))
                     detail = false, choosingRule = false, artOpen = false, phraseOpen = false;
                 else if (phraseOpen) {
-                    if (ruleButton.contains(e.pos)) {
+                    if (ruleButton.contains(logical(e.pos))) {
                         phraseOpen = false;
                         return;
                     }
                     auto art = Articulation::unpack(m->pattern[t].art[stepIndex]);
-                    if (autoHits.contains(e.pos))
+                    if (autoHits.contains(logical(e.pos)))
                         art.low = art.high = 0;
                     for (int i = 0; i < 8; i++) {
-                        if (rangePad(0, i).contains(e.pos)) {
+                        if (rangePad(0, i).contains(logical(e.pos))) {
                             art.low = i + 1;
                             art.high = std::max(art.low, art.high);
                         }
-                        if (rangePad(1, i).contains(e.pos)) {
+                        if (rangePad(1, i).contains(logical(e.pos))) {
                             art.high = i + 1;
                             art.low = std::min(art.low ? art.low : 1, art.high);
                         }
                     }
                     for (int i = 0; i < 3; i++)
-                        if (spacingPad(i).contains(e.pos))
+                        if (spacingPad(i).contains(logical(e.pos)))
                             art.spacing = right ? 0 : i;
-                    if (legatoButton.contains(e.pos))
+                    if (legatoButton.contains(logical(e.pos)))
                         art.legato = right ? 0 : !art.legato;
                     for (int i = 0; i < 12; i++)
-                        if (glidePad(i).contains(e.pos))
+                        if (glidePad(i).contains(logical(e.pos)))
                             art.glide = right ? 0 : i;
                     change(t, stepIndex, Cell::unpack(m->pattern[t].cell[stepIndex]), -1, art.pack());
-                } else if (!choosingRule && !artOpen && phraseButton.contains(e.pos)) {
+                } else if (!choosingRule && !artOpen && phraseButton.contains(logical(e.pos))) {
                     if (right)
                         change(t, stepIndex, Cell::unpack(m->pattern[t].cell[stepIndex]), -1,
                                m->pattern[t].art[stepIndex].load() & 127);
                     else
                         phraseOpen = true;
                 } else if (artOpen) {
-                    if (ruleButton.contains(e.pos)) {
+                    if (ruleButton.contains(logical(e.pos))) {
                         artOpen = false;
                         return;
                     }
                     auto art = Articulation::unpack(m->pattern[t].art[stepIndex]);
                     for (int i = 0; i < 7; i++)
-                        if (dynamicPad(i).contains(e.pos))
+                        if (dynamicPad(i).contains(logical(e.pos)))
                             art.dynamics = right ? 0 : i;
                     for (int i = 0; i < 16; i++)
-                        if (flamPad(i).contains(e.pos))
+                        if (flamPad(i).contains(logical(e.pos)))
                             art.flam = right ? 0 : i;
                     change(t, stepIndex, Cell::unpack(m->pattern[t].cell[stepIndex]), -1, art.pack());
-                } else if (!choosingRule && artButton.contains(e.pos)) {
+                } else if (!choosingRule && artButton.contains(logical(e.pos))) {
                     if (right)
                         change(t, stepIndex, Cell::unpack(m->pattern[t].cell[stepIndex]), -1,
                                m->pattern[t].art[stepIndex].load() & ~127);
                     else
                         artOpen = true;
-                } else if (ruleButton.contains(e.pos)) {
+                } else if (ruleButton.contains(logical(e.pos))) {
                     if (right) {
                         change(t, stepIndex, Cell::unpack(m->pattern[t].cell[stepIndex]), Always);
                         choosingRule = false;
@@ -270,7 +283,7 @@ struct Editor : widget::OpaqueWidget {
                         choosingRule = !choosingRule;
                 } else if (choosingRule) {
                     for (int i = 0; i < RuleCount; i++)
-                        if (rulePad(i).contains(e.pos)) {
+                        if (rulePad(i).contains(logical(e.pos))) {
                             change(t, stepIndex, Cell::unpack(m->pattern[t].cell[stepIndex]), i);
                             choosingRule = false;
                             break;
@@ -278,11 +291,12 @@ struct Editor : widget::OpaqueWidget {
                 } else
                     for (int row = 0; row < 3; row++) {
                         Rect bar = stepBar(row);
-                        if (!bar.contains(e.pos))
+                        if (!bar.contains(logical(e.pos)))
                             continue;
                         auto c = Cell::unpack(m->pattern[t].cell[stepIndex]);
-                        int i = std::clamp(int((e.pos.x - bar.pos.x) * (row == 2 ? 15 : 16) / bar.size.x), 0,
-                                           row == 2 ? 14 : 15);
+                        int i = std::clamp(
+                            int((logical(e.pos).x - bar.pos.x) * (row == 2 ? 15 : 16) / bar.size.x), 0,
+                            row == 2 ? 14 : 15);
                         if (row == 0)
                             c.probability = right ? 0 : i;
                         if (row == 1)
@@ -294,16 +308,16 @@ struct Editor : widget::OpaqueWidget {
                 return;
             }
             if (y < 55) {
-                if (prevPage.contains(e.pos) && stepIndex >= 16)
+                if (prevPage.contains(logical(e.pos)) && stepIndex >= 16)
                     stepIndex -= 16;
-                else if (nextPage.contains(e.pos) && (stepIndex / 16 + 1) * 16 < n)
+                else if (nextPage.contains(logical(e.pos)) && (stepIndex / 16 + 1) * 16 < n)
                     stepIndex = std::min(n - 1, stepIndex + 16);
-                else if (octDown.contains(e.pos))
+                else if (octDown.contains(logical(e.pos)))
                     center = std::max(-108, center - 12);
-                else if (octUp.contains(e.pos))
+                else if (octUp.contains(logical(e.pos)))
                     center = std::min(108, center + 12);
             } else if (y < 213) {
-                paint(e.pos, right);
+                paint(logical(e.pos), right);
                 if (!right)
                     paintTrack = t;
             } else if (y < 234) {
@@ -314,14 +328,14 @@ struct Editor : widget::OpaqueWidget {
             } else if (y >= 249 && y < 299) {
                 auto c = Cell::unpack(m->pattern[t].cell[stepIndex]);
                 if (y < 271) {
-                    if (pinStep.contains(e.pos)) {
+                    if (pinStep.contains(logical(e.pos))) {
                         int pitch = m->view[t].notes[stepIndex];
                         c.pitch = c.pitch        ? 0
                                   : pitch == 999 ? 1
                                                  : std::clamp(pitch - m->liveRoot + 128, 2, 255);
-                    } else if (restStep.contains(e.pos))
+                    } else if (restStep.contains(logical(e.pos)))
                         c.pitch = 1;
-                    else if (clearStep.contains(e.pos)) {
+                    else if (clearStep.contains(logical(e.pos))) {
                         change(t, stepIndex, {}, Always, 0);
                         return;
                     } else
@@ -344,16 +358,16 @@ struct Editor : widget::OpaqueWidget {
                 change(t, stepIndex, c);
             }
         } else if (page == 2) {
-            if (grooveButton.contains(e.pos)) {
+            if (grooveButton.contains(logical(e.pos))) {
                 grooveOpen = !grooveOpen;
                 return;
             }
             if (grooveOpen) {
                 for (int i = 0; i < 9; i++)
-                    if (sourcePad(i).contains(e.pos) && i != t + 1)
+                    if (sourcePad(i).contains(logical(e.pos)) && i != t + 1)
                         setValue(m, GrooveSource + t, right ? 0 : i);
                 for (int i = 0; i < 3; i++)
-                    if (depthPad(i).contains(e.pos)) {
+                    if (depthPad(i).contains(logical(e.pos))) {
                         int id = grooveIds[i + 1] + t;
                         if (right)
                             setValue(m, id, grooveDefaults[i + 1]);
@@ -364,20 +378,20 @@ struct Editor : widget::OpaqueWidget {
                         }
                     }
                 for (int i = 0; i < 5; i++)
-                    if (stylePad(i).contains(e.pos))
+                    if (stylePad(i).contains(logical(e.pos)))
                         setValue(m, FillStyle + t, right ? 0 : i);
                 return;
             }
-            if (!right && Rect(6, 30, 226, 27).contains(e.pos)) {
+            if (!right && Rect(6, 30, 226, 27).contains(logical(e.pos))) {
                 int count = std::clamp(m->view[t].n.load(), 1, 64);
-                stepIndex = std::clamp(int((e.pos.x - 6) * count / 226), 0, n - 1);
+                stepIndex = std::clamp(int((logical(e.pos).x - 6) * count / 226), 0, n - 1);
                 int pitch = m->view[t].notes[stepIndex];
                 if (pitch != 999)
                     center = std::clamp(int(std::round((pitch - m->liveRoot) / 12.f)) * 12, -108, 108);
                 setValue(m, Page, 1);
             } else if (y < 170) {
                 int i = std::clamp((y - 59) / 27, 0, 3) * 2 + (x >= 118);
-                if (!playPad(i).contains(e.pos))
+                if (!playPad(i).contains(logical(e.pos)))
                     return;
                 int id = playId(i / 2, i % 2);
                 if (right)
@@ -402,7 +416,7 @@ struct Editor : widget::OpaqueWidget {
             }
         } else if (page == 3) {
             for (int i = 0; i < 8; i++)
-                if (scenePad(i).contains(e.pos)) {
+                if (scenePad(i).contains(logical(e.pos))) {
                     if (storing) {
                         if (m->send(SaveScene, i))
                             storing = false;
@@ -410,17 +424,17 @@ struct Editor : widget::OpaqueWidget {
                         m->requested = m->requested == i ? -1 : i;
                     return;
                 }
-            if (storeButton.contains(e.pos))
+            if (storeButton.contains(logical(e.pos)))
                 storing = !storing;
-            else if (gridButton.contains(e.pos))
+            else if (gridButton.contains(logical(e.pos)))
                 setValue(m, Quant, !m->val(Quant));
-            else if (cancelButton.contains(e.pos))
+            else if (cancelButton.contains(logical(e.pos)))
                 m->requested = -1;
         } else if (page == 4) {
             int mask = m->val(Mask);
             if (y >= 72 && y < 160) {
                 int i = std::clamp((x - 5) / 38, 0, 5) + 6 * ((y - 72) / 44);
-                if (!intervalPad(i).contains(e.pos))
+                if (!intervalPad(i).contains(logical(e.pos)))
                     return;
                 int next = mask ^ (1 << i);
                 if (next)
@@ -438,7 +452,7 @@ struct Editor : widget::OpaqueWidget {
             } else if (y >= 230) {
                 for (bool raised : {true, false})
                     for (int i = 0; i < 12; i++)
-                        if (sharp(i) == raised && pianoKey(i).contains(e.pos)) {
+                        if (sharp(i) == raised && pianoKey(i).contains(logical(e.pos))) {
                             setValue(m, Root, i);
                             return;
                         }
@@ -449,15 +463,15 @@ struct Editor : widget::OpaqueWidget {
                 int lo = q->minValue, hi = q->maxValue;
                 setValue(m, id, lo + wrap(m->val(id) - lo + (right ? -1 : 1), hi - lo + 1));
             };
-            if (formRun.contains(e.pos))
+            if (formRun.contains(logical(e.pos)))
                 cycle(FormOn);
-            else if (formLoop.contains(e.pos))
+            else if (formLoop.contains(logical(e.pos)))
                 cycle(FormLoop);
             for (int r = 0; r < 3; r++) {
-                if (formOption(r).contains(e.pos))
+                if (formOption(r).contains(logical(e.pos)))
                     cycle(optionId(r));
                 for (int i = 0; i < 8; i++)
-                    if (formCell(r, i).contains(e.pos)) {
+                    if (formCell(r, i).contains(logical(e.pos))) {
                         cycle((r == 0 ? SceneAt : r == 1 ? BarsAt : ChordAt) + i);
                         return;
                     }
@@ -467,7 +481,7 @@ struct Editor : widget::OpaqueWidget {
     void onDragMove(const DragMoveEvent& e) override {
         if (!m)
             return;
-        Vec delta = e.mouseDelta.div(getAbsoluteZoom());
+        Vec delta = logical(e.mouseDelta.div(getAbsoluteZoom()));
         if (dragId >= 0) {
             auto q = m->getParamQuantity(dragId);
             dragAmount += delta.x - delta.y;
@@ -498,6 +512,7 @@ struct Editor : widget::OpaqueWidget {
         if (!m || !m->val(Page))
             return;
         auto g = args.vg;
+        nvgScale(g, sx, sy);
         int t = track(), page = m->val(Page), n = m->editLength(t);
         auto col = accent(m, true), white = rgb(0xefefed), muted = rgb(0xa6a6a4), black = rgb(0x10100e);
         auto txt = [&](float x, float y, std::string s, NVGcolor c, float size = 11) {

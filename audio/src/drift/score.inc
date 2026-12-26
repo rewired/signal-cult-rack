@@ -10,7 +10,7 @@ struct Mapping {
         if (d->flag(Run) || d->flag(Hold) || d->flag(LinkLeft) || d->flag(FormOn) ||
             d->requested >= 0 || !d->commands.empty())
             return "Stop Drift, disable Hold, Form and Follow";
-        if (d->inputMask.load() & ~2u)
+        if (d->inputMask.load() & ~uint64_t{2})
             return "Disconnect Drift modulation and clock";
         if (d->rhythmBeat.load()) return "Set Drift Beat to q";
         if (d->val(Bpm) != phrase.tempo)

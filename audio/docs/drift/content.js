@@ -1,5 +1,5 @@
 const chapters=[
- ["ALL","Tracks & melodies","Select a track and shape its melody. Click any control on the panel or follow the numbered tour.","Set LENGTH to 7 on track 1 and 11 on track 2. Use the same Rate for both. They meet at the start again after 77 steps."],
+ ["TRACKS","Tracks & melodies","Select a track and shape its melody. Click any control on the panel or follow the numbered tour.","Set LENGTH to 7 on track 1 and 11 on track 2. Use the same Rate for both. They meet at the start again after 77 steps."],
  ["EDIT","Draw notes","Pin the notes you want to keep and let the rest of the pattern change.","Click step number 1, press LOCK below the grid and turn MUTATE up to 30%. Listen for the same opening note on every pass."],
  ["PLAY","Groove & morphing","Place hits, shift the groove and blend two melodies.","Capture the current melody with SET B. Choose another seed and drag MORPH from 0 to 100% to hear the captured melody return."],
  ["BANK","Switch scenes","Store eight variations in a patch and recall them on the next beat or bar.","Open Four Scenes. Scene 02 starts at bar 5. Turn CHAIN off in FORM to take over, then tap 03 in BANK and watch for QUEUED."],
@@ -25,7 +25,7 @@ const points=[
  ["Octave","−3 to +3","Transposes generated notes by whole octaves. Patch OCT to change the register with CV.","Try FOLLOW set to TRACK 1 and OCTAVE at −2 for a low accompaniment."],
  ["TIE % and HUMANIZE","0–100%","Tie joins adjacent hits. Humanize pushes the onset back by up to half a step in a repeatable pattern.","The HMNZ (Humanize) jack adds CV to the HUMANIZE setting. Ratchets take priority over Tie."],
  ["Transport","RUN · RST (Reset) · HOLD","RUN starts or pauses playback. HOLD stops the playheads and raises the audible gates. RST (Reset) restarts on the next beat.","Right-click the panel and choose Clock during freeze to decide whether the clock output keeps running during HOLD."],
- ["ALL","New seeds for unlocked tracks","Press ALL in the transport row to queue a new seed for each unlocked track. TRACK LOCK protects a track from this change.","Use ROLL beside SEED to change only the selected track, even when it is locked."],
+ ["ALL","New seeds for unlocked tracks","Press ALL in the transport row to queue a new seed for each unlocked track. TRACK LOCK protects a track from this change.","Use ROLL beside ALL to change only the selected track, even when it is locked."],
  ["CLK IN · Clock input", "Clock pulse · 1 V threshold", "With CLK IN as the clock source, each rising edge at 1 V counts one beat. Return to 0.1 V or less to rearm. The display changes from BPM (beats per minute) to EXT (external clock).", "Connect CLK OUT (Clock output) from another Drift. At Rate ×2, the track plays two steps per incoming beat."],
  ["V/OCT · Volts per octave","Pitch output · 1 V per octave","This voltage tells an oscillator which note to play. A rise of one volt means one octave higher at the default gain.","Connect V/OCT to the oscillator’s pitch input. Use GATE on the same row to start each note."],
  ["DRIFT · Smooth modulation","0–10 V or −5 to +5 V","The voltage glides from one value to another as the pattern advances. Choose its range in the right-click menu.","Connect DRIFT to a filter’s cutoff input. Start with a low modulation depth and listen for a gradual change in brightness."],
@@ -79,9 +79,9 @@ points.push(
  ["CLK OUT · Clock output","0 or 10 V · One pulse per beat","Sends the master beat even when tracks run at different rates. Each pulse stays high for half a beat.","Patch CLK OUT to CLK IN on a second Drift to share the tempo. Use a shared reset to align the first beat."]
 );
 const jackMap=[
- [19,'CLK IN',21,82],[60,'RST',51,82],[61,'HOLD',21,125],[62,'ALL',51,125],
- [63,'ROOT',21,198],[59,'CHRD',51,198],[24,'SEED',21,271],[64,'WT',51,271],
- [65,'OCT',21,314],[66,'HMNZ',51,314],[82,'FILL IN',36,15]
+ [19,'CLK IN',21,62],[60,'RST',177,90],[61,'HOLD',146,120.5],[62,'ALL',146,181.5],
+ [63,'ROOT',146,212],[59,'CHRD',177,212],[24,'SEED',177,181.5],[64,'WT',146,273],
+ [65,'OCT',177,273],[66,'HMNZ',146,303.5],[82,'FILL IN',177,120.5]
 ];
 const knobCV=[
  ['Chance','0–10 V','Decides how often generated steps sound.','Set Chance to 25% and add 5 V to reach 75%.'],
@@ -97,7 +97,7 @@ for(const [name,range,what,example] of knobCV)
  points.push([name+' CV','±10 V · CV target',what+' The ring controls depth and direction. At full depth, '+range+' is the usual sweep. Negative voltages subtract from the base at positive depth.', 'At full positive depth, try this. '+example]);
 points.push(
  ["GATE · Note on/off","1–10 V when high","A high gate starts a note. Its duration depends on Gate length and the number of repeated hits.","Connect GATE to an envelope’s gate input. Use the envelope to control the volume of your oscillator."],
- ["EOS · End of sequence","10 V for half a step","Marks the last step of each track-length count. A 16-step track sends a pulse on step 16, then again 16 steps later.","Patch EOS to a second sequencer’s clock input to advance it once per phrase."],
+ ["EOS · Drift Out Poly","10 V for half a step","Marks the last step of each track-length count. A 16-step track sends a pulse on step 16, then again 16 steps later.","Patch EOS to a second sequencer’s clock input to advance it once per phrase."],
  ["VEL · Velocity","0–10 V · Last hit","Velocity is the strength of a note. Drift holds the last hit’s voltage until another hit arrives. A silent step does not reset it.","Set two hits to 30% and 80% velocity. Patch VEL to a filter’s cutoff input to hear the difference between 3 V and 8 V."]
 );
 points.push(
@@ -119,32 +119,36 @@ points.push(
  ["Arrangement and energy","Module menu","Set part names, loop points, transitions and ending behavior. Assign Energy to WT under CV & link.","See Velvet Relay for a live Atomic setup."]);
 // Append controls to preserve existing chapter links, including #all/5.
 const rollId=points.length;
-points.push(["ROLL","New seed for the selected track","Press ROLL beside SEED. The button lights while the new seed waits for the next cycle. Drunk, Random, Clusters and Scatter apply it on the next step.","TRACK LOCK blocks ALL but still lets you use ROLL on this track."]);
-const outputIds=[20,76,21,77,78];
-// Absolute Rack panel coordinates (750 × 380). The editor starts at (207, 47).
+points.push(["ROLL","New seed for the selected track","Press ROLL beside ALL. The button lights while the new seed waits for the next cycle. Drunk, Random, Clusters and Scatter apply it on the next step.","TRACK LOCK blocks ALL but still lets you use ROLL on this track."]);
+const runId=points.length,rollJack=runId+1,muteJack=runId+2,busId=runId+3;
+points.push(
+ ["RUN IN","Transport gate","A high gate starts playback. A low gate pauses it. While patched this input takes priority over the RUN button.","Send 5 V then 0 V to start and stop."],
+ ["ROLL IN","One trigger per track","A rising edge at 1 V requests a new seed on this row. Return below 0.1 V to rearm.","Trigger row 2 and watch its pattern change at the next cycle."],
+ ["MUTE IN","One gate per track","Hold at 1 V or higher to silence this track. Its pattern continues to advance.","Release the gate to restore the saved mute state."],
+ ["POLY 8","Eight tracks per cable","The four bottom jacks carry pitch, gate, Drift and velocity. Channel 1 follows track 1 through channel 8 for track 8. Output grouping leaves these buses unchanged.","Connect POLY 8 V/OCT and GATE to a polyphonic voice."]);
+const outputIds=[20,76,21,78];
+const editorRect=([id,x,y,w,h])=>[id,430+(x-207)*397/237,75+(y-47)*276/304,w*397/237,h*276/304];
 const trackHeader=[26,212,51,117,21],trackLock=[33,336,51,73,21];
 const fields=[
- [3,449,48,56,36],[rollId,505,48,30,36],[4,449,86,86,74],
- [5,449,162,86,36],[15,449,200,86,36],[6,449,238,86,36],[16,449,276,86,74]
+ [3,433,320,36,28],[4,469,320,68,28],[5,537,320,61,28],[15,598,320,30,28],
+ [6,628,320,47,28],[16,675,320,65,28],[79,740,320,42,28],[80,782,320,42,28]
 ];
 const tour=[
- [[0,207,48,25,36],[1,232,86,165,36],[2,397,54,46,24],...fields],
+ [[0,431,75,31,30],[1,465,105.5,288,30],[2,762,76,53,28],[rollId,349,167,30,29],...fields],
  [trackHeader,[27,212,78,117,21],[28,333,78,106,21],[29,232,104,208,156],[30,232,262,208,18],[81,212,281,227,13],[31,212,296,227,22],[32,212,322,227,24],trackLock],
  [[51,213,77,226,27],[34,212,106,227,25],[35,212,133,227,25],[36,212,160,111,25],[37,328,160,111,25],[38,212,187,111,25],[39,328,187,111,25],[40,212,219,148,24],[41,365,219,74,24],[42,212,248,227,76],[87,212,326,227,21],trackLock],
  [[43,212,102,227,148],[44,212,257,111,25],[45,328,257,111,25],[46,212,288,227,26],trackLock],
  [[47,212,101,227,106],[48,212,217,110,29],[49,328,217,111,29],[50,212,277,224,65]],
  [[52,212,79,227,23],[53,212,125,227,23],[54,212,150,227,23],[55,212,175,227,23],[56,212,231,73,44],[57,289,231,73,44],[58,366,231,73,44],trackLock]
 ];
+for(let i=1;i<tour.length;i++)tour[i]=tour[i].map(editorRect);
 const common=[
- ...knobCV.map((_,i)=>[7+i,109,49+38*i,60,34]),
- [79,449,2,42,37],[80,493,2,42,37],
- [17,164,3,149,37],[83,317,2,46,38],[18,389,3,46,37],
- ...jackMap.map(([id,,x,y])=>[id,x-15,y-14,30,39]),
- [67,541,3,37,43],
- ...outputIds.map((id,i)=>[id,579+32*i,16,32,69]),
- [22,77,358,60,20],[23,141,358,242,20],
- [25,170,50,32,32],
- ...knobCV.map((_,i)=>[68+i,76,50+38*i,30,32])
+ [17,348,76,66,29],[17,349,106,30,29],[83,384,106,30,29],
+ [18,384,167,30,29],[runId,132,76,28,28],
+ ...jackMap.map(([id,,x,y])=>[id,x-14,y-14,28,28]),
+ [67,840,48,28,28],[busId,890,320,125,28],
+ [22,277,325,52,20],...[212,249,286,323].map(y=>[23,349,y,65,20]),
+ ...knobCV.map((_,i)=>[68+i,206,76+30.5*i,28,28])
 ];
 const walks=[
  ["Forward","Move through the loop in order."],

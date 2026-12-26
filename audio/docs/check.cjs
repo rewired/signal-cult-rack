@@ -1,4 +1,4 @@
-const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+const {chromium}=(()=>{try{return require('playwright')}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;return require('playwright-core')}})(),assert=require('node:assert/strict'),path=require('node:path');
 const url=process.env.MANUAL_URL||require('node:url').pathToFileURL(path.resolve('Drift.html')).href;
 (async()=>{
 const browser=await chromium.launch({executablePath:process.env.BROWSER_EXE,headless:true,args:['--disable-background-networking']});
@@ -19,7 +19,7 @@ try {
    c.canvas.width=img.width;c.canvas.height=img.height;c.drawImage(img,0,0);
    const active=[];
    for(let tab=0;tab<6;tab++){
-    const [r,g]=c.getImageData(652+50*tab,702,1,1).data;
+    const [r,g]=c.getImageData(880+130.5*tab,112,1,1).data;
     if(g-r>100)active.push(tab);
    }
    results.push(active);
@@ -33,31 +33,31 @@ try {
   await p.click('#next');await p.click('#prev');await p.click('[data-action=light]');
   await p.click('[data-action=pins]');await p.click('[data-action=pins]');
   await p.click('[data-action=zoom]');await p.click('#scale');await p.click('#dismiss');
-  assert(await p.locator('article .figure img').evaluate(i=>i.naturalWidth===1250));
+  assert(await p.locator('article .figure img').evaluate(i=>i.naturalWidth===2040));
   const n=await p.locator('.pin').count();console.log(page,n);
   for(const size of [1440,390]){
    await p.setViewportSize({width:size,height:940});
    for(const zoomed of [false,true]){
     const misses=await p.evaluate(async zoomed=>{
      const board=document.querySelector('article .figure'),v=board.parentElement;
-     const rollId=SCManual.getState().pages.find(p=>p.id==='all').pointIds[4];
+     const tracks=SCManual.getState().active.id==='all';
      await board.querySelector('img').decode();
-     board.style.width=zoomed?'960px':'750px';
+     board.style.width=zoomed?'1320px':'1020px';
      v.scrollIntoView({block:'center'});
      const errors=[];
      function at(x,y,id){
       let r=board.querySelector('.panel-area').getBoundingClientRect();
-      v.scrollLeft=x*r.width/750-v.clientWidth/2;
+      v.scrollLeft=x*r.width/1020-v.clientWidth/2;
       r=board.querySelector('.panel-area').getBoundingClientRect();
-      const hit=document.elementFromPoint(r.left+x*r.width/750,r.top+y*r.height/380)?.closest('.hot,.hotspot');
+      const hit=document.elementFromPoint(r.left+x*r.width/1020,r.top+y*r.height/380)?.closest('.hot,.hotspot');
       if(!hit||Number(hit.dataset.value??SCManual.getState().active.pointIds[hit.dataset.index])!==id)errors.push([x,y,id,hit?.title]);
      }
      // Probe absolute panel positions independently of button geometry.
-     for(const [x,y,id] of [[36,15,82],[187,15,17],[238,15,17],[289,15,17],[340,15,83],[412,15,18],[520,71,rollId],[466,72,3],[470,26,79],[514,26,80],[560,17,67],[51,198,59],[107,368,22],[360,368,23]])at(x,y,id);
+     for(const [x,y,id] of [[177,120,82],[364,90,17],[399,90,17],[364,120,17],[399,120,83],[399,181,18],[364,181,rollId],...(tracks?[[450,332,3],[758,332,79],[802,332,80]]:[]),[854,62,67],[177,212,59],[300,335,22],[380,333,23],[146,90,runId],[905,334,busId]])at(x,y,id);
      for(let i=0;i<8;i++){
-      const y=66+38*i;
-      at(91,y,68+i);at(122,y,7+i);at(122,y-13,25);
-      for(const [j,id] of [20,76,21,77,78].entries())at(595+32*j,y,id);
+      const y=90+30.5*i;
+      at(220,y,68+i);at(315,y,7+i);at(315,y-13,25);at(73,y,rollJack);at(106,y,muteJack);
+      for(const [j,id] of [20,76,21,78].entries())at(906+31.25*j,y,id);
      }
      for(const button of board.querySelectorAll('.hot,.hotspot')){
       let r=board.querySelector('.panel-area').getBoundingClientRect(),box=button.getBoundingClientRect();
@@ -280,10 +280,14 @@ try {
    await p.screenshot({path:'build/input-'+id+'.png'});
   }
  }
- for(const [id,title] of [[19,'Clock input'],[60,'Reset'],[67,'Clock output'],[20,'Volts per octave'],[77,'End of sequence'],[78,'Velocity']]){
+ for(const [id,title] of [[19,'Clock input'],[60,'Reset'],[67,'Clock output'],[20,'Volts per octave'],[93,'RUN IN'],[94,'ROLL IN'],[95,'MUTE IN'],[96,'POLY 8'],[78,'Velocity']]){
   await (await control(id)).click();
   assert((await p.innerText('.guide h2')).includes(title));
  }
+ await p.goto(url+'#drift-out');
+ await p.waitForSelector('article .item');
+ assert.match(await p.innerText('article'),/EOS/);
+ await go('all/79');
  await (await control(79)).click();
  await p.click('.guide a[href="#range"]');
  await p.waitForSelector('#rangeGrid');
@@ -338,7 +342,7 @@ try {
  await p.selectOption('#landOn','Rest');assert.match(await p.innerText('#phraseReason'),/Land on rest/);
  await p.click('#hearB');await p.waitForFunction(()=>ctx&&ctx.state==='running');await p.click('#phraseStop');
  await p.locator('#phraseLab').screenshot({path:'build/phrase-lab.png'});
- await go('play/87');await p.waitForSelector('#relayPatch');
+ await go('play/87');await p.waitForSelector('a#relay[href="#relay"]');
  await p.click('nav a[href="#relay"]');await p.waitForSelector('h1:text-is("Velvet Relay")');
  assert.equal(await p.innerText('h1'),'Velvet Relay');
  await p.fill('#search','velvet');await p.click('#results a[href="#relay"]');
@@ -374,7 +378,7 @@ try {
  }
  await go('walk');for(let b of await p.locator('.pills button').all()){await b.click();assert.equal(await p.locator('.walk span').count(),16)}
  await go('cv');await p.locator('input[type=range]').first().press('ArrowRight');
- await go('ref');assert.equal(await p.locator('details.entry').count(),103);
+ await go('ref');assert.equal(await p.locator('details.entry').count(),107);
  await p.setViewportSize({width:390,height:844});
  for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','relay','silence','saints','beton','ensemble','walk','cv','ref','all']){
   await go(key);

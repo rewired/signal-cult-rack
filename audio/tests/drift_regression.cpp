@@ -430,11 +430,85 @@ static void keepRhythm() {
     CHECK(!d.rhythms[0].load().form && !d.meters[9]);
 }
 
+static void polyExpanders() {
+    using namespace driftio;
+    InUnit left;
+    Drift host;
+    OutUnit right;
+    Model hostType, inType, outType;
+    host.model = hostModel = &hostType;
+    left.model = inputModel = &inType;
+    right.model = outputModel = &outType;
+    host.id = 1;
+    left.id = 2;
+    right.id = 3;
+    host.leftExpander.module = &left;
+    left.rightExpander.module = &host;
+    host.rightExpander.module = &right;
+    right.leftExpander.module = &host;
+    for (auto& o : host.outputs)
+        o.channels = 1;
+    for (auto& o : right.outputs)
+        o.channels = 1;
+    auto flip = [](auto& e) {
+        if (e.messageFlipRequested) {
+            std::swap(e.producerMessage, e.consumerMessage);
+            e.messageFlipRequested = false;
+        }
+    };
+    int frame = 0;
+    auto tick = [&]() {
+        Module::ProcessArgs args{48000, 1.f / 48000, frame++};
+        left.process(args);
+        host.process(args);
+        right.process(args);
+        flip(host.leftExpander);
+        flip(right.leftExpander);
+    };
+    host.inputs[ExternalRun].channels = 1;
+    left.inputs[ChanceCV].channels = 8;
+    left.inputs[ChanceCV].setVoltage(-10, 6);
+    host.inputs[MuteIn + 2].channels = 1;
+    right.params[7].setValue(Muted);
+    left.inputs[FillGate].channels = 8;
+    left.inputs[FillGate].setVoltage(10, 4);
+    right.params[6].setValue(FillState);
+    for (int i = 0; i < 80; i++)
+        tick();
+    CHECK(host.hasIn && host.hasOut && left.connected && right.connected);
+    CHECK(!host.running && host.v[6].line.p[Chance] == 0 && host.v[5].line.p[Chance] == 78);
+    CHECK(right.outputs[6].getVoltage(4) == 10 && !right.outputs[6].getVoltage(3));
+    host.inputs[ExternalRun].setVoltage(10);
+    host.inputs[MuteIn + 2].setVoltage(10);
+    host.inputs[RollIn + 3].channels = 1;
+    tick();
+    host.inputs[RollIn + 3].setVoltage(10);
+    tick();
+    CHECK(host.running && host.v[3].pending >= 0 && host.v[2].pending < 0);
+    CHECK(right.outputs[7].getVoltage(2) == 10 && !right.outputs[7].getVoltage(1));
+    for (int t = 0; t < 8; t++) {
+        CHECK(right.outputs[t].getChannels() == 8);
+        for (int c = 0; c < 4; c++) {
+            CHECK(host.outputs[BusOut + c].getChannels() == 8);
+            CHECK(host.outputs[BusOut + c].getVoltage(t) ==
+                  host.outputs[c == 3 ? VelOut + t : 4 * t + c].getVoltage());
+        }
+    }
+    host.inputs[ExternalRun].setVoltage(0);
+    host.leftExpander.module = host.rightExpander.module = nullptr;
+    left.rightExpander.module = right.leftExpander.module = nullptr;
+    tick();
+    CHECK(!host.running && !host.hasIn && !host.hasOut && !left.connected && !right.connected);
+    CHECK(right.outputs[7].getVoltage(2) == 0);
+    hostModel = inputModel = outputModel = nullptr;
+}
+
 int main() {
     asymmetric();
     Context context;
     contextSet(&context);
     random::init();
+    polyExpanders();
     for (int rate : {44100, 48000, 96000}) {
         localClock(rate);
         rhythmClock(rate);

@@ -7674,7 +7674,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        50,
+        68,
         0
       ],
       "params": [
@@ -7694,7 +7694,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        59,
+        77,
         0
       ],
       "params": [
@@ -7722,7 +7722,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        75,
+        93,
         0
       ],
       "params": [
@@ -7742,7 +7742,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        68,
+        86,
         0
       ],
       "params": [
@@ -7766,7 +7766,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        84,
+        102,
         0
       ],
       "params": [
@@ -7786,7 +7786,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        93,
+        111,
         0
       ],
       "params": [
@@ -7814,7 +7814,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        109,
+        127,
         0
       ],
       "params": [
@@ -7834,7 +7834,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        102,
+        120,
         0
       ],
       "params": [
@@ -7858,7 +7858,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        118,
+        136,
         0
       ],
       "params": [
@@ -7878,7 +7878,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        127,
+        145,
         0
       ],
       "params": [
@@ -7906,7 +7906,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        143,
+        161,
         0
       ],
       "params": [
@@ -7926,7 +7926,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        136,
+        154,
         0
       ],
       "params": [
@@ -8366,7 +8366,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        146,
+        164,
         0
       ],
       "params": [
@@ -8426,7 +8426,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        155,
+        173,
         0
       ],
       "params": [
@@ -8946,7 +8946,7 @@
         "labels": [
           {
             "moduleId": 1,
-            "x": 351.0,
+            "x": 486.0,
             "y": 1.0,
             "width": 48.0,
             "size": 11.0,

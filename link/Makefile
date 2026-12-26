@@ -37,12 +37,15 @@ OPENSSL_TARGET := linux-x86_64
 LINK_LIBS := -Wl,--exclude-libs,libcrypto.a $(CRYPTO_LIB) -ldl -latomic -pthread
 endif
 
+# Linux cross-build hosts may lack the Perl shasum utility. macOS ships it.
+SHA256_CHECK := $(if $(shell command -v sha256sum),sha256sum,shasum -a 256) -c -
+
 # Build for the target compiler, never against the cross-build host's libraries.
 # Do not inherit the plugin's linker flags or Rack SDK make overrides.
 $(CRYPTO_LIB): Makefile
 	@mkdir -p $(@D)
 	curl -fsSL --retry 3 https://github.com/openssl/openssl/releases/download/openssl-$(OPENSSL_VERSION)/openssl-$(OPENSSL_VERSION).tar.gz -o $(@D)/source.tar.gz
-	echo "$(OPENSSL_SHA256)  $(@D)/source.tar.gz" | shasum -a 256 -c -
+	echo "$(OPENSSL_SHA256)  $(@D)/source.tar.gz" | $(SHA256_CHECK)
 	tar -xzf $(@D)/source.tar.gz --strip-components=1 -C $(@D)
 	cd $(@D) && env -u CFLAGS -u CXXFLAGS -u LDFLAGS CC="$(CC)" AR="$(SC_AR)" RANLIB="$(SC_RANLIB)" ./Configure $(OPENSSL_TARGET) no-shared no-tests no-module no-autoload-config -fPIC $(OPENSSL_FLAGS)
 	cd $(@D) && env -u MAKEFLAGS -u MAKEOVERRIDES -u LDFLAGS make -j3 build_libs

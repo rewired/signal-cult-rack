@@ -93,8 +93,8 @@ int main(){
   m.process({48000,1.f/48000,frame});
   assert(m.v[0].line.head==frame/24000%2);
   assert((m.val(trackParamId(0,Seed))==73)==(frame<48000));
-  assert(m.outputs[29].getChannels()==8);
-  assert(m.outputs[29].getVoltage(0)==m.outputs[1].getVoltage());
+  assert(m.outputs[BusOut+1].getChannels()==8);
+  assert(m.outputs[BusOut+1].getVoltage(0)==m.outputs[1].getVoltage());
  }
  m.params[Hold].setValue(1);
  for(int i=0;i<30000;i++){m.process({48000,1.f/48000,48001+i});assert(m.outputs[1].getVoltage()==10&&m.v[0].line.head==0);}

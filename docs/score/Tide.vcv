@@ -887,7 +887,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        50,
+        68,
         1
       ],
       "params": [
@@ -907,7 +907,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        59,
+        77,
         1
       ],
       "params": [
@@ -935,7 +935,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        68,
+        86,
         1
       ],
       "params": [
@@ -955,7 +955,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        88,
+        106,
         1
       ],
       "params": [
@@ -975,7 +975,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        97,
+        115,
         1
       ],
       "params": [
@@ -1003,7 +1003,7 @@
       "plugin": "Fundamental",
       "version": "2.6.4",
       "pos": [
-        106,
+        124,
         1
       ],
       "params": [
@@ -1023,7 +1023,7 @@
       "model": "AudioInterface2",
       "version": "2.6.6",
       "pos": [
-        77,
+        95,
         1
       ],
       "params": [
@@ -1039,7 +1039,7 @@
       "model": "Goto",
       "version": "2.7.0",
       "pos": [
-        82,
+        100,
         1
       ],
       "params": [],
@@ -1098,7 +1098,7 @@
       "model": "Glue",
       "version": "2.7.0",
       "pos": [
-        85,
+        103,
         1
       ],
       "params": [],
@@ -1120,8 +1120,8 @@
           },
           {
             "moduleId": 1,
-            "x": 331.0,
-            "y": 36.0,
+            "x": 466.0,
+            "y": 1.0,
             "width": 88.0,
             "size": 10.0,
             "text": "Bass sequence",
@@ -1474,7 +1474,7 @@
       "plugin": "Fundamental",
       "model": "Sum",
       "pos": [
-        71,
+        89,
         1
       ],
       "version": "2.6.4",
@@ -1485,7 +1485,7 @@
       "plugin": "Fundamental",
       "model": "VCA-1",
       "pos": [
-        74,
+        92,
         1
       ],
       "version": "2.6.4",

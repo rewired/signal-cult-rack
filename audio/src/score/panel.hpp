@@ -145,8 +145,8 @@ struct Panel : BankPanel {
     }
     explicit Panel(Score* m) {
         begin(m, "Score", "score");
-        linkLed(10, m ? &m->hasIn : nullptr, true);
-        linkLed(590, m ? &m->hasOut : nullptr, false);
+        sc::ui::addDockLight(*this, m ? &m->hasIn : nullptr, true);
+        sc::ui::addDockLight(*this, m ? &m->hasOut : nullptr, false);
         label(76,61,"POLY IN");
         label(19,104,"1");
         label(173,60,"SOURCE");

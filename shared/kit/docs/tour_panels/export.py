@@ -219,6 +219,8 @@ def job(folder, file, theme, mode, fonts):
     if model == "Drift":
         name = DRIFT[int(file.stem[5])]
         dest = "audio/docs/drift"
+    elif model in ("DriftInPoly", "DriftOutPoly"):
+        dest = "audio/docs/drift"
     elif model in ("FilterRite", "FilterRiteCV"):
         dest = "audio/docs/filtercult"
         name = "control" if model == "FilterRiteCV" else "filter"

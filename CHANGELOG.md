@@ -2,6 +2,29 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
+## 2.2.2 (unreleased)
+
+### Drift and polyphonic expanders
+
+Drift now occupies 68 HP. Leave 18 HP more room in existing racks. The header is clear for dragging.
+The six display tabs sit above the track rows. RUN accepts a gate, and each track has ROLL and MUTE inputs.
+New instances use mono rows and four permanent eight-channel outputs for pitch, gate, Drift and velocity.
+Existing output grouping settings still apply to the individual rows.
+
+The optional Drift In Poly (8 HP, left) and Drift Out Poly (8 HP, right) each offer eight assignable buses.
+Place them directly against Drift and check the matching edge lights. The complete setup uses 84 HP.
+**Breaking change:** the individual EOS jacks are gone. Repatch EOS from Drift Out Poly and split out the
+desired channel for a mono destination. Keep adjacent linked Drift modules together and put expanders on
+the outside of the chain. Each expander addresses its immediate neighbour only.
+
+### Video modulation
+
+Right-click a direct CV control and open **Signal Cult Video default range** to choose 0–10 V or ±5 V for new modules. Existing modules keep their settings. Older patches without saved ranges still open at 0–10 V.
+
+### Linux builds
+
+The media header fallback now uses ar, zstd and tar. Linux builds can verify the OpenSSL source archive with sha256sum. Neither step requires Debian package tools.
+
 ## 2.2.1
 
 ### Patch compatibility

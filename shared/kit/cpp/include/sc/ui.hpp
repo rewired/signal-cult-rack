@@ -3,6 +3,7 @@
 #include "brand.hpp"
 #include "attribute_ui.hpp"
 #include "controls.hpp"
+#include "dock_light.hpp"
 #include "cv_knob.hpp"
 #include "cv_bank.hpp"
 #include "layout.hpp"

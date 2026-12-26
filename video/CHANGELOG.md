@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2 (unreleased)
+
+Right-click a direct CV control and open **Signal Cult Video default range** to choose 0–10 V or ±5 V for new modules. Existing modules keep their settings. Older patches without saved ranges still open at 0–10 V.
+
 ## 2.2.0
 
 [Combined changelog](../CHANGELOG.md) · [Scenes examples](../docs/scenes/TUTORIAL.md)

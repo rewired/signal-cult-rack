@@ -10,8 +10,19 @@ constexpr Spec extraSpec[] = {{"Swing %", -45, 45, 0},    {"Ratchets", 1, 8, 1},
                               {"Euclid hits", 0, 64, 0},  {"Euclid shift", -63, 63, 0},
                               {"Velocity %", 1, 100, 80}, {"Velocity spread %", 0, 100, 20},
                               {"A/B morph %", 0, 100, 0}, {"Track lock", 0, 1, 0}};
-enum { RootIn = 13, WeightIn, OctaveIn, HumanizeIn, ChordIn, FillIn, InputCount };
-constexpr int VelOut = 33;
+enum {
+    RootIn = 13,
+    WeightIn,
+    OctaveIn,
+    HumanizeIn,
+    ChordIn,
+    FillIn,
+    ExternalRun,
+    RollIn,
+    MuteIn = RollIn + 8,
+    InputCount = MuteIn + 8
+};
+constexpr int VelOut = 33, BusOut = VelOut + 8;
 constexpr int customMode = 13;
 constexpr int Page = extra(8, 0);
 // FORM is patch-wide. Its controls follow the original parameter block.
