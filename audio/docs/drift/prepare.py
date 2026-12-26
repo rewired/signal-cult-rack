@@ -87,4 +87,6 @@ def prepare(config, *, site, project_root):
         'PATCHES': js([load_composition(examples / f'Drift - {name}.vcv') for name in ['Four Scenes', 'Stereo Canon', 'Call and Response', 'Black Vespers']]),
     }
     assets['INSTALL'] = read(root / 'docs/install.html')
+    assets['METERPATCHES'] = js([load_composition(root.parent / 'docs/score' / (name+'.vcv'))
+                                    for name in ['Five and Seven','Three against Five']])
     return assets

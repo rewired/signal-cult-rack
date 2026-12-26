@@ -34,8 +34,11 @@ int energyAt(int t) {
         return val(MacroInput) == 1 && inputs[WeightIn].isConnected() ? macroLevel() : 50;
     if (pos < 0)
         return 50;
-    int beats = 4 * val(BarsAt + pos);
-    int x = std::clamp(100 * (4 * (formBar.load() - 1) + wrap(clockCount - 1, 4)) / (beats - 1), 0, 100);
+    int width = currentMeter.steps();
+    int stride = currentMeter == sc::Meter{} ? 4 : 1;
+    int beats = width * val(BarsAt + pos)/stride;
+    int x = std::clamp(100 * ((width * (formBar.load()-1) + std::max(0,barStep))/stride) /
+                       std::max(1,beats-1),0,100);
     switch (mode) {
     case 1:
         return x;
@@ -54,7 +57,7 @@ int energyAt(int t) {
 int past(int t, int back, int slot) {
     if (barStart < 0 || recordedBars < back)
         return 0;
-    return Cell::unpack(tape[t][wrap(barStart - 16 * back + wrap(slot, 16), historySize)]).pitch;
+    return Cell::unpack(tape[t][historyStart(back)+wrap(slot,std::max(1,historyLength(back)))]).pitch;
 }
 void arrange(int t, int j, const Line& l, Line::Event& noteEvent, int& why, int& vel) {
     int job = val(Ensemble + t), breath = val(Breath + t), memory = val(Memory + t), colour = val(Colour + t);
@@ -77,7 +80,7 @@ void arrange(int t, int j, const Line& l, Line::Event& noteEvent, int& why, int&
         return chord.count ? chord.voice(p, 2, l.p[Octave]) : voiceChord(map.notes(), root, p, degree, 2);
     };
     auto test = [&](int amount) { return int(h % 100) < amount; };
-    int slot = int(std::round(4 * j / rates[l.p[Rate]])) % 16;
+    int slot = int(std::round(4 * j / rates[l.p[Rate]])) % laneMeter(t).steps();
     if (job == 1) {
         noteEvent.semi = tonic(root + 12 * (l.p[Octave] - 1));
         if (!chord.count && pos == span - 1 && test(40))
@@ -221,7 +224,8 @@ void scoreBars(int t) {
     if (recordedBars < 2)
         return;
     int same = 0, changes = 0, notes = 0, sync = 0, last = 0;
-    for (int j = 0; j < 16; j++) {
+    int size=std::min(historyLength(1),historyLength(2));
+    for (int j = 0; j < size; j++) {
         int a = past(t, 2, j), b = past(t, 1, j);
         if (a > 1 && b > 1 && a == b)
             ++same;
@@ -230,11 +234,11 @@ void scoreBars(int t) {
         if (b > 1) {
             notes++;
             last = b;
-            if (j % 4)
+            if (!currentMeter.group(j))
                 ++sync;
         }
     }
-    int scores[] = {same >= 2 && same < 16 ? same : 0, changes >= 2 && notes ? changes + sync : 0,
+    int scores[] = {same >= 2 && same < size ? same : 0, changes >= 2 && notes ? changes + sync : 0,
                     notes >= 2 && wrap(last - 128 - map.root, 12) == 0 ? 1 + sync : 0};
     for (int k = 0; k < 3; k++) {
         auto& f = finds[t][k];

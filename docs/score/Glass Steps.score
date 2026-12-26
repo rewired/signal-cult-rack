@@ -1,0 +1,9 @@
+(score "Glass Steps"
+  (tempo 112)
+  (let low (omn "q d2 f stacc e a2 mp d3 stacc q c2 mf stacc e g2 mp c3 stacc q as1 f stacc e f2 mp as2 stacc q a1 mf stacc e e2 mp a2 stacc"))
+  (let pulse (omn "-e e a3 mf stacc d4 p stacc a3 mf stacc -e e g3 mf stacc c4 p stacc g3 mf stacc -e e f3 mf stacc as3 p stacc f3 mf stacc -e e e3 mf stacc a3 p stacc e3 mf stacc"))
+  (let air (omn "q f4 mp e e4 d4 q g4 mp c4 e d4 f4 q d4 e c4 a3 q e4"))
+  (out poly A low)
+  (out poly B pulse)
+  (out poly C air)
+  (out cv 1 (macro 1)))

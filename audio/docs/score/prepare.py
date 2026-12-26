@@ -22,9 +22,12 @@ def prepare(config, *, site, project_root):
 
     names = ['Voltage', 'Body', 'Horizon', 'Smoke']
     scores = root.parent / 'docs/score'
+    assets['THREELINES'] = js(load_composition(scores / 'Three Lines.vcv'))
     assets['THREEINPUTS'] = js((scores / 'Three Inputs.score').read_text('utf8'))
     assets['KEYNOTEPATCHES'] = js([load_composition(scores / f'Keynote - {name}.vcv') for name in names])
     assets['KEYNOTEAUDIO'] = js([uri(media / f'keynote-{name.lower()}.mp3') for name in names])
     assets['CROSSINGPATCH'] = js(load_composition(scores / 'Crossing.vcv'))
     assets['TIDEPATCH'] = js(load_composition(scores / 'Tide.vcv'))
+    assets['METERPATCHES'] = js([load_composition(root.parent / 'docs/score' / (name+'.vcv'))
+                                    for name in ['Five and Seven','Three against Five']])
     return assets

@@ -23,6 +23,18 @@ int clipboard[perTrack + 5 + lanes]{}, clipPhrasing[64]{};
 std::atomic<int> copied{-1}, requested{-1}, activeScene{-1}, liveRoot{0}, liveWeight{0};
 dsp::RingBuffer<int, 256> commands;
 int clockCount = 0;
+// Global, eight FORM slots, then eight independent track cycles.
+std::atomic<int> meters[17]{}, activeMeter{0};
+sc::Meter currentMeter{};
+int quarterPhase = -1, barStep = -1, lanePos[8]{};
+sc::Meter meterForPart(int part) const {
+    int local = part >= 0 && part < 8 ? meters[1+part].load() : 0;
+    return sc::Meter::unpack(local ? local : meters[0].load());
+}
+sc::Meter laneMeter(int t) const {
+    int local = meters[9+t].load(std::memory_order_relaxed);
+    return local ? sc::Meter::unpack(local) : currentMeter;
+}
 std::atomic<int> formPos{-1}, formBar{0}, chordDegree{0};
 #include "phrases.inc"
 #include "composition.inc"
@@ -112,6 +124,8 @@ bool send(int op, int t, int arg = 0) {
 }
 void resetPerformance() {
     resetComposition();
+    for (auto& m : meters) m=0;
+    activeMeter=0;
     for (auto& d : pattern)
         d.clear();
     for (auto& scene : bank)
@@ -169,7 +183,7 @@ void configureExtras() {
         getParamQuantity(id)->randomizeEnabled = false;
     number(GlobalSwing, 0, 45, 0, "Master swing %");
     number(Mask, 1, 4095, 1193, "Custom scale mask")->randomizeEnabled = false;
-    configSwitch(Quant, 0, 1, 1, "Scene launch", {"Beat", "Bar (4 beats)"})->randomizeEnabled = false;
+    configSwitch(Quant, 0, 1, 1, "Scene launch", {"Beat", "Bar (meter)"})->randomizeEnabled = false;
     for (int t = 0; t < 8; t++) {
         auto prefix = std::to_string(t + 1) + " / ";
         configOutput(VelOut + t, prefix + "VEL - Velocity (0 to 10 V)");

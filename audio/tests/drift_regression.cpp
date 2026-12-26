@@ -127,7 +127,8 @@ static void capture() {
                       .0001f);
                 CHECK(Cell::unpack(d.tape[0][0]).pitch == 140);
                 d.recordedBars = 1;
-                d.barStart = 16;
+                d.barStart = 64;
+                d.lengths[0] = 16;
                 d.recallBars(0);
                 CHECK(Cell::unpack(d.pattern[0].cell[0]).pitch == 140);
             }
@@ -142,7 +143,8 @@ static void capture() {
         step(d, i);
     CHECK(d.outputs[0].getVoltage() == 0 && Cell::unpack(d.tape[0][4]).pitch == 140);
     d.recordedBars = 2;
-    d.barStart = 32;
+    d.barStart = 128;
+    d.lengths[0] = d.lengths[1] = 16;
     d.takeCommand(0, Grab);
     CHECK(Cell::unpack(d.takes[0].cells[4]).pitch == 140);
     d.put(RecordExternal, 1);
@@ -290,7 +292,35 @@ static void snapshotAndQueue() {
     writer.join();
 }
 
+static void asymmetric() {
+    Drift d;
+    d.put(Bpm,120);
+    d.put(Run,1);
+    d.put(FormOn,1);
+    d.put(ChordAt,1);
+    d.put(ChordAt+1,2);
+    d.put(BarsAt,1);
+    d.put(BarsAt+1,1);
+    d.meters[0]=sc::Meter{5,8,9}.pack();
+    d.meters[2]=sc::Meter::standard(7,8).pack();
+    d.meters[9]=sc::Meter::standard(3,8).pack();
+    for (int f=0;f<=144000;++f) {
+        step(d,f);
+        if (f==36000) CHECK(d.lanePos[0]==0 && d.barStep==6);
+        if (f==59999) CHECK(d.recordedBars==0);
+        if (f==60000) CHECK(d.recordedBars==1 && d.formPos==1 && d.barStep==0);
+    }
+    CHECK(d.recordedBars==2 && d.historyLength(1)==14 && d.historyLength(2)==10);
+    d.put(CaptureBars,2);
+    d.recallBars(1);
+    CHECK(d.val(trackParamId(1,Length))==24);
+    json_t* saved=d.dataToJson();
+    d.dataFromJson(saved);
+    json_decref(saved);
+    CHECK(d.meters[0]==sc::Meter::unpack(d.meters[0]).pack() && d.meters[2] && d.meters[9]);
+}
 int main() {
+    asymmetric();
     Context context;
     contextSet(&context);
     random::init();

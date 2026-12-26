@@ -66,6 +66,14 @@ struct Mapping {
         action->name = "send Score to Drift";
         size_t k = 0;
         for (int t = first; t < first + phrase.width; ++t) {
+            if (d->meters[t+9].load()!=phrase.localMeter) {
+                auto change = new sc::PropertyAction<Drift,int>;
+                change->moduleId=d->id;
+                change->before=d->meters[t+9].load();
+                change->after=phrase.localMeter;
+                change->applyFn=[t](Drift* target,const int& m) { target->meters[t+9]=m; };
+                action->push(change);
+            }
             for (int c : {Length, Rate}) {
                 auto p = new history::ParamChange;
                 p->moduleId = d->id;

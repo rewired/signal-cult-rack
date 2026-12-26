@@ -49,6 +49,9 @@ inline string outputName(int i) {
 inline bool onExpander(int i) {
     return noteEndpoint(i) ? i >= polyIndex(4) : i < 20 ? i >= cvIndex(4) : i >= trigIndex(4);
 }
+constexpr const char* arpWords[] = {
+    "up", "down", "pendulum", "bounce", "random", "low-pedal", "high-pedal", "alberti",
+    "climb", "descend", "outside-in", "inside-out", "pairs", "skip", "mirror-steps", "orbit"};
 constexpr const char* keyword[] = {"held",   "transpose", "chance",  "count", "divide",   "clamp",   "delay",
                                    "invert", "omn",       "reverse", "add",   "multiply", "pitch-cv", "curve", "current-section", "macro",
                                    "latch", "key", "fit", "arp", "weave", "mutate", "stutter", "during",
@@ -65,7 +68,13 @@ struct Position {
     float x = 0, y = 0;
     bool operator==(const Position& b) const { return x == b.x && y == b.y; }
 };
+inline string meterCode(sc::Meter m) {
+    return "(meter "+std::to_string(m.count)+" "+std::to_string(m.denominator)+
+        (m == sc::Meter::standard(m.count,m.denominator) ? "" : " (group "+m.groups(" ")+")")+")";
+}
 struct Document {
+    sc::Meter meter{};
+    std::array<int,16> partMeter{};
     Graph graph;
     std::array<string, ports> ids{}, omn{};
     std::array<Position, blocks> pos{};
@@ -139,18 +148,21 @@ struct Document {
         curves[id] = {};
     }
     bool operator==(const Document& d) const {
-        return exposed == d.exposed && sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo && swing == d.swing &&
+        return meter == d.meter && partMeter == d.partMeter && exposed == d.exposed && sections == d.sections && curves == d.curves && graph == d.graph && pos == d.pos && ids == d.ids && omn == d.omn && tempo == d.tempo && swing == d.swing &&
                textCode == d.textCode && comments == d.comments && title == d.title;
     }
     string ref(int i) const { return i < 0 ? "none" : ids[i]; }
     string print() const {
         std::ostringstream s;
-        s << comments << "(score \"" << title << "\"\n  (meter 4 4)\n  (tempo " << tempo << ")\n  (seed "
+        s << comments << "(score \"" << title << "\"\n  " << meterCode(meter) << "\n  (tempo " << tempo << ")\n  (seed "
           << graph.seed << ")\n";
         if (swing != 50)
             s << "  (swing " << swing << ")\n";
-        for (auto& section : sections)
-            s << "  (section " << section.first << " " << section.second << ")\n";
+        for (size_t j=0; j<sections.size(); ++j) {
+            s << "  (section " << sections[j].first << " " << sections[j].second;
+            if (j<16 && partMeter[j]) s << " " << meterCode(sc::Meter::unpack(partMeter[j]));
+            s << ")\n";
+        }
         for (int i = 1; i <= slots; ++i)
             if (present(i)) {
                 auto n = graph.nodes[i - 1];
@@ -165,7 +177,7 @@ struct Document {
                 } else if (n.op == Section || n.op == Form || n.op == ClockInput) {
                     // Positions in the form have no inlet.
                 } else if (n.op == Omn)
-                    s << "\"" << flatOmn(omn[i]) << "\"";
+                    s << "\"" << flatOmn(omn[i]) << "\"" << (n.localMeter ? " "+meterCode(sc::Meter::unpack(n.localMeter)) : "");
                 else {
                     if (n.op == Transpose)
                         s << n.arg << " ";
@@ -174,6 +186,14 @@ struct Document {
                     s << ref(n.src);
                     if (n.dual() && !(n.optional() && n.aux < 0))
                         s << " " << ref(n.aux);
+                    if (n.op == Arp && n.arp.mode != Arpeggio::Written) {
+                        if (n.arp.mode == Arpeggio::Custom) {
+                            s << " (pattern";
+                            for (int j = 0; j < n.arp.length; ++j) s << " " << int(n.arp.steps[j]);
+                            s << ")";
+                        } else s << " " << arpWords[n.arp.mode];
+                        s << " " << n.arp.octaves << " " << n.arp.offset;
+                    }
                     if (n.op == Chance || n.op == Divide || n.op == Mutate || n.op == Flash)
                         s << " " << n.arg;
                 }
@@ -289,6 +309,7 @@ inline string compileDocument(const Document& d, Plan& plan) {
         return "Swing must be 50 to 75";
     plan.tempo = d.tempo;
     plan.swing = d.swing;
+    plan.meter = d.meter;
     plan.sections = 0;
     int total = 0;
     for (auto& part : d.sections) {
@@ -299,6 +320,10 @@ inline string compileDocument(const Document& d, Plan& plan) {
         first = 0;
         while (d.sections[first].first != part.first)
             ++first;
+        int idx = plan.sections;
+        auto m = d.partMeter[idx] ? sc::Meter::unpack(d.partMeter[idx]) : d.meter;
+        plan.signatures[idx] = m;
+        plan.boundaries[idx+1] = plan.boundaries[idx] + part.second * m.units();
         plan.ends[plan.sections++] = total;
     }
     for (int i = 1; i <= slots; ++i) {
@@ -372,7 +397,7 @@ inline string compileDocument(const Document& d, Plan& plan) {
         auto width = [&](int from) { return from < 0 ? 0 : plan.width[from]; };
         auto p = plan.phrases[id];
         auto cycle = [&](int from) { return from < 0 ? 0 : plan.cycle[from]; };
-        plan.cycle[id] = p.size ? p.span
+        plan.cycle[id] = n.localMeter ? sc::Meter::unpack(n.localMeter).units() : p.size ? p.span
                          : n.op == Mix || n.op == During ? std::max(cycle(n.src), cycle(n.aux))
                          : n.op == Latch                 ? 0
                                                          : cycle(n.src);
@@ -421,11 +446,26 @@ inline string exportOmn(const Plan& plan, int id) {
     return s.str();
 }
 
+struct CodeRange {
+    int begin = -1, end = -1;
+    bool valid() const { return begin >= 0 && end > begin; }
+};
+
 struct Reader {
+    // Byte offsets into the original UTF-8 program, including anonymous expressions.
+    std::array<CodeRange, blocks> ranges{}, primary{}, secondary{};
+    CodeRange fault{}, tempoRange{}, swingRange{};
+    int textLength = 0;
+    CodeRange tokenRange(size_t index) const {
+        if (index >= tokens.size()) return {textLength, textLength};
+        const auto& t = tokens[index];
+        return {t.offset, t.offset + int(t.word.size()) + (t.quoted ? 2 : 0)};
+    }
     struct Token {
         string word;
         int line = 1;
         bool quoted = false;
+        int offset = 0;
     };
     std::vector<Token> tokens;
     int line = 1;
@@ -445,6 +485,7 @@ struct Reader {
         throw std::runtime_error("Line " + std::to_string(line) + " / " + msg);
     }
     void tokenize(string& s, bool saved) {
+        textLength = int(s.size());
         // Older patches could contain a full set of individually valid imported
         // phrases plus the original source and generated declarations.
         if (saved && s.size() > 256 * 1024)
@@ -463,6 +504,8 @@ struct Reader {
                 i = end;
                 continue;
             }
+            int offset = int(i);
+            fault = {offset, offset + 1};
             if (s[i] == '"') {
                 // Repair old clipboard imports only inside a saved OMN literal.
                 const bool imported = saved && tokens.size() >= 2 && tokens.back().word == "omn" &&
@@ -485,9 +528,11 @@ struct Reader {
                 tokens.push_back({s.substr(i, end - i), line});
                 i = end;
             }
+            tokens.back().offset = offset;
         }
     }
     string pop(bool quote = false) {
+        fault = tokenRange(cursor);
         if (cursor == tokens.size())
             error("Unexpected end of score");
         auto& t = tokens[cursor++];
@@ -536,6 +581,7 @@ struct Reader {
         if (name.empty() && !next("("))
             return pop();
         expect("(");
+        int begin = tokens[cursor-1].offset;
         auto op = pop();
         int k = 0;
         while (k < OpCount && keyword[k] != op)
@@ -584,21 +630,79 @@ struct Reader {
             }
         } else if (k == Section || k == Form || k == ClockInput) {
             // No arguments.
-        } else if (k == Omn)
+        } else if (k == Omn) {
             d.omn[id] = pop(true);
+            n.localMeter = overrideMeter();
+        }
         else {
             if (k == Transpose)
                 n.arg = integer();
             if (k == During)
                 during[id] = pop();
+            primary[id] = tokenRange(cursor);
             refs[id] = expression();
+            secondary[id] = tokenRange(cursor);
             if (n.dual() && !(n.optional() && next(")")))
                 aux[id] = expression();
+            if (k == Arp && !next(")")) {
+                auto& arp = n.arp;
+                if (next("(")) {
+                    pop();
+                    expect("pattern");
+                    arp.mode = Arpeggio::Custom;
+                    while (!next(")")) {
+                        int degree = integer();
+                        if (degree < 1 || degree > 9) error("Arp position must be 1-9");
+                        if (arp.length == 16) error("Arp pattern expects 1-16 steps");
+                        arp.steps[arp.length++] = uint8_t(degree);
+                    }
+                    if (!arp.length) error("Empty arp pattern");
+                    pop();
+                } else {
+                    auto name = pop();
+                    for (int i = 0; i < 16; ++i)
+                        if (name == arpWords[i]) arp.mode = i;
+                    if (arp.mode == Arpeggio::Written) error("Unknown arp mode " + name);
+                }
+                if (!next(")")) arp.octaves = integer();
+                if (arp.octaves < 1 || arp.octaves > 3) error("Arp octaves must be 1-3");
+                if (!next(")")) arp.offset = integer();
+                if (arp.offset < 0 || arp.offset > 15) error("Arp offset must be 0-15");
+            }
             if (k == Divide || k == Chance || k == Mutate || k == Flash)
                 n.arg = integer();
         }
         expect(")");
+        ranges[id] = {begin, tokens[cursor-1].offset + 1};
         return name;
+    }
+    sc::Meter readMeter() {
+        int n = integer(), den = integer();
+        auto m = sc::Meter::standard(n,den);
+        if (!m.valid()) error("Meter needs 1-16 over 2, 4, 8 or 16, up to 64 sixteenths");
+        if (next("(")) {
+            pop();
+            expect("group");
+            m.starts = 0;
+            int sum = 0;
+            while (!next(")")) {
+                int width = integer();
+                if (width <= 0 || width > n-sum) error("Group exceeds meter");
+                m.starts |= 1u << sum;
+                sum += width;
+            }
+            if (sum != n) error("Groups must add up to the numerator");
+            pop();
+        }
+        return m;
+    }
+    int overrideMeter() {
+        if (!next("(")) return 0;
+        pop();
+        expect("meter");
+        int x = readMeter().pack();
+        expect(")");
+        return x;
     }
     Document read(string s, bool saved = false) {
         tokenize(s, saved);
@@ -613,6 +717,7 @@ struct Reader {
         d.title = pop(true);
         while (next("(")) {
             pop();
+            int declaration = tokens[cursor-1].offset;
             auto key = pop();
             if (key == "let")
                 expression(pop());
@@ -636,31 +741,41 @@ struct Reader {
                     error("Duplicate output");
                 assigned[id] = true;
                 lines[id] = line;
+                primary[id] = tokenRange(cursor);
                 refs[id] = expression();
+                if (next(")")) ranges[id] = {declaration, tokens[cursor].offset + 1};
             } else if (key == "section") {
                 auto name = pop();
                 if (name.size() > 16 || name.find_first_not_of(
                         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") != string::npos)
                     error("Invalid section name");
+                if (d.sections.size() >= 16) error("Maximum 16 sections");
                 d.sections.emplace_back(name, integer());
+                d.partMeter[d.sections.size()-1] = overrideMeter();
             } else if (key == "seed")
                 d.graph.seed = integer();
-            else if (key == "tempo")
+            else if (key == "tempo") {
                 d.tempo = integer();
-            else if (key == "swing")
+                tempoRange = fault;
+            } else if (key == "swing") {
                 d.swing = integer();
+                swingRange = fault;
+            }
             else if (key == "meter") {
-                expect("4");
-                expect("4");
+                d.meter = readMeter();
             } else
                 error("Unknown declaration " + key);
             expect(")");
         }
         expect(")");
-        if (cursor != tokens.size())
+        if (cursor != tokens.size()) {
+            fault = tokenRange(cursor);
             error("Unexpected trailing text");
+        }
+        fault = {};
         // Sections may follow the parts that use them. A number also selects a section.
         for (int i = 1; i <= slots; ++i) {
+            fault = ranges[i];
             if (during[i].empty())
                 continue;
             int at = 0;
@@ -678,11 +793,15 @@ struct Reader {
         for (int i = 1; i < blocks; ++i)
             if (!refs[i].empty()) {
                 line = lines[i];
+                fault = primary[i];
                 int from = d.find(refs[i]);
                 if (from == -1 && refs[i] != "none")
                     error("Unknown source " + refs[i]);
+                if (i >= ports && from >= 0 && (d.graph.type(from) == Poly) != noteEndpoint(i - ports))
+                    error("Wrong output type");
                 d.wire(i, from);
                 if (!aux[i].empty()) {
+                    fault = secondary[i];
                     int b = d.find(aux[i]);
                     if (b < 0 && aux[i] != "none")
                         error("Unknown source " + aux[i]);
@@ -693,17 +812,27 @@ struct Reader {
             if (d.present(i)) {
                 auto n = d.graph.nodes[i - 1];
                 line = lines[i];
+                fault = primary[i];
                 if (n.src >= 0 && d.graph.type(n.src) != n.input())
                     error("Port type mismatch at " + d.ids[i]);
+                fault = secondary[i];
+                if (n.aux >= 0 && d.graph.type(n.aux) != n.second())
+                    error(n.second() == Poly ? "Second inlet needs notes" : "Second inlet needs a value");
+                fault = ranges[i];
                 if (n.op == Divide && n.arg <= 0)
                     error("Divisor must be positive");
             }
         Plan p;
         auto msg = compileDocument(d, p);
         if (!msg.empty()) {
+            fault = {};
+            if (msg.find("Tempo ") == 0) fault = tempoRange;
+            if (msg.find("Swing ") == 0) fault = swingRange;
             for (int i = 1; i <= slots; ++i)
-                if (msg.find(d.ids[i] + " ") == 0)
+                if (d.present(i) && msg.find(d.ids[i] + " ") == 0) {
                     line = lines[i];
+                    fault = ranges[i];
+                }
             error(msg);
         }
         // Lay out new definitions in dependency order. Existing names keep their positions.

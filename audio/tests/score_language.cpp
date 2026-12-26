@@ -1,10 +1,68 @@
-#include "../src/score/language.hpp"
+#include "../src/score/diagnostics.hpp"
 #include "../src/score/send.hpp"
 #include <cassert>
 #include <cstdio>
 using namespace score;
 int main() {
     Document p3;
+    {
+        auto mixedMeter = Reader(p3).read(R"((score "Five" (meter 5 8 (group 3 2))
+          (section a 2) (section b 1 (meter 7 8))
+          (let x (omn "e c4 d4 e4 f4" (meter 3 8))) (out poly A x)))");
+        Plan test;
+        assert(compileDocument(mixedMeter,test).empty());
+        assert(test.formUnits()==68 && test.grid(12)==1 && test.grid(8)==0);
+        assert(test.barAt(120000,48000)==2 && test.barAt(204000,48000)==0);
+        assert(test.render(test.graph.notes,36000,48000).pitch[0]==0);
+        auto copy = Reader(mixedMeter).read(mixedMeter.print());
+        assert(copy.meter==mixedMeter.meter && copy.partMeter==mixedMeter.partMeter && copy.graph==mixedMeter.graph);
+        for(auto bad:{"5 8 (group 2 2)","0 8","5 0","4 3","16 2","7 8 (group 0 7)"}) {
+            bool refused = false;
+            try { Reader(p3).read(string("(score \"x\" (meter ")+bad+"))"); }
+            catch(const std::runtime_error&) { refused=true; }
+            assert(refused);
+        }
+    }
+    {
+        Diagnostics report;
+        auto check = [&](std::string code) { report.check(code, p3, false, false); };
+        check(u8"(score \"Hülle\"\n  (let vol (makro 1))\n  (let level (macro 9))\n  (out cv 1 vol))");
+        assert(report.errors == 2 && report.items[0].row == 2 && report.items[0].column == 13);
+        assert(report.items[0].message.find("macro?") != std::string::npos);
+        check("(score \"A\" (out poly F (poly-in 3)))");
+        assert(!report.errors && !report.warnings && report.items.size() == 2);
+        check("(score \"A\" (let spare (macro 3)))");
+        assert(!report.errors && report.warnings == 2);
+        check("(score \"A\" (out cv 1 (count in)))");
+        assert(!report.errors && report.warnings == 1);
+        check("(score \"A\" (out poly A (macro 1)))");
+        assert(report.errors == 1);
+        check("(score \"A\" (out poly A in)");
+        assert(report.errors == 1);
+        check("(score \"A\" (out cv 1 (macro 1)))");
+        assert(report.items.empty());
+    }
+    {
+        const std::string text = u8R"((score "Hülle"
+  // (let gain (macro 8))
+  (let gain
+    (macro 2))
+  (out cv 1 (multiply gain (macro 1)))
+  (out cv 2 (macro 1))))";
+        Reader reader(p3);
+        auto parsed = reader.read(text);
+        auto slice = [&](int id) {
+            auto r = reader.ranges[id];
+            assert(r.valid());
+            return text.substr(r.begin, r.end - r.begin);
+        };
+        assert(slice(parsed.find("gain")) == "(macro 2)");
+        assert(slice(ports + cvIndex(0)) == "(out cv 1 (multiply gain (macro 1)))");
+        int a = parsed.graph.nodes[parsed.graph.cv - 1].aux;
+        int b = parsed.graph.route(cvIndex(1));
+        assert(a != b && slice(a) == "(macro 1)" && slice(b) == "(macro 1)");
+        assert(reader.ranges[a].begin < reader.ranges[b].begin);
+    }
     {
         auto io = Reader(p3).read(R"((score "Banks"
             (let chord (poly-in 3)) (let ctl (cv-in 12 16)) (let hit (gate-in 8))
@@ -165,6 +223,27 @@ int main() {
     auto changed = live.step(p, {demo(0, 48000), .5f});
     assert(std::abs(changed.notes.pitch[0] - 5.f / 12) < 1e-6 && changed.value == .5f);
     assert(Reader(mixed).read(mixed.print()).graph == mixed.graph);
+    string arpStart = R"((score "Steps" (tempo 120) (let beat (omn "q c4 c4 c4 c4")) (let harmony (omn "w c4e4g4")) (out poly A (arp beat harmony )";
+    for (auto mode : arpWords) {
+        auto a = Reader(d).read(arpStart + mode + " 2 0)))");
+        assert(compileDocument(a, p).empty());
+        assert(Reader(a).read(a.print()).graph == a.graph);
+    }
+    auto motif = Reader(d).read(arpStart + "(pattern 1 3 2 4) 2 0)))");
+    assert(Reader(motif).read(motif.print()).graph == motif.graph);
+    assert(compileDocument(motif, p).empty());
+    Runtime playing;
+    int frame = 0;
+    for (int pitch : {0, 7, 4, 12}) {
+        auto n = playing.step(p, {}, frame, 48000).notes;
+        assert(n.mask == 1 && std::abs(n.pitch[0] * 12 - pitch) < .001f);
+        frame += 24000;
+    }
+    for (auto bad : {"(pattern)", "(pattern 10)", "(pattern 0)", "up 4", "down 1 16", "unknown"}) {
+        bool failed = false;
+        try { Reader(d).read(arpStart + bad + ")))"); } catch (const std::runtime_error&) { failed = true; }
+        assert(failed);
+    }
     auto wrong = mixed;
     wrong.graph.nodes[wrong.graph.notes - 1].aux = 0;
     assert(!compileDocument(wrong, p).empty());

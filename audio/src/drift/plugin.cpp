@@ -3,6 +3,7 @@
 #include <atomic>
 #include <thread>
 #include "line.hpp"
+#include <sc/meter_menu.hpp>
 using namespace rack;
 using namespace drift;
 std::string controlName(int c) {
@@ -252,6 +253,9 @@ struct Drift : sc::ui::CvBankModule {
             }
             auto j = json_object();
             writePerformance(j);
+            auto signatures = json_array();
+            for (auto& m : meters) json_array_append_new(signatures,json_integer(m.load()));
+            json_object_set_new(j,"meters",signatures);
             std::atomic_thread_fence(std::memory_order_acquire);
             if (sceneRevision.load(std::memory_order_relaxed) == before)
                 return j;
@@ -261,6 +265,11 @@ struct Drift : sc::ui::CvBankModule {
     void dataFromJson(json_t* j) override {
         resetPlayback();
         readPerformance(j);
+        auto signatures = json_object_get(j,"meters");
+        for (int i=0;i<17;++i) {
+            int value = int(json_integer_value(json_array_get(signatures,i)));
+            meters[i] = value && sc::Meter::unpack(value).pack()==value ? value : 0;
+        }
     }
     static inline float safeVoltage(float v, float lo, float hi) {
         return std::isfinite(v) ? clamp(v, lo, hi) : 0.f;
@@ -309,7 +318,7 @@ struct Drift : sc::ui::CvBankModule {
             l.p[Humanize] = std::clamp(l.p[Humanize] + int(std::round(cv(HumanizeIn) * 10)), 0, 100);
         }
         if (takes[t].playing) {
-            l.p[Length] = 32;
+            l.p[Length] = takes[t].span.load();
             l.p[Rate] = 20;
             l.p[Direction] = 0;
         }
@@ -431,12 +440,34 @@ struct Drift : sc::ui::CvBankModule {
             resetHistory();
             waiting = false;
             clockCount = 0;
+            barStep = -1;
+            quarterPhase = -1;
+            for (auto& pos : lanePos) pos = -1;
             rewindForm();
         }
         if (formPos >= 0 && !val(FormOn))
             rewindForm();
         const int timing = val(ChordTiming);
-        const bool chordEdge = run && !freeze && tick && (timing == 1 || (timing == 2 && clockCount == 0));
+        // Quarter pulses remain unchanged. Interpolate sixteenths between edges.
+        bool moving = run && !freeze && (!waiting || v[0].started);
+        double fraction = ext ? elapsed / period : beat;
+        int phase16 = tick ? 0 : std::clamp(int(4*fraction+1e-9),0,3);
+        bool gridEdge = moving && (tick || (quarterPhase >= 0 && phase16 > quarterPhase &&
+                        (!ext || (locked && elapsed < period))));
+        // The first measured external interval can be shorter than our estimate.
+        // Consume any missing subdivisions at its closing pulse, never drift off the quarter.
+        int elapsedSteps = !gridEdge ? 0 : quarterPhase < 0 ? 1 :
+            (tick ? 4 : phase16)-quarterPhase;
+        bool barEdge = false;
+        if (gridEdge) {
+            quarterPhase = phase16;
+            barStep += elapsedSteps;
+            if (barStep >= currentMeter.steps()) {
+                barStep %= currentMeter.steps();
+                barEdge = true;
+            } else barEdge = barStep == 0;
+        }
+        const bool chordEdge = moving && ((timing == 1 && tick) || (timing == 2 && barEdge));
         bool launched = false;
         int launchedSlot = -1;
         if (val(MacroInput) == 4 && inputs[WeightIn].isConnected()) {
@@ -449,11 +480,16 @@ struct Drift : sc::ui::CvBankModule {
             }
         } else
             lastCVScene = -1;
-        if (run && !freeze && tick) {
+        if (run && !freeze && (tick || barEdge || (freshUpstream && upstream.slot >= 0))) {
             int slot = -1;
-            if (clockCount == 0 && val(FormOn))
+            if (barEdge && val(FormOn))
                 slot = advanceForm();
-            if (requested >= 0 && (!val(Quant) || clockCount == 0)) {
+            if (barEdge) {
+                currentMeter = meterForPart(formPos.load());
+                barStep %= currentMeter.steps();
+                activeMeter.store(currentMeter.pack(),std::memory_order_relaxed);
+            }
+            if (requested >= 0 && (val(Quant) ? barEdge : tick)) {
                 int manual = requested.exchange(-1);
                 if (manual >= 0) {
                     launchedSlot = manual;
@@ -473,7 +509,7 @@ struct Drift : sc::ui::CvBankModule {
             if (finished) {
                 run = clk = restart = false;
                 finished = false;
-            } else
+            } else if (tick)
                 clockCount = (clockCount + 1) % 4;
         }
         int transition = lastPartBar() ? val(TransitionAt + formPos.load(std::memory_order_relaxed)) : 0;
@@ -492,12 +528,12 @@ struct Drift : sc::ui::CvBankModule {
         if (clk && !ext)
             beat += delta;
         if (motion || restart)
-            stepHistory(tick, ext);
+            stepHistory(gridEdge, barEdge);
         if (nextScan < 8) {
             scoreBars(nextScan);
             ++nextScan;
         }
-        bool barEdge = motion && tick && clockCount == 1;
+        barEdge = barEdge && motion;
         if (barEdge)
             switchTakes();
         bool refresh =
@@ -545,8 +581,13 @@ struct Drift : sc::ui::CvBankModule {
         for (int t = 0; t < 8; t++) {
             auto& x = v[t];
             auto& l = x.line;
-            if (restart)
-                restartLine(t);
+            if (gridEdge) {
+                int local = meters[9+t].load(std::memory_order_relaxed);
+                int next = lanePos[t]+elapsedSteps;
+                lanePos[t] = local ? next%sc::Meter::unpack(local).steps() : -1;
+                if (local && (!next || next!=lanePos[t]) && !takes[t].playing) restartLine(t);
+            }
+            if (restart) restartLine(t);
             // Use measured time only between pulses. At each edge recompute the
             // fractional position so prediction errors cannot accumulate across beats.
             bool stepNow = !x.started || x.phase >= 1. - 1e-10;
@@ -661,6 +702,11 @@ struct Drift : sc::ui::CvBankModule {
                 x.noteEvent = s.event;
                 x.repeatCount = s.repeats;
                 x.velocity = s.velocity;
+                auto signature = laneMeter(t);
+                int pos = lanePos[t] < 0 ? barStep : lanePos[t];
+                if (signature != sc::Meter{} && signature.group(pos) && gridEdge &&
+                    !takes[t].playing && !Cell::unpack(playedCell(t,x.line.head)).velocity)
+                    x.velocity = std::min(100,x.velocity+(pos ? 6 : 12));
                 x.gateOverride = s.gate;
                 x.legato = s.art.legato;
                 if (x.legato)

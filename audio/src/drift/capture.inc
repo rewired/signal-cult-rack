@@ -1,6 +1,21 @@
 // One extra bar keeps the last 64 complete bars intact while writing.
-static constexpr int historySize = 65 * 16;
-int tape[8][historySize]{};
+static constexpr int historySize = 65 * 64;
+std::unique_ptr<std::array<int,historySize>[]> tape{new std::array<int,historySize>[8]{}};
+int lengths[65]{};
+int historyStart(int back) const { return wrap(barStart-64*back,historySize); }
+int historyLength(int back) const { return lengths[historyStart(back)/64]; }
+int historySpan(int skip,int bars) const {
+    int total=0;
+    for (int i=1;i<=bars;++i) total+=historyLength(skip+i);
+    return total;
+}
+int historyCell(int t,int skip,int bars,int j) const {
+    for (int back=skip+bars;back>skip;--back) {
+        if (j<historyLength(back)) return tape[t][historyStart(back)+j];
+        j-=historyLength(back);
+    }
+    return 1;
+}
 int writePos = -1, subdivision = -1, barStart = -1;
 sc::SchmittGate captureGate[8];
 bool lastGate[8]{}, recordingExternal = false;
@@ -21,31 +36,24 @@ void resetHistory() {
         gate.process(0.f);
     }
 }
-void stepHistory(bool tick, bool ext) {
+void stepHistory(bool tick, bool barEdge) {
     bool mode = val(RecordExternal);
     if (mode != recordingExternal) {
         recordingExternal = mode;
         resetHistory();
     }
-    if (tick) {
-        subdivision = 0;
-        if (clockCount == 1) {
-            if (barStart >= 0) {
-                if (recordedBars < 64)
-                    ++recordedBars;
-                ++barNumber;
-                nextScan = 0;
-            }
-            barStart = (barStart < 0 ? 0 : (barStart + 16) % historySize);
-            for (auto& row : tape)
-                std::fill_n(row + barStart, 16, 1);
+    if (!tick) return;
+    if (barEdge) {
+        if (barStart >= 0) {
+            if (recordedBars < 64) ++recordedBars;
+            ++barNumber;
+            nextScan = 0;
         }
-    } else if (barStart >= 0) {
-        double phase = ext ? elapsed / period : beat;
-        subdivision = std::max(subdivision, std::clamp(int(phase * 4), 0, 3));
+        barStart = barStart < 0 ? 0 : (barStart+64)%historySize;
+        lengths[barStart/64]=currentMeter.steps();
+        for (int t=0;t<8;++t) std::fill_n(tape[t].data()+barStart,64,1);
     }
-    if (barStart >= 0)
-        writePos = barStart + wrap(clockCount - 1, 4) * 4 + subdivision;
+    if (barStart >= 0) writePos = barStart+barStep;
 }
 void recordHit(int t, bool gate, float pitch, float velocity) {
     if (writePos < 0)
@@ -74,16 +82,17 @@ void recallBars(int t) {
     if (val(extra(t, Protect)) || barStart < 0 || bars + skip > recordedBars)
         return;
     auto& d = pattern[t];
-    int first = wrap(barStart - 16 * (skip + bars), historySize);
-    for (int j = 0; j < bars * 16; j++) {
-        Cell c = Cell::unpack(tape[t][(first + j) % historySize]);
+    int span=historySpan(skip,bars);
+    if (!span || span>64) return;
+    for (int j = 0; j < span; j++) {
+        Cell c = Cell::unpack(historyCell(t,skip,bars,j));
         if (c.pitch > 1)
             c.pitch = std::clamp(c.pitch - map.root, 2, 255);
         d.cell[j] = c.pack();
         d.art[j] = 0;
         d.rule[j] = Always;
     }
-    put(trackParamId(t, Length), bars * 16);
+    put(trackParamId(t, Length), span);
     put(trackParamId(t, Rate), 20);
     put(trackParamId(t, Direction), 0);
     restartLine(t);

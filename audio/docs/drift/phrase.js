@@ -17,7 +17,7 @@ function phraseExercise(){
  <p>In EDIT, hover over a note or its step number. The strip below the grid reports the last visit. PREV needs a hit immediately before this step. OUT OF RANGE means no octave fits. LEAVE SPACE means another track had priority. NOT PLAYED YET means this step has no result since reset.</p></details>
  <details><summary>Keep Take · Compare two recorded bars</summary>
  <p>In <a href="#relay">Velvet Relay</a>, select a melodic track and let at least two full bars pass. Right-click Drift and choose Capture → Keep Take. EDIT opens and queues B for the next bar. A plays the original pattern. B plays a fixed two-bar snapshot on a sixteenth-note grid. Each switch restarts that track on the next bar. The eight-step exercise above uses a fixed example. In Rack you hear your own recording.</p>
- <p>Discard returns to A. Keep B writes 32 steps in forward order at four steps per beat. Track lock prevents writing. Use Capture → Undo Keep Take before changing those steps, length, rate or direction. Forget undo point releases the slot for the next take.</p>
+ <p>Discard returns to A. Keep B writes two bars (32 steps in 4/4, up to 64 steps) in forward order at four steps per beat. Track lock prevents writing. Use Capture → Undo Keep Take before changing those steps, length, rate or direction. Forget undo point releases the slot for the next take.</p>
  <p>The comparison and undo point live in memory. Loading a track or recalling its scene clears them. Save after Keep B to retain the notes. BANK stores the original while you audition B.</p></details>`;
  const original=[2,5,9,7,5,9,7,9],names={0:'C',2:'D',4:'E',5:'F',7:'G',9:'A'};
  let notes;

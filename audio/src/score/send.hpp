@@ -12,6 +12,7 @@ namespace score {
 struct Transfer {
     int width = 0, steps = 0, units = 0, tempo = 0;
     Group rows[64]{};
+    int localMeter = 0;
     std::string read(const Plan& plan) {
         width = steps = units = 0;
         tempo = plan.tempo;
@@ -19,6 +20,7 @@ struct Transfer {
         if (id <= 0 || id >= bus || !plan.phrases[id].size)
             return "Connect a phrase to Poly Out";
         auto phrase = plan.phrases[id];
+        localMeter = plan.graph.nodes[id-1].localMeter;
         if (plan.swing != 50)
             return "Set Score swing to 50. Use Drift swing after the copy";
         if (phrase.size > 64)
@@ -37,6 +39,11 @@ struct Transfer {
                 return at + "needs stacc";
             if (g.count && (g.velocity < 1 || g.velocity > 100))
                 return at + "invalid velocity";
+            auto metric = plan.locate(g.end-units);
+            auto signature = localMeter ? sc::Meter::unpack(localMeter) : metric.signature;
+            int pos = localMeter ? (g.end-units)%signature.units() : int(metric.place);
+            if (signature != sc::Meter{} && !(pos%2) && signature.group(pos/2))
+                g.velocity = std::min(100,g.velocity+(pos ? 6 : 12));
             if (g.marcato)
                 g.velocity = std::min(100, g.velocity + 20);
             width = std::max(width, g.count);

@@ -7,7 +7,9 @@
 #endif
 #include "../shared/plugin.hpp"
 #include <sc/ui.hpp>
+#include <sc/meter_menu.hpp>
 #include "language.hpp"
+#include "diagnostics.hpp"
 #include "examples.hpp"
 #include "transport.hpp"
 #include <map>
@@ -280,7 +282,7 @@ struct Score : sc::ModuleBase {
             return false;
         }
         bool same = edit.graph == next.graph && edit.omn == next.omn && edit.tempo == next.tempo && edit.swing == next.swing &&
-                    edit.sections == next.sections && edit.curves == next.curves &&
+                    edit.meter == next.meter && edit.partMeter == next.partMeter && edit.sections == next.sections && edit.curves == next.curves &&
                     edit.mode == next.mode && edit.source == next.source && edit.remote == next.remote;
         edit = next;
         ++revision;
@@ -498,7 +500,7 @@ struct Score : sc::ModuleBase {
             return;
         }
         const int kind = eopAt.load(std::memory_order_relaxed);
-        const int span = f.signal.notes.span ? f.signal.notes.span : 32;
+        const int span = f.signal.notes.span ? f.signal.notes.span : plan.meter.units();
         // Test the length that was running, so a change of phrase alone is not an end.
         auto turnOf = [&](int units) {
             if (kind == 0)
@@ -700,7 +702,7 @@ struct Score : sc::ModuleBase {
                 std::min(plan.sections - 1, int(finite(inputs[SectionIn].getVoltage(), 0, 10)*.1f*plan.sections)) : -1;
             if (nextPart || (select >= 0 && select != sectionControl)) {
                 int target = nextPart ? (plan.part(plan.barAt(tick, rate)) + 1) % plan.sections : select;
-                tick = target ? framesAt(4. * plan.ends[target-1], plan.tempo, rate) : 0;
+                tick = target ? framesAt(plan.boundaries[target]/8., plan.tempo, rate) : 0;
             }
             sectionControl = select;
         }

@@ -147,7 +147,8 @@ struct Field : app::Knob {
         } else {
             rect(g, 0, 1, w, 18, rgb(0x10100e), 3);
             if (paramId == Bpm && s != "EXT") {
-                label(g, 15, 10, "BPM", accent(m, true), 10, NVG_ALIGN_CENTER, true);
+                auto meter = sc::Meter::unpack(m ? (m->val(Run) ? m->activeMeter.load() : m->meters[0].load()) : 0);
+                label(g, 15, 10, meter == sc::Meter{} ? "BPM" : meter.name(), accent(m, true), 10, NVG_ALIGN_CENTER, true);
                 static const std::string dsegPath = asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf");
                 auto font = APP->window->loadFont(dsegPath);
                 if (font) {
@@ -537,6 +538,29 @@ struct DriftWidget : sc::ui::CvBankPanel {
         menu->addChild(createMenuItem("Open visual manual", "",
                                       [url = m->model->getManualUrl()] { rack::system::openBrowser(url); }));
         menu->addChild(new MenuSeparator);
+        auto chooseMeter = [modId](Menu* dest,int index,std::string name) {
+            auto host = panel::findDrift(modId);
+            if (!host) return;
+            int value = host->meters[index].load();
+            auto sig = sc::Meter::unpack(value);
+            dest->addChild(createSubmenuItem(name, index && !value ? "Global" : sig.name()+"  "+sig.groups(),
+                [modId,index,value](Menu* list) {
+                    sc::meterMenu(list,value,[modId,index](int code) {
+                        auto d = panel::findDrift(modId);
+                        if (!d) return;
+                        int old = d->meters[index].exchange(code);
+                        sc::pushPropertyAction<Drift,int>(d,"Change meter",old,code,
+                            [index](Drift* target,const int& x) { target->meters[index] = x; });
+                    },index!=0);
+                }));
+        };
+        auto current = sc::Meter::unpack(m->val(Run) ? m->activeMeter.load() : m->meters[0].load());
+        menu->addChild(createMenuLabel("Current bar  "+current.name()+"   "+current.groups()));
+        chooseMeter(menu,0,"Meter");
+        chooseMeter(menu,9+m->val(Selected),"Track "+std::to_string(m->val(Selected)+1)+" meter");
+        menu->addChild(createSubmenuItem("FORM meters","",[chooseMeter](Menu* list) {
+            for (int i=0;i<8;++i) chooseMeter(list,1+i,"Part "+std::to_string(i+1));
+        }));
         choice(Color, "Accent color", {"Red", "Yellow", "Green", "Blue", "Turquoise", "Purple"});
         choice(Poly, "Output grouping", {"Mono", "Pairs", "Groups of four", "All on 8"});
         choice(Bipolar, "Drift range", {"0 to 10 V", "-5 to 5 V"});

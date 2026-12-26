@@ -1,0 +1,6 @@
+(score "Three against Five"
+  (tempo 120)
+  (meter 5 8 (group 2 3))
+  (section pulse 3)
+  (let line (omn "e c4 e4 g4" (meter 3 8 (group 3))))
+  (out poly A line))
