@@ -14,6 +14,8 @@
 | Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Spiele einen Akkord und schreibe den Rhythmus in OMN. | Von Ladder-Filtern und Lowpass-Gates über Vokalfilter und modale Resonatoren bis zu Spectral Freeze. Forme bis zu 16 Stimmen in Stereo. |
 | [Modul erkunden](https://docs.signal-cult.works/audio/drift/#all) · [Melody Lab](https://docs.signal-cult.works/audio/drift/#lab) · [Patches](https://docs.signal-cult.works/audio/drift/#patch) | [Hörbeispiele](https://docs.signal-cult.works/audio/score/#score-play) · [Studio](https://docs.signal-cult.works/audio/score/#score-studio) · [OMN](https://docs.signal-cult.works/audio/score/#score-language) | [Modul erkunden](https://docs.signal-cult.works/audio/filtercult/#tour) · [Listening Lab](https://docs.signal-cult.works/audio/filtercult/#lab) · [Erster Patch](https://docs.signal-cult.works/audio/filtercult/#start) |
 
+Setze [Filter Control · 8 HP](https://docs.signal-cult.works/audio/filtercult/#control) direkt links neben Filter Cult, um Modelllisten durchzuschalten und A–D per CV zu modulieren.
+
 ## Im Browser anhören
 
 **Filter Cult · [Alle 81 Filtermodelle anhören](https://docs.signal-cult.works/audio/filtercult/#lab)**

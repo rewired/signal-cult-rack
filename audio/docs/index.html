@@ -34,16 +34,16 @@ nav a:last-child{padding:7px 15px;border:1px solid #525259;border-radius:6px}
 main{padding:clamp(28px,4vw,58px) 0}
 .tag,small{font:600 11px/1.5 var(--sc-font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
 h1,h2{font-family:var(--sc-font-display);font-weight:400;line-height:1.05;letter-spacing:-.03em}
-h1{font-size:clamp(36px,4.6vw,64px);margin:10px 0 18px}
+.audio-intro h2{margin:10px 0 18px}
 .audio-intro p{max-width:78ch;margin-bottom:12px}
 h2{font-size:clamp(29px,3vw,40px);margin:0}
-.grid{display:grid;grid-template-columns:5fr 4fr 3fr;gap:clamp(18px,2.4vw,36px)}
+.grid{display:grid;grid-template-columns:5fr 2fr 3fr;gap:clamp(18px,2.4vw,36px)}
 article{display:flex;flex-direction:column;min-width:0}
 #plate a{float:left;margin:0 6px 6px 0}#plate{display:flow-root}
 .panel{display:block;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px #0005,0 0 0 1px #49494e;margin-bottom:24px}
 .panel img{display:block;width:100%;height:100%}
 .drift{aspect-ratio:750/380}
-.score{aspect-ratio:600/380}
+.score{aspect-ratio:300/380}
 .filter{aspect-ratio:450/380}
 .panel:hover{box-shadow:0 0 0 2px var(--accent)}
 small{color:var(--muted)}
@@ -55,11 +55,11 @@ article p a{text-decoration:underline;text-underline-offset:3px}
 footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 @media(max-width:1000px){.score{width:min(100%,360px);align-self:center}.grid{grid-template-columns:1fr;gap:46px}.filter{width:min(100%,520px);align-self:center}.panel{margin-bottom:20px}header{gap:12px}.brand{font-size:21px}nav,footer{gap:12px}.row{gap:8px}}
 @@ENTRY_CSS@@
-.audio-intro:has(.audio-art){display:grid;grid-template-columns:1fr 1.1fr;gap:3%;align-items:center;margin-bottom:32px}
-.audio-art{position:relative;isolation:isolate;aspect-ratio:3/2;background:url(assets/audio-grey.webp) center/cover}
-.audio-art canvas{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}
-.audio-art button{display:grid;place-items:center;padding:0;position:absolute;bottom:10px;right:10px;cursor:pointer;background:#111b;color:white;border:1px solid #666;width:38px;height:38px;border-radius:50%}
-@media(max-width:820px){.audio-intro:has(.audio-art){display:block}}
+@@COVER_CSS@@
+.manual-cover{--accent:var(--sc-audio)}
+.cover-copy .tag{font-family:var(--sc-font-mono)}
+.entry-actions button{font:inherit;cursor:pointer}
+.audio-intro{scroll-margin:20px;margin-bottom:32px}
 </style>
 <script>document.fonts.load('32px Ox')</script>
 </head>
@@ -69,19 +69,18 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <div class="brand"><img src="assets/signal-cult-dark.svg" width="26" height="40" alt="">signal cult audio</div>
 <nav><a href="https://docs.signal-cult.works/">@@ICON:arrow_back@@ Signal Cult</a><a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube @@ICON:open_in_new@@</a><a href="https://docs.signal-cult.works/video/">Video modules @@ICON:open_in_new@@</a>
 <a href="https://github.com/rewired/signal-cult-rack/tree/main/audio">GitHub @@ICON:open_in_new@@</a>
-<a href="https://docs.signal-cult.works/">Signal Cult downloads @@ICON:download@@</a></nav>
+<a href="@@DOWNLOAD_URL@@">Signal Cult downloads @@ICON:download@@</a></nav>
 </header>
 <main>
-<div class="audio-intro"><div>
+@@AUDIO_ART@@
+<div class="audio-intro" tabindex="-1">
 <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio modules</div>
-<h1>Write music and shape your sound.</h1>
-<p>Signal Cult Audio includes score and its two optional expanders alongside Drift, Filter Cult and Plate for VCV Rack 2, a virtual modular synthesizer. Use Drift to tell an instrument which notes to play and when. Send the sound through Filter Cult to change its tone.</p>
+<h2>Write music and shape your sound.</h2>
+<p>Signal Cult Audio includes seven modules for VCV Rack 2. Start a melody with Drift, play chords with Score and shape the sound with Filter Cult.</p>
 <p><a href="score/#score">Score</a> plays written rhythms in the harmony of your keyboard. <a href="score/#score-play">Hear four tracks change chord</a>.</p>
 <p id="plate"><a href="assets/Plate4P-dark.svg"><img src="assets/Plate4P-dark.svg" width="21" height="133" alt="Plate 4P dark"></a> <a href="assets/Plate4P-light.svg"><img src="assets/Plate4P-light.svg" width="21" height="133" alt="Plate 4P light"></a> <strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
 <p><strong>Try the modules in your browser.</strong> No installation needed.</p>
 <div class="begin"><a href="drift/#lab">Make a melody @@ICON:arrow_forward@@</a><a href="score/#score-play">Play a chord @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Compare 81 filters @@ICON:arrow_forward@@</a></div>
-</div>
-@@AUDIO_ART@@
 </div>
 @@INSTALL@@
 <div class="grid">
@@ -89,22 +88,25 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <a class="panel drift" href="drift/#all"><img src="assets/all-dark.svg" alt="Explore the Drift sequencer panel"></a>
 <div class="row"><h2>Drift</h2><small>Sequencer · 50 HP</small></div>
 <p>Start with a short melody, keep your favorite notes and let Drift vary the rest across eight tracks.</p>
-<div class="links"><a href="drift/#all">Open manual @@ICON:arrow_forward@@</a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
+<div class="links"><a href="drift/#start">Open manual @@ICON:arrow_forward@@</a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
 </article>
 <article>
 <a class="panel score" href="score/#score"><img src="assets/Score-dark.webp" alt="Explore the Score panel"></a>
 <div class="row"><h2>Score</h2><small>40 HP</small></div>
-<p>Play a chord and hear it shape a bass line. Write the rhythm in OMN or build it in <a href="score/#score-studio">Studio</a>.</p>
+<p>Play a chord and hear it shape a bass line. Edit rhythms in <a href="score/#score-studio">Studio</a>. Expand the patch with <a href="score/#score-in">Score In</a> and <a href="score/#score-out">Score Out</a>.</p>
 <div class="links"><a href="score/#score">Open manual @@ICON:arrow_forward@@</a><a href="score/#score-language">OMN</a></div>
 </article>
 <article>
 <a class="panel filter" href="filtercult/#tour"><img src="assets/filter-dark.png" alt="Explore the Filter Cult stereo filter panel"></a>
 <div class="row"><h2>Filter Cult</h2><small>Stereo filter · 30 HP</small></div>
-<p>Turn a bright sound into a soft pulse. In the first patch, listen for a sweep from dark to bright.</p>
+<p>Turn a bright sound into a soft pulse. Add <a href="filtercult/#control">Filter Control</a> to step through a list of models and modulate A–D.</p>
 <div class="links"><a href="filtercult/#tour">Open manual @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
 </article>
 </div>
 </main>
-<footer><span>Signal Cult Audio · Windows, Linux and macOS · Open beta</span><a href="https://github.com/rewired/signal-cult-rack/blob/main/audio/NOTICES.md">Credits and licenses @@ICON:open_in_new@@</a><a href="assets/Material-Symbols.txt">Icon license</a></footer>
+<footer><span>Signal Cult Audio · Windows, Linux and macOS · Open beta</span><a data-license target="_blank" rel="noopener" href="assets/NOTICES.txt">Credits and licenses</a><a data-license target="_blank" rel="noopener" href="assets/Material-Symbols.txt">Icon license</a>
+@@WEBSITE_LINKS@@
+</footer>
+@@LICENSE_READER@@
 </body>
 </html>

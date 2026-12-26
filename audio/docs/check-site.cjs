@@ -42,6 +42,11 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
     await document.fonts.ready
     await Promise.all([...document.images].map(img=>img.decode()))
    })
+   assert.equal(await page.locator('.manual-cover h1').textContent(), 'AUDIO')
+   assert(await page.locator('.product-hero canvas').isVisible())
+   await page.click('.entry-actions button')
+   assert(await page.locator('.audio-intro').evaluate(el => el === document.activeElement))
+   assert.equal(page.url(), base)
    for (const image of await page.locator('.panel img').all()) {
     assert(await image.evaluate(img=>{
      const frame=img.parentElement.getBoundingClientRect(), box=img.getBoundingClientRect()
@@ -51,16 +56,36 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    }
    assert.equal(await page.locator('article').count(),3)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-   assert.equal(await page.locator('nav a').last().getAttribute('href'), process.env.SC_PAGES_HOME || registry.homeUrl)
+   assert.equal(await page.locator('nav a').last().getAttribute('href'), (process.env.SC_PAGES_HOME || registry.homeUrl) + '#combined')
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
    await page.goto(base+'plate/#tour')
    await page.waitForURL(base+'#plate')
    assert.match(await page.locator('#plate').innerText(),/Plate 4P/)
    await page.goto(base)
+   await page.click('.links a[href="drift/#start"]')
+   await page.waitForURL(base+'drift/#start')
+   for (const url of [base+'drift/#start',base+'drift/']) {
+    await page.goto(url)
+    assert.equal(await page.innerText('#content > h1'),'Turn a few notes into a changing melody.')
+    assert(await page.locator('#content .setup').isVisible())
+    assert.equal(await page.locator('.manual-cover, .tour').count(),0)
+   }
+   await page.click('.begin a[href="#all"]')
+   await page.waitForSelector('article .hot')
+   await page.goto(base)
    for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
     await page.waitForSelector('article .hot')
+    if (module === 'drift') {
+     for (const id of ['all','edit','all']) {
+      await page.goto(base+'drift/#'+id)
+      await page.waitForSelector('nav a[aria-current][href="#'+id+'"]', {state:"attached"})
+      assert.equal(await page.locator('.manual-cover, #content .setup, #content .begin').count(),0)
+      assert.equal(await page.innerText('#content > h1'),id==='all'?'Tracks & melodies':'Draw notes')
+      assert(await page.locator('#content > h1 .product-mark').isVisible())
+     }
+    }
     await page.click('header a[href="../"]')
     await page.waitForURL(base)
    }
