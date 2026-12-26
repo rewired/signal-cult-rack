@@ -1,0 +1,5 @@
+(score "Thirteen - Twenty Six"
+  (tempo 120)
+  (meter 13 8 (group 3 2 3 2 3))
+  (let line (omn "@s+:Xox-xoX-xoX-xox-Xox-Xox-xo s c4 e4 g4 d4 a3 d4 g4 e4 c4 e4 g4 d4 a3 d4 g4 e4 g4 d4 a3 d4 g4 e4 c4 e4 g4 c5"))
+  (out poly A line))

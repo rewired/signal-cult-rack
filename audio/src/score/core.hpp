@@ -1,6 +1,9 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include "../shared/arp.hpp"
+#include "../../../shared/kit/cpp/include/sc/meter.hpp"
+#include "../../../shared/kit/cpp/include/sc/rhythm.hpp"
 #include <cmath>
 #include <cstdint>
 
@@ -12,7 +15,7 @@ struct Moment {
     bool backward = false;
 };
 struct Notes {
-    int span = 0; // Length of the phrase behind these notes in OMN units, zero for live input.
+    double span = 0; // Length of the phrase behind these notes in OMN units, zero for live input.
     // Attacks behind a written phrase since the start, -1 for live input.
     int64_t order = -1;
     int lanes = 0;
@@ -198,8 +201,34 @@ constexpr const char* names[] = {"Held",       "Transpose",   "Chance %", "Count
                                  "Mutate",     "Stutter",     "During",   "Mix",   "Level",
                                  "Flash",      "Accents",     "CV In",    "Phase", "Form", "Poly In", "Gate In", "Clock", "Empty"};
 constexpr int slots = 24, bus = slots + 1, ports = bus + 1;
+struct Arpeggio {
+    static constexpr int Written = -1, Custom = 16;
+    int mode = Written, octaves = 1, offset = 0, length = 0;
+    std::array<uint8_t, 16> steps{};
+    bool operator==(const Arpeggio& a) const {
+        return mode == a.mode && octaves == a.octaves && offset == a.offset && length == a.length && steps == a.steps;
+    }
+    bool valid() const {
+        if (mode < Written || mode > Custom || octaves < 1 || octaves > 3 || offset < 0 || offset > 15)
+            return false;
+        if (mode != Custom) return length == 0;
+        if (length < 1 || length > 16) return false;
+        for (int i = 0; i < length; ++i)
+            if (!steps[i] || steps[i] > 9) return false;
+        return true;
+    }
+    int index(int step, int chord, unsigned seed) const {
+        const int n = chord * octaves;
+        if (n <= 1) return 0;
+        int j = step + offset;
+        if (mode == Custom && length) return (steps[j % length] - 1) % n;
+        return scarp::arpIndex(mode, j, n, seed);
+    }
+};
 struct Node {
     int op = Empty, src = -1, arg = 0, aux = -1, channel = 1;
+    Arpeggio arp{};
+    int localMeter = 0;
     bool source() const {
         return op == Omn || op == Curve || op == Section || op == Macro || op == Form || op == ClockInput || signalInput();
     }
@@ -229,7 +258,7 @@ struct Node {
     Type input() const { return op <= Count || op == Reverse || op == ShiftCV || op >= Latch ? Poly : Value; }
     Type second() const { return paired() ? Poly : Value; }
     bool operator==(const Node& n) const {
-        return op == n.op && src == n.src && arg == n.arg && aux == n.aux && channel == n.channel;
+        return op == n.op && src == n.src && arg == n.arg && aux == n.aux && channel == n.channel && arp == n.arp && localMeter == n.localMeter;
     }
 };
 // Endpoints 0 and 1 retain the original graph and saved position IDs.
@@ -257,7 +286,8 @@ struct Graph {
 };
 // A beat is eight units. Each onset group shares one duration and a velocity.
 struct Group {
-    int end = 0;
+    double end = 0;
+    int accent = 0;
     int count = 0;
     int8_t pitch[voices]{};
     int velocity = 65;
@@ -265,7 +295,9 @@ struct Group {
     bool shortGate = false, legato = false, tremolo = false, marcato = false;
 };
 struct Phrase {
-    int first = 0, size = 0, span = 0, attacks = 0;
+    int first = 0, size = 0;
+    double span = 0;
+    int attacks = 0, written = 0;
 };
 struct Envelope {
     int count = 0;
@@ -286,25 +318,41 @@ struct Envelope {
     }
 };
 struct Plan {
+    sc::Meter meter{}, signatures[16]{};
+    int boundaries[17]{};
+    struct Point { sc::Meter signature; int64_t bar, place; };
+    Point locate(int64_t u) const {
+        if (!sections) return {meter,u/meter.units(),u%meter.units()};
+        const int length = boundaries[sections];
+        int pos = int(u % length), i = 0;
+        while (i+1 < sections && pos >= boundaries[i+1]) ++i;
+        int local = pos-boundaries[i], width = signatures[i].units();
+        return {signatures[i],u/length*ends[sections-1]+(i ? ends[i-1] : 0)+local/width,local%width};
+    }
+    int grid(int u) const {
+        auto p = locate(u);
+        return !p.place ? 2 : p.signature.group(int(p.place/2)) ? 1 : 0;
+    }
     // Sections with the same name share the index of the first one.
     int sections = 0, ends[16]{}, name[16]{};
     Envelope curves[ports]{};
-    int swing = 50, width[ports]{}, cycle[ports]{};
+    int swing = 50, swingUnit = 2, width[ports]{};
+    double cycle[ports]{};
     // The arrangement, or the longest phrase behind the note output without sections.
-    int formUnits() const {
-        int own = 0;
+    double formUnits() const {
+        double own = 0;
         for (int i = 0; i < polyCount; ++i) {
             int id = graph.route(polyIndex(i));
             if (id >= 0) own = std::max(own, cycle[id]);
         }
-        return sections ? ends[sections - 1] * 32 : own ? own : 32;
+        return sections ? boundaries[sections] : meter != sc::Meter{} ? meter.units() : own ? own : meter.units();
     }
     // Unswung position from 0 to just below 1.
-    double phase(int64_t frame, int rate, int units) const {
-        const int64_t length = int64_t(rate) * 60 * units;
-        return double(frame * tempo * 8 % length) / length;
+    double phase(int64_t frame, int rate, double units) const {
+        const double length = rate * 60. * units;
+        return std::fmod(frame * tempo * 8, length) / length;
     }
-    int64_t turns(int64_t frame, int rate, int units) const {
+    int64_t turns(int64_t frame, int rate, double units) const {
         return frame * tempo * 8 / (int64_t(rate) * 60 * units);
     }
     // Position in OMN units times 60 * rate. Swing delays the second sixteenth of each eighth.
@@ -312,14 +360,16 @@ struct Plan {
         int64_t raw = frame * tempo * 8;
         if (swing == 50 || raw <= 0)
             return raw;
-        const int64_t step = int64_t(rate) * 120, pair = step * 2, late = pair * swing / 100;
+        const int64_t step = int64_t(rate) * 60 * swingUnit, pair = step * 2, late = pair * swing / 100;
         int64_t x = raw % pair;
         return raw - x + (x < late ? x * step / late : step + (x - late) * step / (pair - late));
     }
     double barAt(int64_t frame, int rate) const {
-        const int64_t unit = int64_t(rate) * 240;
-        const int64_t length = sections ? ends[sections - 1] : 1;
-        return double(frame * tempo % (unit * length)) / unit;
+        const int64_t scale = int64_t(rate)*60;
+        int64_t raw = frame*tempo*8;
+        auto p = locate(raw/scale);
+        return double(p.bar % (sections ? ends[sections-1] : 1)) +
+            (p.place + double(raw%scale)/scale)/p.signature.units();
     }
     int part(double bar) const {
         int i = 0;
@@ -332,7 +382,7 @@ struct Plan {
     // The part of the order that reaches an output. Everything else rests.
     int live[slots]{}, liveCount = 0;
     bool reached[ports]{};
-    int tempo = 120;
+    double tempo = 120;
     Group groups[capacity]{};
     int used = 0;
     Phrase phrases[ports]{};
@@ -352,6 +402,7 @@ struct Plan {
             ++expected;
             if (n.op < 0 || n.op >= OpCount || !valid(n.src) || n.arg < -48 || n.arg > 100 ||
                 n.channel < 1 || n.channel > (n.op == Cv ? voices : 1) ||
+                (n.op == Arp && !n.arp.valid()) ||
                 (n.numbered() && (n.arg < n.least() || n.arg > n.most())) ||
                 (n.op == During && n.arg < 0) || (n.source() && n.src != -1))
                 return "Invalid operation, source or amount";
@@ -414,19 +465,24 @@ struct Plan {
             return {};
         int64_t unit = int64_t(rate) * 60;
         // Compare neighbouring frames, so every boundary yields exactly one low sample or onset.
-        int64_t t = at.now % (unit * p.span);
+        const int local = graph.nodes[id-1].localMeter;
+        const auto lane = sc::Meter::unpack(local);
+        int64_t pos = local ? at.now % (unit * lane.units()) : at.now;
+        auto boundary = [unit](double u){ return int64_t(std::llround(u * unit)); };
+        const auto period = boundary(p.span);
+        int64_t t = pos % period;
         int64_t next = t + at.next - at.now;
         int64_t last = t + at.last - at.now;
         int lo = p.first, hi = lo + p.size;
         while (lo < hi) {
             int mid = (lo + hi) / 2;
-            if (groups[mid].end * unit <= t)
+            if (boundary(groups[mid].end) <= t)
                 lo = mid + 1;
             else
                 hi = mid;
         }
         auto& e = groups[lo];
-        int64_t start = (lo == p.first ? 0 : groups[lo - 1].end) * unit, end = e.end * unit;
+        int64_t start = lo == p.first ? 0 : boundary(groups[lo - 1].end), end = boundary(e.end);
         bool first = last < start || last >= end, high = next < end;
         if (e.shortGate)
             high = 2 * t < start + end;
@@ -438,8 +494,8 @@ struct Plan {
             high = true;
         Notes n;
         n.lanes = e.count;
-        n.span = p.span;
-        n.order = at.now / (unit * p.span) * p.attacks + e.rank;
+        n.span = local ? lane.units() : p.span;
+        n.order = pos / period * p.attacks + e.rank;
         const auto all = uint16_t((1u << e.count) - 1);
         if (high)
             n.mask = all;
@@ -451,9 +507,14 @@ struct Plan {
             n.slide = n.onset;
         if (e.marcato)
             n.marc = all;
+        // Articulate group starts once per written attack, including through Arp.
+        auto accentAt = (pos - t + start)/unit;
+        auto metric = local ? Point{lane,0,accentAt} : locate(accentAt);
+        int lift = !((pos-t+start)%unit) && metric.signature != sc::Meter{} && !(metric.place%2) &&
+                   metric.signature.group(int(metric.place/2)) ? (metric.place ? 6 : 12) : 0;
         for (int k = 0; k < e.count; ++k) {
             n.pitch[k] = e.pitch[k] / 12.f;
-            n.velocity[k] = std::min(100, e.velocity + (e.marcato ? 20 : 0)) * .1f;
+            n.velocity[k] = std::clamp(e.velocity + e.accent + lift + (e.marcato ? 20 : 0),1,100) * .1f;
         }
         return n;
     }
@@ -512,7 +573,7 @@ struct Runtime {
         for (int i = 1; i <= slots; ++i) {
             const auto& a = before.graph.nodes[i - 1];
             const auto& b = after.graph.nodes[i - 1];
-            changed[i] = !before.reached[i] || a.op != b.op || a.src != b.src || a.aux != b.aux ||
+            changed[i] = !(a.arp == b.arp) || !before.reached[i] || a.op != b.op || a.src != b.src || a.aux != b.aux ||
                          (b.signalInput() && (a.arg != b.arg || a.channel != b.channel));
         }
         // Delay can close a cycle, so propagate until stable, at most once per slot.
@@ -643,7 +704,7 @@ struct Runtime {
                     out.value = ext ? ext->cv[(n.channel - 1) * 8 + n.arg - 5] : 0.f;
                 break;
             case Phase: {
-                int span = src.notes.span ? src.notes.span : 32;
+                double span = src.notes.span ? src.notes.span : plan.meter.units();
                 out.value = float(plan.phase(frame, rate, span));
                 break;
             }
@@ -731,9 +792,20 @@ struct Runtime {
                 }
                 c.held = chord;
                 // A sounding note keeps its pitch. New harmony arrives with the next attack.
+                const bool pattern = n.op == Arp && n.arp.mode != Arpeggio::Written;
+                if (pattern && rise) {
+                    if (src.notes.order >= 0)
+                        c.index = int(src.notes.order % 1000000000);
+                    else
+                        c.index = (c.index + 1) % 1000000000;
+                }
                 for (int k = 0; k < out.notes.lanes; ++k) {
-                    if (rise & (1 << k))
-                        c.pitch[k] = voice(n.op, c, src.notes.pitch[k]);
+                    if (rise & (1 << k)) {
+                        if (pattern && c.size) {
+                            int pos = n.arp.index(c.index, c.size, unsigned(g.seed));
+                            c.pitch[k] = std::clamp(c.pool[pos % c.size] + pos / c.size, -10.f, 10.f);
+                        } else c.pitch[k] = voice(n.op, c, src.notes.pitch[k]);
+                    }
                     out.notes.pitch[k] = c.pitch[k];
                 }
                 break;
@@ -784,7 +856,8 @@ struct Runtime {
                 previous[id] = src.notes.mask;
                 if (rise) {
                     int64_t at = int64_t(unit + .01);
-                    unsigned place = at % 32, block = unsigned(at / 32 / n.arg);
+                    auto metric = plan.locate(at);
+                    unsigned place = unsigned(metric.place), block = unsigned(metric.bar / n.arg);
                     auto chance = draw(id, block, place), kind = random(chance) % 100;
                     pass[id] |= rise;
                     float shift = 0;
@@ -814,7 +887,8 @@ struct Runtime {
                 bool fresh = src.notes.mask & (~previous[id] | src.notes.onset);
                 previous[id] = src.notes.mask;
                 if (fresh) {
-                    auto chance = draw(id, unsigned(int64_t(unit + .01) / 32), int64_t(unit + .01) % 32);
+                    auto metric = plan.locate(int64_t(unit + .01));
+                    auto chance = draw(id, unsigned(metric.bar), unsigned(metric.place));
                     constexpr double periods[] = {2, 4 / 3., 1, 1, .5};
                     c.period = chance % 1000 < std::clamp(mod, 0.f, 1.f) * 1000 ? periods[random(chance) % 5] : 0;
                     c.phase = 0;

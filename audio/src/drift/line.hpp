@@ -1,4 +1,5 @@
 #pragma once
+#include "../shared/arp.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -81,17 +82,8 @@ constexpr int scales[][13] = {{5, 0, 3, 5, 7, 10},
                               {5, 0, 1, 5, 7, 10},
                               {6, 0, 2, 4, 6, 8, 10},
                               {12, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}};
-inline int wrap(int a, int n) {
-    return (a % n + n) % n;
-}
-// lowbias32 mixer, Chris Wellons (hash-prospector, Unlicense).
-inline unsigned mix(unsigned x) {
-    x ^= x >> 16;
-    x *= 0x7feb352d;
-    x ^= x >> 15;
-    x *= 0x846ca68b;
-    return x ^ (x >> 16);
-}
+using scarp::wrap;
+using scarp::mix;
 struct Line {
     int p[Count]{};
     unsigned mutation[64]{}, pass = 0;

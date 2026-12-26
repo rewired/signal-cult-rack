@@ -24,12 +24,12 @@ static void ensembleTests(){
  while(json_array_size(g)>64)json_array_remove(g,json_array_size(g)-1);
  m.dataFromJson(data);json_decref(data);m.launch(0);
  assert(!m.val(Ensemble)&&!m.val(Breath)&&m.val(ArpSpan)==1);
- m.put(Journey,1);m.formPos=0;m.formBar=1;m.clockCount=1;m.put(BarsAt,2);
- assert(m.energyAt(0)==0);m.formBar=2;m.clockCount=0;assert(m.energyAt(0)==100);
- m.resetHistory();m.barStart=64;m.recordedBars=4;m.barNumber=4;
+ m.put(Journey,1);m.formPos=0;m.formBar=1;m.clockCount=1;m.barStep=0;m.put(BarsAt,2);
+ assert(m.energyAt(0)==0);m.formBar=2;m.clockCount=0;m.barStep=12;assert(m.energyAt(0)==100);
+ m.resetHistory();m.barStart=256;m.recordedBars=4;m.barNumber=4;
  for(int k=0;k<4;k++){
-  m.tape[0][16*k]=Cell{130}.pack();
-  m.tape[0][16*k+1]=Cell{130}.pack();
+  m.lengths[k]=16;m.tape[0][64*k]=Cell{130}.pack();
+  m.tape[0][64*k+1]=Cell{130}.pack();
  }
  m.scoreBars(0);assert(m.finds[0][0].end==4&&m.finds[0][2].end==4);
  m.takeCommand(0,10);assert(m.takes[0].ready);

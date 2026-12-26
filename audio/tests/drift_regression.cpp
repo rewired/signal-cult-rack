@@ -127,7 +127,8 @@ static void capture() {
                       .0001f);
                 CHECK(Cell::unpack(d.tape[0][0]).pitch == 140);
                 d.recordedBars = 1;
-                d.barStart = 16;
+                d.barStart = 64;
+                d.lengths[0] = 16;
                 d.recallBars(0);
                 CHECK(Cell::unpack(d.pattern[0].cell[0]).pitch == 140);
             }
@@ -142,7 +143,8 @@ static void capture() {
         step(d, i);
     CHECK(d.outputs[0].getVoltage() == 0 && Cell::unpack(d.tape[0][4]).pitch == 140);
     d.recordedBars = 2;
-    d.barStart = 32;
+    d.barStart = 128;
+    d.lengths[0] = d.lengths[1] = 16;
     d.takeCommand(0, Grab);
     CHECK(Cell::unpack(d.takes[0].cells[4]).pitch == 140);
     d.put(RecordExternal, 1);
@@ -290,11 +292,89 @@ static void snapshotAndQueue() {
     writer.join();
 }
 
+static void asymmetric() {
+    Drift d;
+    d.put(Bpm,120);
+    d.put(Run,1);
+    d.put(FormOn,1);
+    d.put(ChordAt,1);
+    d.put(ChordAt+1,2);
+    d.put(BarsAt,1);
+    d.put(BarsAt+1,1);
+    d.meters[0]=sc::Meter{5,8,9}.pack();
+    d.meters[2]=sc::Meter::standard(7,8).pack();
+    d.meters[9]=sc::Meter::standard(3,8).pack();
+    for (int f=0;f<=144000;++f) {
+        step(d,f);
+        if (f==36000) CHECK(d.lanePos[0]==0 && d.barStep==6);
+        if (f==59999) CHECK(d.recordedBars==0);
+        if (f==60000) CHECK(d.recordedBars==1 && d.formPos==1 && d.barStep==0);
+    }
+    CHECK(d.recordedBars==2 && d.historyLength(1)==14 && d.historyLength(2)==10);
+    d.put(CaptureBars,2);
+    d.recallBars(1);
+    CHECK(d.val(trackParamId(1,Length))==24);
+    json_t* saved=d.dataToJson();
+    d.dataFromJson(saved);
+    json_decref(saved);
+    CHECK(d.meters[0]==sc::Meter::unpack(d.meters[0]).pack() && d.meters[2] && d.meters[9]);
+}
+static void rhythmClock(int rate) {
+    Drift d;
+    d.put(Bpm,120);
+    d.meters[0]=sc::Meter{7,8,21}.pack();
+    sc::Rhythm r;
+    CHECK(r.parse("@bar:Xxxxx"));
+    d.rhythms[0].store(r);
+    d.swingGrid=4;
+    auto state=d.dataToJson();
+    d.rhythms[0].store({});
+    d.dataFromJson(state);
+    json_decref(state);
+    CHECK(d.rhythms[0].load().code()=="@bar:Xxxxx" && d.swingGrid==4);
+    int prev=-1,hits=0;
+    for(int f=0;f<=7*rate+4;++f) {
+        pulse(d,f,f%(rate/2)==0,rate);
+        int head=d.v[0].line.head;
+        if(prev==head) continue;
+        if(std::abs(f-hits*rate*.35)>2) std::fprintf(stderr,"rate %d event %d at %d head %d\n",rate,hits,f,head);
+        CHECK(head==hits%5 && std::abs(f-hits*rate*.35)<=2);
+        prev=head;
+        ++hits;
+    }
+    CHECK(hits==21);
+    sc::Rhythm longGrid;
+    CHECK(longGrid.parse("@s+:"+std::string(63,'x')+"X"));
+    d.rhythms[0].store(longGrid);
+    d.put(trackParamId(0,Length),64);
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==64 && d.runningRhythm[0].level(63)==1);
+    auto saved=d.dataToJson();
+    d.rhythms[0].store({});
+    d.dataFromJson(saved);
+    json_decref(saved);
+    CHECK(d.rhythms[0].load()==longGrid);
+    d.put(trackParamId(0,Length),26);
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==26);
+    longGrid.follow=false;
+    d.rhythms[0].store(longGrid);
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==64);
+    d.rhythms[0].store({});
+    d.readControls(0);
+    CHECK(d.v[0].line.p[Length]==26);
+    CHECK(sc::Rhythm::legacy(1115441).code()=="@e:XxXxx");
+    d.rhythmBeat=1;
+    CHECK(std::abs(d.bpmPeriod()-1./3)<1e-8);
+}
 int main() {
+    asymmetric();
     Context context;
     contextSet(&context);
     random::init();
     for (int rate : {44100, 48000, 96000}) {
+        rhythmClock(rate);
         for (int bpm : {120, 127})
             transport(rate, bpm);
         for (int gap : {2, 4})

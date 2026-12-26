@@ -77,7 +77,7 @@ static void musicTests(){
  lead.chordDegree=1;assert(wrap(lead.sound(0,3,lead.source(0)).event.semi,12)==0);
  h.resetHistory();h.clockCount=1;
  for(int i=0;i<70;i++){
-  h.stepHistory(true,false);h.recordHit(0,false,0,0);
+  h.barStep=0;h.stepHistory(true,true);h.recordHit(0,false,0,0);
   h.inputs[ChordIn].setVoltage(i/12.f);h.inputs[FillIn].setVoltage(10.f);
   h.recordHit(0,true,0,0);h.inputs[FillIn].setVoltage(0);h.recordHit(0,false,0,0);
  }

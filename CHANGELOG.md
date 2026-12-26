@@ -4,6 +4,13 @@
 
 ## 2.2.1 (unreleased)
 
+### Score and Drift
+
+- Choose a meter and group accents in both modules, including 5/8 as 2+3 or 3+2. Score sections and Drift FORM parts can change meter. Individual OMN phrases and Drift tracks can repeat independently. External clock pulses still count quarters at 1 PPQN.
+- Try Five and Seven and Three against Five in the Score and Drift manuals. Capture and take recall in Drift use the actual bar lengths, up to 64 steps per destination.
+- Score Studio checks code drafts as you type. Jump to errors, save incomplete drafts and keep the last applied program playing. The Arp editor shares Drift's 16 modes and converts a preview to editable pattern code.
+- Score now highlights Macro expressions and leaves disconnected expander lights off. The expanded manual starts with the Three Lines workshop.
+
 ### Filter Cult and Linux builds
 
 - Filter Cult now offers 81 models on a 30 HP panel. Use the magnifying glass to search by name or tag. Build lists of up to 64 steps in the Step editor and set a transition for each exit. The books button switches between the list and the standalone model.

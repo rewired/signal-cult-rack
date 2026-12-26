@@ -63,8 +63,11 @@ struct DockLight : widget::TransparentWidget {
     bool left = false;
     void draw(const DrawArgs& args) override {
         auto vg=args.vg;
-        auto c = !link ? nvgRGB(90,90,90) : link->load() ? sc::displayAccent(sc::productAccent(sc::ProductId::Audio)) : nvgRGB(255,164,50);
-        nvgBeginPath(vg); nvgRect(vg,left?0:10,5,10,2); nvgFillColor(vg,c); nvgFill(vg);
+        const bool active = link && link->load(std::memory_order_relaxed);
+        auto c = active ? sc::displayAccent(sc::productAccent(sc::ProductId::Audio)) : nvgRGB(42,43,44);
+        if (active) {
+            nvgBeginPath(vg); nvgRect(vg,left?0:10,5,10,2); nvgFillColor(vg,c); nvgFill(vg);
+        }
         nvgBeginPath(vg); nvgCircle(vg,10,6,5); nvgFillColor(vg,nvgRGB(14,15,16)); nvgFill(vg);
         nvgBeginPath(vg); nvgCircle(vg,10,6,3.3f); nvgFillColor(vg,c); nvgFill(vg);
     }

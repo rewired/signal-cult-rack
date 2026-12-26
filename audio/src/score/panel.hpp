@@ -217,8 +217,9 @@ struct Panel : BankPanel {
         if (!module)
             return;
         int64_t id = module->id;
-        menu->addChild(createMenuItem("Open Score...", "", [id] { scoreFileDialog(id, false); }));
-        menu->addChild(createMenuItem("Save Score As...", "", [id] { scoreFileDialog(id, true); }));
+        menu->addChild(createMenuItem("Open Score...", "", [id] { scoreFileDialog(id, FileCommand::Open); }));
+        menu->addChild(createMenuItem("Save Score As...", "", [id] { scoreFileDialog(id, FileCommand::Save); }));
+        menu->addChild(createMenuItem("Save Draft As...", "", [id] { scoreFileDialog(id, FileCommand::Draft); }, !static_cast<Score*>(module)->pending));
         menu->addChild(createSubmenuItem("Send to Drift", "", [id](ui::Menu* list) {
             auto m = sc::findModule<Score>(id);
             if (!m)

@@ -1,7 +1,8 @@
 // B is a temporary overlay. Saving, copying and storing a scene always read A.
 struct Take {
-    int cells[32]{}, before[32]{}, art[32]{}, rules[32]{}, length = 0, rate = 0, direction = 0;
+    int cells[64]{}, before[64]{}, art[64]{}, rules[64]{}, length = 0, rate = 0, direction = 0;
     std::atomic<bool> ready{false}, playing{false}, undo{false};
+    std::atomic<int> span{32};
     std::atomic<int> queued{-1};
     void clear() {
         ready = playing = undo = false;
@@ -17,8 +18,11 @@ void takeCommand(int t, int action) {
             return;
         if (recordedBars < 2 || barStart < 0 || a.playing || a.undo)
             return;
-        for (int j = 0; j < 32; j++) {
-            Cell c = Cell::unpack(tape[t][wrap(barStart - 32 - 16 * skip + j, historySize)]);
+        int size = historySpan(skip,2);
+        if (!size || size>64) return;
+        a.span = size;
+        for (int j=0;j<size;++j) {
+            Cell c = Cell::unpack(historyCell(t,skip,2,j));
             if (c.pitch > 1)
                 c.pitch = std::clamp(c.pitch - map.root, 2, 255);
             a.cells[j] = c.pack();
@@ -31,13 +35,13 @@ void takeCommand(int t, int action) {
         if (!a.undo || val(extra(t, Protect)))
             return;
         // Do not overwrite any edits made after Keep.
-        if (val(trackParamId(t, Length)) != 32 || val(trackParamId(t, Rate)) != 20 ||
+        if (val(trackParamId(t, Length)) != a.span.load() || val(trackParamId(t, Rate)) != 20 ||
             val(trackParamId(t, Direction)))
             return;
-        for (int j = 0; j < 32; j++)
+        for (int j = 0; j < a.span.load(); j++)
             if (d.cell[j] != a.cells[j] || d.art[j] || d.rule[j])
                 return;
-        for (int j = 0; j < 32; j++) {
+        for (int j = 0; j < a.span.load(); j++) {
             d.cell[j] = a.before[j];
             d.art[j] = a.art[j];
             d.rule[j] = a.rules[j];
@@ -61,7 +65,7 @@ void takeCommand(int t, int action) {
         a.length = val(trackParamId(t, Length));
         a.rate = val(trackParamId(t, Rate));
         a.direction = val(trackParamId(t, Direction));
-        for (int j = 0; j < 32; j++) {
+        for (int j = 0; j < a.span.load(); j++) {
             a.before[j] = d.cell[j];
             a.art[j] = d.art[j];
             a.rules[j] = d.rule[j];
@@ -69,7 +73,7 @@ void takeCommand(int t, int action) {
             d.art[j] = 0;
             d.rule[j] = Always;
         }
-        put(trackParamId(t, Length), 32);
+        put(trackParamId(t, Length), a.span.load());
         put(trackParamId(t, Rate), 20);
         put(trackParamId(t, Direction), 0);
         if (!a.playing)
@@ -109,7 +113,7 @@ void switchTakes() {
     }
 }
 int playedCell(int t, int j) {
-    return takes[t].playing ? takes[t].cells[j % 32] : pattern[t].cell[j].load();
+    return takes[t].playing ? takes[t].cells[j % takes[t].span.load()] : pattern[t].cell[j].load();
 }
 int playedRule(int t, int j) {
     return takes[t].playing ? Always : pattern[t].rule[j].load();

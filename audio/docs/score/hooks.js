@@ -37,4 +37,93 @@ SCManual.registerPageHook('score-send',({$})=>{
  $('#crossingPatch').onclick=()=>SCManual.download('Crossing.vcv',crossing);
  $('#tidePatch').onclick=()=>SCManual.download('Tide.vcv',tide);
 });
+const workshopPatch=@@THREELINES@@;
+function workshopTools({$,state}){
+ const host=$('article') || document;
+ host.querySelectorAll('[data-shot]').forEach(img=>{
+  img.src=state.assets[img.dataset.shot];
+  img.parentElement.onclick=()=>{
+   const dialog=document.createElement('dialog');
+   dialog.className='scFull';
+   const close=document.createElement('button');
+   close.textContent='Close';
+   close.onclick=()=>dialog.close();
+   const picture=img.cloneNode();
+   picture.onclick=()=>picture.classList.toggle('scZoom');
+   dialog.append(close,picture);
+   host.appendChild(dialog);
+   dialog.onclose=()=>dialog.remove();
+   dialog.showModal();
+  };
+ });
+ host.querySelectorAll('.saveLesson').forEach(button=>{
+  const source=button.parentElement.previousElementSibling.textContent;
+  const name=source.match(/\(score "([^"]+)"/)[1]+'.score';
+  button.textContent='Download '+name;
+  button.onclick=()=>SCManual.download(name,source+'\n','text/plain;charset=utf-8');
+ });
 }
+for(const id of ['score-first','score-harmony','score-arrange','score-arp','score-diagnostics','score-repair'])SCManual.registerPageHook(id,workshopTools);
+SCManual.registerPageHook('score-three-lines',ctx=>{
+ workshopTools(ctx);
+ const {$}=ctx;
+ $('#linesPatch').onclick=()=>SCManual.download('Three Lines.vcv',workshopPatch);
+ for(const [selector,name,id] of [['#linesNotes','Glass Steps',101],['#linesRouter','Three Lines',102]]){
+  $(selector).onclick=()=>SCManual.download(name+'.score',workshopPatch.modules.find(m=>m.id===id).data.program+'\n','text/plain;charset=utf-8');
+ }
+ const choices=[...$('#routeChoice').querySelectorAll('button')];
+ function select(i){
+  choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+  $('#glassName').textContent=['Bass','Pulse','Air'][i]+' +12';
+  $('#glassHear').textContent=['Listen for a low, steady shape an octave above A.','Listen for short offbeats an octave above B.','Listen for the upper melody an octave above C.'][i];
+ }
+ choices.forEach((b,i)=>b.onclick=()=>select(i));
+ select(0);
+});
+SCManual.registerPageHook('score-macros',ctx=>{
+ workshopTools(ctx);
+ const {$}=ctx;
+ const sliders=[...$('#macroLab').querySelectorAll('input')];
+ function update(){
+  const [base,depth,volts]=sliders.map(el=>Number(el.value));
+  const raw=base/100+depth/100*volts/10;
+  const v=Math.max(0,Math.min(1,raw));
+  $('#baseRead').textContent=base+'%';
+  $('#depthRead').textContent=depth+'%';
+  $('#voltRead').textContent=volts.toFixed(1)+' V';
+  $('#directV').textContent=(10*v).toFixed(2)+' V';
+  $('#inverseV').textContent=(10*(1-v)).toFixed(2)+' V';
+  $('#mathRead').textContent='M1 = '+(base/100).toFixed(2)+' + ('+(depth/100).toFixed(2)+' × '+(volts/10).toFixed(2)+') = '+raw.toFixed(3)+(v!==raw?' → limited to '+v:'');
+ }
+ sliders.forEach(el=>el.oninput=update);
+ $('#macroReset').onclick=()=>{sliders.forEach(el=>el.value=el.defaultValue);update()};
+ update();
+});
+SCManual.registerPageHook('score-nodes',({$})=>{
+ const q=$('#nodeQuery'), rows=[...$('.scLookup').querySelectorAll('tbody tr')];
+ q.oninput=()=>{
+  const text=q.value.toLowerCase().trim();
+  let n=0;
+  for(const row of rows){
+   const match=row.textContent.toLowerCase().includes(text);
+   row.hidden=!match;
+   if(match)n++;
+  }
+  $('#nodeCount').textContent=n+' of '+rows.length+' entries';
+ };
+ q.oninput();
+});
+}
+
+SCManual.registerPageHook('score-meter',({$})=>{
+ const meterPatches=@@METERPATCHES@@;
+ $('#fiveSeven').onclick=()=>SCManual.download('Five and Seven.vcv',meterPatches[0]);
+ $('#threeFive').onclick=()=>SCManual.download('Three against Five.vcv',meterPatches[1]);
+});
+
+SCManual.registerPageHook('score-rhythm',({$})=>{
+ const downloads=@@RHYTHMPATCHES@@;
+ downloads.forEach(([name,data],i)=>{
+  $('#rhythmPatch'+i).onclick=()=>SCManual.download(name+'.vcv',data);
+ });
+});

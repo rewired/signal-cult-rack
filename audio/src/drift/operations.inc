@@ -23,6 +23,29 @@ int clipboard[perTrack + 5 + lanes]{}, clipPhrasing[64]{};
 std::atomic<int> copied{-1}, requested{-1}, activeScene{-1}, liveRoot{0}, liveWeight{0};
 dsp::RingBuffer<int, 256> commands;
 int clockCount = 0;
+// Global, eight FORM slots, then eight independent track cycles.
+std::atomic<int> meters[17]{}, activeMeter{0};
+sc::RhythmSlot rhythms[8];
+sc::Rhythm runningRhythm[8];
+int editLength(int t) {
+    auto r=rhythms[t].load();
+    return r.form && !r.follow ? r.size : val(trackParamId(t,Length));
+}
+std::atomic<int> rhythmBeat{0}, swingGrid{0};
+double speedFor(int t,int rate) const {
+    auto r=runningRhythm[t];
+    return !r.form || takes[t].playing ? rates[rate] : 8./r.units(laneMeter(t).units());
+}
+sc::Meter currentMeter{};
+int quarterPhase = -1, barStep = -1, lanePos[8]{};
+sc::Meter meterForPart(int part) const {
+    int local = part >= 0 && part < 8 ? meters[1+part].load() : 0;
+    return sc::Meter::unpack(local ? local : meters[0].load());
+}
+sc::Meter laneMeter(int t) const {
+    int local = meters[9+t].load(std::memory_order_relaxed);
+    return local ? sc::Meter::unpack(local) : currentMeter;
+}
 std::atomic<int> formPos{-1}, formBar{0}, chordDegree{0};
 #include "phrases.inc"
 #include "composition.inc"
@@ -112,6 +135,10 @@ bool send(int op, int t, int arg = 0) {
 }
 void resetPerformance() {
     resetComposition();
+    for (auto& m : meters) m=0;
+    for(auto& r:rhythms) r.store({});
+    rhythmBeat=0; swingGrid=0;
+    activeMeter=0;
     for (auto& d : pattern)
         d.clear();
     for (auto& scene : bank)
@@ -169,7 +196,7 @@ void configureExtras() {
         getParamQuantity(id)->randomizeEnabled = false;
     number(GlobalSwing, 0, 45, 0, "Master swing %");
     number(Mask, 1, 4095, 1193, "Custom scale mask")->randomizeEnabled = false;
-    configSwitch(Quant, 0, 1, 1, "Scene launch", {"Beat", "Bar (4 beats)"})->randomizeEnabled = false;
+    configSwitch(Quant, 0, 1, 1, "Scene launch", {"Beat", "Bar (meter)"})->randomizeEnabled = false;
     for (int t = 0; t < 8; t++) {
         auto prefix = std::to_string(t + 1) + " / ";
         configOutput(VelOut + t, prefix + "VEL - Velocity (0 to 10 V)");
@@ -418,6 +445,12 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
     // Keep B neutral so recalling a capture cannot apply the accent twice.
     auto art = Articulation::unpack(playback && !takes[t].playing ? d.art[j].load() : 0);
     vel = art.velocity(vel);
+    if(playback && !takes[t].playing) {
+        auto r=runningRhythm[t];
+        int level=r.level(j);
+        if(level==3) noteEvent.hit=noteEvent.tied=false;
+        vel=std::clamp(vel+(level==1?20:level==2?-20:0),1,100);
+    }
     repeatCount = art.count(repeatCount, l.p[Seed], j, x.visits[j]);
     if (repeatCount > 1 || cell.gate || art.flam)
         noteEvent.tied = false;
@@ -432,6 +465,8 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
             gate = std::max(gate, l.p[Gate] + (98 - l.p[Gate]) * val(Breath + t) / 100);
     }
     bool odd = preview ? !x.odd : x.odd;
+    int grid=swingGrid.load();
+    if(grid) odd=int(std::floor(8.*j/(speedFor(t,l.p[Rate])*grid)+1e-8))%2;
     float shift = stepDelay(t, cell, odd, noteEvent.delay);
     int from = playback ? grooveFrom(t) : -1;
     if (from >= 0) {

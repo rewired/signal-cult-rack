@@ -1,0 +1,6 @@
+(score "Five and Seven"
+  (tempo 120)
+  (meter 5 8 (group 2 3))
+  (section five 1) (section seven 1 (meter 7 8 (group 2 2 3)))
+  (let line (omn "e c4 e4 g4 d4 e4 c4 e4 g4 d4 e4 g4 b4"))
+  (out poly A line))

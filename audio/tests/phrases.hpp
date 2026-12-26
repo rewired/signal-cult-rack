@@ -30,7 +30,7 @@ static void phraseTests(){
  m.takeCommand(0,Grab);assert(!m.takes[0].ready);
  m.clockCount=1;
  for(int i=0;i<3;i++){
-  m.stepHistory(true,false);m.recordHit(0,false,0,0);m.recordHit(0,true,2.f/12,7);
+  m.barStep=0;m.stepHistory(true,true);m.recordHit(0,false,0,0);m.recordHit(0,true,2.f/12,7);
  }
  m.takeCommand(0,Grab);auto& a=m.takes[0];
  assert(a.ready&&!a.playing);m.switchTakes();m.readControls(0);

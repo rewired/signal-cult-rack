@@ -154,8 +154,10 @@ void checkScore(std::ostream& log) {
             outs.outputs[19].getVoltage() == 5 && outs.outputs[27].getVoltage() == 10, "Bank signals");
     for (int i = 3; i < 60; ++i) step(i);
     require(!outs.outputs[27].getVoltage(), "Trigger width");
+    require(host.hasIn && host.hasOut, "Both links active");
     host.leftExpander.module = nullptr;
     step(60); step(61);
+    require(!host.hasIn && host.hasOut, "Only right link active");
     require(!outs.outputs[10].getVoltage() && !outs.outputs[19].getVoltage(), "Unplug input");
     outs.leftExpander.module = nullptr;
     host.rightExpander.module = nullptr;
@@ -164,12 +166,14 @@ void checkScore(std::ostream& log) {
     log << "PASS bank signals, alignment, trigger width and detach\n";
 
     host.leftExpander.module = &ins;
+    host.process({48000, 1.f / 48000, 63});
+    require(host.hasIn && !host.hasOut, "Only left link active");
     ins.inputs[0].setVoltage(-.5f);
     ins.inputs[1].setVoltage(10);
     host.inputs[Score::Pitch].channels = host.inputs[Score::Gate].channels = 1;
     host.inputs[Score::Pitch].setVoltage(.75f);
     host.inputs[Score::Gate].setVoltage(10);
-    int frame = 63;
+    int frame = 64;
     for (int mode : {Live, Demo, Loop, InputA, InputB}) {
         Edit selected;
         static_cast<Document&>(selected) = Reader(selected).read(R"((score "Input" (out poly A in)
@@ -212,6 +216,13 @@ void checkScore(std::ostream& log) {
     bool rejected = false;
     try { writeScoreFile(path, broken); } catch (const std::exception&) { rejected = true; }
     require(rejected && readScoreFile(path).graph == banks.graph, "Failed write preserves score");
+    writeScoreText(path, broken.textCode);
+    require(readScoreText(path) == broken.textCode, "Invalid draft round trip");
+    Score draftHost;
+    auto beforeDraft = draftHost.edit;
+    loadDraft(draftHost, readScoreText(path));
+    require(draftHost.pending && draftHost.draft == broken.textCode && draftHost.edit.graph == beforeDraft.graph,
+            "Draft leaves live graph intact");
     for (auto bad : {std::string("(score"), std::string(32769,'x'), std::string(1,char(255))}) {
         std::ofstream(path, std::ios::binary) << bad;
         bool refused = false;

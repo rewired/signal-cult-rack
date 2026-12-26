@@ -36,11 +36,38 @@ struct Paint {
         rect(pt.x - 5, pt.y - 5, 10, 10, paper, 5);
     }
 };
+inline NVGcolor issueColor(Severity severity) {
+    return severity == Severity::Error ? sc::displayAccent(0)
+        : severity == Severity::Info ? sc::displayAccent(3)
+        : nvgLerpRGBA(sc::displayAccent(1), sc::displayAccent(0), .45f);
+}
 struct CodeField : ui::TextField {
     std::function<void()> changed, apply;
     float sx = 0, sy = 0;
     int previous = -1;
-    string highlight;
+    CodeRange highlight;
+    Diagnostics report;
+    void focusIssue(const Diagnostic& issue, bool select) {
+        const int at = issue.range.begin;
+        if (select) {
+            cursor = at;
+            selection = issue.range.end;
+            APP->event->setSelectedWidget(this);
+        }
+        sy = std::max(0.f, 20.f * (issue.row - 3));
+        sx = std::max(0.f, 8.f * (issue.column - 1) - std::max(0.f, box.size.x - 150.f));
+        previous = cursor;
+    }
+    void reveal(CodeRange range) {
+        highlight = range;
+        if (!range.valid()) return;
+        const auto start = text.rfind('\n', range.begin);
+        int row = int(std::count(text.begin(), text.begin() + range.begin, '\n'));
+        sy = std::clamp(sy, std::max(0.f, 20.f * row + 36 - box.size.y), 20.f * row);
+        float x = 8.f * columns(text, int(start + 1), range.begin);
+        sx = std::clamp(sx, std::max(0.f, x - std::max(0.f, box.size.x - 150)), x);
+        previous = cursor;
+    }
     CodeField() { multiline = true; }
     void onChange(const ChangeEvent&) override {
         if (changed)
@@ -123,10 +150,9 @@ struct CodeField : ui::TextField {
                 break;
             int end = int(std::min(text.find('\n', start), text.size()));
             if (y >= -10) {
-                if (!highlight.empty()) {
-                    auto hit = text.find(highlight, start);
-                    if (hit < size_t(end))
-                        p.rect(0, y - 9, box.size.x, 19, p.card, 2);
+                if (highlight.valid() && highlight.begin < end && highlight.end > start) {
+                    p.rect(0, y - 9, box.size.x, 19, p.card, 2);
+                    p.rect(0, y - 9, 3, 19, p.accent, 0);
                 }
                 p.label(6, y, std::to_string(line), p.muted, 11);
                 int l = std::max(start, std::min(cursor, selection)),
@@ -136,6 +162,23 @@ struct CodeField : ui::TextField {
                     p.rect(std::max(38.f, x + 8 * columns(text, start, l)), y - 9,
                            std::max(0.f, x + 8 * columns(text, start, r) - std::max(38.f, x + 8 * columns(text, start, l))), 19,
                            p.rule, 0);
+                for (const auto& issue : report.items) {
+                    if (issue.row != line) continue;
+                    auto c = issueColor(issue.severity);
+                    p.rect(28, y - 3, 6, 6, c, 3);
+                    int a = issue.range.begin, b = std::min(end, issue.range.end);
+                    float left = x + 8 * columns(text, start, a);
+                    float last = std::min(box.size.x, left + 8 * std::max(1, columns(text, a, b)));
+                    if (last < 38 || left >= box.size.x) continue;
+                    nvgBeginPath(vg);
+                    float first = std::max(38.f, left);
+                    nvgMoveTo(vg, first, y + 8);
+                    for (int j = 1; first + j * 2 <= last; ++j)
+                        nvgLineTo(vg, first + j * 2, y + (j % 2 ? 6 : 8));
+                    nvgStrokeWidth(vg, 1.3f);
+                    nvgStrokeColor(vg, c);
+                    nvgStroke(vg);
+                }
                 bool literal = false, comment = false;
                 for (int i = start, col = 0; i < end; i = nextChar(text, i), ++col) {
                     if (text[i] == '"')
@@ -146,6 +189,7 @@ struct CodeField : ui::TextField {
                     if (left >= 38 && left < box.size.x)
                         p.label(left, y, text.substr(i, nextChar(text, i) - i),
                                 comment                            ? p.muted
+                                : highlight.valid() && i >= highlight.begin && i < highlight.end ? p.accent
                                 : literal || text[i] == '"'        ? p.note
                                 : text[i] == '(' || text[i] == ')' ? p.accent
                                                                    : p.ink,
@@ -189,7 +233,7 @@ struct Studio : widget::OpaqueWidget {
     bool listening = false; // Attacks from before the Studio opened are not new.
     double now = 0;
     void listen(Score* m) {
-        double at = m->position.load() * double(doc.tempo) * 8 / (60. * m->clockRate.load());
+        double at = m->position.load() * (doc.tempo*sc::Rhythm::factors[doc.beat]) * 8 / (60. * m->clockRate.load());
         // After a restart, a jump or while playing backwards, drop what now lies ahead.
         if (at < now)
             trace.erase(std::remove_if(trace.begin(), trace.end(), [&](const Sounded& s) { return s.from > at; }),
@@ -239,6 +283,9 @@ struct Studio : widget::OpaqueWidget {
         OutputsMenu,
         OpenScore,
         SaveScore,
+        SaveDraft,
+        PreviousIssue, NextIssue,
+        ChooseMeter, EditRhythm,
         Add = 100
     };
     explicit Studio(int64_t moduleId) : id(moduleId) {
@@ -248,22 +295,176 @@ struct Studio : widget::OpaqueWidget {
     }
     Score* target() { return sc::findModule<Score>(id); }
     string program() const { return doc.textCode.empty() ? doc.print() : doc.textCode; }
+    bool checking = false, lastIn = false, lastOut = false;
+    double checkAt = 0;
+    int issueIndex = 0;
+    Rect issueHit;
+    int arpEditor = -1;
+    unsigned arpRevision = 0;
+    Arpeggio working;
+    static string arpName(int mode) {
+        return mode < 0 ? "Written" : mode == Arpeggio::Custom ? "Custom" : scarp::arpNames[mode];
+    }
+    void openArp(int i) {
+        auto m = target();
+        if (!m || m->pending || revision != m->revision) {
+            message = "Apply or revert the code draft first";
+            return;
+        }
+        arpRevision = revision;
+        working = doc.graph.nodes[i-1].arp;
+        arpEditor = i;
+        APP->event->setSelectedWidget(nullptr);
+        field->setVisible(false);
+        buttons.clear();
+    }
+    void makePattern() {
+        if (working.mode == Arpeggio::Custom) return;
+        if (working.mode < 0) working.mode = 0;
+        for (int i = 0; i < 16; ++i)
+            working.steps[i] = 1 + working.index(i, 3, unsigned(doc.graph.seed));
+        working.offset = 0;
+        working.mode = Arpeggio::Custom;
+        working.length = 16;
+    }
+    void arpAction(int cmd) {
+        auto m = target();
+        if (!m || m->revision != arpRevision || arpEditor < 1 || cmd == 1) {
+            arpEditor = -1;
+            return;
+        }
+        if (cmd == 2) {
+            Edit next = doc;
+            auto& a = next.graph.nodes[arpEditor-1].arp;
+            arpEditor = -1;
+            if (!(working == a)) {
+                a = working;
+                commit(next);
+            }
+        } else if (cmd >= 200 && cmd <= 217) {
+            if (cmd == 217) makePattern();
+            else {
+                working.mode = cmd - 201;
+                working.steps = {};
+                working.length = 0;
+                if (cmd == 200) working = {};
+            }
+        } else if (cmd >= 300 && cmd < 444) {
+            makePattern();
+            int col = (cmd-300)/9, degree = (cmd-300)%9+1;
+            while (working.length <= col) working.steps[working.length++] = 1;
+            working.steps[col] = degree;
+            working.octaves = std::max(working.octaves, 1+(degree-1)/3);
+        } else if (working.mode >= 0) {
+            if (cmd >= 11 && cmd <= 13) working.octaves = cmd-10;
+            if (cmd == 14 || cmd == 15)
+                working.offset = std::clamp(working.offset + (cmd == 14 ? -1 : 1), 0, 15);
+            if (cmd == 16 || cmd == 17) {
+                makePattern();
+                if (cmd == 16 && working.length > 1) working.steps[--working.length] = 0;
+                if (cmd == 17 && working.length < 16) working.steps[working.length++] = 1;
+            }
+        }
+    }
+    template<class ButtonFn>
+    void drawArp(Paint& p, ButtonFn button, float w, float h) {
+        buttons.clear();
+        p.rect(0,0,w,h,nvgRGBA(0,0,0,180));
+        float x = (w-960)/2, y = (h-638)/2;
+        p.rect(x-24,y-12,1008,662,p.paper,9);
+        p.label(x,y+21,"ARP   /   "+doc.ids[arpEditor],p.accent,18);
+        p.label(x+565,y+21,"Choose a mode or click a step to edit a copy.",p.muted);
+        for (int j=0; j<18; ++j)
+            button(x+(j%6)*161,y+49+(j/6)*34,154,arpName(j-1),200+j,working.mode==j-1);
+        bool custom = working.mode == Arpeggio::Custom;
+        if (working.mode >= 0) {
+            p.label(x,y+178,"OCTAVES",p.ink);
+            for (int i=1;i<=3;++i) button(x+36+i*44,y+164,38,std::to_string(i),10+i,working.octaves==i);
+            p.label(x+305,y+178,"OFFSET",p.ink);
+            p.label(x+427,y+178,std::to_string(working.offset),p.accent);
+            button(x+375,y+164,36,"-",14);
+            button(x+464,y+164,36,"+",15);
+            p.label(x+602,y+178,custom ? "STEPS" : "PREVIEW",p.ink);
+            p.label(x+737,y+178,custom ? std::to_string(working.length) : "16",p.accent);
+            button(x+684,y+164,36,"-",16);
+            button(x+774,y+164,36,"+",17);
+        } else p.label(x,y+178,"Written follows the pitches of the first input. Click a cell to start from Up.",p.ink);
+        for (int row=1; row<=9; ++row) {
+            float top = y+237+(9-row)*31;
+            p.label(x+12,top+13,std::to_string(row),row<=3*working.octaves?p.ink:p.muted);
+            for (int i=0;i<16;++i) {
+                int degree = custom ? working.steps[i] : working.mode<0 ? 0 :
+                    working.index(i,3,unsigned(doc.graph.seed))+1;
+                float col = x+48+i*57;
+                if (row==9)
+                    p.label(col+17,y+217,std::to_string(i+1),custom && i==working.offset%working.length?p.accent:p.muted);
+                button(col,top,51,custom && i>=working.length ? "-" : "",300+i*9+row-1,degree==row,26);
+            }
+        }
+        p.label(x,y+538,"Reference: three notes per octave. Positions wrap across the available chord. Custom starts at the highlighted step.",p.muted);
+        string expr = "(arp "+doc.ref(doc.graph.nodes[arpEditor-1].src)+" "+doc.ref(doc.graph.nodes[arpEditor-1].aux);
+        if (custom) {
+            expr += " (pattern";
+            for (int i=0;i<working.length;++i) expr += " "+std::to_string(working.steps[i]);
+            expr += ")";
+        } else if (working.mode>=0) expr += string(" ")+arpWords[working.mode];
+        if (working.mode>=0) expr += " "+std::to_string(working.octaves)+" "+std::to_string(working.offset);
+        p.label(x,y+570,expr+")",p.accent,14);
+        button(x+740,y+600,96,"Cancel",1);
+        button(x+845,y+600,115,"Apply Arp",2,true);
+    }
+    void scheduleCheck(bool wait) {
+        checking = true;
+        checkAt = system::getTime() + (wait ? .4 : 0.);
+        field->report = {};
+        issueIndex = 0;
+    }
+    void validate(Score* host) {
+        lastIn = host->hasIn.load();
+        lastOut = host->hasOut.load();
+        field->report.check(field->text, doc, lastIn, lastOut, !host->pending);
+        issueIndex = 0;
+        checking = false;
+    }
+    void jump(int delta) {
+        int count = int(field->report.items.size());
+        if (!count) return;
+        issueIndex = (issueIndex + delta + count) % count;
+        field->focusIssue(field->report.items[issueIndex], true);
+    }
     void saveDraft() {
         if (loading)
             return;
         if (auto m = target()) {
             m->pending = field->text != program();
             m->draft = m->pending ? field->text : "";
+            scheduleCheck(m->pending);
             message.clear();
         }
     }
+    std::array<CodeRange, blocks> codeRanges{};
+    int revealed = -1;
     void setText(const string& s) {
+        codeRanges = {};
+        revealed = -1;
+        field->highlight = {};
+        // Parse only when the program changes, never during drawing or audio processing.
+        if (s == program()) {
+            try {
+                Reader reader(doc);
+                reader.read(s, true);
+                codeRanges = reader.ranges;
+            } catch (const std::runtime_error&) {
+                // Incomplete graphs can be displayed before they compile.
+            }
+        }
         loading = true;
         field->setText(s);
         field->cursor = field->selection = 0;
         field->sx = field->sy = 0;
         field->previous = -1;
         loading = false;
+        scheduleCheck(false);
     }
     void sync() {
         auto m = target();
@@ -300,6 +501,9 @@ struct Studio : widget::OpaqueWidget {
         auto m = target();
         if (!m)
             return;
+        if (!m->pending) return;
+        if (checking) validate(m);
+        if (field->report.errors) { jump(0); return; }
         try {
             Edit next = doc;
             static_cast<Document&>(next) = Reader(doc).read(field->text);
@@ -364,13 +568,23 @@ struct Studio : widget::OpaqueWidget {
             view = 0;
         right = view == 0 ? box.size.x : view == 1 ? box.size.x - std::min(460.f, box.size.x * .4f) : 0;
         bottom = box.size.y - 154;
-        field->box = {{right + 10, 100}, {box.size.x - right - 20, std::max(50.f, bottom - 110)}};
-        field->setVisible(view != 0);
+        auto host = target();
+        if (host && !checking && (lastIn != host->hasIn || lastOut != host->hasOut))
+            scheduleCheck(false);
+        if (host && checking && system::getTime() >= checkAt) validate(host);
+        float issueHeight = field->report.items.empty() ? 0.f : 64.f;
+        field->box = {{right + 10, 100}, {box.size.x - right - 20, std::max(50.f, bottom - 110 - issueHeight)}};
+        if (arpEditor > 0 && (!host || host->revision != arpRevision)) arpEditor = -1;
+        field->setVisible(view != 0 && arpEditor < 0);
         if (fitPending && view != 2) {
             fit();
             fitPending = false;
         }
-        field->highlight = selected > 0 && selected < bus ? "(let " + doc.ids[selected] + " " : "";
+        int node = host && !host->pending && view != 0 ? selected : -1;
+        if (node != revealed) {
+            revealed = node;
+            field->reveal(node >= 0 && node < blocks ? codeRanges[node] : CodeRange{});
+        }
         OpaqueWidget::step();
     }
     void addNode(int op, Vec point, string phraseText = {}) {
@@ -423,11 +637,108 @@ struct Studio : widget::OpaqueWidget {
             return;
         }
         switch (command) {
+        case EditRhythm: {
+            if(m->pending) break;
+            std::vector<int> choices;
+            for(int j=1;j<=slots;++j) if(doc.graph.nodes[j-1].op==Omn) choices.push_back(j);
+            if(choices.empty()) { message="Add an OMN phrase first"; break; }
+            auto launch=[owner=id,rev=m->revision](int j) {
+                auto host=sc::findModule<Score>(owner);
+                if(!host || host->revision!=rev || host->pending) return;
+                const auto& d=host->edit;
+                auto plan=std::make_shared<Plan>();
+                if(!compileDocument(d,*plan).empty()) return;
+                auto ph=plan->phrases[j];
+                sc::Rhythm r;
+                auto body=d.omn[j];
+                if(!body.empty() && body[0]=='@') {
+                    auto end=body.find_first_of(" \t\n");
+                    if(!r.parse(body.substr(0,end))) return;
+                    body.erase(0,end+1);
+                } else {
+                    r.size=std::clamp(ph.written,1,64);
+                    r.follow=true;
+                    for(int b=0;b<6;++b) if(plan->groups[ph.first].end==(32>>b)) r.base=b;
+                }
+                sc::rhythmEditor("score   /   "+d.ids[j],{r,d.beat,d.swingUnit},false,
+                    [owner,rev,j,ph,plan](sc::RhythmPosition& pos) {
+                        auto h=sc::findModule<Score>(owner);
+                        if(!h || h->revision!=rev) return false;
+                        int local=plan->graph.nodes[j-1].localMeter;
+                        pos.length=ph.written;
+                        pos.meter=local?sc::Meter::unpack(local):plan->meter;
+                        pos.head=-1;
+                        if(h->transport && ph.size) {
+                            int rate=h->clockRate.load();
+                            double at=plan->clock(h->position.load(),rate)/(rate*60.);
+                            if(local) at=std::fmod(at,pos.meter.units());
+                            double phase=std::fmod(at,ph.span);
+                            int i=0;
+                            while(i+1<ph.size && plan->groups[ph.first+i].end<=phase) ++i;
+                            pos.head=i%64;
+                        }
+                        return true;
+                    },
+                    [owner,rev,j,body](const sc::RhythmEdit& value) {
+                        auto h=sc::findModule<Score>(owner);
+                        if(!h || h->revision!=rev || h->pending) return false;
+                        auto next=h->edit;
+                        auto code=value.pattern.code();
+                        next.omn[j]=(code.empty()?"":code+" ")+body;
+                        next.beat=value.beat;
+                        next.swingUnit=value.swing;
+                        next.textCode.clear();
+                        auto test=std::make_unique<Plan>();
+                        if(!compileDocument(next,*test).empty()) return false;
+                        change(owner,next);
+                        return true;
+                    });
+            };
+            if(choices.size()==1) launch(choices.front());
+            else {
+                auto list=createMenu();
+                list->addChild(createMenuLabel("Rhythm / choose OMN phrase"));
+                for(int j:choices)
+                    list->addChild(createMenuItem(doc.ids[j],j==selected?"Selected":"",[launch,j]{launch(j);}));
+            }
+            break;
+        }
+        case ChooseMeter: {
+            if (m->pending) { message = "Apply or revert the draft first"; break; }
+            auto menu = createMenu();
+            auto add = [owner=id,rev=m->revision,menu](string name,int index,int stored) {
+                menu->addChild(createSubmenuItem(name,stored ? sc::Meter::unpack(stored).name() : "Global",
+                    [=](ui::Menu* list) {
+                        sc::meterMenu(list,stored,[=](int value) {
+                            auto host = sc::findModule<Score>(owner);
+                            if (!host || host->revision != rev || host->pending) return;
+                            auto next = host->edit;
+                            if (!index) next.meter = sc::Meter::unpack(value);
+                            else if (index < 0) next.partMeter[-index-1] = value;
+                            else next.graph.nodes[index-1].localMeter = value;
+                            next.textCode.clear();
+                            change(owner,next);
+                        },index!=0);
+                    }));
+            };
+            add("Global",0,doc.meter.pack());
+            for (int j=0;j<int(doc.sections.size());++j)
+                add(std::to_string(j+1)+"  "+doc.sections[j].first,-1-j,doc.partMeter[j]);
+            for (int j=1;j<=slots;++j)
+                if (doc.graph.nodes[j-1].op==Omn)
+                    add("Phrase  "+doc.ids[j],j,doc.graph.nodes[j-1].localMeter);
+            break;
+        }
+        case PreviousIssue: jump(-1); break;
+        case NextIssue: jump(1); break;
         case OpenScore:
         case SaveScore:
-            scoreFileDialog(id,command==SaveScore);
+        case SaveDraft:
+            scoreFileDialog(id, command == SaveDraft ? FileCommand::Draft :
+                            command == SaveScore ? FileCommand::Save : FileCommand::Open, true);
             if (command==OpenScore && (m = target()) && revision!=m->revision) {
                 selected = -1;
+                if (m->pending && !view) view = 1;
                 fitPending = true;
                 message.clear();
                 sync();
@@ -508,10 +819,10 @@ struct Studio : widget::OpaqueWidget {
         case EditText: {
             view = box.size.x < 920 ? 2 : 1;
             if (selected > 0 && selected < bus && !m->pending) {
-                auto at = field->text.find("(let " + doc.ids[selected] + " ");
-                if (at != string::npos) {
-                    field->cursor = int(at);
-                    field->selection = int(std::min(field->text.find('\n', at), field->text.size()));
+                auto range = codeRanges[selected];
+                if (range.valid()) {
+                    field->cursor = range.begin;
+                    field->selection = range.end;
                 }
             }
             APP->event->setSelectedWidget(field);
@@ -548,7 +859,7 @@ struct Studio : widget::OpaqueWidget {
         }
         case Export: {
             int i = selected > 0 && selected < bus ? selected : doc.graph.notes;
-            auto s = exportOmn(preview, i);
+            auto s = i>0 && i<=slots && doc.graph.nodes[i-1].op==Omn ? doc.omn[i] : exportOmn(preview, i);
             if (s.empty()) {
                 message = "Select a finite OMN phrase within octaves 0 to 9";
                 break;
@@ -617,6 +928,20 @@ struct Studio : widget::OpaqueWidget {
         if (e.action != GLFW_PRESS || e.getTarget() == field)
             return;
         mouse = down = e.pos;
+        if (arpEditor > 0) {
+            e.consume(this);
+            for (auto b : buttons)
+                if (e.button == GLFW_MOUSE_BUTTON_LEFT && b.hit.contains(mouse)) {
+                    arpAction(b.cmd);
+                    break;
+                }
+            return;
+        }
+        if (view && issueHit.contains(mouse) && !field->report.items.empty()) {
+            jump(0);
+            e.consume(this);
+            return;
+        }
         for (auto b : buttons)
             if (b.hit.contains(mouse)) {
                 if (e.button == GLFW_MOUSE_BUTTON_LEFT) {
@@ -653,6 +978,10 @@ struct Studio : widget::OpaqueWidget {
             if (doc.present(i) && Rect(origin(i), Vec(150, 74).mult(zoom)).contains(mouse)) {
                 selected = i;
                 auto pos = mouse.minus(origin(i)).div(zoom);
+                if (pos.y < 29 && pos.x >= 93 && i > 0 && i < bus && doc.graph.nodes[i-1].op == Arp) {
+                    openArp(i);
+                    return;
+                }
                 if (pos.y < 29 && pos.x >= 93 && (i == 0 || i >= ports ||
                     (i < bus && (doc.graph.nodes[i-1].signalInput() || doc.graph.nodes[i-1].op == Macro)))) {
                     addressMenu(i);
@@ -698,6 +1027,7 @@ struct Studio : widget::OpaqueWidget {
         panning = false;
     }
     void onHoverScroll(const HoverScrollEvent& e) override {
+        if (arpEditor > 0) { e.consume(this); return; }
         OpaqueWidget::onHoverScroll(e);
         if (e.pos.x >= left && e.pos.x < right && e.pos.y > 60 && e.pos.y < bottom) {
             auto z = std::clamp(zoom * std::pow(1.13f, e.scrollDelta.y), .18f, 2.4f);
@@ -709,6 +1039,11 @@ struct Studio : widget::OpaqueWidget {
         e.consume(this);
         if (e.action != GLFW_PRESS)
             return;
+        if (arpEditor > 0) {
+            if (e.key == GLFW_KEY_ESCAPE) arpAction(1);
+            else if (e.key == GLFW_KEY_ENTER) arpAction(2);
+            return;
+        }
         if (e.key == GLFW_KEY_ESCAPE)
             requestDelete();
         else if (e.key == GLFW_KEY_DELETE)
@@ -767,7 +1102,7 @@ struct Studio : widget::OpaqueWidget {
         if (idToShow < 1 || !preview.phrases[idToShow].size) {
             // The last four bars of the output, newest at the right.
             p.label(22, bottom + 46, "Played", p.ink);
-            p.label(22, bottom + 70, "last 4 bars", p.muted);
+            p.label(22, bottom + 70, "16 quarters", p.muted);
             float x0 = 165, span = w - 195, dx = span / 128, lo = 99, hi = -99;
             for (auto& s : trace) {
                 lo = std::min(lo, s.pitch * 12);
@@ -776,8 +1111,11 @@ struct Studio : widget::OpaqueWidget {
             float dy = std::min(14.f, 84.f / std::max(1.f, hi - lo + 1));
             nvgSave(p.vg);
             nvgIntersectScissor(p.vg, x0, bottom + 8, span, 104);
-            for (int64_t beat = int64_t(std::max(0., now - 128) / 8); beat * 8 <= now; ++beat)
-                p.rect(x0 + span - (now - beat * 8) * dx, bottom + 15, 1, 90, beat % 4 ? p.rule : p.muted);
+            for (int u = int(std::max(0.,now-128)/2)*2; u<=now; u+=2) {
+                int level = preview.grid(u);
+                if (level || u%8==0)
+                    p.rect(x0+span-(now-u)*dx,bottom+15,level==2?2:1,90,level==2?p.accent:level?p.muted:p.rule);
+            }
             for (auto& s : trace) {
                 float x = x0 + span - (now - s.from) * dx, y = bottom + 18 + (hi - s.pitch * 12) * dy;
                 float width = std::max(2.f, float((s.to < 0 ? now : s.to) - s.from) * dx - 1);
@@ -801,14 +1139,21 @@ struct Studio : widget::OpaqueWidget {
             }
         }
         float dx = (w - 195) / ph.span, dy = std::min(16.f, 84.f / std::max(1, hi - lo + 1));
-        for (int t = 0; t < ph.span; t += 8)
-            p.rect(165 + t * dx, bottom + 15, 1, 90, t % 32 ? p.rule : p.muted);
-        int last = 0;
+        int local = doc.graph.nodes[idToShow-1].localMeter;
+        auto signature = local ? sc::Meter::unpack(local) : doc.meter;
+        p.label(22,bottom+91,signature.name()+"  "+signature.groups().substr(0,13),p.muted,11);
+        for (int t=0;t<ph.span;t+=2) {
+            int step = (t/2)%signature.steps();
+            int level = local ? (!step ? 2 : int(signature.group(step))) : preview.grid(t);
+            if (level || t%8==0)
+                p.rect(165+t*dx,bottom+15,level==2?2:1,90,level==2?p.accent:level?p.muted:p.rule);
+        }
+        double last = 0;
         for (int j = 0; j < ph.size; ++j) {
             auto& e = preview.groups[ph.first + j];
             for (int k = 0; k < e.count; ++k) {
                 float x = 165 + last * dx, y = bottom + 18 + (hi - e.pitch[k]) * dy;
-                float width = std::max(1.f, (e.end - last) * dx * (e.shortGate ? .5f : 1.f) - 2);
+                float width = std::max(1.f, float(e.end - last) * dx * (e.shortGate ? .5f : 1.f) - 2);
                 p.rect(x, y, width, std::max(1.f, dy - 1),
                        sc::displayAccent(m->getAccentIndex(), .33f + .0067f * e.velocity), 2);
                 if (width > 35) {
@@ -822,7 +1167,7 @@ struct Studio : widget::OpaqueWidget {
             }
             last = e.end;
         }
-        double t = m->position.load() * double(doc.tempo) * 8 / (60. * m->clockRate.load());
+        double t = m->position.load() * (doc.tempo*sc::Rhythm::factors[doc.beat]) * 8 / (60. * m->clockRate.load());
         p.rect(165 + float(std::fmod(t, ph.span)) * dx, bottom + 13, 2, 94, p.ink);
     }
     void draw(const DrawArgs& args) override {
@@ -841,7 +1186,8 @@ struct Studio : widget::OpaqueWidget {
             buttons.push_back({{{x, y}, {width, height}}, text, cmd, hot});
         };
         p.label(17, 26, "SCORE", p.accent, 18);
-        p.label(90, 26, number(id), p.muted);
+        if(w<1320 && !m->pending) button(84,12,68,"Rhythm",EditRhythm);
+        else p.label(90, 26, number(id), p.muted);
         for (int i = 0; i < 3; ++i)
             button(158 + i * 71, 12, 66, std::array<string, 3>{"Patch", "Split", "Code"}[i], i, view == i);
         button(386, 12, 49, "Fit", Fit);
@@ -850,7 +1196,14 @@ struct Studio : widget::OpaqueWidget {
         button(578, 12, 88, "Outputs", OutputsMenu);
         button(673,12,103,"Open Score",OpenScore);
         button(783,12,122,"Save Score As",SaveScore);
-        if (w > 1120)
+        if (m->pending) button(912,12,120,"Save Draft As",SaveDraft);
+        else if (w >= 1250) {
+            auto meter = preview.sections ? preview.signatures[std::clamp(m->section.load(),0,preview.sections-1)] : doc.meter;
+            button(912,12,133,std::to_string(doc.tempo)+" bpm   "+meter.name()+"  v",ChooseMeter);
+            if(w>=1320) button(1052,12,83,"Rhythm",EditRhythm);
+            if(w>1420) p.label(1145,26,doc.title.substr(0,size_t((w-1330)/10)),p.ink,14);
+        }
+        else if (w > 1120)
             p.label(920, 26, doc.title.substr(0, size_t((w - 1110) / 10)), p.ink, 14);
         button(w - 178, 12, 83, m->transport ? "Stop" : "Run", Run, m->transport);
         button(w - 87, 12, 72, "Close", Close);
@@ -917,7 +1270,7 @@ struct Studio : widget::OpaqueWidget {
                                                  : names[n.op];
                     p.label(x + 13, y0 + 15, name, color, 15);
                     const bool selectable = n.signalInput() || n.op == Macro;
-                    if (i == 0 || i >= ports || selectable) {
+                    if (i == 0 || i >= ports || selectable || n.op == Arp) {
                         p.rect(x+104,y0+4,40,21,p.rule,4);
                         p.label(x+111,y0+15,selectable ? std::to_string(n.arg)+"  v" : "  v",color,12);
                     } else if (i > 0 && i < bus)
@@ -931,6 +1284,7 @@ struct Studio : widget::OpaqueWidget {
                         info = n.arg < int(doc.sections.size()) ? "in " + doc.sections[n.arg].first : "Add a section";
                     if (n.numbered() && !selectable)
                         info = info.substr(0, 9) + "   " + std::to_string(n.arg);
+                    if (n.op == Arp) p.label(x+14,y0+61,arpName(n.arp.mode),p.accent,11);
                     if (selectable) {
                         string detail = n.op == Cv ? "CH "+std::to_string(n.channel)+"   " : "";
                         if (n.requiresInputBank() && !m->hasIn.load()) detail += "OFFLINE";
@@ -943,7 +1297,7 @@ struct Studio : widget::OpaqueWidget {
                     }
                     if (n.op == Omn)
                         info = doc.ids[i].substr(0, 6) + " / " + std::to_string(preview.phrases[i].size);
-                    p.label(x + 14, y0 + (selectable ? 42 : 50), info.substr(0, 15), p.ink, 14);
+                    p.label(x + 14, y0 + (selectable || n.op == Arp ? 42 : 50), info.substr(0, 15), p.ink, 14);
                     if (hasInput(i))
                         p.jack(at(i, false), i >= ports ? color : n.input() == Poly ? p.accent : p.note);
                     if (n.dual())
@@ -963,10 +1317,46 @@ struct Studio : widget::OpaqueWidget {
             nvgRestore(vg);
         }
         if (view != 0) {
-            button(right + 10, 62, 85, "Apply", Apply, m->pending);
+            auto& report = field->report;
+            button(right + 10, 62, 85, "Apply", Apply, m->pending && !checking && !report.errors);
             button(right + 101, 62, 78, "Revert", Revert);
             button(right + 185, 62, 88, "Examples", Examples);
-            p.label(right + 284, 76, m->pending ? "DRAFT" : "LIVE", m->pending ? p.note : p.accent, 11);
+            string status = m->pending ? "DRAFT / VALID" : "LIVE";
+            auto color = m->pending ? p.note : p.accent;
+            if (checking) { status = "CHECKING"; color = p.muted; }
+            else if (report.errors || report.warnings) {
+                int count = report.errors ? report.errors : report.warnings;
+                status = (m->pending ? "DRAFT / " : "LIVE / ") + std::to_string(count)
+                       + (report.errors ? " ERROR" : " WARNING") + (count > 1 ? "S" : "");
+                color = issueColor(report.items.front().severity);
+            }
+            p.label(right + 284, 76, status, color, 11);
+            if (!report.items.empty()) {
+                const auto& item = report.items[issueIndex];
+                auto tint = issueColor(item.severity);
+                float y = bottom - 68;
+                issueHit = {{right+10,y},{w-right-110,58}};
+                p.rect(right+10,y,w-right-20,58,p.card);
+                p.rect(right+10,y,3,58,tint,0);
+                string type = item.severity == Severity::Error ? "Error" :
+                              item.severity == Severity::Warning ? "Warning" : "Info";
+                p.label(right+22,y+12,type+"  "+std::to_string(issueIndex+1)+"/"+
+                        std::to_string(report.items.size())+"    Line "+std::to_string(item.row)+
+                        ", column "+std::to_string(item.column),tint,12);
+                string description = item.message;
+                int limit = std::max(22, int((w-right-135)/7));
+                if (int(description.size()) > limit) {
+                    size_t cut = description.rfind(' ', limit);
+                    if (cut == string::npos || cut < size_t(limit/2)) cut = limit;
+                    while (cut && (description[cut] & 0xc0) == 0x80) --cut;
+                    p.label(right+22,y+30,description.substr(0,cut),p.ink,11);
+                    p.label(right+22,y+46,description.substr(cut,limit),p.ink,11);
+                } else p.label(right+22,y+36,description,p.ink,11);
+                if (report.items.size()>1) {
+                    button(w-100,y+15,38,"<",PreviousIssue);
+                    button(w-55,y+15,38,">",NextIssue);
+                }
+            }
         }
         roll(p, m);
         if (view != 2 && selected > 0 && selected < bus) {
@@ -979,11 +1369,15 @@ struct Studio : widget::OpaqueWidget {
             }
         }
         string msg = !message.empty() ? message
+                     : m->pending && field->report.errors ? (m->transport ?
+                         "Last valid score is still playing. Click an error to locate it." :
+                         "Last valid score is unchanged. Click an error to locate it.")
                      : m->pending     ? "Draft pending   /   Ctrl + Enter to apply   /   Revert to discard"
                      : view == 2      ? "Edit the score and apply with Ctrl + Enter"
                                  : "Drag nodes and jacks   /   Right-click input to unplug   /   Wheel to "
                                    "zoom   /   Drag space to pan";
         p.label(view == 2 ? 18 : 260, h - 21, msg.substr(0, 100), message.empty() ? p.muted : p.note, 12);
+        if (arpEditor > 0) drawArp(p,button,w,h);
         for (auto& b : buttons) {
             auto r = b.hit;
             p.rect(r.pos.x, r.pos.y, r.size.x, r.size.y, b.hot ? p.accent : p.card);
