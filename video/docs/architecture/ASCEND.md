@@ -8,7 +8,7 @@ Build the combined plugin and the root Makefile target `video/build/vector-probe
 Run `video/tests/vector_rack.ps1 -Ascend` on Windows with Rack 2.6.6.
 The test uses a disposable profile. The eight 640 × 360 RGBA buffers in
 the session directory follow the style selector order. The first row is
-the top of the image. Composite over #090912 for the manual gallery.
+the bottom of the image. Flip vertically for display. Composite over #090912 for the manual gallery.
 
 ## Timing and limits
 

@@ -39,6 +39,13 @@ void checkAscend(RenderContext ctx, std::ostream& log) {
         auto vec = live.render(ctx, 3);
         requireVector(vec.scene && vec.scene->size() >= 16, "Missing note geometry");
         auto image = pixelsOf(live.render(ctx, 0));
+        // glGetTexImage starts at the bottom. Sample inside the first white key.
+        if (mode != A::RADIAL) {
+            const bool rain = mode == A::RAIN;
+            const auto opacity = [&](int row) { return image[4 * (row * 640 + 6) + 3]; };
+            requireVector(opacity(rain ? 356 : 3) == 255 && opacity(rain ? 3 : 356) == 0,
+                          "Ascend keyboard orientation");
+        }
         auto mask = pixelsOf(live.render(ctx, 1));
         auto alpha = pixelsOf(live.render(ctx, 2));
         requireVector(alpha == pixelsOf(replay->render(offline, 2)) &&

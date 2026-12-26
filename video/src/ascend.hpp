@@ -168,9 +168,10 @@ struct AscendArt {
         if (w <= 0 || h <= 0 || color.a <= 0)
             return;
         scv::Transform t;
-        t.position = p;
-        t.scale = {w, h};
-        t.radians = angle;
+        // The layout uses screen coordinates. VEC and the OpenGL surface use Y up.
+        t.position = {p.x, -p.y};
+        t.scale = {w, -h};
+        t.radians = -angle;
         layer.push_back({shape, t, color});
     }
     scv::Scene scene(bool image) const {
