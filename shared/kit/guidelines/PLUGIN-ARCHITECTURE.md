@@ -101,6 +101,8 @@ Use `sc::ui::PanelActionButton` or `drawPanelControl` for native controls that r
 
 ## 4. Combined CV Knob Contract
 
+Follow [native encoder sizes](PANEL-CONTROLS.md#native-encoder-sizes) on panels and in editors, manuals and 3D representations.
+
 All CV-modulatable parameters follow the Signal Cult combined CV knob design (`styleguide/LEGENDE.md`):
 
 - **Visuals (`sc::ui::drawCvKnob`):** 270° sweep (`7:30` to `4:30`). Center pointer shows saved Base value. With CV connected, render the modulation span as an accent arc (accent mixed 18% black) on a neutral track (`#303030` Dark / `#777777` Light, tinted 14% accent) and the effective value as a bright outlined live dot (bright accent mixed 32% white, `#262626` rim) with subtle radial glow. Without CV, keep the ring neutral and hide the live dot.

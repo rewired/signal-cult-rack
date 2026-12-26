@@ -7,7 +7,7 @@ using namespace oxo::s2;
 enum Control { TYPE, CUT, RES, DRIVE, SHAPE, DETAIL, MIX, COUNT };
 struct Setting {
     FilterSlotSettings p;
-    double cutoff = 76, mix = 1;
+    double cutoff = 76, mix = 1, c=.5, d=.5;
     bool held = true, patched = false, right = false;
 };
 
@@ -48,14 +48,14 @@ struct Channel {
         }
         double y;
         if(mode>=kFilterModeCount){
-            y=exotic.tick(x,s.cutoff,p,s.held,s.patched,rising,shared?&shared->exotic:nullptr,s.right);
+            y=exotic.tick(x,s.cutoff,p,s.held,s.patched,rising,shared?&shared->exotic:nullptr,s.right,s.c,s.d);
         } else if (mode == kClassicDiode && shared) {
             y = classic.ProcessDiodeFrom(FilterModel::Drive(x, p.drive), shared->classic);
         } else if (mode <= kClassicDiode) {
             classic.SetModulatedResonance(mode, s.cutoff, p.resonance);
             y = classic.Process(FilterModel::Drive(x, p.drive));
         } else {
-            y = other.Process(x, s.cutoff, p, s.held);
+            y = other.Process(x, s.cutoff, p, s.held,s.c);
         }
         if (!std::isfinite(y)) {
             reset();

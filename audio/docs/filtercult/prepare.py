@@ -41,15 +41,16 @@ def render(site):
 
     Path('build').mkdir(exist_ok=True)
     Path('build/catalogue.inc').write_text(
-        fragment('src/filtercult/plugin.cpp', 'std::string narrow', 'struct ExtraQuantity')
+        fragment('src/filtercult/plugin.cpp', 'std::string narrow', 'Model* controlModel')
         + fragment('src/filtercult/browser.hpp', 'struct Family', 'void selectFilter'),
         encoding='utf8',
     )
     # Export the actual panel print calls, including the CV positions and inactive labels.
-    geometry = fragment('src/filtercult/panel.hpp', 'constexpr float cvX', 'struct Print:')
+    geometry = fragment('src/filtercult/panel.hpp', 'constexpr int mainIds', 'struct Print:')
     Path('build/panel-geometry.inc').write_text(geometry, encoding='utf8')
-    printing = fragment('src/filtercult/panel.hpp', 'label(g,190,319', '    }\n};\nstruct FilterWidget')
-    printing = printing.replace('int mode=m?std::lround(m->shown(TYPE)):7;', '')
+    printing = fragment('src/filtercult/panel.hpp', 'for(int j=0;j<8;j++)label', '        bool on=m')
+    printing = printing.replace('titles[mainIds[i]]', 'names[i]')
+    printing = 'const char* names[]={"Cutoff","Resonance","Drive","Mix"};\n'+printing
     Path('build/panel-print.inc').write_text(printing, encoding='utf8')
     subprocess.run(['g++', '-std=gnu++20', '-O2', 'docs/filtercult/render.cpp', '-o', 'build/examples.exe'], check=True)
     subprocess.run(['./build/examples.exe'], check=True)
@@ -86,7 +87,7 @@ def render(site):
     for key, path, mime in [
         ('audio', 'docs/filtercult/media/Chord.wav', 'audio/wav'),
         *((p.stem, p, 'image/png') for p in Path('docs/filtercult/media').glob('*.png') if p.stem not in ('day','panel')),
-        ('panel', 'docs/filtercult/panels/filter-dark.svg', 'image/svg+xml'),
+        ('panel', 'docs/filtercult/media/panel.png', 'image/png'),
         *((p, 'examples/filtercult/' + p + '.vcv', 'application/json') for p in ('Chord', 'FilterCult')),
     ]:
         assets[key] = uri(Path(path).read_bytes(), mime, Path(path).name)

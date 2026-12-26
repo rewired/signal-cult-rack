@@ -14,31 +14,31 @@ async function check(page, width, theme) {
     for (let i=0; i<names.length; ++i) {
       choose(i)
       const labels = svg.querySelectorAll('text[opacity]')
-      if (labels.length<14 || labels.length>16) errors.push([i,'label count'])
+      if (labels.length!==14) errors.push([i,'label count'])
       for (const label of labels) {
         const r = label.getBBox()
-        if (!r.width || r.width>46 || r.x<0 || r.x+r.width>450 || r.y+r.height>380)
+        if (!r.width || r.x<0 || r.x+r.width>450 || r.y+r.height>380)
           errors.push([i,label.textContent,r.width])
-        // Keep the text clear of the CV plug and the outer ring in each row.
-        if (r.y<305 && (r.x<38 || r.x+r.width>88))
-          errors.push([i,'CV clearance',label.textContent,r.x,r.width])
+        for (const k of filterLayout.knobs)
+          // The open lower quadrant of the arc leaves room below the cap.
+          if (Math.hypot(Math.max(0,r.x-k.x,k.x-r.x-r.width),Math.max(0,r.y-k.y,k.y-r.y-r.height))<k.radius+1)
+            errors.push([i,'knob clearance',label.textContent])
       }
-      if (!svg.textContent.includes(names[i]) || +slots[0].getAttribute('aria-valuenow')!==i)
-        errors.push([i,'type'])
+      if (!svg.textContent.includes(names[i])) errors.push([i,'model'])
     }
     choose(50)
     return [names.length, slots.length, svg.querySelectorAll('[data-port]').length,
       svg.querySelectorAll('image,foreignObject').length, errors, document.documentElement.scrollWidth]
   })
-  assert.deepEqual(result,[81,7,13,0,[],width])
-  assert.match(await panel.textContent(), /LP\/N\/HP/)
-  const type = panel.locator('[data-param="0"]')
-  await type.press('ArrowRight')
-  assert.equal(await type.getAttribute('aria-valuenow'),'51')
-  await type.press('Home')
-  assert.equal(await type.getAttribute('aria-valuenow'),'7')
+  assert.deepEqual(result,[81,4,10,0,[],width])
+  const cut = panel.locator('[data-param="1"]')
+  await cut.press('Home')
+  await cut.press('ArrowRight')
+  assert.equal(await cut.getAttribute('aria-valuenow'),'0.61')
+  await cut.press('Home')
+  assert.equal(await cut.getAttribute('aria-valuenow'),'0.6')
   await page.selectOption('#models','58')
-  assert.match(await panel.textContent(), /Vowel X/)
+  assert.equal(await panel.evaluate(el=>el.textContent.includes(names[58])),true)
   const [save] = await Promise.all([page.waitForEvent('download'),page.click('#save')])
   const file=path.join(path.dirname(process.argv[2]),'FilterCult-'+theme+'.svg')
   await save.saveAs(file)
@@ -49,7 +49,7 @@ async function check(page, width, theme) {
   try {
     await checkSvg.goto(pathToFileURL(file).href)
     assert.equal(await checkSvg.locator('parsererror').count(),0)
-    assert.equal(await checkSvg.locator('[data-port]').count(),13)
+    assert.equal(await checkSvg.locator('[data-port]').count(),10)
     assert.equal(await checkSvg.locator('svg').first().evaluate(svg=>
       [...svg.querySelectorAll('use')].every(u=>u.getBBox().width>0)),true)
   } finally { await checkSvg.close() }

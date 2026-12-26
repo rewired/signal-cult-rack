@@ -119,8 +119,8 @@ const SCPanel = (() => {
       add(g,'path',{d:'M'+(-x)+' '+y+' A'+track+' '+track+' 0 1 1 '+x+' '+y,fill:'none',stroke:'var(--sc-track)','stroke-width':stroke})
       use(g,'cap',0,0).setAttribute('transform','scale('+radius+')')
       const pointer=add(g,'g',{fill:'#fafaf8'})
-      add(pointer,'rect',{x:-radius*.08,y:-radius*.82,width:radius*.16,height:radius*.48,rx:radius*.04})
-      add(pointer,'circle',{cy:-track,r:radius*.115,stroke:'#121212','stroke-width':radius*.14,'paint-order':'stroke'})
+      add(pointer,'rect',{x:-Math.min(1,radius*.08),y:-radius*.82,width:Math.min(2,radius*.16),height:radius*.48,rx:radius*.04})
+      add(pointer,'circle',{cy:-track,r:Math.min(1.75,radius*.115),stroke:'#121212','stroke-width':Math.min(1.4,radius*.14),'paint-order':'stroke'})
       let value, drag
       const span=p.max-p.min
       function set(v,notify=false) {

@@ -41,6 +41,36 @@ struct Rig {
     }
 };
 
+// A catalogue entry must change audio. Avoid mirror positions on the modal resonator.
+void extendedControls() {
+    int count=0;
+    for(int mode=0;mode<ModeCount;mode++)for(int k=0;k<2;k++){
+        if(auxName(mode,k+2).empty())continue;
+        auto low=std::make_unique<Channel>(),high=std::make_unique<Channel>();
+        Setting s;
+        s.p.mode=mode;s.p.resonance=72;s.p.shape=s.p.detail=64;s.p.drive=0;
+        s.patched=true;
+        std::mt19937 rng(456);
+        double delta=0;
+        for(int i=0;i<62000;i++){
+            s.held=i>9800&&i<53000;
+            double x=(rng()/double(rng.max())-.5)*((i%7900<2000)?5:.002);
+            double& value=k?s.d:s.c;
+            value=.05;
+            double a=low->tick(x,s);
+            value=.78;
+            double b=high->tick(x,s);
+            CHECK(std::isfinite(a)&&std::isfinite(b));
+            delta=std::max(delta,std::abs(a-b));
+        }
+        if(delta<1e-10)std::fprintf(stderr,"Model %d, %s unchanged\n",mode+1,auxName(mode,k+2).c_str());
+        CHECK(delta>=1e-10);
+        count++;
+    }
+    CHECK(count==37);
+    std::printf("PASS %d C/D assignments change audio\n",count);
+}
+
 void classic() {
     Rig rig;
     auto& d = rig.d;
@@ -378,6 +408,36 @@ int main() {
     contextSet(&context);
     context.engine = new engine::Engine;
     context.engine->setSampleRate(48000);
+    {
+        Rig rig;
+        auto& m=rig.d;
+        ControlModule ctl;
+        m.leftExpander.module=&ctl;
+        ctl.rightExpander.module=&m;
+        m.install(factoryLists().back());
+        m.running=true;
+        auto tick=[&](float step,float reset,float address=-1.f){
+            ctl.inputs[0].channels=address>=0;
+            ctl.inputs[0].setVoltage(address);
+            ctl.inputs[1].channels=ctl.inputs[2].channels=1;
+            ctl.inputs[1].setVoltage(step);ctl.inputs[2].setVoltage(reset);
+            ctl.process({48000,1.f/48000,0});
+            std::swap(m.leftExpander.consumerMessage,m.leftExpander.producerMessage);
+            CHECK(std::isfinite(rig.step()));
+        };
+        tick(0,0);tick(5,0);CHECK(m.cursor==1 && m.tails[0].spill && m.tails[0].left>200000);
+        tick(5,0);CHECK(m.cursor==1);
+        tick(0,0);tick(5,5);CHECK(m.cursor==0);
+        tick(0,0,10);CHECK(m.cursor==5);
+        tick(0,0,4);CHECK(m.cursor==2);
+        auto j=m.dataToJson();Rig other;other.d.dataFromJson(j);json_decref(j);
+        CHECK(other.d.cursor==2);
+        CHECK(other.d.running);
+        CHECK(other.d.snapshot()==m.snapshot());
+        m.leftExpander.module=nullptr;ctl.rightExpander.module=nullptr;
+        std::puts("PASS Filter Control CV, STEP, RST, Spillover and list persistence");
+    }
+    extendedControls();
     classic();
     gates();
     bypass();

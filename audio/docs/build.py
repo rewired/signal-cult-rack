@@ -50,7 +50,7 @@ if site:
         shutil.copyfile(kit / 'assets/brand' / filename, assets / filename)
     shutil.copyfile(root / 'LICENSE', assets / 'GPL-3.0.txt')
     shutil.copyfile(docs / 'panels/all-dark.svg', assets / 'all-dark.svg')
-    shutil.copyfile(root / 'docs/filtercult/panels/filter-dark.svg', assets / 'filter-dark.svg')
+    shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'filter-dark.png')
     shutil.copyfile(root / 'docs/score/media/Score-dark.webp', assets / 'Score-dark.webp')
     for theme in ('light', 'dark'):
         filename = f'Plate4P-{theme}.svg'

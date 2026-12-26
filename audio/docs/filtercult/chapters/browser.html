@@ -1,29 +1,32 @@
 <section class="exercise" id="browser">
-<p class="lead">Click the magnifying glass in the header or the TYPE knob in Rack. Pick a group on the left and a filter on the right. Each selection takes effect immediately, and the browser stays open while you listen.</p>
-<div class="browser"><img src="@@types@@" alt="Filter browser with groups, models and response preview"></div>
-<h2>TYPE and LIVE</h2><p>TYPE shows your base selection. LIVE includes TYPE modulation. If the two differ, double-click an empty part of the TYPE ring to reset its depth to zero. Changing types resets the filter state. Rapid changes can cause clicks.</p>
-<div class="cards"><div class="card"><h3>Current</h3><p>Shows the live response with modulation, voice selection and MIX applied. Modulate a control with CV and watch the curve move.</p></div><div class="card"><h3>Default</h3><p>Shows a single reference curve for the live type using the initial settings, an open gate and 100% MIX. Switching previews leaves the sound and controls unchanged.</p></div></div>
-<p>Models 01–71 retain their previous TYPE positions. With full Influence, TYPE CV now moves eight positions per volt. To match an earlier patch, multiply its TYPE Influence by 0.875. For example, change 100% to 87.5%.</p>
-<h2>Keyboard shortcuts</h2><p>Use ← → to change groups and ↑ ↓ to select filters. Press Esc or click × to close the browser. The arrows beside the magnifying glass step through types 01 to 81 and wrap around.</p>
+<p class="lead">Open the magnifying glass below the graphs. Select Models, type a name or choose a tag. Click + to mark a favorite. Use My tags for your own search terms.</p>
+<div class="browser"><img src="@@types@@" alt="Models with tag filters, response and two rows of controls"></div>
+<p>Drag the center of a knob vertically to change the value and the ring to change Influence. Cutoff, Resonance, Drive and Mix are common to the whole patch. A–D depend on the model. Click Use model to apply the selection. For recorded examples open the <a href="#lab">Listening Lab</a>.</p>
+<h2>Model lists</h2><p>Search by name, tag, model or transition. Select a list and use the step arrows to inspect each model. An asterisk before a list name marks an unsaved draft in this window. Save a copy before closing the browser to keep it in your library. To remove your own list, select Delete list and then Confirm removal. Factory lists stay available. Click Edit steps to change the order or Use list to activate it.</p>
+<div class="browser"><img src="@@lists@@" alt="Model lists with the selected step on the right"></div>
+<h2>Build a list</h2><p>Choose New list, click the name to edit it and use Add model. Pick a model and add it to the list. Repeat up to 64 steps. Drag a row or use Up and Down. Duplicate a step to give the same model two different A–D settings. Enter space-separated tags and choose Save copy to keep a local library entry. Use list applies the working list to this patch.</p>
+<div class="browser"><img src="@@editor@@" alt="Step order, exit choice and four model controls"></div>
+<h2>Leaving a step</h2><p>Click On exit to cycle through transitions. Default uses the module setting. Hard switches immediately and can click. Smooth blends for 10 ms. Crossfade blends both filters with live input. Spillover lets the outgoing filter decay without new input. For the last two, click the time to select 50 ms to 10 seconds. Only the most recent outgoing filter continues if you advance again.</p>
+<p>Try Tail test with a short sound and a slow pulse at <a href="#control">STEP</a>. Compare Spillover with Hard on the same step.</p>
 <h2>Listen to models 72–81</h2>
 <p>Select a model to open its example in the Listening Lab. Switch between Original and Filter to compare the same phrase. In Rack, try the control moves below.</p>
 <div class="cards listening-guide">
 <div class="card"><h3>Move between filter shapes</h3>
-<p><a href="#lab/71">72 · Vector Filter</a> — Set DETAIL fully left and sweep SHAPE from low-pass to band-pass. Turn DETAIL fully right and repeat for notch to high-pass.</p>
-<p><a href="#lab/72">73 · Twin Resonance</a> — Separate the peaks with SHAPE, then use DETAIL to shift the emphasis between them.</p>
-<p><a href="#lab/73">74 · Stereo Orbit</a> — Feed IN L alone and monitor both outputs. Increase SHAPE and turn DETAIL slowly. Try half MIX to hear the notches move.</p>
+<p><a href="#lab/71">72 · Vector Filter</a> — Set B fully left and sweep A from low-pass to band-pass. Turn B fully right and repeat for notch to high-pass.</p>
+<p><a href="#lab/72">73 · Twin Resonance</a> — Separate the peaks with A, then use B to shift the emphasis between them.</p>
+<p><a href="#lab/73">74 · Stereo Orbit</a> — Feed IN L alone and monitor both outputs. Increase A and turn B slowly. Try half MIX to hear the notches move.</p>
 </div>
 <div class="card"><h3>Shape the tone</h3>
-<p><a href="#lab/74">75 · Tilt EQ</a> — Turn SHAPE either side of center to favor bass or treble. CUTOFF sets the pivot frequency.</p>
-<p><a href="#lab/75">76 · Harmonic Comb</a> — Raise RES and move DETAIL away from center to detune the two delay taps.</p>
-<p><a href="#lab/76">77 · Moving Formants</a> — Sweep SHAPE slowly over a saw wave and listen for vowel changes. DETAIL spreads the three resonances.</p>
+<p><a href="#lab/74">75 · Tilt EQ</a> — Turn A either side of center to favor bass or treble. CUTOFF sets the pivot frequency.</p>
+<p><a href="#lab/75">76 · Harmonic Comb</a> — Raise RES and move B away from center to detune the two delay taps.</p>
+<p><a href="#lab/76">77 · Moving Formants</a> — Sweep A slowly over a saw wave and listen for vowel changes. B spreads the three resonances.</p>
 </div>
 <div class="card"><h3>Follow the input level</h3>
-<p><a href="#lab/77">78 · Spectral Gate</a> — Start at full MIX. Raise SHAPE until quiet frequencies disappear. Increase DETAIL for a smoother release. The wet signal lags by 512 samples, about 10.7 ms at 48 kHz.</p>
-<p><a href="#lab/79">80 · Dynamic Tilt</a> — Adjust SHAPE until the attack sounds bright and the tail darkens. Turn DETAIL up to extend the transition.</p>
+<p><a href="#lab/77">78 · Spectral Gate</a> — Start at full MIX. Raise A until quiet frequencies disappear. Increase B for a smoother release. The wet signal lags by 512 samples, about 10.7 ms at 48 kHz.</p>
+<p><a href="#lab/79">80 · Dynamic Tilt</a> — Adjust A until the attack sounds bright and the tail darkens. Turn B up to extend the transition.</p>
 </div>
 <div class="card"><h3>Build a resonant tail</h3>
-<p><a href="#lab/78">79 · Feedback Matrix</a> — Raise RES, then sweep SHAPE to route feedback between the two bands. DETAIL changes the saturation inside the loop.</p>
-<p><a href="#lab/80">81 · Resonant Cluster</a> — Start with a short noise burst. Turn DETAIL up to spread the pitches, then raise SHAPE to bring in more resonances.</p>
+<p><a href="#lab/78">79 · Feedback Matrix</a> — Raise RES, then sweep A to route feedback between the two bands. B changes the saturation inside the loop.</p>
+<p><a href="#lab/80">81 · Resonant Cluster</a> — Start with a short noise burst. Turn B up to spread the pitches, then raise A to bring in more resonances.</p>
 </div></div>
 </section>

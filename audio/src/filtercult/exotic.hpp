@@ -125,7 +125,7 @@ struct Exotic {
         double shiftF=-1,shiftG=0,shiftInv=1;
         double sideF=-1,sideR=-1,sideG=0,sideInv=1;
         double dispB=-1,dispAlpha=1;
-        double modalF=-1,modalR=-1,modalA=-1,modalB=-1;
+        double modalU=-1,modalV=-1,modalF=-1,modalR=-1,modalA=-1,modalB=-1;
         int modalCount=0;
         double modalG[8]{},modalInv[8]{},modalW[8]{};
         double fracF=-1,fracR=-1,fracA=-1,fracB=-1,fracNorm=1;
@@ -172,7 +172,7 @@ struct Exotic {
         s=2*y-s;
         return y;
     }
-    double tick(double x,double cutoff,const FilterSlotSettings& p,bool held,bool patched,bool pluck,const Exotic* shared,bool right=false){
+    double tick(double x,double cutoff,const FilterSlotSettings& p,bool held,bool patched,bool pluck,const Exotic* shared,bool right=false,double u=.5,double v2=.5){
         double safeCut=std::isfinite(cutoff)?std::clamp(cutoff,0.,127.):0.;
         if(safeCut!=cache.lastCut){
             cache.lastCut=safeCut;
@@ -242,7 +242,7 @@ struct Exotic {
         }
         case Dispersive:{
             double v=read(1/f);
-            double k=.02+.94*a;
+            double k=.02+.94*std::pow(a,.5+u);
             for(double& s:z.ap){
                 double y=s-k*v;s=v+k*y;v=y;
             }
@@ -255,18 +255,18 @@ struct Exotic {
             return .5*(x+v);
         }
         case Modal:{
-            if(f!=cache.modalF||r!=cache.modalR||a!=cache.modalA||b!=cache.modalB){
-                cache.modalF=f;cache.modalR=r;cache.modalA=a;cache.modalB=b;
+            if(u!=cache.modalU||v2!=cache.modalV||f!=cache.modalF||r!=cache.modalR||a!=cache.modalA||b!=cache.modalB){
+                cache.modalU=u;cache.modalV=v2;cache.modalF=f;cache.modalR=r;cache.modalA=a;cache.modalB=b;
                 int count=0;
                 const double baseDamp=(1-r)*(.012+.27*(1-b));
                 for(int i=1;i<=8;i++){
                     double partial=f*i*std::sqrt(1+.12*a*a*(i*i-1));
                     if(partial>.435)break;
-                    double damp=.001+baseDamp*(1+.12*i);
+                    double damp=.001+baseDamp*(1+.24*(1-v2)*i);
                     double g=Section::coeffG(partial);
                     cache.modalG[count]=g;
                     cache.modalInv[count]=1./(1+g*(g+damp));
-                    cache.modalW[count]=(.05+std::sqrt(damp))/i;
+                    cache.modalW[count]=(.05+std::sqrt(damp))*(1-.75*std::pow(std::sin(M_PI*(u-.5)*i),2))/i;
                     ++count;
                 }
                 cache.modalCount=count;
@@ -282,6 +282,10 @@ struct Exotic {
             if(z.burst>0){
                 z.seed=z.seed*1664525u+1013904223u;
                 excitation=(double(z.seed)/2147483648.-1)*b;
+                z.c+=std::min(1.,.04+1.92*v2)*(excitation-z.c);
+                excitation=(v2>.5?excitation+(v2-.5)*(excitation-z.env):z.c)*(.6+.8*u);
+                z.env=z.c;
+                excitation*=1+.45*std::sin((u-.5)*2*M_PI*z.burst*f);
                 --z.burst;
             }
             double y=read(1/f-.5*a);
@@ -293,7 +297,9 @@ struct Exotic {
         case ShiftFeedback:{
             double echo=read(1+b*b*rate*.045);
             double shift=a<.5?-1:1;
-            double shifted=z.iq.shift(echo,(.005+std::abs(2*a-1))*f,shift);
+            z.a+=std::min(1.,.01+1.98*u)*(echo-z.a);
+            double shifted=z.iq.shift(u>.5?echo+(u-.5)*(echo-z.b):z.a,(.005+std::abs(2*a-1))*f,shift);
+            z.b=echo;
             if(f!=cache.shiftF){
                 cache.shiftF=f;
                 cache.shiftG=Section::coeffG(f);
@@ -303,12 +309,12 @@ struct Exotic {
             write(y);return y+.4*shifted;
         }
         case Freeze:
-            return spectral?spectral->tick(x,f,r,b,patched?held:a>.75):x;
+            return spectral?spectral->tick(x,f,r,b,patched?held:a>.75,-1,rate,u,v2):x;
         case DynamicNotch:{
             double level=std::abs(x);
-            double tau=level>z.env?.002:.01+.65*b*b;
+            double tau=level>z.env?.000125*std::exp2(8*u):.01+.65*b*b;
             z.env+=(level-z.env)/(1+tau*rate);
-            double center=f*std::exp2((a-.5)*8*std::min(1.,z.env));
+            double center=f*std::exp2((a-.5)*8*std::min(1.,z.env*std::exp2(6*(.5-v2))));
             auto y=z.bank[0].run(x,center,1.8-1.77*r);
             return y.lp+y.hp;
         }
@@ -318,7 +324,7 @@ struct Exotic {
             if(z.time>=1){
                 z.time-=1;z.wander=3.97*z.wander*(1-z.wander);
             }
-            z.a+=(z.wander-z.a)*std::min(1.,rateStep*5);
+            z.a+=(z.wander-z.a)*std::min(1.,rateStep*5*std::exp2(6*(.5-u)));
             auto y=z.bank[0].run(fastTanh(x+.6*r*z.b),f*std::exp2(5*a*(z.a-.5)),1.6-1.53*r);
             z.b=fastTanh(y.bp);
             return fastTanh(y.lp);
@@ -367,7 +373,7 @@ struct Exotic {
             double sum=0;
             for(int k=0;k<c->fracCount;k++){
                 const int i=c->fracIdx[k];
-                sum+=c->fracW[i]*z.bank[i].runBp(x,c->fracG[k],c->fracInv[k]);
+                if(i<(u<.25?3:u<.5?7:15))sum+=c->fracW[i]*z.bank[i].runBp(x,c->fracG[k],c->fracInv[k]);
             }
             return fastTanh(sum*c->fracNorm);
         }
@@ -388,12 +394,12 @@ struct Exotic {
             // Bilinear surface: LP/BP on the first edge, notch/HP opposite.
             const double d=1.6-1.54*r;
             auto t=z.bank[0].run(x,f,d);
-            return std::lerp(std::lerp(t.lp,d*t.bp,a),std::lerp(t.lp+t.hp,t.hp,a),b);
+            return std::lerp(std::lerp(t.lp,d*t.bp,a),std::lerp(t.lp+t.hp,t.hp,a),std::pow(b,.5+u));
         }
         case TwinResonance:{
             const double ratio=std::exp2(2*a),d=1.1-1.06*r;
-            const double lo=z.bank[0].run(x,f/ratio,d).bp;
-            const double hi=z.bank[1].run(x,f*ratio,d).bp;
+            const double lo=z.bank[0].run(x,f/ratio,d*(.5+u)).bp;
+            const double hi=z.bank[1].run(x,f*ratio,d*(1.5-u)).bp;
             return std::sqrt(d)*std::lerp(lo,hi,b);
         }
         case StereoOrbit:{
@@ -401,7 +407,7 @@ struct Exotic {
             const double side=right?1.:-1.,d=1.4-1.3*r;
             auto t=z.bank[0].run(x,f*std::exp2(side*a),d);
             const double allpass=x-2*d*t.bp;
-            const double g=Section::coeffG(f*std::exp2(side*a*(4*b-2)));
+            const double g=Section::coeffG(f*std::exp2(side*a*(4*b-2)+(u-.5)*2));
             return 2*pole(allpass,g/(1+g),z.a)-allpass;
         }
         case TiltEQ:
@@ -410,9 +416,9 @@ struct Exotic {
             double tilt=2*a-1;
             if(dynamic){
                 const double level=std::abs(x);
-                const double tau=level>z.env?.003:.015+.985*b*b;
+                const double tau=level>z.env?.0001875*std::exp2(8*u):.015+.985*b*b;
                 z.env+=(level-z.env)/(1+tau*rate);
-                tilt=2*std::clamp(z.env*std::exp2(6*a-1),0.,1.)-1;
+                tilt=2*v2*(2*std::clamp(z.env*std::exp2(6*a-1),0.,1.)-1);
             }
             const double width=dynamic?1:std::exp2(3*b);
             const double d=1.8-1.25*r,gain=std::exp2(1.5*tilt);
@@ -422,8 +428,9 @@ struct Exotic {
         }
         case HarmonicComb:{
             const double ratio=std::exp2((2*b-1)/24);
-            double taps=std::lerp(read(1/(f*ratio)),read(.5*ratio/f),a);
-            write(x+.96*r*fastTanh(taps));
+            double taps=std::lerp(read(1/(f*ratio)),read((.25+.5*u)*ratio/f),a);
+            z.a+=std::min(1.,2.05-2*v2)*(taps-z.a);
+            write(x+.96*r*fastTanh(v2<.5?taps+(.5-v2)*(taps-z.b):z.a));z.b=taps;
             return .5*(x+taps);
         }
         case MovingFormants:{
@@ -432,20 +439,20 @@ struct Exotic {
             double sum=0;
             for(int i=0;i<3;i++){
                 double oct=(i-1)*spread+.42*std::cos(phase-2*M_PI*i/3);
-                sum+=(1-.22*i)*z.bank[i].run(x,f*std::exp2(oct),d).bp;
+                sum+=(1-.44*(1-u)*i)*z.bank[i].run(x,f*std::exp2(oct),d).bp;
             }
             return .55*std::sqrt(d)*sum;
         }
         case SpectralGate:
-            return spectral->tick(x,f,r,b,false,a,rate);
+            return spectral->tick(x,f,r,b,false,a,rate,u,v2);
         case FeedbackMatrix:{
             // Rotate the previous band outputs before bounded feedback.
             const double angle=M_PI*a,c=std::cos(angle),s=std::sin(angle);
             const double drive=1+9*b*b;
             auto loop=[&](double v){return .94*r*fastTanh(drive*v)/drive;};
             double l=x+loop(c*z.a-s*z.b),h=x+loop(s*z.a+c*z.b);
-            z.a=z.bank[0].run(l,f*.72,1).bp;
-            z.b=z.bank[1].run(h,f*1.39,1).bp;
+            z.a=z.bank[0].run(l,f*(.96-.48*u),1.8-1.6*v2).bp;
+            z.b=z.bank[1].run(h,f*(1.04+.7*u),1.8-1.6*v2).bp;
             return .5*(z.a+z.b);
         }
         case ResonantCluster:{
@@ -454,7 +461,7 @@ struct Exotic {
             for(int i=0;i<9;i++){
                 const double w=std::clamp(1+8*a-i,0.,1.);
                 const int step=(i%2?1:-1)*((i+1)/2);
-                sum+=w*z.bank[i].run(x,f*std::exp2(.5*step*b),d).bp;
+                sum+=w*(1+(v2-.5)*step*.4)*z.bank[i].run(x,f*std::exp2(u*step*b),d).bp;
                 norm+=w;
             }
             return std::sqrt(d)*sum/norm;

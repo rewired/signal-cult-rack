@@ -1,9 +1,9 @@
 import * as T from 'three';
-export const bases=[7/80,.4,.55,.26,.5,.5,1];
-export const depths=[0,.4,-.33,.56,0,0,0];
-export const plugged=[false,true,true,true,false,false,false];
-export const defaults=[7/80,.60,.22,0,.5,.5,1];
-export const names=['Type','Cutoff','Resonance','Drive','Shape','Detail','Mix'];
+export const bases=[7/80,.4,.55,.26,.5,.5,1,.5,.5];
+export const depths=[0,.4,-.33,.56,0,0,0,0,0];
+export const plugged=[false,true,true,true,false,false,false,false,false];
+export const defaults=[7/80,.60,.22,0,.5,.5,1,.5,.5];
+export const names=['Type','Cutoff','Resonance','Drive','A','B','Mix','C','D'];
 export const clamp=v=>Math.min(1,Math.max(0,v));
 const cyan='#20e6c1', hot='#6dffe6';
 let wired=null;
@@ -14,7 +14,7 @@ export function patchInputs(source){
 }
 export function valuesAt(t){
   const v=[.42*Math.cos(t*.43),.7+.325*Math.sin(.82*t),.8-.45*Math.sin(.53*t),
-    .7-.34*Math.sin(.67*t),.65*Math.cos(t),.67*Math.sin(t*.62+.4),-.64*Math.cos(t*.73)];
+    .7-.34*Math.sin(.67*t),.65*Math.cos(t),.67*Math.sin(t*.62+.4),-.64*Math.cos(t*.73),0,0];
   if(wired)for(let i=0;i<7;i++)v[i]=wired(i)*.1;
   return bases.map((b,i)=>{
     const value=clamp(b+(plugged[i]?depths[i]*v[i]:0));
@@ -125,7 +125,7 @@ export async function displays(){
     const values=valuesAt(t),[,cut,res,drive,,,mix]=values;
     rings.forEach((r,i)=>{if(prev[i]!==values[i]||i===edited)ring(r,i,values[i])});
     if(prev.length&&values.every((v,i)=>prev[i]===v))return;
-    prev.splice(0,7,...values);
+    prev.splice(0,prev.length,...values);
     const trace=response(values),hz=18*2**(cut*10);
     g.save();
     g.drawImage(img,0,0,310,304);

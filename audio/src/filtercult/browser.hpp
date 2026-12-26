@@ -67,192 +67,444 @@ void selectFilter(FilterCult* m,int mode){
 }
 #include "display.hpp"
 
+struct BrowserState {
+    Playlist list;
+    StepData single;
+    std::array<float,8> main{};
+    int index=0,rule=Smooth;
+    bool enabled=false;
+    bool operator==(const BrowserState&)const=default;
+    void apply(FilterCult* m)const{
+        m->writeStep(-1,single);
+        m->install(list,index);m->fallback=rule;m->running=enabled;
+        for(int i=0;i<8;i++)m->params[auxMain(i)].setValue(main[i]);
+    }
+    static int auxMain(int i){return (i%4==3?MIX:CUT+i%4)+(i>=4?COUNT:0);}
+    static BrowserState from(FilterCult* m){
+        BrowserState s{m->snapshot(),m->readStep(-1)};
+        s.index=m->cursor;s.enabled=m->running;s.rule=m->fallback;
+        for(int i=0;i<8;i++)s.main[i]=m->params[auxMain(i)].getValue();
+        return s;
+    }
+};
 struct FilterBrowser:widget::OpaqueWidget {
-    static constexpr int count=std::size(families);
-    static constexpr float width=446,height=394,split=166,top=55,row=19.5;
+    static constexpr float width=1100,height=720;
     int64_t id;
-    int group=0;
-    bool useDefaults=false;
-    Display reference;
-    Vec origin,mouse{-1,-1};
+    Vec origin;
     float scale=1;
-    FilterCult* target(){
-        auto m=APP->engine->getModule(id);
-        return dynamic_cast<FilterCult*>(m);
+    Display reference;
+    BrowserState state;
+    std::vector<Playlist> library=factoryLists();
+    const int factoryCount=int(library.size());
+    // Draft rows belong to this dialog only. Save copy promotes one explicitly.
+    std::vector<bool> draft;
+    int confirmDelete=-1;
+    std::vector<std::string> personal=std::vector<std::string>(ModeCount);
+    std::vector<int> matches;
+    std::vector<std::string> tags;
+    std::string query,tag,message;
+    int page=0,model=0,chosen=0,offset=0,tagOffset=0,pick=0,action=0,field=0,drag=-1,dragStep=-1;
+    bool ring=false,reverse=false;
+    std::array<StepData,ModeCount> presets;
+    std::string file=asset::user("SignalCult-FilterCult-lists.json");
+    FilterCult* target(){return sc::findModule<FilterCult>(id);}
+    explicit FilterBrowser(FilterCult* m,bool editor):id(m->id),state(BrowserState::from(m)){
+        page=editor?2:0;pick=state.index;
+        model=m->modelAt(m->selectedStep());
+        for(int i=0;i<ModeCount;i++)presets[i].mode=i;
+        presets[model]=m->readStep(m->selectedStep());
+        auto root=json_load_file(file.c_str(),0,nullptr);
+        if(root){
+            auto a=json_object_get(root,"lists");
+            for(size_t n=0;n<json_array_size(a);n++){
+                auto l=Playlist::decode(json_array_get(a,n));
+                if(!l.steps.empty())library.push_back(l);
+            }
+            auto favorites=json_object_get(root,"factoryFavorites");
+            for(int i=0;i<factoryCount;i++)
+                if(json_is_true(json_array_get(favorites,i)))library[i].tags="Favorite "+library[i].tags;
+            auto tagsJson=json_object_get(root,"tags");
+            for(int i=0;i<ModeCount;i++)if(auto s=json_string_value(json_array_get(tagsJson,i)))personal[i]=s;
+            json_decref(root);
+        }
+        draft.resize(library.size());
+        for(int i=0;i<int(library.size());i++)if(library[i].name==state.list.name){
+            chosen=i;
+            if(library[i].tags=="Favorite "+state.list.tags)state.list.tags=library[i].tags;
+        }
+        rebuild();
     }
-    int indexOf(int family,int mode){
-        const auto& modes=families[family].modes;
-        auto found=std::find(modes.begin(),modes.end(),mode);
-        return found==modes.end()?-1:int(found-modes.begin());
+    void save(){
+        auto a=json_array(),b=json_array();
+        auto favorites=json_array();
+        for(int i=0;i<factoryCount;i++)json_array_append_new(favorites,json_boolean(library[i].tags.find("Favorite ")==0));
+        for(size_t i=factoryCount;i<library.size();i++)if(!draft[i])json_array_append_new(a,library[i].encode());
+        for(auto& t:personal)json_array_append_new(b,json_string(t.c_str()));
+        auto j=json_pack("{s:o,s:o}","lists",a,"tags",b);
+        json_object_set_new(j,"factoryFavorites",favorites);
+        auto tmp=file+".tmp";
+        message=!json_dump_file(j,tmp.c_str(),JSON_INDENT(2))&&system::rename(tmp,file)?"Saved locally":"Could not save library";
+        json_decref(j);
     }
-    explicit FilterBrowser(FilterCult* m):id(m->id){
-        for(int i=0;i<count;i++)if(indexOf(i,std::lround(m->params[TYPE].getValue()))>=0)group=i;
-    }
-    void step() override {
-        auto w=APP->scene->rack->getModule(id);
-        if(!w||!target()){requestDelete();return;}
+    void step()override{
+        if(!target()){requestDelete();return;}
         box.size=parent->box.size;
-        scale=std::clamp(std::min((box.size.x-16)/width,(box.size.y-16)/height),.1f,1.f);
-        Vec p=w->getAbsoluteOffset({0,0}),end=w->getAbsoluteOffset(w->box.size);
-        float right=box.size.x-end.x, left=p.x;
-        float x=right>=width*scale+16||right>=left?end.x+8:left-8-width*scale;
-        origin.x=std::clamp(x,8.f,std::max(8.f,box.size.x-width*scale-8));
-        origin.y=std::clamp(p.y,8.f,std::max(8.f,box.size.y-height*scale-8));
+        scale=std::clamp(std::min(box.size.x/width,box.size.y/height),.1f,1.f);
+        origin=box.size.minus(Vec(width,height).mult(scale)).mult(.5f);
         OpaqueWidget::step();
     }
-    void select(int idx){
-        selectFilter(target(),families[group].modes.at(idx));
+    StepData* item(){
+        if(!page)return &presets[model];
+        return state.list.steps.empty()?nullptr:&state.list.steps.at(pick);
     }
-    Vec localPos(Vec p){return p.minus(origin).div(scale);}
-    bool passThrough(Vec pos){
-        auto p=localPos(pos);
-        if(p.x>=0&&p.x<width&&p.y>=0&&p.y<height)return false;
-        auto w=APP->scene->rack->getModule(id);
-        if(!w)return false;
-        auto a=w->getAbsoluteOffset({0,0}),b=w->getAbsoluteOffset(w->box.size);
-        auto local=pos.minus(a).div(w->getAbsoluteZoom());
-        if(local.x>=382&&local.x<=406&&local.y>=9&&local.y<=33)return false;
-        return pos.x>=a.x&&pos.y>=a.y&&pos.x<b.x&&pos.y<b.y;
+    std::string keywords(int i){
+        auto& m=modelTags[i];
+        return std::string(m.function)+" "+m.tone+" "+m.family+" "+personal[i];
     }
-    void onHover(const HoverEvent& e) override {
-        mouse=localPos(e.pos);
-        if(!passThrough(e.pos))e.consume(this);
+    int size()const{return int(state.list.steps.size());}
+    void reveal(int i){offset=std::max(0,i-5);}
+    void keepDraft(){
+        if(!size()||state.list==library[chosen])return;
+        if(!draft[chosen]){
+            chosen=int(library.size());
+            library.push_back(state.list);draft.push_back(true);
+        }else library[chosen]=state.list;
     }
-    void onButton(const ButtonEvent& e) override {
-        if(passThrough(e.pos)){
-            auto w=APP->scene->rack->getModule(id);
-            Vec pos=e.pos.minus(w->getAbsoluteOffset({0,0})).div(w->getAbsoluteZoom());
-            auto* type=w->getParam(TYPE);
-            if(!type||pos.minus(type->getRelativeOffset(type->box.size.mult(.5f),w)).norm()>11)return;
+    void load(int i){
+        if(page==1&&i!=chosen)keepDraft();
+        chosen=i;state.list=library[i];pick=0;confirmDelete=-1;
+    }
+    void newList(){
+        keepDraft();
+        state.list={"Untitled","",{}};
+        chosen=0;pick=offset=action=0;tab(2);field=1;
+    }
+    void rebuild(){
+        matches.clear();tags.clear();
+        if(page==2){reveal(pick);return;}
+        int total=page?int(library.size()):ModeCount;
+        int selected=page?chosen:model;
+        for(int i=0;i<total;i++){
+            std::string text=page?library[i].tags:keywords(i);
+            std::vector<std::string> terms;
+            if(!page)terms={modelTags[i].function,modelTags[i].family};
+            std::istringstream words(page?text:std::string(modelTags[i].tone)+" "+personal[i]);
+            for(std::string t;words>>t;)terms.push_back(t);
+            for(auto& t:terms)if(!t.empty()&&std::find(tags.begin(),tags.end(),t)==tags.end())tags.push_back(t);
+            std::string search=text+" "+(page?library[i].name:modeName(i));
+            if(page)for(auto& s:library[i].steps)search+=" "+modeName(s.mode)+" "+exitNames[s.kind];
+            if(!tag.empty()&&std::find(terms.begin(),terms.end(),tag)==terms.end())continue;
+            if(string::lowercase(search).find(string::lowercase(query))!=std::string::npos)matches.push_back(i);
         }
+        std::sort(tags.begin(),tags.end());
+        std::sort(matches.begin(),matches.end(),[&](int a,int b){
+            auto name=[&](int n){return page?library[n].name:modeName(n);};
+            return reverse?name(b)<name(a):name(a)<name(b);
+        });
+        auto it=std::find(matches.begin(),matches.end(),selected);
+        if(it==matches.end()&&!matches.empty()){
+            if(page)load(matches.front());else model=matches.front();
+            offset=0;
+        }else reveal(int(it-matches.begin()));
+        clampScroll();
+    }
+    void clampScroll(){
+        offset=std::clamp(offset,0,std::max(0,(page==2?size():int(matches.size()))-11));
+        tagOffset=std::clamp(tagOffset,0,std::max(0,int(tags.size())-12));
+    }
+    void tab(int next){
+        if(next==1){
+            if(size())keepDraft();else load(0);
+        }
+        if(next!=0)action=0;
+        confirmDelete=-1;page=next;field=0;query.clear();tag.clear();tagOffset=0;rebuild();}
+    void commit(){
+        auto m=target();if(!m||!item())return;
+        auto before=BrowserState::from(m);
+        state.enabled=page!=0;
+        if(!page){state.single=presets[model];state.list=before.list;state.index=before.index;}
+        else state.index=pick;
+        state.apply(m);
+        sc::pushPropertyAction<FilterCult,BrowserState>(m,"apply Filter Cult selection",before,state,
+            [](FilterCult* m,const BrowserState& s){s.apply(m);});
+        requestDelete();
+    }
+    void add(){
+        if(action==2&&size()){
+            auto& s=state.list.steps[pick];int kind=s.kind,ms=s.ms;
+            s=presets[model];s.kind=kind;s.ms=ms;
+        }else if(size()<MaxSteps){state.list.steps.push_back(presets[model]);pick=size()-1;}
+        else {message="64 steps maximum";return;}
+        action=0;tab(2);
+    }
+    void moveStep(int to){
+        if(to<0||to>=size())return;
+        auto s=*item();auto& v=state.list.steps;
+        v.erase(v.begin()+pick);v.insert(v.begin()+to,s);pick=to;reveal(pick);clampScroll();
+    }
+    void saveCopy(){
+        if(!size()||state.list.name.empty()){message="Name the list and add a step";return;}
+        if(draft[chosen]){
+            library.erase(library.begin()+chosen);draft.erase(draft.begin()+chosen);
+        }
+        std::string base=state.list.name;int n=2;
+        while(std::any_of(library.begin(),library.end(),[&](auto& l){return l.name==state.list.name;}))state.list.name=base+" "+std::to_string(n++);
+        library.push_back(state.list);draft.push_back(false);chosen=int(library.size())-1;save();
+    }
+    std::string& entry(){return field==1?state.list.name:field==2?state.list.tags:field==3?personal[model]:query;}
+    void onHoverText(const HoverTextEvent& e)override{
+        e.consume(this);
+        if((!field&&page==2)||e.codepoint<32||e.codepoint>126)return;
+        if(entry().size()<32)entry()+=char(e.codepoint);
+        if(!field)rebuild();
+    }
+    void onHoverKey(const HoverKeyEvent& e)override{
+        e.consume(this);if(e.action==GLFW_RELEASE)return;
+        if(e.key==GLFW_KEY_ESCAPE){requestDelete();return;}
+        if(e.key==GLFW_KEY_BACKSPACE){if(!entry().empty())entry().pop_back();if(!field)rebuild();return;}
+        if(e.key==GLFW_KEY_ENTER){if(field){if(field==3)save();field=0;rebuild();}else if(page==2||!matches.empty())commit();return;}
+        int dir=e.key==GLFW_KEY_UP?-1:e.key==GLFW_KEY_DOWN?1:0;
+        if(!dir)return;
+        if(page==2&&size()){
+            int n=std::clamp(pick+dir,0,size()-1);if(e.mods&GLFW_MOD_ALT)moveStep(n);else pick=n;reveal(pick);
+        }else if(!matches.empty()){
+            int i=int(std::find(matches.begin(),matches.end(),page?chosen:model)-matches.begin());
+            int n=std::clamp(i+dir,0,int(matches.size())-1);
+            if(page){load(matches[n]);rebuild();}else model=matches[n];reveal(n);
+        }
+        clampScroll();
+    }
+    void onHoverScroll(const HoverScrollEvent& e)override{
+        e.consume(this);
+        int d=e.scrollDelta.y>0?-2:2;
+        if(page!=2&&e.pos.x<origin.x+215*scale)tagOffset+=d;else offset+=d;
+        clampScroll();
+    }
+    Vec center(int i)const{
+        if(page==2)return {690.f+263*(i%2),300.f+182*((i-4)/2)};
+        return {671.f+112*(i%4),390.f+163*(i/4)};
+    }
+    sc::ui::CvKnobGeometry geom(int i){return sc::ui::encoderGeometry(i==0?78:i==2||i==3?42:54);}
+    bool available(int i){return i<4||!auxName(item()->mode,i-4).empty();}
+    float& value(int i,bool depth){
+        return i<4?state.main[i+4*depth]:depth?item()->amount[i-4]:item()->base[i-4];
+    }
+    void onDragMove(const DragMoveEvent& e)override{
+        if(drag<0||!item())return;
+        auto& v=value(drag,ring);
+        float fine=(APP->window->getMods()&GLFW_MOD_SHIFT)?.1f:1.f;
+        v=std::clamp(v-e.mouseDelta.y*fine/(ring?75.f:150.f),ring?-1.f:0.f,1.f);
+    }
+    void onDoubleClick(const DoubleClickEvent&)override{
+        if(drag>=0&&item())value(drag,ring)=ring?(drag==0?1.f:0.f):drag<4?defaults[BrowserState::auxMain(drag)]:.5f;
+    }
+    void onDragEnd(const DragEndEvent&)override{drag=-1;dragStep=-1;}
+    void onDragHover(const DragHoverEvent& e)override{
+        auto p=e.pos.minus(origin).div(scale);
+        if(dragStep>=0&&page==2&&p.x<510&&p.y>=116&&p.y<622){
+            int n=offset+int((p.y-116)/46);
+            if(n!=pick&&n<size()){int old=offset;moveStep(n);offset=old;}
+        }
+        e.consume(this);
+    }
+    void onButton(const ButtonEvent& e)override{
         e.consume(this);
         if(e.action!=GLFW_PRESS)return;
-        auto p=localPos(e.pos);
-        if(p.x<0||p.y<0||p.x>=width||p.y>=height||(p.x>width-36&&p.y<36)){
-            requestDelete();return;
-        }
-        if(e.button!=GLFW_MOUSE_BUTTON_LEFT||p.y<top)return;
-        if(p.x>=split+14&&p.x<width-14&&p.y>=197&&p.y<221){
-            useDefaults=p.x>=(split+width)/2;
+        auto p=e.pos.minus(origin).div(scale);
+        float x=p.x,y=p.y;
+        drag=dragStep=-1;
+        if(field==3)save();
+        field=0;message.clear();
+        if(x<0||x>=width||y<0||y>=height||(x>1040&&y<66)){requestDelete();return;}
+        if(y<66){
+            if(x>=200&&x<340)tab(0);
+            else if(x>=340&&x<495)tab(1);
+            else if(x>=495&&x<655)tab(2);
+            else if(x>=655){if(page==2)field=1;else{query.clear();rebuild();}}
             return;
         }
-        int idx=int((p.y-top)/row);
-        if(p.x<split){if(idx<count)group=idx;}
-        else if(idx<int(families[group].modes.size()))select(idx);
-    }
-    void onHoverKey(const HoverKeyEvent& e) override {
-        auto m=target();
-        if(!m)return;
-        if(e.key==GLFW_KEY_ESCAPE){requestDelete();e.consume(this);return;}
-        if(e.key!=GLFW_KEY_UP&&e.key!=GLFW_KEY_DOWN&&e.key!=GLFW_KEY_LEFT&&e.key!=GLFW_KEY_RIGHT){
-            OpaqueWidget::onHoverKey(e);return;
-        }
-        e.consume(this);
-        if(e.action==GLFW_RELEASE)return;
-        if(e.key==GLFW_KEY_LEFT||e.key==GLFW_KEY_RIGHT)
-            group=(group+count+(e.key==GLFW_KEY_LEFT?-1:1))%count;
-        else {
-            int idx=indexOf(group,std::lround(m->params[TYPE].getValue()));
-            int n=families[group].modes.size();
-            select(idx<0?(e.key==GLFW_KEY_UP?n-1:0):(idx+n+(e.key==GLFW_KEY_UP?-1:1))%n);
-        }
-    }
-    void draw(const DrawArgs& args) override {
-        auto m=target();
-        if(!m)return;
-        auto g=args.vg;
-        int mode=std::lround(m->params[TYPE].getValue());
-        int live=std::lround(m->shown(TYPE));
-        auto hot=accent(m,true),fg=rgb(0xeeeeec),dim=rgb(0xa6a6a9),edge=rgb(0x424245);
-        auto rect=[&](float x,float y,float w,float h,NVGcolor c,float radius=0.f){
-            nvgBeginPath(g);nvgRoundedRect(g,x,y,w,h,radius);nvgFillColor(g,c);nvgFill(g);
-        };
-        nvgSave(g);
-        nvgTranslate(g,origin.x,origin.y);nvgScale(g,scale,scale);
-        rect(-3,1,width+6,height+6,rgb(0,70),9);
-        rect(-1,-1,width+2,height+2,edge,7);
-        rect(0,0,width,height,rgb(0x19191b),6);
-        rect(1,1,width-2,33,rgb(0x252527),5);
-        label(g,14,17,"FILTER CULT",fg,12,NVG_ALIGN_LEFT);
-        label(g,split+14,17,"Filter browser",dim,12,NVG_ALIGN_LEFT);
-        auto close=mouse.x>width-36&&mouse.x<width&&mouse.y>0&&mouse.y<36?hot:fg;
-        line(g,width-23,12,width-13,22,close,1.5);
-        line(g,width-23,22,width-13,12,close,1.5);
-        label(g,14,45,"GROUP",dim,10,NVG_ALIGN_LEFT,true);
-        label(g,split+14,45,"FILTER",dim,10,NVG_ALIGN_LEFT,true);
-        line(g,split,34,split,height-1,edge);
-        auto drawRow=[&](float x,float w,int i,bool active){
-            float y=top+row*i;
-            bool over=mouse.x>=x&&mouse.x<x+w&&mouse.y>=y&&mouse.y<y+row;
-            if(active||over)rect(x+5,y+1,w-10,row-2,active?nvgLerpRGBA(rgb(0x1d1d1f),hot,.18):rgb(0x303033),4);
-            if(active)rect(x+5,y+5,2,row-10,hot,1);
-            return y+row*.5f;
-        };
-        for(int i=0;i<count;i++){
-            float y=drawRow(0,split,i,i==group);
-            label(g,14,y,families[i].title,i==group?hot:fg,12,NVG_ALIGN_LEFT);
-            label(g,split-14,y,std::to_string(families[i].modes.size()),dim,11,NVG_ALIGN_RIGHT,true);
-        }
-        const auto& modes=families[group].modes;
-        for(int i=0;i<int(modes.size());i++){
-            int k=modes[i];
-            float y=drawRow(split,width-split,i,k==mode);
-            label(g,split+14,y,string::f("%02d",k+1),dim,11,NVG_ALIGN_LEFT,true);
-            label(g,split+40,y,modeName(k),k==mode?hot:fg,12,NVG_ALIGN_LEFT);
-            if(k==live)circle(g,width-17,y,3,hot);
-        }
-        float mid=(split+width)*.5f;
-        rect(split+14,197,width-split-28,24,rgb(0x101011),5);
-        for(int i=0;i<2;i++){
-            float x=i?mid:split+14;
-            bool active=useDefaults==bool(i);
-            if(active)rect(x+1,198,mid-split-16,22,nvgLerpRGBA(rgb(0x202021),hot,.22),4);
-            label(g,x+(mid-split-14)*.5f,209,i?"Default":"Current",active?hot:fg,12);
-        }
-        auto w=APP->scene->rack->getModule(id);
-        auto d=w?w->getFirstDescendantOfType<Display>():nullptr;
-        if(useDefaults){
-            float v[COUNT];
-            std::copy_n(defaults,COUNT,v);
-            v[TYPE]=live;
-            reference.update(v);
-            d=&reference;
-        }
-        if(d){
-            float x=split+14,y=226,h=84,b=width-x-14;
-            rect(x,y,b,h,rgb(0x10100e),4);
-            for(int j=1;j<=3;j++)line(g,x,y+j*h/4,x+b,y+j*h/4,rgb(0x313132),.6);
-            for(int f:{20,100,1000,10000,20000}){
-                float xx=x+b*log10f(f/20.f)/3;
-                line(g,xx,y,xx,y+h,rgb(0x313132),.6);
-                label(g,xx,319,f>=1000?std::to_string(f/1000)+"k":std::to_string(f),dim,9,NVG_ALIGN_CENTER,true);
+        if(y>=646){
+            if(x>934){if(page==2||!matches.empty())commit();return;}
+            if(page==2){
+                if(x<125)newList();
+                else if(x<250&&size()>0){action=2;model=item()->mode;tab(0);}
+                else if(x<365&&size()<64&&size()){auto s=*item();state.list.steps.insert(state.list.steps.begin()+pick+1,s);++pick;rebuild();}
+                else if(x<475&&size()){state.list.steps.erase(state.list.steps.begin()+pick);pick=std::max(0,std::min(pick,size()-1));rebuild();}
+                else if(x<620){action=1;tab(0);}
+                else if(x>770)saveCopy();
+            }else if(!page&&x>730){if(!matches.empty())add();}
+            else if(page&&x>730)tab(2);
+            else if(x<175)newList();
+            else if(x<345)tab(2);
+            else if(!page&&x<605)field=3;
+            else if(page==1&&x<590&&chosen>=factoryCount&&!matches.empty()){
+                if(confirmDelete!=chosen){confirmDelete=chosen;return;}
+                library.erase(library.begin()+chosen);draft.erase(draft.begin()+chosen);
+                chosen=0;state.list=library[0];pick=0;confirmDelete=-1;
+                save();rebuild();
             }
-            if(!useDefaults)d->drawVoices(g,x,y+3,b,h-6);
-            if(!d->summed){
+            return;
+        }
+        if(page==2){
+            if(x<512){
+                if(y<114){
+                    if(x>400)moveStep(pick+1);else if(x>318)moveStep(pick-1);
+                }else if(y>=116){
+                    int n=offset+int((y-116)/46);
+                    if(n<size()&&n<offset+11)dragStep=pick=n;
+                }
+                return;
+            }
+            if(y>582){if(x<825)field=2;else state.rule=state.rule%4+1;return;}
+            if(!size())return;
+            if(y>=133&&y<200){
+                auto& s=*item();
+                if(x<850)s.kind=(s.kind+1)%5;
+                else{
+                    auto it=std::upper_bound(std::begin(durations),std::end(durations),s.ms);
+                    s.ms=it==std::end(durations)?durations[0]:*it;
+                }
+                return;
+            }
+        }else{
+            if(x<213){
+                if(y<116){query.clear();tag.clear();tagOffset=0;}
+                else{
+                    int n=tagOffset+int((y-116)/42);
+                    if(n<int(tags.size()))tag=tags[n]==tag?"":tags[n];
+                }
+                rebuild();return;
+            }
+            if(x<585){
+                if(y<116){reverse=!reverse;rebuild();return;}
+                int n=offset+int((y-116)/46);
+                if(n<int(matches.size())&&n<offset+11){
+                    if(page){if(chosen!=matches[n])load(matches[n]);rebuild();}else model=matches[n];
+                    if(x<260||e.button==GLFW_MOUSE_BUTTON_RIGHT){
+                        auto& text=page?library[chosen].tags:personal[model];
+                        auto pos=text.find("Favorite ");
+                        if(pos==std::string::npos)text="Favorite "+text;else text.erase(pos,9);
+                        if(page)state.list.tags=text;
+                        save();rebuild();
+                    }
+                }
+                return;
+            }
+            if(matches.empty())return;
+            if(page&&y>=116&&y<=164&&size()){
+                pick=(pick+(x<850?size()-1:1))%size();return;
+            }
+        }
+        if(!item())return;
+        for(int i=page==2?4:0;i<8;i++){
+            int size=geom(i).size;
+            float radius=p.minus(center(i)).norm();
+            if(radius<=size*.5f&&available(i)){drag=i;ring=radius>geom(i).knobRadius;break;}
+        }
+    }
+    void draw(const DrawArgs& args)override{
+        auto m=target();if(!m)return;
+        auto g=args.vg;
+        auto hot=rgb(0x20e6c1),fg=rgb(0xeeeeec),dim=rgb(0xa6b2b4),edge=rgb(0x30393b),sel=rgb(0x193b36);
+        auto rect=[&](float x,float y,float w,float h,NVGcolor c,float r=5.f){
+            nvgBeginPath(g);nvgRoundedRect(g,x,y,w,h,r);nvgFillColor(g,c);nvgFill(g);
+        };
+        auto text=[&](float x,float y,std::string s,NVGcolor color,float sz=16.f){label(g,x,y,s,color,sz,NVG_ALIGN_LEFT);};
+        auto button=[&](float x,float y,float w,std::string s,bool on=false){
+            rect(x,y-18,w,36,on?sel:edge);label(g,x+w/2,y,s,on?hot:fg,15);
+        };
+        nvgSave(g);nvgTranslate(g,origin.x,origin.y);nvgScale(g,scale,scale);
+        rect(0,0,width,height,rgb(0x15191b),12);
+        text(24,34,"FILTER CULT",fg,21);
+        button(202,34,132,"Models",page==0);button(343,34,144,"Model lists",page==1);button(498,34,148,"Step editor",page==2);
+        button(664,34,365,page==2?state.list.name+(field==1?"|":""):query.empty()?"Type to search":query+"|",field==1);
+        button(1044,34,40,"X");
+        line(g,0,66,width,66,edge);line(g,0,646,width,646,edge);
+        if(page==2){
+            text(22,92,string::f("Step order    %d / 64",size()),fg,19);
+            button(321,92,72,"Up");button(404,92,81,"Down");
+            for(int j=0;j<11&&j+offset<size();j++){
+                int n=j+offset;auto& s=state.list.steps[n];float y=139+j*46;
+                if(n==pick)rect(10,y-21,482,42,sel);
+                text(22,y,string::f("%02d",n+1),dim);text(63,y,modeName(s.mode),n==pick?hot:fg);
+                text(321,y,std::string(exitNames[s.kind])+(s.kind>=Crossfade?string::f(" %d ms",s.ms):""),dim,14);
+            }
+            line(g,510,66,510,646,edge);
+            if(size()){
+                auto& s=*item();
+                text(548,102,string::f("%02d   ",pick+1)+modeName(s.mode),hot,22);
+                text(548,164,"On exit",dim);button(645,164,188,exitNames[s.kind],true);
+                if(s.kind>=Crossfade)button(855,164,188,string::f("%d ms",s.ms));
+            }else text(548,106,"Add a model to begin",dim,20);
+            button(535,609,274,"Tags   "+state.list.tags.substr(0,25)+(field==2?"|":""),field==2);
+            button(832,609,215,"Default   "+std::string(exitNames[state.rule]));
+            button(20,682,94,"New");button(127,682,116,"Replace");button(255,682,101,"Duplicate");
+            button(370,682,98,"Remove");button(484,682,128,"+ Add model");button(780,682,142,"Save copy");
+        }else{
+            button(16,92,176,"Clear filters");
+            for(int j=0;j<12&&j+tagOffset<int(tags.size());j++){
+                auto t=tags[j+tagOffset];float y=137+j*42;
+                if(t==tag)rect(14,y-19,180,38,sel);
+                text(24,y,t,t==tag?hot:dim);
+            }
+            line(g,210,66,210,646,edge);line(g,583,66,583,646,edge);
+            text(235,92,std::to_string(matches.size())+(page?" lists":" models"),dim);
+            text(507,92,reverse?"Z-A":"A-Z",hot);
+            for(int j=0;j<11&&j+offset<int(matches.size());j++){
+                int n=matches[j+offset];float y=139+j*46;
+                bool selected=n==(page?chosen:model);
+                if(selected)rect(221,y-21,351,42,sel);
+                bool fav=(page?library[n].tags:personal[n]).find("Favorite ")!=std::string::npos;
+                text(232,y,fav?"*":"+",fav?hot:dim,20);
+                text(261,y,page?(draft[n]?"* "+library[n].name.substr(0,23):library[n].name.substr(0,25)):modeName(n),selected?hot:fg);
+                if(page)text(506,y,string::f("%d",int(library[n].steps.size())),dim);
+            }
+            if(!matches.empty()&&item()){
+                auto& s=*item();
+                text(615,95,modeName(s.mode),fg,24);
+                if(page){button(612,140,214,"< "+state.list.name.substr(0,20));button(862,140,198,string::f("Step %02d / %02d  >",pick+1,size()));}
+                else text(615,140,keywords(model).substr(0,51),dim,15);
+                float v[COUNT]={float(s.mode),state.main[0],state.main[1],state.main[2],s.base[0],s.base[1],state.main[3]};
+                reference.update(v);
+                rect(615,178,448,135,rgb(0x0b0f11));
+                for(int k=1;k<4;k++)line(g,615,178+33*k,1063,178+33*k,edge);
                 nvgBeginPath(g);
                 for(int j=0;j<=Display::W;j++){
-                    float value=y+h-3-d->traces[2+d->front][j]*(h-6)/104;
-                    if(j)nvgLineTo(g,x+b*j/Display::W,value);else nvgMoveTo(g,x,value);
+                    float y=308-reference.traces[2+reference.front][j]*125/104;
+                    if(j)nvgLineTo(g,615+448.f*j/Display::W,y);else nvgMoveTo(g,615,y);
                 }
-                nvgStrokeWidth(g,1.5);nvgStrokeColor(g,useDefaults?hot:d->voiceColor(d->front));nvgStroke(g);
-            }
+                nvgStrokeWidth(g,1.8);nvgStrokeColor(g,hot);nvgStroke(g);
+            }else text(620,130,"No matching selection",dim);
+            button(20,682,143,"+ New list");button(183,682,149,"Step editor");
+            if(page&&chosen>=factoryCount&&!matches.empty())
+                button(358,682,220,confirmDelete==chosen?"Confirm removal":draft[chosen]?"Discard draft":"Delete list",confirmDelete==chosen);
+            if(!page)button(358,682,238,field==3?personal[model]+"|":"My tags   "+personal[model].substr(0,16),field==3);
+            button(740,682,177,page?"Edit steps":action==2?"Replace step":"Add to list");
         }
-        line(g,split+14,330,width-14,330,edge);
-        label(g,split+14,349,"TYPE",dim,10,NVG_ALIGN_LEFT,true);
-        label(g,split+56,349,modeName(mode),fg,12,NVG_ALIGN_LEFT);
-        circle(g,split+17,371,3,hot);
-        label(g,split+26,371,"LIVE",dim,10,NVG_ALIGN_LEFT,true);
-        label(g,split+56,371,modeName(live),hot,12,NVG_ALIGN_LEFT);
+        if(item()&&(page==2||!matches.empty())){
+            for(int i=page==2?4:0;i<8;i++){
+                auto c=center(i);auto shape=geom(i);
+                bool enabled=available(i);
+                std::string name=i<4?titles[BrowserState::auxMain(i)]:std::string(1,char('A'+i-4))+"  "+auxName(item()->mode,i-4);
+                label(g,c.x,c.y-52,name,enabled?fg:dim,name.size()>14&&page!=2?11:15);
+                sc::ui::CvKnobVisualState s;s.baseNorm=value(i,false);s.active=enabled;
+                float d=value(i,true);
+                s.cvConnected=enabled&&(i<4?m->inputs[BrowserState::auxMain(i)].isConnected():m->plugged[i-4].load());
+                s.spanLow=std::max(0.f,s.baseNorm-std::abs(d));s.spanHigh=std::min(1.f,s.baseNorm+std::abs(d));
+                s.liveNorm=std::clamp(s.baseNorm+d*.1f*(i<4?m->inputs[BrowserState::auxMain(i)].getVoltage():m->auxCv[i-4].load()),0.f,1.f);
+                nvgSave(g);nvgTranslate(g,c.x-shape.size/2,c.y-shape.size/2);
+                sc::ui::drawCvKnob(g,shape,s,true,sc::kAccentColors[4]);nvgRestore(g);
+                label(g,c.x,c.y+48,!enabled?"-":i==0?string::f("%.0f Hz",18*std::exp2(10*s.baseNorm)):string::f("%.0f%%",s.baseNorm*100),hot,16);
+                if(enabled)label(g,c.x,c.y+69,string::f("CV %+.0f%%",100*d),dim,14);
+            }
+            button(942,682,140,page?"Use list":"Use model",true);
+        }
+        if(!message.empty())text(619,682,message,hot,13);
         nvgRestore(g);
     }
 };
-
-void openBrowser(FilterCult* m){
+void openBrowser(FilterCult* m,bool editor=false){
     if(!m)return;
-    for(auto* child:APP->scene->children){
-        if(auto* existing=dynamic_cast<FilterBrowser*>(child)){
-            if(existing->id==m->id)return;
-        }
-    }
-    APP->scene->addChild(new FilterBrowser(m));
+    for(auto* child:APP->scene->children)if(auto existing=dynamic_cast<FilterBrowser*>(child);existing&&existing->id==m->id)return;
+    APP->scene->addChild(new FilterBrowser(m,editor));
 }

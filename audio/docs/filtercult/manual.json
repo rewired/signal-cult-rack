@@ -83,6 +83,83 @@
       "bodyFile": "chapters/start.html"
     },
     {
+      "id": "control",
+      "name": "Filter Control",
+      "title": "Play a model list with CV or triggers",
+      "bodyFile": "chapters/control.html",
+      "image": "control",
+      "w": 120,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          5,
+          48,
+          110,
+          20,
+          "List status",
+          "Place Control directly to the left of Filter Cult. Enable its list with the books button on Filter Cult."
+        ],
+        [
+          8,
+          71,
+          30,
+          38,
+          "CV",
+          "Patch 0–10 V to select a step. Each step occupies the same voltage range. 10 V selects the final step. Unplug this input to advance with STEP."
+        ],
+        [
+          43,
+          71,
+          34,
+          38,
+          "STEP",
+          "Each rising edge at 1 V advances once. Return below 0.1 V to rearm. The last step wraps to the first."
+        ],
+        [
+          81,
+          71,
+          31,
+          38,
+          "RST",
+          "A rising edge selects step 1 and takes priority over STEP. A connected address CV resumes control on the next sample."
+        ],
+        [
+          3,
+          130,
+          113,
+          51,
+          "A · model parameter",
+          "Patch a modulation source into A. The label shows its function for this model. Drag the center vertically for the base and the ring for signed Influence (−100% to +100%). A dim control has no target."
+        ],
+        [
+          3,
+          188,
+          113,
+          51,
+          "B · model parameter",
+          "Patch a modulation source into B. The label shows its function for this model. Drag the center vertically for the base and the ring for signed Influence (−100% to +100%). A dim control has no target."
+        ],
+        [
+          3,
+          246,
+          113,
+          51,
+          "C · model parameter",
+          "Patch a modulation source into C. The label shows its function for this model. Drag the center vertically for the base and the ring for signed Influence (−100% to +100%). A dim control has no target."
+        ],
+        [
+          3,
+          304,
+          113,
+          51,
+          "D · model parameter",
+          "Patch a modulation source into D. The label shows its function for this model. Drag the center vertically for the base and the ring for signed Influence (−100% to +100%). A dim control has no target."
+        ]
+      ],
+      "minPanelWidth": 155
+    },
+    {
       "id": "plot",
       "name": "Display & CV",
       "title": "Reading the response curve",
@@ -131,8 +208,10 @@
     "guide.js"
   ],
   "assets": {
-    "filter-dark": "panels/filter-dark.svg",
-    "filter-light": "panels/filter-light.svg"
+    "filter-dark": "media/panel.png",
+    "filter-light": "media/day.png",
+    "control-dark": "media/control-dark.png",
+    "control-light": "media/control-light.png"
   },
   "projectRoot": "../..",
   "prepareContent": "prepare.py"

@@ -16,6 +16,8 @@ Use the example patches from this revision. Earlier personal patches, presets an
 | Write a melody and let a second voice answer it. Pin the notes you want to keep and let Drift vary the rest across eight tracks. | Play a chord and write the rhythm in OMN. | From transistor ladders and lowpass gates to vowel filters, modal resonators and Spectral Freeze. Shape up to 16 voices in stereo. |
 | [Panel tour](https://docs.signal-cult.works/audio/drift/#all) · [Melody Lab](https://docs.signal-cult.works/audio/drift/#lab) · [Patches](https://docs.signal-cult.works/audio/drift/#patch) | [Listen](https://docs.signal-cult.works/audio/score/#score-play) · [Studio](https://docs.signal-cult.works/audio/score/#score-studio) · [OMN](https://docs.signal-cult.works/audio/score/#score-language) | [Panel tour](https://docs.signal-cult.works/audio/filtercult/#tour) · [Listening Lab](https://docs.signal-cult.works/audio/filtercult/#lab) · [First patch](https://docs.signal-cult.works/audio/filtercult/#start) |
 
+Add [Filter Control · 8 HP](https://docs.signal-cult.works/audio/filtercult/#control) directly to the left of Filter Cult to step through tagged model lists and modulate A–D. The [Step editor](https://docs.signal-cult.works/audio/filtercult/#browser) also works without the expander.
+
 ## Listen in your browser
 
 **Filter Cult · [Hear all 81 filter models](https://docs.signal-cult.works/audio/filtercult/#lab)**

@@ -6,10 +6,12 @@
 #include "../../src/filtercult/channel.hpp"
 using namespace cult;
 #include "../../build/catalogue.inc"
+#include "../../src/filtercult/catalogue.hpp"
 
 #include "response.hpp"
 
 namespace panelPrint {
+constexpr int LEFT=COUNT,RIGHT=COUNT+1,GATE=COUNT+2,NOTE=COUNT+3;
 #include "../../build/panel-geometry.inc"
 struct Ink { const char* role; float a = 1.f; };
 Ink ink() { return {"panel"}; }
@@ -38,7 +40,7 @@ int main(){
     Channel c,right;
     c.prepare(48000);
     for(auto& family:families)for(int m:family.modes)
-        table<<m<<"\t"<<family.title<<"\t"<<modeName(m)<<"\t"<<extra(m,SHAPE)<<"\t"<<extra(m,DETAIL)<<"\n";
+        table<<m<<"\t"<<family.title<<"\t"<<modeName(m)<<"\t"<<extra(m,SHAPE)<<"\t"<<extra(m,DETAIL)<<"\t"<<modelTags[m].c<<"\t"<<modelTags[m].d<<"\n";
     for(int m=0;m<=ModeCount;m++){
         std::mt19937 rng(456);
         c.reset();

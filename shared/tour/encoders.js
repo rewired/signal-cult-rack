@@ -3,13 +3,18 @@ import {bases,depths,plugged,names,defaults,valuesAt,clamp} from './oled.js';
 
 const mm=5.08/15;
 import layout from '../../audio/docs/filtercult/panel.json';
-export const center=i=>(layout.knobs[i].x-layout.width/2)*mm;
-export const capY=i=>(layout.height/2-layout.knobs[i].y)*mm;
+import side from '../../audio/docs/filtercult/control.json';
+const sideIds=[4,5,7,8];
+export const dials=[...layout.knobs,...side.knobs.map(k=>({...k,id:sideIds[k.id],x:k.x-side.width}))];
+const dial=i=>dials.find(k=>k.id===i);
+export const center=i=>(dial(i).x-layout.width/2)*mm;
+export const capY=i=>(layout.height/2-dial(i).y)*mm;
 export const cvJack=i=>{
-  const {x,y}=layout.ports.find(p=>p.type==='input'&&p.id===i);
-  return [(x-layout.width/2)*mm,(layout.height/2-y)*mm];
+  const slot=sideIds.indexOf(i),left=i===0||slot>=0;
+  const panel=left?side:layout;
+  const {x,y}=panel.ports.find(p=>p.type==='input'&&p.id===(slot>=0?slot+3:i));
+  return [(x-layout.width/2-(left?side.width:0))*mm,(layout.height/2-y)*mm];
 };
-export const knobScale=15/18;
 export function bindEncoders(canvas,camera,oled,time,stopOrbit,update,offset=0){
   const readout=document.querySelector('#readout'),ray=new T.Raycaster();
   let active=null,hover=null;
@@ -63,27 +68,23 @@ export function bindEncoders(canvas,camera,oled,time,stopOrbit,update,offset=0){
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((event.clientX-rect.left)*2/rect.width-1,1-(event.clientY-rect.top)*2/rect.height),camera);
     const at=z=>ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,0,1),-z),new T.Vector3());
-    const face=at(.08),top=at(4.67*knobScale);
+    const face=at(.08),top=at(4.67);
     if(!face||!top)return null;
     const glass=at(.5);
     if(glass){
       const x=(glass.x-offset)/mm+225,y=190-glass.y/mm;
-      if(y>=9&&y<=33){
-        if(x>=354&&x<=378)return {kind:'prev',i:0};
-        if(x>=410&&x<=434)return {kind:'next',i:0};
-        if(x>=382&&x<=406)return {kind:'menu',i:0};
-      }
+      if(Math.abs(y-331)<=12&&Math.abs(x-218)<=12)return {kind:'menu',i:0};
     }
     face.x-=offset;top.x-=offset;
     // The projected side of the cap belongs to Base, even at oblique views.
     const delta=top.clone().sub(face);delta.z=0;
-    for(let i=0;i<7;i++){
+    for(const {id:i,radius,size} of dials){
       const dx=center(i)-face.x,dy=capY(i)-face.y;
       const along=clamp((dx*delta.x+dy*delta.y)/Math.max(delta.lengthSq(),1e-8));
-      if(Math.hypot(dx-along*delta.x,dy-along*delta.y)<4.52*knobScale)return {i,kind:'base'};
+      if(Math.hypot(dx-along*delta.x,dy-along*delta.y)<radius*mm)return {i,kind:'base'};
     }
-    for(let i=0;i<7;i++){
-      if(Math.hypot(center(i)-face.x,capY(i)-face.y)<=18*mm)return {i,kind:'depth'};
+    for(const {id:i,radius,size} of dials){
+      if(Math.hypot(center(i)-face.x,capY(i)-face.y)<=size*.5*mm)return {i,kind:'depth'};
       const [x,y]=cvJack(i);
       if(!offset&&Math.hypot(x-face.x,y-face.y)<4.15)return {i,kind:'jack'};
     }

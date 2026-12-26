@@ -156,7 +156,7 @@ public:
         std::memset(overlap,0,sizeof(overlap));
         std::memset(output,0,sizeof(output));
     }
-    double tick(double x,double f,double res,double tilt,bool hold,double threshold=-1,double rate=48000){
+    double tick(double x,double f,double res,double tilt,bool hold,double threshold=-1,double rate=48000,double u=.5,double v=.5){
         if(!hold)latched=false;
         float y=frames?output[pos]:0.f;
         input[H+pos]=float(x);
@@ -189,7 +189,9 @@ public:
                 const float limit=floor*(1+res*std::min(16.f,offset*offset));
                 const float level=std::sqrt(lr*lr+li*li);
                 const float open=std::clamp(level/limit-.5f,0.f,1.f);
-                const float gain=std::max(open,frames?decay*frozenMag[i]:0.f);
+                const float prior=frames?frozenMag[i]:0.f;
+                const float rise=std::min(1.f,float(2.02-2*u));
+                const float gain=std::max(prior*decay,prior+rise*(std::clamp(open+prior*float(v-.5),0.f,1.f)-prior));
                 frozenMag[i]=gain;
                 specRe[i]*=gain;
                 specIm[i]*=gain;
@@ -218,6 +220,14 @@ public:
                         float s=frozenMag[i]/mag;
                         nr*=s; ni*=s;
                     }
+                }
+                if(v!=.5){
+                    const float fall=v>=.999?1.f:float(std::exp(-H/(rate*(.04+30*v*v))));
+                    nr*=fall;ni*=fall;frozenMag[i]*=fall;
+                }
+                if(u!=.5){
+                    const float phase=float((u-.5)*.8*std::sin(i*17.+frames*3.));
+                    const float re=nr;nr=re*std::cos(phase)-ni*std::sin(phase);ni=ni*std::cos(phase)+re*std::sin(phase);
                 }
                 frozenRe[i]=nr;
                 frozenIm[i]=ni;

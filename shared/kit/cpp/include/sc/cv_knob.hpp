@@ -78,6 +78,17 @@ struct CvKnobGeometry {
     }
 };
 
+// Native dimensions in Rack pixels. The viewport applies zoom once.
+inline constexpr CvKnobGeometry encoderGeometry(int size) {
+    switch (size) {
+    case 36: return {36,15,11,2,2.8f,2,5,kFullRotation*kCvSweepStartFrac,kFullRotation*kCvSweepRangeFrac,11};
+    case 42: return {42,18,14,2,3,2,5,kFullRotation*kCvSweepStartFrac,kFullRotation*kCvSweepRangeFrac,14};
+    case 54: return {54,24,20,2,3,2,5,kFullRotation*kCvSweepStartFrac,kFullRotation*kCvSweepRangeFrac,20};
+    case 78: return {78,36,31,2,3,2,5,kFullRotation*kCvSweepStartFrac,kFullRotation*kCvSweepRangeFrac,31};
+    default: return {};
+    }
+}
+
 // Use the caller's sweep for both marks. The live CV overlay draws last.
 inline void drawEncoder(NVGcontext* vg, float center, float radius, float trackRadius, float phase,
                         bool active = true, bool showBase = true) {
@@ -92,19 +103,19 @@ inline void drawEncoder(NVGcontext* vg, float center, float radius, float trackR
 
     // Fixed studio light on the anodized skirt, cut bevel and graphite face.
     disc(radius, rgbHex(0x282a2d), rgbHex(0x070709));
-    disc(.89f * radius, active ? rgbHex(0xc3c5c8) : gray(85), rgbHex(0x252629));
-    disc(.82f * radius, rgbHex(0x484b50), rgbHex(0x1e2024));
+    disc(radius - std::min(.11f * radius, 1.6f), active ? rgbHex(0xc3c5c8) : gray(85), rgbHex(0x252629));
+    disc(radius - std::min(.18f * radius, 2.6f), rgbHex(0x484b50), rgbHex(0x1e2024));
 
     nvgRotate(vg, phase);
     const NVGcolor porcelain = rgbHex(0xfafaf8);
     nvgBeginPath(vg);
-    nvgRoundedRect(vg, .34f * radius, -.08f * radius, .48f * radius, .16f * radius, .04f * radius);
+    nvgRoundedRect(vg, .34f * radius, -std::min(.08f * radius, 1.f), .48f * radius, std::min(.16f * radius, 2.f), .04f * radius);
     nvgFillColor(vg, active && showBase ? porcelain : gray(145));
     nvgFill(vg);
     if (active && showBase) {
         nvgBeginPath(vg);
-        nvgCircle(vg, trackRadius, 0.f, .115f * radius);
-        nvgStrokeWidth(vg, .14f * radius);
+        nvgCircle(vg, trackRadius, 0.f, std::min(.115f * radius, 1.75f));
+        nvgStrokeWidth(vg, std::min(.14f * radius, 1.4f));
         nvgStrokeColor(vg, gray(18));
         nvgStroke(vg);
         nvgFillColor(vg, porcelain);

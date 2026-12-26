@@ -1,0 +1,132 @@
+{
+  "plugin": "SignalCult",
+  "model": "FilterControl",
+  "width": 120,
+  "height": 380,
+  "ports": [
+    {
+      "type": "input",
+      "id": 0,
+      "name": "CV",
+      "x": 23,
+      "y": 95,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 1,
+      "name": "STEP",
+      "x": 60,
+      "y": 95,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 2,
+      "name": "RST",
+      "x": 97,
+      "y": 95,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 3,
+      "name": "A",
+      "x": 20,
+      "y": 158,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 4,
+      "name": "B",
+      "x": 20,
+      "y": 216,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 5,
+      "name": "C",
+      "x": 20,
+      "y": 274,
+      "width": 23.7
+    },
+    {
+      "type": "input",
+      "id": 6,
+      "name": "D",
+      "x": 20,
+      "y": 332,
+      "width": 23.7
+    }
+  ],
+  "knobs": [
+    {
+      "id": 0,
+      "name": "A",
+      "x": 94,
+      "y": 158,
+      "size": 36,
+      "radius": 11,
+      "track": 15,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "id": 1,
+      "name": "B",
+      "x": 94,
+      "y": 216,
+      "size": 36,
+      "radius": 11,
+      "track": 15,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "id": 2,
+      "name": "C",
+      "x": 94,
+      "y": 274,
+      "size": 36,
+      "radius": 11,
+      "track": 15,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    },
+    {
+      "id": 3,
+      "name": "D",
+      "x": 94,
+      "y": 332,
+      "size": 36,
+      "radius": 11,
+      "track": 15,
+      "min": 0,
+      "max": 1,
+      "default": 0.5
+    }
+  ],
+  "screws": [
+    [
+      7.5,
+      7.5
+    ],
+    [
+      7.5,
+      372.5
+    ],
+    [
+      112.5,
+      7.5
+    ],
+    [
+      112.5,
+      372.5
+    ]
+  ]
+}

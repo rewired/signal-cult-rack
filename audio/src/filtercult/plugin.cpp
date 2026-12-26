@@ -1,3 +1,4 @@
+#include <sstream>
 #include "../shared/plugin.hpp"
 #include "../shared/panel.hpp"
 #include <bit>
@@ -34,6 +35,8 @@ inline float finiteOrZero(float x) {
 inline float safeClamp(float x,float lo,float hi) {
     return std::isfinite(x)?std::clamp(x,lo,hi):lo;
 }
+Model* controlModel=nullptr;
+#include "sequence.hpp"
 struct ExtraQuantity : ParamQuantity {
     std::string getLabel() override;
 };
@@ -112,6 +115,7 @@ struct Tuning {
 };
 struct FilterCult : sc::ModuleBase {
     Channel channels[32];
+#include "sequence.inc"
     int active=0;
     bool stereoConnected=false;
     float envelope[16]{};
@@ -199,9 +203,9 @@ struct FilterCult : sc::ModuleBase {
     std::atomic<bool> notes{false};
     int divider=0;
     FilterCult() {
-        config(COLOR+1,NOTE+1,2);
+        config(PARAM_END,NOTE+1,2);initSequence();
         for(int ch=0;ch<16;ch++){
-            channels[2*ch].setFreezePhase(ch*16);
+            channels[2*ch].setFreezePhase(ch*16);alternate[2*ch].setFreezePhase(ch*16);alternate[2*ch+1].setFreezePhase(ch*16);
             channels[2*ch+1].setFreezePhase(ch*16);
         }
         attackCoeff=1.f/(1.f+48000.f*.0008f);
@@ -230,9 +234,16 @@ struct FilterCult : sc::ModuleBase {
         auto j=json_object();
         json_object_set_new(j,"hiddenVoices",json_integer(hidden.load()));
         json_object_set_new(j,"notes",json_boolean(notes.load()));
+        json_object_set_new(j,"playlist",snapshot().encode());
+        json_object_set_new(j,"active",json_boolean(running.load()));
+        json_object_set_new(j,"cursor",json_integer(cursor.load()));
+        json_object_set_new(j,"defaultExit",json_integer(fallback.load()));
         return j;
     }
     void dataFromJson(json_t* j) override {
+        install(Playlist::decode(json_object_get(j,"playlist")),int(json_integer_value(json_object_get(j,"cursor"))));
+        running=json_is_true(json_object_get(j,"active"));
+        if(auto v=json_object_get(j,"defaultExit"))fallback=std::clamp(int(json_integer_value(v)),1,4);
         hidden=json_integer_value(json_object_get(j,"hiddenVoices"))&0xffffu;
         selected=-1;
         notes=json_is_true(json_object_get(j,"notes"));
@@ -241,6 +252,8 @@ struct FilterCult : sc::ModuleBase {
         attackCoeff=1.f/(1.f+e.sampleRate*.0008f);
         releaseCoeff=1.f/(1.f+e.sampleRate*.004f);
         for(auto& c:channels)c.prepare(e.sampleRate);
+        for(auto& c:alternate)c.prepare(e.sampleRate);
+        for(auto& t:tails)t={};
         scope.clear();
         divider=31;
     }
@@ -262,6 +275,9 @@ struct FilterCult : sc::ModuleBase {
         }
         for(auto& cc:cutCache)cc={};
         for(auto& c:channels)c.reset();
+        for(auto& c:alternate)c.reset();
+        for(auto& t:tails)t={};
+        running=false;fallback=Smooth;install(factoryLists()[0]);stepGate.reset();rstTrigger.reset();
     }
     static inline int fastRoundPos(float x){
         return int(x+.5f);
@@ -311,12 +327,12 @@ struct FilterCult : sc::ModuleBase {
         int n=voiceCount();
         bool rightConnected=inputs[RIGHT].isConnected();
         if(rightConnected&&!stereoConnected){
-            for(int i=0;i<active;i++)channels[2*i+1].reset();
+            for(int i=0;i<active;i++){channels[2*i+1].reset();alternate[2*i+1].reset();}
         }
         stereoConnected=rightConnected;
         for(int i=active;i<n;i++){
-            channels[2*i].reset();channels[2*i+1].reset();
-            resetGate(i);
+            channels[2*i].reset();channels[2*i+1].reset();alternate[2*i+1].reset();
+            alternate[2*i].reset();tails[i]={};resetGate(i);
             cutCache[i]={};
             view[i].tail=0;
         }
@@ -336,6 +352,12 @@ struct FilterCult : sc::ModuleBase {
             depthVal[i]=params[COUNT+i].getValue()*.1f*(i==TYPE?float(ModeCount-1):1.f);
             cvConn[i]=inputs[i].isConnected();
         }
+        const int slot=advanceList();
+        const auto step=readStep(slot);
+        if(slot>=0){baseVal[TYPE]=float(step.mode);cvConn[TYPE]=false;}
+        float aux[4];
+        for(int i=0;i<4;i++)aux[i]=safeClamp(step.base[i]+auxCv[i].load(std::memory_order_relaxed)*step.amount[i]*.1f,0.f,1.f);
+        baseVal[SHAPE]=aux[0];baseVal[DETAIL]=aux[1];
         const Channel* fractalSource=nullptr;
         Setting fractalSettings;
         const int tailSamples=int(.06f*args.sampleRate);
@@ -355,7 +377,14 @@ struct FilterCult : sc::ModuleBase {
             const bool rising=updateGate(ch,patched,pitched);
             bool gate=!patched||gates[ch].isHigh();
             auto s=setting(v,gate,tuning,&cutCache[ch]);
-            s.patched=patched;
+            s.patched=patched;s.c=aux[2];s.d=aux[3];
+            auto& tail=tails[ch];
+            bool previous=tail.second;
+            int kind=step.kind?step.kind:(slot<0?Hard:fallback.load());
+            tail.change(s,slot,kind,step.kind?step.ms:(kind==Spillover?2000:250),args.sampleRate);
+            auto* current=tail.second?alternate:channels;
+            auto* outgoing=tail.second?channels:alternate;
+            if(previous!=tail.second){current[2*ch].mode=-1;current[2*ch+1].mode=-1;}
             float l=finiteOrZero(inputs[LEFT].getPolyVoltage(ch));
             float r=rightConnected?finiteOrZero(inputs[RIGHT].getNormalPolyVoltage(l,ch)):l;
             float dryL=l,dryR=r;
@@ -369,23 +398,31 @@ struct FilterCult : sc::ModuleBase {
             if(s.p.mode==Fractal&&(!fractalSource||s.cutoff!=fractalSettings.cutoff||
                s.p.resonance!=fractalSettings.p.resonance||s.p.shape!=fractalSettings.p.shape||
                s.p.detail!=fractalSettings.p.detail)){
-                fractalSource=&channels[2*ch];
+                fractalSource=&current[2*ch];
                 fractalSettings=s;
             }
             auto render=[&](int side,float dry,float excitation){
-                auto& channel=channels[2*ch+side];
+                auto& channel=current[2*ch+side];
                 const Channel* shared=nullptr;
                 if(s.p.mode==Fractal&&fractalSource!=&channel)shared=fractalSource;
-                if(s.p.mode==kClassicDiode&&side)shared=&channels[2*ch];
+                if(s.p.mode==kClassicDiode&&side)shared=&current[2*ch];
                 s.right=side!=0;
-                const double wet=5*channel.process(excitation*.2,s,rising,shared);
+                const double t=tail.left?std::min(1.,double(tail.total-tail.left)/tail.ramp):1.;
+                double wet=5*channel.process(excitation*.2,s,rising,shared)*t;
+                if(tail.left){
+                    auto old=tail.old;old.mix=1;old.right=side!=0;
+                    if(tail.spill){old.held=false;old.patched=true;}
+                    double prev=5*outgoing[2*ch+side].process(tail.spill?0.:excitation*.2,old,false);
+                    wet+=prev*(tail.spill?std::min(1.,double(tail.left)/tail.ramp):1.-t);
+                }
                 const double out=dry+mix*(wet-dry);
                 return std::isfinite(out)?float(std::clamp(out,-12.,12.)):0.f;
             };
             float a=render(0,dryL,l);
-            float b=(rightConnected||s.p.mode==StereoOrbit)?render(1,dryR,r):a;
-            if(!rightConnected&&s.p.mode!=StereoOrbit&&channels[2*ch+1].mode==StereoOrbit)
-                channels[2*ch+1].mode=-1;
+            float b=(rightConnected||s.p.mode==StereoOrbit||(tail.left&&tail.old.p.mode==StereoOrbit))?render(1,dryR,r):a;
+            if(!rightConnected&&s.p.mode!=StereoOrbit&&current[2*ch+1].mode==StereoOrbit)
+                current[2*ch+1].mode=-1;
+            if(tail.left)--tail.left;
             bool visible;
             {
                 auto& snapshot=view[ch];
@@ -421,14 +458,15 @@ struct FilterCult : sc::ModuleBase {
             updateGate(ch,patched,pitched);
             // A release during bypass must discard a held spectrum, even if the
             // gate rises again before processing resumes.
-            if(channels[2*ch].mode==Freeze){
+            auto* current=tails[ch].second?alternate:channels;
+            if(current[2*ch].mode==Freeze){
                 float shape=params[SHAPE].getValue();
                 if(inputs[SHAPE].isConnected())
                     shape+=finiteOrZero(inputs[SHAPE].getPolyVoltage(ch))*params[COUNT+SHAPE].getValue()*.1f;
                 const bool hold=patched?gates[ch].isHigh():fastRoundPos(safeClamp(shape,0.f,1.f)*127)>95;
                 if(!hold){
-                    channels[2*ch].exotic.spectral->release();
-                    channels[2*ch+1].exotic.spectral->release();
+                    current[2*ch].exotic.spectral->release();
+                    current[2*ch+1].exotic.spectral->release();
                 }
             }
             float l=finiteOrZero(inputs[LEFT].getPolyVoltage(ch));
@@ -443,8 +481,18 @@ std::string ExtraQuantity::getLabel() {
     auto title=extra(std::lround(static_cast<FilterCult*>(module)->shown(TYPE)),paramId);
     return title.empty()?name+" (inactive)":title;
 }
+void ControlModule::process(const ProcessArgs&){
+    auto* host=dynamic_cast<FilterCult*>(rightExpander.module);
+    if(!host)return;
+    auto& msg=*static_cast<CvFrame*>(host->leftExpander.producerMessage);
+    msg.addressed=inputs[0].isConnected();msg.address=finiteOrZero(inputs[0].getVoltage());
+    msg.step=finiteOrZero(inputs[1].getVoltage());msg.rst=finiteOrZero(inputs[2].getVoltage());
+    for(int i=0;i<4;i++){msg.connected[i]=inputs[3+i].isConnected();msg.cv[i]=finiteOrZero(inputs[3+i].getVoltage());}
+    host->leftExpander.messageFlipRequested=true;
+}
 #include "panel.hpp"
 }
 void registerFilterCult(Plugin* p) {
     p->addModel(createModel<FilterCult,FilterWidget>("FilterCult"));
+    controlModel=createModel<ControlModule,ControlWidget>("FilterControl");p->addModel(controlModel);
 }

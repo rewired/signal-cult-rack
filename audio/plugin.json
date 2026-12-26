@@ -30,6 +30,13 @@
       "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/filtercult/#tour"
     },
     {
+      "slug": "FilterControl",
+      "name": "Filter Control",
+      "description": "8 HP left expander for Filter Cult with four modulation controls and CV, step and reset inputs",
+      "tags": ["Expander", "Controller"],
+      "manualUrl": "https://docs.signal-cult.works/audio/filtercult/#control"
+    },
+    {
       "slug": "Plate",
       "manualUrl": "https://rewired.github.io/signal-cult-rack/audio/#plate",
       "name": "Plate",

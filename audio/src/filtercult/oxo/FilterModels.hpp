@@ -17,6 +17,7 @@ namespace oxo::s2 {
 // The new models share a topology-preserving state variable integrator.
 // The measured Classic filters use their original structures in Filter.hpp.
 class FilterModel {
+    double controlC_=.5;
 public:
     static double HoldRate(double hz, double sampleRate) {
         return std::min(hz / sampleRate, 0.43) * 2;
@@ -74,7 +75,8 @@ public:
         return Soft(x * gain) * (0.75 + 0.25 / gain);
     }
 
-    double Process(double x, double cutoff, const FilterSlotSettings &p, bool noteHeld) {
+    double Process(double x, double cutoff, const FilterSlotSettings &p, bool noteHeld, double controlC=.5) {
+        controlC_=controlC;
         if (mode_ == kVowelXY) return vowelXY_.Process(Drive(x, p.drive), cutoff, p);
         if (cutoff != cutoff_) {
             cutoff_ = cutoff;
@@ -223,8 +225,8 @@ private:
         double sum = 0;
         for (int i = 0; i < bankBands_; ++i) {
             const double band = d * svf_[i].Run(x, bankG_[i], d).band;
-            if (mode_ == kNotchBank) x -= (0.3 + 0.7 * resonance) * band;
-            else sum += band;
+            if (mode_ == kNotchBank) x -= std::min(1.0,2*controlC_*(0.3 + 0.7 * resonance)) * band;
+            else sum += band * (mode_==kPeakBank ? 2*controlC_ : 1+(controlC_-.5)*(2.*i/std::max(1,bankBands_-1)-1));
         }
         if (mode_ == kNotchBank) return x;
         if (mode_ == kPeakBank) return x + (0.4 + 2.1 * resonance) * sum / bankNormalisation_;
@@ -237,12 +239,12 @@ private:
         double y = x + 0.8 * resonance * Soft(feedback_);
         if (diffuse) {
             for (int i = 0; i < count; ++i) {
-                const double g = std::clamp(g_ * (0.46 + 0.17 * i), 0.00001, 4.45);
+                const double g = std::clamp(g_ * (0.46 + 0.34 * controlC_ * i), 0.00001, 4.45);
                 y = 2 * Pole(y, g, poles_[i]) - y;
             }
         } else {
             for (int i = 0; i < count; ++i)
-                y = 2 * PoleAlpha(y, gAlpha_, poles_[i]) - y;
+                y = 2 * Pole(y, std::clamp(g_ * (1+(controlC_-.5)*(2.*i/count-1)),.00001,4.45), poles_[i]) - y;
         }
         feedback_ = y;
         return std::lerp(x, y, detail);
@@ -334,13 +336,13 @@ private:
         const double low = PoleAlpha(echo, combAlpha_, poles_[0]);
         const double filtered = mode_ == kCombLow ? low : mode_ == kCombHigh ? echo - low
             : 0.85 * svf_[0].Run(echo, combG_, 1).band;
-        Write(x + (0.1 + 0.84 * resonance) * Soft(filtered));
+        Write(x + (controlC_ < .5 ? -1 : 1) * (0.1 + 0.84 * resonance) * Soft(filtered));
         return std::lerp(x, 0.5 * (x + echo), wet);
     }
 
     double Diffuse(double x, double resonance, double damping, double wet) {
         const double time = sampleRate_ / std::clamp(hz_, 90.0, 2400.0);
-        const double taps = (Read(time) + Read(1.43 * time) - Read(2.17 * time) + Read(3.11 * time)) * 0.36;
+        const double taps = (Read(time) + Read((1.23+.4*controlC_) * time) - Read((1.77+.8*controlC_) * time) + Read((2.61+controlC_) * time)) * 0.36;
         if (damping != diffuseDamp_) {
             diffuseDamp_ = damping;
             const double c48 = 0.025 + 0.58 * (1 - damping);
@@ -370,15 +372,16 @@ private:
     }
 
     double SampleHold(double x, int filters, double jitter) {
+        const double g=std::min(4.45,g_*std::exp2(8*(controlC_-.5))),alpha=g/(1+g);
         const double rate = HoldRate(hz_, sampleRate_);
-        if (filters >= 32 && filters < 96) x = PoleAlpha(x, gAlpha_, poles_[0]); // pre, then both
+        if (filters >= 32 && filters < 96) x = PoleAlpha(x, alpha, poles_[0]); // pre, then both
         phase_ += rate;
         if (phase_ >= 1) {
             held_ = x;
             rng_ = rng_ * 1664525u + 1013904223u;
             phase_ -= 1 + jitter * 0.53 * (double(rng_ >> 8) / 8388608.0 - 1);
         }
-        return filters >= 64 ? PoleAlpha(held_, gAlpha_, poles_[1]) : held_;
+        return filters >= 64 ? PoleAlpha(held_, alpha, poles_[1]) : held_;
     }
 
     double Ladder(double x, double resonance, int count) {
@@ -398,7 +401,7 @@ private:
     double Gate(double x, double time, bool noteHeld) {
         const double target = noteHeld ? std::clamp(hz_ / 13500, 0.0, 1.0) : 0.0;
         // Faster opening and deliberately asymmetric release.
-        const double seconds = target > gate_ ? 0.0018 : 0.012 + 0.64 * time * time;
+        const double seconds = target > gate_ ? 0.0018 : (0.012 + 0.64 * time * time) * std::exp2(4*(controlC_-.5));
         gate_ += (target - gate_) / (1 + seconds * sampleRate_);
         if (mode_ == kGateAmp) return x * gate_;
         if (std::abs(gate_ - gateCached_) > 1e-6) {

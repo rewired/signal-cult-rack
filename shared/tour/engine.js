@@ -11,7 +11,8 @@ import {prepare,hardware,plate,videoTitle} from './drift.js';
 import {bases,patchInputs,displays,displayUploads} from './oled.js';
 
 import {wire} from './rack.js';
-import {center,capY,cvJack,knobScale} from './encoders.js';
+import {center,capY,cvJack,dials} from './encoders.js';
+import controlLayout from '../../audio/docs/filtercult/control.json';
 import filterLayout from '../../audio/docs/filtercult/panel.json';
 import {cableFocusPass} from './cable-focus.js';
 
@@ -123,9 +124,9 @@ export async function build(state){
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   const camera=new T.PerspectiveCamera(24,1,1,4000),scene=new T.Scene();
-  const [gltf,seq,filter,front,hdr,finish]=await Promise.all([
+  const [gltf,seq,filter,front,controlFront,hdr,finish]=await Promise.all([
     state.loadModel().then(bytes=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'assets/3d/')),prepare(true),displays(),
-    new T.TextureLoader().loadAsync('assets/3d/front.webp?v=2'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
+    new T.TextureLoader().loadAsync('assets/3d/front.webp?v=4'),new T.TextureLoader().loadAsync('assets/3d/control.webp?v=1'),new HDRLoader().loadAsync('assets/3d/studio.hdr'),
     loadPatina().catch(error=>{console.warn('Using clean panels',error);return null})
   ]);
   const {assemble,studio}=sceneTools({rack:true,finish});
@@ -134,20 +135,44 @@ export async function build(state){
   const drift=group(panels,-69,49),cult=group(panels,106,-49,28);
   seq.preview(assemble(drift,seq.build(drift,model),seq.front,seq,true));
   patchInputs(i=>i===1?seq.voltage(0,2):null);
-  const filterRoot=new T.Group(),positions=items=>items.map(({x,y})=>[x,y]);
-  const filterPorts=positions(filterLayout.ports);
-  plate(filterRoot,filterPorts,filterLayout.width);
-  hardware(filterRoot,model,filterPorts,filterLayout.width,false,{
-    params:positions(filterLayout.knobs),scale:knobScale
-  });
-  const filterGlass=coverGlass(310*mm,304*mm,filter.screen.material);
-  filterGlass.position.set((134+155-225)*mm,(190-2-152)*mm,0);
+  const control=group(cult,-(filterLayout.width+controlLayout.width)*mm/2,0,0);
+  const [sx,sy,sw,sh]=filterLayout.screen;
+  const filterGlass=coverGlass(sw*mm,sh*mm,filter.screen.material);
+  filterGlass.position.set((sx+sw/2-filterLayout.width/2)*mm,(190-sy-sh/2)*mm,0);
   cult.add(filterGlass);
-  filter.scale=knobScale;filter.bases=bases;
-  assemble(cult,filterRoot,front,filter,false);
-  for(let i=0;i<7;i++)filter.plot(0,i);
+  for(const [parent,layout,texture] of [[cult,filterLayout,front],[control,controlLayout,controlFront]]){
+    const root=new T.Group(),ports=layout.ports.map(({x,y})=>[x,y]);
+    plate(root,ports,layout.width);
+    hardware(root,model,ports,layout.width);
+    parent.name=layout.model;
+    assemble(parent,root,texture,{width:layout.width},false,parent===control);
+  }
+  // The face diameter varies. The shaft height, bevel width and pointer stay constant.
+  const graphite=new T.MeshStandardMaterial({color:0x28292b,metalness:.65,roughness:.36});
+  const edge=new T.MeshStandardMaterial({color:0x8e9094,metalness:.86,roughness:.32});
+  const index=new T.MeshStandardMaterial({color:0xf8f8f6,emissive:0x555555});
+  for(const {id:i,radius,track} of dials){
+    const dial=group(cult,center(i),capY(i),0),r=radius*mm;
+    const disk=new T.CircleGeometry((track+2.6)*mm,80);
+    const uv=disk.attributes.uv;
+    for(let n=0;n<uv.count;n++)uv.setY(n,1-uv.getY(n));
+    const ring=new T.Mesh(disk,filter.rings[i].material);
+    ring.position.z=.06;dial.add(ring);
+    function cap(top,bottom,h,z,mat){
+      const m=new T.Mesh(new T.CylinderGeometry(top,bottom,h,80),mat);
+      m.rotation.x=Math.PI/2;m.position.z=z;m.castShadow=true;dial.add(m);
+    }
+    cap(r,r,4.35,2.175,graphite);
+    cap(r-.23,r,.23,4.465,edge);
+    cap(r-.23,r-.23,.08,4.62,graphite);
+    const angle=(bases[i]-.5)*5.1,len=Math.min(3.2,r*.54);
+    const mark=new T.Mesh(new T.BoxGeometry(.52,len,.06),index);
+    mark.rotation.z=-angle;
+    mark.position.set((r-.4-len/2)*Math.sin(angle),(r-.4-len/2)*Math.cos(angle),4.68);
+    dial.add(mark);
+  }
   finish?.(seq.screen.material,'Drift',237,true);
-  finish?.(filter.screen.material,'Filter',310,true);
+  finish?.(filter.screen.material,'Filter',sw,true);
   const upload=displayUploads(renderer,[seq.screen,filter.screen,filter.rings[1]]);
   const audio=cable('audio'),a=drift.position.clone().add(v(284*mm,124*mm,0)),b=cult.position.clone().add(v(...cvJack(1),0));
   audio.shape(a,b,2,false,0,[a.clone().add(v(0,-2,14)),v(21,61,42),v(-1,-13,82),v(-2,-46,90),v(5,-62,89),b.clone().add(v(-20,-48,55)),b.clone().add(v(-7,-36,44)),b.clone().add(v(0,-15,34)),b.clone().add(v(0,-2,26))]);

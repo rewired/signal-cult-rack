@@ -6,7 +6,9 @@
 
 ### Filter Cult and Linux builds
 
-- Filter Cult now has 81 models and a revised 30 HP panel. Models 1–71 keep their TYPE positions. Full TYPE Influence now moves eight steps per volt. To preserve an existing CV sweep, multiply its saved TYPE Influence by 0.875 (100% becomes 87.5%).
+- Filter Cult now offers 81 models on a 30 HP panel. Use the magnifying glass to search by name or tag. Build lists of up to 64 steps in the Step editor and set a transition for each exit. The books button switches between the list and the standalone model.
+- The optional 8 HP Filter Control sits immediately to the left. Patch CV for equal-width step selection across 0–10 V, or leave CV open and use STEP and RST. A–D control model-specific parameters with independent Influence.
+- Patch migration: remove old TYPE, SHAPE and DETAIL cables before upgrading. Reconnect SHAPE and DETAIL modulation to A and B on Filter Control. Replace TYPE sweeps with a model list and connect the source to CV. Check the step order and modulation depths before playback.
 - Linux builds now check EGL, GBM and PipeWire headers with the target compiler and fetch verified headers when needed.
 
 ### Score adds two expanders, independent inputs and portable programs

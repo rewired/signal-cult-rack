@@ -2,7 +2,7 @@
 
 ## 2.2.1 (unreleased)
 
-Filter Cult adds models 72–81. The original 71 TYPE values keep their positions. Full TYPE Influence now advances eight steps per volt. To retain the previous CV scaling, multiply the saved TYPE Influence by 0.875. Stereo Orbit produces a stereo image from IN L alone. Spectral Gate delays its wet path by 512 samples.
+Filter Cult adds models 72–81. Use the new Filter Control expander for A–D and model list selection. See the [combined changelog](../CHANGELOG.md) for TYPE, SHAPE and DETAIL cable migration. Stereo Orbit produces a stereo image from IN L alone. Spectral Gate delays its wet path by 512 samples.
 
 ## 2.2.0
 
