@@ -2,6 +2,25 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
+## 2.2.3
+
+### Audio
+
+Score resumes when a high FRZ cable is removed. The Score exercise now explains EXT WAIT, EXT SYNC, the measured tempo and EXT HOLD.
+
+### Video
+
+- New Recorder takes preserve the starting Text Cue and manual line changes alongside trigger cables. Older takes cannot recover unrecorded button presses.
+- Text Cue reports silence correctly on ACTV and shows the effective OFFSET. Undo restores the Reload file for this session. Trigger preview, bypass indicators and Text rendering now follow the current cue when switching expanders.
+- Scenes skips locked controls on Broken FM, Raster Rupture, Grid Rot, Bucket Rot and CRT SIM. Locking a knob mid-fade stops its movement. Unlock and recall again to resume scene control.
+- On clock timeout or unplug, Scenes applies a queued change once. The first returning pulse begins a new bar.
+
+### Link
+
+Receive routing menus safely ignore actions after the target module has been removed.
+
+Source checks now include all 18 Score patches and check cable endpoints, GLUE labels and GOTO destinations. No patch migration is required.
+
 ## 2.2.2
 
 ### Drift and polyphonic expanders

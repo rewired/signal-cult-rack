@@ -14,6 +14,10 @@
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
+## What's new in 2.2.3
+
+Score resumes when you unplug a high FRZ cable. Video takes retain the starting Text Cue and manual cue changes. Scenes respects locked Signature knobs on cuts and fades. [See the complete changes](CHANGELOG.md#223).
+
 ## What's new in 2.2.2
 
 [Drift](https://docs.signal-cult.works/audio/drift/) now spans 68 HP and adds dedicated polyphonic outputs. Allow 18 HP more per instance. Move individual EOS cables to the optional Drift Out Poly expander and split the channels as needed. Drift In Poly adds eight assignable input buses. New Video modules can default to 0–10 V or ±5 V for direct CV.

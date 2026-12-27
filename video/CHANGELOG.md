@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.3
+
+- New Recorder takes preserve the starting Text Cue and manual line changes alongside trigger cables. Older takes cannot recover unrecorded button presses.
+- Text Cue reports silence correctly on ACTV and shows the effective OFFSET. Undo restores the Reload file for this session. Trigger preview, bypass indicators and Text rendering now follow the current cue when switching expanders.
+- Scenes skips locked controls on Broken FM, Raster Rupture, Grid Rot, Bucket Rot and CRT SIM. Locking a knob mid-fade stops its movement. Unlock and recall again to resume scene control.
+- On clock timeout or unplug, Scenes applies a queued change once. The first returning pulse begins a new bar.
+
 ## 2.2.2
 
 Right-click a direct CV control and open **Signal Cult Video default range** to choose 0–10 V or ±5 V for new modules. Existing modules keep their settings. Older patches without saved ranges still open at 0–10 V.
