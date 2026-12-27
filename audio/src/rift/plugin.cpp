@@ -5,7 +5,7 @@ namespace rift {
 struct Panel : sc::ui::PanelBase {
     explicit Panel(Rift* m) {
         setModule(m);
-        initPanel(pluginInstance, "res/Rift.svg", "res/Rift-dark.svg", m, "RIFT", 13);
+        initPanel(pluginInstance, "res/Rift.svg", "res/Rift-dark.svg", m, "STRANGE PACT", 13);
         Layout{*this, m, pluginInstance}.build();
     }
 };

@@ -31,7 +31,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-for key, name in [('drift', 'Drift'), ('score', 'Score'), ('rift', 'Rift'), ('filtercult', 'FilterRite')]:
+for key, name in [('drift', 'Drift'), ('score', 'Score'), ('rift', 'Strange Pact'), ('filtercult', 'FilterRite')]:
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
            '--config', str(root / 'docs' / key / 'manual.json'), '--project-root', str(root)]
     if site:

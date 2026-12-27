@@ -110,7 +110,7 @@ void main(){
         if (!ready[index]) {
             ScopedGlState restore;
             if (!init() || !target.resize(size, GL_RGBA16))
-                return {{}, "Rift trace unavailable"};
+                return {{}, "Strange Pact trace unavailable"};
             glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
             glViewport(0, 0, size.width, size.height);
             glClearColor(0, 0, 0, 1);
@@ -203,7 +203,7 @@ struct RiftPanel final : VideoNode {
         sampler.step(evaluator.source);
         VideoNode::step();
     }
-    explicit RiftPanel(M* m) : VideoNode(m, 48, "Rift", nullptr, M::Outputs), evaluator(m) {
+    explicit RiftPanel(M* m) : VideoNode(m, 48, "Strange Pact", nullptr, M::Outputs), evaluator(m) {
         rift::Layout controls{*this, m, pluginInstance};
         controls.build();
         controls.caption(649, 268, "VIDEO", true);
