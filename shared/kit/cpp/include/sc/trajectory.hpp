@@ -15,13 +15,13 @@ struct TracePath {
     float left = -1, right = 1;
 };
 struct TrajectoryDisplay : rack::widget::TransparentWidget {
-    std::function<void(std::vector<TracePath>&)> read;
+    // Runs only when the screen is drawn. May paint a registered background
+    // under the grid and update paths with the same projection.
+    std::function<void(NVGcontext*, std::vector<TracePath>&)> prepare;
     std::vector<TracePath> paths;
     void drawLayer(const DrawArgs& args, int layer) override {
         if (layer != 1)
             return;
-        if (read)
-            read(paths);
         auto* vg = args.vg;
         float w = box.size.x, h = box.size.y;
         nvgSave(vg);
@@ -30,6 +30,11 @@ struct TrajectoryDisplay : rack::widget::TransparentWidget {
         nvgFillColor(vg, sc::rgbHex(0x0b0e11));
         nvgFill(vg);
         nvgIntersectScissor(vg, 2, 2, w - 4, h - 4);
+        if (prepare) {
+            nvgSave(vg);
+            prepare(vg, paths);
+            nvgRestore(vg);
+        }
         nvgBeginPath(vg);
         for (int i = 1; i < 8; i++) {
             nvgMoveTo(vg, i * w / 8, 4);

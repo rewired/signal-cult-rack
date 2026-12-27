@@ -28,6 +28,7 @@ struct Layout {
     static constexpr float outputX(int column) { return 650 + (column - 1) * 38; }
     Rift* m;
     Plugin* plugin;
+    std::function<bool(NVGcontext*, const ViewSettings&)> drawMap{};
     sc::ui::ThemeFramebuffer* chrome = nullptr;
     void caption(float x, float y, std::string text, bool out = false) {
         chrome->addChild(new sc::ui::Caption({x - 27, y - 5}, {54, 10}, text, 7.8f, out));
@@ -68,9 +69,9 @@ struct Layout {
                                           : sc::productAccent(sc::ProductId::Audio));
         };
         button->hint = [hint] { return std::string(hint); };
-        if (id == Rift::Freeze) {
-            button->value = []() { return std::string("Freeze"); };
-            button->selected = [source] { return source && source->choice(Rift::Freeze); };
+        if (id == Rift::Freeze || id == Rift::Map) {
+            button->value = [id]() { return std::string(id == Rift::Map ? "Map" : "Freeze"); };
+            button->selected = [source, id] { return source && source->choice(id); };
             button->activate = [source, id] {
                 if (source)
                     selectValue(source->id, id, !source->choice(id));
@@ -135,13 +136,21 @@ struct Layout {
         selector(screenX + 76, rowY(0), 50, Rift::Projection, axes, XZ, "Projection plane");
         selector(screenX + 130, rowY(0), 79, Rift::Interaction, modes, Cross, "Coupling mode");
         selector(screenX + 213, rowY(0), 59, Rift::Freeze, views, 0, "Freeze visual history only");
+        selector(left + 4, rowY(7), 64, Rift::Map, views, 0,
+                 "Show the XY brightness map. Right-click the panel for brightness.");
         auto* display = new sc::ui::TrajectoryDisplay;
         display->box = {{screenX, 82}, {screenWidth, screenHeight}};
         if (m) {
             auto* source = m;
-            display->read = [source](auto& paths) {
+            display->prepare = [source, background = drawMap](NVGcontext* vg, auto& paths) {
                 source->previewRequest.store(true, std::memory_order_relaxed);
-                source->trajectory.project(paths, source->settingsForFrame(), aspect);
+                auto settings = source->settingsForFrame();
+                if (background && source->choice(Rift::Map) && background(vg, settings)) {
+                    settings.axis = XY;
+                    if (settings.view == Spatial)
+                        settings.view = Overlay;
+                }
+                source->trajectory.project(paths, settings, aspect);
             };
         } else {
             Engine core;
@@ -163,14 +172,16 @@ struct Layout {
             control(i, center - gap / 2, row, gap);
         }
         chrome->addChild(new Card({592, 46}, {116, 304}, Card::Kind::Output));
-        caption(outputX(1), rowY(0), "AUDIO", true);
-        caption(outputX(1), rowY(3), "MOTION", true);
-        for (int i = 0; i < Rift::Image; ++i) {
-            bool xyz = i >= Rift::X && i <= Rift::Z;
-            float x = outputX(xyz ? i - Rift::X : 2 * ((i < Rift::X ? i : i - Rift::Env) % 2));
-            float row = rowY(i < Rift::X ? 1 + i / 2 : xyz ? 4 : 5);
-            caption(x, row - 17, outs[i], true);
-            panel.addOutput(createOutputCentered<sc::ui::OutputPort>({x, row}, m, i));
+        caption(outputX(1), rowY(0), "AUDIO / MOTION", true);
+        constexpr int ids[] = {Rift::A,        Rift::B,     Rift::Env,     Rift::L,       Rift::R,
+                               Rift::EventOut, Rift::X,     Rift::Y,       Rift::Z,       Rift::Dist,
+                               Rift::SyncOut,  Rift::Orbit, Rift::Tension, Rift::Collide, Rift::Escape};
+        constexpr const char* labels[] = {"DIST", "SYNC", "TENSION", "COLLIDE", "ESCAPE", "ORBIT"};
+        for (int i = 0; i < 15; ++i) {
+            int id = ids[i];
+            float x = outputX(i % 3), row = rowY(1 + i / 3);
+            caption(x, row - 17, id < Rift::Image ? outs[id] : labels[id - Rift::Dist], true);
+            panel.addOutput(createOutputCentered<sc::ui::OutputPort>({x, row}, m, id));
         }
     }
 };

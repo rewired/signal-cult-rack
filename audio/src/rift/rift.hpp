@@ -1,5 +1,6 @@
 #pragma once
 #include "trajectory.hpp"
+#include "relationship.hpp"
 #include "../../../video/src/latest_frame.hpp"
 #include <sc/ui.hpp>
 namespace rift {
@@ -51,7 +52,10 @@ struct Rift : Base {
         LightA = VisualInfluence + DisplayCount,
         LightB,
         LightDepth,
-        Params = LightDepth + 2
+        Map = LightDepth + 2,
+        Brightness,
+        Radius,
+        Params
     };
     enum {
         InA = Count,
@@ -68,7 +72,27 @@ struct Rift : Base {
         Run = LightCv + 2,
         Inputs
     };
-    enum { A, B, L, R, X, Y, Z, Env, EventOut, Image, MaskA, MaskB, Outputs };
+    enum {
+        A,
+        B,
+        L,
+        R,
+        X,
+        Y,
+        Z,
+        Env,
+        EventOut,
+        Image,
+        MaskA,
+        MaskB,
+        Dist,
+        SyncOut,
+        Tension,
+        Collide,
+        Escape,
+        Orbit,
+        Outputs
+    };
     video::LatestFrame<LumaField> fields;
     std::atomic<unsigned> revision{1};
     const LumaField* field = nullptr;
@@ -79,6 +103,15 @@ struct Rift : Base {
     void invalidateField() { revision.fetch_add(1, std::memory_order_release); }
     void onPortChange(const PortChangeEvent& e) override {
         Base::onPortChange(e);
+        if (e.type == engine::Port::OUTPUT && e.portId >= Dist && e.portId < Outputs) {
+            unsigned bit = 1u << (e.portId - Dist);
+            if (e.connecting)
+                demand |= bit;
+            else {
+                demand &= ~bit;
+                relation.prior &= ~bit;
+            }
+        }
         if (e.type == engine::Port::INPUT && e.portId == VideoIn)
             invalidateField();
     }
@@ -104,6 +137,10 @@ struct Rift : Base {
         for (int i = 0; i < 2; ++i)
             s.in[i] += 10.f * lane->getVoltage(i) * mod(LightA + i).liveNorm;
     }
+    Relationship relation;
+    unsigned demand = 0;
+    static constexpr float radii[] = {.05f, .10f, .15f, .20f, .30f, .40f};
+    static constexpr float opacity[] = {.1f, .2f, .35f, .5f, .75f, 1.f};
     Engine core;
     Trajectory trajectory;
     // A draw renews a brief lease. Hidden panels stop requesting samples even
@@ -171,6 +208,15 @@ struct Rift : Base {
             configParam(LightDepth + i, -1, 1, 0, name + " influence", "%", 0, 100);
             configInput(LightCv + i, name + " CV");
         }
+        configSwitch(Map, 0, 1, 0, "XY input map", {"Off", "On"});
+        configSwitch(Brightness, 0, 5, 2, "Map brightness", {"10%", "20%", "35%", "50%", "75%", "100%"});
+        configSwitch(Radius, 0, 5, 2, "Contact distance", {"5%", "10%", "15%", "20%", "30%", "40%"});
+        configOutput(Dist, "XYZ distance (0–10 V)");
+        configOutput(SyncOut, "Motion alignment (0–10 V)");
+        configOutput(Tension, "Coupling strength (0–10 V)");
+        configOutput(Collide, "Enter contact (10 V, 1 ms)");
+        configOutput(Escape, "Leave contact (10 V, 1 ms)");
+        configOutput(Orbit, "Relative XY rotation (±5 V)");
         configOutput(Image, "Trajectory image");
         configOutput(MaskA, "A trace mask");
         configOutput(MaskB, "B trace mask");
@@ -182,6 +228,7 @@ struct Rift : Base {
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
         core.reset();
+        relation = {};
         trajectory.reset();
         clk.reset();
         hit.reset();
@@ -205,10 +252,10 @@ struct Rift : Base {
     }
     int choice(int id) {
         return clamp(int(params[id].getValue() + .5f), 0,
-                     id == Interaction ? 5
-                     : id == Freeze    ? 1
-                     : id >= ViewMode  ? 2
-                                       : 3);
+                     id == Interaction || id == Brightness || id == Radius ? 5
+                     : id == Freeze || id == Map                           ? 1
+                     : id >= ViewMode                                      ? 2
+                                                                           : 3);
     }
     void process(const ProcessArgs& args) override {
         bool pulse = clk.process(inputs[Clock].getVoltage());
@@ -216,8 +263,10 @@ struct Rift : Base {
         hold.process(inputs[Hold].getVoltage());
         run.process(inputs[Run].getNormalVoltage(10.f));
         bool frozen = hold.isHigh() || !run.isHigh();
-        if (rst.process(inputs[Reset].getVoltage())) {
+        bool reset = rst.process(inputs[Reset].getVoltage());
+        if (reset) {
             core.reset();
+            relation = {};
             trajectory.reset();
         } else if (frozen)
             core.trigger = 0;
@@ -233,7 +282,8 @@ struct Rift : Base {
             if (inputs[VideoIn].isConnected())
                 applyField(s);
             s.mode = choice(Interaction);
-            core.tick(s, args.sampleTime, pulse);
+            core.tick(s, args.sampleTime, pulse,
+                      demand & Relationship::Tension ? &relation.tension : nullptr);
             if (traceRequested(args.sampleRate)) {
                 if (!choice(Freeze)) {
                     if (!tracing)
@@ -253,6 +303,27 @@ struct Rift : Base {
             outputs[X].setVoltage(5 * soft(v.pos.x), i);
             outputs[Y].setVoltage(5 * soft(v.pos.y), i);
             outputs[Z].setVoltage(5 * soft(v.pos.z), i);
+        }
+        if (demand) {
+            if (frozen || reset)
+                relation.silence();
+            if (!frozen || reset) {
+                auto pos = [&](int i) {
+                    return Point{outputs[X].getVoltage(i) * .2f, outputs[Y].getVoltage(i) * .2f,
+                                 outputs[Z].getVoltage(i) * .2f};
+                };
+                if (demand & ~Relationship::Tension)
+                    relation.advance(pos(0), pos(1), args.sampleTime, demand,
+                                     demand & (Relationship::Collide | Relationship::Escape)
+                                         ? radii[choice(Radius)]
+                                         : 0.f);
+            }
+            outputs[Dist].setVoltage(relation.distance);
+            outputs[SyncOut].setVoltage(relation.sync);
+            outputs[Tension].setVoltage(relation.tension);
+            outputs[Collide].setVoltage(relation.enter > 0 ? 10.f : 0.f);
+            outputs[Escape].setVoltage(relation.leave > 0 ? 10.f : 0.f);
+            outputs[Orbit].setVoltage(relation.orbit);
         }
         outputs[L].setVoltage(frozen ? 0 : core.left);
         outputs[R].setVoltage(frozen ? 0 : core.right);

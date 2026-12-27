@@ -61,8 +61,8 @@
       "id": "rift",
       "name": "Strange Pact",
       "group": "Audio and motion",
-      "title": "Draw two oscillators while you listen",
-      "lead": "Strange Pact uses 48 HP. Patch a picture into the left IMAGE jack to steer both oscillators with light. Patch L and R to a quiet stereo output. The panel draws A in turquoise and B in red. Connect the right IMAGE output to Monitor to see the same paths without the panel grid or labels. Drag the center of a knob vertically for its base value. Drag its ring for signed Influence (−100% to +100%). A ±10 V signal at full Influence moves the value by up to one full turn within its limits. Right-click the panel and choose CV input position to swap jacks and knobs across the panel or in one of seven banks, numbered from left to right. Optimize for connected cables chooses each bank’s side once, based on the incoming cables. Ties keep the current side.",
+      "title": "Strange Pact — Coupled Chaos Synthesizer",
+      "lead": "Two strange attractors. One evolving relationship. Distance becomes voltage. Encounters become rhythm. Light bends their paths. Strange Pact uses 48 HP. Patch a picture into the left IMAGE jack to steer both oscillators with light. Patch L and R to a quiet stereo output. The panel draws A in turquoise and B in red. Connect the right IMAGE output to Monitor to see the selected video projection without the panel map, grid or labels. Drag the center of a knob vertically for its base value. Drag its ring for signed Influence (−100% to +100%). A ±10 V signal at full Influence moves the value by up to one full turn within its limits. Right-click the panel and choose CV input position to swap jacks and knobs across the panel or in one of seven banks, numbered from left to right. Optimize for connected cables chooses each bank’s side once, based on the incoming cables. Ties keep the current side.",
       "image": "Rift",
       "w": 720,
       "h": 380,
@@ -182,25 +182,25 @@
         ],
         [
           592,
-          46,
-          116,
-          115,
+          84,
+          77,
+          76,
           "A, B and L/R",
           "A and B carry individual DC-blocked audio. L and R carry the stereo mix. All four outputs are bounded to ±5 V."
         ],
         [
           592,
-          161,
+          160,
           116,
-          75,
+          38,
           "XYZ",
           "Each axis carries two channels within ±5 V. Channel 1 is A and channel 2 is B. Connect all three to Vector Scope in XYZ mode for a second, independent view."
         ],
         [
-          592,
-          236,
-          116,
-          36,
+          669,
+          84,
+          39,
+          76,
           "ENV and EVENT",
           "ENV follows combined XY movement at 0–10 V. EVENT emits 10 V for 1 ms when A passes B on X. It rearms once A falls behind B by 0.05 internal units."
         ],
@@ -280,9 +280,41 @@
           12,
           233,
           72,
-          88,
+          86,
           "Light A and Light B",
           "Set the two depths independently from 0 to 100%. White adds up to +10 V and black adds up to −10 V to the corresponding audio input before its ±10 V limit. Half brightness is neutral. Transparent pixels count as black. Energy scales this force. Turn Couple to zero to keep one system from passing the effect to the other. The two CV rings set signed Influence."
+        ],
+        [
+          12,
+          319,
+          72,
+          30,
+          "Map · input brightness",
+          "Press Map with IMAGE connected to see the sampled 128 × 128 brightness field behind the paths. The white tips show the latest XY locations. Dual repeats the field for A and B. Overlay and 3D share one XY map. Zoom and Rotate move the paths and map together. Switch Map off to restore the selected projection. Right-click the panel for Map brightness (10–100%, initially 35%). Freeze holds the visible map and paths. These settings leave the image force and the three outgoing pictures independent of map brightness."
+        ],
+        [
+          592,
+          198,
+          116,
+          38,
+          "DIST, SYNC and ORBIT",
+          "DIST measures XYZ separation from 0 to 10 V across the full ±5 V cube diagonal. Try it on Zoom. SYNC measures how closely the two directions of travel align over about 30 ms, from 0 V for opposite or stationary motion to 10 V for parallel motion. ORBIT follows the angular speed of the line between the two XY points, positive counterclockwise, clipped to ±5 V at about ten turns per second. It returns to zero at coincidence."
+        ],
+        [
+          592,
+          236,
+          39,
+          36,
+          "TENSION",
+          "0–10 V measures the combined magnitude of the two coupling forces. In Mutate it measures the changes in Chaos instead. Turn Couple to zero to remove tension. Patch to Fold or a filter cutoff to hear the interaction."
+        ],
+        [
+          631,
+          236,
+          77,
+          36,
+          "COLLIDE and ESCAPE",
+          "COLLIDE emits 10 V for 1 ms when DIST enters the contact zone, ESCAPE when it leaves. Right-click the panel and choose Contact distance (5–40% of the full diagonal). At the default 15%, entry is at 1.5 V and exit at 1.7 V. The 0.2 V gap prevents chatter. Connecting a cable or resetting sets the initial state silently. HOLD or a low RUN gate silences both triggers and ORBIT."
         ]
       ],
       "markerEdges": [
@@ -312,10 +344,14 @@
         "right",
         "left",
         "top",
-        "bottom"
+        "bottom",
+        "bottom",
+        "right",
+        "bottom",
+        "right"
       ],
-      "tryIt": "Open Strange Pact - Light Field and press RUN. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
-      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope light field brightness video input RUN"
+      "tryIt": "Open Strange Pact - Close Encounters and press RUN. DIST drives Zoom, TENSION drives Fold B and COLLIDE kicks both systems through HIT. Change Contact distance and listen for a different pattern of accents. Turn Map off, then on again. Only the local preview changes. For a comparison without these three cables, open Strange Pact - Light Field. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
+      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope light field brightness video input RUN Map brightness distance alignment orbit tension collide escape rhythm sync contact"
     }
   ]
 }

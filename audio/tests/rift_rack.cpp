@@ -3,6 +3,80 @@
 #include "../src/rift/plugin.cpp"
 #include <cassert>
 int main() {
+    {
+        using R = rift::Relationship;
+        for (float rate : {44100.f, 48000.f, 96000.f, 192000.f}) {
+            R edges;
+            auto place = [&](float x) {
+                edges.advance({x, 0, 0}, {0, 0, 0}, 1.f / rate, R::Collide | R::Escape, .1f);
+            };
+            place(1);
+            place(.1f);
+            for (bool entering : {true, false}) {
+                if (!entering)
+                    place(1);
+                int ticks = 0;
+                while ((entering ? edges.enter : edges.leave) > 0 && ticks < 256) {
+                    place(entering ? .1f : 1.f);
+                    ++ticks;
+                }
+                assert(std::abs(ticks - rate * .001f) <= 1.01f);
+            }
+            assert(!edges.distance && !edges.sync && !edges.orbit);
+            R orbit;
+            orbit.advance({1, 0, 0}, {0, 0, 0}, 1.f / rate, R::Orbit, 0);
+            float angle = 6.2831853f * 2 / rate;
+            orbit.advance({std::cos(angle), std::sin(angle), 0}, {0, 0, 0}, 1.f / rate, R::Orbit, 0);
+            assert(std::abs(orbit.orbit - 1) < .001f);
+        }
+        for (int mode = rift::Sync; mode <= rift::Mutate; ++mode) {
+            rift::Settings s;
+            s.mode = mode;
+            auto core = std::make_unique<rift::Engine>();
+            float tension = -1;
+            s.p[rift::Couple] = 0;
+            core->tick(s, 1.f / 48000, false, &tension);
+            assert(tension == 0);
+            s.p[rift::Couple] = 1;
+            s.p[rift::AtoB] = s.p[rift::BtoA] = 1;
+            for (int i = 0; i < 1000; ++i) {
+                core->tick(s, 1.f / 48000, false, &tension);
+                assert(tension >= 0 && tension <= 10);
+            }
+        }
+        R r;
+        constexpr float dt = 1.f / 48000;
+        auto move = [&](float x, float y = 0.f) { r.advance({x, y, 0}, {0, 0, 0}, dt, 63, .15f); };
+        move(.8f);
+        assert(!r.enter && !r.leave && !r.orbit);
+        move(.45f);
+        assert(r.enter && !r.leave && r.inside);
+        int ticks = 0;
+        while (r.enter && ticks < 60) {
+            move(.55f);
+            ++ticks;
+        }
+        assert(ticks >= 47 && ticks <= 49 && r.inside);
+        move(.75f);
+        assert(!r.enter && r.leave && !r.inside);
+        r.silence();
+        move(.5f);
+        assert(!r.enter && !r.leave);
+        move(.5f, .001f);
+        assert(r.orbit > 0 && r.orbit <= 5);
+        move(.5f, 0);
+        assert(r.orbit < 0 && r.orbit >= -5);
+        for (int i = 0; i < 12000; ++i) {
+            float x = std::sin(i * .001f);
+            r.advance({x, 0, 0}, {x, 0, 0}, dt, 63, .15f);
+        }
+        assert(!r.distance && r.sync > 9.9f && r.orbit == 0);
+        for (int i = 0; i < 12000; ++i) {
+            float x = std::sin(i * .001f);
+            r.advance({x, 0, 0}, {-x, 0, 0}, dt, 63, .15f);
+        }
+        assert(r.sync < .1f);
+    }
     rack::Context ctx;
     ctx.engine = new rack::engine::Engine;
     rack::contextSet(&ctx);
@@ -139,6 +213,13 @@ int main() {
         for (int i = 0; i < M::Image; ++i)
             audio->outputs[i].channels = hybrid->outputs[i].channels = 1;
         hybrid->outputs[M::MaskA].channels = 1;
+        static_assert(M::Dist == 12 && M::Orbit == 17 && M::Map == 62);
+        for (int i = M::Dist; i < M::Outputs; ++i) {
+            hybrid->outputs[i].channels = 1;
+            hybrid->onPortChange({true, rack::engine::Port::OUTPUT, i});
+        }
+        assert(hybrid->demand == 63 && !audio->demand);
+        float peaks[6]{};
         // A pending frame must stay unread when only the outputs are patched.
         rift::LumaField pending;
         pending.revision = hybrid->revision.load();
@@ -150,12 +231,25 @@ int main() {
                 hybrid->params[M::Freeze].setValue(n == 11000);
             audio->process(args);
             hybrid->process(args);
+            for (int i = M::Dist; i < M::Outputs; ++i) {
+                float v = hybrid->outputs[i].getVoltage();
+                assert(v >= (i == M::Orbit ? -5 : 0) && v <= (i == M::Orbit ? 5 : 10));
+                peaks[i - M::Dist] = std::max(peaks[i - M::Dist], std::abs(v));
+            }
             if (n % 800 == 0)
                 hybrid->trajectory.project(lines, hybrid->settingsForFrame(), 2.f);
             for (int port = 0; port < M::Image; ++port)
                 for (int c = 0; c < audio->outputs[port].getChannels(); ++c)
                     assert(audio->outputs[port].getVoltage(c) == hybrid->outputs[port].getVoltage(c));
         }
+        for (float peak : peaks)
+            assert(peak > 0);
+        hybrid->inputs[M::Hold].setVoltage(10);
+        hybrid->process(args);
+        assert(!hybrid->outputs[M::Collide].getVoltage() && !hybrid->outputs[M::Escape].getVoltage());
+        for (int i = M::Dist; i < M::Outputs; ++i)
+            hybrid->onPortChange({false, rack::engine::Port::OUTPUT, i});
+        assert(!hybrid->demand && !audio->relation.prior);
         assert(!hybrid->field && hybrid->fields.consume());
         assert(!audio->tracing && hybrid->tracing && !lines[0].points.empty());
     }

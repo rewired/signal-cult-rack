@@ -101,7 +101,7 @@
     {
       "slug": "Rift",
       "name": "Strange Pact",
-      "description": "Coupled chaos oscillators with XY image sampling, stereo audio, polyphonic XYZ, a live trajectory display, video and two masks",
+      "description": "Coupled chaos synthesizer with distance and motion CV, contact triggers, XY image sampling, stereo audio, video and two masks",
       "tags": [
         "Oscillator",
         "Chaos",

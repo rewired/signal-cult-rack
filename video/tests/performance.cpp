@@ -1543,9 +1543,10 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
             check(onGrid(port->box.getCenter().y),"Strange Pact input off grid");
         for(int i=0;i<R::Outputs;++i){
             auto center=panel->getOutput(i)->box.getCenter();
-            check(i<R::Image ? onGrid(center.y) : center.y==sc::ui::kPrimaryIoY,
+            bool video=i>=R::Image && i<=R::MaskB;
+            check(!video ? onGrid(center.y) : center.y==sc::ui::kPrimaryIoY,
                   "Strange Pact output off grid");
-            if(i>=R::Image)
+            if(video)
                 check(center.x==panel->getOutput(R::X+i-R::Image)->box.getCenter().x,
                       "Strange Pact video and motion columns");
         }
@@ -1620,6 +1621,9 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
             glFinish();
         }
         check(sampler.target.fbo && !panel->evaluator.program,"Rift input started trace renderer");
+        check(!sampler.image,"Hidden map allocated a texture");
+        check(!panel->providesVideoOutput(R::Dist) && !panel->providesVideoOutput(R::Orbit),
+              "Relationship CV mistaken for video");
         auto* frame=m->fields.consume();
         check(frame && frame->revision==m->revision.load(),"Rift missing image");
         auto range=std::minmax_element(frame->pixels.begin(),frame->pixels.end());

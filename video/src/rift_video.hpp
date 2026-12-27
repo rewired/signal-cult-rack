@@ -145,12 +145,70 @@ struct RiftSampler {
     VideoProgram program;
     RenderTarget target;
     LiveRead transfer;
+    // The UI retains the completed readback. Only visible Map draws convert it.
+    rift::LumaField frame;
+    std::unique_ptr<window::Image> image;
+    unsigned uploaded = 0;
+    bool dirty = false;
+    bool drawMap(NVGcontext* vg, rift::Rift* m, const rift::ViewSettings& settings) {
+        using M = rift::Rift;
+        using L = rift::Layout;
+        if (!revision || frame.revision != revision ||
+            m->revision.load(std::memory_order_acquire) != revision)
+            return false;
+        constexpr int n = rift::LumaField::side;
+        if (!image || uploaded != revision || (dirty && !m->choice(M::Freeze))) {
+            std::array<unsigned char, 4 * n * n> rgba;
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x) {
+                    auto l = static_cast<unsigned char>(frame.pixels[(n - 1 - y) * n + x] * 255.f + .5f);
+                    auto* pixel = rgba.data() + 4 * (y * n + x);
+                    pixel[0] = pixel[1] = pixel[2] = l;
+                    pixel[3] = 255;
+                }
+            if (!image) {
+                int handle = nvgCreateImageRGBA(vg, n, n, 0, rgba.data());
+                if (!handle)
+                    return false;
+                image = std::make_unique<window::Image>();
+                image->vg = vg;
+                image->handle = handle;
+            } else
+                nvgUpdateImage(vg, image->handle, rgba.data());
+            uploaded = revision;
+            dirty = false;
+        }
+        int count = settings.view == rift::Dual ? 2 : 1;
+        float width = L::screenWidth / count, side = L::screenHeight * settings.scale(L::aspect);
+        float alpha = M::opacity[m->choice(M::Brightness)];
+        for (int i = 0; i < count; ++i) {
+            nvgSave(vg);
+            nvgIntersectScissor(vg, i * width, 0, width, L::screenHeight);
+            nvgTranslate(vg, (i + .5f) * width, .5f * L::screenHeight);
+            nvgRotate(vg, -settings.angle());
+            nvgBeginPath(vg);
+            nvgRect(vg, -side / 2, -side / 2, side, side);
+            nvgFillPaint(vg, nvgImagePattern(vg, -side / 2, -side / 2, side, side, 0, image->handle, alpha));
+            nvgFill(vg);
+            nvgRestore(vg);
+        }
+        if (APP->window->uiFont) {
+            nvgFontFaceId(vg, APP->window->uiFont->handle);
+            nvgFontSize(vg, 9);
+            nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
+            nvgFillColor(vg, nvgRGB(255, 255, 255));
+            nvgText(vg, L::screenWidth - 7, 10, "XY", nullptr);
+        }
+        return true;
+    }
     unsigned revision = 0;
     double last = -1;
     void release(rift::Rift* m) {
         if (!revision)
             return;
         transfer.release();
+        image.reset();
+        frame.revision = uploaded = 0;
         target.release();
         program.release();
         if (m)
@@ -189,10 +247,11 @@ struct RiftSampler {
         glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
         glViewport(0, 0, n, n);
         program.draw(Pass::ReadRaster, size, src.texture);
-        rift::LumaField frame;
-        frame.revision = revision;
-        if (transfer.read(size, GL_RED, GL_FLOAT, frame.pixels.data(), sizeof(frame.pixels), true))
+        if (transfer.read(size, GL_RED, GL_FLOAT, frame.pixels.data(), sizeof(frame.pixels), true)) {
+            frame.revision = revision;
+            dirty = true;
             m->fields.publish(frame);
+        }
     }
 };
 struct RiftPanel final : VideoNode {
@@ -205,6 +264,9 @@ struct RiftPanel final : VideoNode {
     }
     explicit RiftPanel(M* m) : VideoNode(m, 48, "Strange Pact", nullptr, M::Outputs), evaluator(m) {
         rift::Layout controls{*this, m, pluginInstance};
+        controls.drawMap = [this, m](NVGcontext* vg, const rift::ViewSettings& v) {
+            return sampler.drawMap(vg, m, v);
+        };
         controls.build();
         controls.caption(rift::Layout::outputX(1), 281, "VIDEO", true);
         const char* labels[] = {"IMAGE", "MASK A", "MASK B"};
@@ -233,8 +295,23 @@ struct RiftPanel final : VideoNode {
     }
     void appendContextMenu(ui::Menu* menu) override {
         VideoNode::appendContextMenu(menu);
-        if (auto* m = dynamic_cast<M*>(module))
+        if (auto* m = dynamic_cast<M*>(module)) {
             sc::addAccentMenu(menu, m);
+            menu->addChild(new ui::MenuSeparator);
+            auto choices = [menu, m](int id, const std::string& label, const float* values) {
+                auto percent = [values](int i) { return std::to_string(int(100 * values[i] + .5f)) + "%"; };
+                menu->addChild(createSubmenuItem(
+                    label, percent(m->choice(id)), [id, percent, mid = m->id](ui::Menu* sub) {
+                        if (auto* source = sc::findModule<M>(mid))
+                            for (int i = 0; i < 6; ++i)
+                                sub->addChild(
+                                    createMenuItem(percent(i), CHECKMARK(i == source->choice(id)),
+                                                   [mid, id, i] { rift::selectValue(mid, id, i); }));
+                    }));
+            };
+            choices(M::Brightness, "Map brightness", M::opacity);
+            choices(M::Radius, "Contact distance", M::radii);
+        }
     }
 };
 } // namespace video

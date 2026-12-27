@@ -98,7 +98,9 @@ struct Engine {
         activity = trigger = left = right = 0;
         armed = false; // Initial X difference is positive. Wait for a real crossing.
     }
-    void tick(const Settings& s, float dt, bool impulse) {
+    void tick(const Settings& s, float dt, bool impulse, float* tension = nullptr) {
+        if (tension)
+            *tension = 0;
         const auto* p = s.p;
         int delay = std::min(size - 1, int(.04f * p[Delay] * p[Delay] / dt));
         const Point start[] = {voice[0].pos, voice[1].pos};
@@ -132,6 +134,9 @@ struct Engine {
                 break;
             }
             float drive = soft(signal * (1 + 6 * p[Drive])) * gain;
+            // Peak drive per direction is 2. Mutate acts on bounded chaos instead.
+            if (tension)
+                *tension += s.mode == Mutate ? 5.f * std::abs(c - k[Chaos]) : 2.5f * std::abs(drive);
             float force = drive + .28f * (p[Bias] - .5f) + k[Memory] * .45f * v.memory +
                           clean(s.in[i]) * .08f * k[Energy];
             if (impulse)

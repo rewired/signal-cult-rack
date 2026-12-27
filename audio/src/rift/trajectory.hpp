@@ -9,6 +9,10 @@ enum Axis { XY, XZ, YZ };
 enum DisplayControl { History, Persistence, Zoom, Rotation, Tilt, DisplayCount };
 struct ViewSettings {
     int view = Dual, axis = XZ;
+    float scale(float aspect) const {
+        return std::exp2(4 * control[Zoom] - 2) * std::min(1.f, aspect * (view == Dual ? .5f : 1.f));
+    }
+    float angle() const { return (control[Rotation] - .5f) * 6.2831853f; }
     float control[DisplayCount] = {.52f, .65f, .5f, .5f, 2.f / 3.f};
 };
 
@@ -62,12 +66,12 @@ class Trajectory {
         float seconds = .005f + .245f * s.control[History] * s.control[History];
         unsigned count = std::min(unsigned(cursor & 65535), unsigned(rate * seconds));
         unsigned stride = std::max(1u, (count + 4095) / 4096);
-        float angle = (s.control[Rotation] - .5f) * 6.2831853f;
+        float angle = s.angle();
         float sn = std::sin(angle), cs = std::cos(angle);
         float tilt = (s.control[Tilt] - .5f) * 3.14159265f;
         float st = std::sin(tilt), ct = std::cos(tilt);
         bool dual = s.view == Dual;
-        float zoom = std::exp2(4 * s.control[Zoom] - 2) * std::min(1.f, aspect * (dual ? .5f : 1.f));
+        float zoom = s.scale(aspect);
         float decay = std::exp2(5 - 6 * s.control[Persistence]);
         traces.resize(2);
         for (int i = 0; i < 2; ++i) {
