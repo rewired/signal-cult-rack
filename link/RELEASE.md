@@ -1,9 +1,5 @@
 # Signal Cult Link releases
 
-## 2.2.3
-
-Receive routing menus safely ignore actions after the target module has been removed.
-
 ## 2.2.0
 
 The optional [desktop bridge](internet/README.md) connects Rack sessions over WebRTC or direct TCP. See the [combined changelog](../CHANGELOG.md) for setup and compatibility notes.

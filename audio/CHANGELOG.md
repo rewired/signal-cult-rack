@@ -1,9 +1,5 @@
 # Changelog
 
-## 2.2.3
-
-Score resumes when a high FRZ cable is removed. The Score exercise now explains EXT WAIT, EXT SYNC, the measured tempo and EXT HOLD.
-
 ## 2.2.2
 
 Drift now occupies 68 HP. Leave 18 HP more room in existing racks. The header is clear for dragging.
