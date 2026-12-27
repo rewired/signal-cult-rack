@@ -689,6 +689,7 @@ struct TextInput : ui::TextField {
 };
 
 struct VectorTextState : VectorState {
+	std::string cachedText;
 	static constexpr int outputCount = 1;
 	std::shared_ptr<TextCatalog> catalog=acquireTextCatalog();
 	typography::Layout layout;
@@ -716,7 +717,8 @@ struct VectorTextState : VectorState {
 		}
 		std::vector<double> values{double(c.version), double(cueKey), double(cueIdx)};
 		for (int i=0;i<8;++i) values.push_back(m.value(i));
-		if (cache[0].matches(m.revision,values)) return cache[0].frame;
+		if (cachedText == activeDoc.text && cache[0].matches(m.revision,values)) return cache[0].frame;
+		cachedText = activeDoc.text;
 		typography::Settings s{values[3]*.01,values[4],values[5],values[6]*.01,values[7]*.01};
 		for (int i=0;i<3;++i) s.axes[i]=float(values[i+8]*.01);
 		return cache[0].store(m.revision,std::move(values),result(layout.make(*f,activeDoc,s)));
@@ -874,7 +876,7 @@ struct VectorTextPanel : EvaluationPanel<VectorPanel, VectorTextState> {
 			renderer.catalog->poll();
 			if (cueOverlay) {
 				auto* exp = module->leftExpander.module;
-				const bool hasCue = exp && exp->model && exp->model->plugin == pluginInstance &&
+				const bool hasCue = !module->isBypassed() && exp && exp->model && exp->model->plugin == pluginInstance &&
 					exp->model->slug == "TextCue" && !exp->isBypassed();
 				cueOverlay->linked = hasCue;
 				cueOverlay->flash = hasCue ? static_cast<TextCue*>(exp)->trigFlash.load(std::memory_order_relaxed) : 0.f;

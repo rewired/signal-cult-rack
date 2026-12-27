@@ -672,7 +672,7 @@ struct Score : sc::ModuleBase {
         keepHigh = keepButton;
         bool mutate = mutateEdge.process(inputs[MutateIn]);
         bool nextPart = nextEdge.process(inputs[NextIn]);
-        freezeGate.process(inputs[FreezeIn]);
+        freezeGate.process(inputs[FreezeIn].getNormalVoltage(0.f));
         Signal input;
         Moment at;
         int status = 0, hops = 0;

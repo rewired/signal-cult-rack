@@ -22,7 +22,23 @@ require(json.loads((ROOT / 'plugin.json').read_text('utf8')) == expected, 'Stale
 
 
 def patch(raw, name, *, allowed=models):
-    modules = json.loads(raw)['modules']
+    data = json.loads(raw)
+    modules = data['modules']
+    ids = {m['id'] for m in modules}
+    require(len(ids) == len(modules), f'{name} has duplicate module IDs')
+    for cable in data['cables']:
+        require(cable['inputModuleId'] in ids and cable['outputModuleId'] in ids,
+                f'{name} has a missing cable endpoint')
+    for module in modules:
+        if module['plugin'] != 'Stoermelder-P1':
+            continue
+        if module['model'] == 'Glue':
+            for label in module['data']['labels']:
+                require(label['moduleId'] in ids, f'{name} has a missing GLUE target')
+        if module['model'] == 'Goto':
+            for point in module['data']['jumpPoints']:
+                require(point['moduleId'] == -1 or point['moduleId'] in ids,
+                        f'{name} has a missing GOTO target')
     count = 0
     for m in modules:
         slug = m['plugin']
@@ -74,7 +90,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('archives', type=Path, nargs='*')
 args = parser.parse_args()
 samples = [*ROOT.glob('audio/examples/**/*.vcv'), *ROOT.glob('audio/docs/**/*.vcv'), ROOT / 'audio/tests/wired.vcv',
-           *ROOT.glob('video/*.vcv'), *ROOT.glob('video/docs/**/*.vcv'), *ROOT.glob('docs/scenes/*.vcv'),
+           *ROOT.glob('video/*.vcv'), *ROOT.glob('video/docs/**/*.vcv'), *ROOT.glob('docs/**/*.vcv'),
            *ROOT.glob('link/patches/**/*.vcv')]
 print(len(samples), 'source patches,', sum(patch(p.read_bytes(), p) for p in samples), 'references')
 lab = ROOT / 'video/tests/Take Lab.vcv'

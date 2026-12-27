@@ -41,7 +41,7 @@ I0|Connect a picture|Patch a red-ring output to IN. The display reports the inco
 90,191|Render take|Render the last or selected take. Cancel render keeps the source. Save and render starts automatically only after a clean stop.
 I1|Trigger or RUN gate|In Manual mode, one rising edge starts a take and the next stops it. Rise to 1 V and return to 0.1 V or less between pulses. In Arm for RUN gate mode, arm while low, then hold the gate high to record. A fall to 0.1 V or less stops recording.
 100,247|REC / STOP|Start and stop manually, or arm while RUN is low. Press again before RUN to disarm. Wait for Saved or Take saved before closing Rack.
-I0|Video|Connect a video chain. Wait for each Media source to load. Keep the originals in place for rendering. Recorder saves external CV and audio values. Feedback starts with empty buffers.
+I0|Video|Connect a video chain. Wait for each Media source to load. Keep the originals in place for rendering. Recorder saves external CV and audio values. In Text Cue’s Trigger mode it also saves the starting line and each line change from buttons or cables. Feedback starts with empty buffers.
 I2|Stereo|Patch L / MONO for both channels or connect R for stereo. Each jack reads only channel 1 and clips beyond ±5 V. With only R patched, the left channel is silent.
 !Record a ten-second test|Install FFmpeg and restart Rack. Choose a project folder in Format Master. Set Output to 1080p, 24 fps and MP4 · HEVC (CPU). Choose Save and render. Press REC / STOP twice about ten seconds apart. Look in Videos for the finished MP4.
 ?My new frame rate is ignored|Output FPS is fixed at capture. Change the frame rate before the next performance. You can change resolution, codec and bit depth for a new render of an existing take.

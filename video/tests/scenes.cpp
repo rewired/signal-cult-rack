@@ -223,8 +223,17 @@ static void clocked() {
 	int bar = 0;
 	for (int f = 31; f < 5 * Rig::beat; ++f) { r.step(true); if (r.value(0) == 9.f) { bar = f; break; } }
 	expect(std::abs(bar - Rig::beat) <= Scenes::fadeStride, "Fade 1 lasts one beat");
+	r.press(Scenes::PAD, true);
+	expect(s.queuedScene == 0, "Queue before clock loss");
 	r.run(8 * Rig::beat);
 	expect(!s.heardBeat, "Three silent beats count as stopped");
+	expect(s.queuedScene == -1 && s.activeScene == 0, "Clock timeout commits the queued look");
+	r.run(2 * Rig::beat, true);
+	expect(s.activeScene == 0 && s.queuedScene == -1, "No stale change on restart");
+	r.press(Scenes::PAD + 1, true);
+	s.inputs[Scenes::CLOCK_IN].channels = 0;
+	r.step(false);
+	expect(s.activeScene == 1 && s.queuedScene == -1, "Clock removal commits the queue");
 }
 
 static void cables() {

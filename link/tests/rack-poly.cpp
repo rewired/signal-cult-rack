@@ -1,10 +1,52 @@
 // Link against the installed Rack runtime. Exercise the exact DSP methods
 // in isolation, without depending on the GUI clock or network scheduling.
+#include <engine/Engine.hpp>
+#include <context.hpp>
+#undef PRIVATE
 #include "../src/plugin.cpp"
 #include <cassert>
 #include <cstdio>
 
+static void testRouteMenuLifetime() {
+    auto bank = bridge.source(std::string(32, '1'), std::string(32, '2'));
+    assert(bank);
+    bank->online = true;
+    auto receiver = std::make_unique<Receive>();
+    APP->engine->addModule(receiver.get());
+    Menu root;
+    selectSource(&root, receiver->id, 0);
+    auto item = [](widget::Widget* child) {
+        auto* menuItem = dynamic_cast<ui::MenuItem*>(child);
+        assert(menuItem);
+        return menuItem;
+    };
+    std::unique_ptr<Menu> artist(item(root.children.back())->createChildMenu());
+    std::unique_ptr<Menu> channels(item(artist->children.front())->createChildMenu());
+    auto* select = item(channels->children.back());
+    auto* disconnect = item(root.children.front());
+    select->onAction({});
+    assert(receiver->selected(0).get() == &bank->channels[lanes - 1]);
+    disconnect->onAction({});
+    assert(!receiver->selected(0));
+    APP->engine->removeModule(receiver.get());
+    select->onAction({});
+    assert(!receiver->selected(0));
+    receiver.reset();
+    disconnect->onAction({});
+    select->onAction({});
+    bank->online = false;
+    puts("Rack route menu reroute, disconnect and removed receiver passed");
+}
+
 int main() {
+    Context context;
+    contextSet(&context);
+    random::init();
+    APP->engine = new rack::engine::Engine;
+    APP->event = new widget::EventState;
+    testRouteMenuLifetime();
+    delete APP->event;
+    APP->event = nullptr;
     {
         Send tx;
         Receive rx;
@@ -92,5 +134,8 @@ int main() {
             for (int v = 0; v < maxVoices; ++v) assert(!out.getVoltage(v));
         }
     }
+    delete APP->engine;
+    APP->engine = nullptr;
+    contextSet(nullptr);
     puts("Rack DSP passed: 128 CV, pitch, 16 triggers, gates, mute, backlog, resize, reroute, offline");
 }

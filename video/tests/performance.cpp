@@ -303,6 +303,7 @@ static std::vector<std::vector<float>> compareChain(ChainFixture& chain,PortWidg
 		}
 		take.stop();
 		take.join();
+		if (const auto* reason = take.error.load()) throw std::runtime_error(reason);
 		check(take.state==performance::Capture::State::Saved,"chain capture");
 	}
 	chain.clear();
@@ -1656,6 +1657,97 @@ static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostrea
 	}
 }
 
+static void checkTextCue(std::ostream& log) {
+	ChainFixture sink;
+	auto* input = sink.add("Monitor")->getInput(0);
+	ChainFixture chain;
+	auto* panel = static_cast<TextCuePanel*>(chain.add("TextCue"));
+	auto* cue = static_cast<TextCue*>(panel->module);
+	{
+		performance::TakeControls empty;
+		empty.collect(*cue);
+		std::vector<float> state(empty.size());
+		empty.changes(state.data(), true, 0, [&](size_t i, float value) { empty.apply(i, value); });
+		check(cue->replayIndex == -1, "Empty Text Cue take");
+		cue->replayIndex = -2;
+	}
+	auto* text = chain.add("VectorText");
+	auto* image = chain.add("VectorRender");
+	chain.connect(text, image->getInput(VectorRender::vecIn));
+	chain.connect(image, input);
+	const Module::ProcessArgs args{48000.f, 1.f/48000, 0};
+	const auto lines = textcue::parseLrc("[00:00.00]A\n[00:02.00]\n[00:03.00]WW");
+	cue->editDoc(lines, "A.lrc");
+	cue->editDoc(textcue::parseLrc("[00:00.00]B"), "B.lrc");
+	APP->history->undo();
+	check(cue->getRuntimePath() == "A.lrc" && *cue->getDoc() == lines, "Undo file and reload path");
+	cue->editDoc({}, "");
+	APP->history->undo();
+	check(cue->getRuntimePath() == "A.lrc" && *cue->getDoc() == lines, "Undo clear");
+	cue->params[TextCue::MODE_PARAM].setValue(1);
+	cue->params[TextCue::OFFSET_CV].setValue(1);
+	auto& cv = cue->inputs[TextCue::OFFSET_IN];
+	cv.channels = 1;
+	cv.setVoltage(5.f);
+	cue->process(args);
+	check(cue->offsetSeconds() == 5.f && cue->offsetVisual().liveNorm == .75f, "Offset positive");
+	cue->params[TextCue::OFFSET_CV].setValue(-1);
+	cue->pendingNext++;
+	cue->process(args);
+	panel->step();
+	check(cue->offsetSeconds() == -5.f && cue->offsetVisual().liveNorm == .25f, "Offset negative");
+	check(panel->previewNow == "(break)" && !cue->outputs[TextCue::ACTIVE_OUT].getVoltage(), "Silent trigger cue");
+	cue->pendingNext++;
+	cue->process(args);
+	check(cue->outputs[TextCue::ACTIVE_OUT].getVoltage() == 10.f, "Active trigger cue");
+	log << "PASS cue undo, preview, ACTV and OFFSET" << std::endl;
+	VideoProgram shader;
+	check(shader.initialize(), "Cue shader");
+	RenderContext ctx{shader, APP->window->getFrameTime()};
+	{
+		VectorText host;
+		TextCue first, second;
+		first.model = second.model = cue->model;
+		first.setDoc(textcue::parseLrc("[00:00.00]A"));
+		second.setDoc(textcue::parseLrc("[00:00.00]B"));
+		first.params[TextCue::MODE_PARAM].setValue(1);
+		second.params[TextCue::MODE_PARAM].setValue(1);
+		VectorTextState state;
+		state.module = &host;
+		host.leftExpander.module = &first;
+		auto a = state.renderNode(ctx, 0);
+		check(!a.error && a.version && state.renderNode(ctx, 0).version == a.version, "Stable cue cache");
+		host.leftExpander.module = &second;
+		auto b = state.renderNode(ctx, 0);
+		check(!b.error && b.version != a.version && state.cachedText == "B", "Cue swap at matching revision");
+		host.leftExpander.module = nullptr;
+	}
+	auto* source = static_cast<VectorText*>(text->module);
+	source->leftExpander.moduleId = cue->id;
+	cue->rightExpander.moduleId = source->id;
+	source->leftExpander.module = cue;
+	cue->rightExpander.module = source;
+	cue->inputs[TextCue::NEXT_IN].channels = 1;
+	cue->process(args);
+	check(cue->linked && cue->trigIndex == 2, "Initial docked line");
+	APP->engine->bypassModule(source, true);
+	cue->process(args);
+	check(!cue->linked, "Bypassed Text must not report a live link");
+	APP->engine->bypassModule(source, false);
+	cue->process(args);
+	check(cue->linked, "Link after unbypass");
+	log << "PASS Text Cue cache replacement and bypass" << std::endl;
+	const auto frames = compareChain(chain, input, ctx, 1, [&](int frame) {
+		if (frame == 1) cue->pendingRst++;
+		if (frame == 2) cue->pendingNext++;
+		if (frame == 3) cue->pendingPrev++;
+		cue->inputs[TextCue::NEXT_IN].setVoltage(frame == 4 ? 10.f : 0.f);
+	});
+	check(frames[0] != frames[1] && frames[1] != frames[2] && frames[1] == frames[3]
+		&& frames[2] == frames[4], "Distinct cue frames and no duplicated cable edges");
+	log << "PASS Text Cue initial index, panel and cable live/replay pixels" << std::endl;
+}
+
 static void checkLiveCable(std::ostream& log){
 	// Rewire only the isolated test host's copy of Format Master.vcv.
 	auto* rack=APP->scene->rack;
@@ -1929,6 +2021,11 @@ void runPerformanceTests(){
 	std::ofstream log(std::filesystem::u8path(asset::user("perf.txt")));
 	try{
 		log<<glGetString(GL_RENDERER)<<std::endl;
+		if (std::getenv("SC_TEST_TEXT_CUE")) {
+			checkTextCue(log);
+			APP->window->close();
+			return;
+		}
 		checkLegacyVideo(log);
 		if(std::getenv("SC_TEST_LIVE_CABLE") || std::getenv("SC_TEST_LEGACY_VIDEO")){
 			checkPasses(log);

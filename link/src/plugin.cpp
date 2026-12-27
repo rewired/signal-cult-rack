@@ -432,8 +432,11 @@ std::string describe(Bank* b) {
     return b->author() + " / " + b->title() + " [" + b->artistId.substr(0, 4) + "." + b->id.substr(0, 4) +
            "]";
 }
-void selectSource(Menu* menu, Receive* receiver, int output) {
-    menu->addChild(createMenuItem("Disconnect", "", [receiver, output] {
+void selectSource(Menu* menu, int64_t id, int output) {
+    menu->addChild(createMenuItem("Disconnect", "", [id, output] {
+        auto* receiver = sc::findModule<Receive>(id);
+        if (!receiver)
+            return;
         if (output < 0)
             receiver->assign(nullptr);
         else
@@ -448,19 +451,27 @@ void selectSource(Menu* menu, Receive* receiver, int output) {
         auto banks = entry.second;
         menu->addChild(createSubmenuItem(
             banks.front()->author() + " [" + entry.first.substr(0, 4) + "]", "",
-            [banks, receiver, output](Menu* artist) {
+            [banks, id, output](Menu* artist) {
                 for (auto& b : banks) {
                     auto name = b->title() + " [" + b->id.substr(0, 4) + "]";
                     if (output < 0)
-                        artist->addChild(createMenuItem(name, "1-8", [receiver, b] { receiver->assign(b); }));
+                        artist->addChild(createMenuItem(name, "1-8", [id, b] {
+                            if (auto* receiver = sc::findModule<Receive>(id))
+                                receiver->assign(b);
+                        }));
                     else
-                        artist->addChild(createSubmenuItem(name, "", [receiver, b, output](Menu* channels) {
+                        artist->addChild(createSubmenuItem(name, "", [id, b, output](Menu* channels) {
                             for (int k = 0; k < lanes; k++) {
-                                auto* ch = &b->channels[k];
                                 channels->addChild(createCheckMenuItem(
                                     std::to_string(k + 1) + "  " + b->label(k), types[b->mode[k]],
-                                    [receiver, output, ch] { return receiver->route[output] == ch; },
-                                    [receiver, output, b, k] { receiver->setRoute(output, b, k); }));
+                                    [id, output, b, k] {
+                                        auto* receiver = sc::findModule<Receive>(id);
+                                        return receiver && receiver->route[output] == &b->channels[k];
+                                    },
+                                    [id, output, b, k] {
+                                        if (auto* receiver = sc::findModule<Receive>(id))
+                                            receiver->setRoute(output, b, k);
+                                    }));
                             }
                         }));
                 }

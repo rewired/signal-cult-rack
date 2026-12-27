@@ -476,6 +476,25 @@ static void testLateResponseAndRestart() {
 	puts("P10-P12 pending save, late response, stopped status and new session OK");
 }
 
+static void testBypassChannels() {
+	PluginHost host;
+	int64_t frame = 0;
+	for (int mask = 0; mask < 4; ++mask) {
+		auto& l = host.inputs[PluginHost::LEFT_INPUT];
+		auto& r = host.inputs[PluginHost::RIGHT_INPUT];
+		l.channels = mask & 1;
+		r.channels = (mask >> 1) & 1;
+		l.setVoltage(l.channels ? 2.f : 0.f);
+		r.setVoltage(r.channels ? -3.f : 0.f);
+		host.processBypass({48000.f, 1.f / 48000.f, frame++});
+		CHECK(host.outputs[PluginHost::LEFT_OUTPUT].getVoltage() == l.getVoltage());
+		CHECK(host.outputs[PluginHost::RIGHT_OUTPUT].getVoltage() == r.getVoltage());
+		host.processAudio({48000.f, 1.f / 48000.f, frame++}, true);
+		CHECK(host.outputs[PluginHost::RIGHT_OUTPUT].getVoltage() == (r.channels ? -3.f : l.getVoltage()));
+	}
+	puts("Bypass channel isolation and normal mono routing OK");
+}
+
 static void testColdStart() {
 	Stream stream;
 	for (int i = 0; i < 5; ++i)
@@ -508,6 +527,7 @@ int main(int argc, char** argv) {
 	testEditorPump();
 	testWorkerHealth();
 	testLateResponseAndRestart();
+	testBypassChannels();
 	testColdStart();
 	bridge::ClientFixture::registrationFailure();
 	puts("P6 registration failure after process launch, cleanup and retry OK");

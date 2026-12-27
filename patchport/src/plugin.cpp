@@ -765,7 +765,7 @@ struct PluginHost : PatchportModule {
 	void processAudio(const ProcessArgs& args, bool enabled) {
 		processTransport(args);
 		const float left = inputs[LEFT_INPUT].getVoltage();
-		const float right = inputs[RIGHT_INPUT].getNormalVoltage(left);
+		const float right = inputs[RIGHT_INPUT].getNormalVoltage(enabled ? left : 0.f);
 		inputBlock[0][sample] = left / 5.f;
 		inputBlock[1][sample] = right / 5.f;
 		outputs[LEFT_OUTPUT].setVoltage(enabled && useWorker ? previousMain[0] : left);

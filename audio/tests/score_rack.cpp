@@ -79,6 +79,25 @@ void checkInitialize() {
 
 void checkScore(std::ostream& log) {
     checkInitialize();
+    {
+        auto source = std::make_unique<Score>();
+        require(source->apply(Edit{}), "Prepare freeze test");
+        source->params[Score::Run].setValue(1);
+        auto& frz = source->inputs[Score::FreezeIn];
+        frz.channels = 1;
+        auto step = [&](int frame) { source->process({48000, 1.f / 48000, frame}); };
+        step(0);
+        step(1);
+        const auto before = source->tick;
+        frz.setVoltage(10.f);
+        step(2);
+        require(source->tick == before && source->freezeGate.isHigh(), "FRZ holds");
+        frz.channels = 0;
+        step(3);
+        step(4);
+        require(!source->freezeGate.isHigh() && source->tick > before, "Unplug FRZ resumes playback");
+        log << "PASS FRZ unplug\n";
+    }
     log << "PASS Score Initialize\n";
     auto owner = std::make_unique<Score>();
     auto receiver = std::make_unique<Score>();

@@ -37,6 +37,7 @@ struct TextCue : StyledModule {
 
 	std::atomic<uint64_t> docRevision{1};
 	std::atomic<int> cueCount{0};
+	std::array<std::atomic<bool>, textcue::kMaxCues> nonempty{};
 	std::atomic<bool> docHasTimestamps{false};
 	std::atomic<bool> linked{false};
 	std::atomic<bool> offsetConnected{false};
@@ -44,7 +45,7 @@ struct TextCue : StyledModule {
 
 	// Trigger-mode state (written on audio thread or UI button actions via pending flags)
 	sc::SchmittGate nextGate, prevGate, rstGate;
-	std::atomic<int> trigIndex{0};
+	std::atomic<int> trigIndex{-1};
 	std::atomic<int> pendingNext{0}, pendingPrev{0}, pendingRst{0};
 	std::atomic<int> lastShownIndex{-1};
 	std::atomic<float> lastProgress{0.f};
@@ -55,7 +56,8 @@ struct TextCue : StyledModule {
 	dsp::PulseGenerator trigPulse;
 	float trigFlashLevel = 0.f;
 	TimedValue<float> offsetTimed{0.f};
-	TimedValue<int> trigIndexTimed{0};
+	// Set only by replay. Legacy takes still step from the recorded cables.
+	int replayIndex = -2;
 	int prevLastShown = -1;
 
 	TextCue() {
@@ -83,7 +85,10 @@ struct TextCue : StyledModule {
 			std::lock_guard<std::mutex> lock(docMutex);
 			doc = std::move(snap);
 		}
-		cueCount.store(int(next.items.size()), std::memory_order_relaxed);
+		const auto count = std::min(next.items.size(), nonempty.size());
+		for (size_t i = 0; i < count; ++i)
+			nonempty[i].store(!next.items[i].text.empty(), std::memory_order_relaxed);
+		cueCount.store(int(count), std::memory_order_release);
 		docHasTimestamps.store(next.hasTimestamps, std::memory_order_relaxed);
 		trigIndex.store(next.items.empty() ? -1 : 0, std::memory_order_relaxed);
 		lastShownIndex.store(-1, std::memory_order_relaxed);
@@ -91,12 +96,22 @@ struct TextCue : StyledModule {
 		++*takeRevision;
 	}
 
-	void editDoc(const textcue::CueDoc& next) {
-		textcue::CueDoc before = *getDoc();
-		if (before == next) return;
-		setDoc(next);
-		sc::pushPropertyAction<TextCue, textcue::CueDoc>(this, "Edit text cues", before, next,
-			[](TextCue* m, const textcue::CueDoc& d) { m->setDoc(d); });
+	struct SessionEdit {
+		textcue::CueDoc cues;
+		std::string path;
+		bool operator==(const SessionEdit& other) const { return path == other.path && cues == other.cues; }
+	};
+	void restoreEdit(const SessionEdit& edit) {
+		setRuntimePath(edit.path);
+		setDoc(edit.cues);
+		setError("");
+	}
+	void editDoc(const textcue::CueDoc& next, const std::string& path) {
+		SessionEdit before{*getDoc(), getRuntimePath()}, after{next, path};
+		if (before == after) return;
+		restoreEdit(after);
+		sc::pushPropertyAction<TextCue, SessionEdit>(this, "Edit text cues", before, after,
+			[](TextCue* m, const SessionEdit& edit) { m->restoreEdit(edit); });
 	}
 
 	std::string getRuntimePath() {
@@ -130,7 +145,7 @@ struct TextCue : StyledModule {
 	sc::ui::CvKnobVisualState offsetVisual() {
 		sc::ui::CvKnobVisualState s;
 		s.baseNorm = (params[OFFSET].getValue() + 10.f) / 20.f;
-		const auto range = sc::ui::evaluateCvModulation(s.baseNorm, params[OFFSET_CV].getValue(),
+		const auto range = sc::ui::evaluateCvModulation(s.baseNorm, .5f * params[OFFSET_CV].getValue(),
 			offsetVolts.load(std::memory_order_relaxed), -10, 10, false);
 		s.cvConnected = offsetConnected.load(std::memory_order_relaxed);
 		s.spanLow = range.spanLow;
@@ -185,7 +200,7 @@ struct TextCue : StyledModule {
 
 		const bool isDocked = rightExpander.module && rightExpander.module->model &&
 			rightExpander.module->model->plugin == pluginInstance &&
-			rightExpander.module->model->slug == "VectorText";
+			rightExpander.module->model->slug == "VectorText" && !rightExpander.module->isBypassed();
 		linked.store(isDocked, std::memory_order_relaxed);
 
 		if (nextGate.process(inputs[NEXT_IN].getNormalVoltage(0.f)))
@@ -200,9 +215,10 @@ struct TextCue : StyledModule {
 		const int dp = pendingPrev.exchange(0, std::memory_order_relaxed);
 		if (dn != dp) stepCue(dn - dp);
 
+		// The recorded index already includes cable edges and panel presses.
+		if (replayIndex != -2)
+			trigIndex.store(replayIndex, std::memory_order_relaxed);
 		const int curIdx = trigIndex.load(std::memory_order_relaxed);
-		trigIndexTimed.store(curIdx, std::memory_order_relaxed);
-		if (capture) trigIndexTimed.sampleAt(args.frame);
 
 		if (syncMode()) {
 			liveTrigFlag.store(0, std::memory_order_relaxed);
@@ -221,7 +237,8 @@ struct TextCue : StyledModule {
 				trigPulse.trigger(0.01f);
 				trigFlashLevel = 1.f;
 			}
-			const bool hasCue = curIdx >= 0 && cueCount.load(std::memory_order_relaxed) > 0;
+			const bool hasCue = curIdx >= 0 && curIdx < cueCount.load(std::memory_order_acquire)
+				&& nonempty[curIdx].load(std::memory_order_relaxed);
 			outputs[PROG_OUT].setVoltage(0.f);
 			outputs[ACTIVE_OUT].setVoltage(hasCue ? 10.f : 0.f);
 		}
@@ -332,8 +349,7 @@ struct TextCuePanel : Panel {
 			m->setError(err);
 			return;
 		}
-		m->setRuntimePath(path);
-		m->editDoc(next);
+		m->editDoc(next, path);
 		m->setError(sanitized ? "UTF-8 sanitized" : "");
 	}
 
@@ -368,9 +384,7 @@ struct TextCuePanel : Panel {
 				auto* menu = createMenu();
 				menu->addChild(createMenuItem("Clear cues", "", [id] {
 					if (auto* target = sc::findModule<TextCue>(id)) {
-						target->setRuntimePath("");
-						target->setError("");
-						target->editDoc({});
+						target->editDoc({}, "");
 					}
 				}));
 			})->symbol("more_horiz", true);
@@ -438,7 +452,8 @@ struct TextCuePanel : Panel {
 			previewError = m->getError();
 			auto snap = m->getDoc();
 			const int total = snap ? int(snap->items.size()) : 0;
-			const int idx = m->lastShownIndex.load(std::memory_order_relaxed);
+			const int idx = m->syncMode() ? m->lastShownIndex.load(std::memory_order_relaxed)
+				: m->trigIndex.load(std::memory_order_relaxed);
 			previewName = (snap && !snap->name.empty()) ? snap->name : "No file loaded";
 			previewBadge = snap ? textcue::formatBadge(snap->format) : "EMPTY";
 			if (total > 0 && idx >= 0 && idx < total) {

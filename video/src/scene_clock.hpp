@@ -28,7 +28,10 @@ struct SceneClock {
     // as it does in Drift, which sees SCENE OUT one sample later.
     int step(bool clocked, bool pulse, bool reset, int request) {
         int recall = -1;
-        if (reset)
+        // A stopped source has no future boundary. Apply the pending look once.
+        if (!clocked && queued >= 0)
+            recall = queued;
+        if (reset || !clocked)
             waiting = true;
         if (clocked && pulse) {
             if (waiting)

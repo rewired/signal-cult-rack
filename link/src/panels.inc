@@ -176,7 +176,7 @@ template <class M> struct Panel : ModuleWidget {
                         [b, i] { return b->title() + " / " + b->label(i) + "  " + types[b->mode[i]]; });
                 } else {
                     hit(
-                        7, y - 18, 99, 36, [m, i] { selectSource(createMenu(), m, i); },
+                        7, y - 18, 99, 36, [m, i] { selectSource(createMenu(), m->id, i); },
                         [m, i] {
                             auto ch = m->selected(i);
                             return ch ? describe(ch->bank) + " / " + ch->bank->label(ch->index)
@@ -199,7 +199,7 @@ template <class M> struct Panel : ModuleWidget {
                     [m] { return m->bank->title() + " — rename SEND"; });
             else
                 hit(
-                    116, 8, 50, 27, [m] { selectSource(createMenu(), m, -1); },
+                    116, 8, 50, 27, [m] { selectSource(createMenu(), m->id, -1); },
                     [] { return "Route all eight outputs"; });
         }
     }
@@ -360,12 +360,12 @@ template <class M> struct Panel : ModuleWidget {
                                       }));
         } else {
             menu->addChild(
-                createSubmenuItem("All eight outputs", "", [m](Menu* sub) { selectSource(sub, m, -1); }));
+                createSubmenuItem("All eight outputs", "", [id = m->id](Menu* sub) { selectSource(sub, id, -1); }));
             for (int i = 0; i < lanes; i++) {
                 auto ch = m->selected(i);
                 auto source = ch ? describe(ch->bank) + " / " + ch->bank->label(ch->index) : "Unassigned";
                 menu->addChild(createSubmenuItem("Output " + std::to_string(i + 1), source,
-                                                 [m, i](Menu* sub) { selectSource(sub, m, i); }));
+                                                 [id = m->id, i](Menu* sub) { selectSource(sub, id, i); }));
             }
         }
     }

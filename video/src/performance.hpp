@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <map>
 #include "frame_rate.hpp"
+#include "text_cue.hpp"
 
 namespace video::performance {
 namespace fs=std::filesystem;
@@ -54,7 +55,13 @@ namespace video::performance {
 struct TakeControls {
 	std::vector<CvControl*> controls;
 	static constexpr size_t width = 14;
-	size_t size() const { return width * controls.size(); }
+	// Append cue state after all modulation slots to preserve old take indices.
+	std::vector<TextCue*> cues;
+	void collect(StyledModule& m) {
+		m.collectTakeControls(controls);
+		if (auto* cue = dynamic_cast<TextCue*>(&m)) cues.push_back(cue);
+	}
+	size_t size() const { return width * controls.size() + cues.size(); }
 
 	template<class Emit>
 	void changes(float* last, bool first, uint32_t index, Emit emit) const {
@@ -76,9 +83,18 @@ struct TakeControls {
 			sample(f.bipolar); sample(f.invert); sample(f.channel);
 			sample(f.source); sample(f.operation);
 		}
+		for (auto* cue : cues) sample(cue->trigIndex);
 	}
 
 	void apply(size_t index, float value) {
+		if (index >= width * controls.size()) {
+			auto* cue = cues.at(index - width * controls.size());
+			const int count = cue->cueCount.load();
+			check(std::isfinite(value) && value == std::floor(value) &&
+				(count ? value >= 0 && value < count : value == -1), "Invalid take cue index");
+			cue->replayIndex = int(value);
+			return;
+		}
 		auto* c = controls.at(index / width);
 		auto& f = c->field;
 		const auto slot = index % width;
@@ -120,7 +136,7 @@ struct ParamGroups {
 	void add(StyledModule& m) {
 		add(m.params);
 		const auto before = modulation.size();
-		m.collectTakeControls(modulation.controls);
+		modulation.collect(m);
 		count += modulation.size() - before;
 	}
 	void add(std::vector<engine::Param>& params){
@@ -545,7 +561,7 @@ struct Export {
 			for(auto& p:m->params) params.push_back(&p);
 			auto* module=dynamic_cast<StyledModule*>(m.get());
 			check(module,"Expected a video module");
-			module->collectTakeControls(modulation.controls);
+			modulation.collect(*module);
 			module->replayId=ids.back();
 			auto& node=nodes.emplace_back();
 			if(auto* color=dynamic_cast<ColorSource*>(module))
