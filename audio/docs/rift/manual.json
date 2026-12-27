@@ -154,7 +154,7 @@
           62,
           24,
           "Coupling mode",
-          "Sync pulls X values together. Repel pushes them apart. Cross adds Y and Z. Ring multiplies the other X by the receiving Y. Inject applies X directly. Mutate varies Chaos instead of injecting force."
+          "Sync pulls X values together. Repel pushes them apart. Cross adds Y and Z. Ring multiplies the other X by the receiving Y. Inject applies X directly. Mutate varies Chaos instead of injecting force. Encounter mode adds a reaction to these continuous interactions. Exchange temporarily swaps Energy, Damp, Fold and Memory. Inherit copies those and Chaos from the stronger voice to the quieter one. Repel bends the two rates in opposite directions by up to an octave. Entangle pulls B a fifth above A. Merge pulls both rates toward unison and draws the trajectories together. Mutate nudges Chaos and Fold in opposite directions by up to 36 percentage points in total. Only Mutate persists between contacts. RST or changing mode clears the offsets."
         ],
         [
           202,
@@ -218,7 +218,7 @@
           272,
           150,
           "Live display",
-          "White dots mark the newest points. The preview runs without a cable. With all three video outputs disconnected the video renderer stays idle. Once the panel leaves view, history sampling also stops after a short grace period. A new view starts a fresh trace. Visible scars keep the panel in XY. Dual shows the same field on each side. Disable Show scar trails in the context menu to hide the field while keeping feedback active."
+          "White dots mark the newest points. The preview runs without a cable. With all three video outputs disconnected the video renderer stays idle. Once the panel leaves view, history sampling also stops after a short grace period. A new view starts a fresh trace. Visible scars keep the panel in XY. Dual shows the same field on each side. Disable Show scar trails in the context menu to hide the field while keeping feedback active. With visible Scars, Exchange swaps trail colors, Inherit spreads the stronger color, Repel sends out a ring, Entangle ties the tips together, Merge blends their colors and Mutate adds a colored ripple. Right-click for three independent effects, all initially off. Ghosts retraces a recalled fragment in its original color with Echoes active. Threads draws lines from the live tips to contact or recall locations. Bloom lights up these locations. Choose an Encounter mode for contact effects or enable Echoes for recall effects."
         ],
         [
           202,
@@ -258,7 +258,7 @@
           116,
           38,
           "IMAGE, MASK A and MASK B",
-          "IMAGE carries the color picture. Each MASK carries one opaque grayscale path, including its white tip. In Dual the masks occupy opposite halves. Use Overlay for centered masks. Video follows Format Master or defaults to 1280 × 720. For a repeatable take, pulse RST after recording starts. Visible scars appear on IMAGE in Dual or Overlay with XY selected. Both masks always exclude scars."
+          "IMAGE carries the color picture. Each MASK carries one opaque grayscale path, including its white tip. In Dual the masks occupy opposite halves. Use Overlay for centered masks. Video follows Format Master or defaults to 1280 × 720. For a repeatable take, pulse RST after recording starts. Visible scars appear on IMAGE in Dual or Overlay with XY selected. Both masks always exclude scars. Ghosts, Threads, Bloom and encounter effects follow the same XY rules as scars. They never enter either mask."
         ],
         [
           12,
@@ -314,7 +314,7 @@
           77,
           36,
           "COLLIDE and ESCAPE",
-          "COLLIDE emits 10 V for 1 ms when DIST enters the contact zone, ESCAPE when it leaves. Right-click the panel and choose Contact distance (5–40% of the full diagonal). At the default 15%, entry is at 1.5 V and exit at 1.7 V. The 0.2 V gap prevents chatter. Connecting a cable or resetting sets the initial state silently. HOLD or a low RUN gate silences both triggers and ORBIT."
+          "COLLIDE emits 10 V for 1 ms when DIST enters the contact zone, ESCAPE when it leaves. Right-click the panel and choose Contact distance (5–40% of the full diagonal). At the default 15%, entry is at 1.5 V and exit at 1.7 V. The 0.2 V gap prevents chatter. Connecting a cable or resetting sets the initial state silently. HOLD or a low RUN gate silences both triggers and ORBIT. Right-click for Encounter mode (initially Off) and Encounter trigger (Collide, Escape or Both). The first matching crossing starts a 320 ms response. Further crossings still send pulses during that time. The modes work without patch cables or Scars and leave saved knob values and the PITCH targets intact."
         ],
         [
           380,
@@ -395,8 +395,8 @@
         "bottom",
         "right"
       ],
-      "tryIt": "Open Strange Pact - Déjà Vu and press RUN. Follow each flash to a short accent. Compare Echoes at 80% and 0%, then change Scale from minor pentatonic to chromatic. Open Strange Pact - Afterimage and press RUN. Watch the turquoise and red trails build. Set Scar feedback to 0%, stop, tap RST and restart. Compare with 60% from the same start. Listen as the paths diverge. Open Strange Pact - Close Encounters and press RUN. DIST drives Zoom, TENSION drives Fold B and COLLIDE kicks both systems through HIT. Change Contact distance and listen for a different pattern of accents. Turn Map off, then on again. Only the local preview changes. For a comparison without these three cables, open Strange Pact - Light Field. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
-      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope light field brightness video input RUN Map brightness distance alignment orbit tension collide escape rhythm sync contact"
+      "tryIt": "Open Strange Pact - Red Thread and press RUN. Watch the white line as B moves a fifth above A. Change Encounter mode to Repel and choose Escape as the trigger. Listen for opposite bends as the ring expands. Open Strange Pact - Déjà Vu and press RUN. Follow each flash to a short accent. Compare Echoes at 80% and 0%, then change Scale from minor pentatonic to chromatic. Open Strange Pact - Afterimage and press RUN. Watch the turquoise and red trails build. Set Scar feedback to 0%, stop, tap RST and restart. Compare with 60% from the same start. Listen as the paths diverge. Open Strange Pact - Close Encounters and press RUN. DIST drives Zoom, TENSION drives Fold B and COLLIDE kicks both systems through HIT. Change Contact distance and listen for a different pattern of accents. Turn Map off, then on again. Only the local preview changes. For a comparison without these three cables, open Strange Pact - Light Field. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
+      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope light field brightness video input RUN Map brightness distance alignment orbit tension collide escape rhythm sync contact Scars Echoes Harmonic Pact Encounter Exchange Inherit Repel Entangle Merge Mutate Ghosts Threads Bloom Red Thread"
     }
   ]
 }

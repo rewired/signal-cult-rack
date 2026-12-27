@@ -59,6 +59,15 @@ class Trajectory {
         uint64_t hz = uint64_t(rate / stride + .5f);
         published.store((uint64_t(sequence) << 32) | (hz << 16) | valid, std::memory_order_release);
     }
+    bool latest(Point& a, Point& b) const {
+        auto cursor = published.load(std::memory_order_acquire);
+        if (!(cursor & 65535))
+            return false;
+        auto& p = samples[(unsigned(cursor >> 32) - 1) % capacity];
+        a = unpack(p[0].load(std::memory_order_relaxed));
+        b = unpack(p[1].load(std::memory_order_relaxed));
+        return true;
+    }
     void project(std::vector<sc::ui::TracePath>& traces, const ViewSettings& s, float aspect) const {
         const auto cursor = published.load(std::memory_order_acquire);
         unsigned end = cursor >> 32;

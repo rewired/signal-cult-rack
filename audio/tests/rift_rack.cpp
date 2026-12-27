@@ -347,6 +347,7 @@ int main() {
                 m->params[M::Root].setValue(2);
                 m->params[M::Scale].setValue(4);
             }
+            b->params[M::Projection].setValue(rift::XY);
             b->outputs[M::Image].channels = 1;
             for (int id = M::RecallA; id < M::Outputs; ++id) {
                 b->outputs[id].channels = 1;
@@ -402,6 +403,79 @@ int main() {
             b->params[M::Scars].setValue(0);
             b->process(args);
             assert(!b->echoes.recording && !b->outputs[M::Age].getVoltage());
+        }
+    }
+    {
+        using M = rift::Rift;
+        using E = rift::EncounterState;
+        static_assert(M::Encounter == 73 && M::EncounterEdge == 77);
+        for (int mode = E::Exchange; mode <= E::Mutate; ++mode) {
+            E effect;
+            effect.select(mode);
+            rift::Engine engine;
+            engine.voice[1].audio = 3;
+            assert(effect.enter(engine) && !effect.enter(engine));
+            assert(effect.donor == 1);
+            for (int n = 0; n < 100; n++) {
+                rift::Settings t;
+                effect.apply(t, engine, .001f);
+            }
+            rift::Settings s;
+            effect.apply(s, engine, .001f);
+            if (mode == E::Exchange)
+                assert(s.p[rift::Fold] == rift::defaults[rift::Width + rift::Fold] &&
+                       s.p[rift::Width + rift::Fold] == rift::defaults[rift::Fold]);
+            if (mode == E::Inherit)
+                assert(s.p[rift::Fold] == s.p[rift::Width + rift::Fold]);
+            if (mode == E::Repel)
+                assert(s.pitch[0] > 0 && s.pitch[1] == -s.pitch[0]);
+            if (mode == E::Entangle || mode == E::Merge)
+                assert(std::abs(16 * (s.p[rift::Width] - s.p[0]) + s.pitch[1] - s.pitch[0] -
+                                (mode == E::Merge ? 0 : 7.f / 12)) < 1e-5f);
+            if (mode == E::Mutate)
+                assert(s.p[rift::Chaos] != rift::defaults[rift::Chaos]);
+            for (int edge = 0; edge < 3; ++edge) {
+                auto a = std::make_unique<M>(), b = std::make_unique<M>();
+                M::ProcessArgs args{48000, 1.f / 48000, 0};
+                for (auto* m : {a.get(), b.get()}) {
+                    m->params[M::Encounter].setValue(mode);
+                    m->params[M::EncounterEdge].setValue(edge);
+                    m->params[M::Scars].setValue(1);
+                    m->inputs[M::Reset].channels = 1;
+                    m->process(args);
+                }
+                b->params[M::Projection].setValue(rift::XY);
+                b->outputs[M::Image].channels = 1;
+                for (int i = M::Ghosts; i <= M::Bloom; ++i)
+                    b->params[i].setValue(1);
+                for (int i : {M::Collide, M::Escape}) {
+                    b->outputs[i].channels = 1;
+                    b->onPortChange({true, rack::engine::Port::OUTPUT, i});
+                }
+                std::vector<float> recording;
+                for (int pass = 0; pass < 2; ++pass) {
+                    for (auto* m : {a.get(), b.get()}) {
+                        m->inputs[M::Reset].setVoltage(10);
+                        m->process(args);
+                        assert(!m->encounter.serial && !m->contact.load() && !m->encounter.offset[0]);
+                        m->inputs[M::Reset].setVoltage(0);
+                    }
+                    for (int n = 0; n < 36000; ++n) {
+                        auto before = a->encounter.serial;
+                        a->process(args);
+                        b->process(args);
+                        if (a->encounter.serial != before)
+                            assert(edge == 2 || b->outputs[M::Collide + edge].getVoltage() == 10);
+                        assert(a->core.left == b->core.left && a->core.right == b->core.right);
+                        if (pass)
+                            assert(a->core.left == recording[n]);
+                        else
+                            recording.push_back(a->core.left);
+                    }
+                    assert(a->encounter.serial > 0 && a->encounter.serial <= 3);
+                    assert(!a->contact.load() && b->contact.load());
+                }
+            }
         }
     }
     rack::contextSet(nullptr);

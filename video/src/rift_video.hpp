@@ -9,6 +9,40 @@ struct ScarPixels {
     std::array<unsigned char, side * side * 4> data;
     uint64_t stamp = 0, generation = 0;
     bool valid = false;
+    // All decoration stays in the existing underlay. No extra FBO or mask pass.
+    void light(float x, float y, float strength, NVGcolor tint) {
+        int ix = int(x), iy = int(y);
+        for (int j = iy; j <= iy + 1; ++j)
+            for (int i = ix; i <= ix + 1; ++i) {
+                if (i < 0 || j < 0 || i >= side || j >= side)
+                    continue;
+                float w = strength * (1 - std::abs(i - x)) * (1 - std::abs(j - y));
+                if (w <= 0)
+                    continue;
+                auto* p = data.data() + 4 * (i + (side - 1 - j) * side);
+                for (int c = 0; c < 4; ++c)
+                    p[c] = static_cast<unsigned char>(std::min(255.f, p[c] + 255 * w * tint.rgba[c]));
+            }
+    }
+    void strand(int from, int to, float gain, NVGcolor color) {
+        float x = from % side, y = from / side, dx = to % side - x, dy = to / side - y;
+        int n = std::max(1, int(std::max(std::abs(dx), std::abs(dy))));
+        for (int j = 0; j < n; ++j) {
+            float t = float(j) / n;
+            light(x + dx * t, y + dy * t, gain * (1 - .45f * t), color);
+        }
+    }
+    void halo(int k, float t, float gain, NVGcolor color, bool ring = false) {
+        float radius = ring ? 3 + t * 24 : 3 + t * 9;
+        int extent = int(radius) + 2;
+        for (int y = -extent; y <= extent; ++y)
+            for (int x = -extent; x <= extent; ++x) {
+                int d = x * x + y * y;
+                float v = ring ? 1 - std::abs(std::sqrt(float(d)) - radius) : 1 - d / (radius * radius);
+                if (v > 0)
+                    light(k % side + x, k / side + y, gain * v * v, color);
+            }
+    }
     bool refresh(rift::Rift& m) {
         auto& field = m.scars;
         auto epoch = field.generation.load(std::memory_order_acquire);
@@ -17,22 +51,81 @@ struct ScarPixels {
             return false;
         const auto a = sc::displayAccent(sc::productAccent(sc::ProductId::Audio));
         const auto b = sc::displayAccent(sc::productAccent(sc::ProductId::Video));
+        using E = rift::EncounterState;
+        using M = rift::Rift;
+        auto event = m.contact.load(std::memory_order_acquire);
+        float age = event ? float(now - (event >> 16)) * M::halfLives[m.choice(M::ScarDecay)] /
+                                (rift::ScarField::unit * E::duration)
+                          : 1;
+        float gain = std::max(0.f, 1 - age);
+        int mode = gain > 0 ? m.choice(M::Encounter) : 0;
+        int donor = (event >> 14) & 1;
+        auto white = nvgRGB(255, 255, 255);
+        bool threads = m.choice(M::Threads), bloom = m.choice(M::Bloom), ghosts = m.choice(M::Ghosts);
+        rift::Point p{}, q{};
+        bool tips = (threads || mode == E::Entangle) && m.trajectory.latest(p, q);
+        auto cell = [](rift::Point v) {
+            auto axis = [](float x) { return std::clamp(int((x + 1) * (.5f * side)), 0, side - 1); };
+            return axis(v.x) + side * axis(v.y);
+        };
+        int heads[] = {cell(p), cell(q)};
+        float transfer = mode == E::Exchange ? gain : mode == E::Merge ? .5f * gain : 0;
         for (int y = 0; y < side; ++y)
             for (int x = 0; x < side; ++x) {
                 auto ink = field.read(x + y * side, now);
                 float va = std::sqrt(ink.a) * .73f, vb = std::sqrt(ink.b) * .73f;
+                if (transfer > 0) {
+                    float delta = (vb - va) * transfer;
+                    va += delta;
+                    vb -= delta;
+                } else if (mode == E::Inherit) {
+                    float& source = donor ? vb : va;
+                    float& dest = donor ? va : vb;
+                    source += gain * dest;
+                    dest *= 1 - gain;
+                }
                 auto* pixel = data.data() + 4 * (x + (side - 1 - y) * side);
                 for (int c = 0; c < 3; ++c)
                     pixel[c] =
                         static_cast<unsigned char>(255.f * std::min(1.f, a.rgba[c] * va + b.rgba[c] * vb));
                 pixel[3] = static_cast<unsigned char>(255.f * std::min(1.f, va + vb));
             }
+        if (mode) {
+            int k = event & 16383;
+            if (threads && tips)
+                for (int i = 0; i < 2; ++i)
+                    strand(k, heads[i], gain * .85f, i ? b : a);
+            if (mode == E::Entangle && tips)
+                strand(heads[0], heads[1], gain, white);
+            if (mode == E::Repel)
+                halo(k, age, gain, white, true);
+            if (mode == E::Mutate)
+                halo(k, age, gain, donor ? b : a, true);
+            if (bloom || mode == E::Merge)
+                halo(k, age, gain, white);
+        }
         if (m.choice(rift::Rift::Echoes)) {
             auto time = m.echoes.published.load(std::memory_order_acquire);
-            for (auto& flash : m.echoes.flash) {
+            for (int i = 0; i < 2; ++i) {
+                auto& flash = m.echoes.flash[i];
                 auto start = flash.start.load(std::memory_order_acquire);
                 if (!start || time - start >= 180)
                     continue;
+                float t = float(time - start) / 180;
+                auto color = i ? a : b;
+                int anchor = flash.cells[0].load(std::memory_order_relaxed);
+                if (ghosts) {
+                    int last = anchor;
+                    for (int j = 1; j < rift::EchoMemory::trail; ++j) {
+                        int k = flash.cells[j].load(std::memory_order_relaxed);
+                        strand(last, k, .48f * (1 - t), color);
+                        last = k;
+                    }
+                }
+                if (threads && tips)
+                    strand(anchor, heads[i], .8f * (1 - t), color);
+                if (bloom)
+                    halo(anchor, t, .82f * (1 - t), color);
                 // Follow the original voice forward from the crossing, leaving a short fading tail.
                 int head = int((time - start) / 10);
                 for (int j = std::max(0, head - 6); j <= std::min(head, rift::EchoMemory::trail - 1); ++j) {
@@ -490,6 +583,17 @@ struct RiftPanel final : VideoNode {
             };
             options(M::Root, "Root", M::roots);
             options(M::Scale, "Scale", M::scales);
+            options(M::Encounter, "Encounter mode", M::encounters);
+            options(M::EncounterEdge, "Encounter trigger", M::edges);
+            for (int id = M::Ghosts; id <= M::Bloom; ++id) {
+                menu->addChild(createMenuItem(id == M::Ghosts    ? "Ghosts (Echoes)"
+                                              : id == M::Threads ? "Threads (Scars)"
+                                                                 : "Bloom (Scars)",
+                                              CHECKMARK(m->choice(id)), [mid = m->id, id] {
+                                                  if (auto* source = sc::findModule<M>(mid))
+                                                      rift::selectValue(mid, id, !source->choice(id));
+                                              }));
+            }
             auto duration = [](int i) { return std::to_string(int(M::halfLives[i] * 1000)) + " ms"; };
             menu->addChild(createSubmenuItem(
                 "Scar half-life", duration(m->choice(M::ScarDecay)), [duration, mid = m->id](ui::Menu* sub) {

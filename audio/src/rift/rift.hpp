@@ -2,6 +2,7 @@
 #include "trajectory.hpp"
 #include "relationship.hpp"
 #include "echoes.hpp"
+#include "encounter.hpp"
 #include "../../../video/src/latest_frame.hpp"
 #include <sc/ui.hpp>
 namespace rift {
@@ -64,6 +65,11 @@ struct Rift : Base {
         Pact,
         Root,
         Scale,
+        Encounter,
+        Ghosts,
+        Threads,
+        Bloom,
+        EncounterEdge,
         Params
     };
     enum {
@@ -131,7 +137,8 @@ struct Rift : Base {
                 demand |= bit;
             else {
                 demand &= ~bit;
-                relation.prior &= ~bit;
+                if (e.portId != Collide || !encounter.mode)
+                    relation.prior &= ~bit;
             }
         }
         if (e.type == engine::Port::INPUT && e.portId == VideoIn)
@@ -161,6 +168,23 @@ struct Rift : Base {
     }
     ScarField scars;
     EchoMemory echoes;
+    EncounterState encounter;
+    inline static const std::vector<std::string> edges = {"Collide", "Escape", "Both"};
+    // One coherent contact snapshot. Upper 48 bits use the field clock.
+    std::atomic<uint64_t> contact{0};
+    inline static const std::vector<std::string> encounters = {"Off",      "Exchange", "Inherit", "Repel",
+                                                               "Entangle", "Merge",    "Mutate"};
+    bool wantsField() {
+        if (choice(HideScars) || choice(Freeze))
+            return false;
+#ifdef SC_COMBINED
+        if (replayId >= 0)
+            return true;
+#endif
+        return previewRemaining > 0 || previewRequest.load(std::memory_order_relaxed) ||
+               (outputs[Image].isConnected() && choice(Projection) == XY && choice(ViewMode) != Spatial);
+    }
+
     unsigned musicDemand = 0;
     inline static const std::vector<std::string> roots = {"C",  "C#", "D",  "D#", "E",  "F",
                                                           "F#", "G",  "G#", "A",  "A#", "B"};
@@ -250,6 +274,14 @@ struct Rift : Base {
         configSwitch(Pact, 0, 5, 0, "Harmonic Pact", {"Off", "20%", "40%", "60%", "80%", "100%"});
         configSwitch(Root, 0, 11, 0, "Harmonic root", roots);
         configSwitch(Scale, 0, 4, 0, "Harmonic scale", scales);
+        configSwitch(EncounterEdge, 0, 2, 0, "Encounter trigger", edges);
+        configSwitch(Encounter, 0, 6, 0, "Encounter mode", encounters);
+        for (int i = Ghosts; i <= Bloom; ++i)
+            configSwitch(i, 0, 1, 0,
+                         i == Ghosts    ? "Ghosts"
+                         : i == Threads ? "Threads"
+                                        : "Bloom",
+                         {"Off", "On"});
         configOutput(RecallA, "Recall A reads B (10 V, 1 ms)");
         configOutput(RecallB, "Recall B reads A (10 V, 1 ms)");
         configOutput(Age, "Last recall age (A/B, 1 V/s, 0–10 V)");
@@ -275,6 +307,8 @@ struct Rift : Base {
         core.reset();
         echoes.reset();
         relation = {};
+        encounter = {};
+        contact.store(0, std::memory_order_relaxed);
         scars.reset();
         trajectory.reset();
         clk.reset();
@@ -298,6 +332,10 @@ struct Rift : Base {
                                             clean(inputs[cvId(i)].getVoltage()), -10, 10, false);
     }
     int choice(int id) {
+        if (id == EncounterEdge)
+            return clamp(int(params[id].getValue() + .5f), 0, 2);
+        if (id >= Encounter)
+            return clamp(int(params[id].getValue() + .5f), 0, id == Encounter ? 6 : 1);
         if (id >= Echoes)
             return clamp(int(params[id].getValue() + .5f), 0, id == Root ? 11 : id == Scale ? 4 : 5);
         return clamp(
@@ -313,9 +351,18 @@ struct Rift : Base {
         hold.process(inputs[Hold].getVoltage());
         run.process(inputs[Run].getNormalVoltage(10.f));
         bool frozen = hold.isHigh() || !run.isHigh();
+        int mode = choice(Encounter);
+        if (mode != encounter.mode) {
+            if (!(demand & (Relationship::Collide | Relationship::Escape)))
+                relation.prior &= ~Relationship::Collide;
+            encounter.select(mode);
+            contact.store(0, std::memory_order_relaxed);
+        }
         bool remember = params[Scars].getValue() >= .5f;
-        if (!remember && scars.active)
+        if (!remember && scars.active) {
             scars.reset();
+            contact.store(0, std::memory_order_relaxed);
+        }
         bool music =
             musicDemand || params[Pact].getValue() >= .5f || (remember && params[Echoes].getValue() >= .5f);
         if (echoes.active && (!music || (!remember && echoes.recording)))
@@ -325,6 +372,8 @@ struct Rift : Base {
             core.reset();
             echoes.reset();
             relation = {};
+            encounter = {};
+            contact.store(0, std::memory_order_relaxed);
             scars.reset();
             trajectory.reset();
         } else if (frozen)
@@ -347,18 +396,10 @@ struct Rift : Base {
                 int depth = remember ? choice(Echoes) : 0, bind = choice(Pact);
                 echoes.process(s, core, scars, args.sampleTime,
                                remember && (depth || bind || (musicDemand & 15)), depths[depth], depths[bind],
-                               choice(Root), choice(Scale), [this] {
-                                   if (choice(HideScars) || choice(Freeze))
-                                       return false;
-#ifdef SC_COMBINED
-                                   if (replayId >= 0)
-                                       return true;
-#endif
-                                   return previewRemaining > 0 ||
-                                          previewRequest.load(std::memory_order_relaxed) ||
-                                          outputs[Image].isConnected();
-                               });
+                               choice(Root), choice(Scale), [this] { return wantsField(); });
             }
+            if (mode)
+                encounter.apply(s, core, args.sampleTime);
             s.mode = choice(Interaction);
             core.tick(s, args.sampleTime, pulse,
                       demand & Relationship::Tension ? &relation.tension : nullptr);
@@ -396,7 +437,8 @@ struct Rift : Base {
                 outputs[NoteA + i].setVoltage(p.pitch);
             }
         }
-        if (demand) {
+        unsigned monitor = demand | (mode ? unsigned(Relationship::Collide) : 0u);
+        if (monitor) {
             if (frozen || reset)
                 relation.silence();
             if (!frozen || reset) {
@@ -404,11 +446,27 @@ struct Rift : Base {
                     return Point{outputs[X].getVoltage(i) * .2f, outputs[Y].getVoltage(i) * .2f,
                                  outputs[Z].getVoltage(i) * .2f};
                 };
-                if (demand & ~Relationship::Tension)
-                    relation.advance(pos(0), pos(1), args.sampleTime, demand,
-                                     demand & (Relationship::Collide | Relationship::Escape)
+                bool tracked = mode && (relation.prior & (Relationship::Collide | Relationship::Escape));
+                bool wasInside = relation.inside;
+                if (monitor & ~Relationship::Tension)
+                    relation.advance(pos(0), pos(1), args.sampleTime, monitor,
+                                     monitor & (Relationship::Collide | Relationship::Escape)
                                          ? radii[choice(Radius)]
                                          : 0.f);
+                if (tracked && wasInside != relation.inside) {
+                    int edge = choice(EncounterEdge);
+                    if ((edge == 2 || edge == int(wasInside)) && encounter.enter(core) && remember &&
+                        wantsField()) {
+                        auto a = pos(0), b = pos(1);
+                        auto axis = [](float v) {
+                            return clamp(int((v + 2) * (.25f * ScarField::side)), 0, ScarField::side - 1);
+                        };
+                        int cell = axis(a.x + b.x) + ScarField::side * axis(a.y + b.y);
+                        contact.store((scars.published.load(std::memory_order_relaxed) << 16) |
+                                          (encounter.donor << 14) | cell,
+                                      std::memory_order_release);
+                    }
+                }
             }
             outputs[Dist].setVoltage(relation.distance);
             outputs[SyncOut].setVoltage(relation.sync);

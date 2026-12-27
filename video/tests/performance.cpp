@@ -1571,6 +1571,23 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
             check(pairs==28,"Strange Pact missing CV pair");
         }
         log<<"PASS Strange Pact panel grid and reversible CV banks"<<std::endl;
+        auto& fx=*static_cast<R*>(panel->module);
+        fx.params[R::Echoes].setValue(3);
+        fx.trajectory.push(fx.core,48000);
+        for(unsigned i=0;i<rift::EchoMemory::trail;++i)
+            fx.echoes.flash[0].cells[i].store(810+81*i);
+        fx.echoes.flash[0].start.store(1);
+        fx.echoes.published.store(60);
+        ScarPixels base,layer;
+        base.refresh(fx);
+        for(int id:{R::Ghosts,R::Threads,R::Bloom}){
+            fx.params[id].setValue(1);
+            layer.valid=false;
+            layer.refresh(fx);
+            check(layer.data!=base.data,"Missing recall layer");
+            fx.params[id].setValue(0);
+        }
+        log<<"PASS Ghosts, Threads and Bloom independently change recall pixels"<<std::endl;
     }
     {
         ChainFixture chain;
@@ -1593,7 +1610,7 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
         auto* m=static_cast<R*>(panel->module);
         chain.connect(panel,input,R::Image);
         auto frames=compareChain(chain,input,ctx,0,[m](int i){
-            if(i==0){m->params[R::Echoes].setValue(4);m->params[R::Pact].setValue(5);m->params[R::Scars].setValue(1);m->params[R::Projection].setValue(rift::XY);}
+            if(i==0){m->params[R::Encounter].setValue(4);m->params[R::Ghosts].setValue(1);m->params[R::Threads].setValue(1);m->params[R::Bloom].setValue(1);m->params[R::Echoes].setValue(4);m->params[R::Pact].setValue(5);m->params[R::Scars].setValue(1);m->params[R::Projection].setValue(rift::XY);}
             if(i==3)m->params[R::Freeze].setValue(1);
             if(i==4)m->params[R::HideScars].setValue(1);
             if(i==5)m->params[R::HideScars].setValue(0);
