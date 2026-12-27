@@ -214,6 +214,10 @@ struct Scenes : StyledModule {
 	}
 
 	void startLane(Lane& lane, Module* owner, int param, float value, bool cut) {
+		if (auto* target = dynamic_cast<StyledModule*>(owner); target && target->parameterLocked(param)) {
+			lane.live = false;
+			return;
+		}
 		const auto* quantity = owner->paramQuantities[param];
 		if (quantity)
 			value = clamp(value, std::min(quantity->minValue, quantity->maxValue), std::max(quantity->minValue, quantity->maxValue));
@@ -259,6 +263,10 @@ struct Scenes : StyledModule {
 				continue;
 			// The knob can be unmapped, taken by another mapper or deleted during a fade.
 			if (i < maxTargets && (handles[i].module != lane.module || handles[i].paramId != lane.param)) {
+				lane.live = false;
+				continue;
+			}
+			if (auto* target = dynamic_cast<StyledModule*>(lane.module); target && target->parameterLocked(lane.param)) {
 				lane.live = false;
 				continue;
 			}

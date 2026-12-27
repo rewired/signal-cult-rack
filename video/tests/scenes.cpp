@@ -20,6 +20,8 @@ static void expect(bool passed, const char* what) {
 static bool about(float a, float b, float tolerance = 1e-4f) { return std::abs(a - b) < tolerance; }
 
 struct Picture : StyledModule {
+	bool locked = false;
+	bool parameterLocked(int param) const override { return locked && param == ZOOM; }
 	enum { ZOOM, HUE, MODE, PARAMS };
 	Picture() {
 		config(PARAMS, 0, 0, 0);
@@ -93,6 +95,26 @@ struct Rig {
 };
 
 static void learning() {
+	{
+		Rig test;
+		test.twoLooks();
+		test.picture->locked = true;
+		test.scenes->recall(0);
+		expect(test.value(0) == 9.f && test.value(2) == 0.f, "Cut skips only locked controls");
+		test.turn(0, 1.f);
+		test.scenes->recall(1);
+		test.run(12000);
+		expect(test.value(0) == 1.f, "Fade skips a locked control");
+		test.picture->locked = false;
+		test.scenes->recall(1);
+		test.run(12000);
+		const float held = test.value(0);
+		test.picture->locked = true;
+		test.run(1000);
+		test.picture->locked = false;
+		test.run(48000);
+		expect(held > 1.f && held < 9.f && test.value(0) == held, "Lock cancels an active fade until next recall");
+	}
 	Rig r;
 	auto& s = *r.scenes;
 	expect(s.learn(r.picture->id, 0) == Scenes::Learned::Added && s.learn(r.picture->id, 0) == Scenes::Learned::Already,

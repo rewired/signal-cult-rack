@@ -1657,6 +1657,56 @@ static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostrea
 	}
 }
 
+static void checkSignatureLocks(std::ostream& log) {
+	for (auto slug : {"BrokenFM", "RasterRupture", "GridRot", "BucketRot", "CrtSim"}) {
+		ChainFixture chain;
+		auto* panel = chain.add(slug);
+		auto* m = dynamic_cast<StyledModule*>(panel->module);
+		std::map<int,float> held;
+		for (auto* param : panel->getParams()) {
+			auto* knob = dynamic_cast<LockableCvKnob*>(param);
+			if (!knob) continue;
+			const int id = knob->paramId;
+			widget::EventContext ctx;
+			Widget::ButtonEvent event;
+			event.context = &ctx;
+			event.pos = knob->getRelativeOffset(Vec(15,15), panel);
+			event.action = GLFW_PRESS;
+			event.button = GLFW_MOUSE_BUTTON_RIGHT;
+			event.mods = GLFW_MOD_SHIFT;
+			panel->onButton(event);
+			check(m->parameterLocked(id), "Signature knob lock mapping");
+			APP->history->undo();
+			check(!m->parameterLocked(id), "Signature unlock by undo");
+			APP->history->redo();
+			check(m->parameterLocked(id), "Signature lock by redo");
+			held[id] = m->params[id].getValue();
+			engine::Input input;
+			input.channels = 1;
+			input.setVoltage(10.f);
+			check(knob->modulation->update(.2f, input, .1f, 0.f, 1.f) == .2f, "Locked CV");
+		}
+		check(!held.empty(), "Expected Signature controls");
+		if (auto* fx = dynamic_cast<CrtSim*>(m))
+			for (auto& look : crtPresets()) fx->applyPreset(look);
+		if (auto* fx = dynamic_cast<BrokenFm*>(m))
+			for (auto& look : brokenFmPresets()) fx->applyPreset(&look);
+		if (auto* fx = dynamic_cast<RasterRupture*>(m))
+			for (auto& look : rupturePresets()) fx->applyPreset(look, true);
+		if (auto* fx = dynamic_cast<GridRot*>(m))
+			for (auto& look : gr::kFactoryPresets) fx->apply(look);
+		if (auto* fx = dynamic_cast<BucketRot*>(m))
+			for (int p = 0; p < 4; ++p)
+				for (int i = 0; i < BucketRot::RIDE; ++i) fx->setPresetControl(i, BucketRot::setting(p,i), i);
+		auto* doc = m->dataToJson();
+		m->dataFromJson(doc);
+		json_decref(doc);
+		for (auto [id,value] : held)
+			check(m->parameterLocked(id) && m->params[id].getValue() == value, "Locked preset and patch restore");
+		log << "PASS " << slug << " locks " << held.size() << std::endl;
+	}
+}
+
 static void checkTextCue(std::ostream& log) {
 	ChainFixture sink;
 	auto* input = sink.add("Monitor")->getInput(0);
@@ -2022,6 +2072,7 @@ void runPerformanceTests(){
 	try{
 		log<<glGetString(GL_RENDERER)<<std::endl;
 		if (std::getenv("SC_TEST_TEXT_CUE")) {
+			checkSignatureLocks(log);
 			checkTextCue(log);
 			APP->window->close();
 			return;

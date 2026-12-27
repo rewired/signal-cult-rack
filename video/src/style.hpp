@@ -20,6 +20,7 @@ inline NVGcolor brandRed(bool onGlass = false) {
 
 struct CvControl;
 struct StyledModule : sc::ui::CvBankModule {
+	virtual bool parameterLocked(int) const { return false; }
 	virtual void collectTakeControls(std::vector<CvControl*>&) {}
 	// Signal changes on the engine side. Only the UI captures cable topology.
 	inline static std::atomic<uint64_t> graphRevision{1};

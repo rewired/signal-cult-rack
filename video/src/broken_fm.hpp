@@ -218,6 +218,14 @@ struct BrokenFm : ResettableEffect<PresetCvModule<brokenFmControls.size() + ADVA
 		return i ? i - 1 : fallback;
 	}
 
+	bool parameterLocked(int param) const override {
+		// Selectors interrupt the one-to-one mapping between parameters and CV controls.
+		for (size_t i = 0; i < knobParams.size(); ++i)
+			if (param == knobParams[i]) return cv[i].locked.load(std::memory_order_relaxed);
+		return param >= FIRST_ADVANCED && param < COLOR &&
+			cv[brokenFmControls.size() + param - FIRST_ADVANCED].locked.load(std::memory_order_relaxed);
+	}
+
 	void loadAdvanced(const BrokenFmPreset* selected) {
 		for (size_t i = 0; i < brokenFmAdvanced.size(); ++i)
 			setPresetControl(FIRST_ADVANCED + i, selected ? selected->advanced[i] : brokenFmAdvanced[i].control.initial,

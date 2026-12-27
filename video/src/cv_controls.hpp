@@ -292,6 +292,10 @@ struct CvModule : StyledModule {
 };
 
 template <size_t count>
-struct PresetCvModule : sc::PresetCvModule<CvModule<count>> {};
+struct PresetCvModule : sc::PresetCvModule<CvModule<count>> {
+	bool parameterLocked(int param) const override {
+		return size_t(param) < count && this->cv[param].locked.load(std::memory_order_relaxed);
+	}
+};
 
 } // namespace video
