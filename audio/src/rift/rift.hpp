@@ -1,5 +1,6 @@
 #pragma once
 #include "trajectory.hpp"
+#include "../../../video/src/latest_frame.hpp"
 #include <sc/ui.hpp>
 namespace rift {
 using namespace rack;
@@ -20,6 +21,22 @@ using Base = video::StyledModule;
 #else
 using Base = sc::ModuleBase;
 #endif
+struct LumaField {
+    static constexpr int side = 128;
+    unsigned revision = 0;
+    std::array<float, side * side> pixels;
+    float sample(Point p) const {
+        auto coord = [](float x) { return clamp((soft(x) + 1) * (.5f * side) - .5f, 0.f, float(side - 1)); };
+        float x = coord(p.x), y = coord(p.y);
+        int i = std::min(int(x), side - 2), j = std::min(int(y), side - 2);
+        auto row = [&](int n) {
+            const float* a = &pixels[n * side + i];
+            return a[0] + (x - i) * (a[1] - a[0]);
+        };
+        float a = row(j);
+        return 2 * clamp(a + (y - j) * (row(j + 1) - a), 0.f, 1.f) - 1;
+    }
+};
 struct Rift : Base {
     enum {
         Influence = Count,
@@ -31,7 +48,10 @@ struct Rift : Base {
         Freeze,
         Visual,
         VisualInfluence = Visual + DisplayCount,
-        Params = VisualInfluence + DisplayCount
+        LightA = VisualInfluence + DisplayCount,
+        LightB,
+        LightDepth,
+        Params = LightDepth + 2
     };
     enum {
         InA = Count,
@@ -43,9 +63,47 @@ struct Rift : Base {
         Hold,
         Reset,
         VisualCv,
-        Inputs = VisualCv + DisplayCount
+        VideoIn = VisualCv + DisplayCount,
+        LightCv,
+        Run = LightCv + 2,
+        Inputs
     };
     enum { A, B, L, R, X, Y, Z, Env, EventOut, Image, MaskA, MaskB, Outputs };
+    video::LatestFrame<LumaField> fields;
+    std::atomic<unsigned> revision{1};
+    const LumaField* field = nullptr;
+    engine::Input sampled;
+#ifdef SC_COMBINED
+    engine::Input* sampledTakeInput(int id) override { return id == VideoIn ? &sampled : nullptr; }
+#endif
+    void invalidateField() { revision.fetch_add(1, std::memory_order_release); }
+    void onPortChange(const PortChangeEvent& e) override {
+        Base::onPortChange(e);
+        if (e.type == engine::Port::INPUT && e.portId == VideoIn)
+            invalidateField();
+    }
+    void onBypass(const BypassEvent& e) override {
+        Base::onBypass(e);
+        invalidateField();
+    }
+    void applyField(Settings& s) {
+        auto* lane = &sampled;
+#ifdef SC_COMBINED
+        if (replayId >= 0)
+            lane = &inputs[VideoIn];
+        else
+#endif
+        {
+            if (auto* next = fields.consume())
+                field = next;
+            bool valid = field && field->revision == revision.load(std::memory_order_acquire);
+            sampled.channels = 2;
+            for (int i = 0; i < 2; ++i)
+                sampled.setVoltage(valid ? field->sample(core.voice[i].pos) : 0.f, i);
+        }
+        for (int i = 0; i < 2; ++i)
+            s.in[i] += 10.f * lane->getVoltage(i) * mod(LightA + i).liveNorm;
+    }
     Engine core;
     Trajectory trajectory;
     // A draw renews a brief lease. Hidden panels stop requesting samples even
@@ -82,7 +140,7 @@ struct Rift : Base {
             v.control[i] = mod(Visual + i).liveNorm;
         return v;
     }
-    sc::SchmittGate clk, hit, hold, rst;
+    sc::SchmittGate clk, hit, hold, rst, run;
     Rift() {
         config(Params, Inputs, Outputs, 0);
         setDefaultAccent(sc::ProductId::Audio);
@@ -105,6 +163,14 @@ struct Rift : Base {
             configParam(VisualInfluence + i, -1, 1, 0, name + " influence", "%", 0, 100);
             configInput(VisualCv + i, name + " CV");
         }
+        configInput(VideoIn, "Image for XY sampling");
+        configInput(Run, "Run gate (normalled high)");
+        for (int i = 0; i < 2; ++i) {
+            std::string name = i ? "Light B" : "Light A";
+            configParam(LightA + i, 0, 1, .5f, name, "%", 0, 100);
+            configParam(LightDepth + i, -1, 1, 0, name + " influence", "%", 0, 100);
+            configInput(LightCv + i, name + " CV");
+        }
         configOutput(Image, "Trajectory image");
         configOutput(MaskA, "A trace mask");
         configOutput(MaskB, "B trace mask");
@@ -121,10 +187,18 @@ struct Rift : Base {
         hit.reset();
         hold.reset();
         rst.reset();
+        run.reset();
+        invalidateField();
         setDefaultAccent(sc::ProductId::Audio);
     }
-    static int depthId(int i) { return i < Count ? Influence + i : VisualInfluence + i - Visual; }
-    static int cvId(int i) { return i < Count ? i : VisualCv + i - Visual; }
+    static int depthId(int i) {
+        return i >= LightA ? LightDepth + i - LightA
+               : i < Count ? Influence + i
+                           : VisualInfluence + i - Visual;
+    }
+    static int cvId(int i) {
+        return i >= LightA ? LightCv + i - LightA : i < Count ? i : VisualCv + i - Visual;
+    }
     sc::ui::CvModResult mod(int i) {
         return sc::ui::evaluateCvModulation(params[i].getValue(), params[depthId(i)].getValue(),
                                             clean(inputs[cvId(i)].getVoltage()), -10, 10, false);
@@ -140,7 +214,8 @@ struct Rift : Base {
         bool pulse = clk.process(inputs[Clock].getVoltage());
         pulse = hit.process(inputs[Hit].getVoltage()) || pulse;
         hold.process(inputs[Hold].getVoltage());
-        bool frozen = hold.isHigh();
+        run.process(inputs[Run].getNormalVoltage(10.f));
+        bool frozen = hold.isHigh() || !run.isHigh();
         if (rst.process(inputs[Reset].getVoltage())) {
             core.reset();
             trajectory.reset();
@@ -155,6 +230,8 @@ struct Rift : Base {
                 s.pitch[i] = clean(inputs[PitchA + i].getVoltage());
                 s.in[i] = inputs[InA + i].getVoltage();
             }
+            if (inputs[VideoIn].isConnected())
+                applyField(s);
             s.mode = choice(Interaction);
             core.tick(s, args.sampleTime, pulse);
             if (traceRequested(args.sampleRate)) {

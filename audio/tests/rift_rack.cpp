@@ -10,10 +10,40 @@ int main() {
         using M = rift::Rift;
         M m;
         M::ProcessArgs args{48000, 1.f / 48000, 0};
+        auto probe = std::make_unique<M>();
+        probe->inputs[M::VideoIn].channels = 1;
+        rift::LumaField f;
+        f.revision = probe->revision.load();
+        for (int y = 0; y < f.side; ++y)
+            for (int x = 0; x < f.side; ++x)
+                f.pixels[y * f.side + x] = (x + 2 * y) / (3.f * (f.side - 1));
+        assert(std::abs(f.sample({0, 0, 0})) < 1e-6f);
+        assert(f.sample({0, 1, 0}) > f.sample({1, 0, 0}));
+        probe->fields.publish(f);
+        probe->core.voice[0].pos = {-1, 0, 0};
+        probe->core.voice[1].pos = {0, 1, 0};
+        rift::Settings fieldSettings;
+        probe->applyField(fieldSettings);
+        assert(fieldSettings.in[0] < 0 && fieldSettings.in[1] > 0);
+        probe->params[M::LightA].setValue(0);
+        fieldSettings = {};
+        probe->applyField(fieldSettings);
+        assert(fieldSettings.in[0] == 0 && fieldSettings.in[1] > 0);
+        probe->invalidateField();
+        fieldSettings = {};
+        probe->applyField(fieldSettings);
+        assert(fieldSettings.in[0] == 0 && fieldSettings.in[1] == 0);
+        probe->inputs[M::Run].channels = 1;
+        probe->process(args);
+        assert(probe->core.voice[0].pos.x == -1);
+        probe->inputs[M::Run].setVoltage(10);
+        probe->process(args);
+        assert(probe->core.voice[0].pos.x != -1 && !probe->tracing);
         for (auto& out : m.outputs)
             out.channels = 1;
         for (auto& in : m.inputs)
             in.channels = 1;
+        m.inputs[M::Run].channels = m.inputs[M::VideoIn].channels = 0;
         m.process(args);
         for (int i = M::X; i <= M::Z; ++i) {
             assert(m.outputs[i].getChannels() == 2);
@@ -109,6 +139,11 @@ int main() {
         for (int i = 0; i < M::Image; ++i)
             audio->outputs[i].channels = hybrid->outputs[i].channels = 1;
         hybrid->outputs[M::MaskA].channels = 1;
+        // A pending frame must stay unread when only the outputs are patched.
+        rift::LumaField pending;
+        pending.revision = hybrid->revision.load();
+        pending.pixels.fill(1);
+        hybrid->fields.publish(pending);
         for (int n = 0; n < 48000; ++n) {
             args.frame = n;
             if (n == 11000 || n == 19000)
@@ -121,6 +156,7 @@ int main() {
                 for (int c = 0; c < audio->outputs[port].getChannels(); ++c)
                     assert(audio->outputs[port].getVoltage(c) == hybrid->outputs[port].getVoltage(c));
         }
+        assert(!hybrid->field && hybrid->fields.consume());
         assert(!audio->tracing && hybrid->tracing && !lines[0].points.empty());
     }
     rack::contextSet(nullptr);

@@ -140,9 +140,69 @@ void main(){
     }
 };
 
+// Only the UI thread touches GL. The DSP reads a stable, private slot.
+struct RiftSampler {
+    VideoProgram program;
+    RenderTarget target;
+    LiveRead transfer;
+    unsigned revision = 0;
+    double last = -1;
+    void release(rift::Rift* m) {
+        if (!revision)
+            return;
+        transfer.release();
+        target.release();
+        program.release();
+        if (m)
+            m->invalidateField();
+        revision = 0;
+        last = -1;
+    }
+    void step(rift::Rift* m) {
+        using M = rift::Rift;
+        if (!m || !m->inputs[M::VideoIn].isConnected() || m->isBypassed()) {
+            if (revision)
+                release(m);
+            return;
+        }
+        if (!glfwGetCurrentContext())
+            return;
+        double time = APP->window->getFrameTime();
+        if (last == time || !std::isfinite(time))
+            return;
+        last = time;
+        ScopedGlState restore;
+        unsigned current = m->revision.load(std::memory_order_acquire);
+        if (revision != current) {
+            transfer.release();
+            revision = current;
+        }
+        constexpr int n = rift::LumaField::side;
+        Size size{n, n};
+        Frame src = program.initialize()
+                        ? readSampledVideo(GraphInput{m->graphId(), M::VideoIn}, {program, time})
+                        : Frame{};
+        if (!src.texture.id || !target.resize(size, GL_RGBA16)) {
+            release(m);
+            return;
+        }
+        glBindFramebuffer(GL_FRAMEBUFFER, target.fbo);
+        glViewport(0, 0, n, n);
+        program.draw(Pass::ReadRaster, size, src.texture);
+        rift::LumaField frame;
+        frame.revision = revision;
+        if (transfer.read(size, GL_RED, GL_FLOAT, frame.pixels.data(), sizeof(frame.pixels), true))
+            m->fields.publish(frame);
+    }
+};
 struct RiftPanel final : VideoNode {
     using M = rift::Rift;
     RiftEvaluator evaluator;
+    RiftSampler sampler;
+    void step() override {
+        sampler.step(evaluator.source);
+        VideoNode::step();
+    }
     explicit RiftPanel(M* m) : VideoNode(m, 48, "Rift", nullptr, M::Outputs), evaluator(m) {
         rift::Layout controls{*this, m, pluginInstance};
         controls.build();
@@ -167,6 +227,7 @@ struct RiftPanel final : VideoNode {
         return evaluator.render(context, output);
     }
     void onContextDestroy(const ContextDestroyEvent& e) override {
+        sampler.release(evaluator.source);
         evaluator.release();
         VideoNode::onContextDestroy(e);
     }

@@ -20,6 +20,8 @@ inline NVGcolor brandRed(bool onGlass = false) {
 
 struct CvControl;
 struct StyledModule : sc::ui::CvBankModule {
+	// A video-to-DSP converter may record the sampled values as a polyphonic input.
+	virtual engine::Input* sampledTakeInput(int) { return nullptr; }
 	virtual void collectTakeControls(std::vector<CvControl*>&) {}
 	// Signal changes on the engine side. Only the UI captures cable topology.
 	inline static std::atomic<uint64_t> graphRevision{1};

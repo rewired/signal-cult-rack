@@ -1564,6 +1564,42 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
             check(peak>.1f,"Rift empty mask");
         }
     }
+    {
+        ChainFixture source, chain;
+        auto* pattern=source.add("Pattern");
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* m=static_cast<R*>(panel->module);
+        auto& sampler=panel->sampler;
+        sampler.step(m);
+        check(!sampler.revision && !sampler.target.fbo,"Rift idle image input");
+        chain.connect(pattern,panel->getInput(R::VideoIn));
+        for(int i=0;i<3;++i){
+            sampler.last=-1;
+            sampler.step(m);
+            glFinish();
+        }
+        check(sampler.target.fbo && !panel->evaluator.program,"Rift input started trace renderer");
+        auto* frame=m->fields.consume();
+        check(frame && frame->revision==m->revision.load(),"Rift missing image");
+        auto range=std::minmax_element(frame->pixels.begin(),frame->pixels.end());
+        check(*range.second-*range.first>.05f,"Rift flat image");
+        m->field=frame;
+        panel->disconnect();
+        sampler.step(m);
+        check(!sampler.target.fbo && !sampler.revision && m->field &&
+              m->field->revision!=m->revision.load(),"Rift stale image after disconnect");
+        chain.connect(pattern,panel->getInput(R::VideoIn));
+        chain.connect(panel,input,R::Image);
+        // The take stores the two sampled values, not the upstream generator.
+        compareChain(chain,input,ctx,0,[m](int index){
+            rift::LumaField f;
+            f.revision=m->revision.load();
+            for(int i=0;i<int(f.pixels.size());++i)
+                f.pixels[i]=float((i+index*17)%f.side)/(f.side-1);
+            m->fields.publish(f);
+        });
+        log<<"PASS Rift image sampling, independent input demand and sampled take replay"<<std::endl;
+    }
     log<<"PASS Rift live and detached take replay, IMAGE and two isolated masks, freeze, all views"<<std::endl;
 }
 #endif

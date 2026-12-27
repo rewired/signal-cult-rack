@@ -86,20 +86,35 @@ struct Layout {
         chrome->box.size = panel.box.size;
         panel.addChild(chrome);
         using Card = sc::ui::SectionCard;
-        chrome->addChild(new Card({6, 46}, {48, 304}, Card::Kind::Input));
+        chrome->addChild(new Card({6, 46}, {74, 304}, Card::Kind::Input));
         for (int i = 0; i < 8; ++i) {
-            float y = sc::ui::rowY(i) + 3;
-            caption(30, y - 16, ins[i]);
-            panel.addInput(createInputCentered<sc::ui::InputPort>({30, y}, m, Rift::InA + i));
+            float x = 24 + 38 * (i % 2), y = sc::ui::rowY(i / 2) + 3;
+            caption(x, y - 16, ins[i]);
+            panel.addInput(createInputCentered<sc::ui::InputPort>({x, y}, m, Rift::InA + i));
+        }
+        float y = sc::ui::rowY(4) + 3;
+        caption(24, y - 16, "IMAGE");
+        caption(62, y - 16, "RUN");
+#ifdef SC_COMBINED
+        panel.addInput(createInputCentered<video::VideoPort>({24, y}, m, Rift::VideoIn));
+#else
+        panel.addInput(createInputCentered<sc::ui::InputPort>({24, y}, m, Rift::VideoIn));
+#endif
+        panel.addInput(createInputCentered<sc::ui::InputPort>({62, y}, m, Rift::Run));
+        for (int i = 0; i < 2; ++i) {
+            float row = 260 + 60 * i;
+            caption(43, row - 21, i ? "LIGHT B" : "LIGHT A");
+            control(Rift::LightA + i, 24, row, 38);
         }
         for (int col = 0; col < 2; ++col) {
-            float x = col ? 455 : 59;
-            selector(x + 3, 66, 119, Rift::ModelA + col, models, col, col ? "System B" : "System A");
-            chrome->addChild(new Card({x, 85}, {125, 265}, Card::Kind::Cv, 7));
+            float x = col ? 455 : 85;
+            selector(x + 3, 66, col ? 119 : 93, Rift::ModelA + col, models, col,
+                     col ? "System B" : "System A");
+            chrome->addChild(new Card({x, 85}, {col ? 125.f : 99.f, 265}, Card::Kind::Cv, 7));
             for (int j = 0; j < Width; ++j) {
                 float y = sc::ui::rowY(j + 1);
-                caption(x + 62, y, names[j]);
-                control(col * Width + j, x + 19, y, 86);
+                caption(x + (col ? 62 : 49), y, names[j]);
+                control(col * Width + j, x + 17, y, col ? 88 : 65);
             }
         }
         selector(191, 66, 68, Rift::ViewMode, views, Dual, "Trace layout");

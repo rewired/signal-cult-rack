@@ -62,16 +62,16 @@
       "name": "Rift",
       "group": "Audio and motion",
       "title": "Draw two oscillators while you listen",
-      "lead": "Rift uses 48 HP. Patch L and R to a quiet stereo output. The panel draws A in turquoise and B in red. Connect IMAGE to Monitor to see the same paths without the panel grid or labels. Drag the center of a knob vertically for its base value. Drag its ring for signed Influence (−100% to +100%). A ±10 V signal at full Influence moves the value by up to one full turn within its limits.",
+      "lead": "Rift uses 48 HP. Patch a picture into the left IMAGE jack to steer both oscillators with light. Patch L and R to a quiet stereo output. The panel draws A in turquoise and B in red. Connect the right IMAGE output to Monitor to see the same paths without the panel grid or labels. Drag the center of a knob vertically for its base value. Drag its ring for signed Influence (−100% to +100%). A ±10 V signal at full Influence moves the value by up to one full turn within its limits.",
       "image": "Rift",
       "w": 720,
       "h": 380,
       "pinMode": "rect",
       "points": [
         [
-          59,
+          85,
           52,
-          124,
+          99,
           27,
           "System A",
           "Start with Integrator for rounded loops. Lorenz moves between lobes, Rossler winds around a spiral and Chua can switch between two scrolls. A model change keeps the current coordinates. Send RST for a repeatable start."
@@ -87,63 +87,63 @@
         [
           6,
           47,
-          48,
-          75,
+          74,
+          38,
           "IN A and IN B",
           "Inject external audio or CV into the corresponding X derivative. Energy sets the strength. The input is limited to ±10 V."
         ],
         [
           6,
-          123,
-          48,
-          75,
+          85,
+          74,
+          38,
           "V/OCT A and B",
           "Add one volt to double the simulation speed within its limits. The pitch of a trajectory can change as its shape changes."
         ],
         [
           6,
-          199,
-          48,
-          75,
+          123,
+          74,
+          38,
           "CLK and HIT",
           "Each rising edge adds a kick in opposite Y directions. Use CLK for repeated pulses and HIT for accents. Simultaneous edges count once. Gate thresholds are 1 V on and 0.1 V off."
         ],
         [
           6,
-          275,
-          48,
-          75,
+          161,
+          74,
+          38,
           "HOLD and RST",
           "Hold high to freeze coordinates and ENV, mute audio and suppress events. Release to continue. RST takes priority and clears memory and delay on a rising edge. Repeat with identical inputs and sample rate. RST also clears the visible history, including when Freeze is on."
         ],
         [
-          59,
+          85,
           86,
-          125,
+          99,
           74,
           "Rate and Energy · A and B",
           "<b>Rate</b> Move from slow CV to audio over 16 octaves of time scaling. The upper limit depends on sample rate. Very slow motion can be inaudible after DC removal. <b>Energy</b> Adjust the force of CLK, HIT and external signals, and the internal drive of each model. The matching controls on the right affect B."
         ],
         [
-          59,
+          85,
           162,
-          125,
+          99,
           74,
           "Chaos and Damp · A and B",
           "<b>Chaos</b> Change the nonlinear feedback or model coefficient. Sweep slowly to find transitions between repeating and irregular paths. Some settings settle to a point. Use HIT or RST to restart motion. <b>Damp</b> Reduce motion by taking energy out of all three coordinates. The matching controls on the right affect B."
         ],
         [
-          59,
+          85,
           238,
-          125,
+          99,
           74,
           "Fold and Memory · A and B",
           "<b>Fold</b> Blend a sine fold into the audio. The XYZ coordinates remain unchanged. <b>Memory</b> Feed a smoothed copy of X into the system. Raise it gradually to hear the equilibrium shift. The matching controls on the right affect B."
         ],
         [
-          59,
+          85,
           314,
-          125,
+          99,
           36,
           "Level · A and B",
           "<b>Level</b> Adjust the individual voice before the stereo mix. XYZ remains active even at zero. The matching controls on the right affect B."
@@ -259,6 +259,30 @@
           84,
           "IMAGE, MASK A and MASK B",
           "IMAGE carries the color picture. Each MASK carries one opaque grayscale path, including its white tip. In Dual the masks occupy opposite halves. Use Overlay for centered masks. Video follows Format Master or defaults to 1280 × 720. For a repeatable take, pulse RST after recording starts."
+        ],
+        [
+          6,
+          199,
+          37,
+          37,
+          "IMAGE input",
+          "Both systems scan the same 128 × 128 brightness map at audio rate. X runs left to right and Y runs bottom to top. Each system follows its own ±5 V XY coordinates. The center is 0 V on both axes. Rotation, zoom, projection and Freeze only affect the display. The input follows the latest available video frame, so moving images can lag by a few frames. Unplug to stop all input sampling."
+        ],
+        [
+          43,
+          199,
+          37,
+          37,
+          "RUN",
+          "Leave open for continuous motion. With a gate connected, 1 V starts both systems and 0.1 V stops them, mutes audio and holds the coordinates. RST still works while stopped."
+        ],
+        [
+          6,
+          236,
+          74,
+          114,
+          "Light A and Light B",
+          "Set the two depths independently from 0 to 100%. White adds up to +10 V and black adds up to −10 V to the corresponding audio input before its ±10 V limit. Half brightness is neutral. Transparent pixels count as black. Energy scales this force. Turn Couple to zero to keep one system from passing the effect to the other. The two CV rings set signed Influence."
         ]
       ],
       "markerEdges": [
@@ -268,27 +292,30 @@
         "left",
         "left",
         "left",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
+        "right",
         "left",
         "top",
-        "bottom",
-        "bottom",
-        "top",
-        "bottom",
-        "bottom",
-        "bottom",
-        "right",
-        "right",
-        "right",
-        "top",
-        "top",
-        "bottom",
-        "bottom",
-        "bottom",
-        "top",
-        "right"
+        "bottom"
       ],
-      "tryIt": "Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
-      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope"
+      "tryIt": "Open Rift – Light Field and press RUN. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
+      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope light field brightness video input RUN"
     }
   ]
 }
