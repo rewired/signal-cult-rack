@@ -198,7 +198,8 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
     // Locked controls show an accent ring and padlock.
     if (state.locked) {
         const auto ink = accentColor(accent, dark);
-        const auto icon = panelGray(244, 20, dark);
+        // Keep the shackle legible independently of the theme and accent.
+        const auto icon = gray(16);
         nvgSave(vg);
         nvgScale(vg, geom.size / 30.f, geom.size / 30.f);
         nvgBeginPath(vg);
@@ -208,21 +209,21 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
         nvgStroke(vg);
 
         nvgSave(vg);
-        nvgTranslate(vg, 23.5f, 6.5f);
+        nvgTranslate(vg, 22.f, 8.f);
         nvgBeginPath(vg);
-        nvgCircle(vg, 0.f, 0.f, 6.2f);
-        nvgFillColor(vg, ink);
+        nvgCircle(vg, 0.f, 0.f, 7.4f);
+        nvgFillColor(vg, gray(255));
         nvgFill(vg);
-        nvgStrokeColor(vg, panelGray(225, 25, dark));
+        nvgStrokeColor(vg, icon);
         nvgStrokeWidth(vg, 1.f);
         nvgStroke(vg);
         nvgBeginPath(vg);
-        nvgRoundedRect(vg, -2.35f, -4.25f, 4.7f, 6.f, 2.15f);
+        nvgRoundedRect(vg, -2.5f, -5.f, 5.f, 7.f, 2.5f);
         nvgStrokeColor(vg, icon);
-        nvgStrokeWidth(vg, 1.3f);
+        nvgStrokeWidth(vg, 2.f);
         nvgStroke(vg);
         nvgBeginPath(vg);
-        nvgRoundedRect(vg, -3.8f, -.85f, 7.6f, 5.f, .85f);
+        nvgRoundedRect(vg, -4.f, -1.f, 8.f, 6.f, 1.f);
         nvgFillColor(vg, icon);
         nvgFill(vg);
         nvgRestore(vg);

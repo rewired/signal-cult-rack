@@ -35,6 +35,10 @@ Drag the cap for Base and the surrounding zone for signed Influence. Capture the
 
 The paired module layout uses existing PanelActionButton controls for search, step editing and list enable. Its browser uses a modal selection surface with the same encoder renderer, keyboard search, highlighted results, arrow navigation and Escape to leave without applying the draft. List and model management actions belong in context menus. Step values are dynamic targets. Keep the selected step stable throughout a drag.
 
+## Signature parameter locks
+
+On a lockable 30 px CV knob, Shift + right-click toggles the lock. The context menu offers the same action. Keep the accent ring and label, and draw a dark padlock on a white circular badge at (22, 8), radius 7.4 px, in both themes. The badge is part of the knob and has no separate hit area. Keep the lock readable without relying on color. Test the menu, undo, redo, saved state and a Scenes recall with the knob locked.
+
 ## Before introducing a control
 
 1. Search this catalogue, the kit headers and existing consumers by function. Record the chosen component and why its existing states suffice. A new combination of existing controls does not need a new class.
