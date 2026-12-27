@@ -101,7 +101,7 @@
     {
       "slug": "Rift",
       "name": "Rift",
-      "description": "Two coupled nonlinear oscillators with stereo audio and polyphonic XYZ for Vector Scope",
+      "description": "Coupled chaos oscillators with stereo audio, polyphonic XYZ, a live trajectory display, video and two masks",
       "tags": [
         "Oscillator",
         "Chaos",

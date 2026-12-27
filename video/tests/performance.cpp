@@ -1527,7 +1527,51 @@ static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream&
 	log << "PASS Islands all eight maps, live and replay, " << live.size() << " frames" << std::endl;
 }
 
+#ifdef SC_COMBINED
+static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+    using R = rift::Rift;
+    for (int first : {R::Image, R::MaskB}) {
+        ChainFixture chain;
+        auto* panel = chain.add("Rift");
+        auto* m = panel->module;
+        auto* live=static_cast<RiftPanel*>(panel);
+        check(!live->render(ctx,first).texture.id && !live->evaluator.program &&
+              !live->evaluator.stream && live->evaluator.paths.empty(),"Rift idle renderer");
+        chain.connect(panel, input, first);
+        std::vector<std::vector<float>> outputs;
+        auto frames = compareChain(chain, input, ctx, 0, [m](int frame) {
+            if (frame == 2) m->params[R::Freeze].setValue(1.f);
+            if (frame == 4) {
+                m->params[R::Freeze].setValue(0.f);
+                m->params[R::ViewMode].setValue(rift::Overlay);
+            }
+            if (frame == 6) {
+                m->params[R::ViewMode].setValue(rift::Spatial);
+                m->params[R::Visual + rift::Rotation].setValue(.625f);
+                m->params[R::Visual + rift::Tilt].setValue(.25f);
+            }
+        }, {{m->id,R::Image},{m->id,R::MaskA},{m->id,R::MaskB}},true,8,&outputs);
+        check(frames[2]==frames[3],"Rift changed while frozen");
+        check(frames[4]!=frames[6],"Rift projection unchanged");
+        for (int path=0;path<2;++path) {
+            const auto& mask=outputs.at(4+path);
+            float peak=0.f;
+            for (size_t i=0;i<mask.size();i+=4) {
+                check(mask[i]==mask[i+1] && mask[i]==mask[i+2] && mask[i+3]==1.f,"Rift mask RGBA");
+                if (int((i/4)%64)/32!=path) check(mask[i]==0.f,"Rift dual mask crossed center");
+                peak=std::max(peak,mask[i]);
+            }
+            check(peak>.1f,"Rift empty mask");
+        }
+    }
+    log<<"PASS Rift live and detached take replay, IMAGE and two isolated masks, freeze, all views"<<std::endl;
+}
+#endif
+
 static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostream& log){
+#ifdef SC_COMBINED
+    checkRift(input,ctx,log);
+#endif
 	// Probe intermediate textures too. A downstream filter can hide a broken input.
 	auto sequence=[&](std::initializer_list<const char*> models){
 		ChainFixture chain;
@@ -1929,6 +1973,21 @@ void runPerformanceTests(){
 	std::ofstream log(std::filesystem::u8path(asset::user("perf.txt")));
 	try{
 		log<<glGetString(GL_RENDERER)<<std::endl;
+#ifdef SC_COMBINED
+        if (std::getenv("SC_TEST_RIFT")) {
+            VideoProgram shader;
+            check(shader.initialize(),"Rift shader");
+            RenderContext ctx{shader,APP->window->getFrameTime()};
+            PortWidget* input=nullptr;
+            for(auto* panel:APP->scene->rack->getModules())
+                if(dynamic_cast<MonitorPanel*>(panel))input=panel->getInput(0);
+            check(input,"Rift test monitor");
+            APP->scene->rack->clearCables();
+            checkRift(input,ctx,log);
+            APP->window->close();
+            return;
+        }
+#endif
 		checkLegacyVideo(log);
 		if(std::getenv("SC_TEST_LIVE_CABLE") || std::getenv("SC_TEST_LEGACY_VIDEO")){
 			checkPasses(log);

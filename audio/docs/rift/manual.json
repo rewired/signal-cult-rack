@@ -61,10 +61,10 @@
       "id": "rift",
       "name": "Rift",
       "group": "Audio and motion",
-      "title": "Hear two trajectories and draw them in space",
-      "lead": "Rift uses 36 HP. Patch L and R to a quiet stereo output and X, Y and Z to Vector Scope. Connect its Trace output to Monitor. Drag each knob center vertically for the base value and its ring for signed Influence (−100% to +100%). A ±10 V input at full Influence spans the full control range from the base, clipped at the endpoints.",
+      "title": "Draw two oscillators while you listen",
+      "lead": "Rift uses 48 HP. Patch L and R to a quiet stereo output. The panel draws A in turquoise and B in red. Connect IMAGE to Monitor to see the same paths without the panel grid or labels. Drag the center of a knob vertically for its base value. Drag its ring for signed Influence (−100% to +100%). A ±10 V signal at full Influence moves the value by up to one full turn within its limits.",
       "image": "Rift",
-      "w": 540,
+      "w": 720,
       "h": 380,
       "pinMode": "rect",
       "points": [
@@ -77,7 +77,7 @@
           "Start with Integrator for rounded loops. Lorenz moves between lobes, Rossler winds around a spiral and Chua can switch between two scrolls. A model change keeps the current coordinates. Send RST for a repeatable start."
         ],
         [
-          319,
+          455,
           52,
           124,
           27,
@@ -114,7 +114,7 @@
           48,
           75,
           "HOLD and RST",
-          "Hold high to freeze coordinates and ENV, mute audio and suppress events. Release to continue. RST takes priority and clears memory and delay on a rising edge. Repeat with identical inputs and sample rate."
+          "Hold high to freeze coordinates and ENV, mute audio and suppress events. Release to continue. RST takes priority and clears memory and delay on a rising edge. Repeat with identical inputs and sample rate. RST also clears the visible history, including when Freeze is on."
         ],
         [
           59,
@@ -149,60 +149,116 @@
           "<b>Level</b> Adjust the individual voice before the stereo mix. XYZ remains active even at zero. The matching controls on the right affect B."
         ],
         [
-          189,
-          52,
-          125,
-          27,
+          313,
+          54,
+          75,
+          24,
           "Coupling mode",
           "Sync pulls X values together. Repel pushes them apart. Cross adds Y and Z. Ring multiplies the other X by the receiving Y. Inject applies X directly. Mutate varies Chaos instead of injecting force."
         ],
         [
-          189,
-          86,
-          125,
-          112,
+          190,
+          217,
+          193,
+          44,
           "A to B, B to A and Couple",
           "Set the two directions separately. Couple scales both. Set it to zero to isolate the systems or turn just one direction down to make one system lead."
         ],
         [
-          189,
-          200,
-          125,
-          74,
-          "Bias and Delay",
-          "Bias offsets both systems around a neutral midpoint. Delay reads the other X coordinate up to 40 ms in the past with a quadratic control curve. Cross still uses current Y and Z."
+          385,
+          217,
+          64,
+          44,
+          "Bias",
+          "Shift the force on both systems around the neutral center."
         ],
         [
-          189,
-          276,
-          125,
-          74,
+          254,
+          262,
+          130,
+          43,
           "Drive and Spread",
           "Drive increases saturation in the force path. It has no effect in Mutate. Spread moves from identical mono sums to A on the left and B on the right."
         ],
         [
-          449,
+          585,
           46,
-          85,
-          110,
+          129,
+          106,
           "A, B and L/R",
           "A and B carry individual DC-blocked audio. L and R carry the stereo mix. All four outputs are bounded to ±5 V."
         ],
         [
-          449,
-          178,
-          85,
-          44,
-          "X and Y",
-          "Each axis carries two channels within ±5 V. Channel 1 is A and channel 2 is B. Connect all three to the matching Vector Scope inputs and select XYZ."
+          585,
+          153,
+          129,
+          62,
+          "XYZ",
+          "Each axis carries two channels within ±5 V. Channel 1 is A and channel 2 is B. Connect all three to Vector Scope in XYZ mode for a second, independent view."
         ],
         [
-          449,
-          224,
+          585,
+          216,
+          129,
+          45,
+          "ENV and EVENT",
+          "ENV follows combined XY movement at 0–10 V. EVENT emits 10 V for 1 ms when A passes B on X. It rearms once A falls behind B by 0.05 internal units."
+        ],
+        [
+          191,
+          54,
+          118,
+          24,
+          "View and projection",
+          "Dual splits the screen. Overlay centers both paths. In 3D the selected XY, XZ or YZ plane becomes the starting plane for a perspective view. Use Rotate for horizontal rotation and Tilt for vertical rotation."
+        ],
+        [
+          191,
           85,
-          96,
-          "Z, ENV and EVENT",
-          "Z supplies the third coordinate for both voices at ±5 V. ENV follows combined XY movement at 0–10 V. EVENT emits 10 V for 1 ms when A passes B on X. It rearms once A falls behind B by 0.05 internal units."
+          256,
+          128,
+          "Live display",
+          "White dots mark the newest points. The preview runs without a cable. With all three video outputs disconnected the video renderer stays idle. Once the panel leaves view, history sampling also stops after a short grace period. A new view starts a fresh trace."
+        ],
+        [
+          190,
+          262,
+          63,
+          43,
+          "Delay",
+          "Read the other X coordinate up to 40 ms in the past with a quadratic control curve. Cross still uses current Y and Z."
+        ],
+        [
+          385,
+          262,
+          64,
+          43,
+          "History",
+          "Set the visible time window from 5 to 250 ms. Start short to separate individual cycles. Increase it to reveal slower orbits."
+        ],
+        [
+          190,
+          306,
+          259,
+          43,
+          "Persist, Zoom, Rotate and Tilt",
+          "Persist controls how quickly older points fade within History. Zoom ranges from 0.25× to 4×. Rotate spans −180° to +180° in the display plane or around the vertical axis in 3D. Tilt turns the 3D view from −90° to +90° around the horizontal axis. These controls also affect IMAGE and both masks."
+        ],
+        [
+          392,
+          54,
+          55,
+          24,
+          "Freeze",
+          "Latch the current samples until you press again. Zoom, Rotate and projection still work. Audio, XYZ, ENV and EVENT continue. Use HOLD to stop both systems. Stored settings do not include the trace buffer. Release Freeze to build a trace after loading or resetting."
+        ],
+        [
+          585,
+          262,
+          129,
+          84,
+          "IMAGE, MASK A and MASK B",
+          "IMAGE carries the color picture. Each MASK carries one opaque grayscale path, including its white tip. In Dual the masks occupy opposite halves. Use Overlay for centered masks. Video follows Format Master or defaults to 1280 × 720. For a repeatable take, pulse RST after recording starts."
         ]
       ],
       "markerEdges": [
@@ -212,7 +268,7 @@
         "left",
         "left",
         "left",
-        "top",
+        "left",
         "top",
         "bottom",
         "bottom",
@@ -222,10 +278,17 @@
         "bottom",
         "right",
         "right",
+        "right",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
         "right"
       ],
-      "tryIt": "Start with Couple at zero and Spread at maximum. Raise A to B and Couple while keeping B to A at zero. Listen for changes on the right and watch the second path bend. Switch to Repel, then pulse RST to repeat.",
-      "keywords": "chaos attractor Lorenz Rossler Chua Vector Scope XYZ"
+      "tryIt": "Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
+      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope"
     }
   ]
 }

@@ -1044,6 +1044,8 @@ void VideoPort::onEnter(const EnterEvent& event) {
 	SignalPort::onEnter(event);
 	if ((type != engine::Port::OUTPUT && kind != VideoKind::Vector) || !module || !settings::tooltips || APP->event->getDraggedWidget() || hoverPreview)
 		return;
+	if (previewNeedsCable && type == engine::Port::OUTPUT && !module->outputs[portId].isConnected())
+		return;
 	new VideoHoverPreview(hoverPreview);
 	hoverPreview->preview->vectorScenePreview = kind == VideoKind::Vector;
 	hoverPreview->preview->source = [this](const RenderContext& context) {
@@ -1285,6 +1287,9 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "vector_text.hpp"
 #include "vector_extended.hpp"
 #include "scenes_panel.hpp"
+#ifdef SC_COMBINED
+#include "rift_video.hpp"
+#endif
 #include "replay_evaluators.hpp"
 #ifdef _WIN32
 __declspec(dllexport)

@@ -1,5 +1,9 @@
 SC_KIT_DIR ?= ../shared/kit
-SOURCES += src/rift/plugin.cpp src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp
+# The combined build registers the same instrument through the video node adapter.
+ifneq ($(PART),audio)
+SOURCES += src/rift/plugin.cpp
+endif
+SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk

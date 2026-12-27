@@ -31,12 +31,97 @@ int main() {
         m.process(args);
         m.process(args);
         assert(first == m.outputs[M::L].getVoltage());
+        static_assert(M::EventOut == 8 && M::Image == 9 && M::MaskB == 11 && M::Interaction == 44 &&
+                      M::Reset == 28);
+        m.inputs[M::Reset].setVoltage(0);
+        for (int i = 0; i < 20000; ++i)
+            m.process(args);
+        std::vector<sc::ui::TracePath> paths;
+        auto sample = [&]() { m.trajectory.project(paths, m.settingsForFrame(), 2); };
+        sample();
+        assert(paths.size() == 2 && paths[0].points.size() > 1000);
+        auto before = paths[0].points.back();
+        auto audio = m.outputs[M::L].getVoltage();
+        m.params[M::Freeze].setValue(1.f);
+        for (int i = 0; i < 5000; ++i)
+            m.process(args);
+        sample();
+        assert(paths[0].points.back().x == before.x && paths[0].points.back().y == before.y);
+        assert(audio != m.outputs[M::L].getVoltage() && m.outputs[M::X].getVoltage() != 0);
+        for (int view = 0; view < 3; ++view)
+            for (int plane = 0; plane < 3; ++plane) {
+                m.params[M::ViewMode].setValue(view);
+                m.params[M::Projection].setValue(plane);
+                sample();
+                assert(paths[0].right == (view ? 1 : 0));
+                for (auto& line : paths)
+                    for (auto pt : line.points)
+                        assert(std::isfinite(pt.x) && std::isfinite(pt.y) && pt.brightness >= 0 &&
+                               pt.brightness <= 1);
+            }
+        auto yBeforeTilt = paths[1].points.back().y;
+        m.params[M::Visual + rift::Tilt].setValue(.15f);
+        sample();
+        assert(paths[1].points.back().y != yBeforeTilt);
+        m.params[M::VisualInfluence + rift::Zoom].setValue(-.5f);
+        m.inputs[M::VisualCv + rift::Zoom].setVoltage(5.f);
+        assert(m.settingsForFrame().control[rift::Zoom] == .25f);
+        m.inputs[M::Reset].setVoltage(10);
+        m.process(args);
+        sample();
+        assert(paths[0].points.empty() && paths[1].points.empty());
+        m.params[M::Freeze].setValue(0);
+        m.process(args);
+        sample();
+        assert(paths[0].points.size() == 1 && m.outputs[M::L].getVoltage() == first);
+        for (int i = M::Image; i <= M::MaskB; ++i)
+            m.outputs[i].channels = 0;
+        for (int i = 0; i < 20000; ++i)
+            m.process(args);
+        sample();
+        assert(!m.tracing && paths[0].points.size() == 1);
+        m.previewRequest.store(true);
+        for (int i = 0; i < 400; ++i)
+            m.process(args);
+        sample();
+        assert(m.tracing && paths[0].points.size() == 400);
+        for (int i = 0; i < 5000; ++i)
+            m.process(args);
+        assert(!m.tracing);
+        m.outputs[M::MaskB].channels = 1;
+        m.process(args);
+        sample();
+        assert(m.tracing && paths[0].points.size() == 1);
         m.inputs[rift::Rate].setVoltage(5);
         m.params[M::Influence].setValue(-1);
         assert(std::abs(m.mod(rift::Rate).liveNorm - .12f) < 1e-5f);
         m.params[M::Influence].setValue(1);
         assert(m.mod(rift::Rate).liveNorm == 1);
         assert(m.params[rift::Rate].getValue() == rift::defaults[rift::Rate]);
+    }
+    {
+        // Video demand, preview reads and freeze must never affect the sound or motion CV.
+        using M = rift::Rift;
+        auto audio = std::make_unique<M>();
+        auto hybrid = std::make_unique<M>();
+        M::ProcessArgs args{48000, 1.f / 48000, 0};
+        std::vector<sc::ui::TracePath> lines;
+        for (int i = 0; i < M::Image; ++i)
+            audio->outputs[i].channels = hybrid->outputs[i].channels = 1;
+        hybrid->outputs[M::MaskA].channels = 1;
+        for (int n = 0; n < 48000; ++n) {
+            args.frame = n;
+            if (n == 11000 || n == 19000)
+                hybrid->params[M::Freeze].setValue(n == 11000);
+            audio->process(args);
+            hybrid->process(args);
+            if (n % 800 == 0)
+                hybrid->trajectory.project(lines, hybrid->settingsForFrame(), 2.f);
+            for (int port = 0; port < M::Image; ++port)
+                for (int c = 0; c < audio->outputs[port].getChannels(); ++c)
+                    assert(audio->outputs[port].getVoltage(c) == hybrid->outputs[port].getVoltage(c));
+        }
+        assert(!audio->tracing && hybrid->tracing && !lines[0].points.empty());
     }
     rack::contextSet(nullptr);
 }

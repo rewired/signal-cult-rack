@@ -346,6 +346,7 @@ struct VideoNode;
 struct VideoPort : SignalPort {
 	VideoKind kind = VideoKind::Image;
 	VideoHoverPreview* hoverPreview = nullptr;
+	bool previewNeedsCable = false;
 
 	VideoPort() : SignalPort(true) {}
 	~VideoPort() override;
