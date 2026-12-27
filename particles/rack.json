@@ -1,0 +1,46 @@
+{
+  "audio": [
+    {
+      "slug": "Dust",
+      "name": "Dust",
+      "description": "Triggered or free-running stereo microsound voice",
+      "tags": [
+        "Noise",
+        "Synth voice"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/"
+    },
+    {
+      "slug": "Decay",
+      "name": "Decay",
+      "description": "Multi-head stereo memory with regeneration and freeze",
+      "tags": [
+        "Delay",
+        "Granular"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/"
+    },
+    {
+      "slug": "Corrupt",
+      "name": "Corrupt",
+      "description": "Clockable stereo glitches with synchronized image dropout",
+      "tags": [
+        "Effect",
+        "Digital"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/"
+    }
+  ],
+  "video": [
+    {
+      "slug": "Imprint",
+      "name": "Imprint",
+      "description": "Scan luminance into triggers, pitch, velocity, pan, density and audio",
+      "tags": [
+        "Visual",
+        "Random"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/video/"
+    }
+  ]
+}

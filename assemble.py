@@ -14,9 +14,12 @@ def manifest():
     result.update(slug='SignalCult', name='Signal Cult', brand='Signal Cult',
                   author='Signal Cult', license='GPL-3.0-or-later', modules=[])
     seen = set()
+    # Particles uses the combined Audio + Video adapter, so its models
+    # cannot be advertised by either standalone component build.
+    particles = json.loads((ROOT / 'particles/rack.json').read_text('utf8'))
     for part in PARTS:
         src = json.loads((ROOT / part / 'plugin.json').read_text('utf8'))
-        for mod in src['modules']:
+        for mod in src['modules'] + particles.get(part, []):
             if mod['slug'] == 'Plate':
                 size = {'link': '2P', 'audio': '4P', 'video': '8P'}[part]
                 mod.update(slug='Plate' + size, name='Plate ' + size)

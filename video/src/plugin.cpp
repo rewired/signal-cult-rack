@@ -1285,6 +1285,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "vector_text.hpp"
 #include "vector_extended.hpp"
 #include "scenes_panel.hpp"
+#include "particles.hpp"
 #include "replay_evaluators.hpp"
 #ifdef _WIN32
 __declspec(dllexport)
@@ -1308,6 +1309,12 @@ void registerVideo(rack::Plugin* plugin) {
 #endif
 	using namespace video;
 	pluginInstance = plugin;
+#ifdef SC_COMBINED
+	using namespace video::particleRack;
+	plugin->addModel(createModel<Source, Face<Source>>("Dust"));
+	plugin->addModel(createModel<Echo, Face<Echo>>("Decay"));
+	plugin->addModel(createModel<Glitch, GlitchPanel>("Corrupt"));
+#endif
 #ifdef SC_TAKE_LAB
 	plugin->addModel(createModel<TakeLab, TakePanel>("TakeLab"));
 #endif
@@ -1380,6 +1387,9 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
 	plugin->addModel(createModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));
     plugin->addModel(createModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
+#ifdef SC_COMBINED
+	plugin->addModel(createModel<Scanner, ScannerPanel>("Imprint"));
+#endif
 }
 
 #ifndef SC_COMBINED
