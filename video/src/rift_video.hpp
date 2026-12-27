@@ -206,15 +206,15 @@ struct RiftPanel final : VideoNode {
     explicit RiftPanel(M* m) : VideoNode(m, 48, "Strange Pact", nullptr, M::Outputs), evaluator(m) {
         rift::Layout controls{*this, m, pluginInstance};
         controls.build();
-        controls.caption(649, 268, "VIDEO", true);
+        controls.caption(rift::Layout::outputX(1), 281, "VIDEO", true);
         const char* labels[] = {"IMAGE", "MASK A", "MASK B"};
         for (int i = 0; i < 3; ++i) {
-            float x = 608 + 41 * i;
+            float x = rift::Layout::outputX(i);
             auto* port = createOutputCentered<VideoPort>({x, sc::ui::kPrimaryIoY}, m, M::Image + i);
             port->previewNeedsCable = true;
             port->kind = i ? VideoKind::Mask : VideoKind::Image;
             addOutput(port);
-            controls.caption(x, 331, labels[i], true);
+            controls.caption(x, 326, labels[i], true);
         }
     }
     bool providesVideoOutput(int port) const override { return evaluator.providesVideoOutput(port); }

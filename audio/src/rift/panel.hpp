@@ -16,7 +16,16 @@ inline void selectValue(int64_t moduleId, int id, int value) {
 }
 
 struct Layout {
+#ifdef SC_COMBINED
+    sc::ui::CvBankPanel& panel;
+#else
     app::ModuleWidget& panel;
+#endif
+    static constexpr float left = sc::ui::kPanelInset;
+    static constexpr float systemWidth = 106;
+    static constexpr float screenX = 202, screenWidth = 272, screenHeight = 150;
+    static constexpr float aspect = screenWidth / screenHeight;
+    static constexpr float outputX(int column) { return 650 + (column - 1) * 38; }
     Rift* m;
     Plugin* plugin;
     sc::ui::ThemeFramebuffer* chrome = nullptr;
@@ -26,8 +35,9 @@ struct Layout {
     void control(int id, float x, float y, float distance) {
         auto* source = m;
         int cv = Rift::cvId(id);
-        panel.addInput(createInputCentered<sc::ui::InputPort>({x, y}, m, cv));
-        sc::ui::addCvKnobPair(
+        auto* jack = createInputCentered<sc::ui::InputPort>({x, y}, m, cv);
+        panel.addInput(jack);
+        [[maybe_unused]] auto pair = sc::ui::addCvKnobPair(
             panel, {x + distance, y}, m, id, Rift::depthId(id),
             [source, cv, id] {
                 sc::ui::CvKnobVisualState v;
@@ -44,6 +54,9 @@ struct Layout {
             [source]() -> const sc::AccentSpec& {
                 return source ? source->getAccentSpec() : sc::productAccent(sc::ProductId::Audio);
             });
+#ifdef SC_COMBINED
+        panel.registerCvRow(jack, x + distance, pair);
+#endif
     }
     void selector(float x, float y, float width, int id, const std::vector<std::string>& choices, int initial,
                   const char* hint) {
@@ -86,47 +99,49 @@ struct Layout {
         chrome->box.size = panel.box.size;
         panel.addChild(chrome);
         using Card = sc::ui::SectionCard;
-        chrome->addChild(new Card({6, 46}, {74, 304}, Card::Kind::Input));
+        using sc::ui::rowY;
+        constexpr float in = sc::ui::kCvInputX, gap = 34;
+        chrome->addChild(new Card({left, 46}, {72, 304}, Card::Kind::Input));
         for (int i = 0; i < 8; ++i) {
-            float x = 24 + 38 * (i % 2), y = sc::ui::rowY(i / 2) + 3;
+            float x = in + gap * (i % 2), y = rowY(i / 2);
             caption(x, y - 16, ins[i]);
             panel.addInput(createInputCentered<sc::ui::InputPort>({x, y}, m, Rift::InA + i));
         }
-        float y = sc::ui::rowY(4) + 3;
-        caption(24, y - 16, "IMAGE");
-        caption(62, y - 16, "RUN");
+        float y = rowY(4);
+        caption(in, y - 16, "IMAGE");
+        caption(in + gap, y - 16, "RUN");
 #ifdef SC_COMBINED
-        panel.addInput(createInputCentered<video::VideoPort>({24, y}, m, Rift::VideoIn));
+        panel.addInput(createInputCentered<video::VideoPort>({in, y}, m, Rift::VideoIn));
 #else
-        panel.addInput(createInputCentered<sc::ui::InputPort>({24, y}, m, Rift::VideoIn));
+        panel.addInput(createInputCentered<sc::ui::InputPort>({in, y}, m, Rift::VideoIn));
 #endif
-        panel.addInput(createInputCentered<sc::ui::InputPort>({62, y}, m, Rift::Run));
+        panel.addInput(createInputCentered<sc::ui::InputPort>({in + gap, y}, m, Rift::Run));
         for (int i = 0; i < 2; ++i) {
-            float row = 260 + 60 * i;
-            caption(43, row - 21, i ? "LIGHT B" : "LIGHT A");
-            control(Rift::LightA + i, 24, row, 38);
+            float row = rowY(5 + i);
+            caption(in + gap / 2, row + (i ? 19 : -19), i ? "LIGHT B" : "LIGHT A");
+            control(Rift::LightA + i, in, row, gap);
         }
         for (int col = 0; col < 2; ++col) {
-            float x = col ? 455 : 85;
-            selector(x + 3, 66, col ? 119 : 93, Rift::ModelA + col, models, col,
-                     col ? "System B" : "System A");
-            chrome->addChild(new Card({x, 85}, {col ? 125.f : 99.f, 265}, Card::Kind::Cv, 7));
+            float x = col ? screenX + screenWidth + 6 : screenX - systemWidth - 6;
+            selector(x, rowY(0), systemWidth, Rift::ModelA + col, models, col, col ? "System B" : "System A");
+            chrome->addChild(new Card({x, 85}, {systemWidth, 265}, Card::Kind::Cv, 7));
             for (int j = 0; j < Width; ++j) {
-                float y = sc::ui::rowY(j + 1);
-                caption(x + (col ? 62 : 49), y, names[j]);
-                control(col * Width + j, x + 17, y, col ? 88 : 65);
+                float row = rowY(j + 1);
+                caption(x + systemWidth / 2, row, names[j]);
+                control(col * Width + j, x + 18, row, systemWidth - 36);
             }
         }
-        selector(191, 66, 68, Rift::ViewMode, views, Dual, "Trace layout");
-        selector(263, 66, 46, Rift::Projection, axes, XZ, "Projection plane");
-        selector(313, 66, 75, Rift::Interaction, modes, Cross, "Coupling mode");
+        selector(screenX, rowY(0), 72, Rift::ViewMode, views, Dual, "Trace layout");
+        selector(screenX + 76, rowY(0), 50, Rift::Projection, axes, XZ, "Projection plane");
+        selector(screenX + 130, rowY(0), 79, Rift::Interaction, modes, Cross, "Coupling mode");
+        selector(screenX + 213, rowY(0), 59, Rift::Freeze, views, 0, "Freeze visual history only");
         auto* display = new sc::ui::TrajectoryDisplay;
-        display->box = {{191, 85}, {256, 128}};
+        display->box = {{screenX, 82}, {screenWidth, screenHeight}};
         if (m) {
             auto* source = m;
             display->read = [source](auto& paths) {
                 source->previewRequest.store(true, std::memory_order_relaxed);
-                source->trajectory.project(paths, source->settingsForFrame(), 2.f);
+                source->trajectory.project(paths, source->settingsForFrame(), aspect);
             };
         } else {
             Engine core;
@@ -136,25 +151,26 @@ struct Layout {
                 core.tick(s, 1.f / 48000, false);
                 preview.push(core, 48000);
             }
-            preview.project(display->paths, ViewSettings{}, 2.f);
+            preview.project(display->paths, ViewSettings{}, aspect);
         }
         panel.addChild(display);
-        chrome->addChild(new Card({189, 217}, {261, 133}, Card::Kind::Cv, 3));
+        // Captions occupy the spaces between rows, so omit the horizontal dividers here.
+        chrome->addChild(new Card({screenX, 233}, {screenWidth, 117}, Card::Kind::Cv));
         for (int j = 0; j < 7 + DisplayCount; ++j) {
-            float x = 207 + 65 * (j % 4), y = 245 + 44 * (j / 4);
+            float center = screenX + (j % 4 + .5f) * screenWidth / 4, row = rowY(5 + j / 4);
             int i = j < 7 ? AtoB + j : Rift::Visual + j - 7;
-            caption(x + 14, y - 17, j < 7 ? interaction[j] : displayNames[j - 7]);
-            control(i, x, y, 29);
+            caption(center, row - 19, j < 7 ? interaction[j] : displayNames[j - 7]);
+            control(i, center - gap / 2, row, gap);
         }
-        selector(392, 66, 55, Rift::Freeze, views, 0, "Freeze visual history only");
-        chrome->addChild(new Card({585, 46}, {129, 304}, Card::Kind::Output));
-        caption(649, 60, "AUDIO", true);
-        caption(649, 161, "MOTION", true);
+        chrome->addChild(new Card({592, 46}, {116, 304}, Card::Kind::Output));
+        caption(outputX(1), rowY(0), "AUDIO", true);
+        caption(outputX(1), rowY(3), "MOTION", true);
         for (int i = 0; i < Rift::Image; ++i) {
-            float x = i >= 4 && i < 7 ? 609 + 40 * (i - 4) : 624 + 51 * (i < 4 ? i % 2 : i - 7);
-            float y = i < 4 ? 93 + 43 * (i / 2) : i < 7 ? 194 : 237;
-            caption(x, y - 17, outs[i], true);
-            panel.addOutput(createOutputCentered<sc::ui::OutputPort>({x, y}, m, i));
+            bool xyz = i >= Rift::X && i <= Rift::Z;
+            float x = outputX(xyz ? i - Rift::X : 2 * ((i < Rift::X ? i : i - Rift::Env) % 2));
+            float row = rowY(i < Rift::X ? 1 + i / 2 : xyz ? 4 : 5);
+            caption(x, row - 17, outs[i], true);
+            panel.addOutput(createOutputCentered<sc::ui::OutputPort>({x, row}, m, i));
         }
     }
 };

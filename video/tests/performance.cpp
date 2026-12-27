@@ -1530,6 +1530,47 @@ static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream&
 #ifdef SC_COMBINED
 static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) {
     using R = rift::Rift;
+    {
+        ChainFixture chain;
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* module=static_cast<R*>(panel->module);
+        auto onGrid=[](float y){
+            for(int i=0;i<8;++i)
+                if(y==sc::ui::rowY(i)) return true;
+            return false;
+        };
+        for(auto* port:panel->getInputs())
+            check(onGrid(port->box.getCenter().y),"Strange Pact input off grid");
+        for(int i=0;i<R::Outputs;++i){
+            auto center=panel->getOutput(i)->box.getCenter();
+            check(i<R::Image ? onGrid(center.y) : center.y==sc::ui::kPrimaryIoY,
+                  "Strange Pact output off grid");
+            if(i>=R::Image)
+                check(center.x==panel->getOutput(R::X+i-R::Image)->box.getCenter().x,
+                      "Strange Pact video and motion columns");
+        }
+        check(panel->cvBanks.size()==7,"Strange Pact CV banks");
+        for(bool right:{false,true}){
+            module->cvRightBanks=right ? 127u : 0u;
+            panel->step();
+            int pairs=0;
+            for(const auto& bank:panel->cvBanks){
+                for(const auto& row:bank.second){
+                    auto jack=row.input->box.getCenter();
+                    check(jack.x==(right ? row.right : row.left),"Strange Pact jack side");
+                    for(auto* part:row.controls){
+                        if(!part) continue;
+                        auto center=part->box.getCenter();
+                        check(center.x==(right ? row.left : row.right) && center.y==jack.y,
+                              "Strange Pact knob alignment");
+                    }
+                    ++pairs;
+                }
+            }
+            check(pairs==28,"Strange Pact missing CV pair");
+        }
+        log<<"PASS Strange Pact panel grid and reversible CV banks"<<std::endl;
+    }
     for (int first : {R::Image, R::MaskB}) {
         ChainFixture chain;
         auto* panel = chain.add("Rift");
