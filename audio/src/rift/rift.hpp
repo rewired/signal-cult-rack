@@ -1,7 +1,7 @@
 #pragma once
 #include "trajectory.hpp"
 #include "relationship.hpp"
-#include "scars.hpp"
+#include "echoes.hpp"
 #include "../../../video/src/latest_frame.hpp"
 #include <sc/ui.hpp>
 namespace rift {
@@ -60,6 +60,10 @@ struct Rift : Base {
         ScarDepth,
         ScarDecay,
         HideScars,
+        Echoes,
+        Pact,
+        Root,
+        Scale,
         Params
     };
     enum {
@@ -96,6 +100,12 @@ struct Rift : Base {
         Collide,
         Escape,
         Orbit,
+        RecallA,
+        RecallB,
+        Age,
+        Density,
+        NoteA,
+        NoteB,
         Outputs
     };
     video::LatestFrame<LumaField> fields;
@@ -108,7 +118,14 @@ struct Rift : Base {
     void invalidateField() { revision.fetch_add(1, std::memory_order_release); }
     void onPortChange(const PortChangeEvent& e) override {
         Base::onPortChange(e);
-        if (e.type == engine::Port::OUTPUT && e.portId >= Dist && e.portId < Outputs) {
+        if (e.type == engine::Port::OUTPUT && e.portId >= RecallA && e.portId < Outputs) {
+            unsigned bit = 1u << (e.portId - RecallA);
+            if (e.connecting)
+                musicDemand |= bit;
+            else
+                musicDemand &= ~bit;
+        }
+        if (e.type == engine::Port::OUTPUT && e.portId >= Dist && e.portId <= Orbit) {
             unsigned bit = 1u << (e.portId - Dist);
             if (e.connecting)
                 demand |= bit;
@@ -143,6 +160,12 @@ struct Rift : Base {
             s.in[i] += 10.f * lane->getVoltage(i) * mod(LightA + i).liveNorm;
     }
     ScarField scars;
+    EchoMemory echoes;
+    unsigned musicDemand = 0;
+    inline static const std::vector<std::string> roots = {"C",  "C#", "D",  "D#", "E",  "F",
+                                                          "F#", "G",  "G#", "A",  "A#", "B"};
+    inline static const std::vector<std::string> scales = {"Chromatic", "Major", "Natural minor",
+                                                           "Major pentatonic", "Minor pentatonic"};
     static constexpr float depths[] = {0, .2f, .4f, .6f, .8f, 1};
     static constexpr float halfLives[] = {.125f, .25f, .5f, 1, 2, 4};
     bool visibleScars() { return choice(Scars) && !choice(HideScars); }
@@ -166,14 +189,12 @@ struct Rift : Base {
         if (replayId >= 0)
             return true;
 #endif
-        if (videoConnected())
-            return true;
         if (previewRemaining > 0) {
             --previewRemaining;
             return true;
         }
         if (!previewRequest.load(std::memory_order_relaxed))
-            return false;
+            return videoConnected();
         previewRequest.store(false, std::memory_order_relaxed);
         previewRemaining = int(sampleRate * .10f);
         return true;
@@ -225,6 +246,16 @@ struct Rift : Base {
         configSwitch(ScarDecay, 0, 5, 3, "Scar half-life",
                      {"125 ms", "250 ms", "500 ms", "1 s", "2 s", "4 s"});
         configSwitch(HideScars, 0, 1, 0, "Scar trails", {"Visible", "Hidden"});
+        configSwitch(Echoes, 0, 5, 0, "Echoes (requires Scars)", {"Off", "20%", "40%", "60%", "80%", "100%"});
+        configSwitch(Pact, 0, 5, 0, "Harmonic Pact", {"Off", "20%", "40%", "60%", "80%", "100%"});
+        configSwitch(Root, 0, 11, 0, "Harmonic root", roots);
+        configSwitch(Scale, 0, 4, 0, "Harmonic scale", scales);
+        configOutput(RecallA, "Recall A reads B (10 V, 1 ms)");
+        configOutput(RecallB, "Recall B reads A (10 V, 1 ms)");
+        configOutput(Age, "Last recall age (A/B, 1 V/s, 0–10 V)");
+        configOutput(Density, "Local trail density (A/B, 0–10 V)");
+        configOutput(NoteA, "Pitch A (1 V/oct)");
+        configOutput(NoteB, "Pitch B (1 V/oct)");
         configOutput(Dist, "XYZ distance (0–10 V)");
         configOutput(SyncOut, "Motion alignment (0–10 V)");
         configOutput(Tension, "Coupling strength (0–10 V)");
@@ -242,6 +273,7 @@ struct Rift : Base {
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
         core.reset();
+        echoes.reset();
         relation = {};
         scars.reset();
         trajectory.reset();
@@ -266,6 +298,8 @@ struct Rift : Base {
                                             clean(inputs[cvId(i)].getVoltage()), -10, 10, false);
     }
     int choice(int id) {
+        if (id >= Echoes)
+            return clamp(int(params[id].getValue() + .5f), 0, id == Root ? 11 : id == Scale ? 4 : 5);
         return clamp(
             int(params[id].getValue() + .5f), 0,
             id == Interaction || id == Brightness || id == Radius || id == ScarDepth || id == ScarDecay ? 5
@@ -282,9 +316,14 @@ struct Rift : Base {
         bool remember = params[Scars].getValue() >= .5f;
         if (!remember && scars.active)
             scars.reset();
+        bool music =
+            musicDemand || params[Pact].getValue() >= .5f || (remember && params[Echoes].getValue() >= .5f);
+        if (echoes.active && (!music || (!remember && echoes.recording)))
+            echoes.reset();
         bool reset = rst.process(inputs[Reset].getVoltage());
         if (reset) {
             core.reset();
+            echoes.reset();
             relation = {};
             scars.reset();
             trajectory.reset();
@@ -304,6 +343,22 @@ struct Rift : Base {
             if (remember)
                 scars.process(s, core, args.sampleTime, halfLives[choice(ScarDecay)],
                               depths[choice(ScarDepth)]);
+            if (music) {
+                int depth = remember ? choice(Echoes) : 0, bind = choice(Pact);
+                echoes.process(s, core, scars, args.sampleTime,
+                               remember && (depth || bind || (musicDemand & 15)), depths[depth], depths[bind],
+                               choice(Root), choice(Scale), [this] {
+                                   if (choice(HideScars) || choice(Freeze))
+                                       return false;
+#ifdef SC_COMBINED
+                                   if (replayId >= 0)
+                                       return true;
+#endif
+                                   return previewRemaining > 0 ||
+                                          previewRequest.load(std::memory_order_relaxed) ||
+                                          outputs[Image].isConnected();
+                               });
+            }
             s.mode = choice(Interaction);
             core.tick(s, args.sampleTime, pulse,
                       demand & Relationship::Tension ? &relation.tension : nullptr);
@@ -326,6 +381,20 @@ struct Rift : Base {
             outputs[X].setVoltage(5 * soft(v.pos.x), i);
             outputs[Y].setVoltage(5 * soft(v.pos.y), i);
             outputs[Z].setVoltage(5 * soft(v.pos.z), i);
+        }
+        if (frozen && echoes.active)
+            for (auto& p : echoes.part)
+                p.pulse = 0;
+        if (musicDemand) {
+            outputs[Age].setChannels(2);
+            outputs[Density].setChannels(2);
+            for (int i = 0; i < 2; ++i) {
+                auto& p = echoes.part[i];
+                outputs[RecallA + i].setVoltage(p.pulse > 0 ? 10 : 0);
+                outputs[Age].setVoltage(p.age, i);
+                outputs[Density].setVoltage(p.density, i);
+                outputs[NoteA + i].setVoltage(p.pitch);
+            }
         }
         if (demand) {
             if (frozen || reset)

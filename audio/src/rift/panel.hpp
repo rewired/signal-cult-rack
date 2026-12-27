@@ -177,15 +177,18 @@ struct Layout {
             control(i, center - gap / 2, row, gap);
         }
         chrome->addChild(new Card({592, 46}, {116, 304}, Card::Kind::Output));
-        caption(outputX(1), rowY(0), "AUDIO / MOTION", true);
-        constexpr int ids[] = {Rift::A,        Rift::B,     Rift::Env,     Rift::L,       Rift::R,
-                               Rift::EventOut, Rift::X,     Rift::Y,       Rift::Z,       Rift::Dist,
-                               Rift::SyncOut,  Rift::Orbit, Rift::Tension, Rift::Collide, Rift::Escape};
-        constexpr const char* labels[] = {"DIST", "SYNC", "TENSION", "COLLIDE", "ESCAPE", "ORBIT"};
-        for (int i = 0; i < 15; ++i) {
+
+        constexpr int ids[] = {Rift::A,        Rift::B,       Rift::Env,     Rift::L,       Rift::R,
+                               Rift::EventOut, Rift::X,       Rift::Y,       Rift::Z,       Rift::Dist,
+                               Rift::SyncOut,  Rift::Orbit,   Rift::Tension, Rift::Collide, Rift::Escape,
+                               Rift::RecallA,  Rift::RecallB, Rift::Age,     Rift::NoteA,   Rift::NoteB,
+                               Rift::Density};
+        constexpr const char* labels[] = {"DIST",  "SYNC",  "TENSION", "COLLIDE", "ESCAPE",  "ORBIT",
+                                          "RCL A", "RCL B", "AGE",     "DENS",    "PITCH A", "PITCH B"};
+        for (int i = 0; i < 21; ++i) {
             int id = ids[i];
-            float x = outputX(i % 3), row = rowY(1 + i / 3);
-            caption(x, row - 17, id < Rift::Image ? outs[id] : labels[id - Rift::Dist], true);
+            float x = outputX(i % 3), row = rowY(i / 3);
+            caption(x, row - 16, id < Rift::Image ? outs[id] : labels[id - Rift::Dist], true);
             panel.addOutput(createOutputCentered<sc::ui::OutputPort>({x, row}, m, id));
         }
     }

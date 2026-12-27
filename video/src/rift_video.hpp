@@ -27,6 +27,28 @@ struct ScarPixels {
                         static_cast<unsigned char>(255.f * std::min(1.f, a.rgba[c] * va + b.rgba[c] * vb));
                 pixel[3] = static_cast<unsigned char>(255.f * std::min(1.f, va + vb));
             }
+        if (m.choice(rift::Rift::Echoes)) {
+            auto time = m.echoes.published.load(std::memory_order_acquire);
+            for (auto& flash : m.echoes.flash) {
+                auto start = flash.start.load(std::memory_order_acquire);
+                if (!start || time - start >= 180)
+                    continue;
+                // Follow the original voice forward from the crossing, leaving a short fading tail.
+                int head = int((time - start) / 10);
+                for (int j = std::max(0, head - 6); j <= std::min(head, rift::EchoMemory::trail - 1); ++j) {
+                    int k = flash.cells[j].load(std::memory_order_relaxed);
+                    float brightness = (1 - (head - j) / 7.f) * (1 - float(time - start) / 180);
+                    for (int y = std::max(0, k / side - 2); y <= std::min(side - 1, k / side + 2); ++y)
+                        for (int x = std::max(0, k % side - 2); x <= std::min(side - 1, k % side + 2); ++x) {
+                            int dx = x - k % side, dy = y - k / side;
+                            auto v = static_cast<unsigned char>(255 * brightness / (1 + dx * dx + dy * dy));
+                            auto* pixel = data.data() + 4 * (x + (side - 1 - y) * side);
+                            for (int c = 0; c < 4; ++c)
+                                pixel[c] = std::max(pixel[c], v);
+                        }
+                }
+            }
+        }
         generation = epoch;
         stamp = now;
         valid = true;
@@ -408,15 +430,15 @@ struct RiftPanel final : VideoNode {
             return sampler.drawMap(vg, m, v);
         };
         controls.build();
-        controls.caption(rift::Layout::outputX(1), 281, "VIDEO", true);
+
         const char* labels[] = {"IMAGE", "MASK A", "MASK B"};
         for (int i = 0; i < 3; ++i) {
             float x = rift::Layout::outputX(i);
-            auto* port = createOutputCentered<VideoPort>({x, sc::ui::kPrimaryIoY}, m, M::Image + i);
+            auto* port = createOutputCentered<VideoPort>({x, sc::ui::rowY(7)}, m, M::Image + i);
             port->previewNeedsCable = true;
             port->kind = i ? VideoKind::Mask : VideoKind::Image;
             addOutput(port);
-            controls.caption(x, 326, labels[i], true);
+            controls.caption(x, sc::ui::rowY(7) - 16, labels[i], true);
         }
     }
     bool providesVideoOutput(int port) const override { return evaluator.providesVideoOutput(port); }
@@ -454,6 +476,20 @@ struct RiftPanel final : VideoNode {
             choices(M::Brightness, "Map brightness", M::opacity);
             choices(M::Radius, "Contact distance", M::radii);
             choices(M::ScarDepth, "Scar feedback", M::depths);
+            choices(M::Echoes, "Echoes (requires Scars)", M::depths);
+            choices(M::Pact, "Harmonic Pact", M::depths);
+            auto options = [menu, m](int id, const char* label, const std::vector<std::string>& names) {
+                menu->addChild(
+                    createSubmenuItem(label, names[m->choice(id)], [mid = m->id, id, &names](ui::Menu* sub) {
+                        if (auto* source = sc::findModule<M>(mid))
+                            for (int i = 0; i < int(names.size()); ++i)
+                                sub->addChild(
+                                    createMenuItem(names[i], CHECKMARK(i == source->choice(id)),
+                                                   [mid, id, i] { rift::selectValue(mid, id, i); }));
+                    }));
+            };
+            options(M::Root, "Root", M::roots);
+            options(M::Scale, "Scale", M::scales);
             auto duration = [](int i) { return std::to_string(int(M::halfLives[i] * 1000)) + " ms"; };
             menu->addChild(createSubmenuItem(
                 "Scar half-life", duration(m->choice(M::ScarDecay)), [duration, mid = m->id](ui::Menu* sub) {

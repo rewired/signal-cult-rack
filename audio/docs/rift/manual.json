@@ -182,7 +182,7 @@
         ],
         [
           592,
-          84,
+          46,
           77,
           76,
           "A, B and L/R",
@@ -190,7 +190,7 @@
         ],
         [
           592,
-          160,
+          122,
           116,
           38,
           "XYZ",
@@ -198,7 +198,7 @@
         ],
         [
           669,
-          84,
+          46,
           39,
           76,
           "ENV and EVENT",
@@ -254,9 +254,9 @@
         ],
         [
           592,
-          272,
+          312,
           116,
-          78,
+          38,
           "IMAGE, MASK A and MASK B",
           "IMAGE carries the color picture. Each MASK carries one opaque grayscale path, including its white tip. In Dual the masks occupy opposite halves. Use Overlay for centered masks. Video follows Format Master or defaults to 1280 × 720. For a repeatable take, pulse RST after recording starts. Visible scars appear on IMAGE in Dual or Overlay with XY selected. Both masks always exclude scars."
         ],
@@ -294,7 +294,7 @@
         ],
         [
           592,
-          198,
+          160,
           116,
           38,
           "DIST, SYNC and ORBIT",
@@ -302,7 +302,7 @@
         ],
         [
           592,
-          236,
+          198,
           39,
           36,
           "TENSION",
@@ -310,7 +310,7 @@
         ],
         [
           631,
-          236,
+          198,
           77,
           36,
           "COLLIDE and ESCAPE",
@@ -322,7 +322,39 @@
           44,
           24,
           "Scars",
-          "Press Scars to start a shared 80 × 80 XY field. Both voices read before they write. A leaves positive feedback and B leaves negative feedback. Equal traces cancel locally. Right-click for Scar feedback (0–100% in 20% steps, initially 60%) and Scar half-life (125 ms to 4 s, initially 1 s). At 0% the field still records. HOLD or a low RUN pauses it. RST or switching Scars off clears it. The field starts empty on load."
+          "Press Scars to start a shared 80 × 80 XY field. Both voices read before they write. A leaves positive feedback and B leaves negative feedback. Equal traces cancel locally. Right-click for Scar feedback (0–100% in 20% steps, initially 60%) and Scar half-life (125 ms to 4 s, initially 1 s). At 0% the field still records. HOLD or a low RUN pauses it. RST or switching Scars off clears it. The field starts empty on load. Right-click and raise Echoes from 0% to 100% in 20% steps to borrow the other voice’s rate, Fold, Energy and motion on recall. Older snapshots have less influence. The musical memory samples at 1 kHz and retains each capture for at least 120 ms before rewriting it. Set Echoes to zero to stop new transfers."
+        ],
+        [
+          592,
+          236,
+          77,
+          38,
+          "RCL A and RCL B",
+          "With Scars on, A sends a 10 V pulse for 1 ms when it enters a cell holding a memory of B. B does the reverse. Each voice waits 180 ms before it can fire again. Memories must be at least 40 ms old and younger than four Scar half-lives. Patch to envelope gates. With Echoes above zero, a white highlight follows the remembered path for 180 ms on the visible XY trails."
+        ],
+        [
+          669,
+          236,
+          39,
+          38,
+          "AGE",
+          "Two channels, A then B. Each holds the age of the last recalled snapshot at 1 V per second, capped at 10 V. RST clears both. Try modulating Delay."
+        ],
+        [
+          592,
+          274,
+          77,
+          38,
+          "PITCH A and PITCH B",
+          "Quantized rate targets at 1 V/octave (0 V = C4, limited to ±5 V). Rate, pitch input and Y/Z motion shape each melody. Targets update every 160 ms or on an active Echoes recall. Right-click for Root (C–B) and Scale (chromatic, major, natural minor or either pentatonic). PITCH works even with Scars and Harmonic Pact off. The chaotic waveforms can sound different from a tuned oscillator playing these notes. Harmonic Pact in the context menu blends the internal rates toward these targets in 20% steps. At 100%, B follows A in unison at close range, an octave in parallel motion, a tritone in opposing motion, a semitone during rapid separation, a major third nearby or a fifth otherwise. The selected scale rounds intervals to available notes. Both Echoes and Harmonic Pact default to off."
+        ],
+        [
+          669,
+          274,
+          39,
+          38,
+          "DENS",
+          "Local density of both trails at each reading position. A is channel 1, B is channel 2. Each ranges from 0 to 10 V. With Scars off, DENS, AGE and both recall triggers remain at zero."
         ]
       ],
       "markerEdges": [
@@ -340,26 +372,30 @@
         "bottom",
         "bottom",
         "bottom",
+        "top",
         "right",
-        "right",
-        "right",
+        "top",
         "top",
         "top",
         "bottom",
         "bottom",
         "bottom",
         "top",
-        "right",
+        "bottom",
         "left",
         "top",
         "bottom",
-        "bottom",
+        "left",
         "right",
         "bottom",
         "right",
-        "top"
+        "top",
+        "right",
+        "right",
+        "bottom",
+        "right"
       ],
-      "tryIt": "Open Strange Pact - Afterimage and press RUN. Watch the turquoise and red trails build. Set Scar feedback to 0%, stop, tap RST and restart. Compare with 60% from the same start. Listen as the paths diverge. Open Strange Pact - Close Encounters and press RUN. DIST drives Zoom, TENSION drives Fold B and COLLIDE kicks both systems through HIT. Change Contact distance and listen for a different pattern of accents. Turn Map off, then on again. Only the local preview changes. For a comparison without these three cables, open Strange Pact - Light Field. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
+      "tryIt": "Open Strange Pact - Déjà Vu and press RUN. Follow each flash to a short accent. Compare Echoes at 80% and 0%, then change Scale from minor pentatonic to chromatic. Open Strange Pact - Afterimage and press RUN. Watch the turquoise and red trails build. Set Scar feedback to 0%, stop, tap RST and restart. Compare with 60% from the same start. Listen as the paths diverge. Open Strange Pact - Close Encounters and press RUN. DIST drives Zoom, TENSION drives Fold B and COLLIDE kicks both systems through HIT. Change Contact distance and listen for a different pattern of accents. Turn Map off, then on again. Only the local preview changes. For a comparison without these three cables, open Strange Pact - Light Field. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
       "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope light field brightness video input RUN Map brightness distance alignment orbit tension collide escape rhythm sync contact"
     }
   ]

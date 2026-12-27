@@ -1544,7 +1544,7 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
         for(int i=0;i<R::Outputs;++i){
             auto center=panel->getOutput(i)->box.getCenter();
             bool video=i>=R::Image && i<=R::MaskB;
-            check(!video ? onGrid(center.y) : center.y==sc::ui::kPrimaryIoY,
+            check(onGrid(center.y) && (!video || center.y==sc::ui::rowY(7)),
                   "Strange Pact output off grid");
             if(video)
                 check(center.x==panel->getOutput(R::X+i-R::Image)->box.getCenter().x,
@@ -1593,7 +1593,7 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
         auto* m=static_cast<R*>(panel->module);
         chain.connect(panel,input,R::Image);
         auto frames=compareChain(chain,input,ctx,0,[m](int i){
-            if(i==0){m->params[R::Scars].setValue(1);m->params[R::Projection].setValue(rift::XY);}
+            if(i==0){m->params[R::Echoes].setValue(4);m->params[R::Pact].setValue(5);m->params[R::Scars].setValue(1);m->params[R::Projection].setValue(rift::XY);}
             if(i==3)m->params[R::Freeze].setValue(1);
             if(i==4)m->params[R::HideScars].setValue(1);
             if(i==5)m->params[R::HideScars].setValue(0);

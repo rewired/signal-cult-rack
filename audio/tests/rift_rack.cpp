@@ -214,7 +214,7 @@ int main() {
             audio->outputs[i].channels = hybrid->outputs[i].channels = 1;
         hybrid->outputs[M::MaskA].channels = 1;
         static_assert(M::Dist == 12 && M::Orbit == 17 && M::Map == 62);
-        for (int i = M::Dist; i < M::Outputs; ++i) {
+        for (int i = M::Dist; i <= M::Orbit; ++i) {
             hybrid->outputs[i].channels = 1;
             hybrid->onPortChange({true, rack::engine::Port::OUTPUT, i});
         }
@@ -231,7 +231,7 @@ int main() {
                 hybrid->params[M::Freeze].setValue(n == 11000);
             audio->process(args);
             hybrid->process(args);
-            for (int i = M::Dist; i < M::Outputs; ++i) {
+            for (int i = M::Dist; i <= M::Orbit; ++i) {
                 float v = hybrid->outputs[i].getVoltage();
                 assert(v >= (i == M::Orbit ? -5 : 0) && v <= (i == M::Orbit ? 5 : 10));
                 peaks[i - M::Dist] = std::max(peaks[i - M::Dist], std::abs(v));
@@ -247,7 +247,7 @@ int main() {
         hybrid->inputs[M::Hold].setVoltage(10);
         hybrid->process(args);
         assert(!hybrid->outputs[M::Collide].getVoltage() && !hybrid->outputs[M::Escape].getVoltage());
-        for (int i = M::Dist; i < M::Outputs; ++i)
+        for (int i = M::Dist; i <= M::Orbit; ++i)
             hybrid->onPortChange({false, rack::engine::Port::OUTPUT, i});
         assert(!hybrid->demand && !audio->relation.prior);
         assert(!hybrid->field && hybrid->fields.consume());
@@ -309,6 +309,99 @@ int main() {
                 auto ink = wet->scars.read(j, now);
                 assert(!ink.a && !ink.b);
             }
+        }
+    }
+    {
+        using M = rift::Rift;
+        for (int root = 0; root < 12; ++root)
+            for (int scale = 0; scale < 5; ++scale)
+                for (int n = -60; n <= 60; ++n) {
+                    int q = rift::EchoMemory::quantize(n, root, scale);
+                    assert(std::abs(n - q) <= 1);
+                    assert(q == rift::EchoMemory::quantize(q, root, scale));
+                    assert(rift::EchoMemory::quantize(root, root, scale) == root);
+                }
+        auto memory = std::make_unique<rift::EchoMemory>();
+        rift::Settings settings;
+        auto interval = [&](rift::Point a, rift::Point b, rift::Point lastA, rift::Point lastB) {
+            rift::Point pos[] = {a, b};
+            memory->part[0].last = lastA;
+            memory->part[1].last = lastB;
+            memory->tune(settings, pos, 0, 0, 1);
+            return int(std::round(12 * (memory->part[1].pitch - memory->part[0].pitch)));
+        };
+        assert(interval({}, {}, {}, {}) == 0);
+        assert(interval({.4f, 0, 0}, {}, {.3f, 0, 0}, {-.1f, 0, 0}) == 12);
+        assert(interval({.4f, 0, 0}, {}, {.3f, 0, 0}, {.1f, 0, 0}) == 6);
+        assert(interval({.8f, 0, 0}, {}, {}, {}) == 1);
+        assert(interval({.4f, 0, 0}, {}, {.4f, 0, 0}, {}) == 4);
+        assert(interval({.6f, 0, 0}, {-.6f, 0, 0}, {.6f, 0, 0}, {-.6f, 0, 0}) == 7);
+        static_assert(M::RecallA == 18 && M::NoteB == 23 && M::Echoes == 69);
+        for (int rate : {44100, 48000, 96000, 192000}) {
+            M::ProcessArgs args{float(rate), 1.f / rate, 0};
+            auto a = std::make_unique<M>(), b = std::make_unique<M>();
+            for (auto* m : {a.get(), b.get()}) {
+                m->params[M::Scars].setValue(1);
+                m->params[M::Echoes].setValue(4);
+                m->params[M::Pact].setValue(4);
+                m->params[M::Root].setValue(2);
+                m->params[M::Scale].setValue(4);
+            }
+            b->outputs[M::Image].channels = 1;
+            for (int id = M::RecallA; id < M::Outputs; ++id) {
+                b->outputs[id].channels = 1;
+                b->onPortChange({true, rack::engine::Port::OUTPUT, id});
+            }
+            std::vector<float> audio;
+            for (int pass = 0; pass < 2; ++pass) {
+                int hits[2]{}, width[2]{};
+                for (auto* m : {a.get(), b.get()}) {
+                    m->inputs[M::Reset].channels = 1;
+                    m->inputs[M::Hold].channels = 1;
+                    m->process(args);
+                    m->inputs[M::Reset].setVoltage(10);
+                    m->process(args);
+                    m->inputs[M::Reset].setVoltage(0);
+                    assert(!m->echoes.active);
+                }
+                for (int n = 0; n < rate; ++n) {
+                    a->process(args);
+                    b->process(args);
+                    assert(!a->tracing && a->core.left == b->core.left);
+                    if (!pass)
+                        audio.push_back(a->core.left);
+                    else
+                        assert(audio[n] == a->core.left);
+                    for (int i = 0; i < 2; ++i) {
+                        auto& out = b->outputs;
+                        float pitch = out[M::NoteA + i].getVoltage() * 12;
+                        assert(std::abs(pitch - std::round(pitch)) < .0001f);
+                        int note = int(std::round(pitch));
+                        assert(rift::EchoMemory::quantize(note, 2, 4) == note);
+                        assert(out[M::Density].getChannels() == 2 && out[M::Density].getVoltage(i) >= 0 &&
+                               out[M::Density].getVoltage(i) <= 10);
+                        if (out[M::RecallA + i].getVoltage()) {
+                            assert(out[M::Age].getVoltage(i) >= .04f);
+                            if (!width[i])
+                                ++hits[i];
+                            ++width[i];
+                        } else if (width[i]) {
+                            assert(std::abs(width[i] - rate * .001f) < 1.1f);
+                            width[i] = 0;
+                        }
+                    }
+                }
+                assert(hits[0] && hits[1]);
+                assert(!a->echoes.published.load() && b->echoes.published.load());
+                assert(b->echoes.flash[0].start.load() && b->echoes.flash[1].start.load());
+            }
+            b->inputs[M::Hold].setVoltage(10);
+            auto tick = b->echoes.tick;
+            b->process(args);
+            assert(tick == b->echoes.tick && !b->outputs[M::RecallA].getVoltage());
+            b->params[M::Scars].setValue(0);
+            b->process(args);
+            assert(!b->echoes.recording && !b->outputs[M::Age].getVoltage());
         }
     }
     rack::contextSet(nullptr);
