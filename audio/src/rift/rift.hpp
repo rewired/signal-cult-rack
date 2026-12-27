@@ -1,6 +1,7 @@
 #pragma once
 #include "trajectory.hpp"
 #include "relationship.hpp"
+#include "scars.hpp"
 #include "../../../video/src/latest_frame.hpp"
 #include <sc/ui.hpp>
 namespace rift {
@@ -55,6 +56,10 @@ struct Rift : Base {
         Map = LightDepth + 2,
         Brightness,
         Radius,
+        Scars,
+        ScarDepth,
+        ScarDecay,
+        HideScars,
         Params
     };
     enum {
@@ -137,6 +142,10 @@ struct Rift : Base {
         for (int i = 0; i < 2; ++i)
             s.in[i] += 10.f * lane->getVoltage(i) * mod(LightA + i).liveNorm;
     }
+    ScarField scars;
+    static constexpr float depths[] = {0, .2f, .4f, .6f, .8f, 1};
+    static constexpr float halfLives[] = {.125f, .25f, .5f, 1, 2, 4};
+    bool visibleScars() { return choice(Scars) && !choice(HideScars); }
     Relationship relation;
     unsigned demand = 0;
     static constexpr float radii[] = {.05f, .10f, .15f, .20f, .30f, .40f};
@@ -211,6 +220,11 @@ struct Rift : Base {
         configSwitch(Map, 0, 1, 0, "XY input map", {"Off", "On"});
         configSwitch(Brightness, 0, 5, 2, "Map brightness", {"10%", "20%", "35%", "50%", "75%", "100%"});
         configSwitch(Radius, 0, 5, 2, "Contact distance", {"5%", "10%", "15%", "20%", "30%", "40%"});
+        configSwitch(Scars, 0, 1, 0, "Scars", {"Off", "On"});
+        configSwitch(ScarDepth, 0, 5, 3, "Scar feedback", {"0%", "20%", "40%", "60%", "80%", "100%"});
+        configSwitch(ScarDecay, 0, 5, 3, "Scar half-life",
+                     {"125 ms", "250 ms", "500 ms", "1 s", "2 s", "4 s"});
+        configSwitch(HideScars, 0, 1, 0, "Scar trails", {"Visible", "Hidden"});
         configOutput(Dist, "XYZ distance (0–10 V)");
         configOutput(SyncOut, "Motion alignment (0–10 V)");
         configOutput(Tension, "Coupling strength (0–10 V)");
@@ -229,6 +243,7 @@ struct Rift : Base {
         Module::onReset(e);
         core.reset();
         relation = {};
+        scars.reset();
         trajectory.reset();
         clk.reset();
         hit.reset();
@@ -251,11 +266,12 @@ struct Rift : Base {
                                             clean(inputs[cvId(i)].getVoltage()), -10, 10, false);
     }
     int choice(int id) {
-        return clamp(int(params[id].getValue() + .5f), 0,
-                     id == Interaction || id == Brightness || id == Radius ? 5
-                     : id == Freeze || id == Map                           ? 1
-                     : id >= ViewMode                                      ? 2
-                                                                           : 3);
+        return clamp(
+            int(params[id].getValue() + .5f), 0,
+            id == Interaction || id == Brightness || id == Radius || id == ScarDepth || id == ScarDecay ? 5
+            : id == Freeze || id == Map || id == Scars || id == HideScars                               ? 1
+            : id >= ViewMode                                                                            ? 2
+                                                                                                        : 3);
     }
     void process(const ProcessArgs& args) override {
         bool pulse = clk.process(inputs[Clock].getVoltage());
@@ -263,10 +279,14 @@ struct Rift : Base {
         hold.process(inputs[Hold].getVoltage());
         run.process(inputs[Run].getNormalVoltage(10.f));
         bool frozen = hold.isHigh() || !run.isHigh();
+        bool remember = params[Scars].getValue() >= .5f;
+        if (!remember && scars.active)
+            scars.reset();
         bool reset = rst.process(inputs[Reset].getVoltage());
         if (reset) {
             core.reset();
             relation = {};
+            scars.reset();
             trajectory.reset();
         } else if (frozen)
             core.trigger = 0;
@@ -281,6 +301,9 @@ struct Rift : Base {
             }
             if (inputs[VideoIn].isConnected())
                 applyField(s);
+            if (remember)
+                scars.process(s, core, args.sampleTime, halfLives[choice(ScarDecay)],
+                              depths[choice(ScarDepth)]);
             s.mode = choice(Interaction);
             core.tick(s, args.sampleTime, pulse,
                       demand & Relationship::Tension ? &relation.tension : nullptr);

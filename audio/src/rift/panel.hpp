@@ -69,8 +69,10 @@ struct Layout {
                                           : sc::productAccent(sc::ProductId::Audio));
         };
         button->hint = [hint] { return std::string(hint); };
-        if (id == Rift::Freeze || id == Rift::Map) {
-            button->value = [id]() { return std::string(id == Rift::Map ? "Map" : "Freeze"); };
+        if (id == Rift::Freeze || id == Rift::Map || id == Rift::Scars) {
+            button->value = [id]() {
+                return std::string(id == Rift::Map ? "Map" : id == Rift::Scars ? "Scars" : "Freeze");
+            };
             button->selected = [source, id] { return source && source->choice(id); };
             button->activate = [source, id] {
                 if (source)
@@ -132,10 +134,12 @@ struct Layout {
                 control(col * Width + j, x + 18, row, systemWidth - 36);
             }
         }
-        selector(screenX, rowY(0), 72, Rift::ViewMode, views, Dual, "Trace layout");
-        selector(screenX + 76, rowY(0), 50, Rift::Projection, axes, XZ, "Projection plane");
-        selector(screenX + 130, rowY(0), 79, Rift::Interaction, modes, Cross, "Coupling mode");
-        selector(screenX + 213, rowY(0), 59, Rift::Freeze, views, 0, "Freeze visual history only");
+        selector(screenX, rowY(0), 62, Rift::ViewMode, views, Dual, "Trace layout");
+        selector(screenX + 66, rowY(0), 42, Rift::Projection, axes, XZ, "Projection plane");
+        selector(screenX + 112, rowY(0), 62, Rift::Interaction, modes, Cross, "Coupling mode");
+        selector(screenX + 178, rowY(0), 44, Rift::Scars, views, 0,
+                 "Write and read shared XY trails. Off clears them. Right-click for feedback and half-life.");
+        selector(screenX + 226, rowY(0), 46, Rift::Freeze, views, 0, "Freeze visual history only");
         selector(left + 4, rowY(7), 64, Rift::Map, views, 0,
                  "Show the XY brightness map. Right-click the panel for brightness.");
         auto* display = new sc::ui::TrajectoryDisplay;
@@ -145,7 +149,8 @@ struct Layout {
             display->prepare = [source, background = drawMap](NVGcontext* vg, auto& paths) {
                 source->previewRequest.store(true, std::memory_order_relaxed);
                 auto settings = source->settingsForFrame();
-                if (background && source->choice(Rift::Map) && background(vg, settings)) {
+                if (background && (source->choice(Rift::Map) || source->visibleScars()) &&
+                    background(vg, settings)) {
                     settings.axis = XY;
                     if (settings.view == Spatial)
                         settings.view = Overlay;

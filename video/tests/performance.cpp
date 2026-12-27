@@ -1572,6 +1572,36 @@ static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) 
         }
         log<<"PASS Strange Pact panel grid and reversible CV banks"<<std::endl;
     }
+    {
+        ChainFixture chain;
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* m=static_cast<R*>(panel->module);
+        m->params[R::Scars].setValue(1);
+        m->params[R::Projection].setValue(rift::XY);
+        chain.connect(panel,input,R::MaskA);
+        auto masks=compareChain(chain,input,ctx,0,[m,panel](int i){
+            if(i==1)check(!panel->evaluator.scars.texture,"Mask requested a scar texture");
+            if(i==2)m->params[R::Freeze].setValue(1);
+            if(i==3)m->params[R::HideScars].setValue(1);
+            if(i==4)m->params[R::HideScars].setValue(0);
+        },{},true,5);
+        check(masks[2]==masks[3] && masks[3]==masks[4],"Scar trails affected a mask");
+    }
+    {
+        ChainFixture chain;
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* m=static_cast<R*>(panel->module);
+        chain.connect(panel,input,R::Image);
+        auto frames=compareChain(chain,input,ctx,0,[m](int i){
+            if(i==0){m->params[R::Scars].setValue(1);m->params[R::Projection].setValue(rift::XY);}
+            if(i==3)m->params[R::Freeze].setValue(1);
+            if(i==4)m->params[R::HideScars].setValue(1);
+            if(i==5)m->params[R::HideScars].setValue(0);
+            if(i==6){m->params[R::Freeze].setValue(0);m->params[R::ViewMode].setValue(rift::Overlay);}
+        },{},true,8);
+        check(frames[3]!=frames[4] && frames[3]==frames[5],"Scar visibility or freeze");
+        log<<"PASS Scars: XY image, masks, freeze, visibility and detached replay"<<std::endl;
+    }
     for (int first : {R::Image, R::MaskB}) {
         ChainFixture chain;
         auto* panel = chain.add("Rift");

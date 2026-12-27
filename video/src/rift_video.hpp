@@ -2,9 +2,115 @@
 #include "../../audio/src/rift/panel.hpp"
 
 namespace video {
+// Reader-side caches only. A hidden panel or an unrequested IMAGE never scans
+// the field. The sound engine owns the cells and never builds an image.
+struct ScarPixels {
+    static constexpr int side = rift::ScarField::side;
+    std::array<unsigned char, side * side * 4> data;
+    uint64_t stamp = 0, generation = 0;
+    bool valid = false;
+    bool refresh(rift::Rift& m) {
+        auto& field = m.scars;
+        auto epoch = field.generation.load(std::memory_order_acquire);
+        auto now = field.published.load(std::memory_order_acquire);
+        if (valid && epoch == generation && (now == stamp || m.choice(rift::Rift::Freeze)))
+            return false;
+        const auto a = sc::displayAccent(sc::productAccent(sc::ProductId::Audio));
+        const auto b = sc::displayAccent(sc::productAccent(sc::ProductId::Video));
+        for (int y = 0; y < side; ++y)
+            for (int x = 0; x < side; ++x) {
+                auto ink = field.read(x + y * side, now);
+                float va = std::sqrt(ink.a) * .73f, vb = std::sqrt(ink.b) * .73f;
+                auto* pixel = data.data() + 4 * (x + (side - 1 - y) * side);
+                for (int c = 0; c < 3; ++c)
+                    pixel[c] =
+                        static_cast<unsigned char>(255.f * std::min(1.f, a.rgba[c] * va + b.rgba[c] * vb));
+                pixel[3] = static_cast<unsigned char>(255.f * std::min(1.f, va + vb));
+            }
+        generation = epoch;
+        stamp = now;
+        valid = true;
+        return true;
+    }
+};
+
+struct ScarLayer {
+    std::shared_ptr<LinkedProgram> program;
+    GLuint texture = 0;
+    ScarPixels pixels;
+    ~ScarLayer() { release(); }
+    void release() {
+        if (texture)
+            glDeleteTextures(1, &texture);
+        texture = 0;
+        program.reset();
+        pixels.valid = false;
+    }
+    void draw(rift::Rift& m, const rift::ViewSettings& view, float aspect) {
+        if (!program)
+            program = LinkedProgram::acquire("strange-pact-scars", [] {
+                return VideoProgram::link(R"GLSL(#version 120
+varying vec2 p;
+void main(){p=gl_Vertex.xy; gl_Position=gl_Vertex;}
+)GLSL",
+                                          R"GLSL(#version 120
+varying vec2 p;
+uniform sampler2D field;
+uniform vec4 transform;
+uniform float split;
+void main(){
+    vec2 v=vec2((p.x-sign(p.x)*split)*transform.x,p.y)*transform.y;
+    vec2 uv=vec2(dot(v,transform.zw),v.x*transform.w-v.y*transform.z)*0.5+0.5;
+    if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))discard;
+    gl_FragColor=vec4(texture2D(field,uv).rgb,1.0);
+}
+)GLSL");
+            });
+        if (!program || !program->id)
+            return;
+        glActiveTexture(GL_TEXTURE0);
+        bool fresh = !texture;
+        if (fresh)
+            glGenTextures(1, &texture);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        if (pixels.refresh(m)) {
+            constexpr int n = ScarPixels::side;
+            glPushClientAttrib(GL_CLIENT_PIXEL_STORE_BIT);
+            glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+            glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+            glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+            glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+            if (fresh) {
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, n, n, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+                             pixels.data.data());
+            } else
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, n, n, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data.data());
+            glPopClientAttrib();
+        }
+        glUseProgram(program->id);
+        glUniform1i(glGetUniformLocation(program->id, "field"), 0);
+        glUniform1f(glGetUniformLocation(program->id, "split"), view.view == rift::Dual ? .5f : 0);
+        glUniform4f(glGetUniformLocation(program->id, "transform"), aspect, 1.f / view.scale(aspect),
+                    std::cos(view.angle()), std::sin(view.angle()));
+        glBegin(GL_QUADS);
+        glVertex2f(-1, -1);
+        glVertex2f(1, -1);
+        glVertex2f(1, 1);
+        glVertex2f(-1, 1);
+        glEnd();
+    }
+};
+
 struct RiftEvaluator final : VideoEvaluator {
     using M = rift::Rift;
     M* source;
+    ScarLayer scars;
+    rift::ViewSettings view;
     std::array<RenderTarget, 3> targets;
     std::array<bool, 3> ready{};
     double time = std::numeric_limits<double>::quiet_NaN();
@@ -19,6 +125,7 @@ struct RiftEvaluator final : VideoEvaluator {
     explicit RiftEvaluator(M* source) : source(source) {}
     ~RiftEvaluator() { release(); }
     void release() {
+        scars.release();
         if (stream)
             glDeleteBuffers(1, &stream);
         stream = 0;
@@ -103,7 +210,8 @@ void main(){
             size = canvas;
             time = context.time;
             ready.fill(false);
-            source->trajectory.project(paths, source->settingsForFrame(), float(size.width) / size.height);
+            view = source->settingsForFrame();
+            source->trajectory.project(paths, view, float(size.width) / size.height);
         }
         int index = output - M::Image;
         auto& target = targets[index];
@@ -115,6 +223,8 @@ void main(){
             glViewport(0, 0, size.width, size.height);
             glClearColor(0, 0, 0, 1);
             glClear(GL_COLOR_BUFFER_BIT);
+            if (!index && source->visibleScars() && view.axis == rift::XY && view.view != rift::Spatial)
+                scars.draw(*source, view, float(size.width) / size.height);
             glEnable(GL_SCISSOR_TEST);
             glEnable(GL_BLEND);
             glBlendEquation(GL_MAX);
@@ -150,9 +260,42 @@ struct RiftSampler {
     std::unique_ptr<window::Image> image;
     unsigned uploaded = 0;
     bool dirty = false;
+    ScarPixels scarPixels;
+    std::unique_ptr<window::Image> scarImage;
     bool drawMap(NVGcontext* vg, rift::Rift* m, const rift::ViewSettings& settings) {
         using M = rift::Rift;
-        using L = rift::Layout;
+        bool mapped = m->choice(M::Map) && drawField(vg, m, settings);
+        if (m->visibleScars()) {
+            if (scarPixels.refresh(*m)) {
+                if (!scarImage) {
+                    constexpr int n = ScarPixels::side;
+                    int handle =
+                        nvgCreateImageRGBA(vg, n, n, NVG_IMAGE_PREMULTIPLIED, scarPixels.data.data());
+                    if (handle) {
+                        scarImage = std::make_unique<window::Image>();
+                        scarImage->vg = vg;
+                        scarImage->handle = handle;
+                    } else
+                        scarPixels.valid = false;
+                } else
+                    nvgUpdateImage(vg, scarImage->handle, scarPixels.data.data());
+            }
+            if (scarImage) {
+                drawLayer(vg, settings, scarImage->handle, 1.f);
+                mapped = true;
+            }
+        }
+        if (mapped && APP->window->uiFont) {
+            nvgFontFaceId(vg, APP->window->uiFont->handle);
+            nvgFontSize(vg, 9);
+            nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
+            nvgFillColor(vg, nvgRGB(255, 255, 255));
+            nvgText(vg, rift::Layout::screenWidth - 7, 10, "XY", nullptr);
+        }
+        return mapped;
+    }
+    bool drawField(NVGcontext* vg, rift::Rift* m, const rift::ViewSettings& settings) {
+        using M = rift::Rift;
         if (!revision || frame.revision != revision ||
             m->revision.load(std::memory_order_acquire) != revision)
             return false;
@@ -178,9 +321,14 @@ struct RiftSampler {
             uploaded = revision;
             dirty = false;
         }
+        drawLayer(vg, settings, image->handle, M::opacity[m->choice(M::Brightness)]);
+        return true;
+    }
+    static void drawLayer(NVGcontext* vg, const rift::ViewSettings& settings, int handle, float alpha) {
+        using L = rift::Layout;
         int count = settings.view == rift::Dual ? 2 : 1;
         float width = L::screenWidth / count, side = L::screenHeight * settings.scale(L::aspect);
-        float alpha = M::opacity[m->choice(M::Brightness)];
+
         for (int i = 0; i < count; ++i) {
             nvgSave(vg);
             nvgIntersectScissor(vg, i * width, 0, width, L::screenHeight);
@@ -188,18 +336,10 @@ struct RiftSampler {
             nvgRotate(vg, -settings.angle());
             nvgBeginPath(vg);
             nvgRect(vg, -side / 2, -side / 2, side, side);
-            nvgFillPaint(vg, nvgImagePattern(vg, -side / 2, -side / 2, side, side, 0, image->handle, alpha));
+            nvgFillPaint(vg, nvgImagePattern(vg, -side / 2, -side / 2, side, side, 0, handle, alpha));
             nvgFill(vg);
             nvgRestore(vg);
         }
-        if (APP->window->uiFont) {
-            nvgFontFaceId(vg, APP->window->uiFont->handle);
-            nvgFontSize(vg, 9);
-            nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
-            nvgFillColor(vg, nvgRGB(255, 255, 255));
-            nvgText(vg, L::screenWidth - 7, 10, "XY", nullptr);
-        }
-        return true;
     }
     unsigned revision = 0;
     double last = -1;
@@ -289,6 +429,8 @@ struct RiftPanel final : VideoNode {
         return evaluator.render(context, output);
     }
     void onContextDestroy(const ContextDestroyEvent& e) override {
+        sampler.scarImage.reset();
+        sampler.scarPixels.valid = false;
         sampler.release(evaluator.source);
         evaluator.release();
         VideoNode::onContextDestroy(e);
@@ -311,6 +453,21 @@ struct RiftPanel final : VideoNode {
             };
             choices(M::Brightness, "Map brightness", M::opacity);
             choices(M::Radius, "Contact distance", M::radii);
+            choices(M::ScarDepth, "Scar feedback", M::depths);
+            auto duration = [](int i) { return std::to_string(int(M::halfLives[i] * 1000)) + " ms"; };
+            menu->addChild(createSubmenuItem(
+                "Scar half-life", duration(m->choice(M::ScarDecay)), [duration, mid = m->id](ui::Menu* sub) {
+                    if (auto* source = sc::findModule<M>(mid))
+                        for (int i = 0; i < 6; ++i)
+                            sub->addChild(
+                                createMenuItem(duration(i), CHECKMARK(i == source->choice(M::ScarDecay)),
+                                               [mid, i] { rift::selectValue(mid, M::ScarDecay, i); }));
+                }));
+            menu->addChild(
+                createMenuItem("Show scar trails", CHECKMARK(!m->choice(M::HideScars)), [mid = m->id] {
+                    if (auto* source = sc::findModule<M>(mid))
+                        rift::selectValue(mid, M::HideScars, !source->choice(M::HideScars));
+                }));
         }
     }
 };

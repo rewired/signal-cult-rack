@@ -253,5 +253,63 @@ int main() {
         assert(!hybrid->field && hybrid->fields.consume());
         assert(!audio->tracing && hybrid->tracing && !lines[0].points.empty());
     }
+    {
+        using M = rift::Rift;
+        using F = rift::ScarField;
+        static_assert(M::Scars == 65 && M::Orbit == 17);
+        auto field = std::make_unique<F>();
+        F::Brush origin({0, 0, 0});
+        field->write(origin, 0, 0);
+        float start = field->sample(origin, 0);
+        assert(start > 0 && std::abs(field->sample(origin, F::unit) - start * .5f) < 1e-6f);
+        field->write(origin, F::unit, 1);
+        assert(field->sample(origin, F::unit) < 0);
+        assert(!field->sample(origin, F::unit + F::lifetime));
+        for (int rate : {44100, 48000, 96000, 192000}) {
+            M::ProcessArgs args{float(rate), 1.f / rate, 0};
+            auto dry = std::make_unique<M>(), wet = std::make_unique<M>();
+            wet->params[M::Scars].setValue(1);
+            wet->params[M::ScarDepth].setValue(0);
+            for (int i = 0; i < 2000; ++i) {
+                dry->process(args);
+                wet->process(args);
+                assert(dry->core.left == wet->core.left);
+            }
+            assert(!dry->scars.active && !dry->scars.published.load());
+            assert(wet->scars.active && !wet->tracing);
+            wet->params[M::ScarDepth].setValue(3);
+            wet->params[M::Freeze].setValue(1);
+            wet->process(args);
+            dry->process(args);
+            assert(dry->core.left != wet->core.left);
+            wet->inputs[M::Hold].setVoltage(10);
+            auto time = wet->scars.published.load();
+            for (int i = 0; i < 100; ++i)
+                wet->process(args);
+            assert(wet->scars.published.load() == time);
+            wet->inputs[M::Hold].setVoltage(0);
+            std::vector<float> recording;
+            for (int pass = 0; pass < 2; ++pass) {
+                wet->inputs[M::Reset].setVoltage(10);
+                wet->process(args);
+                assert(!wet->scars.active);
+                wet->inputs[M::Reset].setVoltage(0);
+                for (int i = 0; i < 12001; ++i) {
+                    wet->process(args);
+                    if (!pass)
+                        recording.push_back(wet->core.left);
+                    else
+                        assert(recording[i] == wet->core.left);
+                }
+            }
+            wet->params[M::Scars].setValue(0);
+            wet->process(args);
+            auto now = wet->scars.published.load();
+            for (int j = 0; j < F::side * F::side; ++j) {
+                auto ink = wet->scars.read(j, now);
+                assert(!ink.a && !ink.b);
+            }
+        }
+    }
     rack::contextSet(nullptr);
 }
