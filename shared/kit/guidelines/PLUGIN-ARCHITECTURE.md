@@ -39,13 +39,21 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 - **Theme:** Follow Rack's global `rack::settings::preferDarkPanels`. Never add per-module theme enums or theme submenus. Keep control centers, hit areas, screw coordinates, and text baselines identical across Light and Dark.
 - **Caching:** Wrap static NanoVG chrome (headers, footers, static labels, `Plate` faces) in `sc::ui::ThemeFramebuffer` so theme or revision changes invalidate cleanly without redrawing every frame.
 - **Header & Footer:** Use `sc::ui::PanelBrand` (`30 px` signet + `Oxanium-SemiBold` `12.2 px` title at baseline `Y = 25.3`, tracking ≤ `0.8`; footer `13 px` signet + `Nunito-Bold` `7.5 px` uppercase product label).
-- **Panel title color:** Across all Signal Cult Rack products, including Audio, Video, Link and Patchport, use the neutral theme text from `PanelBrand` (`panelGray(20, 244)`) for module names and suffixes. Apply this to expanders, panel studies and manual illustrations as well. Never tint titles with a product accent or a user-selected accent. Any departure from neutral text requires prior explicit agreement with the project owner and is limited to the Signal Cult grey/red brand palette. Preserve the official signet unchanged.
-- **Signal Flow & Outputs:** Inputs on the left (`sc::ui::InputPort`), controls beside them, outputs on the right inside a contrasting surface (`#242425` Light / `#F3F3F0` Dark) using inverted-contrast `sc::ui::OutputPort` jacks.
+- **Panel title color:** Across all Signal Cult Rack products, including Audio, Video, Link and Patchport, use the neutral theme text from `PanelBrand` (`panelGray(20, 244)`) for module names and suffixes. Apply this to expanders, panel studies and manual illustrations as well. Never tint titles with a product accent or a user-selected accent. Keep the Patchport host title neutral even when the display, connector and modulation arcs share a user-selected accent. Any departure from neutral text requires prior explicit agreement with the project owner and is limited to the Signal Cult grey/red brand palette. Preserve the official signet unchanged.
+- **Signal Flow & Outputs:** Stack inputs (`sc::ui::InputPort`) vertically on the left with their labels and controls alongside. Stack outputs vertically on the right. Place the main output at the bottom right. For a stereo main output, keep L and R together at the bottom of the stack. Use a contrasting output surface (`#242425` Light / `#F3F3F0` Dark) using inverted-contrast `sc::ui::OutputPort` jacks.
 - **Cable colors:** Use the nine-color [Signal Cult Inklen preset](../docs/signal%20cult.vcvm), in key order. The Video `DigitalCableLayer` reads the main colors from slots 5–9. IMAGE (magenta), DIST (orange) and VEC (turquoise) use a near-black contrast stripe (`#101012`), MASK (charcoal) uses off-white (`#eeeeee`), and CHANNEL (silver) uses dark violet (`#492252`). Each spiral has an 11:5 primary-to-contrast width ratio. Use two wide sleeve rings for IMAGE, two narrow for MASK, three narrow for DIST, one narrow for CHANNEL, and narrow–wide–narrow for VEC. The visual override leaves the stored Rack colors intact.
 - **Video port rings:** Draw every video input and output in the primary color for its declared signal kind, using the same palette lookup as the digital cable layer. Keep a thin contrasting outline so charcoal and light gray are visible in both themes. Output rings are wider. Capture manual panels with the canonical nine-color palette.
 - **Plug LEDs:** Signal Cult ports show a steady connection indicator in the cable's primary color. For typed video, use the primary color of the connected video signal. An incomplete connection has no light. Keep Rack's native stack visibility and implement this on the UI thread via `sc::ui::ConnectionPort`. Redraw the illuminated center above the digital plug artwork. Limit sag and shorten sleeves between nearby sockets so the cable retains a smooth bend and its ring pattern.
 
 ---
+
+### Panel titles and clear drag areas
+
+Always render module titles in lowercase, including acronyms, expander names and title suffixes. Examples include `score in`, `drift out` and `svg`. The separate format label `POLY` on Drift In and Drift Out is the explicit exception. Keep it uppercase in both themes. Preserve digits and symbols. Apply the same typography to panel studies and manual illustrations. This rule concerns the printed title only. Keep model IDs, browser names and the uppercase product wordmark unchanged.
+
+Reserve the entire title bar above the divider at Y 41.5 for dragging the module in Rack. Only the printed title, signet and mounting screws belong here. Keep controls, displays, indicators and interactive overlays out of the title bar. No hit area may extend into the title bar. A drag starting on the signet, title or empty space must reach Rack's normal module drag handler.
+
+Keep the footer below Y 355.5 clear of UI elements except passive [expander connection lights](PANEL-CONTROLS.md#expander-connection-lights) and their connecting line. Retain the standard printed branding and mounting screws. Place any dedicated chain handle in the panel body. Keep both bands free of invisible mouse targets.
 
 ### Panel grid profiles
 
@@ -57,15 +65,17 @@ The shared foundation lives in rewired/signal-cult-rack/shared/kit. Use ../share
 | CV knob hit area | 30 × 30 | 30 × 30 |
 | Icon button hit area | 24 × 24 | 24 × 24 |
 
-Use Standard by default. Use Compact when the panel needs the extra row or when several controls share a panel with a resource browser or preview. Select the profile once per panel and calculate centers with `sc::ui::rowY(row, grid)`. Use a 12 px side inset. Place primary signal jacks on the lower I/O line at Y 306 when a module uses a horizontal I/O bank. Keep inputs left and outputs right, and check that plugs clear the adjacent controls. In both themes keep the same centers, target sizes and label baselines.
+Use Standard by default. Use Compact when the panel needs the extra row or when several controls share a panel with a resource browser or preview. Select the profile once per panel and calculate centers with `sc::ui::rowY(row, grid)`. Use a 12 px side inset. Use the same vertical jack layout on both grids. Check that plugs clear the adjacent controls. In both themes keep the same centers, target sizes and label baselines.
 
-Reserve the first rows for resource selection and related actions on modules that load content. Put a preview or status display outside the patching column. Keep status text together and keep the footer clear for branding and rails. Use SVG as the reference for a 16 HP Compact panel.
+Reserve the first rows for resource selection and related actions on modules that load content. Put a preview or status display outside the patching column. Keep status text together in the panel body. Use SVG as the reference for a 16 HP Compact panel.
 
 ### Patching ergonomics and jack alignment
 
+For adjacent I/O expanders, place IN directly left of the host and OUT directly right. Follow the [Score and Drift expander connection standard](PANEL-CONTROLS.md#expander-connection-lights) for naming, footer lights and link states.
+
 Plan cable routes in the first panel sketch. Start with the connections people will use together. Leave room to insert and remove plugs, read labels and operate nearby controls with those cables in place.
 
-Align jack centers in consistent rows and columns wherever practical. When a row represents one track or channel, aim to carry its centerline across input banks, display rows, outputs and adjacent expanders. Give plug clearance, readable labels and access to controls priority when exact alignment would compromise them.
+Align jack centers within each vertical stack. When a row represents one track or channel, aim to carry its centerline across input banks, display rows, outputs and adjacent expanders. Give plug clearance, readable labels and access to controls priority when exact alignment would compromise them.
 
 In dense banks, **alternate label placement to group related rows**. For example, put RUN and RST above their jacks and HOLD and FILL below theirs. The labels frame the two rows as one group while the jack centers stay on the grid. Repeat this pattern where it makes the grouping clearer. Keep each label close enough to its jack that the association is unambiguous.
 
@@ -73,7 +83,7 @@ Check a representative dense patch at 100% in Light and Dark. Trace a channel ac
 
 ### Reversible CV input banks
 
-Use the same context menu for every vertical bank of paired CV inputs and Influence knobs on either grid. This includes Drift, Video and the dynamic Patchport banks. Leave fixed channel strips such as Blend and Blend+, unpaired inputs, transport controls, signal ports and outputs in place. Do not add panel switches.
+The default layout places CV inputs on the left. Users can reverse paired CV banks without moving fixed signal inputs, outputs or the main output at the bottom right. Use the same context menu for every vertical bank of paired CV inputs and Influence knobs on either grid. This includes Drift, Video and the dynamic Patchport banks. Leave fixed channel strips such as Blend and Blend+, unpaired inputs, transport controls, signal ports and outputs in place. Do not add panel switches.
 
 | CV input position | Left endpoint | Fixed middle | Right endpoint |
 | --- | --- | --- | --- |
@@ -85,6 +95,12 @@ Preserve row heights and panel widths. For example, Compact SVG uses X 31 and X 
 Offer **CV input position → Left / Right** for the whole module. With multiple columns also offer **Bank 1**, **Bank 2** and so on from left to right, each with the same two choices. **Optimize for connected cables** samples each bank once on the UI thread. Count complete incoming CV cables by source jack position relative to the row midpoint. Ignore centered sources and unrelated ports. Choose the majority side independently per bank. Keep the current side on ties and empty banks. Moving modules and repatching never trigger a change.
 
 Derive from `sc::ui::CvBankModule` and `sc::ui::CvBankPanel`. Chain their JSON, step and menu hooks. Call `registerCvRow(input, knobX, pair)` or pass the list of moving control widgets. Rows sharing the same left X form a bank. Keep the order stable across modes. The module saves up to 32 banks in the root integer `cvRightBanks`, low bit first, with zero omitted. Missing state defaults to left. Use one undoable property change per actual command. Redo restores the chosen sides without recounting cables.
+
+### Panel displays
+
+For every new or revised module, check whether a player can understand the internal process from the panel without opening the manual. Apply the [visibility review](PANEL-CONTROLS.md#make-internal-processes-visible) especially to panels with only jacks, knobs and labels. Add a schematic when it helps players understand the signal path, adjust the sound or image, or diagnose unexpected results. Simple modules whose controls already make the processing clear need no extra display.
+
+Use [schematic displays](PANEL-CONTROLS.md#schematic-displays) to explain a mechanism or signal relationship, following Cone, Tape, Overchoir and String Rite. For [sequencer displays](PANEL-CONTROLS.md#sequencer-displays), follow Drift's stable track rows, pitch contours and independent indicators for selection, playback and gate activity. Keep displays in the panel body and apply the shared control review to interactive regions.
 
 ### Resource and management buttons
 
@@ -100,7 +116,7 @@ Use the same [Material Symbols Sharp](DOCS-TEMPLATE-GUIDE.md#manual-interface-ic
 | Settings, external editor, more actions | `tune`, `open_in_new`, `more_horiz` |
 | Selection, morph, grouping, paint | `expand_more`, `animation`, `category`, `palette` |
 
-Show the current name or value in a selector and use the trailing chevron to indicate the menu. Preserve the full value in the tooltip when the name extends beyond the field. Keep an action label visible when its icon has no established meaning or the action needs an explicit consequence. Use the existing round hardware controls for transport and signal actions.
+Show the current name or value in a selector and use the trailing chevron to indicate the menu. Preserve the full value in the tooltip when the name extends beyond the field. Keep an action label visible when its icon has no established meaning or the action needs an explicit consequence. Prefer round Rack hardware buttons for transport and signal actions such as HOLD and GATE. Use the Scenes family for performance pads. Follow the [signal button and pad catalogue](PANEL-CONTROLS.md#signal-buttons-and-performance-pads).
 
 ### Panel selectors and button alignment
 

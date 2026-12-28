@@ -1,6 +1,6 @@
 # Signal Cult shared kit governance
 
-[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/)
 
 Develop in rewired/signal-cult-rack. The root manifest controls the combined package, manuals and vX.Y.Z tags. Increment only the patch number for routine releases. Patchport has an independent manifest, Windows worker and patchport-vX.Y.Z tags.
 
@@ -15,7 +15,7 @@ Develop in rewired/signal-cult-rack. The root manifest controls the combined pac
 
 **Panel controls are shared from their first use.** Follow the [mandatory panel control review](PANEL-CONTROLS.md) before introducing any new control family, including pads and buttons. The two-consumer guideline below applies only to other reusable code.
 
-**Rule of thumb:** If two or more Signal Cult plugins need the same widget, utility, CSS pattern, or QA check, extract it into `kit/` instead of duplicating it.
+**Rule of thumb:** If two or more Signal Cult plugins need the same utility, CSS pattern, or QA check, extract it into `kit/` instead of duplicating it.
 
 ---
 
