@@ -46,6 +46,53 @@ inline CvModResult evaluateCvModulation(float baseNorm, float influence, float v
     return {std::min(endA, endB), std::max(endA, endB), live};
 }
 
+// A display preference per module. Keep this out of the audio path.
+struct CvVoiceSwitch : rack::app::Switch {
+    CvVoiceSwitch() { box.size = {58.f, 24.f}; }
+
+    static void configure(rack::engine::Module& module, int id) {
+        auto* q = module.configSwitch(id, 0.f, 1.f, 0.f, "CV ring display",
+                                      {"Channel 1", "All channels"});
+        q->randomizeEnabled = false;
+    }
+
+    void draw(const DrawArgs& args) override {
+        const auto& font = APP->window->uiFont;
+        if (!font)
+            return;
+        const bool all = getParamQuantity() && getParamQuantity()->getValue() > .5f;
+        const bool dark = rack::settings::preferDarkPanels;
+        auto* vg = args.vg;
+        nvgSave(vg);
+        nvgBeginPath(vg);
+        nvgRoundedRect(vg, 1.f, 2.f, 56.f, 20.f, 4.f);
+        nvgFillColor(vg, panelGray(212, 42, dark));
+        nvgFill(vg);
+        nvgStrokeWidth(vg, .8f);
+        nvgStrokeColor(vg, panelGray(152, 74, dark));
+        nvgStroke(vg);
+        nvgBeginPath(vg);
+        nvgCircle(vg, 11.f, 12.f, 5.f);
+        nvgFillColor(vg, gray(38));
+        nvgFill(vg);
+        nvgBeginPath(vg);
+        nvgCircle(vg, 11.f, 12.f, 2.8f);
+        nvgStrokeWidth(vg, 1.f);
+        nvgStrokeColor(vg, gray(255));
+        nvgStroke(vg);
+        if (all) {
+            nvgFillColor(vg, gray(255));
+            nvgFill(vg);
+        }
+        nvgFontFaceId(vg, font->handle);
+        nvgFontSize(vg, 9.f);
+        nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
+        nvgFillColor(vg, panelGray(45, 224, dark));
+        nvgText(vg, 35.f, 12.f, all ? "CV ALL" : "CV 1", nullptr);
+        nvgRestore(vg);
+    }
+};
+
 struct CvKnobVisualState {
     float baseNorm = 0.5f;          // 0..1 saved base value (pointer)
     float spanLow = 0.5f;           // 0..1 modulation span start
@@ -59,6 +106,7 @@ struct CvKnobVisualState {
     int polyVoices = 0;             // >0 uses polyLiveNorms instead of liveNorm
     const float* polyLiveNorms = nullptr;
     bool hideLiveDot = false;
+    float signedInfluence = 0.f;    // Saved depth, independent of span clipping and live CV
 };
 
 struct CvKnobGeometry {
@@ -188,29 +236,43 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
 
     if (state.active && state.cvConnected && !state.locked && !state.hideLiveDot) {
         if (state.polyVoices > 0 && state.polyLiveNorms) {
-            // Secondary voices share a tick path. Only channel one gets a halo.
+            // One shared outline and fill for the secondary channels. Draw
+            // the main marker last so it stays visible at shared values.
             if (state.polyVoices > 1) {
                 nvgBeginPath(vg);
                 for (int v = 1; v < state.polyVoices; ++v) {
                     const float angle = geom.angle(state.polyLiveNorms[v]);
-                    const float dx = std::cos(angle), dy = std::sin(angle);
-                    const float inner = geom.ringRadius - 1.5f;
-                    const float outer = geom.ringRadius + 1.5f;
-                    nvgMoveTo(vg, center + inner * dx, center + inner * dy);
-                    nvgLineTo(vg, center + outer * dx, center + outer * dy);
+                    nvgCircle(vg, center + geom.ringRadius * std::cos(angle),
+                              center + geom.ringRadius * std::sin(angle), 1.15f);
                 }
-                nvgLineCap(vg, NVG_BUTT);
-                nvgStrokeWidth(vg, 2.2f);
+                nvgStrokeWidth(vg, 1.4f);
                 nvgStrokeColor(vg, gray(38));
                 nvgStroke(vg);
-                nvgStrokeWidth(vg, 1.2f);
-                nvgStrokeColor(vg, state.hasAccent ? nvgLerpRGBA(accent.bright, gray(255), .32f) : gray(252));
-                nvgStroke(vg);
+                nvgFillColor(vg, gray(255));
+                nvgFill(vg);
             }
             drawDot(state.polyLiveNorms[0], 0.f);
         } else {
             drawDot(state.liveNorm, 0.f);
         }
+    }
+
+    // Put the sign in the open part of the sweep, clear of the cap and
+    // both endpoints. A sorted or clipped range cannot tell us its sign.
+    if (state.active && state.modulated && !state.locked && state.signedInfluence != 0.f) {
+        const float y = center + .5f * (geom.knobRadius + center);
+        const float half = std::min(3.f, (center - geom.knobRadius) * .36f);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, center - half, y);
+        nvgLineTo(vg, center + half, y);
+        if (state.signedInfluence > 0.f) {
+            nvgMoveTo(vg, center, y - half);
+            nvgLineTo(vg, center, y + half);
+        }
+        nvgLineCap(vg, NVG_BUTT);
+        nvgStrokeWidth(vg, 1.35f);
+        nvgStrokeColor(vg, panelGray(45, 224, dark));
+        nvgStroke(vg);
     }
 
     // Locked controls show an accent ring and padlock.
@@ -298,7 +360,9 @@ struct InfluenceRingKnob : rack::app::Knob {
     }
 
     void draw(const DrawArgs& args) override {
-        const CvKnobVisualState state = stateFn ? stateFn() : CvKnobVisualState{};
+        auto state = stateFn ? stateFn() : CvKnobVisualState{};
+        if (auto* depth = getParamQuantity())
+            state.signedInfluence = depth->getValue();
         const AccentSpec& accent = accentFn ? accentFn() : kAccentColors[4];
         drawCvKnob(args.vg, geom, state, rack::settings::preferDarkPanels, accent);
     }

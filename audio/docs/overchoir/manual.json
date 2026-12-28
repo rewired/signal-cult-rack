@@ -71,7 +71,7 @@
           106,
           35,
           "V/OCT",
-          "Send pitch at 1 V/oct. The centre tuning is C3 at 0 V. The widest input sets the voice count. A mono cable feeds every voice. Missing channels of a shorter polyphonic cable supply zero volts. On each CV ring the pointer shows the base value and the coloured arc shows the modulation range. The bright dot follows channel 1, just like the display. Short lines show the other channels. Equal values overlap. Changing pitch keeps all oscillator phases running."
+          "Send pitch at 1 V/oct. The centre tuning is C3 at 0 V. The widest input sets the voice count. A mono cable feeds every voice. Missing channels of a shorter polyphonic cable supply zero volts. On each CV ring the pointer shows the base value and the coloured arc shows the modulation range. The bright dot follows channel 1, just like the display. The plus or minus at six o'clock shows the saved Influence direction. Zero leaves the gap empty. Changing pitch keeps all oscillator phases running."
         ],
         [
           8,
@@ -272,6 +272,14 @@
           72,
           "Memory display",
           "A and B show the stored shapes for voice 1, each scaled to its own peak. The short strips show which voices have a capture in each slot. The white mark follows Morph. Turquoise marks show the 24 actual positions as Flow spreads them. MEM and FLOW show the effective values for voice 1."
+        ],
+        [
+          519,
+          10,
+          58,
+          24,
+          "CV 1 / CV ALL",
+          "Click the white circle in the header to change all 13 rings together. CV 1 shows the first channel. CV ALL fills the circle and adds a small white dot for each additional CV channel. Equal values overlap. The larger coloured dot still follows channel 1. Mono CV looks the same in either mode. This choice is saved in the patch. All voices keep playing in both modes."
         ]
       ],
       "markerEdges": [
@@ -300,10 +308,11 @@
         "bottom",
         "bottom",
         "bottom",
-        "bottom"
+        "bottom",
+        "top"
       ],
       "tryIt": "Leave IN empty. Set Body to 90%, Scan to zero and pulse CAP A. Move Scan to 2 s and pulse CAP B. Turn Memory fully up. Send a rising ramp to Morph with positive Influence. Raise Flow and watch the turquoise marks trail the white mark. Patch a chord to V/OCT and staggered triggers to EXCITE. Raise Damp and listen for the high partials fading before each root.",
-      "keywords": "drone additive spectral memory hold scan shear oscillator polyphonic chord body material weave formants vowel membrane glass plate reed cluster excite memory capture cap A B decay damp morph flow strike velocity"
+      "keywords": "drone additive spectral memory hold scan shear oscillator polyphonic chord body material weave formants vowel membrane glass plate reed cluster excite memory capture cap A B decay damp morph flow strike velocity ring display influence polarity channel dots"
     }
   ],
   "interactiveExamples": true,

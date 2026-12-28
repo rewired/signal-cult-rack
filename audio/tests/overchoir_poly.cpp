@@ -8,6 +8,9 @@ int main() {
     using M = overchoir::Overchoir;
     auto module = std::make_unique<M>();
     auto& m = *module;
+    static_assert(M::CvDisplay == 26);
+    auto* display = m.getParamQuantity(M::CvDisplay);
+    assert(display && m.params[M::CvDisplay].getValue() == 0 && !display->randomizeEnabled);
     auto& pitch = m.inputs[M::Pitch];
     auto& source = m.inputs[M::Source];
     auto& hold = m.inputs[M::Hold];
@@ -222,5 +225,11 @@ int main() {
     hit.channels = 0;
     step(32);
     assert(!a.excite.patched);
+    // Display selection must never collapse the polyphonic signal.
+    for (float mode : {1.f, 0.f}) {
+        m.params[M::CvDisplay].setValue(mode);
+        step(32);
+        assert(m.outputs[0].getChannels() == 16 && m.outputs[1].getChannels() == 16);
+    }
     std::puts("Overchoir polyphony, modulation, excitation and spectral memory passed");
 }

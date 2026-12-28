@@ -10,6 +10,7 @@ using namespace rack;
 
 struct Overchoir : sc::ui::CvBankModule {
     enum { Tune, Scan, Shear, Bend, Beat, Body, Material, Weave, Decay, Damp, Memory, Morph, Flow, Count };
+    static constexpr int CvDisplay = 2 * Count;
     enum { Pitch = 5, Source, Hold, Excite = 16, CapA, CapB };
     // Keep saved Rack IDs for the original five pairs and three signal inputs.
     static constexpr int baseId(int i) { return i < Body ? i : i < Decay ? i + 5 : i + 8; }
@@ -32,7 +33,8 @@ struct Overchoir : sc::ui::CvBankModule {
 
     Overchoir() {
         setDefaultAccent(sc::ProductId::Audio);
-        config(Count * 2, CapB + 1, 2);
+        config(CvDisplay + 1, CapB + 1, 2);
+        sc::ui::CvVoiceSwitch::configure(*this, CvDisplay);
         for (int i = 0; i < Count; ++i) {
             std::string name = names[i];
             if (i == Tune)
@@ -201,6 +203,7 @@ struct Panel : sc::ui::CvBankPanel {
                              asset::plugin(pluginInstance, "res/Overchoir-dark.svg")));
         sc::ui::addPanelScrews(*this, m);
         sc::ui::addPanelBrand(*this, pluginInstance, "overchoir", 13);
+        addParam(createParamCentered<sc::ui::CvVoiceSwitch>({548.f, 22.f}, m, Overchoir::CvDisplay));
         auto chrome = new sc::ui::ThemeFramebuffer;
         chrome->box.size = box.size;
         addChild(chrome);
@@ -278,7 +281,7 @@ struct Panel : sc::ui::CvBankPanel {
                         v.spanHigh = state.spanHigh;
                         v.liveNorm = state.liveNorm;
                         v.cvConnected = m->inputs[input].isConnected();
-                        if (m->inputs[input].getChannels() > 1) {
+                        if (m->params[Overchoir::CvDisplay].getValue() > .5f && m->inputs[input].getChannels() > 1) {
                             v.polyVoices = m->inputs[input].getChannels();
                             dots[0] = state.liveNorm;
                             for (int ch = 1; ch < v.polyVoices; ++ch)
