@@ -1528,7 +1528,179 @@ static void checkIslandMaps(PortWidget* input, RenderContext& ctx, std::ostream&
 	log << "PASS Islands all eight maps, live and replay, " << live.size() << " frames" << std::endl;
 }
 
+#ifdef SC_COMBINED
+static void checkRift(PortWidget* input, RenderContext& ctx, std::ostream& log) {
+    using R = rift::Rift;
+    {
+        ChainFixture chain;
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* module=static_cast<R*>(panel->module);
+        auto onGrid=[](float y){
+            for(int i=0;i<8;++i)
+                if(y==sc::ui::rowY(i)) return true;
+            return false;
+        };
+        for(auto* port:panel->getInputs())
+            check(onGrid(port->box.getCenter().y),"Strange Pact input off grid");
+        for(int i=0;i<R::Outputs;++i){
+            auto center=panel->getOutput(i)->box.getCenter();
+            bool video=i>=R::Image && i<=R::MaskB;
+            check(onGrid(center.y) && (!video || center.y==sc::ui::rowY(7)),
+                  "Strange Pact output off grid");
+            if(video)
+                check(center.x==panel->getOutput(R::X+i-R::Image)->box.getCenter().x,
+                      "Strange Pact video and motion columns");
+        }
+        check(panel->cvBanks.size()==7,"Strange Pact CV banks");
+        for(bool right:{false,true}){
+            module->cvRightBanks=right ? 127u : 0u;
+            panel->step();
+            int pairs=0;
+            for(const auto& bank:panel->cvBanks){
+                for(const auto& row:bank.second){
+                    auto jack=row.input->box.getCenter();
+                    check(jack.x==(right ? row.right : row.left),"Strange Pact jack side");
+                    for(auto* part:row.controls){
+                        if(!part) continue;
+                        auto center=part->box.getCenter();
+                        check(center.x==(right ? row.left : row.right) && center.y==jack.y,
+                              "Strange Pact knob alignment");
+                    }
+                    ++pairs;
+                }
+            }
+            check(pairs==28,"Strange Pact missing CV pair");
+        }
+        log<<"PASS Strange Pact panel grid and reversible CV banks"<<std::endl;
+        auto& fx=*static_cast<R*>(panel->module);
+        fx.params[R::Echoes].setValue(3);
+        fx.trajectory.push(fx.core,48000);
+        for(unsigned i=0;i<rift::EchoMemory::trail;++i)
+            fx.echoes.flash[0].cells[i].store(810+81*i);
+        fx.echoes.flash[0].start.store(1);
+        fx.echoes.published.store(60);
+        ScarPixels base,layer;
+        base.refresh(fx);
+        for(int id:{R::Ghosts,R::Threads,R::Bloom}){
+            fx.params[id].setValue(1);
+            layer.valid=false;
+            layer.refresh(fx);
+            check(layer.data!=base.data,"Missing recall layer");
+            fx.params[id].setValue(0);
+        }
+        log<<"PASS Ghosts, Threads and Bloom independently change recall pixels"<<std::endl;
+    }
+    {
+        ChainFixture chain;
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* m=static_cast<R*>(panel->module);
+        m->params[R::Scars].setValue(1);
+        m->params[R::Projection].setValue(rift::XY);
+        chain.connect(panel,input,R::MaskA);
+        auto masks=compareChain(chain,input,ctx,0,[m,panel](int i){
+            if(i==1)check(!panel->evaluator.scars.texture,"Mask requested a scar texture");
+            if(i==2)m->params[R::Freeze].setValue(1);
+            if(i==3)m->params[R::HideScars].setValue(1);
+            if(i==4)m->params[R::HideScars].setValue(0);
+        },{},true,5);
+        check(masks[2]==masks[3] && masks[3]==masks[4],"Scar trails affected a mask");
+    }
+    {
+        ChainFixture chain;
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* m=static_cast<R*>(panel->module);
+        chain.connect(panel,input,R::Image);
+        auto frames=compareChain(chain,input,ctx,0,[m](int i){
+            if(i==0){m->params[R::Encounter].setValue(4);m->params[R::Ghosts].setValue(1);m->params[R::Threads].setValue(1);m->params[R::Bloom].setValue(1);m->params[R::Echoes].setValue(4);m->params[R::Pact].setValue(5);m->params[R::Scars].setValue(1);m->params[R::Projection].setValue(rift::XY);}
+            if(i==3)m->params[R::Freeze].setValue(1);
+            if(i==4)m->params[R::HideScars].setValue(1);
+            if(i==5)m->params[R::HideScars].setValue(0);
+            if(i==6){m->params[R::Freeze].setValue(0);m->params[R::ViewMode].setValue(rift::Overlay);}
+        },{},true,8);
+        check(frames[3]!=frames[4] && frames[3]==frames[5],"Scar visibility or freeze");
+        log<<"PASS Scars: XY image, masks, freeze, visibility and detached replay"<<std::endl;
+    }
+    for (int first : {R::Image, R::MaskB}) {
+        ChainFixture chain;
+        auto* panel = chain.add("Rift");
+        auto* m = panel->module;
+        auto* live=static_cast<RiftPanel*>(panel);
+        check(!live->render(ctx,first).texture.id && !live->evaluator.program &&
+              !live->evaluator.stream && live->evaluator.paths.empty(),"Rift idle renderer");
+        chain.connect(panel, input, first);
+        std::vector<std::vector<float>> outputs;
+        auto frames = compareChain(chain, input, ctx, 0, [m](int frame) {
+            if (frame == 2) m->params[R::Freeze].setValue(1.f);
+            if (frame == 4) {
+                m->params[R::Freeze].setValue(0.f);
+                m->params[R::ViewMode].setValue(rift::Overlay);
+            }
+            if (frame == 6) {
+                m->params[R::ViewMode].setValue(rift::Spatial);
+                m->params[R::Visual + rift::Rotation].setValue(.625f);
+                m->params[R::Visual + rift::Tilt].setValue(.25f);
+            }
+        }, {{m->id,R::Image},{m->id,R::MaskA},{m->id,R::MaskB}},true,8,&outputs);
+        check(frames[2]==frames[3],"Rift changed while frozen");
+        check(frames[4]!=frames[6],"Rift projection unchanged");
+        for (int path=0;path<2;++path) {
+            const auto& mask=outputs.at(4+path);
+            float peak=0.f;
+            for (size_t i=0;i<mask.size();i+=4) {
+                check(mask[i]==mask[i+1] && mask[i]==mask[i+2] && mask[i+3]==1.f,"Rift mask RGBA");
+                if (int((i/4)%64)/32!=path) check(mask[i]==0.f,"Rift dual mask crossed center");
+                peak=std::max(peak,mask[i]);
+            }
+            check(peak>.1f,"Rift empty mask");
+        }
+    }
+    {
+        ChainFixture source, chain;
+        auto* pattern=source.add("Pattern");
+        auto* panel=static_cast<RiftPanel*>(chain.add("Rift"));
+        auto* m=static_cast<R*>(panel->module);
+        auto& sampler=panel->sampler;
+        sampler.step(m);
+        check(!sampler.revision && !sampler.target.fbo,"Rift idle image input");
+        chain.connect(pattern,panel->getInput(R::VideoIn));
+        for(int i=0;i<3;++i){
+            sampler.last=-1;
+            sampler.step(m);
+            glFinish();
+        }
+        check(sampler.target.fbo && !panel->evaluator.program,"Rift input started trace renderer");
+        check(!sampler.image,"Hidden map allocated a texture");
+        check(!panel->providesVideoOutput(R::Dist) && !panel->providesVideoOutput(R::Orbit),
+              "Relationship CV mistaken for video");
+        auto* frame=m->fields.consume();
+        check(frame && frame->revision==m->revision.load(),"Rift missing image");
+        auto range=std::minmax_element(frame->pixels.begin(),frame->pixels.end());
+        check(*range.second-*range.first>.05f,"Rift flat image");
+        m->field=frame;
+        panel->disconnect();
+        sampler.step(m);
+        check(!sampler.target.fbo && !sampler.revision && m->field &&
+              m->field->revision!=m->revision.load(),"Rift stale image after disconnect");
+        chain.connect(pattern,panel->getInput(R::VideoIn));
+        chain.connect(panel,input,R::Image);
+        // The take stores the two sampled values, not the upstream generator.
+        compareChain(chain,input,ctx,0,[m](int index){
+            rift::LumaField f;
+            f.revision=m->revision.load();
+            for(int i=0;i<int(f.pixels.size());++i)
+                f.pixels[i]=float((i+index*17)%f.side)/(f.side-1);
+            m->fields.publish(f);
+        });
+        log<<"PASS Rift image sampling, independent input demand and sampled take replay"<<std::endl;
+    }
+    log<<"PASS Rift live and detached take replay, IMAGE and two isolated masks, freeze, all views"<<std::endl;
+}
+#endif
+
 static void checkReplayFamilies(PortWidget* input,RenderContext& ctx,std::ostream& log){
+#ifdef SC_COMBINED
+    checkRift(input,ctx,log);
+#endif
 	// Probe intermediate textures too. A downstream filter can hide a broken input.
 	auto sequence=[&](std::initializer_list<const char*> models){
 		ChainFixture chain;
@@ -2077,6 +2249,21 @@ void runPerformanceTests(){
 			APP->window->close();
 			return;
 		}
+#ifdef SC_COMBINED
+        if (std::getenv("SC_TEST_RIFT")) {
+            VideoProgram shader;
+            check(shader.initialize(),"Rift shader");
+            RenderContext ctx{shader,APP->window->getFrameTime()};
+            PortWidget* input=nullptr;
+            for(auto* panel:APP->scene->rack->getModules())
+                if(dynamic_cast<MonitorPanel*>(panel))input=panel->getInput(0);
+            check(input,"Rift test monitor");
+            APP->scene->rack->clearCables();
+            checkRift(input,ctx,log);
+            APP->window->close();
+            return;
+        }
+#endif
 		checkLegacyVideo(log);
 		if(std::getenv("SC_TEST_LIVE_CABLE") || std::getenv("SC_TEST_LEGACY_VIDEO")){
 			checkPasses(log);

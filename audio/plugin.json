@@ -97,6 +97,18 @@
         "Utility"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
+    },
+    {
+      "slug": "Rift",
+      "name": "Strange Pact",
+      "description": "Coupled chaos synthesizer with six encounter modes, shared XY memory, Echoes, Harmonic Pact, pitch CV, recall and contact triggers, motion CV, image sampling, stereo audio, video and two masks",
+      "tags": [
+        "Oscillator",
+        "Chaos",
+        "LFO",
+        "Polyphonic"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/rift/#rift"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

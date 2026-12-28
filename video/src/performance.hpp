@@ -212,7 +212,10 @@ struct Snapshot {
 		for(auto* input:node->getInputs()) {
 			const GraphInput key{moduleId,input->portId};
 			check(!routes.invalid.count(key),"Unsupported video source");
-			if(auto* output=routes.graph.source(key)) {
+			if(auto* sampled=m->sampledTakeInput(key.port); sampled && routes.graph.source(key)) {
+				inputs.push_back(sampled);
+				json_array_append_new(lanes,json_pack("[ii]",id,key.port));
+			} else if(auto* output=routes.graph.source(key)) {
 				const TakeWire wire{id,key.port,visit(routes,output->module),output->port};
 				json_array_append_new(wires,json_pack("[iiii]",wire.destination,wire.input,wire.source,wire.output));
 			} else if(routes.lanes.count(key)) {

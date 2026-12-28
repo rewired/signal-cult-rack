@@ -1,4 +1,5 @@
 #include <sc/ui.hpp>
+#include <sc/trajectory.hpp>
 
 #include <cassert>
 #include <cmath>
