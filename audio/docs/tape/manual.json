@@ -72,9 +72,9 @@
           54,
           47,
           200,
-          228,
-          "Reels and meters",
-          "The reels follow speed and direction. The needles show left and right mix peaks. Read the actual transport state, signed speed and nominal loop length below. The white mark follows the write position. Three accent marks follow the echo heads."
+          153,
+          "Tape transport",
+          "Reels follow speed and direction. Read the actual transport state, signed speed and loop length at 1x. WAIT means Play is enabled and RUN is low."
         ],
         [
           258,
@@ -114,7 +114,7 @@
           112,
           30,
           "Drive",
-          "Raise record gain from 1× to 4× into soft saturation. Recorded distortion remains on the tape. Range 0–100%."
+          "Raise recording gain from 1x to 4x into the selected record stage. The resulting distortion stays on tape. Range 0-100%."
         ],
         [
           258,
@@ -122,7 +122,7 @@
           112,
           30,
           "Wear",
-          "Darken new recordings. The low-pass cutoff falls from 19 kHz to 500 Hz. Each feedback pass loses more treble. Range 0–100%."
+          "Darken new recordings by lowering the record filter cutoff from 19 kHz to 500 Hz. In Heads mode, Wear also increases the distance between band and head on playback. Range 0-100%."
         ],
         [
           374,
@@ -173,50 +173,50 @@
           "Crossfade from live input to the sum of the three echoes and the scaled loop. Stop passes dry audio. Range 0–100%."
         ],
         [
-          56,
-          287,
-          63,
-          56,
+          96.25,
+          282,
+          31.5,
+          28,
           "Play / Pause",
           "Click the triangle to enable motion or the pause bars to suspend it. With RUN connected, WAIT means the deck is enabled and waiting for a high gate. Local pause does not stop the rest of the patch."
         ],
         [
-          129,
-          287,
-          63,
-          56,
+          138.25,
+          282,
+          31.5,
+          28,
           "Record",
           "Click the circle to arm writing, then start playback. Recording lights the pad red and the display shows REC or DUB while writing. Click again to protect the take. A patched REC gate overrides the latch."
         ],
         [
-          202,
-          287,
-          63,
-          56,
+          180.25,
+          282,
+          31.5,
+          28,
           "Write / Dub",
           "The plus pad switches between replacing a lap and overdubbing. Dub blends 97% of the previous lap into the recording before filtering and saturation."
         ],
         [
-          275,
-          287,
-          63,
-          56,
+          96.25,
+          316,
+          31.5,
+          28,
           "Fwd / Rev",
           "The arrow shows actual direction. Click to reverse tape travel and mirror all head offsets. Turn recording off to preserve the take."
         ],
         [
-          348,
-          287,
-          63,
-          56,
+          138.25,
+          316,
+          31.5,
+          28,
           "Home",
           "Press the circular arrow to rewind without erasing."
         ],
         [
-          421,
-          287,
-          63,
-          56,
+          180.25,
+          316,
+          31.5,
+          28,
           "Erase",
           "Hold the bin pad for one second to erase all tape. Release early to cancel. Recording can resume after release."
         ],
@@ -307,6 +307,38 @@
           78,
           "L / R out",
           "Stereo mix. Use these for monitoring. All audio outputs use nominal ±5 V levels."
+        ],
+        [
+          258,
+          309,
+          74,
+          24,
+          "Record model",
+          "Magnetic models reversible and pinned magnetization with 2x oversampling. Soft uses memoryless saturation. The setting affects new writes only."
+        ],
+        [
+          335,
+          309,
+          74,
+          24,
+          "Replay model",
+          "Heads adds bass resonance and speed-dependent treble loss to all tape outputs and the feedback path. Flat bypasses these filters. Compare while replaying the same take."
+        ],
+        [
+          412,
+          309,
+          74,
+          24,
+          "Motor model",
+          "Irregular adds seeded slow and fast fluctuations to periodic speed variation. Cyclic repeats the original periodic movement. Wow controls both modes. Home repeats the same motor pattern."
+        ],
+        [
+          54,
+          206,
+          200,
+          69,
+          "Stereo recording",
+          "The two waveforms show the full recorded loop, L above R. They remain visible while paused. White marks the transport and the three smaller marks show the echo heads. The red line shows erase progress. Peaks use a square-root display scale. Refresh takes up to one thirty-second of the nominal loop time per sweep."
         ]
       ],
       "markerEdges": [
@@ -315,7 +347,7 @@
         "top",
         "top",
         "top",
-        "bottom",
+        "top",
         "bottom",
         "top",
         "top",
@@ -339,10 +371,14 @@
         "right",
         "right",
         "right",
-        "right"
+        "right",
+        "bottom",
+        "bottom",
+        "bottom",
+        "left"
       ],
-      "tryIt": "Patch a short sound into L and listen quietly to both main outputs. Press the red record circle and the play triangle. After four seconds turn recording off, raise Loop and Mix and press the direction arrow. Lower Speed to 0.5×. The phrase plays backwards an octave lower and each turn takes eight seconds. Set Loop to zero to isolate the three echoes.",
-      "keywords": "tape recorder loop echo feedback delay reverse overdub wow flutter varispeed stereo"
+      "tryIt": "Record a short bright phrase at 1x. Turn recording off, raise Loop and Mix and lower speed to 0.5x. Switch Heads to Flat and back to hear the treble loss on the same take. Raise Wow and compare Irregular with Cyclic. To hear the original model, select Soft, Flat and Cyclic before recording a new phrase.",
+      "keywords": "tape recorder loop echo feedback delay reverse overdub wow flutter varispeed stereo hysteresis magnetic heads replay motor flat cyclic irregular waveform stereo tape contents"
     }
   ]
 }

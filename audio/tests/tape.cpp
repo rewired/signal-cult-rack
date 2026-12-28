@@ -6,6 +6,7 @@ using namespace tape;
 
 int main() {
     Deck deck;
+    deck.model = {false, false, false}; // Exact timing of the reference path.
     for (int sr : {44100, 48000, 96000, 192000}) {
         for (bool reverse : {false, true}) {
             for (float speed : {0.f, .5f, 1.f}) {

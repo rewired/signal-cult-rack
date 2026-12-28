@@ -5,13 +5,19 @@
 
 namespace tape {
 using namespace rack;
-enum Param { Play = 2 * Count, Record, Dub, Reverse, Home, Clear, Params };
+enum Param { Play = 2 * Count, Record, Dub, Reverse, Home, Clear, Magnetic, Heads, MotorMode, Params };
 enum In { Left, Right, RunGate, RecGate, RevGate, Reset, CV, DubGate = CV + Count, EraseGate, Inputs };
 enum Out { MixL, MixR, LoopL, LoopR, EchoL, EchoR, End, Outputs };
 constexpr const char *inputsText[] = {"L", "R", "RUN", "REC", "REV", "RST"};
 constexpr const char *outputsText[] = {"L", "R", "LOOP L", "LOOP R", "ECHO L", "ECHO R", "END"};
 struct Tape : sc::ui::CvBankModule {
     Deck deck;
+    static constexpr int columns = 176;
+    Deck::Scanner<columns> scan;
+    std::array<std::atomic<uint32_t>, columns> envelope{};
+    static uint32_t magnitude(float sample) {
+        return uint32_t(std::min(255.f, std::abs(sample) * 255.f) + .5f);
+    }
     sc::SchmittGate run, rec, rev, rst, dub, clear;
     dsp::PulseGenerator end;
     sc::ui::CvModResult mod(int i) {
@@ -19,14 +25,15 @@ struct Tape : sc::ui::CvBankModule {
         return sc::ui::evaluateCvModulation(params[i].getValue(), params[i + Count].getValue(),
                                             std::isfinite(v) ? v : 0.f, -10, 10, false);
     }
-    std::atomic<float> position{0}, angle{0}, duration{4}, speed{1}, spacing{.05f}, left{0}, right{0},
-        clearing{0};
+    std::atomic<float> position{0}, angle{0}, duration{4}, speed{1}, spacing{.05f}, clearing{0};
     std::atomic<int> state{0};
     std::atomic<bool> armed{false}, dubbing{false}, homing{false}, waiting{false};
-    float hold = 0, turn = 0, peakL = 0, peakR = 0;
+    float hold = 0, turn = 0;
     int divider = 0;
     bool lastHome = false;
     Tape() {
+        for (auto &bin : envelope)
+            bin = 0;
         setDefaultAccent(sc::ProductId::Audio);
         hasSelectableAccent = true;
         config(Params, Inputs, Outputs, 0);
@@ -50,6 +57,9 @@ struct Tape : sc::ui::CvBankModule {
         configSwitch(Reverse, 0, 1, 0, "Direction", {"Forward", "Reverse"});
         configButton(Home, "Rewind to loop start");
         configButton(Clear, "Hold one second to erase tape");
+        configSwitch(Magnetic, 0, 1, 1, "Recording", {"Soft clip", "Magnetic hysteresis"});
+        configSwitch(Heads, 0, 1, 1, "Playback", {"Flat", "Head losses and resonance"});
+        configSwitch(MotorMode, 0, 1, 1, "Motor", {"Periodic", "Irregular wow and flutter"});
         for (int i = Play; i < Params; i++)
             getParamQuantity(i)->randomizeEnabled = false;
         for (int i = 0; i < CV; i++)
@@ -71,7 +81,7 @@ struct Tape : sc::ui::CvBankModule {
         dub.reset();
         clear.reset();
         end.reset();
-        hold = turn = peakL = peakR = 0;
+        hold = turn = 0;
         lastHome = false;
     }
     void process(const ProcessArgs &a) override {
@@ -100,6 +110,7 @@ struct Tape : sc::ui::CvBankModule {
                     home,
                     erase};
         float l = inputs[Left].getVoltage();
+        deck.model = {flag(Magnetic), flag(Heads), flag(MotorMode)};
         auto v = deck.process(a.sampleRate, {l * .2f, inputs[Right].getNormalVoltage(l) * .2f}, c, t);
         auto send = [&](int i, Stereo s) {
             outputs[i].setVoltage(5 * s.l);
@@ -118,9 +129,16 @@ struct Tape : sc::ui::CvBankModule {
             turn = 0;
         if (t.play)
             turn = std::remainder(turn + sign * deck.ratio() * a.sampleTime * 3.6f, 6.2831853f);
-        float decay = 1 - 7 * a.sampleTime;
-        peakL = std::max(std::abs(v.mix.l), peakL * decay);
-        peakR = std::max(std::abs(v.mix.r), peakR * decay);
+        scan.advance(deck, [&](int column, Deck::Range r) {
+            if (column < 0) {
+                for (auto &bin : envelope)
+                    bin.store(0, std::memory_order_relaxed);
+                return;
+            }
+            uint32_t value = magnitude(r.low.l) | (magnitude(r.high.l) << 8) | (magnitude(r.low.r) << 16) |
+                             (magnitude(r.high.r) << 24);
+            envelope[column].store(value, std::memory_order_relaxed);
+        });
         if (++divider == 64) {
             divider = 0;
 
@@ -129,8 +147,6 @@ struct Tape : sc::ui::CvBankModule {
             duration = deck.seconds();
             speed = sign * deck.ratio();
             spacing = deck.distance();
-            left = peakL;
-            right = peakR;
             clearing = hold;
             armed = t.record;
             dubbing = t.dub;
@@ -191,7 +207,8 @@ struct Panel : sc::ui::CvBankPanel {
         const char *icons[] = {"play_arrow", "", "add", "arrow_forward", "restart_alt", "delete"};
         for (int i = 0; i < 6; ++i) {
             int id = Play + i;
-            auto *p = createParam<sc::ui::TransportPad>({56.f + 73 * i, 287}, m, id);
+            auto *p = createParam<sc::ui::TransportPad>({96.25f + 42 * (i % 3), 282.f + 34 * (i / 3)}, m, id);
+            p->setCompact();
             p->plugin = pluginInstance;
             p->momentary = id == Home || id == Clear;
             p->record = id == Record;
@@ -219,6 +236,19 @@ struct Panel : sc::ui::CvBankPanel {
                 p->effective = [m] { return m && m->clearing.load() > 0; };
             if (id == Record)
                 p->effective = [m] { return m && m->armed.load(); };
+            addParam(p);
+        }
+        constexpr const char *stage[] = {"RECORD", "REPLAY", "MOTOR"};
+        constexpr const char *off[] = {"SOFT", "FLAT", "CYCLIC"};
+        constexpr const char *on[] = {"MAGNETIC", "HEADS", "IRREGULAR"};
+        for (int i = 0; i < 3; i++) {
+            float x = 258 + 77 * i;
+            chrome->addChild(new sc::ui::Caption({x, 287}, {74, 16}, stage[i]));
+            auto *p = createParam<sc::ui::PillToggle>({x, 309}, m, Magnetic + i);
+            p->box.size = {74, 24};
+            p->offLabel = off[i];
+            p->onLabel = on[i];
+            p->accentFn = accent;
             addParam(p);
         }
         // Preserve the original IDs even though the gate column follows the pad order.
@@ -253,7 +283,7 @@ void tape::Panel::draw(const DrawArgs &args) {
     CvBankPanel::draw(args);
     auto *vg = args.vg;
     nvgSave(vg);
-    nvgTranslate(vg, 42, 16);
+    nvgTranslate(vg, 42, 0);
     const auto paper = sc::surfacePalette().inputArea, ink = sc::surfacePalette().panelInk;
     const auto mint =
         sc::displayAccent(source ? source->getAccentSpec() : sc::productAccent(sc::ProductId::Audio));
@@ -292,9 +322,9 @@ void tape::Panel::draw(const DrawArgs &args) {
         nvgFillColor(vg, color);
         nvgText(vg, x, y, str.c_str(), nullptr);
     };
-    // Two three-window flanges, tape guides, head block and twin VU meters.
-    rect(12, 31, 200, 228, sc::ui::kCardRadius, paper);
-    rect(31, 166, 162, 73, 5, ink);
+    // Two three-window flanges, tape guides, head block and transport status.
+    rect(12, 47, 200, 153, sc::ui::kCardRadius, paper);
+    rect(31, 166, 162, 32, 5, ink);
     for (int i = 0; i < 2; i++) {
         float x = i ? 160 : 64;
         disc(x, 99, 48, paper);
@@ -336,48 +366,56 @@ void tape::Panel::draw(const DrawArgs &args) {
         disc(guideX, guideY, 5, ink);
         disc(guideX, guideY, 2, paper);
         nvgRestore(vg);
-        nvgSave(vg);
-        nvgTranslate(vg, 0, -12);
-        rect(112 + side * 38 - 34, 180, 68, 28, 2, paper);
-        float level = source ? (i ? source->right.load() : source->left.load()) : 0;
-        for (int j = 0; j < 13; j++) {
-            float a = (j - 6) * .15f;
-            line(112 + side * 38 + 24 * std::sin(a), 211 - 24 * std::cos(a),
-                 112 + side * 38 + 27 * std::sin(a), 211 - 27 * std::cos(a), 1, ink);
-        }
-        float a = 1.8f * unit(std::sqrt(level)) - .9f;
-        line(112 + side * 38, 207, 112 + side * 38 + 22 * std::sin(a), 207 - 22 * std::cos(a), 1.6f, ink);
-        text(112 + side * 38 + 25, 201, 7, i ? "R" : "L", ink);
-        nvgRestore(vg);
     }
     rect(79, 146, 66, 11, 3, ink);
     for (int j = 0; j < 3; j++)
         rect(90 + 18 * j, 150, 8, 11, 1, paper);
     for (int j = 0; j < 3; j++)
         rect(91 + 18 * j, 152, 6, 9, 1, ink);
-    nvgSave(vg);
-    nvgTranslate(vg, 0, -12);
-    sc::ui::drawDisplayGlass(vg, 37, 213, 150, 30);
+    sc::ui::drawDisplayGlass(vg, 37, 171, 150, 22);
     const char *status[] = {"STOP", "PLAY", "REC", "DUB"};
     float clearing = source ? source->clearing.load() : 0;
     auto lamp = state > 1 ? sc::displayAccent(sc::kSignalCultRed) : mint;
-    disc(45, 223, 2.5f, lamp);
-    text(66, 223, 11,
+    disc(45, 182, 2.5f, lamp);
+    text(66, 182, 11,
          clearing > 0                       ? (clearing >= 1 ? "EMPTY" : "HOLD")
          : source && source->waiting.load() ? "WAIT"
                                             : status[state],
          lamp);
-    text(106, 223, 11, string::f("%+.2fx", speed), mint);
-    text(155, 223, 11, string::f("%.2f s", sec), sc::gray(235));
-    line(43, 236, 181, 236, 2, sc::gray(80));
+    text(106, 182, 11, string::f("%+.2fx", speed), mint);
+    text(155, 182, 11, string::f("%.2f s", sec), sc::gray(235));
+    // The full stereo loop remains visible when playback is paused.
+    sc::ui::drawDisplayGlass(vg, 12, 206, 200, 69);
+    for (int channel = 0; channel < 2; channel++) {
+        float y = 224 + 33 * channel;
+        text(21, y, 10, channel ? "R" : "L", sc::gray(225));
+        line(30, y, 206, y, .8f, sc::gray(83));
+    }
+    for (int i = 1; i < 8; i++)
+        line(30 + 22 * i, 210, 30 + 22 * i, 271, .5f, sc::gray(49));
+    if (source) {
+        for (int i = 0; i < Tape::columns; ++i) {
+            uint32_t value = source->envelope[i].load(std::memory_order_relaxed);
+            for (int channel = 0; channel < 2; channel++, value >>= 16) {
+                if (!(value & 65535))
+                    continue;
+                float y = 224 + 33 * channel;
+                float upper = 14 * std::sqrt(float((value >> 8) & 255) / 255);
+                float lower = 14 * std::sqrt(float(value & 255) / 255);
+                line(30.5f + i, y - upper, 30.5f + i, y + lower, 1, mint);
+            }
+        }
+    }
     float spacing = source ? source->spacing.load() : .05f;
     for (int i = 1; i <= 3; i++) {
         float p = pos - (speed < 0 ? -1 : 1) * spacing * i;
-        float x = 43 + (p - std::floor(p)) * 138;
-        line(x, 233, x, 239, 1.5f, mint);
+        float x = 30 + (p - std::floor(p)) * 176;
+        line(x, 210, x, 271, .8f, nvgTransRGBAf(mint, .42f));
+        line(x, 238, x, 243, 2, mint);
     }
-    float x = 43 + 138 * (clearing > 0 ? unit(clearing) : pos);
-    line(x, 231, x, 241, 2, sc::gray(250));
-    nvgRestore(vg);
+    float x = 30 + 176 * pos;
+    line(x, 210, x, 271, 1.3f, sc::gray(250));
+    if (clearing > 0)
+        line(30, 241, 30 + 176 * unit(clearing), 241, 3, sc::displayAccent(sc::kSignalCultRed));
     nvgRestore(vg);
 }

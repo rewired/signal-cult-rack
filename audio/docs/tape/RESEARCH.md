@@ -4,7 +4,41 @@
 
 ## What the current engine does
 
-The engine stores one stereo loop and reads three equally spaced positions behind the write head. All heads share direction and speed. A low-pass filter and a memoryless tanh curve color the recording. Two deterministic oscillations vary speed. The filter has memory, but the saturation curve has no magnetic state. None of the third-party DSP below has been incorporated.
+One stereo loop passes three equally spaced taps. Magnetic uses a reversible
+component and a slower pinned component. Its state follows the distance travelled
+by the field, including direction changes. A pair of half-band filters surrounds
+the 2x record stage and an 8 Hz DC blocker removes offsets. This approximation
+does not solve the full Jiles-Atherton equations. Soft retains the old tanh curve.
+
+Heads uses four independent stereo filter states. At normal speed the assumed
+velocity is 0.1905 m/s. One pole approximates the first lobe of a 4 micrometre
+gap response. A second pole approximates head contact loss with an effective
+spacing of 0.85 to 3.55 micrometres as Wear increases. A difference of low-pass
+signals adds a gentle bass rise. These are design values, not measurements of
+a particular deck. Each read is filtered once, including the echo return.
+
+Irregular combines periodic motion with seeded smooth random deviations at
+2.7 and 38 updates per second. Left, right and all heads use the same velocity.
+Home restarts that trajectory. The three model switches crossfade over 10 ms.
+Soft, Flat and Cyclic together reproduce the original signal path. There is no
+added noise, model download or external DSP dependency.
+
+## Reproducible checks
+
+Run `make -C audio test-tape` with the Rack build environment. The spectral
+test drives the isolated record stage with a 997 Hz sine of peak amplitude
+1.5. Fundamental levels were within 0.03 dB at all four rates. At 48 kHz the
+second through fifth harmonics measured 12.36% for Magnetic and 12.24% for
+Soft. A separate tone at 0.21 times sample rate produced a folded third
+harmonic of -39.7 dBc versus -18.4 dBc. These figures describe a single
+drive setting, not a broadband alias rejection specification.
+
+With Wear at 25%, a fixed 10 kHz probe through the isolated replay filters
+measured -4.67, -0.95 and -0.04 dB at half, nominal and double speed.
+A 3.15 kHz recording replayed at nominal speed with Wow at 50% ranged from
+3108 to 3182 Hz with identical stereo channels. The test also measures wall
+time separately for overdub and maximum feedback, checks erasure and covers
+44.1, 48, 96 and 192 kHz. Wall time varies with host load.
 
 ## References and scope
 
@@ -17,7 +51,7 @@ The engine stores one stereo loop and reads three equally spaced positions behin
 | [CHOW Tape Model](https://github.com/jatinchowdhury18/AnalogTapeModel) | Compare a detailed physical implementation with the paper. | The desktop project declares [GPLv3](https://github.com/jatinchowdhury18/AnalogTapeModel/blob/master/LICENSE). Review individual files and dependencies before any reuse. |
 | [Kaseta](https://github.com/zlosynth/kaseta#license) | A four-head Eurorack delay provides a useful comparison for routing saturation and feedback. | Software GPLv3. Hardware and documentation have separate licenses. |
 
-## Recommended experiment
+## Original experiment plan
 
 1. Keep the existing transport, loop and CV. Apply a speed-dependent replay filter to the loop and all three taps before their output split. Feed the colored echo back into the recording stage exactly once. A stationary tone should lose treble at lower tape speeds and become progressively darker on repeated passes.
 2. Replace the periodic-only flutter with bounded, seeded fluctuations shared by both channels and all heads. Check with a 3.15 kHz test tone. Measure pitch variation and stereo phase at 0.5x, 1x and 2x.

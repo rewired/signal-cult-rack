@@ -26,6 +26,104 @@ struct Output {
 inline float unit(float x) { return std::isfinite(x) ? std::clamp(x, 0.f, 1.f) : 0.f; }
 inline float clean(float x) { return std::isfinite(x) ? std::clamp(x, -4.f, 4.f) : 0.f; }
 
+struct Model {
+    bool magnetic = true, heads = true, motor = true;
+};
+
+// Reversible magnetization plus a pinned component relaxing with field
+// travel (not elapsed time). Use the exact exponential for a locally
+// linear equilibrium curve. At a held field the domains keep their state.
+struct Domains {
+    float h = 0, equilibrium = 0, pinned = 0;
+    float advance(float field) {
+        float target = std::tanh(field);
+        float travel = std::abs(field - h) / .12f;
+        float decay = std::exp(-travel);
+        float slope = travel < .001f ? 1 - .5f * travel : (1 - decay) / travel;
+        pinned = target + decay * (pinned - equilibrium) - slope * (target - equilibrium);
+        equilibrium = target;
+        h = field;
+        return .72f * target + .28f * pinned;
+    }
+};
+
+struct Magnet {
+    Domains domains;
+    // Polyphase 15-tap half-band interpolation and decimation at 2x.
+    // The symmetric odd taps have a combined DC gain of one half.
+    float history[8]{}, mid[8]{}, even[5]{}, dc = 0;
+    static float side(const float *x) {
+        return .30609410f * (x[3] + x[4]) - .06866900f * (x[2] + x[5]) + .01624009f * (x[1] + x[6]) -
+               .00366518f * (x[0] + x[7]);
+    }
+    float write(float x, float dcRate) {
+        for (int i = 7; i > 0; --i) {
+            history[i] = history[i - 1];
+            mid[i] = mid[i - 1];
+        }
+        history[0] = x;
+        mid[0] = domains.advance(2 * side(history));
+        for (int i = 4; i > 0; --i)
+            even[i] = even[i - 1];
+        even[0] = domains.advance(history[3]);
+        // Both branches must be centered at n-7 (3.5 + 3.5 samples).
+        float y = .5f * even[4] + side(mid);
+        dc += dcRate * (y - dc);
+        return (y - dc) * 1.007f;
+    }
+};
+
+// One mechanical speed trajectory for all four stereo reads. Interpolate
+// between bounded, reproducible deviations at two mechanical time scales.
+struct Motor {
+    struct Drift {
+        double phase = 0;
+        float from = 0, to = 0;
+        float next(double step, uint32_t &seed) {
+            phase += step;
+            if (phase >= 1) {
+                phase -= 1;
+                from = to;
+                seed = 1664525u * seed + 1013904223u;
+                to = float(seed >> 8) * (2.f / 16777215.f) - 1;
+            }
+            float t = float(phase);
+            return from + (to - from) * t * t * (3 - 2 * t);
+        }
+    } slow, fast;
+    uint32_t seed = 0x91ef3ba5u;
+    float deviation(float sr) {
+        return .016f * slow.next(2.7 / sr, seed) + .005f * fast.next(38. / sr, seed);
+    }
+};
+
+// Approximate gap and separation losses below the first gap null by
+// two poles. The wavelength is tape velocity / frequency. At 7.5 ips
+// and 4 um gap, the first null is near 47.6 kHz. A narrow low-frequency
+// rise follows the effective head length. Coefficients are shared, states
+// are independent for each physical read position.
+struct Replay {
+    Stereo gap{}, contact{}, bass{}, sub{};
+    struct Coefficients {
+        float gap, contact, bass, sub;
+        Coefficients(float sr, float speed, float wear) {
+            float velocity = .1905f * speed;
+            auto pole = [&](float hz) { return 1.f - std::exp(-6.2831853f * hz / sr); };
+            gap = pole(.443f * velocity / 4.e-6f);
+            contact = pole(velocity / (6.2831853f * (.85e-6f + wear * 2.7e-6f)));
+            bass = pole(velocity / .0015f);
+            sub = pole(velocity / .0045f);
+        }
+    };
+    Stereo read(Stereo x, const Coefficients &c) {
+        gap = gap * (1 - c.gap) + x * c.gap;
+        contact = contact * (1 - c.contact) + gap * c.contact;
+        bass = bass * (1 - c.bass) + contact * c.bass;
+        sub = sub * (1 - c.sub) + contact * c.sub;
+        return contact + (bass + sub * (-1.f)) * .25f;
+    }
+};
+
 // One physical track, measured in samples at nominal speed. The three
 // repro heads follow the write head in either direction of travel.
 class Deck {
@@ -38,6 +136,17 @@ class Deck {
     double phase = 0, wobble = 0, lastStep = 0;
     float rate = 0, speed = 1, spacing = 0;
     Stereo previous{}, filtered{};
+    Motor motor;
+    Magnet magL, magR;
+    std::array<Replay, 4> playback{};
+    float headBlend = 1, recordBlend = 1, motorBlend = 1;
+    void clearSignal() {
+        playback = {};
+        magL = {};
+        magR = {};
+        filtered = previous = {};
+        writing = false;
+    }
     int size = 1;
     bool writing = false;
     int savedIndex = -1;
@@ -58,17 +167,60 @@ class Deck {
     }
 
   public:
+    Model model;
     Deck() : cells(12 * 192000) {}
     void erase() {
         ++generation;
-        filtered = previous = {};
-        writing = false;
+        clearSignal();
     }
     void reset() {
         erase();
         phase = wobble = 0;
+        motor = {};
         rate = spacing = 0;
     }
+    // Optional audio-thread overview. A complete pass visits every sample,
+    // including material recorded before a direction or length change. The
+    // UI only sees published extrema, never the live tape buffer.
+    struct Range {
+        Stereo low{}, high{};
+    };
+    template <int Columns> struct Scanner {
+        uint32_t version = 0;
+        int length = 0, index = 0, column = 0, boundary = 0;
+        Range range{};
+        template <class Publish> void advance(const Deck &deck, Publish publish) {
+            if (version != deck.generation) {
+                version = deck.generation;
+                index = 0;
+                publish(-1, Range{});
+            }
+            if (index == 0) {
+                column = 0;
+                length = deck.size;
+                boundary = length / Columns;
+                range = {};
+            }
+            int limit = std::min(index + 32, length);
+            while (index < limit) {
+                const auto &cell = deck.cells[index++];
+                if (cell.generation == version) {
+                    range.low.l = std::min(range.low.l, cell.audio.l);
+                    range.high.l = std::max(range.high.l, cell.audio.l);
+                    range.low.r = std::min(range.low.r, cell.audio.r);
+                    range.high.r = std::max(range.high.r, cell.audio.r);
+                }
+                if (index == boundary) {
+                    publish(column, range);
+                    range = {};
+                    ++column;
+                    boundary = (column + 1) * length / Columns;
+                }
+            }
+            if (index == length)
+                index = 0;
+        }
+    };
     double position() const { return phase / size; }
     float seconds() const { return rate > 0 ? size / rate : 0; }
     float ratio() const { return speed; }
@@ -90,20 +242,33 @@ class Deck {
         size = std::min(int(cells.size()), int(std::round(sr * (1 + 11 * c[Length]))));
         if (t.home || phase >= size) {
             phase = wobble = 0;
-            writing = false;
-            filtered = {};
+            motor = {};
+            clearSignal();
         }
         float goal = std::exp2(4 * c[Speed] - 2);
         float gap = std::min(float(size) * .3f, sr * (.02f + .8f * c[Spacing]));
         float slew = std::min(1.f, 100.f / sr);
         speed = init || t.home ? goal : speed + slew * (goal - speed);
         spacing = init || t.home ? gap : std::min(.3f * size, spacing + slew * (gap - spacing));
+        auto fade = [&](float &blend, bool enabled) {
+            float target = enabled ? 1.f : 0.f;
+            blend = init || t.home ? target : blend + std::clamp(target - blend, -slew, slew);
+        };
+        fade(headBlend, model.heads);
+        fade(recordBlend, model.magnetic);
+        fade(motorBlend, model.motor);
         if (!t.play) {
+            if (writing) {
+                magL = {};
+                magR = {};
+                filtered = {};
+            }
             writing = false;
             return {input, {}, {}};
         }
         float direction = t.reverse ? -1.f : 1.f;
-        float motion = 1 + c[Wow] * (.023f * std::sin(wobble) + .004f * std::sin(11 * wobble));
+        float periodic = .023f * std::sin(wobble) + .004f * std::sin(11 * wobble);
+        float motion = 1 + c[Wow] * ((1 - .55f * motorBlend) * periodic + motorBlend * motor.deviation(sr));
         wobble += 4.4 / sr;
         if (wobble > 6.28318530718)
             wobble -= 6.28318530718;
@@ -118,12 +283,18 @@ class Deck {
         int index = int(phase);
         float fraction = float(phase - index);
         Stereo loop = beforeWrite(index) * (1 - fraction) + beforeWrite(index + 1) * fraction;
+        Replay::Coefficients coeff(sr, speed * motion, c[Wear]);
+        auto repro = [&](int head, Stereo raw) {
+            auto colored = playback[head].read(raw, coeff);
+            return raw * (1 - headBlend) + colored * headBlend;
+        };
+        loop = repro(0, loop);
         Stereo echo{};
         float sum = 0;
         for (int i = 0; i < 3; i++) {
             float level = c[Head1 + i];
             sum += level;
-            echo = echo + read(phase - direction * spacing * (i + 1)) * level;
+            echo = echo + repro(i + 1, read(phase - direction * spacing * (i + 1))) * level;
         }
         echo = echo * (1.f / std::max(1.f, sum));
         Output out{input * (1 - c[Mix]) + (echo + loop * c[Loop]) * c[Mix], loop, echo};
@@ -135,7 +306,17 @@ class Deck {
             float alpha = 1 - std::exp(-6.2831853f * (500 + 18500 * tone * tone) / sr);
             filtered = filtered * (1 - alpha) + source * alpha;
             float gain = 1 + 3 * c[Drive];
-            Stereo next{std::tanh(gain * filtered.l), std::tanh(gain * filtered.r)};
+            Stereo field = filtered * gain;
+            Stereo next{};
+            if (recordBlend > 0) {
+                float dcRate = 50.26548f / sr;
+                next = Stereo{magL.write(field.l, dcRate), magR.write(field.r, dcRate)} * recordBlend;
+            } else if (model.magnetic == false) {
+                magL = {};
+                magR = {};
+            }
+            if (recordBlend < 1)
+                next = next + Stereo{std::tanh(field.l), std::tanh(field.r)} * (1 - recordBlend);
             // Cross each integer location once, including at fractional speeds.
             // Backfill the traversed interval without repeatedly overdubbing a cell.
             if (!writing || lastStep * step <= 0) {
@@ -157,6 +338,10 @@ class Deck {
             lastStep = step;
             writing = true;
         } else {
+            if (writing) {
+                magL = {};
+                magR = {};
+            }
             writing = false;
             filtered = {};
         }

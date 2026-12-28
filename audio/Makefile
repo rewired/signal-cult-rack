@@ -72,6 +72,8 @@ test-tape:
 	@mkdir -p build
 	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tape.cpp -o build/check-tape
 	./build/check-tape
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tape_physics.cpp -o build/check-tape-physics
+	./build/check-tape-physics
 
 .PHONY: test-rift
 test-rift:

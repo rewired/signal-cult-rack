@@ -12,6 +12,8 @@ struct TransportPad : rack::app::Switch {
 
     TransportPad() { box.size = {63, 56}; }
 
+    void setCompact() { box.size = {31.5f, 28}; }
+
     bool active() const {
         return effective ? effective() : module && module->params[paramId].getValue() > .5f;
     }
@@ -25,6 +27,7 @@ struct TransportPad : rack::app::Switch {
         if (down)
             nvgTranslate(vg, 0, .8f);
         nvgSave(vg);
+        nvgScale(vg, box.size.x / 63.f, box.size.y / 56.f);
         auto *art = lit ? PadArt::lit(plugin, rgb) : PadArt::rubber(plugin, rgb, false);
         if (art)
             art->draw(vg);
@@ -32,15 +35,15 @@ struct TransportPad : rack::app::Switch {
         auto ink = lit ? gray(0) : surfacePalette().panelInk;
         if (record) {
             nvgBeginPath(vg);
-            nvgCircle(vg, 31.5f, 28, 6);
+            nvgCircle(vg, box.size.x * .5f, box.size.y * .5f, 6);
             nvgFillColor(vg, lit ? ink : panelAccent(kSignalCultRed));
             nvgFill(vg);
         } else {
-            (active() && onIcon.artwork ? onIcon : offIcon).draw(vg, {31.5f, 28}, 20, ink);
+            (active() && onIcon.artwork ? onIcon : offIcon).draw(vg, box.size.mult(.5f), 20, ink);
         }
         if (APP->event->getHoveredWidget() == this) {
             nvgBeginPath(vg);
-            nvgRoundedRect(vg, .5f, .5f, 62, 55, 5);
+            nvgRoundedRect(vg, .5f, .5f, box.size.x - 1, box.size.y - 1, 5 * box.size.y / 56.f);
             nvgStrokeWidth(vg, 1);
             nvgStrokeColor(vg, ink);
             nvgStroke(vg);

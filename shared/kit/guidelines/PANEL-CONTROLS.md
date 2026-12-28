@@ -31,7 +31,9 @@ Use [the architecture guide](PLUGIN-ARCHITECTURE.md) for sizing, palettes, compo
 
 Use `sc::ui::TransportPad` when a transport calls for illuminated performance pads.
 The renderer is shared with Scenes (`sc::ui::PadArt`). Keep the original rubber,
-lighting and 63 by 56 px target. Center a 20 px icon or 12 px record dot at (31.5, 28).
+lighting. The default target is 63 by 56 px. Use `setCompact()` for Tape's
+two rows of three 31.5 by 28 px pads. Scale the rubber and hover outline
+together. Center the 20 px icon or 12 px record dot at the target midpoint.
 Only the rubber is clickable. Hover outlines the pad and the native parameter
 tooltip names its action. A press depresses it, a latched selection lights it
 and a waiting transport stays dim with WAIT on the separate status display.
