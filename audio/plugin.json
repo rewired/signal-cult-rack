@@ -109,6 +109,17 @@
         "Polyphonic"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/rift/#rift"
+    },
+    {
+      "slug": "Tape",
+      "name": "Tape",
+      "description": "Stereo tape loop recorder with overdub, reverse varispeed, three echo heads and feedback",
+      "tags": [
+        "Delay",
+        "Recording",
+        "Effect"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/tape/#tape"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

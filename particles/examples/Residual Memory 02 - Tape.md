@@ -1,0 +1,38 @@
+# Residual Memory 02 — Tape
+
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Open the patch](Residual%20Memory%2002%20-%20Tape.vcv) · [Four voices and the image scanner](Residual%20Memory%2002.md)
+
+Select stereo channels 1 and 2 in **L + R** and start quietly. Press **RUN** by **Flicker** once. It controls the deck through its RUN input. Press **Shift+9** to see the tape.
+
+1. Listen to the four Dust voices. **Orbit echoes** feeds the stereo input of **Four-second memory**. The first three taps arrive roughly 240, 480 and 720 ms later. The previous lap joins after four seconds.
+2. Switch **REC ON** off to keep the last lap. Select **REV** and lower **Speed** to 0.5×. Listen for an eight-second loop an octave lower. Turn **Mix** up to hear the recorded layer alone. To hear just the echo heads, turn **Loop** down too.
+3. Select **Dub** before switching recording on again to layer the incoming voices onto the reversed take. Start with low Feedback. **Slow sweep** already changes Wow slightly through the outer Influence ring.
+
+The stereo mix goes through **Memory cuts** and **Mute**. Only the echo heads feed **Returns** rows 2 and 3. Those signals push the paths of Strange Pact in opposite directions, changing what **Moving score** sees. Turn both return gains to zero to disconnect this feedback. Leave row 1 at +20% for the upper voice.
+
+Stop with **RUN**, tap **RST** and release it before restarting. Reset rewinds without erasing. With recording off, hold **Erase** for one second to clear the tape. Recordings live in RAM and disappear on reload or sample rate changes.
+
+## Navigation
+
+| Shortcut | Destination |
+|---|---|
+| Shift+1 | Flicker and RUN/RST |
+| Shift+2 | Body |
+| Shift+3 | Reply |
+| Shift+4 | Sum L R and Returns |
+| Shift+5 | Moving score |
+| Shift+6 | Crossing paths |
+| Shift+7 | Traces |
+| Shift+8 | Atmosphere |
+| Shift+9 | Four-second memory |
+| Shift+0 | Memory cuts |
+
+## Requirements
+
+Use Rack 2.6.6 with Core Audio 2 and the combined development build containing Strange Pact (Rift), Monitor, Imprint, Dust, Decay, Tape and Corrupt. Keep Rack graphics active for live scanning.
+
+- VCV Free [Pulses](https://library.vcvrack.com/Fundamental/Pulses), [Unity](https://library.vcvrack.com/Fundamental/Unity), [LFO](https://library.vcvrack.com/Fundamental/LFO), [8vert](https://library.vcvrack.com/Fundamental/8vert) and [VCA-2](https://library.vcvrack.com/Fundamental/VCA)
+- [MindMeld PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster)
+- [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey), [Stoermelder GLUE](https://library.vcvrack.com/Stoermelder-P1/Glue) and [Stoermelder GOTO](https://library.vcvrack.com/Stoermelder-P1/Goto)
+
+Run `python particles/tape_demo.py` from the repository root to generate both variants under `build/tape-demo`. Only the portable copy belongs in this folder.

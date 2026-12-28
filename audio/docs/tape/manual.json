@@ -1,0 +1,330 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Tape",
+  "brandTitle": "tape",
+  "title": "Tape · Signal Cult Audio",
+  "titleSuffix": "Tape · Signal Cult Audio",
+  "assets": {
+    "Tape-dark": "media/Tape-dark.webp",
+    "Tape-light": "media/Tape-light.webp"
+  },
+  "pages": [
+    {
+      "id": "tape",
+      "name": "Tape",
+      "group": "Tape and echoes",
+      "title": "Tape — Stereo loop recorder and three-head echo",
+      "lead": "One stereo tape runs past three echo heads in 34 HP. Recordings live in RAM and clear on patch reload, module initialization or sample rate change. Use 8–192 kHz. Drag a knob center vertically for the base and its ring for signed Influence (−100% to +100%). Each adjacent CV jack accepts ±10 V. With a cable connected the arc shows the range and the dot shows the result. Use CV input position in the context menu to swap either bank.",
+      "image": "Tape",
+      "w": 510,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          200,
+          196,
+          "Reels and meters",
+          "The reels follow speed and direction. The needles show left and right mix peaks. Read the actual transport state, signed speed and nominal loop length below. The white mark follows the write position. Three accent marks follow the echo heads."
+        ],
+        [
+          218,
+          51,
+          138,
+          30,
+          "Length",
+          "Select 1–12 seconds at normal speed. Shortening past the current position rewinds the tape. Extending it can reveal older material."
+        ],
+        [
+          218,
+          83,
+          138,
+          30,
+          "Speed",
+          "Set 0.25× to 4×. Double the speed to raise playback one octave and halve both loop time and echo spacing."
+        ],
+        [
+          218,
+          115,
+          138,
+          30,
+          "Spacing",
+          "Set 20–820 ms at normal speed. Heads read at one, two and three times this distance. Spacing is limited to 30% of loop length."
+        ],
+        [
+          218,
+          147,
+          138,
+          30,
+          "Wow",
+          "Add slow speed fluctuations and faster flutter. Zero gives steady pitch. Range 0–100%."
+        ],
+        [
+          218,
+          179,
+          138,
+          30,
+          "Head 1",
+          "Level of the closest echo. The three levels are relative when their sum exceeds 100%. Range 0–100%."
+        ],
+        [
+          218,
+          211,
+          138,
+          30,
+          "Head 2",
+          "Level of the second echo at twice the spacing. Range 0–100%."
+        ],
+        [
+          360,
+          51,
+          138,
+          30,
+          "Head 3",
+          "Level of the third echo at three times the spacing. Range 0–100%."
+        ],
+        [
+          360,
+          83,
+          138,
+          30,
+          "Feedback",
+          "Send up to 96% of the echo mix back to the recording. Only active while writing. Start low with Drive or Dub. Range 0–100%."
+        ],
+        [
+          360,
+          115,
+          138,
+          30,
+          "Drive",
+          "Raise record gain from 1× to 4× into soft saturation. Recorded distortion remains on the tape. Range 0–100%."
+        ],
+        [
+          360,
+          147,
+          138,
+          30,
+          "Wear",
+          "Darken new recordings. The low-pass cutoff falls from 19 kHz to 500 Hz. Each feedback pass loses more treble. Range 0–100%."
+        ],
+        [
+          360,
+          179,
+          138,
+          30,
+          "Loop",
+          "Amount of the previous lap in the wet mix. The dedicated loop outputs stay at full level. Range 0–100%."
+        ],
+        [
+          360,
+          211,
+          138,
+          30,
+          "Mix",
+          "Crossfade from live input to the sum of the three echoes and the scaled loop. Stop passes dry audio. Range 0–100%."
+        ],
+        [
+          12,
+          246,
+          76,
+          24,
+          "Play",
+          "Start or pause without erasing. A cable at RUN overrides this switch."
+        ],
+        [
+          94,
+          246,
+          76,
+          24,
+          "Rec",
+          "Arm writing while the tape runs. Turn off to keep the current take and listen without writing."
+        ],
+        [
+          176,
+          246,
+          76,
+          24,
+          "Replace / Dub",
+          "Replace writes over the previous lap. Dub blends 97% of the old lap into the recording before filtering and saturation."
+        ],
+        [
+          258,
+          246,
+          76,
+          24,
+          "Fwd / Rev",
+          "Reverse tape direction and mirror all head offsets. Turn Rec off first to preserve the take."
+        ],
+        [
+          340,
+          246,
+          76,
+          24,
+          "Home",
+          "Return to the start without erasing."
+        ],
+        [
+          422,
+          246,
+          76,
+          24,
+          "Erase",
+          "Hold for one second to clear all tape. Release to allow recording again."
+        ],
+        [
+          12,
+          286,
+          74,
+          60,
+          "L / R in",
+          "Stereo audio, nominal ±5 V. Leave R empty to copy L."
+        ],
+        [
+          86,
+          286,
+          37,
+          60,
+          "Run",
+          "A high gate runs the transport. Low pauses it."
+        ],
+        [
+          123,
+          286,
+          37,
+          60,
+          "Rec gate",
+          "High enables writing while playing. Low protects the tape. Replaces the Rec switch."
+        ],
+        [
+          160,
+          286,
+          37,
+          60,
+          "Rev gate",
+          "A high gate inverts the selected direction."
+        ],
+        [
+          197,
+          286,
+          37,
+          60,
+          "Rst",
+          "A rising edge rewinds. Gates and reset switch high at 1 V and rearm at 0.1 V."
+        ],
+        [
+          239,
+          286,
+          74,
+          60,
+          "L / R out",
+          "Stereo mix. Use these for monitoring. All audio outputs use nominal ±5 V levels."
+        ],
+        [
+          313,
+          286,
+          74,
+          60,
+          "Loop L / R",
+          "The previous lap before writing. Silent when stopped."
+        ],
+        [
+          387,
+          286,
+          74,
+          60,
+          "Echo L / R",
+          "The three weighted playback heads without dry signal. Silent when stopped."
+        ],
+        [
+          461,
+          286,
+          37,
+          60,
+          "End",
+          "A 10 V pulse lasting 1 ms marks each completed turn in either direction."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "top",
+        "top",
+        "top",
+        "right",
+        "right",
+        "right",
+        "top",
+        "top",
+        "top",
+        "right",
+        "right",
+        "right",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom"
+      ],
+      "tryIt": "Patch a short sound into L and listen quietly to both main outputs. Press Rec and Play. After four seconds turn Rec off, raise Loop and Mix and turn on Rev. Lower Speed to 0.5×. The phrase plays backwards an octave lower and each turn takes eight seconds. Set Loop to zero to isolate the three echoes.",
+      "keywords": "tape recorder loop echo feedback delay reverse overdub wow flutter varispeed stereo"
+    }
+  ]
+}

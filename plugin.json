@@ -121,6 +121,17 @@
       "manualUrl": "https://docs.signal-cult.works/audio/rift/#rift"
     },
     {
+      "slug": "Tape",
+      "name": "Tape",
+      "description": "Stereo tape loop recorder with overdub, reverse varispeed, three echo heads and feedback",
+      "tags": [
+        "Delay",
+        "Recording",
+        "Effect"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/tape/#tape"
+    },
+    {
       "slug": "Dust",
       "name": "Dust",
       "description": "Triggered or free-running stereo microsound voice",

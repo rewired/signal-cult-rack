@@ -92,7 +92,7 @@ def build(name, check, web=True, offline=True, combined=False, full_check=False)
             run(path, *python, "docs/build.py", "--manuals-only")
         if check:
             run(path, "node", "docs/check-site.cjs")
-            for chapter, file in [("drift", "Drift.html"), ("score", "Score.html"), ("rift", "Strange Pact.html"), ("filtercult", "FilterRite.html")]:
+            for chapter, file in [("drift", "Drift.html"), ("score", "Score.html"), ("rift", "Strange Pact.html"), ("tape", "Tape.html"), ("filtercult", "FilterRite.html")]:
                 extra = ["--extra", "docs/score/check-extra.cjs"] if chapter == "score" else []
                 run(path, "node", KIT / "check_manual.cjs", "--site", "_site/" + chapter, "--offline", file, *extra, *full)
         return

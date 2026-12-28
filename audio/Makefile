@@ -3,14 +3,14 @@ SC_KIT_DIR ?= ../shared/kit
 ifneq ($(PART),audio)
 SOURCES += src/rift/plugin.cpp
 endif
-SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp
+SOURCES += src/tape/plugin.cpp src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
-build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/tape/plugin.cpp.o build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
 # Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
@@ -67,6 +67,12 @@ test-score:
 	$(CXX) -std=c++17 -O2 tests/score_regression.cpp -o build/check-score-regression
 	./build/check-score-regression
 
+.PHONY: test-tape
+test-tape:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tape.cpp -o build/check-tape
+	./build/check-tape
+
 .PHONY: test-rift
 test-rift:
 	@mkdir -p build
@@ -79,4 +85,4 @@ test-rift-rack:
 	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/rift_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-rift-rack
 	$(RACK_TEST_ENV) ./build/check-rift-rack
 
-test-native: test-score test-drift test-filtercult test-rift test-rift-rack
+test-native: test-tape test-score test-drift test-filtercult test-rift test-rift-rack
