@@ -124,6 +124,20 @@ def listen(rows, change):
     save("comparison", np.concatenate(audio))
     table = "".join("<tr>"+"".join(f"<td>{v}</td>" for v in row)+"</tr>" for row in rows)
     page = Path("player.html").read_text(encoding="utf8")
+    page = (page.replace("@title", "CONE")
+            .replace("@intro", """<header><a href="https://docs.signal-cult.works/">SIGNAL CULT / AUDIO</a><small>DSP LAB · 01</small></header>
+<h1>CONE</h1>
+<p>One driver, seven listening paths. Switch during playback to compare the same instant in the loop. Start at low volume.</p>""")
+            .replace("@report", """<h2>Drive sweep · 82 Hz</h2>
+<article><table>@rows</table></article>
+<p>Harmonics 2–10 relative to the fundamental. Gain change is referenced to 1 V. The listening tracks share the same full-loop RMS. Heat is off in these clips.</p>
+<h2>Thermal compression</h2>
+<p>@heat dB in the last second of an 8 s, 220 Hz test at 25 V peak, compared with the cold model. Accelerated 2 s thermal time constant.</p>
+<footer>Illustrative driver · 48 kHz mono · 2× mechanics <small>8 S LOOP</small></footer>""")
+            .replace("@notes", """const notes=['Input with no driver processing.','Linear suspension and motor with six breakup modes.',
+ '5 V peak. Mild excursion-dependent harmonics.','24 V peak. Progressive spring and reduced motor force at high excursion.',
+ 'Same drive, with all six breakup filters disabled.','Same drive, moving mass raised from 18 g to 50 g.',
+ 'Same drive, with stronger suspension asymmetry.'];"""))
     (out/"CONE.html").write_text(page.replace("@buttons", buttons).replace("@rows", table)
                                   .replace("@heat", f"{change:.2f}"), encoding="utf8")
 

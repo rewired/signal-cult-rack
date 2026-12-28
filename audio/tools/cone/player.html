@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CONE · Listening lab</title>
+<title>@title · Listening lab</title>
 <style>
 *{box-sizing:border-box}body{margin:5vw auto;background:#141516;color:#efefeb;font:16px/1.5 system-ui;max-width:870px;padding:0 18px}
 header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -14,25 +14,15 @@ section{display:flex;flex-wrap:wrap;gap:7px}article{overflow:auto}table{width:10
 td{text-align:right;border-bottom:1px solid #373939;padding:9px 5px;white-space:nowrap}tr:first-child{color:#9ba6a5}
 footer{margin-top:32px;font-size:13px}#desc{min-height:3em}
 </style>
-<header><a href="https://docs.signal-cult.works/">SIGNAL CULT / AUDIO</a><small>DSP LAB · 01</small></header>
-<h1>CONE</h1>
-<p>One driver, seven listening paths. Switch during playback to compare the same instant in the loop. Start at low volume.</p>
+@intro
 <canvas width="1600" height="260"></canvas>
 <nav><span>Kick</span><span>Noise</span><span>Buzzer</span><span>Sweep</span></nav>
 <section><button id="play">Play</button>@buttons</section>
 <p id="desc"></p>
-<h2>Drive sweep · 82 Hz</h2>
-<article><table>@rows</table></article>
-<p>Harmonics 2–10 relative to the fundamental. Gain change is referenced to 1 V. The listening tracks share the same full-loop RMS. Heat is off in these clips.</p>
-<h2>Thermal compression</h2>
-<p>@heat dB in the last second of an 8 s, 220 Hz test at 25 V peak, compared with the cold model. Accelerated 2 s thermal time constant.</p>
-<footer>Illustrative driver · 48 kHz mono · 2× mechanics <small>8 S LOOP</small></footer>
+@report
 <script>
 const buttons=[...document.querySelectorAll('[data-src]')], play=document.querySelector('#play');
-const notes=['Input with no driver processing.','Linear suspension and motor with six breakup modes.',
- '5 V peak. Mild excursion-dependent harmonics.','24 V peak. Progressive spring and reduced motor force at high excursion.',
- 'Same drive, with all six breakup filters disabled.','Same drive, moving mass raised from 18 g to 50 g.',
- 'Same drive, with stronger suspension asymmetry.'];
+@notes
 let ctx, gains=[], active=0, start=0, running=false;
 const pen=document.querySelector('canvas').getContext('2d');
 const samples=buttons.map(b=>{

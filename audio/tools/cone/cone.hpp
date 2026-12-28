@@ -10,6 +10,7 @@ struct Driver {
     double resistance = 6.2, inductance = .00055, stroke = .003;
     double nonlinear = 1, asymmetry = .22, breakup = 1, heat = 1;
     double thermalSeconds = 12, thermalKelvinPerWatt = 2;
+    double sourceOhms = 0; // Series resistance outside the voice coil.
 };
 
 struct Mode {
@@ -61,7 +62,7 @@ template <int Factor> class Speaker {
         const double k = p.stiffness * (1 + p.nonlinear * (.55 * r * r + p.asymmetry * r));
         const double bl = p.motor / (1 + p.nonlinear * .38 * r * r);
         const double re = p.resistance * (1 + .00393 * temperature);
-        const double inv = 1 / (ir + re);
+        const double inv = 1 / (ir + re + p.sourceOhms);
         const double freeCurrent = (volts + ir * current) * inv;
         const double mr = p.mass / halfDt;
         const double vm = (mr * v + bl * freeCurrent - k * x) /

@@ -59,3 +59,33 @@ The drive sweep measures the final second of a 1.25 s sine with heat disabled.
 THD uses harmonics 2 through 10 of the acoustic output. Displacement is peak absolute
 excursion sampled at host rate. The 35 V setting deliberately exceeds reference stroke.
 Use that point to probe the model limits, not to predict real driver performance.
+
+## AMP + CONE
+
+After building the speaker lab, run the following in the same folder.
+
+```powershell
+g++ -std=c++17 -O3 -march=native -Wall -Wextra -static amp_lab.cpp -o out/amp.exe
+./out/amp.exe | Tee-Object -FilePath out/amp-bench.csv
+python amp_listen.py
+```
+
+Open `out/AMP-CONE.html`. The two stages run at twice the host rate with their own
+halfband filters. Dry, Pre, Power and Bypass compensate missing FIR delays.
+The eight-second stimuli and full-loop RMS matching follow the speaker lab above.
+Use `out/amp-levels.csv` for the unmatched 82 Hz measurements. Travel is peak absolute
+displacement. The Power tap is the internal source voltage before series resistance.
+
+AMP is a behavioural model with a 42 Hz input high-pass, biased saturator, 12 Hz
+coupling high-pass, three bands split at 240 and 1800 Hz and a soft-limited power stage.
+Drive is 2.4, master is 1.25, and the nominal rail is 24 V. These are exploratory
+values. There is no calibrated tube circuit, output transformer or microphone.
+
+Linear and CONE share the identical amp signal. Only suspension and motor nonlinearities
+change. Load adds 1.5 ohms to the electrical solve while keeping external losses out of
+the thermal integrator. Sag reduces the available voltage using an envelope of prior
+voice-coil dissipation with 12 ms attack and 180 ms recovery. This approximates load
+dependence without simulating a rectifier. Hot enables winding heating from a cold start.
+The Bypass path uses the original direct 16 V peak test on the nonlinear speaker.
+The benchmark runs the isolated amp at a fixed 10 W envelope input and the complete rig
+with actual feedback, series resistance, sag and heat. It excludes Rack and UI costs.
