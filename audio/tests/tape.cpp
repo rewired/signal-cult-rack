@@ -73,6 +73,38 @@ int main() {
         deck.process(48000, {}, settings, write);
         assert(deck.process(48000, {}, settings, write).loop.l == 0);
     }
+    // With non-overlapping echoes a level change must only affect that
+    // head, including when the sum of all three levels exceeds unity.
+    for (bool reverse : {false, true}) {
+        for (int changed = 0; changed < 3; ++changed) {
+            for (float level : {0.f, .5f, 1.f}) {
+                deck.reset();
+                Controls settings{};
+                settings[Speed] = .5f;
+                settings[Head1] = settings[Head2] = settings[Head3] = 1;
+                settings[Head1 + changed] = level;
+                settings[Mix] = .44f;
+                Transport write{true, true, false, reverse, false, false};
+                float reference = 0;
+                for (int i = 0; i <= 2882; ++i) {
+                    auto o = deck.process(48000, i == 0 ? Stereo{.4f, -.4f} : Stereo{}, settings, write);
+                    if (i == 1) {
+                        write.record = false;
+                        write.home = true;
+                    } else
+                        write.home = false;
+                    if (i == 2)
+                        reference = o.loop.l;
+                    if (i >= 962 && (i - 2) % 960 == 0) {
+                        const int head = (i - 2) / 960 - 1;
+                        float expected = reference * (head == changed ? level : 1.f);
+                        assert(reference > .2f && std::abs(o.echo.l - expected) < .0001f);
+                        assert(std::abs(o.mix.r + .44f * expected) < .0001f);
+                    }
+                }
+            }
+        }
+    }
     Controls c;
     c.fill(1);
     Transport t{true, true, true, false, false, false};

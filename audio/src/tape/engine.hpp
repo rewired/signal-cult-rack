@@ -290,13 +290,17 @@ class Deck {
         };
         loop = repro(0, loop);
         Stereo echo{};
-        float sum = 0;
         for (int i = 0; i < 3; i++) {
             float level = c[Head1 + i];
-            sum += level;
             echo = echo + repro(i + 1, read(phase - direction * spacing * (i + 1))) * level;
         }
-        echo = echo * (1.f / std::max(1.f, sum));
+        // Preserve independent head gains. Only coincident loud peaks
+        // need headroom, regardless of how many knobs are turned up.
+        auto limit = [](float x) {
+            float excess = std::abs(x) - .8f;
+            return excess <= 0 ? x : std::copysign(.8f + .2f * std::tanh(5 * excess), x);
+        };
+        echo = {limit(echo.l), limit(echo.r)};
         Output out{input * (1 - c[Mix]) + (echo + loop * c[Loop]) * c[Mix], loop, echo};
         if (t.record && !t.erase) {
             Stereo source = input + echo * (.96f * c[Feedback]);

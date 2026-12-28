@@ -379,12 +379,19 @@ void tape::Panel::draw(const DrawArgs &args) {
     // lanes below show the actual positions as fractions of a full lap.
     float spacing = source ? source->spacing.load() : .05f;
     float pitch = 10.f + 16.f * unit((spacing * sec - .020f) / .800f);
+    float level[3];
+    for (int j = 0; j < 3; ++j)
+        level[j] = source ? source->mod(Head1 + j).liveNorm : defaults[Head1 + j];
     rect(79, 146, 66, 11, 3, ink);
     for (int j = 0; j < 3; ++j) {
         float x = 112 + (speed < 0 ? 1 - j : j - 1) * pitch;
         rect(x - 4, 150, 8, 11, 1, paper);
         rect(x - 3, 152, 6, 9, 1, ink);
-        rect(x - 2, 153, 4, 6, 1, sc::accentColor(headAccent(j), !settings::preferDarkPanels));
+        if (level[j] > 0) {
+            float h = 7 * level[j];
+            rect(x - 2, 160 - h, 4, h, std::min(h / 2, 1.f),
+                 sc::accentColor(headAccent(j), !settings::preferDarkPanels));
+        }
     }
     sc::ui::drawDisplayGlass(vg, 37, 171, 150, 22);
     const char *status[] = {"STOP", "PLAY", "REC", "DUB"};
@@ -424,11 +431,15 @@ void tape::Panel::draw(const DrawArgs &args) {
         float p = pos - (speed < 0 ? -1 : 1) * spacing * i;
         float x = 30 + (p - std::floor(p)) * 176;
         auto color = sc::displayAccent(headAccent(i - 1));
-        line(x, 210, x, 271, 1, nvgTransRGBAf(color, .85f));
+        float amount = level[i - 1];
+        line(x, 210, x, 271, .75f + amount, nvgTransRGBAf(color, .15f + .85f * amount));
         // Stagger the flags so minimum spacing still shows all three.
         float y = 211.f + 29.5f * (i - 1);
-        disc(x, y, 3.f, sc::gray(16));
-        disc(x, y, 2.15f, color);
+        float radius = 1.7f + 1.5f * amount;
+        disc(x, y, radius + .65f, sc::gray(16));
+        disc(x, y, radius, color);
+        if (amount <= 0)
+            disc(x, y, 1.f, sc::gray(16));
     }
     float x = 30 + 176 * pos;
     line(x, 210, x, 271, 1.3f, sc::gray(250));
@@ -437,7 +448,9 @@ void tape::Panel::draw(const DrawArgs &args) {
     // Center the keys under their labels, even when CV sides are swapped.
     for (int j = 0; j < 3; ++j) {
         float y = sc::ui::rowY(j) + 9;
-        line(379, y, 397, y, 2, sc::panelAccent(headAccent(j)));
+        line(369, y, 407, y, 2, sc::panelGray(168, 72));
+        if (level[j] > 0)
+            line(369, y, 369 + 38 * level[j], y, 2, sc::panelAccent(headAccent(j)));
     }
     nvgRestore(vg);
 }
