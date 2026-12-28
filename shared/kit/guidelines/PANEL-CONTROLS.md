@@ -27,6 +27,27 @@ Use `sc::ui::addDockLight` at both ends of a Score or Drift connection. The pass
 
 Use [the architecture guide](PLUGIN-ARCHITECTURE.md) for sizing, palettes, component APIs and the icon mapping. Existing special-purpose implementations are migration references only. Do not clone them.
 
+## Transport pads
+
+Use `sc::ui::TransportPad` when a transport calls for illuminated performance pads.
+The renderer is shared with Scenes (`sc::ui::PadArt`). Keep the original rubber,
+lighting and 63 by 56 px target. Center a 20 px icon or 12 px record dot at (31.5, 28).
+Only the rubber is clickable. Hover outlines the pad and the native parameter
+tooltip names its action. A press depresses it, a latched selection lights it
+and a waiting transport stays dim with WAIT on the separate status display.
+Play changes to pause and direction reverses its arrow. No empty slots or
+queued recalls apply.
+
+Use native Rack switches for mapping, undo and reset. Click once to latch or
+unlatch. Dragging does not trigger neighboring pads. Momentary actions end on
+release even outside the target. There are no modifier actions. Tape uses
+Play/Pause, Record, Overdub and Reverse latches. RUN gates playback while
+retaining local pause. REC gates recording. DUB and REV invert their latches. RST or Home rewinds
+on a rising edge. The six gates stay in the input column. Erase requires a continuous one-second hold, shows progress on the
+display and cancels on early release. Module initialization clears the recording
+and releases the latches. The passive diagram shows the changing tape path,
+three heads and stereo levels together. It accepts no mouse gestures.
+
 ## Native encoder sizes
 
 Choose a native size with `sc::ui::encoderGeometry` for the intended role. Keep the 30 px default for existing compact banks. The 36, 42, 54 and 78 px controls have independent cap, track and hit radii. For example, four auxiliary controls next to a 54 px Resonance control use the same 54 px geometry. Never enlarge a 36 px control to fill the slot. Keep bevels, pointer widths, marks and ring strokes optically consistent. Scaling the whole Rack viewport or a complete capture for display is fine.

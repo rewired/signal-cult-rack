@@ -282,7 +282,7 @@
           {
             "moduleId": 20,
             "text": "Four-second memory",
-            "x": 193.0,
+            "x": 208.0,
             "y": 1.0,
             "width": 124.0,
             "size": 10.0,
@@ -634,7 +634,7 @@
       "plugin": "Fundamental",
       "model": "Pulses",
       "pos": [
-        125,
+        127,
         0
       ],
       "version": "2.6.4",
@@ -650,7 +650,7 @@
       "plugin": "MindMeldModular",
       "model": "PatchMaster",
       "pos": [
-        133,
+        135,
         0
       ],
       "version": "2.5.1",
@@ -950,7 +950,7 @@
       "plugin": "SignalCult",
       "model": "Monitor",
       "pos": [
-        137,
+        139,
         0
       ],
       "version": "2.2.2",
@@ -961,7 +961,7 @@
       "plugin": "SignalCult",
       "model": "Dust",
       "pos": [
-        14,
+        15,
         1
       ],
       "version": "2.2.2",
@@ -1009,7 +1009,7 @@
       "plugin": "SignalCult",
       "model": "Dust",
       "pos": [
-        32,
+        33,
         1
       ],
       "version": "2.2.2",
@@ -1057,7 +1057,7 @@
       "plugin": "SignalCult",
       "model": "Dust",
       "pos": [
-        50,
+        51,
         1
       ],
       "version": "2.2.2",
@@ -1101,7 +1101,7 @@
       "plugin": "SignalCult",
       "model": "Dust",
       "pos": [
-        68,
+        69,
         1
       ],
       "version": "2.2.2",
@@ -1161,7 +1161,7 @@
       "plugin": "Fundamental",
       "model": "Unity",
       "pos": [
-        86,
+        87,
         1
       ],
       "version": "2.6.4",
@@ -1173,7 +1173,7 @@
       "version": "2.6.4",
       "id": 19,
       "pos": [
-        92,
+        93,
         1
       ],
       "params": [
@@ -1196,7 +1196,7 @@
       "plugin": "SignalCult",
       "model": "Decay",
       "pos": [
-        100,
+        101,
         1
       ],
       "version": "2.2.2",
@@ -1252,7 +1252,7 @@
       "plugin": "SignalCult",
       "model": "Corrupt",
       "pos": [
-        118,
+        119,
         1
       ],
       "version": "2.2.2",
@@ -1284,7 +1284,7 @@
       "plugin": "Fundamental",
       "model": "VCA",
       "pos": [
-        136,
+        137,
         1
       ],
       "version": "2.6.4",
@@ -1304,7 +1304,7 @@
       "plugin": "Core",
       "model": "AudioInterface2",
       "pos": [
-        141,
+        142,
         1
       ],
       "version": "2.6.6",
@@ -1376,6 +1376,10 @@
         {
           "id": 15,
           "value": 0.16
+        },
+        {
+          "id": 24,
+          "value": 1.0
         },
         {
           "id": 25,

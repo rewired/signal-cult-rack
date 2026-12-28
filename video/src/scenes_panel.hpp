@@ -4,71 +4,11 @@
 #include <fstream>
 #include <map>
 #include "scenes.hpp"
+#include <sc/pad.hpp>
 
 namespace video {
 
-// Pads are SVG drawings. Their marker tones are replaced before parsing, so any color stays a
-// crisp vector drawing. Rack paints the first and last stop of a gradient only.
-struct PadArt {
-	using Swap = std::pair<const char*, unsigned>;
-
-	static unsigned mix(unsigned a, unsigned b, float amount) {
-		unsigned result = 0;
-		for (int shift : {16, 8, 0}) {
-			const float from = (a >> shift) & 255, to = (b >> shift) & 255;
-			result |= unsigned(std::round(from + (to - from) * amount)) << shift;
-		}
-		return result;
-	}
-
-	static window::Svg* paint(const std::string& name, unsigned key, const std::vector<Swap>& swaps) {
-		static std::map<std::string, std::string> sources;
-		static std::map<std::pair<std::string, unsigned>, std::unique_ptr<window::Svg>> drawings;
-		// Dragging a color slider visits many tones.
-		if (drawings.size() > 256)
-			drawings.clear();
-		auto& drawing = drawings[{name, key}];
-		if (drawing)
-			return drawing.get();
-		drawing = std::make_unique<window::Svg>();
-		auto& source = sources[name];
-		if (source.empty()) {
-			std::ifstream file(std::filesystem::u8path(asset::plugin(pluginInstance, "res/scenes/" + name + ".svg")));
-			source.assign(std::istreambuf_iterator<char>(file), {});
-		}
-		auto text = source;
-		for (const auto& swap : swaps) {
-			const auto tone = string::f("#%06x", swap.second);
-			for (size_t at = 0; (at = text.find(swap.first, at)) != std::string::npos; at += tone.size())
-				text.replace(at, tone.size(), tone);
-		}
-		try {
-			drawing->loadString(text);
-		}
-		catch (const std::exception& error) {
-			WARN("Scenes pad %s: %s", name.c_str(), error.what());
-		}
-		return drawing.get();
-	}
-
-	static window::Svg* lit(unsigned color) {
-		return paint("PadLit", color, {{"#ffc21a", color}, {"#ffd35c", mix(color, 0xffffff, .45f)},
-			{"#fff2c6", mix(color, 0xffffff, .85f)}, {"#a87b05", mix(color, 0x000000, .5f)}});
-	}
-	// Stored pads carry a hint of their color. Empty ones are plain rubber.
-	static window::Svg* rubber(unsigned color, bool used) {
-		const bool dark = settings::preferDarkPanels;
-		const std::array<unsigned, 3> tones = dark ? std::array<unsigned, 3>{0x5c5c5e, 0x434345, 0x707072}
-			: std::array<unsigned, 3>{0xa9a9a8, 0x8e8e8d, 0xbcbcbb};
-		static constexpr const char* bright[] = {"#a9a9a8", "#8e8e8d", "#bcbcbb"};
-		static constexpr const char* dim[] = {"#5c5c5e", "#434345", "#707072"};
-		std::vector<Swap> swaps;
-		for (int i = 0; i < 3; ++i)
-			swaps.push_back({(dark ? dim : bright)[i], used ? mix(tones[i], color, .3f)
-				: mix(tones[i], dark ? 0x1c1c1d : 0xc4c4c3, .55f)});
-		return paint(dark ? "Pad-dark" : "Pad", used ? color : ~0u, swaps);
-	}
-};
+using sc::ui::PadArt;
 
 inline constexpr const char* sceneNames[] = {"Intro", "Verse", "Hook", "Chorus", "Bridge", "Build", "Drop",
 	"Break", "Solo", "Outro"};
@@ -330,7 +270,7 @@ struct ScenePad : app::Switch {
 		nvgSave(vg);
 		if (pressed())
 			nvgTranslate(vg, 0.f, .8f);
-		if (auto* art = PadArt::rubber(color(), used()))
+		if (auto* art = PadArt::rubber(pluginInstance, color(), used()))
 			art->draw(vg);
 		number(vg, settings::preferDarkPanels ? rgb(used() ? 0xe4e4e4 : 0x858587) : rgb(used() ? 0x29292b : 0x7c7c7d));
 		nvgRestore(vg);
@@ -371,7 +311,7 @@ struct ScenePad : app::Switch {
 			if (pressed())
 				nvgTranslate(vg, 0.f, .8f);
 			nvgGlobalAlpha(vg, level);
-			if (auto* art = PadArt::lit(color()))
+			if (auto* art = PadArt::lit(pluginInstance, color()))
 				art->draw(vg);
 			// The lit body is always light enough for black, even with a dark own color.
 			number(vg, rgb(0x000000));

@@ -1,17 +1,18 @@
 #include "../shared/plugin.hpp"
 #include "engine.hpp"
+#include <sc/transport.hpp>
 #include <sc/ui.hpp>
 
 namespace tape {
 using namespace rack;
 enum Param { Play = 2 * Count, Record, Dub, Reverse, Home, Clear, Params };
-enum In { Left, Right, RunGate, RecGate, RevGate, Reset, CV };
+enum In { Left, Right, RunGate, RecGate, RevGate, Reset, CV, DubGate = CV + Count, EraseGate, Inputs };
 enum Out { MixL, MixR, LoopL, LoopR, EchoL, EchoR, End, Outputs };
 constexpr const char *inputsText[] = {"L", "R", "RUN", "REC", "REV", "RST"};
 constexpr const char *outputsText[] = {"L", "R", "LOOP L", "LOOP R", "ECHO L", "ECHO R", "END"};
 struct Tape : sc::ui::CvBankModule {
     Deck deck;
-    sc::SchmittGate run, rec, rev, rst;
+    sc::SchmittGate run, rec, rev, rst, dub, clear;
     dsp::PulseGenerator end;
     sc::ui::CvModResult mod(int i) {
         float v = inputs[CV + i].getVoltage();
@@ -21,13 +22,14 @@ struct Tape : sc::ui::CvBankModule {
     std::atomic<float> position{0}, angle{0}, duration{4}, speed{1}, spacing{.05f}, left{0}, right{0},
         clearing{0};
     std::atomic<int> state{0};
+    std::atomic<bool> armed{false}, dubbing{false}, homing{false}, waiting{false};
     float hold = 0, turn = 0, peakL = 0, peakR = 0;
     int divider = 0;
     bool lastHome = false;
     Tape() {
         setDefaultAccent(sc::ProductId::Audio);
         hasSelectableAccent = true;
-        config(Params, CV + Count, Outputs, 0);
+        config(Params, Inputs, Outputs, 0);
         for (int i = 0; i < Count; i++) {
 
             std::string name = names[i];
@@ -42,7 +44,7 @@ struct Tape : sc::ui::CvBankModule {
             configParam(Count + i, -1, 1, 0, name + " influence", "%", 0, 100);
             configInput(CV + i, name + " CV");
         }
-        configSwitch(Play, 0, 1, 0, "Transport", {"Stopped", "Playing"});
+        configSwitch(Play, 0, 1, 0, "Play / pause (RUN gate enables playback)", {"Paused", "Enabled"});
         configSwitch(Record, 0, 1, 0, "Write tape", {"Off", "Recording"});
         configSwitch(Dub, 0, 1, 0, "Write mode", {"Replace", "Overdub"});
         configSwitch(Reverse, 0, 1, 0, "Direction", {"Forward", "Reverse"});
@@ -52,6 +54,8 @@ struct Tape : sc::ui::CvBankModule {
             getParamQuantity(i)->randomizeEnabled = false;
         for (int i = 0; i < CV; i++)
             configInput(i, inputsText[i]);
+        configInput(DubGate, "Overdub gate (inverts write mode)");
+        configInput(EraseGate, "Erase gate (hold high for one second)");
         for (int i = 0; i < Outputs; i++)
             configOutput(i, outputsText[i]);
         configBypass(Left, MixL);
@@ -64,6 +68,8 @@ struct Tape : sc::ui::CvBankModule {
         rec.reset();
         rev.reset();
         rst.reset();
+        dub.reset();
+        clear.reset();
         end.reset();
         hold = turn = peakL = peakR = 0;
         lastHome = false;
@@ -76,18 +82,20 @@ struct Tape : sc::ui::CvBankModule {
         run.process(inputs[RunGate].getVoltage());
         rec.process(inputs[RecGate].getVoltage());
         rev.process(inputs[RevGate].getVoltage());
+        dub.process(inputs[DubGate].getVoltage());
+        clear.process(inputs[EraseGate].getVoltage());
         bool home = rst.process(inputs[Reset].getVoltage()) || (flag(Home) && !lastHome);
         lastHome = flag(Home);
         bool erase = false;
-        if (!flag(Clear))
+        if (!flag(Clear) && !clear.isHigh())
             hold = 0;
         else if (hold < 1) {
             hold += a.sampleTime;
             erase = hold >= 1;
         }
-        Transport t{inputs[RunGate].isConnected() ? run.isHigh() : flag(Play),
+        Transport t{flag(Play) && (!inputs[RunGate].isConnected() || run.isHigh()),
                     (inputs[RecGate].isConnected() ? rec.isHigh() : flag(Record)) && hold < 1,
-                    flag(Dub),
+                    flag(Dub) != dub.isHigh(),
                     flag(Reverse) != rev.isHigh(),
                     home,
                     erase};
@@ -124,6 +132,10 @@ struct Tape : sc::ui::CvBankModule {
             left = peakL;
             right = peakR;
             clearing = hold;
+            armed = t.record;
+            dubbing = t.dub;
+            homing = flag(Home) || rst.isHigh();
+            waiting = flag(Play) && !t.play;
             state = !t.play ? 0 : !t.record ? 1 : t.dub ? 3 : 2;
         }
     }
@@ -136,23 +148,28 @@ struct Panel : sc::ui::CvBankPanel {
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Tape.svg"),
                              asset::plugin(pluginInstance, "res/Tape-dark.svg")));
         auto *chrome =
-            sc::ui::addPanelBrand(*this, pluginInstance, "tape", 13, 494, true, "SIGNAL CULT AUDIO");
+            sc::ui::addPanelBrand(*this, pluginInstance, "tape", 13, 524, true, "SIGNAL CULT AUDIO");
         sc::ui::addPanelScrews(*this, m);
-        constexpr auto grid = sc::ui::PanelGrid::Compact;
+        constexpr auto grid = sc::ui::PanelGrid::Standard;
         auto accent = [m]() -> const sc::AccentSpec & {
             return m ? m->getAccentSpec() : sc::productAccent(sc::ProductId::Audio);
         };
         using Card = sc::ui::SectionCard;
+        constexpr int banks[2][6] = {{Length, Speed, Spacing, Wow, Drive, Wear},
+                                     {Head1, Head2, Head3, Feedback, Loop, Mix}};
         for (int b = 0; b < 2; b++) {
-            float x = 218 + 142 * b;
-            chrome->addChild(new Card({x, 47}, {138, 198}, Card::Kind::Cv, 6));
+            float x = 258 + 116 * b;
+            auto *bank = new Card({x, 47}, {112, 228}, Card::Kind::Cv, 6);
+            bank->rowStep = sc::ui::rowPitch(grid);
+            bank->firstDividerY = sc::ui::rowY(0, grid) + bank->rowStep / 2 - bank->box.pos.y;
+            chrome->addChild(bank);
             for (int row = 0; row < 6; row++) {
-                int i = b * 6 + row;
+                int i = banks[b][row];
                 float y = sc::ui::rowY(row, grid);
                 auto *jack = createInputCentered<sc::ui::InputPort>({x + 18, y}, m, CV + i);
                 addInput(jack);
                 auto pair = sc::ui::addCvKnobPair(
-                    *this, {x + 120, y}, m, i, Count + i,
+                    *this, {x + 94, y}, m, i, Count + i,
                     [m, i] {
                         sc::ui::CvKnobVisualState st;
                         st.baseNorm = m ? m->params[i].getValue() : defaults[i];
@@ -166,34 +183,60 @@ struct Panel : sc::ui::CvBankPanel {
                         return st;
                     },
                     accent);
-                registerCvRow(jack, x + 120, pair);
-                chrome->addChild(new sc::ui::Caption({x + 35, y - 8}, {68, 16}, string::uppercase(names[i])));
+                registerCvRow(jack, x + 94, pair);
+                chrome->addChild(
+                    new sc::ui::Caption({x + 32, y - 8}, {48, 16}, string::uppercase(names[i]), 8.2f));
             }
         }
-        const char *off[] = {"PLAY", "REC", "REPLACE", "FWD", "HOME", "ERASE"};
-        const char *on[] = {"PLAYING", "REC ON", "DUB", "REV", "HOME", "HOLD"};
-        for (int i = 0; i < 6; i++) {
-            auto *p =
-                createParam<sc::ui::PillToggle>({12.f + 82 * i, sc::ui::rowY(6, grid) - 12}, m, Play + i);
-            p->box.size = {76, 24};
-            p->offLabel = off[i];
-            p->onLabel = on[i];
-            p->momentary = i >= 4;
-            p->accentFn = accent;
+        const char *icons[] = {"play_arrow", "", "add", "arrow_forward", "restart_alt", "delete"};
+        for (int i = 0; i < 6; ++i) {
+            int id = Play + i;
+            auto *p = createParam<sc::ui::TransportPad>({56.f + 73 * i, 287}, m, id);
+            p->plugin = pluginInstance;
+            p->momentary = id == Home || id == Clear;
+            p->record = id == Record;
+            p->accent = [accent, id] {
+                return sc::displayAccent(id == Record || id == Clear ? sc::kSignalCultRed : accent());
+            };
+            if (!p->record)
+                p->offIcon = sc::ui::PanelIcon(pluginInstance, icons[i]);
+            if (id == Play) {
+                p->onIcon = sc::ui::PanelIcon(pluginInstance, "pause");
+                p->waiting = [m] {
+                    return m && m->params[Play].getValue() > .5f && m->inputs[RunGate].isConnected() &&
+                           m->state.load() == 0;
+                };
+            }
+            if (id == Reverse) {
+                p->onIcon = sc::ui::PanelIcon(pluginInstance, "arrow_back");
+                p->effective = [m] { return m && m->speed.load() < 0; };
+            }
+            if (id == Dub)
+                p->effective = [m] { return m && m->dubbing.load(); };
+            if (id == Home)
+                p->effective = [m] { return m && m->homing.load(); };
+            if (id == Clear)
+                p->effective = [m] { return m && m->clearing.load() > 0; };
+            if (id == Record)
+                p->effective = [m] { return m && m->armed.load(); };
             addParam(p);
         }
-        chrome->addChild(new Card({12, 286}, {222, 60}, Card::Kind::Input));
-        chrome->addChild(new Card({239, 286}, {259, 60}, Card::Kind::Output));
-        for (int i = 0; i < CV + Outputs; i++) {
-            bool out = i >= CV;
-            int port = out ? i - CV : i;
-            float x = (out ? 257.5f : 30.5f) + 37 * port;
-            if (out)
-                addOutput(createOutputCentered<sc::ui::OutputPort>({x, sc::ui::kPrimaryIoY}, m, port));
-            else
-                addInput(createInputCentered<sc::ui::InputPort>({x, sc::ui::kPrimaryIoY}, m, port));
-            chrome->addChild(new sc::ui::Caption({x - 18, 323}, {36, 16},
-                                                 out ? outputsText[port] : inputsText[port], 7.5f, out));
+        // Preserve the original IDs even though the gate column follows the pad order.
+        constexpr int sends[] = {LoopL, LoopR, EchoL, EchoR, End, -1, MixL, MixR};
+        constexpr int jacks[] = {Left, Right, RunGate, RecGate, DubGate, RevGate, Reset, EraseGate};
+        constexpr const char *labels[] = {"L", "R", "RUN", "REC", "DUB", "REV", "RST", "ERASE"};
+        chrome->addChild(new Card({12, 47}, {38, 304}, Card::Kind::Input));
+        chrome->addChild(new Card({490, 47}, {38, 304}, Card::Kind::Output));
+        for (int row = 0; row < 8; ++row) {
+            float y = sc::ui::rowY(row, grid);
+            addInput(createInputCentered<sc::ui::InputPort>({31, y}, m, jacks[row]));
+            chrome->addChild(new sc::ui::Caption({12, y + 11}, {38, 11}, labels[row], 8.2f));
+            int port = sends[row];
+            if (port < 0)
+                continue;
+            addOutput(createOutputCentered<sc::ui::OutputPort>({509, y}, m, port));
+            chrome->addChild(new sc::ui::Caption({490, y + (row >= 6 ? -22.f : 11.f)}, {38, 11},
+                                                 outputsText[port], 7.8f, true));
         }
     }
     void appendContextMenu(ui::Menu *menu) override {
@@ -210,7 +253,8 @@ void tape::Panel::draw(const DrawArgs &args) {
     CvBankPanel::draw(args);
     auto *vg = args.vg;
     nvgSave(vg);
-    const auto paper = sc::panelGray(232, 37), ink = sc::panelGray(20, 230);
+    nvgTranslate(vg, 42, 16);
+    const auto paper = sc::surfacePalette().inputArea, ink = sc::surfacePalette().panelInk;
     const auto mint =
         sc::displayAccent(source ? source->getAccentSpec() : sc::productAccent(sc::ProductId::Audio));
     float pos = source ? source->position.load() : 0;
@@ -239,16 +283,17 @@ void tape::Panel::draw(const DrawArgs &args) {
         nvgFill(vg);
     };
     auto text = [&](float x, float y, float size, const std::string &str, NVGcolor color) {
-        if (!APP->window->uiFont)
+        auto font = APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf"));
+        if (!font)
             return;
-        nvgFontFaceId(vg, APP->window->uiFont->handle);
+        nvgFontFaceId(vg, font->handle);
         nvgFontSize(vg, size);
         nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
         nvgFillColor(vg, color);
         nvgText(vg, x, y, str.c_str(), nullptr);
     };
     // Two three-window flanges, tape guides, head block and twin VU meters.
-    rect(12, 47, 200, 196, sc::ui::kCardRadius, paper);
+    rect(12, 31, 200, 228, sc::ui::kCardRadius, paper);
     rect(31, 166, 162, 73, 5, ink);
     for (int i = 0; i < 2; i++) {
         float x = i ? 160 : 64;
@@ -317,9 +362,13 @@ void tape::Panel::draw(const DrawArgs &args) {
     float clearing = source ? source->clearing.load() : 0;
     auto lamp = state > 1 ? sc::displayAccent(sc::kSignalCultRed) : mint;
     disc(45, 223, 2.5f, lamp);
-    text(66, 223, 9, clearing > 0 ? (clearing >= 1 ? "EMPTY" : "HOLD") : status[state], lamp);
-    text(106, 223, 9, string::f("%+.2fx", speed), mint);
-    text(155, 223, 9, string::f("%.2f s", sec), sc::gray(235));
+    text(66, 223, 11,
+         clearing > 0                       ? (clearing >= 1 ? "EMPTY" : "HOLD")
+         : source && source->waiting.load() ? "WAIT"
+                                            : status[state],
+         lamp);
+    text(106, 223, 11, string::f("%+.2fx", speed), mint);
+    text(155, 223, 11, string::f("%.2f s", sec), sc::gray(235));
     line(43, 236, 181, 236, 2, sc::gray(80));
     float spacing = source ? source->spacing.load() : .05f;
     for (int i = 1; i <= 3; i++) {

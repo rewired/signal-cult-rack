@@ -8,13 +8,13 @@ modules = {m["id"]: m for m in patch["modules"]}
 patch["zoom"] = -.66
 for m in modules.values():
     x, row = m["pos"]
-    m["pos"][0] += 14 if row else 34 if x >= 91 else 0
+    m["pos"][0] += 15 if row else 36 if x >= 91 else 0
 settings = {0: 3/11, 1: .5, 2: .275, 3: .11, 4: .77, 5: .36, 6: .5, 7: .23,
-            8: .05, 9: .28, 10: .58, 11: .44, 15: .16, 25: 1.0}
+            8: .05, 9: .28, 10: .58, 11: .44, 15: .16, 24: 1.0, 25: 1.0}
 patch["modules"].append(dict(id=20, plugin="SignalCult", model="Tape", pos=[91, 0],
                              version=modules[3]["version"],
                              params=[dict(id=k, value=float(v)) for k, v in settings.items()]))
-modules[620]["data"]["labels"].append(dict(moduleId=20, text="Four-second memory", x=193.0,
+modules[620]["data"]["labels"].append(dict(moduleId=20, text="Four-second memory", x=208.0,
     y=1.0, width=124.0, size=10.0, angle=0.0, skew=0.0, opacity=1.0,
     font=0, color="#ffae88", fontColor="#121216"))
 modules[621]["data"]["jumpPoints"][8] = dict(moduleIds=[20], zoom=0.0)
