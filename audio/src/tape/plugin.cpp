@@ -7,7 +7,7 @@
 
 namespace tape {
 using namespace rack;
-enum Param { Play = 2 * Count, Record, Dub, Reverse, Home, Clear, Magnetic, Heads, MotorMode, Position1, Position2, Position3, Resolution, Params };
+enum Param { Play = 2 * Count, Record, Dub, Reverse, Home, Clear, Magnetic, Heads, MotorMode, Position1, Position2, Position3, Resolution, Note1, Note2, Note3, Params };
 enum In { Left, Right, RunGate, RecGate, RevGate, Reset, CV, DubGate = CV + Count, EraseGate, ClockIn, Inputs };
 enum Out { MixL, MixR, LoopL, LoopR, EchoL, EchoR, End, Outputs };
 constexpr const char *inputsText[] = {"L", "R", "RUN", "REC", "REV", "RST"};
@@ -54,7 +54,8 @@ struct Tape : sc::ui::CvBankModule {
                                             std::isfinite(v) ? v : 0.f, -10, 10, false);
     }
     std::atomic<float> position{0}, angle{0}, duration{4}, speed{1}, spacing{.05f}, clearing{0};
-    std::atomic<float> ratios[3]{{1.f}, {2.f}, {3.f}};
+    std::atomic<float> distances[3]{{.05f}, {.1f}, {.15f}};
+    std::atomic<bool> limited[3]{{false}, {false}, {false}};
     std::atomic<int> state{0};
     std::atomic<bool> armed{false}, dubbing{false}, homing{false}, waiting{false};
     float hold = 0, turn = 0;
@@ -91,6 +92,11 @@ struct Tape : sc::ui::CvBankModule {
         configSwitch(MotorMode, 0, 1, 1, "Motor", {"Periodic", "Irregular wow and flutter"});
         for (int i = 0; i < 3; ++i)
             configParam(Position1 + i, .25f, 3.25f, regular[i], string::f("Head %d position", i + 1), "x spacing");
+        std::vector<std::string> labels;
+        for (auto note : notes)
+            labels.push_back(note.name);
+        for (int i = 0; i < 3; ++i)
+            configSwitch(Note1 + i, 0, noteCount - 1, 0, string::f("Head %d timing", i + 1), labels);
         configInput(ClockIn, "Clock for one-pass recording");
         configSwitch(Resolution, 0, 8, 0, "Clock pulses per quarter",
                      {"Auto (1, 4, 24)", "1", "2", "4", "8", "12", "24", "48", "96"});
@@ -191,10 +197,13 @@ struct Tape : sc::ui::CvBankModule {
         }
         float l = inputs[Left].getVoltage();
         deck.model = {flag(Magnetic), flag(Heads), flag(MotorMode)};
-        HeadPositions targets;
-        for (int i = 0; i < 3; ++i)
+        HeadPositions targets, delays;
+        const float tick = take.quarterFrames() / 24.f;
+        for (int i = 0; i < 3; ++i) {
             targets[i] = params[Position1 + i].getValue();
-        auto v = deck.process(a.sampleRate, {l * .2f, inputs[Right].getNormalVoltage(l) * .2f}, c, t, targets, take.frames);
+            delays[i] = tick * notes[noteIndex(params[Note1 + i].getValue())].ticks;
+        }
+        auto v = deck.process(a.sampleRate, {l * .2f, inputs[Right].getNormalVoltage(l) * .2f}, c, t, targets, take.frames, delays);
         if (take.advance(t.play))
             params[Record].setValue(0);
         auto send = [&](int i, Stereo s) {
@@ -232,8 +241,10 @@ struct Tape : sc::ui::CvBankModule {
             duration = deck.seconds();
             speed = sign * deck.ratio();
             spacing = deck.distance();
-            for (int i = 0; i < 3; ++i)
-                ratios[i] = deck.headRatio(i);
+            for (int i = 0; i < 3; ++i) {
+                distances[i] = deck.headDistance(i);
+                limited[i] = deck.headLimited(i);
+            }
             clearing = hold;
             pending = take.pending;
             clockPulses = take.period && take.elapsed <= 2 * take.period ? take.ppqn : 0;
@@ -250,6 +261,15 @@ struct Tape : sc::ui::CvBankModule {
 
 struct Panel : sc::ui::CvBankPanel {
     Tape *source;
+    sc::ui::DisplayMarkerDrag *freeRows[3]{}, *noteRows[3]{};
+    void step() override {
+        for (int i = 0; i < 3; ++i) {
+            bool synced = source && noteIndex(source->params[Note1 + i].getValue());
+            freeRows[i]->visible = !synced;
+            noteRows[i]->visible = synced;
+        }
+        CvBankPanel::step();
+    }
     explicit Panel(Tape *m) : source(m) {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Tape.svg"),
@@ -294,10 +314,52 @@ struct Panel : sc::ui::CvBankPanel {
                     });
                 registerCvRow(jack, x + 94, pair);
                 chrome->addChild(
-                    new sc::ui::Caption({x + 32, y - 8}, {48, 16}, string::uppercase(names[i]), 8.2f));
+                    new sc::ui::Caption({x + 32, y - (b && row < 3 ? 17 : 8)}, {48, 16}, string::uppercase(names[i]), 8.2f));
             }
         }
         for (int i = 0; i < 3; ++i) {
+            auto *choice = new sc::ui::PanelActionButton;
+            choice->box = {{408, sc::ui::rowY(i) - 2}, {44, 15}};
+            choice->chevron = {pluginInstance, "expand_more"};
+            choice->accent = [accent] { return sc::panelAccent(accent()); };
+            choice->value = [m, i] {
+                int n = m ? noteIndex(m->params[Note1 + i].getValue()) : 0;
+                std::string label = notes[n].name;
+                if (n && !m->clockPulses.load())
+                    label += "?";
+                else if (n && m->limited[i].load())
+                    label += "!";
+                return label;
+            };
+            choice->hint = [m, i] {
+                std::string hint = string::f("Head %d timing", i + 1);
+                if (m && noteIndex(m->params[Note1 + i].getValue())) {
+                    if (!m->clockPulses.load())
+                        return hint + " (waiting for CLK)";
+                    if (m->limited[i].load())
+                        return hint + " (limited to one loop)";
+                }
+                return hint + " (T = triplet, . = dotted)";
+            };
+            choice->activate = [m, i] {
+                if (!m)
+                    return;
+                auto *menu = createMenu();
+                int param = Note1 + i;
+                menu->addChild(createMenuLabel(m->getParamQuantity(param)->name));
+                for (int n = 0; n < noteCount; ++n) {
+                    std::string name = notes[n].name;
+                    if (name.back() == 'T' || name.back() == '.')
+                        name = name.substr(0, name.size() - 1) + (name.back() == 'T' ? " triplet" : " dotted");
+                    menu->addChild(createCheckMenuItem(name, "",
+                        [id = m->id, param, n] {
+                            auto *deck = sc::findModule<Tape>(id);
+                            return deck && noteIndex(deck->params[param].getValue()) == n;
+                        },
+                        [id = m->id, param, n] { setChoice(id, param, n); }));
+                }
+            };
+            addChild(choice);
             auto* row = createParam<sc::ui::DisplayMarkerDrag>({66, 206.f + 23 * i}, m, Position1 + i);
             row->box.size = {188, 23};
             row->pixelsPerUnit = [m] {
@@ -305,7 +367,13 @@ struct Panel : sc::ui::CvBankPanel {
                     return 0.f;
                 return (m->speed.load() < 0 ? 1.f : -1.f) * std::max(12.f, 176 * m->spacing.load());
             };
+            freeRows[i] = row;
             addParam(row);
+            auto *gridRow = createParam<sc::ui::DisplayMarkerDrag>(row->box.pos, m, Note1 + i);
+            gridRow->box.size = row->box.size;
+            gridRow->pixelsPerUnit = [m] { return m && m->speed.load() < 0 ? 10.f : -10.f; };
+            noteRows[i] = gridRow;
+            addParam(gridRow);
         }
         const char *icons[] = {"play_arrow", "", "add", "arrow_forward", "restart_alt", "delete"};
         for (int i = 0; i < 6; ++i) {
@@ -375,6 +443,22 @@ struct Panel : sc::ui::CvBankPanel {
                                                  outputsText[port], 7.8f, true));
         }
     }
+    static void setChoice(int64_t id, int param, int value) {
+        auto *m = sc::findModule<Tape>(id);
+        if (!m)
+            return;
+        auto *q = m->getParamQuantity(param);
+        if (q->getValue() == value)
+            return;
+        auto *change = new history::ParamChange;
+        change->name = "set " + q->name;
+        change->moduleId = id;
+        change->paramId = param;
+        change->oldValue = q->getValue();
+        change->newValue = float(value);
+        q->setValue(float(value));
+        APP->history->push(change);
+    }
     void appendContextMenu(ui::Menu *menu) override {
         CvBankPanel::appendContextMenu(menu);
         sc::addAccentMenu(menu, source);
@@ -386,20 +470,7 @@ struct Panel : sc::ui::CvBankPanel {
                 auto *m = sc::findModule<Tape>(id);
                 return m ? size_t(m->params[Resolution].getValue()) : size_t(0);
             },
-            [id = source->id](size_t i) {
-                auto *m = sc::findModule<Tape>(id);
-                if (!m)
-                    return;
-                auto *q = m->getParamQuantity(Resolution);
-                auto *change = new history::ParamChange;
-                change->name = "set clock resolution";
-                change->moduleId = q->module->id;
-                change->paramId = Resolution;
-                change->oldValue = q->getValue();
-                change->newValue = float(i);
-                q->setValue(float(i));
-                APP->history->push(change);
-            }));
+            [id = source->id](size_t i) { setChoice(id, Resolution, int(i)); }));
     }
     void draw(const DrawArgs &args) override;
 };
@@ -497,18 +568,22 @@ void tape::Panel::draw(const DrawArgs &args) {
     }
     // The drawing uses nominal tape distance, while the two waveform
     // lanes below show the actual positions as fractions of a full lap.
-    float spacing = source ? source->spacing.load() : .05f;
-    float pitch = 10.f + 8.f * unit((spacing * sec - .020f) / .800f);
-    HeadPositions ratios = regular;
+    HeadPositions distances{.05f, .1f, .15f};
     if (source)
         for (int j = 0; j < 3; ++j)
-            ratios[j] = source->ratios[j].load();
+            distances[j] = source->distances[j].load();
+
     float level[3];
     for (int j = 0; j < 3; ++j)
         level[j] = source ? source->mod(Head1 + j).liveNorm : defaults[Head1 + j];
     rect(79, 146, 66, 11, 3, ink);
     for (int j = 0; j < 3; ++j) {
-        float x = 112 + (speed < 0 ? -1 : 1) * (ratios[j] - 1.75f) * pitch;
+        // Keep all three housings legible, even for coincident delays.
+        int rank = 0;
+        for (int k = 0; k < 3; ++k)
+            rank += distances[k] < distances[j] || (distances[k] == distances[j] && k < j);
+        float offset = (rank - 1) * 10.f + 16.f * (unit(distances[j] * sec / 2.f) - .25f);
+        float x = 112 + (speed < 0 ? -offset : offset);
         rect(x - 4, 150, 8, 11, 1, paper);
         rect(x - 3, 152, 6, 9, 1, ink);
         if (level[j] > 0) {
@@ -561,7 +636,7 @@ void tape::Panel::draw(const DrawArgs &args) {
         }
     }
     for (int i = 1; i <= 3; i++) {
-        float p = pos - (speed < 0 ? -1 : 1) * spacing * ratios[i - 1];
+        float p = pos - (speed < 0 ? -1 : 1) * distances[i - 1];
         float x = 30 + (p - std::floor(p)) * 176;
         auto color = sc::displayAccent(headAccent(i - 1));
         float amount = level[i - 1];
@@ -580,7 +655,7 @@ void tape::Panel::draw(const DrawArgs &args) {
         line(30, 241, 30 + 176 * unit(clearing), 241, 3, sc::displayAccent(sc::kSignalCultRed));
     // Center the keys under their labels, even when CV sides are swapped.
     for (int j = 0; j < 3; ++j) {
-        float y = sc::ui::rowY(j) + 9;
+        float y = sc::ui::rowY(j) + 15;
         line(369, y, 407, y, 2, sc::panelGray(168, 72));
         if (level[j] > 0)
             line(369, y, 369 + 38 * level[j], y, 2, sc::panelAccent(headAccent(j)));

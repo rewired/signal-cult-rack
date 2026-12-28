@@ -102,3 +102,9 @@ tooltip names the parameter and shows its value. Keep rows distinct even
 when markers coincide. Tape uses three 188 × 23 px rows, top to bottom in
 head order, with the same geometry in both themes. Hollow dots indicate
 muted heads. The entire row remains active during motion and at zero gain.
+
+For snapped parameters, accumulate fractional drag movement until a full
+step is reached. A new gesture clears the remainder. Tape uses one step
+per 10 px for clocked heads. The 44 x 15 px shared selectors under the
+head names show the selected note or Free. Double-clicking a clocked
+marker restores Free. Each head retains its independent free position.

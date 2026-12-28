@@ -136,7 +136,8 @@ class Deck {
     std::vector<Cell> cells;
     uint32_t generation = 1;
     double phase = 0, wobble = 0, lastStep = 0;
-    HeadPositions ratios = regular;
+    std::array<double, 3> offsets{};
+    std::array<bool, 3> limited{};
     float rate = 0, speed = 1, spacing = 0;
     Stereo previous{}, filtered{};
     Motor motor;
@@ -236,9 +237,11 @@ class Deck {
     float ratio() const { return speed; }
     float distance() const { return spacing / size; }
 
-    float headRatio(int i) const { return ratios[i]; }
+    float headDistance(int i) const { return float(offsets[i] / size); }
+    bool headLimited(int i) const { return limited[i]; }
 
-    Output process(float sr, Stereo input, Controls c, Transport t, HeadPositions target = regular, int loopFrames = 0) {
+    Output process(float sr, Stereo input, Controls c, Transport t, HeadPositions target = regular,
+                   int loopFrames = 0, HeadPositions delays = {}) {
         if (!std::isfinite(sr) || sr < 8000 || sr > 192000)
             return {};
         for (auto &x : c)
@@ -263,10 +266,17 @@ class Deck {
         float slew = std::min(1.f, 100.f / sr);
         speed = init || t.home ? goal : speed + slew * (goal - speed);
         spacing = init || t.home ? gap : std::min(.3f * size, spacing + slew * (gap - spacing));
-        // At most 3.25 * 30% of a lap, so even the last tap stays behind the writer.
+        // Clock delays are in real-time frames. Convert to nominal tape cells
+        // at the current motor speed. One full lap reads the previous pass.
         for (int i = 0; i < 3; ++i) {
             float r = std::isfinite(target[i]) ? std::clamp(target[i], .25f, 3.25f) : regular[i];
-            ratios[i] = init || t.home ? r : ratios[i] + slew * (r - ratios[i]);
+            bool locked = std::isfinite(delays[i]) && delays[i] > 0;
+            double requested = locked ? double(delays[i]) * speed : double(gap) * r;
+            limited[i] = requested > size + .5;
+            double aim = std::min(requested, double(size));
+            offsets[i] = init || t.home ? aim : std::min(double(size), offsets[i] + slew * (aim - offsets[i]));
+            if (std::abs(aim - offsets[i]) < .00001)
+                offsets[i] = aim;
         }
         auto fade = [&](float &blend, bool enabled) {
             float target = enabled ? 1.f : 0.f;
@@ -306,11 +316,13 @@ class Deck {
             auto colored = playback[head].read(raw, coeff);
             return raw * (1 - headBlend) + colored * headBlend;
         };
+        Stereo loopRaw = loop;
         loop = repro(0, loop);
         Stereo echo{};
         for (int i = 0; i < 3; i++) {
             float level = c[Head1 + i];
-            echo = echo + repro(i + 1, read(phase - direction * spacing * ratios[i])) * level;
+            Stereo tap = offsets[i] >= size ? loopRaw : read(phase - direction * offsets[i]);
+            echo = echo + repro(i + 1, tap) * level;
         }
         // Preserve independent head gains. Only coincident loud peaks
         // need headroom, regardless of how many knobs are turned up.

@@ -139,6 +139,33 @@ int main() {
             }
         }
     }
+    // At 120 BPM a sixteenth, eighth triplet and dotted eighth must arrive
+    // at 125, 166 2/3 and 375 ms regardless of direction and nominal speed.
+    for (bool reverse : {false, true}) {
+        for (float speed : {.25f, .5f, .75f}) {
+            for (int j = 0; j < 3; ++j) {
+                deck.reset();
+                Controls settings{};
+                settings[Speed] = speed;
+                settings[Head1 + j] = 1;
+                Transport write{true, true, false, reverse, false, false};
+                HeadPositions delays{1000 * notes[5].ticks, 1000 * notes[6].ticks, 1000 * notes[10].ticks};
+                const int frames[] = {6000, 8000, 18000};
+                for (int i = 0; i <= frames[j]; ++i) {
+                    auto o = deck.process(48000, i ? Stereo{} : Stereo{.5f, -.5f}, settings, write,
+                                          regular, 48000, delays);
+                    if (i < frames[j] - 2)
+                        assert(o.echo.l == 0);
+                    if (i == frames[j])
+                        assert(o.echo.l > .2f);
+                }
+            }
+        }
+    }
+    deck.reset();
+    deck.process(48000, {}, {}, {}, regular, 6000, {0, 24000, 96000});
+    assert(!deck.headLimited(0) && !deck.headLimited(1) && deck.headLimited(2));
+    assert(deck.headDistance(2) == 1 && deck.headDistance(1) == 1);
     // Reorder the taps and verify their independent arrival times.
     for (bool reverse : {false, true}) {
         for (int j = 0; j < 3; ++j) {

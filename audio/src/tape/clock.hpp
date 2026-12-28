@@ -7,6 +7,16 @@ namespace tape {
 inline constexpr const char *lengths[] = {"1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars", "8 bars"};
 inline int division(float value) { return int(std::clamp(value, 0.f, 1.f) * 7 + .5f); }
 
+// Ordered by sounding duration. A quarter note is 24 ticks.
+struct Note { const char *name; float ticks; };
+inline constexpr Note notes[] = {
+    {"Free", 0}, {"1/32T", 2}, {"1/32", 3}, {"1/16T", 4}, {"1/32.", 4.5f}, {"1/16", 6},
+    {"1/8T", 8}, {"1/16.", 9}, {"1/8", 12}, {"1/4T", 16}, {"1/8.", 18}, {"1/4", 24},
+    {"1/2T", 32}, {"1/4.", 36}, {"1/2", 48}, {"1/1T", 64}, {"1/2.", 72}, {"1/1", 96}
+};
+inline constexpr int noteCount = sizeof(notes) / sizeof(notes[0]);
+inline int noteIndex(float value) { return std::clamp(int(value + .5f), 0, noteCount - 1); }
+
 // All durations are measured in audio frames. No host dependency or allocation.
 struct ClockTake {
     int elapsed = 0, period = 0, ppqn = 0, previous = 0;
@@ -42,6 +52,9 @@ struct ClockTake {
             seen = true;
             elapsed = 0;
         }
+    }
+    float quarterFrames() const {
+        return intervals ? float(double(total) * ppqn / intervals) : 0.f;
     }
     int64_t duration(int div) const {
         return intervals ? std::llround(double(total) * ppqn * (1 << div) / (4 * intervals)) : 0;

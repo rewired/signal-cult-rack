@@ -11,6 +11,11 @@ struct DisplayMarkerDrag : rack::app::Knob {
         horizontal = forceLinear = true;
         smooth = false;
     }
+    float remainder = 0.f;
+    void onDragStart(const DragStartEvent& e) override {
+        remainder = 0.f;
+        Knob::onDragStart(e);
+    }
     void onDragMove(const DragMoveEvent& e) override {
         auto* q = getParamQuantity();
         if (!q || !pixelsPerUnit || e.button != GLFW_MOUSE_BUTTON_LEFT)
@@ -19,7 +24,13 @@ struct DisplayMarkerDrag : rack::app::Knob {
         if (!std::isfinite(scale) || std::abs(scale) < .001f)
             return;
         float fine = (APP->window->getMods() & GLFW_MOD_SHIFT) ? .1f : 1.f;
-        q->setValue(q->getValue() + fine * e.mouseDelta.x / scale);
+        float delta = fine * e.mouseDelta.x / scale;
+        if (q->snapEnabled) {
+            remainder += delta;
+            delta = std::trunc(remainder);
+            remainder -= delta;
+        }
+        q->setValue(q->getValue() + delta);
     }
 };
 } // namespace sc::ui

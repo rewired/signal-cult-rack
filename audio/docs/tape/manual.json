@@ -98,7 +98,7 @@
           112,
           30,
           "Spacing",
-          "Set 20–820 ms at normal speed. By default heads read at one, two and three times this distance. Spacing is limited to 30% of loop length. The head block illustrates nominal distance. Markers in the waveform show the actual distances relative to loop length. Speed changes time between echoes without changing physical spacing. Each head can move independently from 0.25× to 3.25× this interval."
+          "Set 20–820 ms at normal speed. By default heads read at one, two and three times this distance. Spacing is limited to 30% of loop length. The head block illustrates nominal distance. Markers in the waveform show the actual distances relative to loop length. In Free mode speed changes echo time and each head can move from 0.25× to 3.25× the interval. Heads with a note value follow CLK independently of Spacing once a tempo is available."
         ],
         [
           258,
@@ -130,7 +130,7 @@
           112,
           30,
           "Head 1",
-          "Yellow, top marker. Level of the yellow echo. Each head has independent gain. A soft limiter rounds peaks above 4 V on the summed echo. Range 0–100%."
+          "Yellow, top marker. Click the field under any head name to choose Free or a note from a 1/32 triplet through a whole note. T means triplet and a dot means dotted. At 120 BPM a straight eighth is 250 ms. Each head has independent gain. A soft limiter rounds peaks above 4 V on the summed echo. Range 0–100%."
         ],
         [
           374,
@@ -138,7 +138,7 @@
           112,
           30,
           "Head 2",
-          "Blue, middle marker. Level of the second echo initially at twice the spacing. Range 0–100%. The bar below each name shows effective level including CV. The center knob changes gain, the ring changes Influence."
+          "Blue, middle marker. Level of the second echo initially at twice the spacing. Range 0–100%. The bar shows effective level including CV. A question mark means no recent clock. Heads use their free positions until the first tempo measurement. If pulses stop, they hold the last tempo. Disconnect CLK for free timing. The center knob changes gain, the ring changes Influence."
         ],
         [
           374,
@@ -146,7 +146,7 @@
           112,
           30,
           "Head 3",
-          "Purple, bottom marker. Level of the third echo initially at three times the spacing. Range 0–100%. At zero the marker becomes hollow. The position stays fixed when adjusting level. Use Spacing to change the distance."
+          "Purple, bottom marker. Level of the third echo initially at three times the spacing. Range 0–100%. At zero the marker becomes hollow. The position stays fixed when adjusting level. A synced head compensates for Speed. Wow can still color the timing. An exclamation mark means the requested delay exceeds one lap, so the head reads the previous pass."
         ],
         [
           374,
@@ -346,7 +346,7 @@
           200,
           69,
           "Stereo recording",
-          "The two waveforms show the full recorded loop, L above R. They remain visible while paused. White marks the transport and three colored lines show the echo heads. The dots are staggered vertically to stay distinct even at short spacings. Line intensity follows level. Changing level leaves recorded material intact. The red line shows erase progress. Peaks use a square-root display scale. Refresh takes up to one thirty-second of the nominal loop time per sweep. Drag horizontally anywhere in the top, middle or bottom third to move head 1, 2 or 3. Hold Shift to fine-tune or right-click for numeric entry. Double-click to restore that head. Moving a head bends pitch briefly. The three ratios are stored in the patch."
+          "The two waveforms show the full recorded loop, L above R. They remain visible while paused. White marks the transport and three colored lines show the echo heads. The dots are staggered vertically to stay distinct even at short spacings. Line intensity follows level. Changing level leaves recorded material intact. The red line shows erase progress. Peaks use a square-root display scale. Refresh takes up to one thirty-second of the nominal loop time per sweep. Drag horizontally anywhere in the top, middle or bottom third to move head 1, 2 or 3. Drag a synced head to step through note values. Hold Shift for finer motion. Double-click a synced row to return to Free, or a free row to restore its original distance. Moving a head bends pitch briefly. Both free positions and note selections are saved."
         ]
       ],
       "markerEdges": [
@@ -386,7 +386,7 @@
         "bottom",
         "left"
       ],
-      "tryIt": "Record a short sound, turn recording off and set Mix to 100% and Loop to zero. Turn all three heads down for silence. Raise one at a time to hear each tap. Restore Mix and Loop before recording again. For a timed take, connect a quarter-note clock at 120 BPM, select one bar, enable Play and arm Record. After two seconds of recording the tape plays back automatically. Drag the middle row to move the blue echo.",
+      "tryIt": "Record a short sound, turn recording off and set Mix to 100% and Loop to zero. Turn all three heads down for silence. Raise one at a time to hear each tap. Restore Mix and Loop before recording again. For a timed take, connect a quarter-note clock at 120 BPM, select one bar, enable Play and arm Record. After two seconds of recording the tape plays back automatically. Choose 1/16, 1/8 and 1/4 under the three head names. Listen for echoes at 125, 250 and 500 ms. Drag the middle row to move the blue echo.",
       "keywords": "tape recorder loop echo feedback delay reverse overdub wow flutter varispeed stereo hysteresis magnetic heads replay motor flat cyclic irregular waveform stereo tape contents"
     }
   ]
