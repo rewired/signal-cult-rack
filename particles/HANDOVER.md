@@ -18,6 +18,45 @@ This is the Particles side of a two-branch handover. Obtain the independent Stra
 
 Recheck these refs and local changes in the new session. Main advanced beyond the Particles base. Preserve newer work including panel locking. At handover, main, Particles and Strange Pact all say SignalCult 2.2.2 but have 82, 86 and 83 models respectively. The active local manifest had 82 when rechecked. An earlier installation of the Particles build was verified at the time. Check actual model slugs before opening demos. The expected union is 87 only if the baseline stays unchanged.
 
+## Creative direction for the next chat
+
+The starting point was the sparse clicks, cuts and gaps of Vottur. The broader idea is a playable audiovisual instrument. A changing picture can supply a score. A click marks an edge, a short tone traces its height, fading copies reveal its history and a cut exposes silence. Let the player hear and see which event caused a change. Leave space between events. Keep each of the four modules useful on its own.
+
+The original signal-flow sketch explored this loop. It is a design reference, separate from the working Ringfall patch.
+
+```text
+Reaction Diffusion (evolving picture)
+    -> Imprint (edges to triggers, height to pitch)
+    -> Dust (clicks and short sine tones)
+    -> Decay (progressively quieter, worn copies)
+    -> Corrupt (gaps and repeats) -> stereo out
+           |
+           +-> optional audio copy -> Luma Drive -> grayscale for the next picture
+```
+
+First listen with the return disconnected. Then compare the same passage with a small amount of audio affecting the next image. Can a sound change the picture enough to cause a new sound? Verify the actual image input, frame delay and gain control before closing this loop. The diagram does not establish that the video graph supports a direct cycle. Ringfall uses Pattern and has no such return.
+
+Strange Pact offers another way to generate the score. Compare scanning the visible image with using collision, escape and recall events directly. Try each separately before combining them. In Residual Memory below, the question is whether recalling a visual state can also bring back an audible trace. Freezing the current Decay buffer alone cannot retrieve an earlier buffer associated with a particular picture. Decide whether the desired relationship is a shared gesture or actual paired memories.
+
+### Selective variation across the system
+
+The seed sketch explored keeping a piece recognizable while changing one aspect at a time. These are six independently lockable musical decisions and their proposed owners. They are separate from physical panel locks.
+
+| Domain | Proposed owner | What the player can hold steady |
+| --- | --- | --- |
+| Rhythm | Drift | Onsets and rests |
+| Harmony | Drift | Pitch choices |
+| Structure | Score | Order and duration of sections |
+| Timbre | Dust | Character of individual sounds |
+| Motion | Modulation | Movement over time |
+| Image | Visual source | Visual pattern |
+
+The sketch starts with only **Timbre** unlocked. **Vary** changes a small part of each unlocked lane. **Reroll** replaces those lanes completely. **Back** restores the preceding variation. With everything locked, both generation actions are disabled. The sketch keeps ten states and uses illustrative random values. It does not implement a reproducible seed protocol.
+
+For a first listening test, hold the picture, timing, notes, sections and movement fixed. Vary Dust, undo, then reroll only Dust. Repeat with only the image unlocked. Distinguish a fixed seed from a fixed result. If Imprint drives Dust, a new picture can change the onset pattern even with Drift locked. For a strict rhythm comparison, keep the trigger source independent of the picture and use image CV for timbre. Leave feedback off during this comparison.
+
+Open design questions include where seeds and history live, when a variation takes effect, how reset and saved patches reproduce a performance, and whether Strange Pact recall should restore any of these choices. Test independent repeatable streams in the portable core before committing to a Rack controller or a DAW interface. Keep host-specific wiring outside that core.
+
 ## Boundaries to preserve
 
 - Keep the C++17 core in [engine.hpp](engine.hpp) and shared parameter metadata in [controls.hpp](controls.hpp) independent of Rack, OpenGL, VST3 and CLAP. One state per processor, normalized controls, seconds per sample, octaves relative to middle C. Only the Rack adapter exists. A shared six-seed system for Drift and Score remains a concept.
