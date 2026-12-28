@@ -58,10 +58,10 @@
       "id": "overchoir",
       "name": "Overchoir",
       "group": "Oscillator",
-      "title": "Play a frozen spectrum",
-      "lead": "Overchoir is a 20 HP stereo oscillator with up to 16 independent voices. Start with L and R into a stereo VCA at low gain. Use an external envelope for articulated notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
+      "title": "Shape a voice and weave a chord",
+      "lead": "Overchoir is a 28 HP stereo oscillator with up to 16 voices. Start with L and R into a stereo VCA at low gain. Use an external envelope for articulated notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
       "image": "Overchoir",
-      "w": 300,
+      "w": 420,
       "h": 380,
       "pinMode": "rect",
       "points": [
@@ -79,7 +79,7 @@
           106,
           35,
           "IN",
-          "Connect mono or polyphonic audio, typically ±5 V. Mono audio with a shared HOLD gate supplies one spectrum for an entire chord. Polyphonic audio drives a separate memory per voice. Every 10 ms Overchoir records the strength of 24 frequency bands, spaced a quarter octave apart from 65 Hz to roughly 3.5 kHz. Each band drives a sine pair. There is no dry signal. With IN empty, a fixed spectrum plays immediately. Patching silence lets the live spectrum decay."
+          "Connect mono or polyphonic audio, typically ±5 V. Mono audio with a shared HOLD gate supplies one spectrum for an entire chord. Polyphonic audio drives a separate memory per voice. Every 10 ms Overchoir records the strength of 24 frequency bands, spaced a quarter octave apart from 65 Hz to roughly 3.5 kHz. Each band drives a sine pair. There is no dry signal. With IN empty, an internal spectrum plays immediately. Patching silence lets the live spectrum decay."
         ],
         [
           8,
@@ -95,7 +95,7 @@
           106,
           35,
           "Tune",
-          "Transpose by up to 48 semitones either way. Tune and V/OCT together are limited to ±6 octaves. The five CV controls update every 16 samples."
+          "Transpose by up to 48 semitones either way. Tune and V/OCT together are limited to ±6 octaves. The eight CV controls update every 16 samples."
         ],
         [
           8,
@@ -103,7 +103,7 @@
           106,
           35,
           "Scan",
-          "Read from now to four seconds ago. Older positions are silent until recorded. With HOLD high, a slow external ramp plays through the stored changes. Decreasing Scan moves forward in recorded time."
+          "Read from now to four seconds ago. Older positions are silent until recorded. With HOLD high, a slow external ramp plays through the stored changes. Decreasing Scan moves forward in recorded time. With IN empty, Scan moves Body through five vowel shapes and rotates Weave across the voices. The internal display reads 0 to 100%. The same knob travel spans 0 to 4 seconds for a recording."
         ],
         [
           8,
@@ -111,7 +111,7 @@
           106,
           35,
           "Shear",
-          "Offset the highest band by −4 to +4 seconds relative to the lowest. Positive values reach further into the past. Intermediate bands fan out proportionally. Positions stop at either end of the buffer. Scan and Shear require recorded audio."
+          "Offset the highest band by −4 to +4 seconds relative to the lowest. Positive values reach further into the past. Intermediate bands fan out proportionally. Positions stop at either end of the buffer. Shear also offsets the vowel positions and the distribution of upper partials, even with no recording. The internal display shows −100% to +100%."
         ],
         [
           8,
@@ -119,7 +119,7 @@
           106,
           35,
           "Bend",
-          "At zero the partials follow the harmonic series. Turn clockwise to stretch upper intervals while the fundamental stays put. High partials fade before Nyquist."
+          "At zero the partials follow the selected Material. String starts with the harmonic series. Turn clockwise to stretch upper intervals while the fundamental stays put. High partials fade before Nyquist."
         ],
         [
           8,
@@ -130,7 +130,7 @@
           "Spread each pair in opposite directions, up to ±0.23 Hz at the fundamental and ±3.23 Hz at the top. At zero, phase differences stop changing."
         ],
         [
-          123,
+          243,
           277,
           170,
           72,
@@ -138,7 +138,7 @@
           "L and R each carry all voices as separate channels in the same order. Use either side for a single polyphonic cable. Use a polyphonic VCA before mixing voices down to stereo. Leave headroom when summing, as partials can align. Patch filtering, delay and reverb downstream. The two meters show the highest peak across voices over about 33 ms and fill at 5 V. They do not limit the output."
         ],
         [
-          123,
+          243,
           47,
           170,
           119,
@@ -146,12 +146,52 @@
           "The display follows voice 1. In a chord, 1/4 means voice 1 of four. The marks above the plot show root frequencies across voices. Unison notes overlap. The top right shows the first root in Hz. Each stem shows a partial pair. Its height follows amplitude on a square-root scale. Its position shows the centre frequency on a logarithmic scale from 16 Hz to 16 kHz. Turn Tune to move the whole bank. Try Bend to spread just the upper partials. The Bend and Beat readings include CV."
         ],
         [
-          123,
+          243,
           168,
           170,
           100,
           "Waveform and spectral memory",
-          "INTERNAL shows 256 recent samples of L above R. Watch the traces drift apart as you raise Beat. With IN connected, LIVE shows four seconds of band levels. Brighter cells mean stronger bands. Bass sits at the bottom, high frequencies at the top and the newest audio on the right. The white line marks the read position for each band. Scan moves the line, Shear tilts it. HOLD stops history updates but leaves the read position and synthesis under your control. This display has no mouse controls."
+          "INTERNAL shows 256 recent samples of L above R. Watch the traces drift apart as you raise Beat. With IN connected, LIVE shows four seconds of band levels. Brighter cells mean stronger bands. Bass sits at the bottom, high frequencies at the top and the newest audio on the right. The white line marks the read position for each band. Scan moves the line, Shear tilts it. HOLD stops history updates but leaves the read position and synthesis under your control. This display has no mouse controls. The internal view reports the effective Scan and Shear positions as percentages."
+        ],
+        [
+          123,
+          48,
+          111,
+          35,
+          "Body",
+          "Raise Body from 0 to 100% to bring out three resonances at vowel-like frequencies. Listen as Scan moves from a closed to an open vowel and back to a brighter, narrower sound. Shear shifts the upper partials along that path. With audio patched, Body reshapes the recorded bands. It cannot turn a silent input into a tone."
+        ],
+        [
+          123,
+          86,
+          111,
+          35,
+          "Material",
+          "Morph between six tuning and level patterns. String (0%) has harmonic partials, Membrane (20%) packs them closer, Plate (40%) stretches their spacing and Glass (60%) highlights a few widely spaced modes. Reed (80%) favours odd harmonics. Cluster (100%) gathers nearby frequencies into beating groups. The root stays in tune across the sweep. These are stylized spectra, without a built-in decay envelope."
+        ],
+        [
+          123,
+          124,
+          111,
+          35,
+          "Weave",
+          "At 0% each voice plays independently. Raise Weave to share the energy of matching upper partials across voices. The fundamental stays with its own voice. Scan rotates the emphasis and Shear staggers it by partial. With one participating voice, a moving pattern of stronger and weaker partials shapes the tone. Use polyphonic CV to vary participation per voice. A silent channel stays silent."
+        ],
+        [
+          123,
+          164,
+          111,
+          102,
+          "Body and Material display",
+          "The top graph shows the resonance shape across 24 partials for voice 1. At zero Body it is flat. The next row shows the two neighbouring material names and the position between them. The percentages include CV. Watch the partial positions on the right as you move Material."
+        ],
+        [
+          123,
+          268,
+          111,
+          80,
+          "Weave display",
+          "The percentage follows voice 1. Each row represents one voice, starting at the top. Each column represents one partial from 1 to 24. Bright cells indicate stronger partials after shaping and sharing. In mono, bar height shows level. The display is read-only."
         ]
       ],
       "markerEdges": [
@@ -165,10 +205,15 @@
         "left",
         "right",
         "right",
-        "right"
+        "right",
+        "top",
+        "top",
+        "top",
+        "bottom",
+        "bottom"
       ],
-      "tryIt": "Play a low note into IN for two seconds, then a bright chord for two seconds. Raise HOLD and stop the source. Sweep Scan from 0 to 4 seconds to hear the chord give way to the low note. Set Scan to 2 seconds and turn Shear slowly. Listen for the upper partials to change before the lower ones. Connect a four-channel chord to V/OCT while the gate stays high. Look for 1/4 and the four root marks. Send different voltages to Bend on each channel and raise its Influence.",
-      "keywords": "drone additive spectral memory hold scan shear oscillator polyphonic chord"
+      "tryIt": "Leave IN empty. Set Body to 80% and sweep Scan slowly. Watch the resonance peaks move. Turn Material from String through Plate to Reed. Connect four pitches to V/OCT, set Weave to 90% and patch a slow ramp into Scan with positive Influence. Watch bright cells move between rows while the four roots stay still. Then feed a changing sound into IN, wait four seconds and raise HOLD. The same controls now play the frozen spectrum.",
+      "keywords": "drone additive spectral memory hold scan shear oscillator polyphonic chord body material weave formants vowel membrane glass plate reed cluster"
     }
   ],
   "interactiveExamples": true,

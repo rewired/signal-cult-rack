@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include "shape.hpp"
 
 namespace overchoir {
 
@@ -76,8 +77,26 @@ struct Spectrum {
 struct Engine : Spectrum {
     Frame phase{}, twin{}, increment{}, offset{}, gain{}, target{}, seed{};
     int control = 0;
+    Shape shape;
+    Frame response{}, preference{}, dry{}, modal{}, levels{}, bright{};
+    float lastMaterial = -1;
+    float lastPitch = 100, lastBend = 0, lastScan = 0, lastShear = 0, lastBody = 0, lastBeat = 0;
+    bool cached = false;
+    void material(float value) {
+        if (value == lastMaterial)
+            return;
+        lastMaterial = value;
+        int a = shape.section();
+        float t = shape.mix();
+        for (int i = 0; i < bands; ++i) {
+            auto l = Shape::mode(a, i), r = Shape::mode(a + 1, i);
+            modal[i] = l.ratio + t * (r.ratio - l.ratio);
+            levels[i] = l.level + t * (r.level - l.level);
+        }
+    }
 
     void restart() {
+        cached = false;
         clearHistory();
         control = 0;
         gain.fill(0);
@@ -88,29 +107,61 @@ struct Engine : Spectrum {
     Engine() {
         restart();
         for (int i = 0; i < bands; ++i) {
+            bright[i] = std::pow(i + 1.f, -.38f);
             seed[i] = (i % 2 ? 0.47f : 1.f) / (i + 1);
         }
     }
 
-    void tune(const Spectrum& source, float pitch, float scan, float shear, float bend, float beat) {
+    void tune(const Spectrum& source, float pitch, float scan, float shear, float bend, float beat,
+              Shape next = {}) {
+        if (cached && source.seeded && pitch == lastPitch && bend == lastBend && scan == lastScan &&
+            shear == lastShear && beat == lastBeat && next.body == lastBody &&
+            next.material == lastMaterial && next.weave == shape.weave && next.channel == shape.channel &&
+            next.voices == shape.voices) {
+            target = dry;
+            return;
+        }
+        cached = source.seeded;
+        lastPitch = pitch;
+        lastBend = bend;
+        lastScan = scan;
+        lastShear = shear;
+        lastBody = next.body;
+        lastBeat = beat;
+        shape = next;
+        material(shape.material);
         float root = 130.81278f * std::exp2(std::clamp(pitch, -6.f, 6.f));
         float energy = 0;
         for (int i = 0; i < bands; ++i) {
             float x = float(i) / (bands - 1);
             // Stiff-string dispersion with a stationary fundamental.
-            float hz = root * (i + 1) * std::sqrt(1 + 4 * bend * bend * x * x);
+            float hz = root * modal[i] * std::sqrt(1 + 4 * bend * bend * x * x);
             offset[i] = beat * beat * (0.23f + 3 * x) / rate;
             increment[i] = std::min(hz / rate, 0.48f);
             float guard = std::clamp((0.47f - hz / rate - offset[i]) * 20, 0.f, 1.f);
             float age = scan + shear * x;
             float weight = source.seeded ? seed[i] : source.read(i, age);
-            target[i] = weight * guard;
+            response[i] = 1;
+            if (shape.body > 0) {
+                float form = Shape::resonance(hz, age);
+                response[i] = 1 + shape.body * (form - 1);
+                float colored =
+                    source.seeded ? bright[i] * form + (i == 0 ? .21f : 0.f) : weight * (.1f + 2.4f * form);
+                weight += shape.body * (colored - weight);
+            }
+            if (shape.weave > 0 && i) {
+                // Wrapped raised cosine. Scan rotates ownership, Shear fans out the upper ranks.
+                float turn = float(shape.channel) / shape.voices - scan - 1.25f * shear * x - .014f * i;
+                float c = .5f - .5f * sine(turn - std::floor(turn));
+                preference[i] = .015f + c * c * c * c;
+            }
+            target[i] = weight * guard * levels[i];
             energy += target[i] * target[i];
         }
         // A floor preserves silence and prevents amplification of background noise.
         float scale = 2.8f / std::sqrt(energy + 0.04f);
         for (int i = 0; i < bands; ++i)
-            target[i] *= scale;
+            dry[i] = target[i] *= scale;
     }
 
     static float sine(float phase) {
@@ -120,9 +171,10 @@ struct Engine : Spectrum {
         return x * (1 + s * (-1.f / 6 + s * (1.f / 120 + s * (-1.f / 5040 + s / 362880))));
     }
 
-    Pair process(float sr, float input, bool connected, bool hold, float pitch, float scan, float shear,
-                 float bend, float beat, const Spectrum* shared = nullptr) {
+    void prepare(float sr, float input, bool connected, bool hold, float pitch, float scan, float shear,
+                 float bend, float beat, const Spectrum* shared = nullptr, Shape next = {}) {
         if (rate != sr) {
+            cached = false;
             configure(sr);
             control = 0;
         }
@@ -135,9 +187,51 @@ struct Engine : Spectrum {
                 record(std::isfinite(input) ? std::clamp(input, -12.f, 12.f) : 0.f);
         }
         if (control-- == 0) {
-            tune(shared ? *shared : *this, pitch, scan, shear, bend, beat);
+            tune(shared ? *shared : *this, pitch, scan, shear, bend, beat, next);
             control = 15;
         }
+    }
+
+    // Each participating voice contributes a fraction of its power per partial.
+    // Normalize across voices once per rank. Silent inputs stay silent.
+    static void distribute(Engine* const* bank, int count) {
+        Frame pool{}, weighted{};
+        float strongest = 0, second = 0;
+        for (int ch = 0; ch < count; ++ch) {
+            auto& e = *bank[ch];
+            if (e.shape.weave == 0)
+                continue;
+            second = std::max(second, std::min(strongest, e.shape.weave));
+            strongest = std::max(strongest, e.shape.weave);
+            for (int i = 1; i < bands; ++i) {
+                float power = e.shape.weave * e.dry[i] * e.dry[i];
+                pool[i] += power;
+                weighted[i] += power * e.preference[i];
+            }
+        }
+        // Blend in the shared normalization as a second CV lane opens.
+        // Equal depths always use the full polyphonic energy balance.
+        float blend = second / std::max(strongest, 1e-8f);
+        for (int i = 1; i < bands; ++i)
+            pool[i] = 2.f * (1 - blend) + blend * pool[i] / (weighted[i] + 1e-16f);
+        for (int ch = 0; ch < count; ++ch) {
+            auto& e = *bank[ch];
+            if (e.shape.weave == 0)
+                continue;
+            for (int i = 1; i < bands; ++i) {
+                float factor = 1 + e.shape.weave * (e.preference[i] * pool[i] - 1);
+                e.target[i] = e.dry[i] * std::sqrt(std::min(4.f, factor));
+            }
+        }
+    }
+
+    Pair process(float sr, float input, bool connected, bool hold, float pitch, float scan, float shear,
+                 float bend, float beat, const Spectrum* shared = nullptr) {
+        prepare(sr, input, connected, hold, pitch, scan, shear, bend, beat, shared);
+        return render();
+    }
+
+    Pair render() {
         Pair out{};
         for (int i = 0; i < bands; ++i) {
             gain[i] += slew * (target[i] - gain[i]);

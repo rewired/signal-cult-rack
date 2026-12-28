@@ -9,10 +9,15 @@ using namespace rack;
 #include "plot.hpp"
 
 struct Overchoir : sc::ui::CvBankModule {
-    enum { Tune, Scan, Shear, Bend, Beat, Count };
-    enum { Pitch = Count, Source, Hold };
-    static constexpr const char* names[] = {"Tune", "Scan", "Shear", "Bend", "Beat"};
-    static constexpr float defaults[] = {0.5f, 0.f, 0.5f, 0.08f, 0.32f};
+    enum { Tune, Scan, Shear, Bend, Beat, Body, Material, Weave, Count };
+    enum { Pitch = 5, Source, Hold };
+    // Keep saved Rack IDs for the original five pairs and three signal inputs.
+    static constexpr int baseId(int i) { return i < Body ? i : i + 5; }
+    static constexpr int depthId(int i) { return i < Body ? i + 5 : i + 8; }
+    static constexpr int cvId(int i) { return i < Body ? i : i + 3; }
+    static constexpr const char* names[] = {"Tune", "Scan", "Shear",    "Bend",
+                                            "Beat", "Body", "Material", "Weave"};
+    static constexpr float defaults[] = {0.5f, 0.f, 0.5f, 0.08f, 0.32f, 0.f, 0.f, 0.f};
     struct Channel {
         Engine voice;
         std::array<float, Count> controls{};
@@ -29,13 +34,14 @@ struct Overchoir : sc::ui::CvBankModule {
         for (int i = 0; i < Count; ++i) {
             std::string name = names[i];
             if (i == Tune)
-                configParam(i, 0, 1, defaults[i], name, " st", 0, 96, -48);
+                configParam(baseId(i), 0, 1, defaults[i], name, " st", 0, 96, -48);
             else if (i == Scan || i == Shear)
-                configParam(i, 0, 1, defaults[i], name, " s", 0, i == Scan ? 4 : 8, i == Scan ? 0 : -4);
+                configParam(baseId(i), 0, 1, defaults[i], name, " s", 0, i == Scan ? 4 : 8,
+                            i == Scan ? 0 : -4);
             else
-                configParam(i, 0, 1, defaults[i], name, "%", 0, 100);
-            configParam(Count + i, -1, 1, 0, name + " Influence", "%", 0, 100);
-            configInput(i, name + " CV");
+                configParam(baseId(i), 0, 1, defaults[i], name, "%", 0, 100);
+            configParam(depthId(i), -1, 1, 0, name + " Influence", "%", 0, 100);
+            configInput(cvId(i), name + " CV");
         }
         configInput(Pitch, "Pitch (1 V/oct)");
         configInput(Source, "Spectral source");
@@ -45,12 +51,18 @@ struct Overchoir : sc::ui::CvBankModule {
     }
 
     float voltage(int i, int ch) {
-        float v = inputs[i].getPolyVoltage(ch);
+        auto& input = inputs[i];
+        int n = input.getChannels();
+        if (n == 1)
+            ch = 0;
+        if (ch >= n)
+            return 0.f;
+        float v = input.getVoltage(ch);
         return std::isfinite(v) ? v : 0.f;
     }
     sc::ui::CvModResult mod(int i, int ch = 0) {
-        return sc::ui::evaluateCvModulation(params[i].getValue(), params[Count + i].getValue(),
-                                            voltage(i, ch), -10, 10, false);
+        return sc::ui::evaluateCvModulation(params[baseId(i)].getValue(), params[depthId(i)].getValue(),
+                                            voltage(cvId(i), ch), -10, 10, false);
     }
     void onReset(const ResetEvent& e) override {
         CvBankModule::onReset(e);
@@ -94,23 +106,37 @@ struct Overchoir : sc::ui::CvBankModule {
         if (!common && shared && root.seeded)
             for (int ch = 1; ch < count; ++ch)
                 channels[ch].voice.clearHistory();
+        bool sync = count != previous || shared != common || root.rate != args.sampleRate;
         shared = common;
         previous = count;
         outputs[0].setChannels(count);
         outputs[1].setChannels(count);
+        bool update = sync || root.control == 0;
+        bool weave = false;
+        Engine* bank[16];
         for (int ch = 0; ch < count; ++ch) {
             auto& lane = channels[ch];
             auto& voice = lane.voice;
             auto& controls = lane.controls;
-            if (voice.control == 0 || voice.rate != args.sampleRate) {
+            if (update) {
+                voice.control = 0;
+                bank[ch] = &voice;
                 for (int i = 0; i < Count; ++i)
                     controls[i] = mod(i, ch).liveNorm;
+                weave |= controls[Weave] > 0;
                 controls[Tune] = voltage(Pitch, ch) + 8 * controls[Tune] - 4;
             }
-            auto pair = voice.process(args.sampleRate, voltage(Source, ch), sources > 0,
-                                      (gates > 1 ? lane : channels[0]).latch.isHigh(), controls[Tune],
-                                      controls[Scan], 2 * controls[Shear] - 1, controls[Bend], controls[Beat],
-                                      shared && ch ? &root : nullptr);
+            voice.prepare(args.sampleRate, voltage(Source, ch), sources > 0,
+                          (gates > 1 ? lane : channels[0]).latch.isHigh(), controls[Tune], controls[Scan],
+                          2 * controls[Shear] - 1, controls[Bend], controls[Beat],
+                          shared && ch ? &root : nullptr,
+                          {controls[Body], controls[Material], controls[Weave], ch, count});
+        }
+        if (update && weave)
+            Engine::distribute(bank, count);
+        for (int ch = 0; ch < count; ++ch) {
+            auto& voice = channels[ch].voice;
+            auto pair = voice.render();
             outputs[0].setVoltage(pair.left, ch);
             outputs[1].setVoltage(pair.right, ch);
             meter.observe(ch, voice, pair);
@@ -133,17 +159,22 @@ struct Panel : sc::ui::CvBankPanel {
         using Card = sc::ui::SectionCard;
         chrome->addChild(new Card({6, 46}, {110, 112}, Card::Kind::Input));
         chrome->addChild(new Card({6, 162}, {110, 188}, Card::Kind::Input));
-        chrome->addChild(new Card({122, 276}, {172, 74}, Card::Kind::Output));
+        chrome->addChild(new Card({121, 46}, {115, 112}, Card::Kind::Input));
+        chrome->addChild(new Card({242, 276}, {172, 74}, Card::Kind::Output));
         auto label = [&](float x, float y, std::string s, bool out = false) {
             chrome->addChild(new sc::ui::Caption({x - 24, y - 5}, {48, 10}, s, 8.5f, out));
         };
         auto plot = std::make_shared<Plot>();
         auto screen = new sc::ui::PassiveDisplay;
-        screen->box = {{121, 46}, {174, 224}};
+        screen->box = {{241, 46}, {174, 224}};
         screen->plot = [m, plot](NVGcontext* vg, math::Vec) { plot->draw(vg, m ? &m->meter : nullptr); };
         addChild(screen);
+        auto details = new sc::ui::PassiveDisplay;
+        details->box = {{121, 162}, {115, 188}};
+        details->plot = [plot](NVGcontext* vg, math::Vec) { plot->details(vg); };
+        addChild(details);
         auto levels = new sc::ui::PassiveDisplay;
-        levels->box = {{130, 284}, {102, 58}};
+        levels->box = {{250, 284}, {102, 58}};
         levels->plot = [plot](NVGcontext* vg, math::Vec) {
             for (int ch = 0; ch < 2; ch++) {
                 for (int j = 0; j < 18; j++) {
@@ -165,28 +196,31 @@ struct Panel : sc::ui::CvBankPanel {
         }
         for (int i = 0; i < 2; ++i) {
             float y = 294 + 38 * i;
-            label(248, y, i ? "R" : "L", true);
-            addOutput(createOutputCentered<sc::ui::OutputPort>({274, y}, m, i));
+            label(368, y, i ? "R" : "L", true);
+            addOutput(createOutputCentered<sc::ui::OutputPort>({394, y}, m, i));
         }
         for (int i = 0; i < Overchoir::Count; ++i) {
-            float y = 180 + 38 * i;
-            label(93, y, string::uppercase(Overchoir::names[i]));
-            auto port = createInputCentered<sc::ui::InputPort>({25, y}, m, i);
+            bool extra = i >= Overchoir::Body;
+            float y = extra ? 66 + 38 * (i - Overchoir::Body) : 180 + 38 * i;
+            float dx = extra ? 112 : 0;
+            int input = Overchoir::cvId(i);
+            label(extra ? 210.f : 93.f, y, string::uppercase(Overchoir::names[i]));
+            auto port = createInputCentered<sc::ui::InputPort>({25 + dx, y}, m, input);
             addInput(port);
             auto pair = sc::ui::addCvKnobPair(
-                *this, {59, y}, m, i, Overchoir::Count + i,
-                [m, i, dots = std::array<float, 16>{}]() mutable {
+                *this, {59 + dx, y}, m, Overchoir::baseId(i), Overchoir::depthId(i),
+                [m, i, input, dots = std::array<float, 16>{}]() mutable {
                     sc::ui::CvKnobVisualState v;
                     v.baseNorm = Overchoir::defaults[i];
                     if (m) {
                         auto state = m->mod(i);
-                        v.baseNorm = m->params[i].getValue();
+                        v.baseNorm = m->params[Overchoir::baseId(i)].getValue();
                         v.spanLow = state.spanLow;
                         v.spanHigh = state.spanHigh;
                         v.liveNorm = state.liveNorm;
-                        v.cvConnected = m->inputs[i].isConnected();
-                        if (m->inputs[i].getChannels() > 1) {
-                            v.polyVoices = m->inputs[i].getChannels();
+                        v.cvConnected = m->inputs[input].isConnected();
+                        if (m->inputs[input].getChannels() > 1) {
+                            v.polyVoices = m->inputs[input].getChannels();
                             for (int ch = 0; ch < v.polyVoices; ++ch)
                                 dots[ch] = m->mod(i, ch).liveNorm;
                             v.polyLiveNorms = dots.data();
@@ -197,7 +231,7 @@ struct Panel : sc::ui::CvBankPanel {
                 [m]() -> const sc::AccentSpec& {
                     return m ? m->getAccentSpec() : sc::productAccent(sc::ProductId::Audio);
                 });
-            registerCvRow(port, 59, pair);
+            registerCvRow(port, 59 + dx, pair);
         }
     }
 };

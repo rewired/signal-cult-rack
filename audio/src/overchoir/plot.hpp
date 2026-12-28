@@ -17,6 +17,7 @@ struct Snapshot {
     int count = 1;
     std::array<float, 16> roots{};
     float peak[2]{};
+    std::array<Engine::Frame, 16> amplitudes{};
 };
 
 struct Meter {
@@ -28,9 +29,12 @@ struct Meter {
     float left = 0, right = 0;
 
     std::array<float, 16> roots{};
+    const Engine* voices[16]{};
     void observe(int ch, const Engine& e, Engine::Pair pair) {
         if (!ch)
             trace.push(pair);
+        // Keep per-channel state on the producer side until the mailbox is free.
+        voices[ch] = &e;
         roots[ch] = e.increment[0] * e.rate;
         left = std::max(left, std::abs(pair.left));
         right = std::max(right, std::abs(pair.right));
@@ -41,6 +45,8 @@ struct Meter {
         countdown = int(e.rate / 30);
         if (!ready.load(std::memory_order_acquire)) {
             frame.engine = e;
+            for (int i = 0; i < count; ++i)
+                frame.amplitudes[i] = voices[i]->gain;
             frame.count = count;
             frame.roots = roots;
             frame.trace = trace;
@@ -63,8 +69,65 @@ struct Plot {
     Plot() {
         for (int i = 0; i < 4096; i++)
             data.trace.push(data.engine.process(48000, 0, false, false, 0, 0, 0, .08f, .32f));
+        data.amplitudes[0] = data.engine.gain;
         data.bend = .08f;
         data.beat = .32f;
+    }
+
+    void details(NVGcontext* vg) {
+        if (!APP->window->uiFont)
+            return;
+        auto& e = data.engine;
+        auto& shape = e.shape;
+        auto pal = sc::surfacePalette(true);
+        auto ink = sc::displayAccent(sc::productAccent(sc::ProductId::Audio));
+        nvgFontFaceId(vg, APP->window->uiFont->handle);
+        auto text = [&](float x, float y, const char* s, NVGcolor c, bool right = false, float size = 9.f) {
+            nvgTextAlign(vg, (right ? NVG_ALIGN_RIGHT : NVG_ALIGN_LEFT) | NVG_ALIGN_MIDDLE);
+            nvgFontSize(vg, size);
+            nvgFillColor(vg, c);
+            nvgText(vg, x, y, s, nullptr);
+        };
+        auto rect = [&](float x, float y, float w, float h, NVGcolor c) {
+            nvgBeginPath(vg);
+            nvgRect(vg, x, y, w, h);
+            nvgFillColor(vg, c);
+            nvgFill(vg);
+        };
+        char buf[32];
+        auto header = [&](float y, const char* name, float v) {
+            text(8, y, name, pal.panelInk);
+            std::snprintf(buf, sizeof buf, "%.0f%%", v * 100);
+            text(107, y, buf, ink, true);
+        };
+        header(12, "BODY", shape.body);
+        for (int i = 0; i < 24; i++) {
+            float x = 9 + 4.2f * i;
+            float y = 48 - 24 * std::min(e.response[i], 1.1f);
+            rect(x, y, 2.4f, 50 - y, nvgTransRGBAf(ink, .3f));
+            rect(x, y, 2.4f, 1.8f, ink);
+        }
+        rect(8, 57, 99, 1, pal.divider);
+        header(69, "MATERIAL", shape.material);
+        int a = shape.section();
+        text(8, 84, Shape::names[a], shape.mix() < .5f ? ink : pal.panelInk, false, 8.f);
+        text(107, 84, Shape::names[a + 1], shape.mix() >= .5f ? ink : pal.panelInk, true, 8.f);
+        rect(9, 94, 97, 1, pal.mutedInk);
+        rect(8 + 97 * shape.mix(), 92, 3, 5, ink);
+        rect(8, 105, 99, 1, pal.divider);
+        header(117, "WEAVE", shape.weave);
+        float dy = 44.f / data.count;
+        for (int ch = 0; ch < data.count; ch++) {
+            for (int i = 0; i < 24; i++) {
+                float level = std::min(1.f, std::sqrt(data.amplitudes[ch][i] * .7f));
+                auto c = nvgLerpRGBA(pal.divider, ink, level);
+                float h = data.count == 1 ? 2 + 42 * level : dy - .55f;
+                rect(8 + 4.15f * i, 127 + dy * (ch + 1) - h, 3.3f, h, c);
+            }
+        }
+        text(8, 179, "1", pal.mutedInk, false, 8);
+        text(39, 179, "PARTIAL", pal.mutedInk, false, 8);
+        text(107, 179, "24", pal.mutedInk, true, 8);
     }
 
     void draw(NVGcontext* vg, Meter* meter) {
@@ -147,7 +210,10 @@ struct Plot {
                 }
                 line(ch ? pal.panelInk : accent, 1.2f);
             }
-            text(9, 212, "IN  /  spectral memory", pal.mutedInk, 8);
+            std::snprintf(buf, sizeof buf, "SCAN %.0f%%", data.scan * 100);
+            text(9, 212, buf, pal.panelInk);
+            std::snprintf(buf, sizeof buf, "SHEAR %+.0f%%", data.shear * 100);
+            text(165, 212, buf, pal.panelInk, 9, true);
         } else {
             std::snprintf(buf, sizeof buf, "SCAN %.2fs", data.scan * 4);
             text(9, 134, buf, pal.panelInk);

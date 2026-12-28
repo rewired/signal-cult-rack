@@ -4,13 +4,37 @@
 
 ## Signal path
 
-The musical prompt from [Enord](https://5450906967135.gumroad.com/l/enord) was to sustain the character of a short recording. Overchoir maps log-spaced analysis bands to integer partial numbers. The fundamental is under pitch CV control. It does not estimate the source pitch or preserve the original frequencies. A 1 kHz input mainly excites partial 17, so use a low root to hear it. This is a timbral mapping, with no sample playback or inverse transform.
+The musical prompt from [Enord](https://5450906967135.gumroad.com/l/enord) was to sustain the character of a short recording. Overchoir maps log-spaced analysis bands to partial indices. The fundamental is under pitch CV control. It does not estimate the source pitch or preserve the original frequencies. A 1 kHz input mainly excites partial 17, so use a low root to hear it. This is a timbral mapping, with no sample playback or inverse transform.
 
 At 100 frames per second the circular memory holds 401 frames including both ends of a four-second interval. The 24 magnitudes per frame cost 38,496 bytes. HOLD pauses the writer. Scan selects a delay and Shear adds a linear slope across bands. Interpolation and gain smoothing allow continuous reads. A ramp moving from four seconds to zero over 40 seconds traverses a held capture at one tenth speed. Positive Shear makes high bands read earlier material.
 
 Bend spreads upper frequencies according to a stiff-string curve. Beat detunes the channels in opposite directions. No oscillator restarts on a pitch change. At high pitches some source bands become inaudible as their mapped partials approach Nyquist. The guard fades stationary partials from 42% to 47% of the sample rate. Abrupt modulation can still create sidebands.
 
-## Measured cost
+## Body, Material and Weave
+
+The first five base parameters and their five Influence parameters keep IDs 0–9. Body, Material and Weave use 10–12 with Influence at 13–15. The first eight inputs are unchanged. The new CV inputs occupy 8–10. All three default to zero. The 28 HP panel needs 8 HP more space than the previous development build.
+
+Body blends the internal spectrum with three fixed-frequency resonances. Scan interpolates five sets of formant centres. Shear offsets that position by partial index. With external audio the same formants weight the band magnitudes instead of adding a synthetic excitation. The display plots the formant profile before material weighting and normalization.
+
+Material linearly interpolates frequency ratios and gains between adjacent tables or formulae. The six modal families are stylizations. They do not model transient excitation, damping or a physical instrument. Bend applies dispersion after the interpolation. Phase continues across all transitions.
+
+Weave works on normalized amplitude targets before gain smoothing. For each upper rank, a voice contributes its squared target times its depth to a common pool. Redistribution weights that contribution by a periodic preference based on channel index, Scan and Shear. A silent channel cannot receive energy. Matching participation depths conserve power across voices unless the per-partial gain cap of 2 intervenes. For a single participant, the preference directly shapes the partials. The ratio between the second strongest and strongest depth blends these behaviours continuously. The fundamental is never pooled.
+
+All voices update synchronously every 16 samples. Redistribution takes two linear passes over participating voices. Material tables are reused while unchanged. Internal voices also cache static tuning and amplitudes. The UI reads a snapshot of the 24 smoothed amplitudes per voice at up to 30 Hz. No additional spectral analysis is needed.
+
+### Active modulation benchmark
+
+Median ns per sample frame at 48 kHz on Windows x64, nine one-second passes after warmup. The sweep moves Scan and Material together over the full range with Body at 85%, Weave at 90% and Shear at +25%. All voices are included. Run the benchmark below to reproduce both neutral and active modes.
+
+| Voices | Neutral internal | Sweep internal | Sweep mono input | Sweep separate inputs |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 51.71 | 97.58 | 119.21 | 116.24 |
+| 4 | 199.45 | 359.50 | 397.40 | 444.26 |
+| 16 | 771.55 | 1398.32 | 1509.92 | 1794.51 |
+
+A separate [Rack process benchmark](../../tests/overchoir_rack_bench.cpp) drives all eight CV inputs and sweeps Material. It includes test signal generation, Rack parameter evaluation, gate processing, metering and snapshot publication. The harness acknowledges frames without drawing them. It excludes host scheduling, UI drawing and audio drivers. At 16 voices it measured 1632 ns internally, 1758 ns with mono input and 1994 ns with 16 audio channels. These are medians, not real-time deadlines. Compile like the Rack polyphony test with the same SDK and runtime, using this file as the source.
+
+## Original engine measurements
 
 Windows x64, MinGW GCC 10.2, 48 kHz, one warmup and nine timed passes of 480,000 samples per mode. Values are median nanoseconds per stereo sample. These numbers include synthesis and any active analysis. Rack, cables, parameter evaluation, UI and audio drivers are outside the measurement.
 
@@ -27,7 +51,7 @@ g++ -std=c++17 -O3 -march=nehalem -funsafe-math-optimizations -fno-finite-math-o
 ./build/overchoir-bench.exe
 ```
 
-## Polyphonic measurements
+## Original polyphonic measurements
 
 Overchoir runs up to 16 independent oscillator banks. Shared mono audio and a common HOLD gate use a single analysis pass. A polyphonic source or HOLD gate enables independent writers. A transition from a shared live source copies its history into the active lanes before the first independent write. This bounded copy can occur when changing cable widths and is outside the steady-state timing below. Histories are preallocated, using 615,936 bytes for 16 channels plus the UI snapshot.
 
