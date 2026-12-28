@@ -10,6 +10,12 @@ enum In { Left, Right, RunGate, RecGate, RevGate, Reset, CV, DubGate = CV + Coun
 enum Out { MixL, MixR, LoopL, LoopR, EchoL, EchoR, End, Outputs };
 constexpr const char *inputsText[] = {"L", "R", "RUN", "REC", "REV", "RST"};
 constexpr const char *outputsText[] = {"L", "R", "LOOP L", "LOOP R", "ECHO L", "ECHO R", "END"};
+// Shared identity for each head, independent of the waveform accent.
+inline const sc::AccentSpec &headAccent(int index) {
+    constexpr int palette[] = {1, 3, 5};
+    return sc::kAccentColors[palette[index]];
+}
+
 struct Tape : sc::ui::CvBankModule {
     Deck deck;
     static constexpr int columns = 176;
@@ -198,7 +204,9 @@ struct Panel : sc::ui::CvBankPanel {
                         }
                         return st;
                     },
-                    accent);
+                    [i, accent]() -> const sc::AccentSpec & {
+                        return i >= Head1 && i <= Head3 ? headAccent(i - Head1) : accent();
+                    });
                 registerCvRow(jack, x + 94, pair);
                 chrome->addChild(
                     new sc::ui::Caption({x + 32, y - 8}, {48, 16}, string::uppercase(names[i]), 8.2f));
@@ -367,11 +375,17 @@ void tape::Panel::draw(const DrawArgs &args) {
         disc(guideX, guideY, 2, paper);
         nvgRestore(vg);
     }
+    // The drawing uses nominal tape distance, while the two waveform
+    // lanes below show the actual positions as fractions of a full lap.
+    float spacing = source ? source->spacing.load() : .05f;
+    float pitch = 10.f + 16.f * unit((spacing * sec - .020f) / .800f);
     rect(79, 146, 66, 11, 3, ink);
-    for (int j = 0; j < 3; j++)
-        rect(90 + 18 * j, 150, 8, 11, 1, paper);
-    for (int j = 0; j < 3; j++)
-        rect(91 + 18 * j, 152, 6, 9, 1, ink);
+    for (int j = 0; j < 3; ++j) {
+        float x = 112 + (speed < 0 ? 1 - j : j - 1) * pitch;
+        rect(x - 4, 150, 8, 11, 1, paper);
+        rect(x - 3, 152, 6, 9, 1, ink);
+        rect(x - 2, 153, 4, 6, 1, sc::accentColor(headAccent(j), !settings::preferDarkPanels));
+    }
     sc::ui::drawDisplayGlass(vg, 37, 171, 150, 22);
     const char *status[] = {"STOP", "PLAY", "REC", "DUB"};
     float clearing = source ? source->clearing.load() : 0;
@@ -406,16 +420,24 @@ void tape::Panel::draw(const DrawArgs &args) {
             }
         }
     }
-    float spacing = source ? source->spacing.load() : .05f;
     for (int i = 1; i <= 3; i++) {
         float p = pos - (speed < 0 ? -1 : 1) * spacing * i;
         float x = 30 + (p - std::floor(p)) * 176;
-        line(x, 210, x, 271, .8f, nvgTransRGBAf(mint, .42f));
-        line(x, 238, x, 243, 2, mint);
+        auto color = sc::displayAccent(headAccent(i - 1));
+        line(x, 210, x, 271, 1, nvgTransRGBAf(color, .85f));
+        // Stagger the flags so minimum spacing still shows all three.
+        float y = 211.f + 29.5f * (i - 1);
+        disc(x, y, 3.f, sc::gray(16));
+        disc(x, y, 2.15f, color);
     }
     float x = 30 + 176 * pos;
     line(x, 210, x, 271, 1.3f, sc::gray(250));
     if (clearing > 0)
         line(30, 241, 30 + 176 * unit(clearing), 241, 3, sc::displayAccent(sc::kSignalCultRed));
+    // Center the keys under their labels, even when CV sides are swapped.
+    for (int j = 0; j < 3; ++j) {
+        float y = sc::ui::rowY(j) + 9;
+        line(379, y, 397, y, 2, sc::panelAccent(headAccent(j)));
+    }
     nvgRestore(vg);
 }

@@ -98,7 +98,7 @@
           112,
           30,
           "Spacing",
-          "Set 20–820 ms at normal speed. Heads read at one, two and three times this distance. Spacing is limited to 30% of loop length."
+          "Set 20–820 ms at normal speed. Heads read at one, two and three times this distance. Spacing is limited to 30% of loop length. The head block illustrates nominal distance. Markers in the waveform show the actual distances relative to loop length. Speed changes time between echoes without changing physical spacing."
         ],
         [
           258,
@@ -130,7 +130,7 @@
           112,
           30,
           "Head 1",
-          "Level of the closest echo. The three levels are relative when their sum exceeds 100%. Range 0–100%."
+          "Yellow, top marker. Level of the closest echo. The three levels are relative when their sum exceeds 100%. Range 0–100%."
         ],
         [
           374,
@@ -138,7 +138,7 @@
           112,
           30,
           "Head 2",
-          "Level of the second echo at twice the spacing. Range 0–100%."
+          "Blue, middle marker. Level of the second echo at twice the spacing. Range 0–100%."
         ],
         [
           374,
@@ -146,7 +146,7 @@
           112,
           30,
           "Head 3",
-          "Level of the third echo at three times the spacing. Range 0–100%."
+          "Purple, bottom marker. Level of the third echo at three times the spacing. Range 0–100%."
         ],
         [
           374,
@@ -338,7 +338,7 @@
           200,
           69,
           "Stereo recording",
-          "The two waveforms show the full recorded loop, L above R. They remain visible while paused. White marks the transport and the three smaller marks show the echo heads. The red line shows erase progress. Peaks use a square-root display scale. Refresh takes up to one thirty-second of the nominal loop time per sweep."
+          "The two waveforms show the full recorded loop, L above R. They remain visible while paused. White marks the transport and three colored lines show the echo heads. The dots are staggered vertically to stay distinct even at short spacings. The red line shows erase progress. Peaks use a square-root display scale. Refresh takes up to one thirty-second of the nominal loop time per sweep."
         ]
       ],
       "markerEdges": [
