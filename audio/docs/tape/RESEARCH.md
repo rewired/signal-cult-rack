@@ -4,7 +4,7 @@
 
 ## What the current engine does
 
-One stereo loop passes three equally spaced taps. Magnetic uses a reversible
+The stereo recorder and the three-head echo use separate buffers. Each strip has its own record stage. Magnetic uses a reversible
 component and a slower pinned component. Its state follows the distance travelled
 by the field, including direction changes. A pair of half-band filters surrounds
 the 2x record stage and an 8 Hz DC blocker removes offsets. This approximation

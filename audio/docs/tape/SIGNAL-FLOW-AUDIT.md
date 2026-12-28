@@ -4,6 +4,20 @@
 
 This audit covers integration revision `3a0d38ff72d4f1054b76ad856c1cb3cc06457c2f`. This is a diagnosis of the current build. The design options below are proposals.
 
+## Follow-up — separate echo strip
+
+The development build now uses independent stereo storage and magnetic state for the recorder and the continuously writing echo strip. The sections below document the earlier single-track baseline. See the [saw test](../../examples/tape/README.md) for the updated listening exercise.
+
+Replaying the same 44.1 kHz Rack comparison with the updated patch (Spacing centered, source Live) reproduced the reference exactly before each change. These are four-second RMS differences in volts after the timed take ended.
+
+| Change | Main | Echo | Recorded loop |
+|---|---:|---:|---:|
+| Feedback 0 to 80% | 0.02699 | 0.05399 | 0 |
+| Spacing 50 to 90% | 0.07252 | 0.14504 | 0 |
+| Drive 0 to 90% | 0.13149 | 0.26298 | 0 |
+
+In the 48 kHz short-burst test with normal feedback at 80%, the first and sixth seconds measured 0.122864 and 0.000002 V RMS. The new [regression test](../../tests/tape_saw.cpp) covers all three sources, printing, preservation of a clean take and decay. Regenerate is a separate opt-in mode and may sustain or build up repeats.
+
 ## Why the two controls appear dead
 
 The recorder and the echo share one writable stereo track. The three echo heads read that track. They do not have a separate delay line. Feedback is an input to the write path. Once a clocked take ends, the track becomes read-only. Echo continues to play a previously recorded signal, even if the live input goes silent. Turning Feedback down cannot remove repeats already printed on that track.

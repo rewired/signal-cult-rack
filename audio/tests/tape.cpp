@@ -119,18 +119,14 @@ int main() {
                 settings[Head1 + changed] = level;
                 settings[Mix] = .44f;
                 Transport write{true, true, false, reverse, false, false};
-                float reference = 0;
-                for (int i = 0; i <= 2882; ++i) {
+                RecordStage referenceStage;
+                float reference = referenceStage.write({.4f, -.4f}, settings, 48000, 0).l;
+                for (int i = 0; i <= 2880; ++i) {
                     auto o = deck.process(48000, i == 0 ? Stereo{.4f, -.4f} : Stereo{}, settings, write);
-                    if (i == 1) {
+                    if (i == 1)
                         write.record = false;
-                        write.home = true;
-                    } else
-                        write.home = false;
-                    if (i == 2)
-                        reference = o.loop.l;
-                    if (i >= 962 && (i - 2) % 960 == 0) {
-                        const int head = (i - 2) / 960 - 1;
+                    if (i >= 960 && i % 960 == 0) {
+                        const int head = i / 960 - 1;
                         float expected = reference * (head == changed ? level : 1.f);
                         assert(reference > .2f && std::abs(o.echo.l - expected) < .0001f);
                         assert(std::abs(o.mix.r + .44f * expected) < .0001f);
@@ -149,6 +145,7 @@ int main() {
                 settings[Speed] = speed;
                 settings[Head1 + j] = 1;
                 Transport write{true, true, false, reverse, false, false};
+                settings[Spacing] = .5f;
                 HeadPositions delays{1000 * notes[5].ticks, 1000 * notes[6].ticks, 1000 * notes[10].ticks};
                 const int frames[] = {6000, 8000, 18000};
                 for (int i = 0; i <= frames[j]; ++i) {
@@ -162,10 +159,25 @@ int main() {
             }
         }
     }
-    deck.reset();
-    deck.process(48000, {}, {}, {}, regular, 6000, {0, 24000, 96000});
-    assert(!deck.headLimited(0) && !deck.headLimited(1) && deck.headLimited(2));
-    assert(deck.headDistance(2) == 1 && deck.headDistance(1) == 1);
+    // Delay time is not capped by the recorder length, even at 1/16.
+    for (float scale : {0.f, .5f, 1.f}) {
+        deck.reset();
+        Controls s{};
+        s[Speed] = .5f;
+        s[Spacing] = scale;
+        s[Head1] = 1;
+        Transport play{true, false, false, false, false, false};
+        int arrival = int(24000 * timeScale(scale));
+        for (int i = 0; i <= arrival; ++i) {
+            auto out = deck.process(48000, i ? Stereo{} : Stereo{.5f, 0}, s, play, regular, 6000,
+                                    {24000, 0, 96000});
+            assert(i == arrival ? out.echo.l > .2f : out.echo.l == 0);
+            assert(out.loop.l == 0);
+        }
+        assert(!deck.headLimited(2));
+        assert(std::abs(deck.headMs(1) - (40 + 1600 * scale)) < .01f);
+        assert(deck.headDistance(0) == arrival / 6000.f);
+    }
     // Reorder the taps and verify their independent arrival times.
     for (bool reverse : {false, true}) {
         for (int j = 0; j < 3; ++j) {

@@ -126,8 +126,81 @@ struct Replay {
     }
 };
 
-// One physical track, measured in samples at nominal speed. The three
-// repro heads follow the write head in either direction of travel.
+// The two strips share a material model but never share filter or domain state.
+struct RecordStage {
+    Magnet magL, magR;
+    Stereo filtered{};
+    Stereo write(Stereo source, const Controls &c, float sr, float recordBlend) {
+        float tone = 1 - c[Wear];
+        float alpha = 1 - std::exp(-6.2831853f * (500 + 18500 * tone * tone) / sr);
+        filtered = filtered * (1 - alpha) + source * alpha;
+        float gain = 1 + 3 * c[Drive];
+        Stereo field = filtered * gain;
+        Stereo next{};
+        if (recordBlend > 0) {
+            float dcRate = 50.26548f / sr;
+            next = Stereo{magL.write(field.l, dcRate), magR.write(field.r, dcRate)} * recordBlend;
+        } else {
+            magL = {};
+            magR = {};
+        }
+        if (recordBlend < 1)
+            next = next + Stereo{std::tanh(field.l), std::tanh(field.r)} * (1 - recordBlend);
+        return next;
+    }
+};
+
+enum class EchoSource { Live, Tape, Both };
+inline float timeScale(float value) { return std::exp2(2 * value - 1); }
+
+// History independent of recorder length. The echo strip always moves forward.
+// Fractional transport accounts for wow and flutter, including during feedback.
+class EchoStrip {
+    std::vector<Stereo> data;
+    int cursor = 0, filled = 0;
+    double fraction = 0;
+    Stereo previous{};
+    Stereo at(int age) const {
+        if (age < 1 || age > filled)
+            return {};
+        int i = cursor - age;
+        return data[i < 0 ? i + int(data.size()) : i];
+    }
+  public:
+    RecordStage stage;
+    std::array<Replay, 3> heads{};
+    EchoStrip() : data(16 * 48000 + 4) {}
+    void prepare(int sr) { data.resize(16 * sr + 4); }
+    int capacity() const { return int(data.size()) - 4; }
+    void clear() {
+        cursor = filled = 0;
+        fraction = 0;
+        previous = {};
+        stage = {};
+        heads = {};
+    }
+    Stereo read(double delay) const {
+        double age = delay - fraction;
+        int n = int(age);
+        float f = float(age - n);
+        return at(n) * (1 - f) + at(n + 1) * f;
+    }
+    void push(Stereo sample, float motion) {
+        double start = fraction;
+        fraction += motion;
+        while (fraction >= 1) {
+            float t = float((1 - start) / motion);
+            data[cursor] = previous * (1 - t) + sample * t;
+            if (++cursor == int(data.size()))
+                cursor = 0;
+            filled = std::min(int(data.size()), filled + 1);
+            fraction -= 1;
+            start -= 1;
+        }
+        previous = sample;
+    }
+};
+
 class Deck {
     struct Cell {
         Stereo audio;
@@ -139,16 +212,18 @@ class Deck {
     std::array<double, 3> offsets{};
     std::array<bool, 3> limited{};
     float rate = 0, speed = 1, spacing = 0;
-    Stereo previous{}, filtered{};
+    Stereo previous{};
     Motor motor;
-    Magnet magL, magR;
-    std::array<Replay, 4> playback{};
+    RecordStage recorder;
+    Replay playback;
+    EchoStrip strip;
+    float liveGain = 1, tapeGain = 0;
+    float feedback = 0;
     float headBlend = 1, recordBlend = 1, motorBlend = 1;
     void clearSignal() {
         playback = {};
-        magL = {};
-        magR = {};
-        filtered = previous = {};
+        recorder = {};
+        previous = {};
         writing = false;
     }
     int size = 1;
@@ -172,16 +247,21 @@ class Deck {
 
   public:
     Model model;
+    EchoSource echoSource = EchoSource::Live;
+    bool regenerate = false, printEcho = false;
     Deck() : cells(12 * 192000) {}
     // Called outside process(), once per host rate change.
     void prepare(float sr) {
-        if (sr >= 8000 && sr <= 192000)
+        if (sr >= 8000 && sr <= 192000) {
             cells.resize(int(sr * 64));
+            strip.prepare(int(sr));
+        }
         reset();
     }
     int capacity() const { return int(cells.size()); }
     void erase() {
         ++generation;
+        strip.clear();
         clearSignal();
     }
     void reset() {
@@ -237,11 +317,12 @@ class Deck {
     float ratio() const { return speed; }
     float distance() const { return spacing / size; }
 
-    float headDistance(int i) const { return float(offsets[i] / size); }
+    float headDistance(int i) const { return float(offsets[i] * speed / size); }
+    float headMs(int i) const { return rate ? float(1000 * offsets[i] / rate) : 0; }
     bool headLimited(int i) const { return limited[i]; }
 
     Output process(float sr, Stereo input, Controls c, Transport t, HeadPositions target = regular,
-                   int loopFrames = 0, HeadPositions delays = {}) {
+                   int loopFrames = 0, HeadPositions delays = {}, bool startTake = false) {
         if (!std::isfinite(sr) || sr < 8000 || sr > 192000)
             return {};
         for (auto &x : c)
@@ -256,25 +337,27 @@ class Deck {
             erase();
         size = std::clamp(loopFrames > 0 ? loopFrames : int(std::round(sr * (1 + 11 * c[Length]))),
                           176, capacity());
-        if (t.home || phase >= size) {
+        if (t.home || startTake || phase >= size) {
             phase = wobble = 0;
             motor = {};
             clearSignal();
         }
+        if (t.home)
+            strip.clear();
         float goal = std::exp2(4 * c[Speed] - 2);
-        float gap = std::min(float(size) * .3f, sr * (.02f + .8f * c[Spacing]));
+        float gap = sr * (.02f + .8f * c[Spacing]);
         float slew = std::min(1.f, 100.f / sr);
-        speed = init || t.home ? goal : speed + slew * (goal - speed);
-        spacing = init || t.home ? gap : std::min(.3f * size, spacing + slew * (gap - spacing));
-        // Clock delays are in real-time frames. Convert to nominal tape cells
-        // at the current motor speed. One full lap reads the previous pass.
+        speed = init || t.home || startTake ? goal : speed + slew * (goal - speed);
+        spacing = init || t.home ? gap : spacing + slew * (gap - spacing);
+        float scale = timeScale(c[Spacing]);
         for (int i = 0; i < 3; ++i) {
             float r = std::isfinite(target[i]) ? std::clamp(target[i], .25f, 3.25f) : regular[i];
             bool locked = std::isfinite(delays[i]) && delays[i] > 0;
-            double requested = locked ? double(delays[i]) * speed : double(gap) * r;
-            limited[i] = requested > size + .5;
-            double aim = std::min(requested, double(size));
-            offsets[i] = init || t.home ? aim : std::min(double(size), offsets[i] + slew * (aim - offsets[i]));
+            double requested = locked ? double(delays[i]) * scale : double(gap) * r / speed;
+            double maxFrames = std::min(16. * sr, double(strip.capacity()));
+            limited[i] = requested > maxFrames;
+            double aim = std::clamp(requested, 2., maxFrames);
+            offsets[i] = init || t.home ? aim : offsets[i] + slew * (aim - offsets[i]);
             if (std::abs(aim - offsets[i]) < .00001)
                 offsets[i] = aim;
         }
@@ -287,9 +370,7 @@ class Deck {
         fade(motorBlend, model.motor);
         if (!t.play) {
             if (writing) {
-                magL = {};
-                magR = {};
-                filtered = {};
+                recorder = {};
             }
             writing = false;
             return {input, {}, {}};
@@ -312,17 +393,17 @@ class Deck {
         float fraction = float(phase - index);
         Stereo loop = beforeWrite(index) * (1 - fraction) + beforeWrite(index + 1) * fraction;
         Replay::Coefficients coeff(sr, speed * motion, c[Wear]);
-        auto repro = [&](int head, Stereo raw) {
-            auto colored = playback[head].read(raw, coeff);
+        auto repro = [&](Replay &head, Stereo raw) {
+            auto colored = head.read(raw, coeff);
             return raw * (1 - headBlend) + colored * headBlend;
         };
-        Stereo loopRaw = loop;
-        loop = repro(0, loop);
+        loop = repro(playback, loop);
         Stereo echo{};
+        float sum = 0;
         for (int i = 0; i < 3; i++) {
             float level = c[Head1 + i];
-            Stereo tap = offsets[i] >= size ? loopRaw : read(phase - direction * offsets[i]);
-            echo = echo + repro(i + 1, tap) * level;
+            sum += level;
+            echo = echo + repro(strip.heads[i], strip.read(offsets[i])) * level;
         }
         // Preserve independent head gains. Only coincident loud peaks
         // need headroom, regardless of how many knobs are turned up.
@@ -331,26 +412,26 @@ class Deck {
             return excess <= 0 ? x : std::copysign(.8f + .2f * std::tanh(5 * excess), x);
         };
         echo = {limit(echo.l), limit(echo.r)};
+        // Normalize only the return. Compensate for record gain before
+        // applying the magnetic stage so Drive cannot multiply loop gain.
+        auto smooth = [&](float &v, float target) {
+            v = init || t.home || std::abs(target - v) < .00002f ? target : v + slew * (target - v);
+        };
+        smooth(liveGain, echoSource == EchoSource::Both ? .5f : echoSource == EchoSource::Live ? 1.f : 0.f);
+        tapeGain = 1 - liveGain;
+        smooth(feedback, c[Feedback] * (regenerate ? 1.35f : .89f));
+        float send = feedback / (std::max(1.f, sum) * (1 + 3 * c[Drive]));
+        Stereo feed = input * liveGain + loop * tapeGain + echo * send;
+        if (!t.erase)
+            strip.push(strip.stage.write(feed, c, sr, recordBlend), motion);
         Output out{input * (1 - c[Mix]) + (echo + loop * c[Loop]) * c[Mix], loop, echo};
         if (t.record && !t.erase) {
-            Stereo source = input + echo * (.96f * c[Feedback]);
+            Stereo source = input;
+            if (printEcho)
+                source = source + echo;
             if (t.dub)
                 source = source + loop * .97f;
-            float tone = 1 - c[Wear];
-            float alpha = 1 - std::exp(-6.2831853f * (500 + 18500 * tone * tone) / sr);
-            filtered = filtered * (1 - alpha) + source * alpha;
-            float gain = 1 + 3 * c[Drive];
-            Stereo field = filtered * gain;
-            Stereo next{};
-            if (recordBlend > 0) {
-                float dcRate = 50.26548f / sr;
-                next = Stereo{magL.write(field.l, dcRate), magR.write(field.r, dcRate)} * recordBlend;
-            } else if (model.magnetic == false) {
-                magL = {};
-                magR = {};
-            }
-            if (recordBlend < 1)
-                next = next + Stereo{std::tanh(field.l), std::tanh(field.r)} * (1 - recordBlend);
+            Stereo next = recorder.write(source, c, sr, recordBlend);
             // Cross each integer location once, including at fractional speeds.
             // Backfill the traversed interval without repeatedly overdubbing a cell.
             if (!writing || lastStep * step <= 0) {
@@ -372,12 +453,9 @@ class Deck {
             lastStep = step;
             writing = true;
         } else {
-            if (writing) {
-                magL = {};
-                magR = {};
-            }
+            if (writing)
+                recorder = {};
             writing = false;
-            filtered = {};
         }
         out.end = t.reverse && phase > 0 && phase + step <= 0;
         phase += step;

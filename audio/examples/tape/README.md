@@ -4,11 +4,12 @@
 
 Select a stereo output in **L + R** and start with the volume low. Press **RUN** on PatchMaster. **120 BPM** alternates two pitches a fifth apart with a rest after each. **Saw** feeds **Level**, shaped by **Short notes**. The same sequencer clocks **Three echoes**. The mono source feeds both channels.
 
-Tape waits for the clock, records one bar and switches to playback. At 120 BPM the dry note is followed by yellow at 125 ms (1/16), blue at 250 ms (1/8) and purple at 500 ms (1/4). Feedback, Wow and Loop start at zero. Mix starts at 50%.
+Live echoes start with playback. The recorder waits for the clock, captures one bar and switches to playback. The echo strip continues throughout. At 120 BPM the dry note is followed by yellow at 125 ms (1/16), blue at 250 ms (1/8) and purple at 500 ms (1/4). Feedback, Wow and Loop start at zero. Mix starts at 50%.
 
 1. Turn all three head levels down. Raise one at a time to hear each echo.
 2. Change blue to a dotted eighth for a 375 ms delay. Turn Mix fully clockwise to hear just the heads.
-3. To hear changes to the notes or recording stage on tape, press REC for another pass. Return Mix to 50% to compare with the live saw.
+3. Return blue to 1/8. Raise Feedback to 50% in PLAY. Turn Spacing from center to fully right. The readouts should change from 125, 250 and 500 ms to 250, 500 and 1000 ms. Double-click Spacing to restore exact note values.
+4. Choose Tape and change a pitch on SEQ 3. At 100% Mix with Loop at zero, only echoes of the saved notes remain. Switch to Live for the changed notes or Both for a blend. The context menu offers Record echoes for explicitly printing the effect during the next recording.
 
 Use the same **RUN** button to stop. Tap **RST** below it to rewind. Leave the sequencer's own Run button alone so the two transports stay together.
 

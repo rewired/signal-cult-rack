@@ -52,8 +52,8 @@ place(9, 44, 9, "Saw", peach, "VCO", {2: 0})
 place(19, 53, 9, "Short notes", yellow, "ADSR", {0: .05, 1: .35, 2: 0, 3: .39})
 place(12, 62, 5, "Level", peach, "VCA", {0: .45, 1: 1})
 # One bar, zero wow, no repeat feedback. Separate the dry note from the three taps.
-place(20, 67, 36, "Three echoes", params={0: 4/7, 1: .5, 2: .275, 3: 0, 4: .83, 5: .58, 6: .40,
-      7: 0, 8: 0, 9: .1, 10: 0, 11: .5, 24: 1, 25: 1, 36: 1, 37: 5, 38: 8, 39: 11})
+place(20, 67, 36, "Three echoes", params={0: 4/7, 1: .5, 2: .5, 3: 0, 4: .83, 5: .58, 6: .40,
+      7: 0, 8: 0, 9: .1, 10: 0, 11: .5, 24: 1, 25: 1, 36: 1, 37: 5, 38: 8, 39: 11, 40: 0, 41: 0, 42: 0})
 out = place(15, 103, 5, "L + R")
 wire(1, 9, 2, 4, timing)
 wire(1, 0, 2, 2, timing)

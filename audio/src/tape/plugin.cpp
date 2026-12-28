@@ -7,7 +7,7 @@
 
 namespace tape {
 using namespace rack;
-enum Param { Play = 2 * Count, Record, Dub, Reverse, Home, Clear, Magnetic, Heads, MotorMode, Position1, Position2, Position3, Resolution, Note1, Note2, Note3, Params };
+enum Param { Play = 2 * Count, Record, Dub, Reverse, Home, Clear, Magnetic, Heads, MotorMode, Position1, Position2, Position3, Resolution, Note1, Note2, Note3, Source, Regenerate, PrintEcho, Params };
 enum In { Left, Right, RunGate, RecGate, RevGate, Reset, CV, DubGate = CV + Count, EraseGate, ClockIn, Inputs };
 enum Out { MixL, MixR, LoopL, LoopR, EchoL, EchoR, End, Outputs };
 constexpr const char *inputsText[] = {"L", "R", "RUN", "REC", "REV", "RST"};
@@ -32,6 +32,27 @@ struct LengthQuantity : engine::ParamQuantity {
                 setValue(i / 7.f);
     }
 };
+struct SpacingQuantity : engine::ParamQuantity {
+    bool clocked() const {
+        if (!module || !module->inputs[ClockIn].isConnected())
+            return false;
+        for (int i = 0; i < 3; ++i)
+            if (noteIndex(module->params[Note1 + i].getValue()))
+                return true;
+        return false;
+    }
+    float getDefaultValue() override { return clocked() ? .5f : ParamQuantity::getDefaultValue(); }
+    float getDisplayValue() override {
+        return clocked() ? timeScale(getValue()) : ParamQuantity::getDisplayValue();
+    }
+    void setDisplayValue(float value) override {
+        if (clocked())
+            setValue(.5f + .5f * std::log2(std::clamp(value, .5f, 2.f)));
+        else
+            ParamQuantity::setDisplayValue(value);
+    }
+    std::string getUnit() override { return clocked() ? "x note" : ParamQuantity::getUnit(); }
+};
 struct Tape : sc::ui::CvBankModule {
     Deck deck;
     ClockTake take;
@@ -54,6 +75,8 @@ struct Tape : sc::ui::CvBankModule {
                                             std::isfinite(v) ? v : 0.f, -10, 10, false);
     }
     std::atomic<float> position{0}, angle{0}, duration{4}, speed{1}, spacing{.05f}, clearing{0};
+    std::atomic<float> times[3]{{200.f}, {400.f}, {600.f}};
+    std::atomic<float> scale{1};
     std::atomic<float> distances[3]{{.05f}, {.1f}, {.15f}};
     std::atomic<bool> limited[3]{{false}, {false}, {false}};
     std::atomic<int> state{0};
@@ -75,7 +98,7 @@ struct Tape : sc::ui::CvBankModule {
             else if (i == Speed)
                 configParam(i, 0, 1, defaults[i], name, "x", 16, .25);
             else if (i == Spacing)
-                configParam(i, 0, 1, defaults[i], name, " ms", 0, 800, 20);
+                configParam<SpacingQuantity>(i, 0, 1, defaults[i], name, " ms", 0, 800, 20);
             else
                 configParam(i, 0, 1, defaults[i], name, "%", 0, 100);
             configParam(Count + i, -1, 1, 0, name + " influence", "%", 0, 100);
@@ -97,6 +120,9 @@ struct Tape : sc::ui::CvBankModule {
             labels.push_back(note.name);
         for (int i = 0; i < 3; ++i)
             configSwitch(Note1 + i, 0, noteCount - 1, 0, string::f("Head %d timing", i + 1), labels);
+        configSwitch(Source, 0, 2, 0, "Echo source", {"Live", "Tape", "Both"});
+        configSwitch(Regenerate, 0, 1, 0, "Echo feedback", {"Normal", "Regenerate"});
+        configSwitch(PrintEcho, 0, 1, 0, "Record echoes", {"Off", "Print while recording"});
         configInput(ClockIn, "Clock for one-pass recording");
         configSwitch(Resolution, 0, 8, 0, "Clock pulses per quarter",
                      {"Auto (1, 4, 24)", "1", "2", "4", "8", "12", "24", "48", "96"});
@@ -167,6 +193,7 @@ struct Tape : sc::ui::CvBankModule {
             clk.reset();
             take = {};
         }
+        bool startTake = false;
         if (sync) {
             if (mode != resolution) {
                 mode = resolution;
@@ -184,8 +211,7 @@ struct Tape : sc::ui::CvBankModule {
             }
             if (!take.remaining && hold < 1 && (gated ? trigger : flag(Record)))
                 take.pending = true;
-            if (take.start(pulse, t.play, division(c[Length]), t.reverse, deck.capacity()))
-                t.home = true;
+            startTake = take.start(pulse, t.play, division(c[Length]), t.reverse, deck.capacity());
             t.record = take.remaining > 0;
             if (t.record) {
                 c[Speed] = .5f;
@@ -197,13 +223,16 @@ struct Tape : sc::ui::CvBankModule {
         }
         float l = inputs[Left].getVoltage();
         deck.model = {flag(Magnetic), flag(Heads), flag(MotorMode)};
+        deck.echoSource = EchoSource(std::clamp(int(params[Source].getValue() + .5f), 0, 2));
+        deck.regenerate = flag(Regenerate);
+        deck.printEcho = flag(PrintEcho);
         HeadPositions targets, delays;
         const float tick = take.quarterFrames() / 24.f;
         for (int i = 0; i < 3; ++i) {
             targets[i] = params[Position1 + i].getValue();
             delays[i] = tick * notes[noteIndex(params[Note1 + i].getValue())].ticks;
         }
-        auto v = deck.process(a.sampleRate, {l * .2f, inputs[Right].getNormalVoltage(l) * .2f}, c, t, targets, take.frames, delays);
+        auto v = deck.process(a.sampleRate, {l * .2f, inputs[Right].getNormalVoltage(l) * .2f}, c, t, targets, take.frames, delays, startTake);
         if (take.advance(t.play))
             params[Record].setValue(0);
         auto send = [&](int i, Stereo s) {
@@ -213,13 +242,13 @@ struct Tape : sc::ui::CvBankModule {
         send(MixL, v.mix);
         send(LoopL, v.loop);
         send(EchoL, v.echo);
-        if (t.home || !t.play)
+        if (t.home || startTake || !t.play)
             end.reset();
         if (v.end)
             end.trigger(.001f);
         outputs[End].setVoltage(end.process(a.sampleTime) ? 10 : 0);
         float sign = t.reverse ? -1 : 1;
-        if (t.home)
+        if (t.home || startTake)
             turn = 0;
         if (t.play)
             turn = std::remainder(turn + sign * deck.ratio() * a.sampleTime * 3.6f, 6.2831853f);
@@ -241,8 +270,10 @@ struct Tape : sc::ui::CvBankModule {
             duration = deck.seconds();
             speed = sign * deck.ratio();
             spacing = deck.distance();
+            scale = timeScale(c[Spacing]);
             for (int i = 0; i < 3; ++i) {
                 distances[i] = deck.headDistance(i);
+                times[i] = deck.headMs(i);
                 limited[i] = deck.headLimited(i);
             }
             clearing = hold;
@@ -337,7 +368,7 @@ struct Panel : sc::ui::CvBankPanel {
                     if (!m->clockPulses.load())
                         return hint + " (waiting for CLK)";
                     if (m->limited[i].load())
-                        return hint + " (limited to one loop)";
+                        return hint + " (limited to 16 seconds)";
                 }
                 return hint + " (T = triplet, . = dotted)";
             };
@@ -409,13 +440,36 @@ struct Panel : sc::ui::CvBankPanel {
                 p->effective = [m] { return m && m->armed.load(); };
             addParam(p);
         }
-        constexpr const char *stage[] = {"RECORD", "REPLAY", "MOTOR"};
+        auto *route = new sc::ui::PanelActionButton;
+        route->box = {{258, 281}, {74, 20}};
+        route->chevron = {pluginInstance, "expand_more"};
+        route->accent = [accent] { return sc::panelAccent(accent()); };
+        route->hint = [] { return std::string("Echo source: live input, recorded loop or both"); };
+        route->value = [m] {
+            return m ? m->getParamQuantity(Source)->getDisplayValueString() : std::string("Live");
+        };
+        route->activate = [m] {
+            if (!m)
+                return;
+            auto *menu = createMenu();
+            menu->addChild(createMenuLabel("Echo source"));
+            auto *q = static_cast<engine::SwitchQuantity *>(m->getParamQuantity(Source));
+            for (int i = 0; i < 3; ++i)
+                menu->addChild(createCheckMenuItem(q->labels[i], "",
+                    [id = m->id, i] {
+                        auto *deck = sc::findModule<Tape>(id);
+                        return deck && int(deck->params[Source].getValue()) == i;
+                    },
+                    [id = m->id, i] { setChoice(id, Source, i); }));
+        };
+        addChild(route);
+        constexpr const char *stage[] = {"MAGNET", "REPLAY", "MOTOR"};
         constexpr const char *off[] = {"SOFT", "FLAT", "CYCLIC"};
         constexpr const char *on[] = {"MAGNETIC", "HEADS", "IRREGULAR"};
         for (int i = 0; i < 3; i++) {
             float x = 258 + 77 * i;
-            chrome->addChild(new sc::ui::Caption({x, 287}, {74, 16}, stage[i]));
-            auto *p = createParam<sc::ui::PillToggle>({x, 309}, m, Magnetic + i);
+            chrome->addChild(new sc::ui::Caption({x, 303}, {74, 16}, stage[i]));
+            auto *p = createParam<sc::ui::PillToggle>({x, 321}, m, Magnetic + i);
             p->box.size = {74, 24};
             p->offLabel = off[i];
             p->onLabel = on[i];
@@ -464,6 +518,15 @@ struct Panel : sc::ui::CvBankPanel {
         sc::addAccentMenu(menu, source);
         if (!source)
             return;
+        for (int param : {Regenerate, PrintEcho}) {
+            auto *setting = static_cast<engine::SwitchQuantity *>(source->getParamQuantity(param));
+            menu->addChild(createIndexSubmenuItem(setting->name, setting->labels,
+                [id = source->id, param] {
+                    auto *m = sc::findModule<Tape>(id);
+                    return m ? size_t(m->params[param].getValue()) : size_t(0);
+                },
+                [id = source->id, param](size_t i) { setChoice(id, param, int(i)); }));
+        }
         auto *q = dynamic_cast<engine::SwitchQuantity *>(source->getParamQuantity(Resolution));
         menu->addChild(createIndexSubmenuItem(q->name, q->labels,
             [id = source->id] {
@@ -613,6 +676,32 @@ void tape::Panel::draw(const DrawArgs &args) {
         text(106, 182, 11, string::f("%+.2fx", speed), mint);
         text(155, 182, 11, string::f("%.2f s", sec), sc::gray(235));
     }
+    // Clocked take length describes the next capture. Delay times describe
+    // the independent echo strip, even when they exceed one recorder lap.
+    sc::ui::drawDisplayGlass(vg, 293, 281, 151, 20);
+    bool notesActive = false;
+    for (int j = 0; j < 3; ++j) {
+        float ms = source ? source->times[j].load() : 200.f * (j + 1);
+        text(318 + j * 50, 291, 10, ms < 1000 ? string::f("%.0fms", ms) : string::f("%.2fs", ms / 1000),
+             sc::displayAccent(headAccent(j)));
+        notesActive |= sync && noteIndex(source->params[Note1 + j].getValue());
+    }
+    auto hint = [&](int row, const std::string &s) {
+        text(272, sc::ui::rowY(row) + 10, 8, s, sc::panelAccent(sc::productAccent(sc::ProductId::Audio)));
+    };
+    if (sync) {
+        hint(0, state >= 2 ? "LOCK" : "NEXT");
+        if (state >= 2) {
+            hint(1, "1x");
+            hint(3, "OFF");
+        }
+        if (notesActive)
+            hint(2, string::f("%.2fx", source->scale.load()));
+    }
+    if (source && source->params[Regenerate].getValue() > .5f)
+        text(388, sc::ui::rowY(3) + 10, 8, "REGEN", sc::panelAccent(sc::kSignalCultRed));
+    if (source && source->params[PrintEcho].getValue() > .5f)
+        text(388, sc::ui::rowY(4) + 10, 8, "PRINT", sc::panelAccent(sc::kSignalCultRed));
     // The full stereo loop remains visible when playback is paused.
     sc::ui::drawDisplayGlass(vg, 12, 206, 200, 69);
     for (int channel = 0; channel < 2; channel++) {
