@@ -1,11 +1,45 @@
 #include "../src/tape/engine.hpp"
+#include "../src/tape/clock.hpp"
 #include <cassert>
 #include <cstdio>
 
 using namespace tape;
 
 int main() {
+    for (int sr : {8000, 44100, 48000, 96000, 192000}) {
+        for (int ppqn : {1, 4, 24}) {
+            ClockTake clock;
+            for (int i = 0; i <= sr / 2; ++i) {
+                bool pulse = false;
+                for (int k = 0; k <= ppqn; ++k)
+                    pulse |= i == int(std::round(double(k) * sr / (2 * ppqn)));
+                clock.listen(sr, pulse, 0);
+            }
+            assert(clock.ppqn == ppqn);
+            for (int i = 0; i < 8; ++i) {
+                auto take = clock;
+                take.pending = true;
+                assert(!take.start(false, true, i, false, sr * 64));
+                assert(!take.start(true, false, i, false, sr * 64));
+                assert(take.start(true, true, i, true, sr * 64));
+                assert(take.frames == int(std::round(sr * (1 << i) / 8.)));
+                assert(take.backwards && !take.advance(false));
+                for (int frame = 1; frame <= take.frames; ++frame)
+                    assert(take.advance(true) == (frame == take.frames));
+                assert(!take.advance(true) && !take.start(true, true, i, false, sr * 64));
+            }
+        }
+    }
+    ClockTake fixed;
+    fixed.listen(48000, true, 2);
+    fixed.elapsed = 11999;
+    fixed.listen(48000, true, 2);
+    assert(fixed.ppqn == 2 && fixed.duration(7) == 768000);
+    fixed.pending = true;
+    assert(!fixed.start(true, true, 7, false, 48000));
     Deck deck;
+    deck.prepare(48000);
+    assert(deck.capacity() >= 48000 * 64);
     deck.model = {false, false, false}; // Exact timing of the reference path.
     for (int sr : {44100, 48000, 96000, 192000}) {
         for (bool reverse : {false, true}) {
@@ -102,6 +136,22 @@ int main() {
                         assert(std::abs(o.mix.r + .44f * expected) < .0001f);
                     }
                 }
+            }
+        }
+    }
+    // Reorder the taps and verify their independent arrival times.
+    for (bool reverse : {false, true}) {
+        for (int j = 0; j < 3; ++j) {
+            deck.reset();
+            Controls settings{};
+            settings[Speed] = .5f;
+            settings[Head1 + j] = 1;
+            Transport write{true, true, false, reverse, false, false};
+            HeadPositions positions{3.25f, .25f, 1.5f};
+            int arrival = int(960 * positions[j]);
+            for (int i = 0; i <= arrival; ++i) {
+                auto o = deck.process(48000, i ? Stereo{} : Stereo{.5f, -.5f}, settings, write, positions);
+                assert(i == arrival ? o.echo.l > .2f : o.echo.l == 0);
             }
         }
     }

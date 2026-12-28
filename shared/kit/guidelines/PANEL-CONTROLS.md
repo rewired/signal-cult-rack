@@ -92,3 +92,13 @@ numbers independently of color.
 ## Trajectory display
 
 Use `sc::ui::TrajectoryDisplay` for a passive, multi-path XY preview. Supply normalized coordinates, path brightness, colors, optional horizontal clipping and short channel labels. The shared meter and value controls cannot show a spatial history. The display has no hit area or gestures. Place selectors and a named freeze toggle outside it. Use identical glass and geometry in both themes. Draw an empty grid before samples arrive and a bright dot at each current point. A frozen display keeps the last history visible. Indicate the state on the toggle and label each trace so color is optional for identification. An optional underlay may paint the sampled input under the grid during a visible draw. Keep the path and texture transforms identical. Strange Pact uses a 272 × 150 px display and the standard 24 px action buttons. Map is a latched panel action with a selected state and an XY indicator when an input is available. The context menu sets brightness. Keep video outputs independent of the underlay. The Strange Pact Scars toggle uses the same shared latched button (44 x 24, between coupling and Freeze). Its active state enables shared XY feedback. Click again to disable and clear. The separate Show scar trails menu check controls visibility on the panel and flat XY images.
+
+## Draggable display markers
+
+Use `sc::ui::DisplayMarkerDrag` from `sc/display_marker_drag.hpp` over a marker row.
+Supply signed pixels per parameter unit. Drag horizontally, Shift for fine
+adjustment, double-click to reset or right-click for numeric entry. The Rack
+tooltip names the parameter and shows its value. Keep rows distinct even
+when markers coincide. Tape uses three 188 × 23 px rows, top to bottom in
+head order, with the same geometry in both themes. Hollow dots indicate
+muted heads. The entire row remains active during motion and at zero gain.

@@ -16,6 +16,8 @@ inline constexpr const char *names[] = {"Length", "Speed",    "Spacing", "Wow", 
                                         "Head 3", "Feedback", "Drive",   "Wear", "Loop",   "Mix"};
 using Controls = std::array<float, Count>;
 inline constexpr Controls defaults{3.f / 11, .5f, .225f, .08f, .75f, .45f, .3f, .38f, .12f, .25f, .42f, .42f};
+using HeadPositions = std::array<float, 3>;
+inline constexpr HeadPositions regular{1, 2, 3};
 struct Transport {
     bool play, record, dub, reverse, home, erase;
 };
@@ -134,6 +136,7 @@ class Deck {
     std::vector<Cell> cells;
     uint32_t generation = 1;
     double phase = 0, wobble = 0, lastStep = 0;
+    HeadPositions ratios = regular;
     float rate = 0, speed = 1, spacing = 0;
     Stereo previous{}, filtered{};
     Motor motor;
@@ -169,6 +172,13 @@ class Deck {
   public:
     Model model;
     Deck() : cells(12 * 192000) {}
+    // Called outside process(), once per host rate change.
+    void prepare(float sr) {
+        if (sr >= 8000 && sr <= 192000)
+            cells.resize(int(sr * 64));
+        reset();
+    }
+    int capacity() const { return int(cells.size()); }
     void erase() {
         ++generation;
         clearSignal();
@@ -226,7 +236,9 @@ class Deck {
     float ratio() const { return speed; }
     float distance() const { return spacing / size; }
 
-    Output process(float sr, Stereo input, Controls c, Transport t) {
+    float headRatio(int i) const { return ratios[i]; }
+
+    Output process(float sr, Stereo input, Controls c, Transport t, HeadPositions target = regular, int loopFrames = 0) {
         if (!std::isfinite(sr) || sr < 8000 || sr > 192000)
             return {};
         for (auto &x : c)
@@ -239,7 +251,8 @@ class Deck {
         }
         if (t.erase)
             erase();
-        size = std::min(int(cells.size()), int(std::round(sr * (1 + 11 * c[Length]))));
+        size = std::clamp(loopFrames > 0 ? loopFrames : int(std::round(sr * (1 + 11 * c[Length]))),
+                          176, capacity());
         if (t.home || phase >= size) {
             phase = wobble = 0;
             motor = {};
@@ -250,6 +263,11 @@ class Deck {
         float slew = std::min(1.f, 100.f / sr);
         speed = init || t.home ? goal : speed + slew * (goal - speed);
         spacing = init || t.home ? gap : std::min(.3f * size, spacing + slew * (gap - spacing));
+        // At most 3.25 * 30% of a lap, so even the last tap stays behind the writer.
+        for (int i = 0; i < 3; ++i) {
+            float r = std::isfinite(target[i]) ? std::clamp(target[i], .25f, 3.25f) : regular[i];
+            ratios[i] = init || t.home ? r : ratios[i] + slew * (r - ratios[i]);
+        }
         auto fade = [&](float &blend, bool enabled) {
             float target = enabled ? 1.f : 0.f;
             blend = init || t.home ? target : blend + std::clamp(target - blend, -slew, slew);
@@ -292,7 +310,7 @@ class Deck {
         Stereo echo{};
         for (int i = 0; i < 3; i++) {
             float level = c[Head1 + i];
-            echo = echo + repro(i + 1, read(phase - direction * spacing * (i + 1))) * level;
+            echo = echo + repro(i + 1, read(phase - direction * spacing * ratios[i])) * level;
         }
         // Preserve independent head gains. Only coincident loud peaks
         // need headroom, regardless of how many knobs are turned up.
