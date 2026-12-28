@@ -58,10 +58,10 @@
       "id": "overchoir",
       "name": "Overchoir",
       "group": "Oscillator",
-      "title": "Shape a voice and weave a chord",
-      "lead": "Overchoir is a 28 HP stereo oscillator with up to 16 voices. Start with L and R into a stereo VCA at low gain. Use an external envelope for articulated notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
+      "title": "Strike a chord and morph between two spectra",
+      "lead": "Overchoir is a 40 HP stereo oscillator with up to 16 voices. Start with L and R into a stereo VCA at low gain. Leave EXCITE empty for a drone or patch triggers for struck notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
       "image": "Overchoir",
-      "w": 420,
+      "w": 600,
       "h": 380,
       "pinMode": "rect",
       "points": [
@@ -95,7 +95,7 @@
           106,
           35,
           "Tune",
-          "Transpose by up to 48 semitones either way. Tune and V/OCT together are limited to ±6 octaves. The eight CV controls update every 16 samples."
+          "Transpose by up to 48 semitones either way. Tune and V/OCT together are limited to ±6 octaves. The thirteen CV controls update every 16 samples."
         ],
         [
           8,
@@ -130,15 +130,15 @@
           "Spread each pair in opposite directions, up to ±0.23 Hz at the fundamental and ±3.23 Hz at the top. At zero, phase differences stop changing."
         ],
         [
-          243,
-          277,
-          170,
-          72,
+          540,
+          46,
+          54,
+          224,
           "L and R",
           "L and R each carry all voices as separate channels in the same order. Use either side for a single polyphonic cable. Use a polyphonic VCA before mixing voices down to stereo. Leave headroom when summing, as partials can align. Patch filtering, delay and reverb downstream. The two meters show the highest peak across voices over about 33 ms and fill at 5 V. They do not limit the output."
         ],
         [
-          243,
+          363,
           47,
           170,
           119,
@@ -146,7 +146,7 @@
           "The display follows voice 1. In a chord, 1/4 means voice 1 of four. The marks above the plot show root frequencies across voices. Unison notes overlap. The top right shows the first root in Hz. Each stem shows a partial pair. Its height follows amplitude on a square-root scale. Its position shows the centre frequency on a logarithmic scale from 16 Hz to 16 kHz. Turn Tune to move the whole bank. Try Bend to spread just the upper partials. The Bend and Beat readings include CV."
         ],
         [
-          243,
+          363,
           168,
           170,
           100,
@@ -192,6 +192,86 @@
           80,
           "Weave display",
           "The percentage follows voice 1. Each row represents one voice, starting at the top. Each column represents one partial from 1 to 24. Bright cells indicate stronger partials after shaping and sharing. In mono, bar height shows level. The display is read-only."
+        ],
+        [
+          243,
+          48,
+          111,
+          35,
+          "EXCITE",
+          "With a cable connected, a rising edge at 1 V strikes the voice. The voltage on that sample sets the strength, with 5 V giving half and 10 V full strength. Hold high for one strike. Return to 0.1 V or less to rearm. A mono trigger strikes every voice. Polyphonic triggers play individual voices. Unplug for continuous sound."
+        ],
+        [
+          243,
+          86,
+          111,
+          35,
+          "CAP A",
+          "Send a rising edge at 1 V to capture the 24 current partial levels in A at the next control update, within 16 samples. Return to 0.1 V or less before the next capture. Capture includes Body and Material weighting, before Memory, Weave and Excite. IN can be empty, live or held. A capture made with one active voice also supplies future chord voices."
+        ],
+        [
+          243,
+          124,
+          111,
+          35,
+          "CAP B",
+          "Capture a second spectrum using the same thresholds as CAP A. A mono trigger writes every active voice. A polyphonic trigger replaces only the selected voices. Both slots survive changes to IN and HOLD. Reset or reload clears both slots and the rolling history."
+        ],
+        [
+          243,
+          162,
+          111,
+          35,
+          "Decay",
+          "Set the time for the fundamental to fall by 60 dB from 60 ms to 12 s. Decay CV also affects ringing notes. In drone mode the display previews the setting."
+        ],
+        [
+          243,
+          200,
+          111,
+          35,
+          "Damp",
+          "At 0% all partials decay together. Raise Damp to shorten higher partials. The loss curve depends on Material. Compare Membrane and Glass with the same Decay. The root keeps its decay time."
+        ],
+        [
+          243,
+          238,
+          111,
+          35,
+          "Memory",
+          "Blend the current spectrum at 0% with the stored spectrum at 100%. Empty slots leave the current sound intact. A single filled slot supplies the entire stored sound. Pitch and partial tuning remain live. You can capture a new sound even at 100%."
+        ],
+        [
+          243,
+          276,
+          111,
+          35,
+          "Morph",
+          "With both slots filled, move from A at 0% to B at 100%. The centre blends equal amounts of both sets of levels. Raise Memory to hear it."
+        ],
+        [
+          243,
+          314,
+          111,
+          35,
+          "Flow",
+          "At the centre all partials follow Morph together. Positive values let highs follow lows. Negative values let lows follow highs. At either extreme the slowest partial covers about 63% of a step in 0.75 s. Requires both slots and a nonzero Memory setting."
+        ],
+        [
+          362,
+          277,
+          108,
+          72,
+          "Excite display",
+          "DRONE shows grey bars. In EXCITE the 24 bars follow the decay of each partial on voice 1. The strip below flashes on strikes and tracks the remaining fundamental level of each voice. Seconds and Damp include CV."
+        ],
+        [
+          471,
+          277,
+          122,
+          72,
+          "Memory display",
+          "A and B show the stored shapes for voice 1, each scaled to its own peak. The short strips show which voices have a capture in each slot. The white mark follows Morph. Turquoise marks show the 24 actual positions as Flow spreads them. MEM and FLOW show the effective values for voice 1."
         ]
       ],
       "markerEdges": [
@@ -210,10 +290,20 @@
         "top",
         "top",
         "bottom",
+        "bottom",
+        "top",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
         "bottom"
       ],
-      "tryIt": "Leave IN empty. Set Body to 80% and sweep Scan slowly. Watch the resonance peaks move. Turn Material from String through Plate to Reed. Connect four pitches to V/OCT, set Weave to 90% and patch a slow ramp into Scan with positive Influence. Watch bright cells move between rows while the four roots stay still. Then feed a changing sound into IN, wait four seconds and raise HOLD. The same controls now play the frozen spectrum.",
-      "keywords": "drone additive spectral memory hold scan shear oscillator polyphonic chord body material weave formants vowel membrane glass plate reed cluster"
+      "tryIt": "Leave IN empty. Set Body to 90%, Scan to zero and pulse CAP A. Move Scan to 2 s and pulse CAP B. Turn Memory fully up. Send a rising ramp to Morph with positive Influence. Raise Flow and watch the turquoise marks trail the white mark. Patch a chord to V/OCT and staggered triggers to EXCITE. Raise Damp and listen for the high partials fading before each root.",
+      "keywords": "drone additive spectral memory hold scan shear oscillator polyphonic chord body material weave formants vowel membrane glass plate reed cluster excite memory capture cap A B decay damp morph flow strike velocity"
     }
   ],
   "interactiveExamples": true,

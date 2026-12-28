@@ -52,6 +52,19 @@ int main() {
             if (i > sr / 5)
                 assert(std::abs(out.left) < 0.0001f && std::abs(out.right) < 0.0001f);
         }
+        // Fundamental RT60 and the slowest Flow time constant are in seconds.
+        e.excite.patched = true;
+        e.excite.update(sr, 0, 1, .2f);
+        e.excite.strike(10);
+        for (int i = 0; i < std::lround(.06 * sr); ++i)
+            e.render();
+        assert(std::abs(e.excite.envelope[0] - .001f) < .00001f);
+        assert(e.excite.envelope.back() < 1e-12f);
+        auto& ab = e.memoryAB;
+        ab.valid[0] = ab.valid[1] = true;
+        for (int i = 0; i < .75 * sr; i += 16)
+            ab.update(sr, 1, 1, 1);
+        assert(ab.position.front() == 1 && std::abs(ab.position.back() - .63212f) < .001f);
         std::printf("%d Hz passed, %.3f V fundamental\n", sr, -2 * fundamental / sr);
     }
 }

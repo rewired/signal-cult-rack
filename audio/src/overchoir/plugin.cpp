@@ -9,32 +9,38 @@ using namespace rack;
 #include "plot.hpp"
 
 struct Overchoir : sc::ui::CvBankModule {
-    enum { Tune, Scan, Shear, Bend, Beat, Body, Material, Weave, Count };
-    enum { Pitch = 5, Source, Hold };
+    enum { Tune, Scan, Shear, Bend, Beat, Body, Material, Weave, Decay, Damp, Memory, Morph, Flow, Count };
+    enum { Pitch = 5, Source, Hold, Excite = 16, CapA, CapB };
     // Keep saved Rack IDs for the original five pairs and three signal inputs.
-    static constexpr int baseId(int i) { return i < Body ? i : i + 5; }
-    static constexpr int depthId(int i) { return i < Body ? i + 5 : i + 8; }
+    static constexpr int baseId(int i) { return i < Body ? i : i < Decay ? i + 5 : i + 8; }
+    static constexpr int depthId(int i) { return i < Body ? i + 5 : i < Decay ? i + 8 : i + 13; }
     static constexpr int cvId(int i) { return i < Body ? i : i + 3; }
-    static constexpr const char* names[] = {"Tune", "Scan", "Shear",    "Bend",
-                                            "Beat", "Body", "Material", "Weave"};
-    static constexpr float defaults[] = {0.5f, 0.f, 0.5f, 0.08f, 0.32f, 0.f, 0.f, 0.f};
+    static constexpr const char* names[] = {"Tune",  "Scan",  "Shear", "Bend",   "Beat",  "Body", "Material",
+                                            "Weave", "Decay", "Damp",  "Memory", "Morph", "Flow"};
+    static constexpr float defaults[] = {0.5f, 0.f,  0.5f, 0.08f, 0.32f, 0.f, 0.f,
+                                         0.f,  .55f, .5f,  0.f,   0.f,   .5f};
     struct Channel {
         Engine voice;
         std::array<float, Count> controls{};
-        sc::SchmittGate latch;
+        sc::SchmittGate latch, trigger, capture[2];
     };
     std::array<Channel, 16> channels;
     int previous = 0, captureWidth = 0;
     bool shared = true;
     Meter meter;
+    unsigned monoSerial[2]{};
 
     Overchoir() {
         setDefaultAccent(sc::ProductId::Audio);
-        config(Count * 2, Count + 3, 2);
+        config(Count * 2, CapB + 1, 2);
         for (int i = 0; i < Count; ++i) {
             std::string name = names[i];
             if (i == Tune)
                 configParam(baseId(i), 0, 1, defaults[i], name, " st", 0, 96, -48);
+            else if (i == Decay)
+                configParam(baseId(i), 0, 1, defaults[i], name, " s", 200, .06f);
+            else if (i == Flow)
+                configParam(baseId(i), 0, 1, defaults[i], name, "%", 0, 200, -100);
             else if (i == Scan || i == Shear)
                 configParam(baseId(i), 0, 1, defaults[i], name, " s", 0, i == Scan ? 4 : 8,
                             i == Scan ? 0 : -4);
@@ -46,6 +52,9 @@ struct Overchoir : sc::ui::CvBankModule {
         configInput(Pitch, "Pitch (1 V/oct)");
         configInput(Source, "Spectral source");
         configInput(Hold, "Hold spectral history (gate)");
+        configInput(Excite, "Excite (strike, 1–10 V)");
+        configInput(CapA, "Capture A (trigger)");
+        configInput(CapB, "Capture B (trigger)");
         configOutput(0, "Left");
         configOutput(1, "Right");
     }
@@ -67,6 +76,9 @@ struct Overchoir : sc::ui::CvBankModule {
     void onReset(const ResetEvent& e) override {
         CvBankModule::onReset(e);
         channels[0].latch.reset();
+        for (auto& lane : channels)
+            lane.voice.memoryAB = {};
+        monoSerial[0] = monoSerial[1] = 0;
         previous = captureWidth = 0;
         shared = true;
     }
@@ -87,6 +99,12 @@ struct Overchoir : sc::ui::CvBankModule {
             auto& lane = channels[ch];
             if (ch >= previous) {
                 lane.voice.restart();
+                lane.trigger.reset();
+                lane.trigger.process(0.f);
+                for (auto& gate : lane.capture) {
+                    gate.reset();
+                    gate.process(0.f);
+                }
                 if (ch)
                     lane.latch.reset();
             }
@@ -112,12 +130,25 @@ struct Overchoir : sc::ui::CvBankModule {
         outputs[0].setChannels(count);
         outputs[1].setChannels(count);
         bool update = sync || root.control == 0;
+        const bool struck = inputs[Excite].isConnected();
         bool weave = false;
         Engine* bank[16];
         for (int ch = 0; ch < count; ++ch) {
             auto& lane = channels[ch];
             auto& voice = lane.voice;
             auto& controls = lane.controls;
+            auto& exc = voice.excite;
+            if (struck || exc.patched) {
+                float v = voltage(Excite, ch);
+                if (lane.trigger.process(v))
+                    exc.strike(v);
+                if (!struck)
+                    exc.envelope.fill(0);
+                exc.patched = struck;
+            }
+            for (int s = 0; s < 2; s++)
+                if (lane.capture[s].process(voltage(CapA + s, ch)))
+                    voice.memoryAB.pending |= 1u << s;
             if (update) {
                 voice.control = 0;
                 bank[ch] = &voice;
@@ -125,12 +156,29 @@ struct Overchoir : sc::ui::CvBankModule {
                     controls[i] = mod(i, ch).liveNorm;
                 weave |= controls[Weave] > 0;
                 controls[Tune] = voltage(Pitch, ch) + 8 * controls[Tune] - 4;
+                exc.update(args.sampleRate, controls[Decay], controls[Damp], controls[Material]);
+                voice.memoryAB.update(args.sampleRate, controls[Memory], controls[Morph],
+                                      2 * controls[Flow] - 1);
             }
             voice.prepare(args.sampleRate, voltage(Source, ch), sources > 0,
                           (gates > 1 ? lane : channels[0]).latch.isHigh(), controls[Tune], controls[Scan],
                           2 * controls[Shear] - 1, controls[Bend], controls[Beat],
                           shared && ch ? &root : nullptr,
                           {controls[Body], controls[Material], controls[Weave], ch, count});
+        }
+        // A single-voice capture becomes the starting timbre for later chords.
+        if (update) {
+            for (int s = 0; s < 2; ++s)
+                if (root.memoryAB.serial[s] != monoSerial[s]) {
+                    monoSerial[s] = root.memoryAB.serial[s];
+                    if (count != 1)
+                        continue;
+                    for (int ch = 1; ch < 16; ch++) {
+                        auto& mem = channels[ch].voice.memoryAB;
+                        mem.slot[s] = root.memoryAB.slot[s];
+                        mem.valid[s] = root.memoryAB.valid[s];
+                    }
+                }
         }
         if (update && weave)
             Engine::distribute(bank, count);
@@ -160,21 +208,27 @@ struct Panel : sc::ui::CvBankPanel {
         chrome->addChild(new Card({6, 46}, {110, 112}, Card::Kind::Input));
         chrome->addChild(new Card({6, 162}, {110, 188}, Card::Kind::Input));
         chrome->addChild(new Card({121, 46}, {115, 112}, Card::Kind::Input));
-        chrome->addChild(new Card({242, 276}, {172, 74}, Card::Kind::Output));
+        chrome->addChild(new Card({241, 46}, {115, 112}, Card::Kind::Input));
+        chrome->addChild(new Card({241, 162}, {115, 188}, Card::Kind::Input));
+        chrome->addChild(new Card({540, 46}, {54, 224}, Card::Kind::Output));
         auto label = [&](float x, float y, std::string s, bool out = false) {
             chrome->addChild(new sc::ui::Caption({x - 24, y - 5}, {48, 10}, s, 8.5f, out));
         };
         auto plot = std::make_shared<Plot>();
         auto screen = new sc::ui::PassiveDisplay;
-        screen->box = {{241, 46}, {174, 224}};
+        screen->box = {{361, 46}, {174, 224}};
         screen->plot = [m, plot](NVGcontext* vg, math::Vec) { plot->draw(vg, m ? &m->meter : nullptr); };
         addChild(screen);
         auto details = new sc::ui::PassiveDisplay;
         details->box = {{121, 162}, {115, 188}};
         details->plot = [plot](NVGcontext* vg, math::Vec) { plot->details(vg); };
         addChild(details);
+        auto memory = new sc::ui::PassiveDisplay;
+        memory->box = {{361, 276}, {233, 74}};
+        memory->plot = [plot](NVGcontext* vg, math::Vec) { plot->articulation(vg); };
+        addChild(memory);
         auto levels = new sc::ui::PassiveDisplay;
-        levels->box = {{250, 284}, {102, 58}};
+        levels->box = {{548, 56}, {38, 105}};
         levels->plot = [plot](NVGcontext* vg, math::Vec) {
             for (int ch = 0; ch < 2; ch++) {
                 for (int j = 0; j < 18; j++) {
@@ -182,7 +236,7 @@ struct Panel : sc::ui::CvBankPanel {
                     if (plot->data.peak[ch] * 3.6f <= j)
                         c = sc::surfacePalette(true).divider;
                     nvgBeginPath(vg);
-                    nvgRect(vg, 7 + j * 5, 6 + ch * 38, 3, 8);
+                    nvgRect(vg, 6 + ch * 15, 92 - j * 5, 11, 3);
                     nvgFillColor(vg, c);
                     nvgFill(vg);
                 }
@@ -191,20 +245,25 @@ struct Panel : sc::ui::CvBankPanel {
         addChild(levels);
         for (int i = 0; i < 3; i++) {
             float y = 66 + 38 * i;
+            label(300, y, i == 0 ? "EXCITE" : i == 1 ? "CAP A" : "CAP B");
+            addInput(createInputCentered<sc::ui::InputPort>({257, y}, m, Overchoir::Excite + i));
             label(76, y, i == 0 ? "V/OCT" : i == 1 ? "IN" : "HOLD");
             addInput(createInputCentered<sc::ui::InputPort>({25, y}, m, Overchoir::Pitch + i));
         }
         for (int i = 0; i < 2; ++i) {
-            float y = 294 + 38 * i;
-            label(368, y, i ? "R" : "L", true);
-            addOutput(createOutputCentered<sc::ui::OutputPort>({394, y}, m, i));
+            float y = 193 + 48 * i;
+            label(567, y - 18, i ? "R" : "L", true);
+            addOutput(createOutputCentered<sc::ui::OutputPort>({567, y}, m, i));
         }
         for (int i = 0; i < Overchoir::Count; ++i) {
             bool extra = i >= Overchoir::Body;
-            float y = extra ? 66 + 38 * (i - Overchoir::Body) : 180 + 38 * i;
-            float dx = extra ? 112 : 0;
+            bool articulation = i >= Overchoir::Decay;
+            float y = articulation ? 180 + 38 * (i - Overchoir::Decay)
+                      : extra      ? 66 + 38 * (i - Overchoir::Body)
+                                   : 180 + 38 * i;
+            float dx = articulation ? 232 : extra ? 112 : 0;
             int input = Overchoir::cvId(i);
-            label(extra ? 210.f : 93.f, y, string::uppercase(Overchoir::names[i]));
+            label(articulation ? 330.f : extra ? 210.f : 93.f, y, string::uppercase(Overchoir::names[i]));
             auto port = createInputCentered<sc::ui::InputPort>({25 + dx, y}, m, input);
             addInput(port);
             auto pair = sc::ui::addCvKnobPair(

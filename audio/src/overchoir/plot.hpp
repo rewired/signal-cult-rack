@@ -17,6 +17,8 @@ struct Snapshot {
     int count = 1;
     std::array<float, 16> roots{};
     float peak[2]{};
+    std::array<float, 16> strikes{};
+    std::array<unsigned, 16> slots{};
     std::array<Engine::Frame, 16> amplitudes{};
 };
 
@@ -29,6 +31,7 @@ struct Meter {
     float left = 0, right = 0;
 
     std::array<float, 16> roots{};
+    std::array<unsigned, 16> lastStrike{};
     const Engine* voices[16]{};
     void observe(int ch, const Engine& e, Engine::Pair pair) {
         if (!ch)
@@ -45,8 +48,14 @@ struct Meter {
         countdown = int(e.rate / 30);
         if (!ready.load(std::memory_order_acquire)) {
             frame.engine = e;
-            for (int i = 0; i < count; ++i)
+            for (int i = 0; i < count; ++i) {
                 frame.amplitudes[i] = voices[i]->gain;
+                const auto& exc = voices[i]->excite;
+                frame.strikes[i] = exc.patched && lastStrike[i] != exc.serial ? 1.f : exc.envelope[0];
+                lastStrike[i] = exc.serial;
+                auto& memory = voices[i]->memoryAB;
+                frame.slots[i] = unsigned(memory.valid[0]) + 2 * unsigned(memory.valid[1]);
+            }
             frame.count = count;
             frame.roots = roots;
             frame.trace = trace;
@@ -72,6 +81,75 @@ struct Plot {
         data.amplitudes[0] = data.engine.gain;
         data.bend = .08f;
         data.beat = .32f;
+    }
+
+    void articulation(NVGcontext* vg) {
+        if (!APP->window->uiFont)
+            return;
+        auto& e = data.engine;
+        auto& m = e.memoryAB;
+        auto& exc = e.excite;
+        auto pal = sc::surfacePalette(true);
+        auto ink = sc::displayAccent(sc::productAccent(sc::ProductId::Audio));
+        nvgFontFaceId(vg, APP->window->uiFont->handle);
+        auto text = [&](float x, float y, const char* s, NVGcolor c, bool right = false) {
+            nvgTextAlign(vg, (right ? NVG_ALIGN_RIGHT : NVG_ALIGN_LEFT) | NVG_ALIGN_MIDDLE);
+            nvgFontSize(vg, 8.5f);
+            nvgFillColor(vg, c);
+            nvgText(vg, x, y, s, nullptr);
+        };
+        auto rect = [&](float x, float y, float w, float h, NVGcolor c) {
+            nvgBeginPath(vg);
+            nvgRect(vg, x, y, w, h);
+            nvgFillColor(vg, c);
+            nvgFill(vg);
+        };
+        char buf[40];
+        text(7, 11, exc.patched ? "EXCITE" : "DRONE", pal.panelInk);
+        std::snprintf(buf, sizeof buf, "%.2f s", exc.seconds);
+        text(102, 11, buf, ink, true);
+        for (int i = 0; i < 24; i++) {
+            float power = exc.patched ? exc.envelope[i] : 1.f;
+            float h = std::min(1.f, std::sqrt(power)) * 20;
+            rect(7 + 4 * i, 20, 3, 21, pal.divider);
+            if (h > .1f)
+                rect(7 + 4 * i, 41 - h, 3, h, exc.patched ? ink : pal.mutedInk);
+        }
+        float dx = 96.f / data.count;
+        for (int i = 0; i < data.count; i++)
+            rect(7 + i * dx, 45, dx - 1, 4, nvgLerpRGBA(pal.divider, ink, std::sqrt(data.strikes[i])));
+        std::snprintf(buf, sizeof buf, "DAMP %.0f%%", exc.damp * 100);
+        text(7, 61, buf, pal.panelInk);
+        std::snprintf(buf, sizeof buf, "%d CH", data.count);
+        text(102, 61, buf, pal.mutedInk, true);
+        rect(109, 7, 1, 60, pal.divider);
+        std::snprintf(buf, sizeof buf, "MEM %.0f%%", 100 * m.mix);
+        text(116, 11, buf, pal.panelInk);
+        std::snprintf(buf, sizeof buf, "FLOW %+.0f%%", 100 * m.flow);
+        text(226, 11, buf, ink, true);
+        for (int s = 0; s < 2; s++) {
+            float y = 20 + s * 18;
+            text(116, y + 6, s ? "B" : "A", m.valid[s] ? ink : pal.mutedInk);
+            if (m.valid[s]) {
+                float maximum = .0001f;
+                for (float value : m.slot[s])
+                    maximum = std::max(maximum, value);
+                for (int i = 0; i < 24; i++) {
+                    float h = 12 * std::sqrt(m.slot[s][i] / maximum);
+                    auto c = nvgLerpRGBA(pal.mutedInk, ink, s ? m.position[i] : 1 - m.position[i]);
+                    rect(129 + 4 * i, y + 12 - h, 3, h + .5f, c);
+                }
+            } else
+                text(129, y + 6, "EMPTY", pal.mutedInk);
+            for (int ch = 0; ch < data.count; ch++)
+                rect(129 + dx * ch, y + 14, dx - 1, 1.4f, (data.slots[ch] & (1u << s)) ? ink : pal.divider);
+        }
+        text(116, 63, "A", pal.panelInk);
+        text(226, 63, "B", pal.panelInk, true);
+        rect(129, 63, 86, 1, pal.mutedInk);
+        for (float pos : m.position)
+            rect(129 + 85 * pos, 61, 1, 5, ink);
+        rect(128 + 85 * m.morph, 59, 3, 9, pal.panelInk);
     }
 
     void details(NVGcontext* vg) {

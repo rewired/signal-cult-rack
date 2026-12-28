@@ -30,11 +30,21 @@ int main() {
             m.inputs[M::Hold].channels = 1;
             for (int ch = 0; ch < n; ch++)
                 m.inputs[M::Pitch].setVoltage((ch - 5) / 12.f, ch);
+            for (int ch = 0; ch < n; ch++) {
+                m.inputs[M::Excite].setVoltage(10, ch);
+                m.inputs[M::CapA].setVoltage(10, ch);
+                m.inputs[M::CapB].setVoltage(10, ch);
+            }
             double sum = 0, ns[9] = {};
             for (int pass = -1; pass < 9; pass++) {
                 auto start = Clock::now();
                 for (int i = 0; i < 48000; i++) {
                     args.frame++;
+                    if (i % 2048 == 0 || i % 2048 == 1)
+                        for (int ch = 0; ch < n; ch++) {
+                            m.inputs[M::Excite].setVoltage(i % 2048 ? 0 : 10, ch);
+                            m.inputs[i % 4096 < 2048 ? M::CapA : M::CapB].setVoltage(i % 2048 ? 0 : 10, ch);
+                        }
                     if (i % 16 == 0)
                         for (int ch = 0; ch < n; ch++)
                             m.inputs[M::cvId(M::Material)].setVoltage((i % 12000) * .0008f - 5 + .05f * ch,
@@ -52,4 +62,24 @@ int main() {
             std::sort(ns, ns + 9);
             printf("voices %d input %d : %.1f ns checksum %.4f\n", n, source, ns[4], sum);
         }
+
+    for (bool hit : {false, true}) {
+        double ns[2000];
+        for (double& elapsed : ns) {
+            while (m.channels[0].voice.control)
+                m.process(args);
+            for (int j : {M::Excite, M::CapA, M::CapB})
+                for (int ch = 0; ch < 16; ch++)
+                    m.inputs[j].setVoltage(hit ? 10 : 0, ch);
+            auto start = Clock::now();
+            m.process(args);
+            elapsed = std::chrono::duration<double, std::nano>(Clock::now() - start).count();
+            for (int j : {M::Excite, M::CapA, M::CapB})
+                for (int ch = 0; ch < 16; ch++)
+                    m.inputs[j].setVoltage(0, ch);
+        }
+        std::sort(ns, ns + 2000);
+        printf("16 voices control tick simultaneous strike + A/B %d median %.0f ns p99 %.0f ns\n", hit,
+               ns[1000], ns[1980]);
+    }
 }

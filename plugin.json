@@ -112,7 +112,7 @@
       "slug": "Overchoir",
       "manualUrl": "https://docs.signal-cult.works/audio/overchoir/#overchoir",
       "name": "Overchoir",
-      "description": "16-voice stereo oscillator with formant shaping, six morphing materials, partial sharing and four-second spectral memory",
+      "description": "16-voice stereo oscillator with six materials, partial sharing, velocity-sensitive excitation, dual spectral snapshots and four-second history",
       "tags": [
         "Oscillator",
         "Additive",

@@ -90,7 +90,7 @@ int main() {
     static_assert(M::baseId(M::Beat) == 4 && M::depthId(M::Tune) == 5 && M::depthId(M::Beat) == 9);
     pitch.setChannels(1);
     pitch.setVoltage(0);
-    for (int id : {M::Body, M::Material, M::Weave}) {
+    for (int id : {M::Body, M::Material, M::Weave, M::Decay, M::Damp, M::Memory, M::Morph, M::Flow}) {
         auto& in = m.inputs[M::cvId(id)];
         in.channels = 16;
         m.params[M::baseId(id)].setValue(.5f);
@@ -147,5 +147,80 @@ int main() {
     m.params[M::baseId(M::Body)].setValue(0);
     step(32);
     assert(a.target == neutral);
-    std::puts("Overchoir polyphony, modulation and spectral controls passed");
+
+    static_assert(M::baseId(M::Body) == 10 && M::depthId(M::Weave) == 15);
+    pitch.setChannels(1);
+    auto& capA = m.inputs[M::CapA];
+    auto& capB = m.inputs[M::CapB];
+    auto& hit = m.inputs[M::Excite];
+    auto set = [&](int i, float x) { m.params[M::baseId(i)].setValue(x); };
+    set(M::Flow, .5f);
+    set(M::Memory, 1);
+    step(32);
+    assert(a.target == neutral);
+    capA.channels = 1;
+    capA.setVoltage(10);
+    step(1);
+    capA.setVoltage(0);
+    step(32);
+    assert(a.memoryAB.valid[0] && a.memoryAB.serial[0] == 1);
+    auto first = a.memoryAB.slot[0];
+    set(M::Body, 1);
+    set(M::Morph, 1);
+    step(32);
+    assert(a.target == neutral);
+    pitch.setChannels(16);
+    capB.channels = 16;
+    capB.setVoltage(10, 1);
+    step(32);
+    assert(!a.memoryAB.valid[1] && b.memoryAB.valid[1] && b.memoryAB.slot[0] == first);
+    for (int ch = 0; ch < 16; ch++)
+        capB.setVoltage(10, ch);
+    step(64);
+    for (auto& lane : m.channels) {
+        auto& mem = lane.voice.memoryAB;
+        assert(mem.serial[1] == 1 && mem.slot[0] == first && mem.slot[1] != first);
+    }
+    auto second = a.target;
+    assert(second != neutral);
+    set(M::Body, 0);
+    step(32);
+    assert(second == a.target);
+    set(M::Flow, 1);
+    set(M::Morph, 0);
+    step(32);
+    assert(a.memoryAB.position.front() == 0 && a.memoryAB.position.back() > .99f);
+    set(M::Flow, .5f);
+    step(32);
+    assert(a.target == neutral);
+    set(M::Flow, 0);
+    set(M::Morph, 1);
+    step(32);
+    assert(a.memoryAB.position.front() < .01f && a.memoryAB.position.back() == 1);
+    step(48000 * 7);
+    assert(!a.memoryAB.moving && !a.memoryAB.changed && a.target == second);
+    set(M::Memory, 0);
+    step(32);
+    assert(a.target == neutral);
+    hit.channels = 16;
+    set(M::Damp, 1);
+    step(512);
+    assert(a.excite.patched && std::abs(m.outputs[0].getVoltage()) < 1.e-5f);
+    hit.setVoltage(10, 0);
+    hit.setVoltage(5, 1);
+    step(1);
+    assert(a.excite.envelope[0] > .99f && b.excite.envelope[0] == a.excite.envelope[0] * .5f);
+    assert(m.channels[2].voice.excite.envelope[0] == 0);
+    step(2879);
+    assert(a.excite.serial == 1 && std::abs(a.excite.envelope[0] - .001f) < .00001f);
+    assert(a.excite.envelope.back() < .000001f);
+    hit.setVoltage(0);
+    step(1);
+    hit.setVoltage(10);
+    step(1);
+    assert(a.excite.serial == 2 && a.excite.envelope[0] > .99f);
+    hit.channels = 0;
+    step(32);
+    assert(!a.excite.patched);
+    std::puts("Overchoir polyphony, modulation, excitation and spectral memory passed");
 }

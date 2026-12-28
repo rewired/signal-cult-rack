@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include "shape.hpp"
+#include "articulation.hpp"
 
 namespace overchoir {
 
@@ -78,6 +79,8 @@ struct Engine : Spectrum {
     Frame phase{}, twin{}, increment{}, offset{}, gain{}, target{}, seed{};
     int control = 0;
     Shape shape;
+    TimbreMemory<bands> memoryAB;
+    Excitation<bands> excite;
     Frame response{}, preference{}, dry{}, modal{}, levels{}, bright{};
     float lastMaterial = -1;
     float lastPitch = 100, lastBend = 0, lastScan = 0, lastShear = 0, lastBody = 0, lastBeat = 0;
@@ -100,6 +103,8 @@ struct Engine : Spectrum {
         clearHistory();
         control = 0;
         gain.fill(0);
+        excite = {};
+        memoryAB.pending = 0;
         for (int i = 0; i < bands; ++i)
             phase[i] = twin[i] = std::fmod(i * (i + 1) * 0.019f, 1.f);
     }
@@ -114,10 +119,10 @@ struct Engine : Spectrum {
 
     void tune(const Spectrum& source, float pitch, float scan, float shear, float bend, float beat,
               Shape next = {}) {
-        if (cached && source.seeded && pitch == lastPitch && bend == lastBend && scan == lastScan &&
-            shear == lastShear && beat == lastBeat && next.body == lastBody &&
-            next.material == lastMaterial && next.weave == shape.weave && next.channel == shape.channel &&
-            next.voices == shape.voices) {
+        if (cached && !memoryAB.changed && !memoryAB.pending && source.seeded && pitch == lastPitch &&
+            bend == lastBend && scan == lastScan && shear == lastShear && beat == lastBeat &&
+            next.body == lastBody && next.material == lastMaterial && next.weave == shape.weave &&
+            next.channel == shape.channel && next.voices == shape.voices) {
             target = dry;
             return;
         }
@@ -155,9 +160,10 @@ struct Engine : Spectrum {
                 float c = .5f - .5f * sine(turn - std::floor(turn));
                 preference[i] = .015f + c * c * c * c;
             }
-            target[i] = weight * guard * levels[i];
+            target[i] = memoryAB.read(i, weight * levels[i]) * guard;
             energy += target[i] * target[i];
         }
+        memoryAB.pending = 0;
         // A floor preserves silence and prevents amplification of background noise.
         float scale = 2.8f / std::sqrt(energy + 0.04f);
         for (int i = 0; i < bands; ++i)
@@ -233,8 +239,17 @@ struct Engine : Spectrum {
 
     Pair render() {
         Pair out{};
+        if (excite.patched) {
+            // Short attack and click-free retriggers without resetting phase.
+            for (int i = 0; i < bands; ++i) {
+                gain[i] += std::min(1.f, 7 * slew) * (target[i] * excite.envelope[i] - gain[i]);
+                excite.envelope[i] *= excite.multiplier[i];
+            }
+        } else {
+            for (int i = 0; i < bands; ++i)
+                gain[i] += slew * (target[i] - gain[i]);
+        }
         for (int i = 0; i < bands; ++i) {
-            gain[i] += slew * (target[i] - gain[i]);
             phase[i] += increment[i] - offset[i];
             twin[i] += increment[i] + offset[i];
             phase[i] -= int(phase[i]);

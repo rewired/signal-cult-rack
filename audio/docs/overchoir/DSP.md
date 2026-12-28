@@ -12,7 +12,7 @@ Bend spreads upper frequencies according to a stiff-string curve. Beat detunes t
 
 ## Body, Material and Weave
 
-The first five base parameters and their five Influence parameters keep IDs 0–9. Body, Material and Weave use 10–12 with Influence at 13–15. The first eight inputs are unchanged. The new CV inputs occupy 8–10. All three default to zero. The 28 HP panel needs 8 HP more space than the previous development build.
+The first five base parameters and their five Influence parameters keep IDs 0–9. Body, Material and Weave use 10–12 with Influence at 13–15. The first eight inputs are unchanged. The new CV inputs occupy 8–10. All three default to zero. The next five controls use 16–20, with Influence at 21–25. Their CV inputs use 11–15, followed by EXCITE, CAP A and CAP B at 16–18. Allow 12 HP extra for the 40 HP panel when opening a patch from the 28 HP development build.
 
 Body blends the internal spectrum with three fixed-frequency resonances. Scan interpolates five sets of formant centres. Shear offsets that position by partial index. With external audio the same formants weight the band magnitudes instead of adding a synthetic excitation. The display plots the formant profile before material weighting and normalization.
 
@@ -21,6 +21,14 @@ Material linearly interpolates frequency ratios and gains between adjacent table
 Weave works on normalized amplitude targets before gain smoothing. For each upper rank, a voice contributes its squared target times its depth to a common pool. Redistribution weights that contribution by a periodic preference based on channel index, Scan and Shear. A silent channel cannot receive energy. Matching participation depths conserve power across voices unless the per-partial gain cap of 2 intervenes. For a single participant, the preference directly shapes the partials. The ratio between the second strongest and strongest depth blends these behaviours continuously. The fundamental is never pooled.
 
 All voices update synchronously every 16 samples. Redistribution takes two linear passes over participating voices. Material tables are reused while unchanged. Internal voices also cache static tuning and amplitudes. The UI reads a snapshot of the 24 smoothed amplitudes per voice at up to 30 Hz. No additional spectral analysis is needed.
+
+## Excite and Memory
+
+[Articulation](../../src/overchoir/articulation.hpp) runs separate state per voice even when voices share the input analyzer. A rising edge sets all 24 envelopes to the clipped trigger voltage divided by ten. The fundamental RT60 is 0.06 × 200^Decay seconds. At rank x from 0 to 1 the decay rate scales by 1 + Damp × loss × x × (1 + x) / 2. Material interpolates loss across 4, 8, 2, 1.2, 6 and 3. A second-order approximation to exp(−k) gives a per-sample multiplier. Coefficients change only when the rate or relevant controls change. Phase stays continuous on retrigger.
+
+Each CAP edge sets a bit until the next 16-sample update. Repeated edges in that window coalesce. Each snapshot stores 24 linear levels after Body and Material, before Nyquist attenuation, normalization, Weave and Excite. A and B together require 3,072 bytes across 16 voices. Captures contain neither phase nor frequency. Capturing on one active channel seeds all future channels. All slots are volatile. The four-second history remains independent.
+
+Flow applies a one-pole lag to each rank's Morph position at control rate. The time constant is 0.75 × Flow² × x² seconds, with rank order reversed for negative Flow. Once all positions are within 0.0005 of the destination they snap to it. Static internal spectra can reuse the previous tuning and gain targets. The UI samples envelopes, slot flags and voice 1 spectra through the existing 30 Hz mailbox.
 
 ### Active modulation benchmark
 
@@ -32,7 +40,15 @@ Median ns per sample frame at 48 kHz on Windows x64, nine one-second passes afte
 | 4 | 199.45 | 359.50 | 397.40 | 444.26 |
 | 16 | 771.55 | 1398.32 | 1509.92 | 1794.51 |
 
-A separate [Rack process benchmark](../../tests/overchoir_rack_bench.cpp) drives all eight CV inputs and sweeps Material. It includes test signal generation, Rack parameter evaluation, gate processing, metering and snapshot publication. The harness acknowledges frames without drawing them. It excludes host scheduling, UI drawing and audio drivers. At 16 voices it measured 1632 ns internally, 1758 ns with mono input and 1994 ns with 16 audio channels. These are medians, not real-time deadlines. Compile like the Rack polyphony test with the same SDK and runtime, using this file as the source.
+The [Rack process benchmark](../../tests/overchoir_rack_bench.cpp) connects all 13 CV inputs, sweeps Material, strikes all voices every 2048 samples and alternately writes A and B. It includes test signal generation, Rack parameter evaluation and display data publication. It excludes host scheduling, drawing and audio drivers. Compile with the Rack polyphony test SDK and runtime, using this file as the source and targeting Nehalem. Windows x64 at 48 kHz gave the following medians in ns per complete sample frame across nine one-second passes.
+
+| Voices | Internal | Mono input | 16 inputs |
+| --- | ---: | ---: | ---: |
+| 1 | 138 | 161 | — |
+| 4 | 468 | 514 | — |
+| 16 | 1877 | 2042 | 2286 |
+
+The final test isolates the heavier control update with 16 audio channels. With stationary controls, 2,000 updates measured 16.2 µs median and 19.1 µs p99. Simultaneous EXCITE, CAP A and CAP B on all voices measured 16.3 µs median and 21.7 µs p99. Individual updates can exceed the 20.83 µs sample interval. These timings do not establish an audio buffer deadline guarantee.
 
 ## Original engine measurements
 
