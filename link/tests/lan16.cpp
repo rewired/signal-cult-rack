@@ -4,6 +4,10 @@
 #include "../src/plugin.cpp"
 #include <cassert>
 #include <limits>
+#ifdef _WIN32
+#include <filesystem>
+#include <fstream>
+#endif
 #ifndef _WIN32
 #include <fcntl.h>
 #include <sys/resource.h>
@@ -309,6 +313,41 @@ void localClock() {
     puts("PASS local clock, simultaneous commands and tempo retention");
 }
 
+#ifdef _WIN32
+// Rack Free on Windows accepts only one standalone process. Answer its Send
+// through the same Link engine used in the plugin, in a disposable profile.
+int rackPeer(const char* evidence) {
+    namespace fs = std::filesystem;
+    ::Engine engine;
+    if (!loadSecuritySettings(engine, "SignalCultLink-security.json"))
+        return 1;
+    auto tx = engine.addSend();
+    engine.request(true);
+    const auto deadline = std::chrono::steady_clock::now() + 160s;
+    const auto report = fs::path(evidence);
+    bool replied = false;
+    while (std::chrono::steady_clock::now() < deadline) {
+        if (!replied) {
+            for (const auto& bank : engine.available()) {
+                if (bank->signal[0].volts[0].load() != 3.75f)
+                    continue;
+                tx->signal[0].volts[0] = -2.25f;
+                std::ofstream(report / "B" / "passed.txt") << "Link peer received +3.75 V and sent -2.25 V";
+                replied = true;
+                break;
+            }
+        }
+        if (replied && fs::exists(report / "A" / "passed.txt")) {
+            engine.request(false);
+            return 0;
+        }
+        std::this_thread::sleep_for(10ms);
+    }
+    std::fprintf(stderr, "Rack peer timed out (replied=%d)\n", int(replied));
+    return 1;
+}
+#endif
+
 void loopback() {
     ::Engine a, b;
     auto key = crypto::generateRoomKey();
@@ -375,6 +414,10 @@ void sockets() {
 } // namespace
 int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
+#ifdef _WIN32
+    if (argc == 3 && std::strcmp(argv[1], "--rack-peer") == 0)
+        return rackPeer(argv[2]);
+#endif
     if (argc > 1) {
         if (argc != 2 || std::strcmp(argv[1], "--loopback") != 0) return 2;
         loopback();

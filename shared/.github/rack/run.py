@@ -21,11 +21,11 @@ OUT.mkdir()
 ARCH = os.environ['ARCH']
 MAC = ARCH.startswith('mac-')
 WIN = ARCH == 'win-x64'
-ROOT = Path(tempfile.mkdtemp(prefix='sc-rack-'))
+temporary = tempfile.TemporaryDirectory(prefix='sc-rack-')
+ROOT = Path(temporary.name)
 USER = ROOT / 'user'
 PLUGINS = USER / ('plugins-' + ARCH)
 PLUGINS.mkdir(parents=True)
-os.chdir(ROOT)
 
 
 def fetch(url, digest, path):
@@ -49,6 +49,9 @@ def install():
         sp.run([seven, 'x', '-y', '-oRack2Free', 'Rack.exe'], check=True)
         sp.run([seven, 'e', '-y', '-oRack2Free', 'mesa.7z',
                 'x64/opengl32.dll', 'x64/libgallium_wgl.dll'], check=True)
+        for library in ('opengl32.dll', 'libgallium_wgl.dll'):
+            if not (system / library).is_file():
+                raise FileNotFoundError(library)
         os.environ['GALLIUM_DRIVER'] = 'llvmpipe'
     elif MAC:
         fetch(base + 'mac-x64+arm64.pkg',
@@ -158,6 +161,7 @@ def sdk_path():
         return WORK / 'Rack-SDK'
     sdk = ROOT / 'sdk.zip'
     digest = {
+        'win-x64': '12f2043311db98592bdf73a7797e8a957c47950c3c8c17c7ff6421eb0015a05c',
         'lin-x64': '420da2452def7b195f98e3a0650c35f1e0f058a98a71840b4347d3d203618532',
         'mac-x64': '9b8b0d7582ca25fac879f8f64de40f2481df2fd903b65f3abb5d6801689060ec',
         'mac-arm64': '29414e52417992cbafa47e30f947c3c0c7a34e5c424bb83c5a0af8c24840481f',
@@ -195,10 +199,12 @@ def panels():
 
 
 def live():
-    # Separate profiles and separate Rack processes. Only the ephemeral
-    # OS-keyring reference is shared. Never archive either user directory.
+    # Share only the temporary session settings after A starts. Never archive either profile.
     other = ROOT / 'other'
-    shutil.copytree(USER, other)
+    if WIN:
+        other.mkdir()
+    else:
+        shutil.copytree(USER, other)
     with ThreadPoolExecutor(max_workers=2) as pool:
         a = pool.submit(launch, 'A')
         key = USER / 'SignalCultLink-security.json'
@@ -209,7 +215,13 @@ def live():
         if a.done():
             a.result()
         shutil.copyfile(key, other / key.name)
-        b = pool.submit(launch, 'B', user=other)
+        if WIN:
+            # A second Rack.exe exits before creating a profile on Windows.
+            (OUT / 'B').mkdir()
+            b = pool.submit(sp.run, [WORK / 'link/build/lan16.exe', '--rack-peer', OUT],
+                            cwd=other, check=True, timeout=180)
+        else:
+            b = pool.submit(launch, 'B', user=other)
         a.result()
         b.result()
     for role in ['A', 'B']:
@@ -229,31 +241,38 @@ def live():
     assert min(diff) > 5 and all(max(ImageStat.Stat(f).stddev) > 12 for f in frames)
 
 
-assert platform.machine().lower() == ('amd64' if WIN else 'arm64' if ARCH == 'mac-arm64' else 'x86_64')
-SDK = sdk_path()
-if WIN:
-    SDK = sp.check_output(['cygpath', '-u', SDK], text=True).strip()
-EXE, SYSTEM = install()
-VERSIONS = packages()
-if 'SignalCult' in VERSIONS:
-    # Use the verified Rack Free runtime already extracted for the integration test.
-    if WIN:
-        runtime = sp.check_output(['cygpath', '-u', SYSTEM], text=True).strip()
-        os.environ['PATH'] = str(SYSTEM) + os.pathsep + os.environ['PATH']
-    elif MAC:
-        runtime = next(EXE.parent.parent.rglob('libRack.dylib')).parent
-    else:
-        runtime = EXE.parent
-    sp.run(['make', '-j2', 'test-drift', 'test-filtercult', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime}'],
-           cwd=WORK / 'audio', check=True)
-    sp.run(['make', '-j2', 'test-lan16', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime}'],
-           cwd=WORK / 'link', check=True)
-prepare()
+os.chdir(ROOT)
 try:
-    live()
+    assert platform.machine().lower() == ('amd64' if WIN else 'arm64' if ARCH == 'mac-arm64' else 'x86_64')
+    SDK = sdk_path()
+    if WIN:
+        SDK = sp.check_output(['cygpath', '-u', SDK], text=True).strip()
+    EXE, SYSTEM = install()
+    VERSIONS = packages()
+    if 'SignalCult' in VERSIONS:
+        # Use the verified Rack Free runtime already extracted for the integration test.
+        if WIN:
+            runtime = sp.check_output(['cygpath', '-u', SYSTEM], text=True).strip()
+            # Native tests need the compiler's C++ runtime. Rack.exe itself
+            # loads its bundled DLLs from the application directory first.
+            os.environ['PATH'] += os.pathsep + str(SYSTEM)
+        elif MAC:
+            runtime = next(EXE.parent.parent.rglob('libRack.dylib')).parent
+        else:
+            runtime = EXE.parent
+        sp.run(['make', '-j2', 'test-drift', 'test-filtercult', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime}'],
+               cwd=WORK / 'audio', check=True)
+        sp.run(['make', '-j2', 'test-lan16', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime}'],
+               cwd=WORK / 'link', check=True)
+    prepare()
+    try:
+        live()
+    finally:
+        panels()
+    if TARGET:
+        tested = (OUT / 'tested.sha256').read_text().split()[0]
+        if hashlib.sha256(TARGET.read_bytes()).hexdigest() != tested:
+            raise ValueError('Package changed during Rack tests')
 finally:
-    panels()
-if TARGET:
-    tested = (OUT / 'tested.sha256').read_text().split()[0]
-    if hashlib.sha256(TARGET.read_bytes()).hexdigest() != tested:
-        raise ValueError('Package changed during Rack tests')
+    os.chdir(WORK)
+    temporary.cleanup()
