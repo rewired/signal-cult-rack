@@ -518,6 +518,7 @@ struct RiftPanel final : VideoNode {
         VideoNode::step();
     }
     explicit RiftPanel(M* m) : VideoNode(m, 48, "Strange Pact", nullptr, M::Outputs), evaluator(m) {
+        productFooter = "SIGNAL CULT AUDIO";
         rift::Layout controls{*this, m, pluginInstance};
         controls.drawMap = [this, m](NVGcontext* vg, const rift::ViewSettings& v) {
             return sampler.drawMap(vg, m, v);
