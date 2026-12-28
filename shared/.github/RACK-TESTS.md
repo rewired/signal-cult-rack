@@ -1,6 +1,6 @@
 # Running Signal Cult in VCV Rack Free
 
-[Signal Cult for VCV Rack](https://docs.signal-cult.works/) � [Signal Cult Rack workflow](https://github.com/rewired/signal-cult-rack/actions/workflows/plugin.yml)
+[Signal Cult for VCV Rack](https://docs.signal-cult.works/) · [Signal Cult Rack workflow](https://github.com/rewired/signal-cult-rack/actions/workflows/plugin.yml)
 
 ## Package checks
 
@@ -14,7 +14,7 @@ Run on disposable runners only. The same Rack runtime runs the native Drift, Fil
 
 Download each rack-test-* artifact within 14 days. The file packages.sha256 identifies the inputs. In a plugin workflow tested.sha256 identifies the archive under review.
 
-1. **Live signals** use the same packages as the preview checks. Two Rack processes run in separate profiles on one machine. The driver connects modules in memory and operates Link through the session and routing menus. Both processes must count at least three Drift clock edges, measure over 10,000 non-silent Filter Rite samples from a 220 Hz input with no non-finite output, and receive over 4,096 matching Link samples. A sends +3.75 V and B sends −2.25 V. See `A/passed.txt` and `B/passed.txt`. The driver reads the Monitor texture before and after a Pattern change. Inspect `rings.png` and `stripes.png` for visual correctness. The automatic check measures contrast and change.
+1. **Live signals** use the same packages as the preview checks. Linux and macOS run two Rack processes in separate profiles on one machine. On Windows a second standalone Rack process exits at startup. The packaged plugin runs as A and the native LAN16 test process runs a separate Link engine as B. The Windows peer sends its response only after receiving the expected voltage from A. The driver connects modules in memory and operates Link through the session and routing menus. Each Rack process must count at least three Drift clock edges, measure over 10,000 non-silent Filter Rite samples from a 220 Hz input with no non-finite output, and receive over 4,096 matching Link samples. A sends +3.75 V and B sends −2.25 V. See `A/passed.txt` and `B/passed.txt`. The driver reads the Monitor texture before and after a Pattern change. Inspect `rings.png` and `stripes.png` for visual correctness. The automatic check measures contrast and change.
 2. **Panel previews** run after the live test. Rack renders the panels with `-t 1`. Every module in each manifest must produce a PNG with sufficient height and contrast. The PNGs are grouped by plugin slug. This phase also runs after a live test failure.
 
 Read the Rack logs and console files for each phase. Keep profile directories and keychain data out of artifacts.
