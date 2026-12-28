@@ -432,10 +432,39 @@ static void keepRhythm() {
     CHECK(!d.rhythms[0].load().form && !d.meters[9]);
 }
 
+static void checkTrackDefaults(Drift& d) {
+    auto compare = [&](int first, int id) {
+        auto* reference = d.getParamQuantity(first);
+        auto* q = d.getParamQuantity(id);
+        CHECK(reference && q);
+        float expected = reference->defaultValue;
+        float actual = d.params[id].getValue();
+        if (q->defaultValue != expected || actual != expected) {
+            std::fprintf(stderr, "%s: default %g, value %g, expected %g from %s\n",
+                         q->name.c_str(), q->defaultValue, actual, expected, reference->name.c_str());
+            std::exit(EXIT_FAILURE);
+        }
+    };
+    for (int t = 0; t < 8; ++t) {
+        for (int c = 0; c < trackParamCount; ++c)
+            if (c != Seed) // Each track starts with its own random sequence.
+                compare(trackParamId(0, c), trackParamId(t, c));
+        for (int c = 0; c < ExtraCount; ++c)
+            compare(extra(0, c), extra(t, c));
+        for (int c = 0; c < MusicalCount; ++c)
+            compare(music(0, c), music(t, c));
+        for (int base : {RoleAt, ReplyAt, PhraseAt, RangeLow, RangeHigh})
+            compare(base, base + t);
+        for (int base : grooveIds)
+            compare(base, base + t);
+    }
+}
+
 static void initializeDrift() {
     auto module = std::make_unique<Drift>();
     auto fresh = std::make_unique<Drift>();
     Drift& d = *module;
+    checkTrackDefaults(d);
     step(d, 0);
     CHECK(!d.val(Run) && d.waiting && !d.running);
     for (int t = 0; t < 8; ++t) {
@@ -462,6 +491,7 @@ static void initializeDrift() {
         d.view[t].pending = 123;
     }
     d.onReset({});
+    checkTrackDefaults(d);
     CHECK(!d.cvRightBanks && d.commands.empty() && d.waiting && !d.recordedBars);
     CHECK(d.activeScene == -1 && d.requested == -1 && d.copied == -1);
     CHECK(d.barStep == -1 && d.quarterPhase == -1 && d.beat == 0);
