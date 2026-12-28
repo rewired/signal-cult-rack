@@ -1,5 +1,7 @@
 SC_KIT_DIR ?= ../shared/kit
 SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp
+SOURCES += src/ampcone/plugin.cpp
+build/src/ampcone/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
@@ -63,4 +65,10 @@ test-score:
 	$(CXX) -std=c++17 -O2 tests/score_regression.cpp -o build/check-score-regression
 	./build/check-score-regression
 
-test-native: test-score test-drift test-filtercult
+.PHONY: test-ampcone
+test-ampcone:
+	@mkdir -p build
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/ampcone.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-ampcone
+	$(RACK_TEST_ENV) ./build/check-ampcone
+
+test-native: test-score test-drift test-filtercult test-ampcone

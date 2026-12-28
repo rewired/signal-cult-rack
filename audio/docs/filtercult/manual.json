@@ -8,6 +8,11 @@
   "title": "Filter Rite · Signal Cult Audio",
   "titleSuffix": "Filter Rite · Signal Cult Audio",
   "crossLinks": {
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
     "drift": {
       "site": "../drift/#all",
       "offline": "Drift.html#all",
@@ -25,6 +30,10 @@
     }
   },
   "headerLinks": [
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
     {
       "label": "All audio modules ↗",
       "href": "@@LINK:home@@"

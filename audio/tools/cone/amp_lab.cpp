@@ -1,4 +1,4 @@
-#include "amp.hpp"
+#include "../../src/ampcone/amp.hpp"
 #include <chrono>
 #include <fstream>
 #include <iostream>

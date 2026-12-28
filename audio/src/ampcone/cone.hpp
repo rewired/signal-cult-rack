@@ -53,7 +53,7 @@ template <int Factor> class Speaker {
     double dt, thermalStep, ir, halfDt, pole, lp1 = 0, lp2 = 0;
     std::array<Mode, 6> modes;
     Phase up, even, odd;
-    double previousOdd = 0;
+    double previousOdd = 0, rawPole = 0;
 
     double step(double volts) {
         // Freeze the secant stiffness and reciprocal motor at predicted mid-stroke.
@@ -65,8 +65,7 @@ template <int Factor> class Speaker {
         const double inv = 1 / (ir + re + p.sourceOhms);
         const double freeCurrent = (volts + ir * current) * inv;
         const double mr = p.mass / halfDt;
-        const double vm = (mr * v + bl * freeCurrent - k * x) /
-                          (mr + p.damping + k * halfDt + bl * bl * inv);
+        const double vm = (mr * v + bl * freeCurrent - k * x) / (mr + p.damping + k * halfDt + bl * bl * inv);
         const double im = freeCurrent - bl * inv * vm;
         acceleration = (vm - v) / halfDt;
         current = 2 * im - current;
@@ -78,13 +77,27 @@ template <int Factor> class Speaker {
     }
 
   public:
+    double raw = 0;
+    void updateMechanical(const Driver& driver) {
+        p.mass = driver.mass;
+        p.stiffness = driver.stiffness;
+        p.damping = driver.damping;
+        p.motor = driver.motor;
+        p.asymmetry = driver.asymmetry;
+        p.breakup = driver.breakup;
+        p.heat = driver.heat;
+        p.sourceOhms = driver.sourceOhms;
+    }
     // End-of-step position, velocity, current and temperature rise. Midpoint acceleration and loss.
     double x = 0, v = 0, current = 0, temperature = 0, acceleration = 0, power = 0;
     Speaker(double fs, Driver driver)
-        : p(driver), dt(1 / (fs * Factor)), thermalStep(dt / p.thermalSeconds),
-          ir(2 * p.inductance / dt), halfDt(dt / 2), pole(1 - std::exp(-6.283185307179586 * 5200 / fs)),
-          modes{{{fs, 870, 3, .45}, {fs, 1510, 5, -.43}, {fs, 2150, 7, .85},
-                 {fs, 2840, 9, 1.4}, {fs, 3690, 6, -.55}, {fs, 4460, 10, 1.1}}} {}
+        : p(driver), dt(1 / (fs * Factor)), thermalStep(dt / p.thermalSeconds), ir(2 * p.inductance / dt),
+          halfDt(dt / 2), pole(1 - std::exp(-6.283185307179586 * 5200 / fs)), modes{{{fs, 870, 3, .45},
+                                                                                     {fs, 1510, 5, -.43},
+                                                                                     {fs, 2150, 7, .85},
+                                                                                     {fs, 2840, 9, 1.4},
+                                                                                     {fs, 3690, 6, -.55},
+                                                                                     {fs, 4460, 10, 1.1}}} {}
 
     double process(double volts) {
         double a;
@@ -97,8 +110,10 @@ template <int Factor> class Speaker {
             a = step(volts);
         }
         // Relative on-axis pressure proxy. Modal filter bank at host rate.
+        rawPole += pole * (a - rawPole);
+        raw += pole * (rawPole - raw);
         double sum = 0;
-        for (auto &mode : modes)
+        for (auto& mode : modes)
             sum += mode.tick(a);
         lp1 += pole * (a + p.breakup * sum - lp1);
         lp2 += pole * (lp1 - lp2);

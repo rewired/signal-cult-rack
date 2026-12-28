@@ -7,6 +7,7 @@ struct AmpSettings {
     double drive = 2.4, bias = .16, tightHz = 42;
     double bass = 1, mid = .82, treble = 1.15; // Linear band gains
     double master = 1.25, rail = 24, sag = .7;
+    double presence = 0;
 };
 
 struct Decimator {
@@ -27,7 +28,8 @@ class Amp {
     Phase up;
     Decimator out, tap;
     double tight, coupling, low, high, attack, release, offset;
-    double dc = 0, block = 0, bass = 0, body = 0, envelope = 0;
+    double dc = 0, block = 0, bass = 0, body = 0, envelope = 0, presenceLow = 0;
+    double presencePole, rate;
 
     static double clip(double x) { return x / std::sqrt(1 + x * x); }
 
@@ -41,14 +43,27 @@ class Amp {
         return p.bass * bass + p.mid * (body - bass) + p.treble * (ac - body);
     }
 
+    double powerStage(double input) {
+        presenceLow += presencePole * (input - presenceLow);
+        return clip(p.master * (input + p.presence * (input - presenceLow)));
+    }
+
   public:
+    void update(const AmpSettings& settings) {
+        if (settings.tightHz != p.tightHz)
+            tight = -std::expm1(-3.141592653589793 * settings.tightHz / rate);
+        p = settings;
+        offset = clip(p.bias);
+    }
     double pre = 0, supply = 0;
     Amp(double fs, AmpSettings settings) : p(settings) {
+        rate = fs;
         auto pole = [fs](double hz) { return -std::expm1(-3.141592653589793 * hz / fs); };
         tight = pole(p.tightHz);
         coupling = pole(12);
         low = pole(240);
         high = pole(1800);
+        presencePole = pole(3200);
         attack = -std::expm1(-1 / (.012 * fs));
         release = -std::expm1(-1 / (.18 * fs));
         offset = clip(p.bias);
@@ -62,7 +77,8 @@ class Amp {
         const double a = step(up.delay());
         const double b = step(half);
         pre = tap.process(a, b);
-        return supply * out.process(clip(p.master * a), clip(p.master * b));
+        const double first = powerStage(a);
+        return supply * out.process(first, powerStage(b));
     }
 };
 } // namespace cone

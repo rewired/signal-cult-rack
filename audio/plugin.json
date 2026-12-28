@@ -97,6 +97,20 @@
         "Utility"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
+    },
+    {
+      "slug": "Amp",
+      "name": "AMP",
+      "manualUrl": "https://docs.signal-cult.works/audio/ampcone/#amp",
+      "description": "Mono preamp and power stage with sag, three-band tone controls and optional CONE load feedback",
+      "tags": ["Distortion", "Equalizer", "Effect"]
+    },
+    {
+      "slug": "Cone",
+      "name": "CONE",
+      "manualUrl": "https://docs.signal-cult.works/audio/ampcone/#cone",
+      "description": "Nonlinear mono speaker with motion and heat outputs, standalone or coupled to AMP",
+      "tags": ["Physical modeling", "Distortion", "Effect"]
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
