@@ -1,4 +1,5 @@
 #include <sc/ui.hpp>
+#include <sc/passive_display.hpp>
 
 #include <cassert>
 #include <cmath>

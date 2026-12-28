@@ -1,12 +1,12 @@
 SC_KIT_DIR ?= ../shared/kit
-SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp
+SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp src/strata/plugin.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
-build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/strata/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
 # Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
@@ -63,4 +63,10 @@ test-score:
 	$(CXX) -std=c++17 -O2 tests/score_regression.cpp -o build/check-score-regression
 	./build/check-score-regression
 
-test-native: test-score test-drift test-filtercult
+.PHONY: test-strata
+test-strata:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 tests/strata.cpp -o build/check-strata
+	./build/check-strata
+
+test-native: test-strata test-score test-drift test-filtercult

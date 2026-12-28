@@ -109,6 +109,17 @@
       "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
     },
     {
+      "slug": "Strata",
+      "manualUrl": "https://docs.signal-cult.works/audio/strata/#strata",
+      "name": "Strata",
+      "description": "Stereo additive oscillator with a scannable four-second spectral memory",
+      "tags": [
+        "Oscillator",
+        "Additive",
+        "Stereo"
+      ]
+    },
+    {
       "slug": "FormatMaster",
       "manualUrl": "https://docs.signal-cult.works/video/#FormatMaster",
       "name": "Format Master",

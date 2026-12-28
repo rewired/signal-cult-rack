@@ -1,0 +1,164 @@
+// Included in namespace strata. Only one side owns the snapshot at a time.
+struct Trace {
+    static constexpr int length = 256;
+    std::array<Engine::Pair, length> samples{};
+    int next = 0;
+    void push(Engine::Pair p) {
+        samples[next] = p;
+        next = (next + 1) % length;
+    }
+};
+
+struct Snapshot {
+    Engine engine;
+    Trace trace;
+    float scan = 0, shear = 0, bend = 0, beat = 0;
+    bool held = false;
+    float peak[2]{};
+};
+
+struct Meter {
+    static_assert(std::atomic<bool>::is_always_lock_free);
+    Snapshot frame;
+    Trace trace;
+    std::atomic<bool> ready{false};
+    int countdown = 0;
+    float left = 0, right = 0;
+
+    void push(const Engine& e, Engine::Pair pair, bool hold, float scan, float shear, float bend,
+              float beat) {
+        trace.push(pair);
+        left = std::max(left, std::abs(pair.left));
+        right = std::max(right, std::abs(pair.right));
+        if (--countdown > 0)
+            return;
+        countdown = int(e.rate / 30);
+        if (!ready.load(std::memory_order_acquire)) {
+            frame.engine = e;
+            frame.trace = trace;
+            frame.held = hold;
+            frame.scan = scan;
+            frame.shear = shear;
+            frame.bend = bend;
+            frame.beat = beat;
+            frame.peak[0] = left;
+            frame.peak[1] = right;
+            ready.store(true, std::memory_order_release);
+        }
+        left = right = 0;
+    }
+};
+
+struct Plot {
+    Snapshot data;
+
+    Plot() {
+        for (int i = 0; i < 4096; i++)
+            data.trace.push(data.engine.process(48000, 0, false, false, 0, 0, 0, .08f, .32f));
+        data.bend = .08f;
+        data.beat = .32f;
+    }
+
+    void draw(NVGcontext* vg, Meter* meter) {
+        if (meter && meter->ready.load(std::memory_order_acquire)) {
+            data = meter->frame;
+            meter->ready.store(false, std::memory_order_release);
+        }
+        auto& e = data.engine;
+        auto pal = sc::surfacePalette(true);
+        auto accent = sc::displayAccent(sc::productAccent(sc::ProductId::Audio));
+        if (!APP->window->uiFont)
+            return;
+        nvgFontFaceId(vg, APP->window->uiFont->handle);
+        auto text = [&](float x, float y, const char* s, NVGcolor color, float size = 9, bool right = false) {
+            nvgTextAlign(vg, (right ? NVG_ALIGN_RIGHT : NVG_ALIGN_LEFT) | NVG_ALIGN_MIDDLE);
+            nvgFontSize(vg, size);
+            nvgFillColor(vg, color);
+            nvgText(vg, x, y, s, nullptr);
+        };
+        auto rect = [&](float x, float y, float w, float h, NVGcolor c) {
+            nvgBeginPath(vg);
+            nvgRect(vg, x, y, w, h);
+            nvgFillColor(vg, c);
+            nvgFill(vg);
+        };
+        auto line = [&](NVGcolor color, float width) {
+            nvgStrokeWidth(vg, width);
+            nvgStrokeColor(vg, color);
+            nvgStroke(vg);
+        };
+        char buf[64];
+        text(9, 13, data.held ? "HOLD" : e.seeded ? "INTERNAL" : "LIVE", accent, 10);
+        std::snprintf(buf, sizeof buf, "%.1f Hz", e.increment[0] * e.rate);
+        text(165, 13, buf, pal.panelInk, 12, true);
+        // Fixed log-frequency scale, 16 Hz to 16.384 kHz.
+        for (int j = 0; j <= 10; j++)
+            rect(9 + j * 15.5f, 28, 0.6f, 55, pal.divider);
+        rect(9, 83, 156, 1, pal.mutedInk);
+        for (int i = 0; i < Engine::bands; ++i) {
+            float hz = e.increment[i] * e.rate;
+            if (hz < 16 || hz > 16384 || e.gain[i] < .0001f)
+                continue;
+            float x = 9 + 15.5f * std::log2(hz / 16);
+            float h = 54 * std::min(1.f, std::sqrt(e.gain[i] / 2.8f));
+            rect(x - 0.8f, 83 - h, 1.6f, h, accent);
+            rect(x - 1.25f, 82 - h, 2.5f, 1.5f, pal.panelInk);
+        }
+        text(9, 92, "16", pal.mutedInk, 8);
+        text(63, 92, "256", pal.mutedInk, 8);
+        text(102, 92, "1k", pal.mutedInk, 8, true);
+        text(165, 92, "16k", pal.mutedInk, 8, true);
+        std::snprintf(buf, sizeof buf, "BEND %.0f%%", 100 * data.bend);
+        text(9, 109, buf, pal.panelInk);
+        std::snprintf(buf, sizeof buf, "BEAT %.0f%%", 100 * data.beat);
+        text(165, 109, buf, pal.panelInk, 9, true);
+        rect(9, 120, 156, 1, pal.divider);
+        if (e.seeded) {
+            text(9, 134, "WAVE", pal.panelInk);
+            text(165, 134, "L / R", accent, 9, true);
+            for (int ch = 0; ch < 2; ch++) {
+                float y = 157 + ch * 31;
+                rect(9, y, 156, .65f, pal.divider);
+                nvgBeginPath(vg);
+                for (int i = 0; i < Trace::length; i++) {
+                    auto p = data.trace.samples[(data.trace.next + i) % Trace::length];
+                    float x = 9 + 156.f * i / (Trace::length - 1);
+                    float v = y - std::clamp(ch ? p.right : p.left, -7.f, 7.f) * 2;
+                    if (i == 0)
+                        nvgMoveTo(vg, x, v);
+                    else
+                        nvgLineTo(vg, x, v);
+                }
+                line(ch ? pal.panelInk : accent, 1.2f);
+            }
+            text(9, 212, "IN  /  spectral memory", pal.mutedInk, 8);
+        } else {
+            std::snprintf(buf, sizeof buf, "SCAN %.2fs", data.scan * 4);
+            text(9, 134, buf, pal.panelInk);
+            std::snprintf(buf, sizeof buf, "SHEAR %+.2fs", data.shear * 4);
+            text(165, 134, buf, pal.panelInk, 9, true);
+            for (int i = 0; i < Engine::bands; i++) {
+                for (int j = 0; j < 78; j++) {
+                    auto c = accent;
+                    c.a = std::min(1.f, std::sqrt(e.read(i, 1 - j / 77.f) * .65f));
+                    if (c.a > .015f)
+                        rect(9 + 2 * j, 199 - i * 2.4f, 2, 2.4f, c);
+                }
+            }
+            for (int pass = 0; pass < 2; pass++) {
+                nvgBeginPath(vg);
+                for (int i = 0; i < Engine::bands; i++) {
+                    float age = data.scan + data.shear * i / (Engine::bands - 1);
+                    float x = 164 - 154 * std::clamp(age, 0.f, 1.f), y = 200 - i * 2.4f;
+                    if (!i)
+                        nvgMoveTo(vg, x, y);
+                    else
+                        nvgLineTo(vg, x, y);
+                }
+                line(pass ? pal.panelInk : pal.displayGlass, pass ? 1.5f : 3.5f);
+            }
+            text(9, 212, "−4 s", pal.mutedInk, 8);
+            text(165, 212, data.held ? "HELD" : "NOW", pal.mutedInk, 8, true);
+        }
+    }
+};

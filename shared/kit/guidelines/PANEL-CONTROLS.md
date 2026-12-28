@@ -65,3 +65,13 @@ Copy and Paste transfer a fixed grid via the text clipboard. Beat and Swing
 Grid are global. Apply or Enter commits one undoable edit. Cancel or Escape
 discards it. Off restores source timing. Preserve letter states and step
 numbers independently of color.
+
+## Passive instrument displays
+
+Use `sc::ui::PassiveDisplay` from `sc/passive_display.hpp` for live plots without gestures.
+Set the widget bounds in panel coordinates. The kit supplies display glass and clips the plot
+one pixel inside the frame. Use a dark-surface palette in both themes, keep text at least
+six pixels from the edge and label states in words. Use position or shape alongside colour.
+Provide a stable browser preview and explain the readouts in the manual. The display has no
+hit area, scrolling or drag behaviour. Publish a bounded snapshot from DSP without locks,
+allocation or waiting. Keep rendering and formatting on the UI thread.

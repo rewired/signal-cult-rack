@@ -97,6 +97,17 @@
         "Utility"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
+    },
+    {
+      "slug": "Strata",
+      "manualUrl": "https://docs.signal-cult.works/audio/strata/#strata",
+      "name": "Strata",
+      "description": "Stereo additive oscillator with a scannable four-second spectral memory",
+      "tags": [
+        "Oscillator",
+        "Additive",
+        "Stereo"
+      ]
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

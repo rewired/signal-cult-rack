@@ -54,7 +54,7 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
        box.top<=frame.top+1 && box.bottom>=frame.bottom-1
     }), 'Incomplete panel crop at '+width)
    }
-   assert.equal(await page.locator('article').count(),3)
+   assert.equal(await page.locator('article').count(),4)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert.equal(await page.locator('nav a').last().getAttribute('href'), (process.env.SC_PAGES_HOME || registry.homeUrl) + '#combined')
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
@@ -86,7 +86,7 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.waitForSelector('article .hot')
    assert.equal(await page.locator('.manual-cover, #content .setup, #content .begin').count(),0)
    await page.goto(base)
-   for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour']]) {
+   for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour'],['strata','strata']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
     await page.waitForSelector('article .hot')

@@ -1,0 +1,180 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "productLabel": "Strata",
+  "brandTitle": "Strata",
+  "brandSubtitle": "Signal Cult Audio",
+  "title": "Strata · Signal Cult Audio",
+  "titleSuffix": "Strata · Signal Cult Audio",
+  "crossLinks": {
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "YouTube ↗",
+      "href": "https://www.youtube.com/@Signal-Cult"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "pages": [
+    {
+      "id": "strata",
+      "name": "Strata",
+      "group": "Oscillator",
+      "title": "Play a frozen spectrum",
+      "lead": "Strata is a monophonic 20 HP stereo oscillator. Start with L and R into a stereo VCA at low gain. Use an external envelope for articulated notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
+      "image": "Strata",
+      "w": 300,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          8,
+          48,
+          106,
+          35,
+          "V/OCT",
+          "Send pitch at 1 V/oct. The centre tuning is C3 at 0 V. Only the first channel is read. Changing pitch keeps all oscillator phases running."
+        ],
+        [
+          8,
+          86,
+          106,
+          35,
+          "IN",
+          "Connect mono audio, typically ±5 V. Every 10 ms Strata records the strength of 24 frequency bands, spaced a quarter octave apart from 65 Hz to roughly 3.5 kHz. Each band drives a sine pair. There is no dry signal. With IN empty, a fixed spectrum plays immediately. Patching silence lets the live spectrum decay."
+        ],
+        [
+          8,
+          124,
+          106,
+          35,
+          "HOLD",
+          "Raise a gate to 1 V to stop writing. Return to 0.1 V or lower to resume. Keep it high to play the capture even after unplugging IN. A short trigger only pauses recording briefly. Memory is temporary and starts empty on reload."
+        ],
+        [
+          8,
+          162,
+          106,
+          35,
+          "Tune",
+          "Transpose by up to 48 semitones either way. Tune and V/OCT together are limited to ±6 octaves. The five CV controls update every 16 samples."
+        ],
+        [
+          8,
+          200,
+          106,
+          35,
+          "Scan",
+          "Read from now to four seconds ago. Older positions are silent until recorded. With HOLD high, a slow external ramp plays through the stored changes. Decreasing Scan moves forward in recorded time."
+        ],
+        [
+          8,
+          238,
+          106,
+          35,
+          "Shear",
+          "Offset the highest band by −4 to +4 seconds relative to the lowest. Positive values reach further into the past. Intermediate bands fan out proportionally. Positions stop at either end of the buffer. Scan and Shear require recorded audio."
+        ],
+        [
+          8,
+          276,
+          106,
+          35,
+          "Bend",
+          "At zero the partials follow the harmonic series. Turn clockwise to stretch upper intervals while the fundamental stays put. High partials fade before Nyquist."
+        ],
+        [
+          8,
+          314,
+          106,
+          35,
+          "Beat",
+          "Spread each pair in opposite directions, up to ±0.23 Hz at the fundamental and ±3.23 Hz at the top. At zero, phase differences stop changing."
+        ],
+        [
+          123,
+          277,
+          170,
+          72,
+          "L and R",
+          "Each output carries one side of the oscillator bank. Use either for mono. Leave headroom when summing, as partials can align. Patch filtering, delay and reverb downstream. The two meters show peak voltage over about 33 ms and fill at 5 V. They do not limit the output."
+        ],
+        [
+          123,
+          47,
+          170,
+          119,
+          "Partial levels and tuning",
+          "The number at the top right shows the root in Hz. Each stem shows a partial pair. Its height follows amplitude on a square-root scale. Its position shows the centre frequency on a logarithmic scale from 16 Hz to 16 kHz. Turn Tune to move the whole bank. Try Bend to spread just the upper partials. The Bend and Beat readings include CV."
+        ],
+        [
+          123,
+          168,
+          170,
+          100,
+          "Waveform and spectral memory",
+          "INTERNAL shows 256 recent samples of L above R. Watch the traces drift apart as you raise Beat. With IN connected, LIVE shows four seconds of band levels. Brighter cells mean stronger bands. Bass sits at the bottom, high frequencies at the top and the newest audio on the right. The white line marks the read position for each band. Scan moves the line, Shear tilts it. HOLD stops history updates but leaves the read position and synthesis under your control. This display has no mouse controls."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Play a low note into IN for two seconds, then a bright chord for two seconds. Raise HOLD and stop the source. Sweep Scan from 0 to 4 seconds to hear the chord give way to the low note. Set Scan to 2 seconds and turn Shear slowly. Listen for the upper partials to change before the lower ones. Play V/OCT while the gate stays high.",
+      "keywords": "drone additive spectral memory hold scan shear oscillator"
+    }
+  ],
+  "interactiveExamples": true,
+  "assets": {
+    "Strata-dark": "Strata-dark.webp",
+    "Strata-light": "Strata-light.webp"
+  },
+  "projectRoot": "../.."
+}

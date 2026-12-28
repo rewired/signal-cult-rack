@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signal Cult Audio · Drift, Score and Filter Rite for VCV Rack 2</title>
-<meta name="description" content="Explore Drift, Score and Filter Rite for VCV Rack 2. Interactive panel tours, sound examples, downloadable patches and two listening labs.">
+<title>Signal Cult Audio · Drift, Score, Strata and Filter Rite for VCV Rack 2</title>
+<meta name="description" content="Explore Drift, Score, Strata and Filter Rite for VCV Rack 2. Interactive panel tours, sound examples, downloadable patches and two listening labs.">
 <link rel="icon" href="assets/signal-cult-favicon-dark.svg">
 <script>
 // Drift originally owned every fragment on the site root.
@@ -45,6 +45,8 @@ article{display:flex;flex-direction:column;min-width:0}
 .drift{aspect-ratio:750/380}
 .score{aspect-ratio:300/380}
 .filter{aspect-ratio:450/380}
+article.strata{display:grid;grid-template-columns:min(32%,220px) 1fr;gap:24px;align-items:center;margin:38px 0}
+.strata .panel{aspect-ratio:300/380;margin:0}
 .panel:hover{box-shadow:0 0 0 2px var(--accent)}
 small{color:var(--muted)}
 p{color:#c8c8cf;margin:12px 0 22px;max-width:62ch}
@@ -76,7 +78,7 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <div class="audio-intro" tabindex="-1">
 <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio modules</div>
 <h2>Write music and shape your sound.</h2>
-<p>Signal Cult Audio includes seven modules for VCV Rack 2. Start a melody with Drift, play chords with Score and shape the sound with Filter Rite.</p>
+<p>Signal Cult Audio includes ten modules for VCV Rack 2. Start a melody with Drift, play chords with Score, generate drones with Strata and shape the sound with Filter Rite.</p>
 <p><a href="score/#score">Score</a> plays written rhythms in the harmony of your keyboard. <a href="score/#score-play">Hear four tracks change chord</a>.</p>
 <p id="plate"><a href="assets/Plate4P-dark.svg"><img src="assets/Plate4P-dark.svg" width="21" height="133" alt="Plate 4P dark"></a> <a href="assets/Plate4P-light.svg"><img src="assets/Plate4P-light.svg" width="21" height="133" alt="Plate 4P light"></a> <strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
 <p><strong>Try the modules in your browser.</strong> No installation needed.</p>
@@ -103,6 +105,12 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <div class="links"><a href="filtercult/#intro">Open manual @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
 </article>
 </div>
+<article class="strata">
+<a class="panel" href="strata/#strata"><img src="assets/Strata-dark.webp" alt="Strata stereo oscillator panel"></a>
+<div><div class="row"><h2>Strata</h2><small>Stereo oscillator · 20 HP</small></div>
+<p>Freeze four seconds of changing sound and play its spectrum at a new pitch.</p>
+<div class="links"><a href="strata/#strata">Open manual @@ICON:arrow_forward@@</a></div></div>
+</article>
 </main>
 <footer><span>Signal Cult Audio · Windows, Linux and macOS · Open beta</span><a data-license target="_blank" rel="noopener" href="assets/NOTICES.txt">Credits and licenses</a><a data-license target="_blank" rel="noopener" href="assets/Material-Symbols.txt">Icon license</a>
 @@WEBSITE_LINKS@@
