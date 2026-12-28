@@ -3,7 +3,7 @@
 #include <array>
 #include <cmath>
 
-namespace strata {
+namespace overchoir {
 
 // Store magnitudes only. The reader can move independently of oscillator phase.
 struct Spectrum {
@@ -151,4 +151,4 @@ struct Engine : Spectrum {
         return out;
     }
 };
-} // namespace strata
+} // namespace overchoir

@@ -1,11 +1,11 @@
 #include <engine/Engine.hpp>
 #undef PRIVATE
-#include "../src/strata/plugin.cpp"
+#include "../src/overchoir/plugin.cpp"
 #include <cassert>
 #include <cstdio>
 
 int main() {
-    using M = strata::Strata;
+    using M = overchoir::Overchoir;
     auto module = std::make_unique<M>();
     auto& m = *module;
     auto& pitch = m.inputs[M::Pitch];
@@ -86,5 +86,5 @@ int main() {
     pitch.channels = 16;
     step(32);
     assert(b.available == 0 && b.seeded);
-    std::puts("Strata polyphony passed");
+    std::puts("Overchoir polyphony passed");
 }

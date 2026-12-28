@@ -1,4 +1,4 @@
-// Included in namespace strata. Only one side owns the snapshot at a time.
+// Included in namespace overchoir. Only one side owns the snapshot at a time.
 struct Trace {
     static constexpr int length = 256;
     std::array<Engine::Pair, length> samples{};

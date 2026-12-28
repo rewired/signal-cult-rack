@@ -2,11 +2,11 @@
   "showCover": false,
   "outsideMarkers": true,
   "product": "audio",
-  "productLabel": "Strata",
-  "brandTitle": "Strata",
+  "productLabel": "Overchoir",
+  "brandTitle": "Overchoir",
   "brandSubtitle": "Signal Cult Audio",
-  "title": "Strata · Signal Cult Audio",
-  "titleSuffix": "Strata · Signal Cult Audio",
+  "title": "Overchoir · Signal Cult Audio",
+  "titleSuffix": "Overchoir · Signal Cult Audio",
   "crossLinks": {
     "filtercult": {
       "site": "../filtercult/#tour",
@@ -55,12 +55,12 @@
   ],
   "pages": [
     {
-      "id": "strata",
-      "name": "Strata",
+      "id": "overchoir",
+      "name": "Overchoir",
       "group": "Oscillator",
       "title": "Play a frozen spectrum",
-      "lead": "Strata is a 20 HP stereo oscillator with up to 16 independent voices. Start with L and R into a stereo VCA at low gain. Use an external envelope for articulated notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
-      "image": "Strata",
+      "lead": "Overchoir is a 20 HP stereo oscillator with up to 16 independent voices. Start with L and R into a stereo VCA at low gain. Use an external envelope for articulated notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
+      "image": "Overchoir",
       "w": 300,
       "h": 380,
       "pinMode": "rect",
@@ -79,7 +79,7 @@
           106,
           35,
           "IN",
-          "Connect mono or polyphonic audio, typically ±5 V. Mono audio with a shared HOLD gate supplies one spectrum for an entire chord. Polyphonic audio drives a separate memory per voice. Every 10 ms Strata records the strength of 24 frequency bands, spaced a quarter octave apart from 65 Hz to roughly 3.5 kHz. Each band drives a sine pair. There is no dry signal. With IN empty, a fixed spectrum plays immediately. Patching silence lets the live spectrum decay."
+          "Connect mono or polyphonic audio, typically ±5 V. Mono audio with a shared HOLD gate supplies one spectrum for an entire chord. Polyphonic audio drives a separate memory per voice. Every 10 ms Overchoir records the strength of 24 frequency bands, spaced a quarter octave apart from 65 Hz to roughly 3.5 kHz. Each band drives a sine pair. There is no dry signal. With IN empty, a fixed spectrum plays immediately. Patching silence lets the live spectrum decay."
         ],
         [
           8,
@@ -173,8 +173,8 @@
   ],
   "interactiveExamples": true,
   "assets": {
-    "Strata-dark": "Strata-dark.webp",
-    "Strata-light": "Strata-light.webp"
+    "Overchoir-dark": "Overchoir-dark.webp",
+    "Overchoir-light": "Overchoir-light.webp"
   },
   "projectRoot": "../.."
 }

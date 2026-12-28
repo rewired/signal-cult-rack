@@ -1,12 +1,12 @@
 SC_KIT_DIR ?= ../shared/kit
-SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp src/strata/plugin.cpp
+SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp src/overchoir/plugin.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
-build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/strata/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
 # Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
@@ -32,12 +32,12 @@ RACK_TEST_ENV := LD_LIBRARY_PATH="$(RACK_RUNTIME):$$LD_LIBRARY_PATH"
 endif
 
 # Use the host compiler for the native tests. Windows needs Rack Free on PATH at runtime.
-build/check-strata-poly $(DRIFT_BINS): RACK_TEST_FLAGS += -std=c++17
+build/check-overchoir-poly $(DRIFT_BINS): RACK_TEST_FLAGS += -std=c++17
 $(FILTERCULT_BINS): RACK_TEST_FLAGS += -std=gnu++20 -fno-char8_t
 $(DRIFT_BINS): build/drift-tests/%: tests/%.cpp
 $(FILTERCULT_BINS): build/filtercult-tests/%: tests/filtercult/%.cpp
-build/check-strata-poly: tests/strata_poly.cpp
-build/check-strata-poly $(DRIFT_BINS) $(FILTERCULT_BINS):
+build/check-overchoir-poly: tests/overchoir_poly.cpp
+build/check-overchoir-poly $(DRIFT_BINS) $(FILTERCULT_BINS):
 	@mkdir -p $(@D)
 	$(CXX) $(RACK_TEST_FLAGS) -MMD -MP -MF $@.d -MT $@ $< -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o $@
 -include $(addsuffix .d,$(DRIFT_BINS) $(FILTERCULT_BINS))
@@ -64,12 +64,12 @@ test-score:
 	$(CXX) -std=c++17 -O2 tests/score_regression.cpp -o build/check-score-regression
 	./build/check-score-regression
 
-.PHONY: test-strata
--include build/check-strata-poly.d
-test-strata: build/check-strata-poly
-	$(RACK_TEST_ENV) ./build/check-strata-poly
+.PHONY: test-overchoir
+-include build/check-overchoir-poly.d
+test-overchoir: build/check-overchoir-poly
+	$(RACK_TEST_ENV) ./build/check-overchoir-poly
 	@mkdir -p build
-	$(CXX) -std=c++17 -O3 tests/strata.cpp -o build/check-strata
-	./build/check-strata
+	$(CXX) -std=c++17 -O3 tests/overchoir.cpp -o build/check-overchoir
+	./build/check-overchoir
 
-test-native: test-strata test-score test-drift test-filtercult
+test-native: test-overchoir test-score test-drift test-filtercult

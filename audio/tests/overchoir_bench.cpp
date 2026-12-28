@@ -1,4 +1,4 @@
-#include "../src/strata/engine.hpp"
+#include "../src/overchoir/engine.hpp"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -8,7 +8,7 @@
 int main() {
     constexpr int samples = 48000;
     using Clock = std::chrono::steady_clock;
-    auto voices = std::make_unique<std::array<strata::Engine, 16>>();
+    auto voices = std::make_unique<std::array<overchoir::Engine, 16>>();
     for (int count : {1, 4, 16})
         for (int mode : {0, 1, 2, 3}) {
             for (auto& voice : *voices)

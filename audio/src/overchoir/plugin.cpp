@@ -3,12 +3,12 @@
 #include <sc/ui.hpp>
 #include <sc/passive_display.hpp>
 
-namespace strata {
+namespace overchoir {
 using namespace rack;
 
 #include "plot.hpp"
 
-struct Strata : sc::ui::CvBankModule {
+struct Overchoir : sc::ui::CvBankModule {
     enum { Tune, Scan, Shear, Bend, Beat, Count };
     enum { Pitch = Count, Source, Hold };
     static constexpr const char* names[] = {"Tune", "Scan", "Shear", "Bend", "Beat"};
@@ -23,7 +23,7 @@ struct Strata : sc::ui::CvBankModule {
     bool shared = true;
     Meter meter;
 
-    Strata() {
+    Overchoir() {
         setDefaultAccent(sc::ProductId::Audio);
         config(Count * 2, Count + 3, 2);
         for (int i = 0; i < Count; ++i) {
@@ -121,12 +121,12 @@ struct Strata : sc::ui::CvBankModule {
 };
 
 struct Panel : sc::ui::CvBankPanel {
-    explicit Panel(Strata* m) {
+    explicit Panel(Overchoir* m) {
         setModule(m);
-        setPanel(createPanel(asset::plugin(pluginInstance, "res/Strata.svg"),
-                             asset::plugin(pluginInstance, "res/Strata-dark.svg")));
+        setPanel(createPanel(asset::plugin(pluginInstance, "res/Overchoir.svg"),
+                             asset::plugin(pluginInstance, "res/Overchoir-dark.svg")));
         sc::ui::addPanelScrews(*this, m);
-        sc::ui::addPanelBrand(*this, pluginInstance, "Strata", 13);
+        sc::ui::addPanelBrand(*this, pluginInstance, "overchoir", 13);
         auto chrome = new sc::ui::ThemeFramebuffer;
         chrome->box.size = box.size;
         addChild(chrome);
@@ -161,23 +161,23 @@ struct Panel : sc::ui::CvBankPanel {
         for (int i = 0; i < 3; i++) {
             float y = 66 + 38 * i;
             label(76, y, i == 0 ? "V/OCT" : i == 1 ? "IN" : "HOLD");
-            addInput(createInputCentered<sc::ui::InputPort>({25, y}, m, Strata::Pitch + i));
+            addInput(createInputCentered<sc::ui::InputPort>({25, y}, m, Overchoir::Pitch + i));
         }
         for (int i = 0; i < 2; ++i) {
             float y = 294 + 38 * i;
             label(248, y, i ? "R" : "L", true);
             addOutput(createOutputCentered<sc::ui::OutputPort>({274, y}, m, i));
         }
-        for (int i = 0; i < Strata::Count; ++i) {
+        for (int i = 0; i < Overchoir::Count; ++i) {
             float y = 180 + 38 * i;
-            label(93, y, string::uppercase(Strata::names[i]));
+            label(93, y, string::uppercase(Overchoir::names[i]));
             auto port = createInputCentered<sc::ui::InputPort>({25, y}, m, i);
             addInput(port);
             auto pair = sc::ui::addCvKnobPair(
-                *this, {59, y}, m, i, Strata::Count + i,
+                *this, {59, y}, m, i, Overchoir::Count + i,
                 [m, i, dots = std::array<float, 16>{}]() mutable {
                     sc::ui::CvKnobVisualState v;
-                    v.baseNorm = Strata::defaults[i];
+                    v.baseNorm = Overchoir::defaults[i];
                     if (m) {
                         auto state = m->mod(i);
                         v.baseNorm = m->params[i].getValue();
@@ -201,8 +201,8 @@ struct Panel : sc::ui::CvBankPanel {
         }
     }
 };
-} // namespace strata
+} // namespace overchoir
 
-void registerStrata(rack::Plugin* plugin) {
-    plugin->addModel(rack::createModel<strata::Strata, strata::Panel>("Strata"));
+void registerOverchoir(rack::Plugin* plugin) {
+    plugin->addModel(rack::createModel<overchoir::Overchoir, overchoir::Panel>("Overchoir"));
 }

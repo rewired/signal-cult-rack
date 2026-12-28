@@ -109,9 +109,9 @@
       "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
     },
     {
-      "slug": "Strata",
-      "manualUrl": "https://docs.signal-cult.works/audio/strata/#strata",
-      "name": "Strata",
+      "slug": "Overchoir",
+      "manualUrl": "https://docs.signal-cult.works/audio/overchoir/#overchoir",
+      "name": "Overchoir",
       "description": "16-voice stereo additive oscillator with a scannable four-second spectral memory",
       "tags": [
         "Oscillator",

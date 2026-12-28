@@ -86,7 +86,7 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.waitForSelector('article .hot')
    assert.equal(await page.locator('.manual-cover, #content .setup, #content .begin').count(),0)
    await page.goto(base)
-   for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour'],['strata','strata']]) {
+   for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour'],['overchoir','overchoir']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
     await page.waitForSelector('article .hot')

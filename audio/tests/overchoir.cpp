@@ -1,9 +1,9 @@
-#include "../src/strata/engine.hpp"
+#include "../src/overchoir/engine.hpp"
 #include <cassert>
 #include <cstdio>
 #include <limits>
 
-using strata::Engine;
+using overchoir::Engine;
 
 int main() {
     for (int i = 0; i <= 65536; ++i) {
