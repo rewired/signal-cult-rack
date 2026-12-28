@@ -440,6 +440,7 @@ static void initializeDrift() {
     CHECK(!d.val(Run) && d.waiting && !d.running);
     for (int t = 0; t < 8; ++t) {
         CHECK(!d.val(trackParamId(t, Chance)) && !d.liveGate[t]);
+        CHECK(rates[d.val(trackParamId(t, Rate))] == 1.);
         for (int j = 0; j < 64; ++j)
             CHECK(d.view[t].notes[j] == 999 && !d.pattern[t].cell[j]);
     }
@@ -488,6 +489,8 @@ static void initializeDrift() {
     for (int frame = 19; frame < 19 + 160 * 256; ++frame) {
         pulse(d, frame, frame % 256 == 0, 48000);
         for (int t = 0; t < 8; ++t) {
+            CHECK(d.v[t].line.head == d.v[0].line.head);
+            CHECK(d.v[t].count == d.v[0].count);
             CHECK(!d.liveGate[t] && !d.outputs[BusOut + 1].getVoltage(t));
             CHECK(!d.outputs[BusOut + 3].getVoltage(t));
         }
@@ -508,6 +511,7 @@ static void initializeDrift() {
     CHECK(d.view[0].notes[0] != 999 && d.view[0].notes[1] == 999);
     CHECK(d.view[1].notes[0] != 999 && d.view[2].notes[0] == 999);
 
+    d.put(trackParamId(1, Rate), 11); // Explicit half speed must survive patch reload.
     auto savedParams = d.paramsToJson();
     auto savedData = d.dataToJson();
     fresh->paramsFromJson(savedParams);
@@ -515,6 +519,8 @@ static void initializeDrift() {
     json_decref(savedParams);
     json_decref(savedData);
     step(*fresh, 0);
+    CHECK(rates[fresh->val(trackParamId(1, Rate))] == .5);
+    CHECK(rates[fresh->val(trackParamId(0, Rate))] == 1.);
     CHECK(fresh->running && fresh->val(trackParamId(1, Chance)) == 100);
     CHECK(fresh->liveGate[0] && fresh->liveGate[1] && !fresh->liveGate[2]);
 }

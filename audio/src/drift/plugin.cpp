@@ -267,7 +267,7 @@ struct Drift : sc::ui::CvBankModule {
                 if (c == Direction)
                     configSwitch(trackParamId(t, c), 0, 14, 0, name, {walks, walks + 15});
                 else if (c == Rate)
-                    configSwitch(trackParamId(t, c), 0, 28, t % 3 == 1 ? 11 : 13, name,
+                    configSwitch(trackParamId(t, c), s.lo, s.hi, s.initial, name,
                                  {ratios, ratios + 29});
                 else if (c == Seed) {
                     auto q = configParam<SeedQuantity>(trackParamId(t, c), s.lo, s.hi, 73 + 107 * t, name);
