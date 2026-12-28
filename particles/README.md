@@ -2,6 +2,10 @@
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/)
 
+## Rack studies
+
+[Ringfall](examples/Ringfall.md) scans a moving pattern. [Residual Memory 01](examples/Residual%20Memory%2001.md) turns Strange Pact contacts into bells, reads the trails for timbre and cuts the echoes on separation.
+
 ## Embedding
 
 Include `particles/engine.hpp` from the repository root or add the particles directory with CMake and link the interface target `signal_cult_particles`. The C++17 core depends only on the standard library. The optional `particles/controls.hpp` describes normalized defaults, labels and choice order. Load that metadata on the setup thread.
