@@ -27,6 +27,10 @@ Use `sc::ui::addDockLight` at both ends of a Score or Drift connection. The pass
 
 Use [the architecture guide](PLUGIN-ARCHITECTURE.md) for sizing, palettes, component APIs and the icon mapping. Existing special-purpose implementations are migration references only. Do not clone them.
 
+## Compact performance pads
+
+Use `sc::ui::PerformancePad` for a strike or chord recall. Package the three original Scenes pad SVGs under `res/scenes`. The 32 x 28 px target uses the native Rack momentary switch, including mapping, tooltip and release. A held pad lights immediately. An optional selected pad stays lit and carries an underline after release. Use the same centered label and hit area in both themes and supply a descriptive parameter name. Keep the lamp separate from the momentary parameter so recalling a chord never holds a trigger open.
+
 ## Native encoder sizes
 
 Choose a native size with `sc::ui::encoderGeometry` for the intended role. Keep the 30 px default for existing compact banks. The 36, 42, 54 and 78 px controls have independent cap, track and hit radii. For example, four auxiliary controls next to a 54 px Resonance control use the same 54 px geometry. Never enlarge a 36 px control to fill the slot. Keep bevels, pointer widths, marks and ring strokes optically consistent. Scaling the whole Rack viewport or a complete capture for display is fine.
