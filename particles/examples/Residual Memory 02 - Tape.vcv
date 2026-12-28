@@ -280,6 +280,20 @@
             "fontColor": "#121216"
           },
           {
+            "moduleId": 21,
+            "text": "120 BPM",
+            "x": 38.5,
+            "y": 1.0,
+            "width": 58.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
             "moduleId": 20,
             "text": "Four-second memory",
             "x": 208.0,
@@ -634,7 +648,7 @@
       "plugin": "Fundamental",
       "model": "Pulses",
       "pos": [
-        127,
+        136,
         0
       ],
       "version": "2.6.4",
@@ -650,7 +664,7 @@
       "plugin": "MindMeldModular",
       "model": "PatchMaster",
       "pos": [
-        135,
+        144,
         0
       ],
       "version": "2.5.1",
@@ -950,7 +964,7 @@
       "plugin": "SignalCult",
       "model": "Monitor",
       "pos": [
-        139,
+        148,
         0
       ],
       "version": "2.2.2",
@@ -1316,18 +1330,38 @@
       ]
     },
     {
+      "id": 21,
+      "plugin": "Fundamental",
+      "model": "LFO",
+      "pos": [
+        91,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 1.0
+        }
+      ]
+    },
+    {
       "id": 20,
       "plugin": "SignalCult",
       "model": "Tape",
       "pos": [
-        91,
+        100,
         0
       ],
       "version": "2.2.2",
       "params": [
         {
           "id": 0,
-          "value": 0.2727272727272727
+          "value": 0.7142857142857143
         },
         {
           "id": 1,
@@ -1383,6 +1417,10 @@
         },
         {
           "id": 25,
+          "value": 1.0
+        },
+        {
+          "id": 36,
           "value": 1.0
         }
       ]
@@ -1916,6 +1954,22 @@
       "inputModuleId": 20,
       "inputId": 9,
       "color": "#00b56e"
+    },
+    {
+      "id": 1066,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 21,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1067,
+      "outputModuleId": 21,
+      "outputId": 3,
+      "inputModuleId": 20,
+      "inputId": 20,
+      "color": "#3695ef"
     }
   ]
 }
