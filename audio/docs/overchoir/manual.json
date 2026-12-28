@@ -71,7 +71,7 @@
           106,
           35,
           "V/OCT",
-          "Send pitch at 1 V/oct. The centre tuning is C3 at 0 V. The widest input sets the voice count. A mono cable feeds every voice. Missing channels of a shorter polyphonic cable supply zero volts. A polyphonic CV ring shows one dot per CV channel. Changing pitch keeps all oscillator phases running."
+          "Send pitch at 1 V/oct. The centre tuning is C3 at 0 V. The widest input sets the voice count. A mono cable feeds every voice. Missing channels of a shorter polyphonic cable supply zero volts. On each CV ring the pointer shows the base value and the coloured arc shows the modulation range. The bright dot follows channel 1, just like the display. Short lines show the other channels. Equal values overlap. Changing pitch keeps all oscillator phases running."
         ],
         [
           8,

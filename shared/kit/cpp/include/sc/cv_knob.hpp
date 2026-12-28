@@ -188,8 +188,26 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
 
     if (state.active && state.cvConnected && !state.locked && !state.hideLiveDot) {
         if (state.polyVoices > 0 && state.polyLiveNorms) {
-            for (int v = 0; v < state.polyVoices; ++v)
-                drawDot(state.polyLiveNorms[v], 0.f);
+            // Secondary voices share a tick path. Only channel one gets a halo.
+            if (state.polyVoices > 1) {
+                nvgBeginPath(vg);
+                for (int v = 1; v < state.polyVoices; ++v) {
+                    const float angle = geom.angle(state.polyLiveNorms[v]);
+                    const float dx = std::cos(angle), dy = std::sin(angle);
+                    const float inner = geom.ringRadius - 1.5f;
+                    const float outer = geom.ringRadius + 1.5f;
+                    nvgMoveTo(vg, center + inner * dx, center + inner * dy);
+                    nvgLineTo(vg, center + outer * dx, center + outer * dy);
+                }
+                nvgLineCap(vg, NVG_BUTT);
+                nvgStrokeWidth(vg, 2.2f);
+                nvgStrokeColor(vg, gray(38));
+                nvgStroke(vg);
+                nvgStrokeWidth(vg, 1.2f);
+                nvgStrokeColor(vg, state.hasAccent ? nvgLerpRGBA(accent.bright, gray(255), .32f) : gray(252));
+                nvgStroke(vg);
+            }
+            drawDot(state.polyLiveNorms[0], 0.f);
         } else {
             drawDot(state.liveNorm, 0.f);
         }

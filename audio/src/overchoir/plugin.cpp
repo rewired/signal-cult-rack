@@ -52,7 +52,7 @@ struct Overchoir : sc::ui::CvBankModule {
         configInput(Pitch, "Pitch (1 V/oct)");
         configInput(Source, "Spectral source");
         configInput(Hold, "Hold spectral history (gate)");
-        configInput(Excite, "Excite (strike, 1–10 V)");
+        configInput(Excite, "Excite (strike, 1â€“10 V)");
         configInput(CapA, "Capture A (trigger)");
         configInput(CapB, "Capture B (trigger)");
         configOutput(0, "Left");
@@ -263,7 +263,7 @@ struct Panel : sc::ui::CvBankPanel {
                                    : 180 + 38 * i;
             float dx = articulation ? 232 : extra ? 112 : 0;
             int input = Overchoir::cvId(i);
-            label(articulation ? 330.f : extra ? 210.f : 93.f, y, string::uppercase(Overchoir::names[i]));
+            label(articulation ? 332.f : extra ? 212.f : 95.f, y, string::uppercase(Overchoir::names[i]));
             auto port = createInputCentered<sc::ui::InputPort>({25 + dx, y}, m, input);
             addInput(port);
             auto pair = sc::ui::addCvKnobPair(
@@ -280,7 +280,8 @@ struct Panel : sc::ui::CvBankPanel {
                         v.cvConnected = m->inputs[input].isConnected();
                         if (m->inputs[input].getChannels() > 1) {
                             v.polyVoices = m->inputs[input].getChannels();
-                            for (int ch = 0; ch < v.polyVoices; ++ch)
+                            dots[0] = state.liveNorm;
+                            for (int ch = 1; ch < v.polyVoices; ++ch)
                                 dots[ch] = m->mod(i, ch).liveNorm;
                             v.polyLiveNorms = dots.data();
                         }
@@ -289,7 +290,7 @@ struct Panel : sc::ui::CvBankPanel {
                 },
                 [m]() -> const sc::AccentSpec& {
                     return m ? m->getAccentSpec() : sc::productAccent(sc::ProductId::Audio);
-                });
+                }, sc::ui::encoderGeometry(36));
             registerCvRow(port, 59 + dx, pair);
         }
     }

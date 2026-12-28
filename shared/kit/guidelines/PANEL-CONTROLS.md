@@ -33,6 +33,8 @@ Choose a native size with `sc::ui::encoderGeometry` for the intended role. Keep 
 
 Drag the cap for Base and the surrounding zone for signed Influence. Capture the selected zone until release. Shift adjusts finely. Double-click resets only that zone. Keep inaccessible controls disabled and show names, numeric values and signed amounts in the editor. Verify both drag zones, a negative modulation depth, neutral and patched states and clipping at both endpoints at 100% in Light and Dark. In manual overlays and 3D views use the same centers, native sizes and 270° travel. Scale the camera or the complete assembly for framing.
 
+For polyphonic CV, supply the effective values in channel order through `CvKnobVisualState::polyLiveNorms` and set `polyVoices` to the number of CV channels. Channel 1 uses the outlined live dot and glow. Other channels use short radial ticks on the same track. The different shapes keep the primary value identifiable without relying on colour. Overlapping ticks indicate a shared position and do not encode a count. Keep the primary dot on top, including at the endpoints. These marks are read-only and use the same Base and Influence drag zones as mono CV.
+
 The paired module layout uses existing PanelActionButton controls for search, step editing and list enable. Its browser uses a modal selection surface with the same encoder renderer, keyboard search, highlighted results, arrow navigation and Escape to leave without applying the draft. List and model management actions belong in context menus. Step values are dynamic targets. Keep the selected step stable throughout a drag.
 
 ## Signature parameter locks
