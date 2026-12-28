@@ -491,11 +491,12 @@ struct Panel : sc::ui::CvBankPanel {
 		const bool narrow = box.size.x < 135.f;
         nvgTextLetterSpacing(args.vg, narrow ? .4f : 1.1f);
         const bool mark = faviconMark.draw(args.vg, Vec(center - (narrow ? 36.f : 46.f), 368), narrow ? 13.f : 16.f);
-		drawText(args.vg, Vec(center + (mark ? 8.f : 0.f), 368), "SIGNAL CULT VIDEO", narrow ? 7 : 8, NVG_ALIGN_CENTER,
+		drawText(args.vg, Vec(center + (mark ? 8.f : 0.f), 368), productFooter, narrow ? 7 : 8, NVG_ALIGN_CENTER,
 			themed(0x141414, 0xf4f3ef), "Nunito-Bold.ttf");
 		nvgRestore(args.vg);
 	}
 
+	const char* productFooter = "SIGNAL CULT VIDEO";
 	static constexpr float rowTop(int row) { return bodyTop + rowPitch * row; }
 	static constexpr float rowY(int row) { return rowTop(row) + rowPitch / 2.f; }
 	float columnPitch(int count, float left = 0.f) const { return (box.size.x - left - inset) / count; }
