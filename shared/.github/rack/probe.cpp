@@ -122,6 +122,8 @@ struct Driver : widget::Widget {
         auto* filter = add("SignalCultAudio", "FilterRite", x, 1);
         if (!peer) cable(pattern, 0, monitor, 0, "#e548d0");
         cable(drift, 32, rig, 0, "#3695ef");
+        // New Drift instances start paused. Both peers need a running clock.
+        APP->engine->setParamValue(drift->module, 0, 1.f); // RUN
         cable(rig, 0, filter, 7, "#f3374b");
         cable(filter, 0, rig, 1, "#f3374b");
         cable(rig, 1, sender, 0, "#00b56e");
