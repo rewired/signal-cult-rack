@@ -171,8 +171,9 @@ void testLayoutGrid() {
     sc::ui::addCvKnobPair(*panel, rack::math::Vec(30.f, 66.f), mod, 0, 1,
                           [] { return sc::ui::CvKnobVisualState{}; },
                           []() -> const sc::AccentSpec& { return sc::kAccentColors[4]; });
-    sc::ui::CvVoiceSwitch::configure(*mod, 5);
-    panel->addParam(rack::createParamCentered<sc::ui::CvVoiceSwitch>({90.f, 24.f}, mod, 5));
+    sc::ui::CvVoiceDisplay::configure(*mod, 5);
+    rack::ui::Menu menu;
+    sc::ui::CvVoiceDisplay::appendMenu(&menu, mod, 5);
     auto* layerSwitch = new sc::ui::AttributeSwitch;
     auto binding = sc::ui::bindAttribute(layerSwitch->layer, mod,
         [](sc::ModuleBase*) { return sc::AttributeMapping{}; },

@@ -47,49 +47,36 @@ inline CvModResult evaluateCvModulation(float baseNorm, float influence, float v
 }
 
 // A display preference per module. Keep this out of the audio path.
-struct CvVoiceSwitch : rack::app::Switch {
-    CvVoiceSwitch() { box.size = {58.f, 24.f}; }
-
+struct CvVoiceDisplay {
     static void configure(rack::engine::Module& module, int id) {
         auto* q = module.configSwitch(id, 0.f, 1.f, 0.f, "CV ring display",
                                       {"Channel 1", "All channels"});
         q->randomizeEnabled = false;
     }
 
-    void draw(const DrawArgs& args) override {
-        const auto& font = APP->window->uiFont;
-        if (!font)
+    template <typename Module>
+    static void appendMenu(rack::ui::Menu* menu, Module* module, int paramId) {
+        if (!module)
             return;
-        const bool all = getParamQuantity() && getParamQuantity()->getValue() > .5f;
-        const bool dark = rack::settings::preferDarkPanels;
-        auto* vg = args.vg;
-        nvgSave(vg);
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, 1.f, 2.f, 56.f, 20.f, 4.f);
-        nvgFillColor(vg, panelGray(212, 42, dark));
-        nvgFill(vg);
-        nvgStrokeWidth(vg, .8f);
-        nvgStrokeColor(vg, panelGray(152, 74, dark));
-        nvgStroke(vg);
-        nvgBeginPath(vg);
-        nvgCircle(vg, 11.f, 12.f, 5.f);
-        nvgFillColor(vg, gray(38));
-        nvgFill(vg);
-        nvgBeginPath(vg);
-        nvgCircle(vg, 11.f, 12.f, 2.8f);
-        nvgStrokeWidth(vg, 1.f);
-        nvgStrokeColor(vg, gray(255));
-        nvgStroke(vg);
-        if (all) {
-            nvgFillColor(vg, gray(255));
-            nvgFill(vg);
-        }
-        nvgFontFaceId(vg, font->handle);
-        nvgFontSize(vg, 9.f);
-        nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
-        nvgFillColor(vg, panelGray(45, 224, dark));
-        nvgText(vg, 35.f, 12.f, all ? "CV ALL" : "CV 1", nullptr);
-        nvgRestore(vg);
+        const auto id = module->id;
+        menu->addChild(rack::createCheckMenuItem("Show all CV channels on rings", "",
+            [id, paramId] {
+                auto* m = sc::findModule<Module>(id);
+                return m && m->params[paramId].getValue() > .5f;
+            },
+            [id, paramId] {
+                auto* m = sc::findModule<Module>(id);
+                if (!m)
+                    return;
+                auto* action = new rack::history::ParamChange;
+                action->name = "change CV ring display";
+                action->moduleId = id;
+                action->paramId = paramId;
+                action->oldValue = m->params[paramId].getValue();
+                action->newValue = action->oldValue > .5f ? 0.f : 1.f;
+                APP->engine->setParamValue(m, paramId, action->newValue);
+                APP->history->push(action);
+            }));
     }
 };
 

@@ -37,11 +37,11 @@ Drag the cap for Base and the surrounding zone for signed Influence. Capture the
 
 The shared `InfluenceRingKnob` reads its signed depth directly from its parameter. Custom renderers and dynamic targets can supply `CvKnobVisualState::signedInfluence` to `drawCvKnob`. A plus or minus in the gap at six o'clock shows the saved direction, even with no cable or a clipped modulation range. Positive depth raises the value for positive CV, negative depth lowers it. The gap stays empty for zero, inactive, locked and direct controls. These marks have no separate hit area.
 
-### Polyphonic CV display switch
+### Polyphonic CV ring display
 
-Use `sc::ui::CvVoiceSwitch::configure(module, id)` with a dedicated parameter and place a `CvVoiceSwitch` via `createParamCentered`. A 58 by 24 px target contains a 56 by 20 px face. The whole face responds to a click. An open white circle and CV 1 indicate the default channel 1 display. A filled white dot and CV ALL indicate all channels. Text and shape distinguish the two states in Light and Dark. The Rack parameter provides a tooltip, undo, redo and patch recall. Exclude it from randomization. This setting affects the display alone.
+Modules that supply per-channel CV values can register a dedicated parameter with `sc::ui::CvVoiceDisplay::configure(module, id)`. Keep its existing ID when migrating from the panel switch. After the base panel menu, call `sc::ui::CvVoiceDisplay::appendMenu(menu, module, id)`. The module context menu contains one checkable entry, **Show all CV channels on rings**. Leave the panel header clear. The choice supports undo, redo and patch recall. Randomization leaves it unchanged.
 
-For CV 1 supply the effective first value through `liveNorm`. In CV ALL supply effective values in cable order through `polyLiveNorms` and set `polyVoices` to the CV channel count. Keep the primary outlined live dot on top. Secondary channels use small white dots with a dark rim and no glow. Equal values overlap. A mono cable looks the same in both modes. Keep both drag zones unchanged.
+By default, supply the effective first value through `liveNorm`. When checked, supply effective values in cable order through `polyLiveNorms` and set `polyVoices` to the CV channel count. Keep the primary outlined live dot on top. Secondary channels use small white dots with a dark rim and no glow. Equal values overlap. A mono cable looks the same in both modes. Keep both drag zones and all signal processing unchanged.
 
 ## Signature parameter locks
 

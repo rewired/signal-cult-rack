@@ -34,7 +34,7 @@ struct Overchoir : sc::ui::CvBankModule {
     Overchoir() {
         setDefaultAccent(sc::ProductId::Audio);
         config(CvDisplay + 1, CapB + 1, 2);
-        sc::ui::CvVoiceSwitch::configure(*this, CvDisplay);
+        sc::ui::CvVoiceDisplay::configure(*this, CvDisplay);
         for (int i = 0; i < Count; ++i) {
             std::string name = names[i];
             if (i == Tune)
@@ -197,13 +197,17 @@ struct Overchoir : sc::ui::CvBankModule {
 };
 
 struct Panel : sc::ui::CvBankPanel {
+    void appendContextMenu(ui::Menu* menu) override {
+        sc::ui::CvBankPanel::appendContextMenu(menu);
+        sc::ui::CvVoiceDisplay::appendMenu(menu, dynamic_cast<Overchoir*>(module), Overchoir::CvDisplay);
+    }
+
     explicit Panel(Overchoir* m) {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Overchoir.svg"),
                              asset::plugin(pluginInstance, "res/Overchoir-dark.svg")));
         sc::ui::addPanelScrews(*this, m);
         sc::ui::addPanelBrand(*this, pluginInstance, "overchoir", 13);
-        addParam(createParamCentered<sc::ui::CvVoiceSwitch>({548.f, 22.f}, m, Overchoir::CvDisplay));
         auto chrome = new sc::ui::ThemeFramebuffer;
         chrome->box.size = box.size;
         addChild(chrome);

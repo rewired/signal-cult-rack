@@ -59,7 +59,7 @@
       "name": "Overchoir",
       "group": "Oscillator",
       "title": "Strike a chord and morph between two spectra",
-      "lead": "Overchoir is a 40 HP stereo oscillator with up to 16 voices. Start with L and R into a stereo VCA at low gain. Leave EXCITE empty for a drone or patch triggers for struck notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction.",
+      "lead": "Overchoir is a 40 HP stereo oscillator with up to 16 voices. Start with L and R into a stereo VCA at low gain. Leave EXCITE empty for a drone or patch triggers for struck notes. Drag each knob vertically at the centre for its base value or on the ring for signed Influence (−100 to +100%, initially zero). Each adjacent CV jack accepts ±10 V. At full Influence, 10 V adds the full range. Negative Influence reverses the direction. Right-click the panel and tick Show all CV channels on rings to add a small white dot for each additional CV channel. The larger coloured dot tracks channel 1. Equal values overlap. The setting is saved with the patch and affects only the display.",
       "image": "Overchoir",
       "w": 600,
       "h": 380,
@@ -272,14 +272,6 @@
           72,
           "Memory display",
           "A and B show the stored shapes for voice 1, each scaled to its own peak. The short strips show which voices have a capture in each slot. The white mark follows Morph. Turquoise marks show the 24 actual positions as Flow spreads them. MEM and FLOW show the effective values for voice 1."
-        ],
-        [
-          519,
-          10,
-          58,
-          24,
-          "CV 1 / CV ALL",
-          "Click the white circle in the header to change all 13 rings together. CV 1 shows the first channel. CV ALL fills the circle and adds a small white dot for each additional CV channel. Equal values overlap. The larger coloured dot still follows channel 1. Mono CV looks the same in either mode. This choice is saved in the patch. All voices keep playing in both modes."
         ]
       ],
       "markerEdges": [
@@ -308,8 +300,7 @@
         "bottom",
         "bottom",
         "bottom",
-        "bottom",
-        "top"
+        "bottom"
       ],
       "tryIt": "Leave IN empty. Set Body to 90%, Scan to zero and pulse CAP A. Move Scan to 2 s and pulse CAP B. Turn Memory fully up. Send a rising ramp to Morph with positive Influence. Raise Flow and watch the turquoise marks trail the white mark. Patch a chord to V/OCT and staggered triggers to EXCITE. Raise Damp and listen for the high partials fading before each root.",
       "keywords": "drone additive spectral memory hold scan shear oscillator polyphonic chord body material weave formants vowel membrane glass plate reed cluster excite memory capture cap A B decay damp morph flow strike velocity ring display influence polarity channel dots"
