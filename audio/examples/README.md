@@ -8,6 +8,10 @@ Install [PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster), 
 
 Peach labels identify voices and mixing. Yellow marks timing and modulation. Keep GLUE in the rack to display the labels.
 
+## Tape
+
+[Tape – Saw Test](tape/Tape%20-%20Saw%20Test.vcv) isolates three echoes with one sawtooth and a four-step sequence. Read the [listening guide](tape/README.md) for the controls and shortcuts.
+
 ## Filter Rite
 
 [Noise sweep](filtercult/FilterRite.vcv) and [four-note chord](filtercult/Chord.vcv) use Signal Cult Audio, VCV Free and MindMeld Modular. Select your device in Audio 2 before pressing RUN next to Scope. RST restarts the modulation.
