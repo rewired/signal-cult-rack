@@ -1,5 +1,5 @@
 name: Run Signal Cult in Rack Free
-description: Exercise the packaged plugin with the other two Signal Cult plugins
+description: Exercise the packaged plugin in isolated Rack Free profiles
 inputs:
   arch:
     description: Rack platform
@@ -23,7 +23,24 @@ runs:
       run: |
         sudo apt-get update
         sudo apt-get install -y xvfb xauth libgl1-mesa-dri libjack-jackd2-0 libpulse0 libasound2 libsecret-1-0 gnome-keyring dbus-x11 libglu1-mesa libgl-dev libx11-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev jq zstd
+    - name: Prepare native Windows Python
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        python -m pip install pillow
+        "SC_PYTHON=$((Get-Command python.exe).Source)" >> $env:GITHUB_ENV
+        "SC_7ZIP=$((Get-Command 7z.exe).Source)" >> $env:GITHUB_ENV
+    - name: Run Rack in temporary Windows profiles
+      if: runner.os == 'Windows'
+      shell: msys2 {0}
+      env:
+        ARCH: ${{ inputs.arch }}
+      run: |
+        set -euo pipefail
+        package="dist/$(jq -r .slug plugin.json)-$(jq -r .version plugin.json)-$ARCH.vcvplugin"
+        "$(cygpath -u "$SC_PYTHON")" -u shared/.github/rack/run.py "$package"
     - name: Run Rack in a temporary profile
+      if: runner.os != 'Windows'
       shell: bash
       env:
         ARCH: ${{ inputs.arch }}

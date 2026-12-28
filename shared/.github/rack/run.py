@@ -20,6 +20,7 @@ OUT = WORK / 'evidence'
 OUT.mkdir()
 ARCH = os.environ['ARCH']
 MAC = ARCH.startswith('mac-')
+WIN = ARCH == 'win-x64'
 ROOT = Path(tempfile.mkdtemp(prefix='sc-rack-'))
 USER = ROOT / 'user'
 PLUGINS = USER / ('plugins-' + ARCH)
@@ -36,7 +37,20 @@ def fetch(url, digest, path):
 
 def install():
     base = 'https://vcvrack.com/downloads/RackFree-2.6.6-'
-    if MAC:
+    if WIN:
+        # Extract NSIS without installing Rack or writing to the user's profile.
+        fetch(base + 'win-x64.exe',
+              '2852c52c052155af8fa8690ae763f78778eebf1dcacfcea2743c0d4e1c76111c', ROOT / 'Rack.exe')
+        fetch('https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z',
+              '13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c', ROOT / 'mesa.7z')
+        system = ROOT / 'Rack2Free'
+        exe = system / 'Rack.exe'
+        seven = os.environ.get('SC_7ZIP', '7z')
+        sp.run([seven, 'x', '-y', '-oRack2Free', 'Rack.exe'], check=True)
+        sp.run([seven, 'e', '-y', '-oRack2Free', 'mesa.7z',
+                'x64/opengl32.dll', 'x64/libgallium_wgl.dll'], check=True)
+        os.environ['GALLIUM_DRIVER'] = 'llvmpipe'
+    elif MAC:
         fetch(base + 'mac-x64+arm64.pkg',
               '5ecbe5c0c1e66c8628c98d7902e6c7542204e0199168907a74e812d08423096c', ROOT / 'Rack.pkg')
         sp.run(['pkgutil', '--expand-full', 'Rack.pkg', 'expanded'], check=True)
@@ -154,7 +168,6 @@ def sdk_path():
 
 
 def prepare():
-    (HERE / 'kit').symlink_to(HERE.parents[1] / 'kit', target_is_directory=True)
     sp.run(['make', '-j2', 'dist', f'RACK_DIR={SDK}',
                 'MAC_SDK_FLAGS=-mmacosx-version-min=11.0'], cwd=HERE, check=True)
     shutil.copytree(HERE / 'dist/SignalCultTest', PLUGINS / 'SignalCultTest')
@@ -216,17 +229,24 @@ def live():
     assert min(diff) > 5 and all(max(ImageStat.Stat(f).stddev) > 12 for f in frames)
 
 
-assert platform.machine() == ('arm64' if ARCH == 'mac-arm64' else 'x86_64')
+assert platform.machine().lower() == ('amd64' if WIN else 'arm64' if ARCH == 'mac-arm64' else 'x86_64')
 SDK = sdk_path()
+if WIN:
+    SDK = sp.check_output(['cygpath', '-u', SDK], text=True).strip()
 EXE, SYSTEM = install()
 VERSIONS = packages()
 if 'SignalCult' in VERSIONS:
     # Use the verified Rack Free runtime already extracted for the integration test.
-    library = 'libRack.dylib' if MAC else 'libRack.so'
-    runtime = next(EXE.parent.parent.rglob(library)) if MAC else EXE.parent / library
-    sp.run(['make', '-j2', 'test-drift', 'test-filtercult', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime.parent}'],
+    if WIN:
+        runtime = sp.check_output(['cygpath', '-u', SYSTEM], text=True).strip()
+        os.environ['PATH'] = str(SYSTEM) + os.pathsep + os.environ['PATH']
+    elif MAC:
+        runtime = next(EXE.parent.parent.rglob('libRack.dylib')).parent
+    else:
+        runtime = EXE.parent
+    sp.run(['make', '-j2', 'test-drift', 'test-filtercult', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime}'],
            cwd=WORK / 'audio', check=True)
-    sp.run(['make', '-j2', 'test-lan16', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime.parent}'],
+    sp.run(['make', '-j2', 'test-lan16', f'RACK_DIR={SDK}', f'RACK_RUNTIME={runtime}'],
            cwd=WORK / 'link', check=True)
 prepare()
 try:
