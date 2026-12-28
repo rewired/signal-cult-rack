@@ -14,6 +14,8 @@ struct Snapshot {
     Trace trace;
     float scan = 0, shear = 0, bend = 0, beat = 0;
     bool held = false;
+    int count = 1;
+    std::array<float, 16> roots{};
     float peak[2]{};
 };
 
@@ -25,16 +27,22 @@ struct Meter {
     int countdown = 0;
     float left = 0, right = 0;
 
-    void push(const Engine& e, Engine::Pair pair, bool hold, float scan, float shear, float bend,
-              float beat) {
-        trace.push(pair);
+    std::array<float, 16> roots{};
+    void observe(int ch, const Engine& e, Engine::Pair pair) {
+        if (!ch)
+            trace.push(pair);
+        roots[ch] = e.increment[0] * e.rate;
         left = std::max(left, std::abs(pair.left));
         right = std::max(right, std::abs(pair.right));
+    }
+    void publish(const Engine& e, int count, bool hold, float scan, float shear, float bend, float beat) {
         if (--countdown > 0)
             return;
         countdown = int(e.rate / 30);
         if (!ready.load(std::memory_order_acquire)) {
             frame.engine = e;
+            frame.count = count;
+            frame.roots = roots;
             frame.trace = trace;
             frame.held = hold;
             frame.scan = scan;
@@ -89,6 +97,14 @@ struct Plot {
         };
         char buf[64];
         text(9, 13, data.held ? "HOLD" : e.seeded ? "INTERNAL" : "LIVE", accent, 10);
+        if (data.count > 1) {
+            std::snprintf(buf, sizeof buf, "1/%d", data.count);
+            text(72, 13, buf, pal.panelInk, 9);
+            for (int ch = 0; ch < data.count; ch++) {
+                float x = 9 + 15.5f * std::log2(std::clamp(data.roots[ch], 16.f, 16384.f) / 16);
+                rect(x - 1.5f, 22, 3, 4, ch ? pal.panelInk : accent);
+            }
+        }
         std::snprintf(buf, sizeof buf, "%.1f Hz", e.increment[0] * e.rate);
         text(165, 13, buf, pal.panelInk, 12, true);
         // Fixed log-frequency scale, 16 Hz to 16.384 kHz.

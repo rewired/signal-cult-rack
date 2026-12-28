@@ -13,10 +13,15 @@ struct Strata : sc::ui::CvBankModule {
     enum { Pitch = Count, Source, Hold };
     static constexpr const char* names[] = {"Tune", "Scan", "Shear", "Bend", "Beat"};
     static constexpr float defaults[] = {0.5f, 0.f, 0.5f, 0.08f, 0.32f};
-    Engine voice;
+    struct Channel {
+        Engine voice;
+        std::array<float, Count> controls{};
+        sc::SchmittGate latch;
+    };
+    std::array<Channel, 16> channels;
+    int previous = 0, captureWidth = 0;
+    bool shared = true;
     Meter meter;
-    std::array<float, Count> controls{};
-    sc::SchmittGate latch;
 
     Strata() {
         setDefaultAccent(sc::ProductId::Audio);
@@ -39,33 +44,79 @@ struct Strata : sc::ui::CvBankModule {
         configOutput(1, "Right");
     }
 
-    float voltage(int i) {
-        float v = inputs[i].getVoltage();
+    float voltage(int i, int ch) {
+        float v = inputs[i].getPolyVoltage(ch);
         return std::isfinite(v) ? v : 0.f;
     }
-    sc::ui::CvModResult mod(int i) {
-        return sc::ui::evaluateCvModulation(params[i].getValue(), params[Count + i].getValue(), voltage(i),
-                                            -10, 10, false);
+    sc::ui::CvModResult mod(int i, int ch = 0) {
+        return sc::ui::evaluateCvModulation(params[i].getValue(), params[Count + i].getValue(),
+                                            voltage(i, ch), -10, 10, false);
     }
     void onReset(const ResetEvent& e) override {
         CvBankModule::onReset(e);
-        voice = Engine{};
-        latch.reset();
+        channels[0].latch.reset();
+        previous = captureWidth = 0;
+        shared = true;
     }
+
     void process(const ProcessArgs& args) override {
-        latch.process(voltage(Hold));
-        if (voice.control == 0 || voice.rate != args.sampleRate) {
-            for (int i = 0; i < Count; ++i)
-                controls[i] = mod(i).liveNorm;
-            controls[Tune] = voltage(Pitch) + 8 * controls[Tune] - 4;
+        int count = 1;
+        for (auto& input : inputs)
+            count = std::max(count, int(input.getChannels()));
+        const int sources = inputs[Source].getChannels();
+        const int gates = inputs[Hold].getChannels();
+        auto& root = channels[0].voice;
+        channels[0].latch.process(voltage(Hold, 0));
+        if (gates <= 1 && channels[0].latch.isHigh())
+            count = std::max(count, captureWidth);
+        else
+            captureWidth = sources;
+        for (int ch = 0; ch < count; ++ch) {
+            auto& lane = channels[ch];
+            if (ch >= previous) {
+                lane.voice.restart();
+                if (ch)
+                    lane.latch.reset();
+            }
+            if (ch && gates > 1)
+                lane.latch.process(voltage(Hold, ch));
         }
-        auto pair = voice.process(args.sampleRate, voltage(Source), inputs[Source].isConnected(),
-                                  latch.isHigh(), controls[Tune], controls[Scan], 2 * controls[Shear] - 1,
-                                  controls[Bend], controls[Beat]);
-        meter.push(voice, pair, latch.isHigh(), controls[Scan], 2 * controls[Shear] - 1, controls[Bend],
-                   controls[Beat]);
-        outputs[0].setVoltage(pair.left);
-        outputs[1].setVoltage(pair.right);
+
+        // A held poly capture survives unplugging IN. A poly gate can stop
+        // individual writers, so fork the mono history before the first write.
+        bool common = sources <= 1 && gates <= 1 && (shared || !channels[0].latch.isHigh());
+        if (!common && shared && !root.seeded) {
+            for (int ch = 1; ch < count; ++ch) {
+                static_cast<Spectrum&>(channels[ch].voice) = root;
+                channels[ch].voice.control = 0;
+            }
+        }
+        if (!common && shared && root.seeded)
+            for (int ch = 1; ch < count; ++ch)
+                channels[ch].voice.clearHistory();
+        shared = common;
+        previous = count;
+        outputs[0].setChannels(count);
+        outputs[1].setChannels(count);
+        for (int ch = 0; ch < count; ++ch) {
+            auto& lane = channels[ch];
+            auto& voice = lane.voice;
+            auto& controls = lane.controls;
+            if (voice.control == 0 || voice.rate != args.sampleRate) {
+                for (int i = 0; i < Count; ++i)
+                    controls[i] = mod(i, ch).liveNorm;
+                controls[Tune] = voltage(Pitch, ch) + 8 * controls[Tune] - 4;
+            }
+            auto pair = voice.process(args.sampleRate, voltage(Source, ch), sources > 0,
+                                      (gates > 1 ? lane : channels[0]).latch.isHigh(), controls[Tune],
+                                      controls[Scan], 2 * controls[Shear] - 1, controls[Bend], controls[Beat],
+                                      shared && ch ? &root : nullptr);
+            outputs[0].setVoltage(pair.left, ch);
+            outputs[1].setVoltage(pair.right, ch);
+            meter.observe(ch, voice, pair);
+        }
+        const auto& c = channels[0].controls;
+        meter.publish(root, count, channels[0].latch.isHigh(), c[Scan], 2 * c[Shear] - 1, c[Bend], c[Beat]);
     }
 };
 
@@ -124,7 +175,7 @@ struct Panel : sc::ui::CvBankPanel {
             addInput(port);
             auto pair = sc::ui::addCvKnobPair(
                 *this, {59, y}, m, i, Strata::Count + i,
-                [m, i] {
+                [m, i, dots = std::array<float, 16>{}]() mutable {
                     sc::ui::CvKnobVisualState v;
                     v.baseNorm = Strata::defaults[i];
                     if (m) {
@@ -134,6 +185,12 @@ struct Panel : sc::ui::CvBankPanel {
                         v.spanHigh = state.spanHigh;
                         v.liveNorm = state.liveNorm;
                         v.cvConnected = m->inputs[i].isConnected();
+                        if (m->inputs[i].getChannels() > 1) {
+                            v.polyVoices = m->inputs[i].getChannels();
+                            for (int ch = 0; ch < v.polyVoices; ++ch)
+                                dots[ch] = m->mod(i, ch).liveNorm;
+                            v.polyLiveNorms = dots.data();
+                        }
                     }
                     return v;
                 },

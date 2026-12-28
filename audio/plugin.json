@@ -102,10 +102,11 @@
       "slug": "Strata",
       "manualUrl": "https://docs.signal-cult.works/audio/strata/#strata",
       "name": "Strata",
-      "description": "Stereo additive oscillator with a scannable four-second spectral memory",
+      "description": "16-voice stereo additive oscillator with a scannable four-second spectral memory",
       "tags": [
         "Oscillator",
         "Additive",
+        "Polyphonic",
         "Stereo"
       ]
     }

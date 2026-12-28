@@ -27,6 +27,20 @@ g++ -std=c++17 -O3 -march=nehalem -funsafe-math-optimizations -fno-finite-math-o
 ./build/strata-bench.exe
 ```
 
+## Polyphonic measurements
+
+Strata runs up to 16 independent oscillator banks. Shared mono audio and a common HOLD gate use a single analysis pass. A polyphonic source or HOLD gate enables independent writers. A transition from a shared live source copies its history into the active lanes before the first independent write. This bounded copy can occur when changing cable widths and is outside the steady-state timing below. Histories are preallocated, using 615,936 bytes for 16 channels plus the UI snapshot.
+
+The current benchmark times 48,000 sample frames per pass after one warm-up, with nine passes at each width. Median ns per frame includes every active voice. Same compiler and flags as above. The original single-voice baseline used longer passes. The host, gate processing, CV, meters and drawing are excluded.
+
+| Voices | Internal | Mono input | Held | Separate inputs |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 59.69 | 82.64 | 65.21 | 82.45 |
+| 4 | 235.67 | 279.81 | 261.00 | 328.47 |
+| 16 | 957.87 | 1071.45 | 1054.95 | 1335.98 |
+
+The screen takes one detailed snapshot of voice 1. The root markers and stereo peaks cover the full bank.
+
 ## Display cost
 
 The engine publishes at most 30 snapshots per second through a single lock-free slot. If the UI has not consumed the previous one, the producer skips the update. Each publication copies the history and the latest 256 stereo samples. A paired run with simulated consumption measured 75.07 ns/sample for the live engine and 77.66 ns/sample with metering and publication. This average excludes UI drawing and does not measure worst-case copy latency. No extra transform runs on the audio thread.

@@ -6,7 +6,7 @@
 namespace strata {
 
 // Store magnitudes only. The reader can move independently of oscillator phase.
-struct Engine {
+struct Spectrum {
     static constexpr int bands = 24, frames = 401;
     using Frame = std::array<float, bands>;
     struct Pair {
@@ -14,18 +14,11 @@ struct Engine {
     };
     // Contiguous lanes let the compiler vectorize across independent bands.
     Frame a{}, b{}, low{}, bp{}, envelope{};
-    Frame phase{}, twin{}, increment{}, offset{}, gain{}, target{}, seed{};
+
     std::array<Frame, frames> memory{};
-    int head = 0, control = 0, available = 0;
+    int head = 0, available = 0;
     float rate = 0, tick = 0, follow = 0, slew = 0;
     bool seeded = true;
-
-    Engine() {
-        for (int i = 0; i < bands; ++i) {
-            phase[i] = twin[i] = std::fmod(i * (i + 1) * 0.019f, 1.f);
-            seed[i] = (i % 2 ? 0.47f : 1.f) / (i + 1);
-        }
-    }
 
     void configure(float sr) {
         rate = sr;
@@ -38,7 +31,6 @@ struct Engine {
             a[i] = 1 / (1 + g * (g + 0.2f));
             b[i] = g;
         }
-        control = 0;
     }
 
     void record(float sample) {
@@ -70,7 +62,37 @@ struct Engine {
         return value + (pos - k) * (memory[(j + frames - 1) % frames][i] - value);
     }
 
-    void tune(float pitch, float scan, float shear, float bend, float beat) {
+    void clearHistory() {
+        low.fill(0);
+        bp.fill(0);
+        envelope.fill(0);
+        available = 0;
+        head = 0;
+        tick = 0;
+        seeded = true;
+    }
+};
+
+struct Engine : Spectrum {
+    Frame phase{}, twin{}, increment{}, offset{}, gain{}, target{}, seed{};
+    int control = 0;
+
+    void restart() {
+        clearHistory();
+        control = 0;
+        gain.fill(0);
+        for (int i = 0; i < bands; ++i)
+            phase[i] = twin[i] = std::fmod(i * (i + 1) * 0.019f, 1.f);
+    }
+
+    Engine() {
+        restart();
+        for (int i = 0; i < bands; ++i) {
+            seed[i] = (i % 2 ? 0.47f : 1.f) / (i + 1);
+        }
+    }
+
+    void tune(const Spectrum& source, float pitch, float scan, float shear, float bend, float beat) {
         float root = 130.81278f * std::exp2(std::clamp(pitch, -6.f, 6.f));
         float energy = 0;
         for (int i = 0; i < bands; ++i) {
@@ -81,7 +103,7 @@ struct Engine {
             increment[i] = std::min(hz / rate, 0.48f);
             float guard = std::clamp((0.47f - hz / rate - offset[i]) * 20, 0.f, 1.f);
             float age = scan + shear * x;
-            float weight = seeded ? seed[i] : read(i, age);
+            float weight = source.seeded ? seed[i] : source.read(i, age);
             target[i] = weight * guard;
             energy += target[i] * target[i];
         }
@@ -99,24 +121,21 @@ struct Engine {
     }
 
     Pair process(float sr, float input, bool connected, bool hold, float pitch, float scan, float shear,
-                 float bend, float beat) {
-        if (rate != sr)
+                 float bend, float beat, const Spectrum* shared = nullptr) {
+        if (rate != sr) {
             configure(sr);
-        if (!hold) {
-            if (!connected && !seeded) {
-                low.fill(0);
-                bp.fill(0);
-                envelope.fill(0);
-                available = 0;
-                tick = 0;
-            }
+            control = 0;
+        }
+        if (!shared && !hold) {
+            if (!connected && !seeded)
+                clearHistory();
             seeded = !connected;
 
             if (connected)
                 record(std::isfinite(input) ? std::clamp(input, -12.f, 12.f) : 0.f);
         }
         if (control-- == 0) {
-            tune(pitch, scan, shear, bend, beat);
+            tune(shared ? *shared : *this, pitch, scan, shear, bend, beat);
             control = 15;
         }
         Pair out{};

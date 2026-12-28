@@ -32,11 +32,12 @@ RACK_TEST_ENV := LD_LIBRARY_PATH="$(RACK_RUNTIME):$$LD_LIBRARY_PATH"
 endif
 
 # Use the host compiler for the native tests. Windows needs Rack Free on PATH at runtime.
-$(DRIFT_BINS): RACK_TEST_FLAGS += -std=c++17
+build/check-strata-poly $(DRIFT_BINS): RACK_TEST_FLAGS += -std=c++17
 $(FILTERCULT_BINS): RACK_TEST_FLAGS += -std=gnu++20 -fno-char8_t
 $(DRIFT_BINS): build/drift-tests/%: tests/%.cpp
 $(FILTERCULT_BINS): build/filtercult-tests/%: tests/filtercult/%.cpp
-$(DRIFT_BINS) $(FILTERCULT_BINS):
+build/check-strata-poly: tests/strata_poly.cpp
+build/check-strata-poly $(DRIFT_BINS) $(FILTERCULT_BINS):
 	@mkdir -p $(@D)
 	$(CXX) $(RACK_TEST_FLAGS) -MMD -MP -MF $@.d -MT $@ $< -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o $@
 -include $(addsuffix .d,$(DRIFT_BINS) $(FILTERCULT_BINS))
@@ -64,7 +65,9 @@ test-score:
 	./build/check-score-regression
 
 .PHONY: test-strata
-test-strata:
+-include build/check-strata-poly.d
+test-strata: build/check-strata-poly
+	$(RACK_TEST_ENV) ./build/check-strata-poly
 	@mkdir -p build
 	$(CXX) -std=c++17 -O3 tests/strata.cpp -o build/check-strata
 	./build/check-strata
