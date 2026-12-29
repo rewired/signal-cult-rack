@@ -123,6 +123,29 @@
       "manualUrl": "https://docs.signal-cult.works/audio/ampcone/#cone",
       "description": "Nonlinear mono speaker with motion and heat outputs, standalone or coupled to AMP",
       "tags": ["Physical modeling", "Distortion", "Effect"]
+    },
+    {
+      "slug": "Rift",
+      "name": "Strange Pact",
+      "description": "Coupled chaos synthesizer with six encounter modes, shared XY memory, Echoes, Harmonic Pact, pitch CV, recall and contact triggers, motion CV, image sampling, stereo audio, video and two masks",
+      "tags": [
+        "Oscillator",
+        "Chaos",
+        "LFO",
+        "Polyphonic"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/rift/#rift"
+    },
+    {
+      "slug": "Tape",
+      "name": "Tape",
+      "description": "Stereo tape loop recorder with overdub, reverse varispeed, three echo heads and feedback",
+      "tags": [
+        "Delay",
+        "Recording",
+        "Effect"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/tape/#tape"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

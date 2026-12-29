@@ -12,6 +12,10 @@ Peach labels identify voices and mixing. Yellow marks timing and modulation. Kee
 
 [Four Currents](overchoir/Overchoir%20-%20Four%20Currents.vcv) plays four-note chords at 88 BPM. Use the [lab guide](overchoir/README.md) to compare the internal oscillator, spectral captures and an external input. Requires a Signal Cult build with Overchoir and Score.
 
+## Tape
+
+[Tape – Saw Test](tape/Tape%20-%20Saw%20Test.vcv) isolates three echoes with one sawtooth and a four-step sequence. Read the [listening guide](tape/README.md) for the controls and shortcuts.
+
 ## Filter Rite
 
 [Noise sweep](filtercult/FilterRite.vcv) and [four-note chord](filtercult/Chord.vcv) use Signal Cult Audio, VCV Free and MindMeld Modular. Select your device in Audio 2 before pressing RUN next to Scope. RST restarts the modulation.

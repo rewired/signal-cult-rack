@@ -1,0 +1,402 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Strange Pact",
+  "brandTitle": "strange pact",
+  "title": "Strange Pact · Signal Cult Audio",
+  "titleSuffix": "Strange Pact · Signal Cult Audio",
+  "assets": {
+    "Rift-dark": "media/Rift-dark.webp",
+    "Rift-light": "media/Rift-light.webp"
+  },
+  "pages": [
+    {
+      "id": "rift",
+      "name": "Strange Pact",
+      "group": "Audio and motion",
+      "title": "Strange Pact — Coupled Chaos Synthesizer",
+      "lead": "Two strange attractors. One evolving relationship. Every encounter leaves a trace. Every trace changes what comes next. With Scars, each voice can hear where both have been, even without an image input. Strange Pact uses 48 HP. Patch a picture into the left IMAGE jack to steer both oscillators with light. Patch L and R to a quiet stereo output. The panel draws A in turquoise and B in red. Connect the right IMAGE output to Monitor to see the selected video projection without the panel map, grid or labels. Drag the center of a knob vertically for its base value. Drag its ring for signed Influence (−100% to +100%). A ±10 V signal at full Influence moves the value by up to one full turn within its limits. Right-click the panel and choose CV input position to swap jacks and knobs across the panel or in one of seven banks, numbered from left to right. Optimize for connected cables chooses each bank’s side once, based on the incoming cables. Ties keep the current side.",
+      "image": "Rift",
+      "w": 720,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          90,
+          54,
+          106,
+          24,
+          "System A",
+          "Start with Integrator for rounded loops. Lorenz moves between lobes, Rossler winds around a spiral and Chua can switch between two scrolls. A model change keeps the current coordinates. Send RST for a repeatable start."
+        ],
+        [
+          480,
+          54,
+          106,
+          24,
+          "System B",
+          "Choose independently from the same four models. B starts on Lorenz. Turn Couple down to hear each model in isolation."
+        ],
+        [
+          12,
+          46,
+          72,
+          38,
+          "IN A and IN B",
+          "Inject external audio or CV into the corresponding X derivative. Energy sets the strength. The input is limited to ±10 V."
+        ],
+        [
+          12,
+          84,
+          72,
+          38,
+          "V/OCT A and B",
+          "Add one volt to double the simulation speed within its limits. The pitch of a trajectory can change as its shape changes."
+        ],
+        [
+          12,
+          122,
+          72,
+          38,
+          "CLK and HIT",
+          "Each rising edge adds a kick in opposite Y directions. Use CLK for repeated pulses and HIT for accents. Simultaneous edges count once. Gate thresholds are 1 V on and 0.1 V off."
+        ],
+        [
+          12,
+          160,
+          72,
+          38,
+          "HOLD and RST",
+          "Hold high to freeze coordinates and ENV, mute audio and suppress events. Release to continue. RST takes priority and clears memory and delay on a rising edge. Repeat with identical inputs and sample rate. RST also clears the visible history, including when Freeze is on."
+        ],
+        [
+          90,
+          85,
+          106,
+          76,
+          "Rate and Energy · A and B",
+          "<b>Rate</b> Move from slow CV to audio over 16 octaves of time scaling. The upper limit depends on sample rate. Very slow motion can be inaudible after DC removal. <b>Energy</b> Adjust the force of CLK, HIT and external signals, and the internal drive of each model. The matching controls on the right affect B."
+        ],
+        [
+          90,
+          161,
+          106,
+          76,
+          "Chaos and Damp · A and B",
+          "<b>Chaos</b> Change the nonlinear feedback or model coefficient. Sweep slowly to find transitions between repeating and irregular paths. Some settings settle to a point. Use HIT or RST to restart motion. <b>Damp</b> Reduce motion by taking energy out of all three coordinates. The matching controls on the right affect B."
+        ],
+        [
+          90,
+          237,
+          106,
+          76,
+          "Fold and Memory · A and B",
+          "<b>Fold</b> Blend a sine fold into the audio. The XYZ coordinates remain unchanged. <b>Memory</b> Feed a smoothed copy of X into the system. Raise it gradually to hear the equilibrium shift. The matching controls on the right affect B."
+        ],
+        [
+          90,
+          313,
+          106,
+          37,
+          "Level · A and B",
+          "<b>Level</b> Adjust the individual voice before the stereo mix. XYZ remains active even at zero. The matching controls on the right affect B."
+        ],
+        [
+          314,
+          54,
+          62,
+          24,
+          "Coupling mode",
+          "Sync pulls X values together. Repel pushes them apart. Cross adds Y and Z. Ring multiplies the other X by the receiving Y. Inject applies X directly. Mutate varies Chaos instead of injecting force. Encounter mode adds a reaction to these continuous interactions. Exchange temporarily swaps Energy, Damp, Fold and Memory. Inherit copies those and Chaos from the stronger voice to the quieter one. Repel bends the two rates in opposite directions by up to an octave. Entangle pulls B a fifth above A. Merge pulls both rates toward unison and draws the trajectories together. Mutate nudges Chaos and Fold in opposite directions by up to 36 percentage points in total. Only Mutate persists between contacts. RST or changing mode clears the offsets."
+        ],
+        [
+          202,
+          233,
+          204,
+          38,
+          "A to B, B to A and Couple",
+          "Set the two directions separately. Couple scales both. Set it to zero to isolate the systems or turn just one direction down to make one system lead."
+        ],
+        [
+          406,
+          233,
+          68,
+          38,
+          "Bias",
+          "Shift the force on both systems around the neutral center."
+        ],
+        [
+          270,
+          271,
+          136,
+          38,
+          "Drive and Spread",
+          "Drive increases saturation in the force path. It has no effect in Mutate. Spread moves from identical mono sums to A on the left and B on the right."
+        ],
+        [
+          592,
+          46,
+          77,
+          76,
+          "A, B and L/R",
+          "A and B carry individual DC-blocked audio. L and R carry the stereo mix. All four outputs are bounded to ±5 V."
+        ],
+        [
+          592,
+          122,
+          116,
+          38,
+          "XYZ",
+          "Each axis carries two channels within ±5 V. Channel 1 is A and channel 2 is B. Connect all three to Vector Scope in XYZ mode for a second, independent view."
+        ],
+        [
+          669,
+          46,
+          39,
+          76,
+          "ENV and EVENT",
+          "ENV follows combined XY movement at 0–10 V. EVENT emits 10 V for 1 ms when A passes B on X. It rearms once A falls behind B by 0.05 internal units."
+        ],
+        [
+          202,
+          54,
+          108,
+          24,
+          "View and projection",
+          "Dual splits the screen. Overlay centers both paths. In 3D the selected XY, XZ or YZ plane becomes the starting plane for a perspective view. Use Rotate for horizontal rotation and Tilt for vertical rotation."
+        ],
+        [
+          202,
+          82,
+          272,
+          150,
+          "Live display",
+          "White dots mark the newest points. The preview runs without a cable. With all three video outputs disconnected the video renderer stays idle. Once the panel leaves view, history sampling also stops after a short grace period. A new view starts a fresh trace. Visible scars keep the panel in XY. Dual shows the same field on each side. Disable Show scar trails in the context menu to hide the field while keeping feedback active. With visible Scars, Exchange swaps trail colors, Inherit spreads the stronger color, Repel sends out a ring, Entangle ties the tips together, Merge blends their colors and Mutate adds a colored ripple. Right-click for three independent effects, all initially off. Ghosts retraces a recalled fragment in its original color with Echoes active. Threads draws lines from the live tips to contact or recall locations. Bloom lights up these locations. Choose an Encounter mode for contact effects or enable Echoes for recall effects."
+        ],
+        [
+          202,
+          271,
+          68,
+          38,
+          "Delay",
+          "Read the other X coordinate up to 40 ms in the past with a quadratic control curve. Cross still uses current Y and Z."
+        ],
+        [
+          406,
+          271,
+          68,
+          38,
+          "History",
+          "Set the visible time window from 5 to 250 ms. Start short to separate individual cycles. Increase it to reveal slower orbits."
+        ],
+        [
+          202,
+          309,
+          272,
+          41,
+          "Persist, Zoom, Rotate and Tilt",
+          "Persist controls how quickly older points fade within History. Zoom ranges from 0.25× to 4×. Rotate spans −180° to +180° in the display plane or around the vertical axis in 3D. Tilt turns the 3D view from −90° to +90° around the horizontal axis. These controls also affect IMAGE and both masks."
+        ],
+        [
+          428,
+          54,
+          46,
+          24,
+          "Freeze",
+          "Latch the current samples until you press again. Zoom, Rotate and projection still work. Audio, XYZ, ENV and EVENT continue. Use HOLD to stop both systems. Stored settings do not include the trace buffer. Release Freeze to build a trace after loading or resetting. Freeze holds the visible trails while the field keeps evolving."
+        ],
+        [
+          592,
+          312,
+          116,
+          38,
+          "IMAGE, MASK A and MASK B",
+          "IMAGE carries the color picture. Each MASK carries one opaque grayscale path, including its white tip. In Dual the masks occupy opposite halves. Use Overlay for centered masks. Video follows Format Master or defaults to 1280 × 720. For a repeatable take, pulse RST after recording starts. Visible scars appear on IMAGE in Dual or Overlay with XY selected. Both masks always exclude scars. Ghosts, Threads, Bloom and encounter effects follow the same XY rules as scars. They never enter either mask."
+        ],
+        [
+          12,
+          198,
+          36,
+          35,
+          "IMAGE input",
+          "Both systems scan the same 128 × 128 brightness map at audio rate. X runs left to right and Y runs bottom to top. Each system follows its own ±5 V XY coordinates. The center is 0 V on both axes. Rotation, zoom, projection and Freeze only affect the display. The input follows the latest available video frame, so moving images can lag by a few frames. Unplug to stop all input sampling."
+        ],
+        [
+          48,
+          198,
+          36,
+          35,
+          "RUN",
+          "Leave open for continuous motion. With a gate connected, 1 V starts both systems and 0.1 V stops them, mutes audio and holds the coordinates. RST still works while stopped."
+        ],
+        [
+          12,
+          233,
+          72,
+          86,
+          "Light A and Light B",
+          "Set the two depths independently from 0 to 100%. White adds up to +10 V and black adds up to −10 V to the corresponding audio input before its ±10 V limit. Half brightness is neutral. Transparent pixels count as black. Energy scales this force. Turn Couple to zero to keep one system from passing the effect to the other. The two CV rings set signed Influence."
+        ],
+        [
+          12,
+          319,
+          72,
+          30,
+          "Map · input brightness",
+          "Press Map with IMAGE connected to see the sampled 128 × 128 brightness field behind the paths. The white tips show the latest XY locations. Dual repeats the field for A and B. Overlay and 3D share one XY map. Zoom and Rotate move the paths and map together. Switch Map and visible scar trails off to restore the selected projection. Right-click the panel for Map brightness (10–100%, initially 35%). Freeze holds the visible map and paths. These settings leave the image force and the three outgoing pictures independent of map brightness."
+        ],
+        [
+          592,
+          160,
+          116,
+          38,
+          "DIST, SYNC and ORBIT",
+          "DIST measures XYZ separation from 0 to 10 V across the full ±5 V cube diagonal. Try it on Zoom. SYNC measures how closely the two directions of travel align over about 30 ms, from 0 V for opposite or stationary motion to 10 V for parallel motion. ORBIT follows the angular speed of the line between the two XY points, positive counterclockwise, clipped to ±5 V at about ten turns per second. It returns to zero at coincidence."
+        ],
+        [
+          592,
+          198,
+          39,
+          36,
+          "TENSION",
+          "0–10 V measures the combined magnitude of the two coupling forces. In Mutate it measures the changes in Chaos instead. Turn Couple to zero to remove tension. Patch to Fold or a filter cutoff to hear the interaction."
+        ],
+        [
+          631,
+          198,
+          77,
+          36,
+          "COLLIDE and ESCAPE",
+          "COLLIDE emits 10 V for 1 ms when DIST enters the contact zone, ESCAPE when it leaves. Right-click the panel and choose Contact distance (5–40% of the full diagonal). At the default 15%, entry is at 1.5 V and exit at 1.7 V. The 0.2 V gap prevents chatter. Connecting a cable or resetting sets the initial state silently. HOLD or a low RUN gate silences both triggers and ORBIT. Right-click for Encounter mode (initially Off) and Encounter trigger (Collide, Escape or Both). The first matching crossing starts a 320 ms response. Further crossings still send pulses during that time. The modes work without patch cables or Scars and leave saved knob values and the PITCH targets intact."
+        ],
+        [
+          380,
+          54,
+          44,
+          24,
+          "Scars",
+          "Press Scars to start a shared 80 × 80 XY field. Both voices read before they write. A leaves positive feedback and B leaves negative feedback. Equal traces cancel locally. Right-click for Scar feedback (0–100% in 20% steps, initially 60%) and Scar half-life (125 ms to 4 s, initially 1 s). At 0% the field still records. HOLD or a low RUN pauses it. RST or switching Scars off clears it. The field starts empty on load. Right-click and raise Echoes from 0% to 100% in 20% steps to borrow the other voice’s rate, Fold, Energy and motion on recall. Older snapshots have less influence. The musical memory samples at 1 kHz and retains each capture for at least 120 ms before rewriting it. Set Echoes to zero to stop new transfers."
+        ],
+        [
+          592,
+          236,
+          77,
+          38,
+          "RCL A and RCL B",
+          "With Scars on, A sends a 10 V pulse for 1 ms when it enters a cell holding a memory of B. B does the reverse. Each voice waits 180 ms before it can fire again. Memories must be at least 40 ms old and younger than four Scar half-lives. Patch to envelope gates. With Echoes above zero, a white highlight follows the remembered path for 180 ms on the visible XY trails."
+        ],
+        [
+          669,
+          236,
+          39,
+          38,
+          "AGE",
+          "Two channels, A then B. Each holds the age of the last recalled snapshot at 1 V per second, capped at 10 V. RST clears both. Try modulating Delay."
+        ],
+        [
+          592,
+          274,
+          77,
+          38,
+          "PITCH A and PITCH B",
+          "Quantized rate targets at 1 V/octave (0 V = C4, limited to ±5 V). Rate, pitch input and Y/Z motion shape each melody. Targets update every 160 ms or on an active Echoes recall. Right-click for Root (C–B) and Scale (chromatic, major, natural minor or either pentatonic). PITCH works even with Scars and Harmonic Pact off. The chaotic waveforms can sound different from a tuned oscillator playing these notes. Harmonic Pact in the context menu blends the internal rates toward these targets in 20% steps. At 100%, B follows A in unison at close range, an octave in parallel motion, a tritone in opposing motion, a semitone during rapid separation, a major third nearby or a fifth otherwise. The selected scale rounds intervals to available notes. Both Echoes and Harmonic Pact default to off."
+        ],
+        [
+          669,
+          274,
+          39,
+          38,
+          "DENS",
+          "Local density of both trails at each reading position. A is channel 1, B is channel 2. Each ranges from 0 to 10 V. With Scars off, DENS, AGE and both recall triggers remain at zero."
+        ]
+      ],
+      "markerEdges": [
+        "top",
+        "top",
+        "left",
+        "left",
+        "left",
+        "left",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
+        "right",
+        "top",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
+        "bottom",
+        "left",
+        "top",
+        "bottom",
+        "left",
+        "right",
+        "bottom",
+        "right",
+        "top",
+        "right",
+        "right",
+        "bottom",
+        "right"
+      ],
+      "tryIt": "In Residual Memory 01, press RUN. Listen for a bell at each contact and a gap in its echoes as the pair separates. Turn Matter Influence on Contact bells to zero to hear how the image shaped each strike. Open Strange Pact - Red Thread and press RUN. Watch the white line as B moves a fifth above A. Change Encounter mode to Repel and choose Escape as the trigger. Listen for opposite bends as the ring expands. Open Strange Pact - Déjà Vu and press RUN. Follow each flash to a short accent. Compare Echoes at 80% and 0%, then change Scale from minor pentatonic to chromatic. Open Strange Pact - Afterimage and press RUN. Watch the turquoise and red trails build. Set Scar feedback to 0%, stop, tap RST and restart. Compare with 60% from the same start. Listen as the paths diverge. Open Strange Pact - Close Encounters and press RUN. DIST drives Zoom, TENSION drives Fold B and COLLIDE kicks both systems through HIT. Change Contact distance and listen for a different pattern of accents. Turn Map off, then on again. Only the local preview changes. For a comparison without these three cables, open Strange Pact - Light Field. Choose XY, turn Couple down and listen with both Light controls at zero. Raise Light A alone, then Light B. Change the ring frequency on Pattern and watch the two orbits respond. Stop, tap RST and restart to compare settings. Choose Dual and XZ, then patch IMAGE, MASK A and MASK B to separate monitors. Each mask should show a single white path on black. Raise Couple, switch to 3D and sweep Rotate and Tilt. Press Freeze. The sound and XYZ outputs continue while the white tips stop. Press Freeze again to resume.",
+      "keywords": "trajectory oscilloscope Rössler image mask XY XZ YZ Dual Overlay 3D video freeze audio chaos CV Vector Scope light field brightness video input RUN Map brightness distance alignment orbit tension collide escape rhythm sync contact Scars Echoes Harmonic Pact Encounter Exchange Inherit Repel Entangle Merge Mutate Ghosts Threads Bloom Red Thread"
+    }
+  ]
+}

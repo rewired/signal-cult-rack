@@ -1,0 +1,526 @@
+{
+  "product": "audio",
+  "projectRoot": "../..",
+  "title": "Particles · Signal Cult",
+  "titleSuffix": "Particles",
+  "productLabel": "Particles",
+  "brandTitle": "particles",
+  "brandSubtitle": "Signal Cult",
+  "showCover": false,
+  "outsideMarkers": true,
+  "capturesDir": "captures",
+  "pages": [
+    {
+      "id": "imprint",
+      "name": "Imprint",
+      "group": "Particles",
+      "lead": "Scan a video frame to play a sound source.",
+      "image": "Imprint",
+      "w": 270,
+      "h": 380,
+      "pinMode": "overlay",
+      "points": [
+        [
+          85,
+          66,
+          "Scan mode",
+          "Edge scan detects abrupt changes. Brightness responds to light regions. Motion compares the last two frames. Orbit follows a circle."
+        ],
+        [
+          210,
+          66,
+          "Scale",
+          "Choose D minor, chromatic semitones or continuous pitch."
+        ],
+        [
+          135,
+          112,
+          "Image",
+          "The crosshair shows the sample position on a 128 × 32 luminance grid."
+        ],
+        [
+          116,
+          162,
+          "Position",
+          "Set the row from top to bottom or the radius in Orbit."
+        ],
+        [
+          116,
+          194,
+          "Speed",
+          "Sweep from 0.05 to 12.05 cycles per second."
+        ],
+        [
+          116,
+          226,
+          "Threshold",
+          "Raise the minimum change or brightness needed to fire."
+        ],
+        [
+          116,
+          258,
+          "Contrast",
+          "Expand differences around middle gray before detection."
+        ],
+        [
+          242,
+          162,
+          "Range",
+          "Adjust the pitch range up to three octaves."
+        ],
+        [
+          242,
+          194,
+          "Motion",
+          "Add frame differences to the detector."
+        ],
+        [
+          242,
+          226,
+          "Spread",
+          "Set the stereo position range."
+        ],
+        [
+          242,
+          258,
+          "Smooth",
+          "Low-pass the audio readout over up to 4 ms."
+        ],
+        [
+          27,
+          306,
+          "IMAGE",
+          "Connect a Signal Cult IMAGE source."
+        ],
+        [
+          57,
+          306,
+          "SYNC",
+          "A rising edge restarts the scan."
+        ],
+        [
+          93,
+          306,
+          "TRIG",
+          "A detection sends 10 V for 1 ms."
+        ],
+        [
+          123,
+          306,
+          "V/OCT",
+          "Held pitch in volts per octave."
+        ],
+        [
+          153,
+          306,
+          "VEL",
+          "Brightness at detection, 0 to 10 V."
+        ],
+        [
+          183,
+          306,
+          "PAN",
+          "Horizontal position, ±5 V."
+        ],
+        [
+          213,
+          306,
+          "DENS",
+          "Smoothed trigger activity, 0 to 10 V."
+        ],
+        [
+          243,
+          306,
+          "AUDIO",
+          "Bipolar brightness, ±5 V. A static image may produce a DC offset."
+        ]
+      ],
+      "body": "<p>Each CV jack controls the knob in its row. Drag the center vertically for the base value and the ring for signed Influence. At +100%, 10 V adds the full range. Negative Influence reverses the direction. The dot shows the result.</p>",
+      "tryIt": "Patch Pattern into IMAGE, TRIG into Dust TRIG and V/OCT into Dust V/OCT. Move Position across the rings and listen for changes in spacing."
+    },
+    {
+      "id": "dust",
+      "name": "Dust",
+      "group": "Particles",
+      "lead": "Generate stereo clicks, noise and short sine tones.",
+      "image": "Dust",
+      "w": 270,
+      "h": 380,
+      "pinMode": "overlay",
+      "points": [
+        [
+          85,
+          66,
+          "Source",
+          "Mix a click with sine, noise with sine or a click with noise."
+        ],
+        [
+          210,
+          66,
+          "Grid",
+          "Choose a 62.5, 125 or 250 ms timing unit."
+        ],
+        [
+          135,
+          112,
+          "Activity",
+          "Peak levels across about 456 ms. The newest samples overwrite the oldest."
+        ],
+        [
+          116,
+          162,
+          "Density",
+          "Set the internal hit rate. Zero stops new internal hits."
+        ],
+        [
+          116,
+          194,
+          "Order",
+          "Blend irregular intervals toward grid multiples."
+        ],
+        [
+          116,
+          226,
+          "Matter",
+          "Crossfade the two ingredients in the chosen source."
+        ],
+        [
+          116,
+          258,
+          "Scale",
+          "Adjust the decay time from 0.35 to 160 ms."
+        ],
+        [
+          242,
+          162,
+          "Entropy",
+          "Randomize pitch by up to two octaves either way."
+        ],
+        [
+          242,
+          194,
+          "Gravity",
+          "Lower pitch by up to two octaves."
+        ],
+        [
+          242,
+          226,
+          "Space",
+          "Randomize the stereo position of each hit."
+        ],
+        [
+          242,
+          258,
+          "Level",
+          "Set the output gain for all four jacks."
+        ],
+        [
+          27,
+          306,
+          "TRIG",
+          "A connected cable replaces the internal clock. Each rising edge plays one hit."
+        ],
+        [
+          57,
+          306,
+          "V/OCT",
+          "Pitch relative to middle C before Gravity and Entropy."
+        ],
+        [
+          87,
+          306,
+          "VEL",
+          "0 to 10 V scales the hit. Defaults to full level."
+        ],
+        [
+          117,
+          306,
+          "RST",
+          "Restart the internal timing and random sequence."
+        ],
+        [
+          153,
+          306,
+          "CLICK",
+          "One positive sample per hit, up to 5 V."
+        ],
+        [
+          183,
+          306,
+          "PIP",
+          "Isolated sine envelope, ±5 V."
+        ],
+        [
+          213,
+          306,
+          "L",
+          "Left mix, nominal ±5 V."
+        ],
+        [
+          243,
+          306,
+          "R",
+          "Right mix, nominal ±5 V."
+        ]
+      ],
+      "body": "<p>Each CV jack controls the knob in its row. Drag the center vertically for the base value and the ring for signed Influence. At +100%, 10 V adds the full range. Negative Influence reverses the direction. The dot shows the result.</p>",
+      "tryIt": "Leave TRIG open. Raise Order and compare the three grid settings. Then connect a trigger sequence to take over timing."
+    },
+    {
+      "id": "decay",
+      "name": "Decay",
+      "group": "Particles",
+      "lead": "Replay a stereo memory through overlapping read windows.",
+      "image": "Decay",
+      "w": 270,
+      "h": 380,
+      "pinMode": "overlay",
+      "points": [
+        [
+          85,
+          66,
+          "Routing",
+          "Multi-head feeds back each side independently. Ping pong swaps sides on each return."
+        ],
+        [
+          210,
+          66,
+          "Heads",
+          "Choose one, two or four averaged taps."
+        ],
+        [
+          135,
+          112,
+          "Memory trace",
+          "Left output peak level after mixing."
+        ],
+        [
+          116,
+          162,
+          "Memory",
+          "Set the first tap delay between 25 and 505 ms."
+        ],
+        [
+          116,
+          194,
+          "Regen",
+          "Return up to 98% of the filtered signal to memory."
+        ],
+        [
+          116,
+          226,
+          "Wear",
+          "Darken and attenuate successive generations."
+        ],
+        [
+          116,
+          258,
+          "Scatter",
+          "Space additional heads farther apart."
+        ],
+        [
+          242,
+          162,
+          "Reverse",
+          "Increase the number of backward heads."
+        ],
+        [
+          242,
+          194,
+          "Pitch",
+          "Read between half speed and double speed. Center gives normal speed."
+        ],
+        [
+          242,
+          226,
+          "Damping",
+          "Reduce treble in the feedback loop."
+        ],
+        [
+          242,
+          258,
+          "Mix",
+          "Crossfade from the input to the wet taps."
+        ],
+        [
+          27,
+          306,
+          "L",
+          "Left input. Used for both channels when R is open."
+        ],
+        [
+          57,
+          306,
+          "R",
+          "Independent right input."
+        ],
+        [
+          87,
+          306,
+          "FREEZE",
+          "A high gate suspends recording while read heads continue."
+        ],
+        [
+          117,
+          306,
+          "RST",
+          "Clear history on a rising edge."
+        ],
+        [
+          153,
+          306,
+          "WET L",
+          "Left taps before Mix."
+        ],
+        [
+          183,
+          306,
+          "WET R",
+          "Right taps before Mix."
+        ],
+        [
+          213,
+          306,
+          "L out",
+          "Left stereo mix."
+        ],
+        [
+          243,
+          306,
+          "R out",
+          "Right stereo mix."
+        ]
+      ],
+      "body": "<p>Each CV jack controls the knob in its row. Drag the center vertically for the base value and the ring for signed Influence. At +100%, 10 V adds the full range. Negative Influence reverses the direction. The dot shows the result.</p>",
+      "tryIt": "Send a sparse Dust pattern to L and R. Set Mix fully wet, select one head and raise Regen to hear successive copies fade."
+    },
+    {
+      "id": "corrupt",
+      "name": "Corrupt",
+      "group": "Particles",
+      "lead": "Interrupt stereo audio and a video stream together.",
+      "image": "Corrupt",
+      "w": 270,
+      "h": 380,
+      "pinMode": "overlay",
+      "points": [
+        [
+          85,
+          66,
+          "Fault",
+          "Mute, repeat a recent slice, reverse it or quantize sample amplitudes."
+        ],
+        [
+          210,
+          66,
+          "Interval",
+          "Choose 125, 250 or 500 ms between internal decisions."
+        ],
+        [
+          135,
+          112,
+          "Events",
+          "Red blocks mark active faults on the left-channel trace."
+        ],
+        [
+          116,
+          162,
+          "Chance",
+          "Probability of a fault on each clock edge or internal decision."
+        ],
+        [
+          116,
+          194,
+          "Length",
+          "Set a duration between 5 and 425 ms. A new event can restart it."
+        ],
+        [
+          116,
+          226,
+          "Repeat",
+          "Shorten the repeated slice down to 4% of the event duration."
+        ],
+        [
+          116,
+          258,
+          "Reverse",
+          "Chance of reading a repeat backward."
+        ],
+        [
+          242,
+          162,
+          "Jitter",
+          "Vary internal intervals and the source offset by up to 40 ms."
+        ],
+        [
+          242,
+          194,
+          "Bits",
+          "Increase quantization resolution in Bit crush."
+        ],
+        [
+          242,
+          226,
+          "Freeze",
+          "Chance of holding one sample during a slice event."
+        ],
+        [
+          242,
+          258,
+          "Mix",
+          "Blend the processed signal into the input. Zero also disables image blanking."
+        ],
+        [
+          27,
+          306,
+          "L",
+          "Left audio input, also feeds R when R is empty."
+        ],
+        [
+          57,
+          306,
+          "R",
+          "Right audio input."
+        ],
+        [
+          87,
+          306,
+          "IMAGE in",
+          "Connect a live picture."
+        ],
+        [
+          117,
+          306,
+          "CLK",
+          "External rising edges replace the internal timer."
+        ],
+        [
+          153,
+          306,
+          "IMAGE out",
+          "The source passes through between events. All four modes blank the picture during faults."
+        ],
+        [
+          183,
+          306,
+          "EVENT",
+          "10 V throughout a fault, even with Mix at zero."
+        ],
+        [
+          213,
+          306,
+          "L out",
+          "Left mix."
+        ],
+        [
+          243,
+          306,
+          "R out",
+          "Right mix."
+        ]
+      ],
+      "body": "<p>Each CV jack controls the knob in its row. Drag the center vertically for the base value and the ring for signed Influence. At +100%, 10 V adds the full range. Negative Influence reverses the direction. The dot shows the result.</p>",
+      "tryIt": "Set Chance and Mix to 100% in Dropout mode. Patch a clock to CLK and watch EVENT go high with each gap."
+    }
+  ]
+}

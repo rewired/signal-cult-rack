@@ -1,6 +1,8 @@
 #include <sc/ui.hpp>
 #include <sc/passive_display.hpp>
 
+#include <sc/trajectory.hpp>
+
 #include <cassert>
 #include <cmath>
 #include <cstdio>

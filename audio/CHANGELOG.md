@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Tape
+
+The recorder and the three-head echo now have independent storage. Existing patches open with Live as the echo source. Choose Tape to echo recorded playback. Use Record echoes in the context menu to print the effect during recording. Feedback now acts during playback. Clocked heads follow the Spacing multiplier. Double-click Spacing with CLK connected and a note selected to restore 1×. Free heads can now exceed the recorder length. Home clears echo history and preserves the recording.
+
 ## 2.2.2
 
 Drift now occupies 68 HP. Leave 18 HP more room in existing racks. The header is clear for dragging.

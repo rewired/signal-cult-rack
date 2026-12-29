@@ -2,13 +2,18 @@ SC_KIT_DIR ?= ../shared/kit
 SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp src/overchoir/plugin.cpp
 SOURCES += src/ampcone/plugin.cpp
 build/src/ampcone/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+# The combined build registers the same instrument through the video node adapter.
+ifneq ($(PART),audio)
+SOURCES += src/rift/plugin.cpp
+endif
+SOURCES += src/tape/plugin.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
-build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/tape/plugin.cpp.o build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
 # Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
@@ -74,11 +79,34 @@ test-overchoir: build/check-overchoir-poly
 	$(CXX) -std=c++17 -O3 tests/overchoir.cpp -o build/check-overchoir
 	./build/check-overchoir
 
-test-native: test-overchoir test-score test-drift test-filtercult
 .PHONY: test-ampcone
 test-ampcone:
 	@mkdir -p build
 	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/ampcone.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-ampcone
 	$(RACK_TEST_ENV) ./build/check-ampcone
 
-test-native: test-score test-drift test-filtercult test-ampcone
+
+.PHONY: test-tape
+test-tape:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tape.cpp -o build/check-tape
+	./build/check-tape
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tape_physics.cpp -o build/check-tape-physics
+	./build/check-tape-physics
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tape_saw.cpp -o build/check-tape-saw
+	./build/check-tape-saw
+
+.PHONY: test-rift
+test-rift:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/rift.cpp -o build/check-rift
+	./build/check-rift
+
+.PHONY: test-rift-rack
+test-rift-rack:
+	@mkdir -p build
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/rift_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-rift-rack
+	$(RACK_TEST_ENV) ./build/check-rift-rack
+
+
+test-native: test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-rift test-rift-rack

@@ -241,6 +241,31 @@ void MonitorPanel::checkVectors() {
 	try {
 		ScopedGlState guard;
 		auto* rack = APP->scene->rack;
+		if (std::string(std::getenv("SC_VECTOR_PROBE")) == "particles") {
+			using namespace particleRack;
+			if (frame == 20) {
+				APP->scene->rackScroll->setZoom(1.f);
+				settings::preferDarkPanels = true;
+			}
+			if (frame == 28 || frame == 36) {
+				const std::string suffix = settings::preferDarkPanels ? "-dark" : "-light";
+				auto* scan = dynamic_cast<ScannerPanel*>(rack->getModule(1));
+				auto* effect = dynamic_cast<GlitchPanel*>(rack->getModule(4));
+				requireVector(scan && scan->reader.line.valid && effect, "Particle video input");
+				for (int i = 1; i <= 4; ++i) {
+					auto* panel = rack->getModule(i);
+					requireVector(panel && panel->box.size.x == 270 && panel->box.size.y == 380, "Particle geometry");
+					requireVector(panel->module->getNumParams() == 18, "Particle parameter count");
+					captureVectorPanel(panel, panel->module->model->slug + suffix);
+				}
+				if (frame == 28) settings::preferDarkPanels = false;
+				else {
+					log << "PASS" << std::endl;
+					APP->window->close();
+				}
+			}
+			return;
+		}
 		auto* shape = dynamic_cast<VectorShapePanel*>(rack->getModule(1));
 		auto* array = dynamic_cast<VectorArrayPanel*>(rack->getModule(2));
 		auto* transform = dynamic_cast<VectorTransformPanel*>(rack->getModule(3));
