@@ -9,6 +9,11 @@
   "title": "Score · Signal Cult Audio",
   "titleSuffix": "Score · Signal Cult Audio",
   "crossLinks": {
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
     "filtercult": {
       "site": "../filtercult/#tour",
       "offline": "FilterRite.html#tour",
@@ -26,6 +31,10 @@
     }
   },
   "headerLinks": [
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
     {
       "label": "All audio modules ↗",
       "href": "@@LINK:home@@"

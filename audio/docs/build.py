@@ -31,7 +31,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-for key, name in [('drift', 'Drift'), ('score', 'Score'), ('filtercult', 'FilterRite'), ('overchoir', 'Overchoir')]:
+for key, name in [('drift', 'Drift'), ('score', 'Score'), ('filtercult', 'FilterRite'), ('overchoir', 'Overchoir'), ('ampcone', 'AmpCone')]:
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
            '--config', str(root / 'docs' / key / 'manual.json'), '--project-root', str(root)]
     if site:
@@ -94,7 +94,7 @@ if not site and not args.manuals_only:
     release = root / 'release' / f'v{version}'
     release.mkdir(parents=True, exist_ok=True)
     prefix = f'SignalCultAudio-{version}'
-    manuals = {name: f'{prefix}-{name}-Manual.html' for name in ('Drift', 'Score', 'FilterRite')}
+    manuals = {name: f'{prefix}-{name}-Manual.html' for name in ('Drift', 'Score', 'FilterRite', 'AmpCone')}
     patches = sorted(examples.rglob('*.vcv'), key=Path.as_posix)
     with tempfile.TemporaryDirectory(dir=release) as folder:
         stage = Path(folder)

@@ -121,6 +121,28 @@
       ]
     },
     {
+      "slug": "Amp",
+      "name": "AMP",
+      "manualUrl": "https://docs.signal-cult.works/audio/ampcone/#amp",
+      "description": "Mono preamp and power stage with sag, three-band tone controls and optional CONE load feedback",
+      "tags": [
+        "Distortion",
+        "Equalizer",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "Cone",
+      "name": "CONE",
+      "manualUrl": "https://docs.signal-cult.works/audio/ampcone/#cone",
+      "description": "Nonlinear mono speaker with motion and heat outputs, standalone or coupled to AMP",
+      "tags": [
+        "Physical modeling",
+        "Distortion",
+        "Effect"
+      ]
+    },
+    {
       "slug": "FormatMaster",
       "manualUrl": "https://docs.signal-cult.works/video/#FormatMaster",
       "name": "Format Master",

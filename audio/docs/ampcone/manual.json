@@ -1,0 +1,392 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "AMP + CONE",
+  "brandTitle": "AMP + CONE",
+  "title": "AMP + CONE · Signal Cult Audio",
+  "titleSuffix": "AMP + CONE · Signal Cult Audio",
+  "pages": [
+    {
+      "id": "amp",
+      "name": "AMP",
+      "group": "Audio",
+      "title": "Shape the drive and hear the power stage",
+      "lead": "Feed a mono signal into IN and monitor OUT at low level. AMP works alone with an internal 8 Ω load. Place <a href='#cone'>CONE</a> directly on its right to use speaker feedback. Leave CONE IN empty. Two joined lights indicate the active link. Drag a knob vertically for its base value or drag the ring for signed Influence (−100% to +100%). A ±10 V signal at full depth spans the entire control range in either direction, clipped at the endpoints. Negative Influence reverses the response. Right-click the panel to move CV inputs to the other side.",
+      "image": "Amp",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          50,
+          109,
+          32,
+          "IN",
+          "First audio channel. 5 V peak corresponds to full input drive."
+        ],
+        [
+          12,
+          83,
+          109,
+          31,
+          "DRIVE",
+          "Set preamp gain from 0.1× to 8× before asymmetric saturation."
+        ],
+        [
+          12,
+          115,
+          109,
+          31,
+          "BIAS",
+          "Offset the saturation curve from −0.75 to +0.75 for asymmetric clipping. The next stage removes DC."
+        ],
+        [
+          12,
+          147,
+          109,
+          31,
+          "TIGHT",
+          "High-pass the input at 10–250 Hz. Raise it to reduce bass before distortion."
+        ],
+        [
+          12,
+          179,
+          109,
+          31,
+          "BASS",
+          "Adjust the low band below 240 Hz by ±12 dB."
+        ],
+        [
+          12,
+          211,
+          109,
+          31,
+          "MID",
+          "Adjust the middle band between 240 Hz and 1.8 kHz by ±12 dB."
+        ],
+        [
+          12,
+          243,
+          109,
+          31,
+          "TREBLE",
+          "Adjust the upper band above 1.8 kHz by ±12 dB."
+        ],
+        [
+          12,
+          275,
+          109,
+          31,
+          "MASTER",
+          "Drive the power stage from silence to 3×. PRE stays independent."
+        ],
+        [
+          12,
+          307,
+          109,
+          31,
+          "SAG",
+          "Set supply droop from 0 to 100%. The loss envelope rises in 12 ms and recovers in 180 ms."
+        ],
+        [
+          127,
+          50,
+          191,
+          192,
+          "Source and supply",
+          "Source RMS measures simulated open-circuit voltage. SUPPLY shows the available rail. The graph compares input (orange) and source (accent) over about 30 ms. SAG shows the drop from 24 V."
+        ],
+        [
+          127,
+          274,
+          119,
+          32,
+          "PRES",
+          "Boost highs around and above 3.2 kHz before power saturation, 0 to 100%."
+        ],
+        [
+          127,
+          306,
+          119,
+          33,
+          "DAMP",
+          "Increase damping to reduce source resistance from 4 Ω to 0 Ω."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "PRE",
+          "Audio after tone shaping, before master gain."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "OUT",
+          "Power-stage audio scaled through the 8 Ω monitor load. With CONE attached, listen to CONE OUT for the speaker sound."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "bottom",
+        "bottom",
+        "right",
+        "right"
+      ],
+      "tryIt": "Feed a 5 V peak sine into IN. Listen to PRE while increasing DRIVE. Then switch to OUT and raise MASTER. The turquoise trace flattens near its peaks and the supply falls as SAG increases."
+    },
+    {
+      "id": "cone",
+      "name": "CONE",
+      "group": "Audio",
+      "title": "Turn sound into cone movement",
+      "lead": "Patch audio directly into IN for standalone use. Alternatively place <a href='#amp'>AMP</a> against the left edge and remove the IN cable. AMP sends voltage and source resistance. CONE returns coil loss. Each direction takes one Rack sample. Bypassing either module interrupts the link. Drag a knob vertically for its base value or drag the ring for signed Influence (−100% to +100%). A ±10 V signal at full depth spans the entire control range in either direction, clipped at the endpoints. Negative Influence reverses the response. Right-click the panel to move CV inputs to the other side.",
+      "image": "Cone",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          50,
+          109,
+          32,
+          "IN",
+          "The first audio channel overrides the expander, even with a silent cable. At 0 dB, 5 V peak represents 24 V at the driver."
+        ],
+        [
+          12,
+          83,
+          109,
+          31,
+          "DRIVE",
+          "Apply −30 to +12 dB to either input path. Internal excitation is limited to ±60 V."
+        ],
+        [
+          12,
+          115,
+          109,
+          31,
+          "MASS",
+          "Set moving mass from 8 to 80 g. Heavier cones lower the resonance."
+        ],
+        [
+          12,
+          147,
+          109,
+          31,
+          "SPRING",
+          "Raise stiffness from 1200 to 12000 N/m for a higher resonance."
+        ],
+        [
+          12,
+          179,
+          109,
+          31,
+          "DAMP",
+          "Set mechanical damping from 1 to 14 Ns/m. Higher values shorten ringing."
+        ],
+        [
+          12,
+          211,
+          109,
+          31,
+          "MOTOR",
+          "Adjust the force factor from 4 to 14 T m. This changes drive and back EMF together."
+        ],
+        [
+          12,
+          243,
+          109,
+          31,
+          "ASYM",
+          "Shape suspension asymmetry from −90 to +90%. Opposite signs reverse the softer direction."
+        ],
+        [
+          12,
+          275,
+          109,
+          31,
+          "BREAKUP",
+          "Mix six upper resonances from 0 to 180%. Compare with RAW to hear the difference."
+        ],
+        [
+          12,
+          307,
+          109,
+          31,
+          "HEAT",
+          "Scale winding heating from 0 to 200%. Sustained drive raises resistance. Cooling takes about 12 seconds per time constant."
+        ],
+        [
+          127,
+          50,
+          119,
+          289,
+          "Cone display",
+          "Read the moving mass, nominal resonance and instantaneous displacement diagram. TRAVEL reports peak excursion with a 60 ms decay. The trace covers about 30 ms. COIL ΔT shows temperature above ambient in °C."
+        ],
+        [
+          252,
+          50,
+          66,
+          32,
+          "POS",
+          "Signed position, 5 V per 3 mm."
+        ],
+        [
+          252,
+          82,
+          66,
+          32,
+          "VEL",
+          "Velocity, 1 V per m/s."
+        ],
+        [
+          252,
+          114,
+          66,
+          32,
+          "ACC",
+          "Acceleration, 1 V per 1000 m/s²."
+        ],
+        [
+          252,
+          146,
+          66,
+          32,
+          "EXCUR",
+          "Absolute travel envelope, 5 V per 3 mm, 60 ms decay."
+        ],
+        [
+          252,
+          178,
+          66,
+          32,
+          "LOAD",
+          "Coil loss smoothed over 60 ms, 1 V per 5 W."
+        ],
+        [
+          252,
+          210,
+          66,
+          32,
+          "HEAT",
+          "Temperature rise, 1 V per 10 K."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "RAW",
+          "Piston audio before breakup modes."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "OUT",
+          "Mono speaker audio including breakup. All jack voltages are bounded to ±10 V."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "top",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Feed a quiet, low sine sweep into IN and watch TRAVEL. Double MASS while keeping SPRING fixed. The displayed resonance falls by about 29%. Patch EXCUR to a modulation input to follow the motion."
+    }
+  ],
+  "assets": {
+    "Amp-dark": "media/Amp-dark.webp",
+    "Amp-light": "media/Amp-light.webp",
+    "Cone-dark": "media/Cone-dark.webp",
+    "Cone-light": "media/Cone-light.webp"
+  },
+  "cvInputBanks": {
+    "amp": 2,
+    "cone": 1
+  }
+}

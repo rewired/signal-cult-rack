@@ -17,6 +17,11 @@
   "title": "Drift · Signal Cult Audio",
   "titleSuffix": "Drift · Signal Cult Audio",
   "crossLinks": {
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
     "filtercult": {
       "site": "../filtercult/#tour",
       "offline": "FilterRite.html#tour",
@@ -34,6 +39,10 @@
     }
   },
   "headerLinks": [
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
     {
       "label": "All audio modules ↗",
       "href": "@@LINK:home@@"

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@title · Listening lab</title>
+<style>
+*{box-sizing:border-box}body{margin:5vw auto;background:#141516;color:#efefeb;font:16px/1.5 system-ui;max-width:870px;padding:0 18px}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+a,h2,small{color:#20e6c1}a,small{letter-spacing:.1em;font:600 13px monospace;text-decoration:none}
+h1{font-size:clamp(46px,8vw,88px);line-height:1;letter-spacing:-.06em;margin:28px 0 16px}
+h2{font-size:19px;margin:32px 0 10px}p,footer{color:#bbc1c0}canvas{width:100%;height:132px;background:#0d0e0e;display:block}
+nav{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font:13px monospace;color:#aaa;margin:10px 0 22px}
+button{color:inherit;background:#292c2d;border:1px solid #444;border-radius:6px;padding:11px 15px;font:bold 15px system-ui;cursor:pointer}
+button:hover{border-color:#20e6c1}button[aria-pressed=true],#play{background:#20e6c1;color:#101212}
+section{display:flex;flex-wrap:wrap;gap:7px}article{overflow:auto}table{width:100%;border-collapse:collapse;font:15px monospace}
+td{text-align:right;border-bottom:1px solid #373939;padding:9px 5px;white-space:nowrap}tr:first-child{color:#9ba6a5}
+footer{margin-top:32px;font-size:13px}#desc{min-height:3em}
+</style>
+@intro
+<canvas width="1600" height="260"></canvas>
+<nav><span>Kick</span><span>Noise</span><span>Buzzer</span><span>Sweep</span></nav>
+<section><button id="play">Play</button>@buttons</section>
+<p id="desc"></p>
+@report
+<script>
+const buttons=[...document.querySelectorAll('[data-src]')], play=document.querySelector('#play');
+@notes
+let ctx, gains=[], active=0, start=0, running=false;
+const pen=document.querySelector('canvas').getContext('2d');
+const samples=buttons.map(b=>{
+ const raw=atob(b.dataset.src.split(',')[1]);
+ return new Int16Array(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer,44);
+});
+function draw(){
+ const data=samples[active];
+ pen.clearRect(0,0,1600,260);
+ const pos=running?((ctx.currentTime-start)%8)*200:0;
+ for(let i=0;i<1600;i++){
+   let lo=0,hi=0;
+   for(let j=i*240;j<(i+1)*240;j++){lo=Math.min(lo,data[j]);hi=Math.max(hi,data[j])}
+   pen.fillStyle=i<pos?'#20e6c1':'#9da7a6';pen.fillRect(i,130-hi/256,1,1+(hi-lo)/256);
+ }
+ pen.fillStyle='#20e6c1';pen.fillRect(pos,0,3,260);
+ if(running)requestAnimationFrame(draw);
+}
+function select(i){
+ active=i;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ gains.forEach((g,j)=>g.gain.setTargetAtTime(j===i ? .55 : 0,ctx.currentTime,.005));
+ document.querySelector('#desc').textContent=notes[i];
+ if(!running)draw();
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i));select(0);
+play.onclick=async()=>{
+ if(!ctx){
+   ctx=new AudioContext();
+   const sources=samples.map(data=>{
+     const src=ctx.createBufferSource(),g=ctx.createGain();
+     src.buffer=ctx.createBuffer(1,data.length,48000);
+     src.buffer.copyToChannel(Float32Array.from(data,x=>x/32768),0);
+     g.gain.value=0;src.loop=true;src.connect(g).connect(ctx.destination);gains.push(g);return src;
+   });
+   start=ctx.currentTime+.05;sources.forEach(s=>s.start(start));select(active);
+ }
+ if(running)await ctx.suspend();else await ctx.resume();
+ running=!running;play.textContent=running?'Pause':'Play';if(running)draw();
+};
+</script></html>
