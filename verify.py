@@ -37,8 +37,15 @@ def patch(raw, name, *, allowed=models):
                 require(label['moduleId'] in ids, f'{name} has a missing GLUE target')
         if module['model'] == 'Goto':
             for point in module['data']['jumpPoints']:
-                require(point['moduleId'] == -1 or point['moduleId'] in ids,
-                        f'{name} has a missing GOTO target')
+                # PackOne saves either one destination or a group of modules.
+                if 'moduleIds' in point:
+                    targets = point['moduleIds']
+                    require(isinstance(targets, list) and all(type(t) is int and t in ids for t in targets),
+                            f'{name} has a missing GOTO group target')
+                if 'moduleId' in point or 'moduleIds' not in point:
+                    target = point.get('moduleId')
+                    require(type(target) is int and (target == -1 or target in ids),
+                            f'{name} has a missing GOTO target')
     count = 0
     for m in modules:
         slug = m['plugin']
@@ -89,7 +96,7 @@ def package(path):
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('archives', type=Path, nargs='*')
 args = parser.parse_args()
-samples = [*ROOT.glob('audio/examples/**/*.vcv'), *ROOT.glob('audio/docs/**/*.vcv'), ROOT / 'audio/tests/wired.vcv',
+samples = [*ROOT.glob('particles/examples/**/*.vcv'), *ROOT.glob('audio/examples/**/*.vcv'), *ROOT.glob('audio/docs/**/*.vcv'), ROOT / 'audio/tests/wired.vcv',
            *ROOT.glob('video/*.vcv'), *ROOT.glob('video/docs/**/*.vcv'), *ROOT.glob('docs/**/*.vcv'),
            *ROOT.glob('link/patches/**/*.vcv')]
 print(len(samples), 'source patches,', sum(patch(p.read_bytes(), p) for p in samples), 'references')
