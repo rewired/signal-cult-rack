@@ -2,6 +2,7 @@
 
 #include "shader_rite_presets.hpp"
 #include "map_panel.hpp"
+#include "shader_rite_audio.hpp"
 #include <osdialog.h>
 #include <algorithm>
 #include <atomic>
@@ -40,12 +41,16 @@ struct ShaderRiteDownMsg {
 
 struct ShaderRiteStatus {
 	std::string imageError;
-	std::string bufferAError;
+	std::array<std::string, 4> bufferErrors;
+	std::string firstBufferError() const {
+		for (int i = 0; i < 4; ++i)
+			if (!bufferErrors[i].empty()) return std::string(riteBufferNames[i]) + ": " + bufferErrors[i];
+		return {};
+	}
 	std::string cvError;
 	std::string soundError;
 	std::string fileError;
 	bool imageOk = false;
-	bool bufferAOk = false;
 	bool cvOk = false;
 	bool soundOk = false;
 	int frameCount = 0;
@@ -80,6 +85,7 @@ struct ShaderRite : StyledModule {
 	ShaderRiteDoc doc = shaderRiteDocFromPreset(0);
 	std::atomic<uint64_t> docRevision{1};
 	std::atomic<bool> bufferAEnabledAtomic{false};
+	std::atomic<int> passCount{1};
 	std::atomic<bool> imageFeedbackAtomic{false};
 	std::atomic<bool> hasFilePathAtomic{false};
 	std::atomic<bool> hasCustomCvAtomic{false};
@@ -96,7 +102,7 @@ struct ShaderRite : StyledModule {
 	// Timed values for deterministic Recorder offline replay
 	std::array<TimedValue<float>, kShaderRiteTotalParams> paramValues;
 	TimedValue<float> speedValue{1.f};
-	TimedValue<double> shaderTime{0.0};
+	TimedValue<double> shaderTime{0.0}, elapsedTime{0.0};
 	TimedValue<unsigned> resets{0};
 	TimedValue<bool> frozen{false};
 
@@ -117,10 +123,14 @@ struct ShaderRite : StyledModule {
 	std::atomic<unsigned> manualResetSerial{0};
 	unsigned lastManualReset = 0;
 	unsigned resetCount = 0;
-	double clockAccum = 0.0;
+	double clockAccum = 0.0, elapsedAccum = 0.0;
 	ShaderRiteUpMsg upBuf[2]{};
+	RiteSample audioIn[2]{};
+	RiteHistory history;
 
 	ShaderRite() {
+		leftExpander.producerMessage = &audioIn[0];
+		leftExpander.consumerMessage = &audioIn[1];
 		config(NUM_PARAMS, NUM_INPUTS, NUM_OUTPUTS, 0);
 		for (int i = 0; i < 8; ++i) {
 			const std::string pName = string::f("Param %d", i + 1);
@@ -163,7 +173,8 @@ struct ShaderRite : StyledModule {
 	}
 
 	void syncDocAtomics(const ShaderRiteDoc& d) {
-		bufferAEnabledAtomic.store(d.bufferAEnabled && !d.bufferACode.empty(), std::memory_order_relaxed);
+		bufferAEnabledAtomic.store(d.active(0), std::memory_order_relaxed);
+		passCount.store(d.passes(), std::memory_order_relaxed);
 		imageFeedbackAtomic.store(d.imageFeedback, std::memory_order_relaxed);
 		hasFilePathAtomic.store(!d.filePath.empty(), std::memory_order_relaxed);
 		hasCustomCvAtomic.store(!d.cvCode.empty(), std::memory_order_relaxed);
@@ -190,12 +201,13 @@ struct ShaderRite : StyledModule {
 		clean.name = sanitizeShaderUtf8(clean.name);
 		clean.filePath = sanitizeShaderUtf8(clean.filePath);
 		clean.imageCode = sanitizeShaderUtf8(clean.imageCode);
-		clean.bufferACode = sanitizeShaderUtf8(clean.bufferACode);
+		clean.commonCode = sanitizeShaderUtf8(clean.commonCode);
+		for (auto& code : clean.bufferCode) code = sanitizeShaderUtf8(code);
 		clean.cvCode = sanitizeShaderUtf8(clean.cvCode);
 		clean.soundCode = sanitizeShaderUtf8(clean.soundCode);
 		{
 			std::lock_guard<std::mutex> lock(docMutex);
-			if (doc.soundCode != clean.soundCode) audioRing.requestClear();
+			if (doc.soundCode != clean.soundCode || doc.commonCode != clean.commonCode) audioRing.requestClear();
 			doc = std::move(clean);
 			syncDocAtomics(doc);
 		}
@@ -228,7 +240,7 @@ struct ShaderRite : StyledModule {
 
 	void onExpanderChange(const ExpanderChangeEvent& e) override {
 		StyledModule::onExpanderChange(e);
-		if (e.side == 1) routingChanged();
+		routingChanged();
 	}
 
 	float knobBaseNorm(int i) {
@@ -250,6 +262,7 @@ struct ShaderRite : StyledModule {
 
 	void processBypass(const ProcessArgs& args) override {
 		StyledModule::processBypass(args);
+		if (history.count) history.clear();
 		if (soundConnected.load(std::memory_order_relaxed)) {
 			soundConnected.store(false, std::memory_order_release);
 			audioRing.requestClear();
@@ -347,14 +360,25 @@ struct ShaderRite : StyledModule {
 		const unsigned manRst = manualResetSerial.load(std::memory_order_relaxed);
 		const bool hold = params[HOLD_BUTTON].getValue() > 0.5f;
 		frozen.store(hold, std::memory_order_relaxed);
+		const auto& sample = *static_cast<const RiteSample*>(leftExpander.consumerMessage);
+		auto* source = leftExpander.module;
+		if (source && source->model && source->model->plugin == pluginInstance &&
+			source->model->slug == "ShaderRiteAudio" && !source->isBypassed() &&
+			sample.frame == args.frame - 1 && sample.source == source->id) {
+			if (hold) history.paused = true;
+			else history.push(sample, args.sampleRate);
+		} else if (history.count) history.clear();
 		if (rstTrig || rstBtnEdge || manRst != lastManualReset) {
 			lastManualReset = manRst;
-			clockAccum = 0.0;
+			history.clear();
+			clockAccum = elapsedAccum = 0.0;
 			resets.store(++resetCount, std::memory_order_relaxed);
 			audioRing.requestClear();
 		} else if (!hold) {
+			elapsedAccum += 1.0 / double(args.sampleRate);
 			clockAccum += double(speedValue.live.load(std::memory_order_relaxed)) * double(args.sampleTime);
 		}
+		elapsedTime.store(elapsedAccum, std::memory_order_relaxed);
 		shaderTime.store(clockAccum, std::memory_order_relaxed);
 
 		// Stereo audio output from GPU mainSound() ring buffer
@@ -396,8 +420,10 @@ struct ShaderRite : StyledModule {
 			for (int i = 0; i < kShaderRiteTotalParams; ++i) paramValues[i].sampleAt(args.frame);
 			speedValue.sampleAt(args.frame);
 			shaderTime.sampleAt(args.frame);
+			elapsedTime.sampleAt(args.frame);
 			resets.sampleAt(args.frame);
 			frozen.sampleAt(args.frame);
+			history.sampleAt(args.frame);
 		}
 	}
 
@@ -407,10 +433,15 @@ struct ShaderRite : StyledModule {
 		json_object_set_new(root, "name", json_string(d.name.c_str()));
 		json_object_set_new(root, "filePath", json_string(d.filePath.c_str()));
 		json_object_set_new(root, "imageCode", json_string(d.imageCode.c_str()));
-		json_object_set_new(root, "bufferACode", json_string(d.bufferACode.c_str()));
+		json_object_set_new(root, "commonCode", json_string(d.commonCode.c_str()));
+		for (int i = 0; i < 4; ++i) {
+			const auto key = string::f("buffer%c", 'A'+i);
+			json_object_set_new(root, (key+"Code").c_str(), json_string(d.bufferCode[i].c_str()));
+			json_object_set_new(root, (key+"Enabled").c_str(), json_boolean(d.enabled[i]));
+			json_object_set_new(root, (key+"Feedback").c_str(), json_boolean(d.feedback[i]));
+		}
 		json_object_set_new(root, "cvCode", json_string(d.cvCode.c_str()));
 		json_object_set_new(root, "soundCode", json_string(d.soundCode.c_str()));
-		json_object_set_new(root, "bufferAEnabled", json_boolean(d.bufferAEnabled));
 		json_object_set_new(root, "imageFeedback", json_boolean(d.imageFeedback));
 		json_object_set_new(root, "cvProbeSource", json_integer(d.cvProbeSource));
 		return root;
@@ -428,15 +459,21 @@ struct ShaderRite : StyledModule {
 		readStr("name", d.name, 256);
 		readStr("filePath", d.filePath, 4096);
 		readStr("imageCode", d.imageCode, kShaderPassBytes);
-		readStr("bufferACode", d.bufferACode, kShaderPassBytes);
+		readStr("commonCode", d.commonCode, kShaderPassBytes);
+		for (int i = 0; i < 4; ++i) {
+			const auto key = string::f("buffer%c", 'A'+i);
+			readStr((key+"Code").c_str(), d.bufferCode[i], kShaderPassBytes);
+			const auto* on = json_object_get(root, (key+"Enabled").c_str());
+			d.enabled[i] = !d.bufferCode[i].empty() && (!json_is_boolean(on) || json_boolean_value(on));
+			if (auto* fb = json_object_get(root, (key+"Feedback").c_str()); json_is_boolean(fb))
+				d.feedback[i] = json_boolean_value(fb);
+		}
 		readStr("cvCode", d.cvCode, kShaderPassBytes);
 		readStr("soundCode", d.soundCode, kShaderPassBytes);
-		if (json_t* v = json_object_get(root, "bufferAEnabled"); json_is_boolean(v))
-			d.bufferAEnabled = json_boolean_value(v);
 		if (json_t* v = json_object_get(root, "imageFeedback"); json_is_boolean(v))
 			d.imageFeedback = json_boolean_value(v);
 		if (json_t* v = json_object_get(root, "cvProbeSource"); json_is_integer(v))
-			d.cvProbeSource = clamp(int(json_integer_value(v)), 0, 1);
+			d.cvProbeSource = clamp(int(json_integer_value(v)), 0, 4);
 		setDoc(d);
 	}
 };
@@ -446,15 +483,17 @@ struct ShaderRiteProgram {
 	GLuint program = 0;
 	bool attempted = false;
 	std::string lastError;
-	std::string compiledSource;
+	std::string compiledSource, compiledCommon;
 
-	GLint uResolution = -1, uTime = -1, uTimeDelta = -1, uFrame = -1;
+	GLint uResolution = -1, uTime = -1, uElapsed = -1, uTimeDelta = -1, uFrame = -1;
 	GLint uMouse = -1, uSampleRate = -1, uChannelRes = -1, uChannelTime = -1, uDate = -1, uChannelConn = -1;
 	GLint uChannel[4]{-1, -1, -1, -1};
-	GLint uBufferA = -1, uFeedback = -1, uImage = -1;
+	GLint uBuffers[4]{-1,-1,-1,-1}, uHasBuffers[4]{-1,-1,-1,-1};
+	GLint uAutoProbe = -1, uFeedback = -1, uImage = -1;
 	GLint uParamArr = -1;
+	GLint audioTex = -1, peak = -1, rms = -1, gates = -1, bpm = -1, beat = -1, docked = -1;
 	GLint uParamSingle[8]{-1, -1, -1, -1, -1, -1, -1, -1};
-	GLint uSpeed = -1, uReset = -1, uHasBufferA = -1, uSoundOffset = -1, uSoundTimeOffset = -1, uProbeSource = -1;
+	GLint uSpeed = -1, uReset = -1, uSoundOffset = -1, uSoundTimeOffset = -1, uProbeSource = -1;
 
 	~ShaderRiteProgram() { release(); }
 
@@ -463,6 +502,7 @@ struct ShaderRiteProgram {
 		program = 0;
 		attempted = false;
 		compiledSource.clear();
+		compiledCommon.clear();
 		lastError.clear();
 	}
 
@@ -501,6 +541,8 @@ void main() {
 in vec2 uv;
 uniform vec3 iResolution;
 uniform float iTime;
+uniform float iElapsed;
+#define SC_HAS_ELAPSED 1
 uniform float iTimeDelta;
 uniform int iFrame;
 uniform vec4 iMouse;
@@ -513,7 +555,7 @@ uniform sampler2D iChannel1;
 uniform sampler2D iChannel2;
 uniform sampler2D iChannel3;
 uniform vec4 iChannelConnected;
-uniform sampler2D iBufferA;
+uniform sampler2D iBufferA, iBufferB, iBufferC, iBufferD;
 uniform sampler2D iFeedback;
 uniform sampler2D iImage;
 uniform float iParam[40];
@@ -527,18 +569,19 @@ uniform float uParam6;
 uniform float uParam7;
 uniform float uSpeed;
 uniform int uReset;
-uniform int uHasBufferA;
+uniform int uHasBufferA, uHasBufferB, uHasBufferC, uHasBufferD;
 uniform int uSoundSampleOffset;
 uniform float uSoundTimeOffset;
 uniform int uProbeSource;
 #define texture2D texture
-#line 0
 )GLSL";
 
 	static constexpr const char* kPreamble120 = R"GLSL(#version 120
 varying vec2 uv;
 uniform vec3 iResolution;
 uniform float iTime;
+uniform float iElapsed;
+#define SC_HAS_ELAPSED 1
 uniform float iTimeDelta;
 uniform int iFrame;
 uniform vec4 iMouse;
@@ -551,7 +594,7 @@ uniform sampler2D iChannel1;
 uniform sampler2D iChannel2;
 uniform sampler2D iChannel3;
 uniform vec4 iChannelConnected;
-uniform sampler2D iBufferA;
+uniform sampler2D iBufferA, iBufferB, iBufferC, iBufferD;
 uniform sampler2D iFeedback;
 uniform sampler2D iImage;
 uniform float iParam[40];
@@ -565,17 +608,26 @@ uniform float uParam6;
 uniform float uParam7;
 uniform float uSpeed;
 uniform int uReset;
-uniform int uHasBufferA;
+uniform int uHasBufferA, uHasBufferB, uHasBufferC, uHasBufferD;
 uniform int uSoundSampleOffset;
 uniform float uSoundTimeOffset;
 uniform int uProbeSource;
 #define texture texture2D
+)GLSL";
+
+	static constexpr const char* kAudioInputs = R"GLSL(uniform sampler2D iAudio;
+uniform vec2 iPeak, iRMS;
+uniform float iGate[6], iBPM, iBeat, iAudioConnected;
+vec2 iWave(float age) { return texture(iAudio,vec2(age,1.0/6.0)).rg; }
+vec2 iSpectrum(float hz) { return texture(iAudio,vec2(hz*2.0/iSampleRate+0.5/1024.0,0.5)).rg; }
+vec2 iHistory(float age) { return texture(iAudio,vec2(age,5.0/6.0)).rg; }
 #line 0
 )GLSL";
 
-	enum class Kind { Image, BufferA, Cv, Sound };
+	enum class Kind { Image, Buffer, Cv, Sound };
 
 	static constexpr const char* kDefaultAutoCv = R"GLSL(
+uniform sampler2D scAutoProbe;
 float scSampleLuma(sampler2D tex, vec2 p) {
 	vec4 c = texture(tex, p);
 	return dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) * c.a;
@@ -592,21 +644,21 @@ vec4 scGridAvg(sampler2D tex, vec2 lo, vec2 hi) {
 }
 float mainCV(int ch) {
 	int colIdx = ch - (ch / 8) * 8;
-	if (uProbeSource == 1) {
+	if (uProbeSource > 0) {
 		if (ch < 8) {
-			if (ch == 0) return scSampleLuma(iBufferA, vec2(0.5, 0.5));
-			vec4 avg = scGridAvg(iBufferA, vec2(0.0), vec2(1.0));
+			if (ch == 0) return scSampleLuma(scAutoProbe, vec2(0.5, 0.5));
+			vec4 avg = scGridAvg(scAutoProbe, vec2(0.0), vec2(1.0));
 			if (ch == 1) return clamp(avg.r, 0.0, 1.0);
 			if (ch == 2) return clamp(avg.g, 0.0, 1.0);
 			if (ch == 3) return clamp(avg.b, 0.0, 1.0);
-			if (ch == 4) return scSampleLuma(iBufferA, vec2(0.25, 0.75));
-			if (ch == 5) return scSampleLuma(iBufferA, vec2(0.75, 0.75));
-			if (ch == 6) return scSampleLuma(iBufferA, vec2(0.25, 0.25));
-			return scSampleLuma(iBufferA, vec2(0.75, 0.25));
+			if (ch == 4) return scSampleLuma(scAutoProbe, vec2(0.25, 0.75));
+			if (ch == 5) return scSampleLuma(scAutoProbe, vec2(0.75, 0.75));
+			if (ch == 6) return scSampleLuma(scAutoProbe, vec2(0.25, 0.25));
+			return scSampleLuma(scAutoProbe, vec2(0.75, 0.25));
 		}
 		float x = (float(colIdx) + 0.5) / 8.0;
 		float y = (float(ch / 8) + 0.5) / 4.0;
-		return scSampleLuma(iBufferA, vec2(x, y));
+		return scSampleLuma(scAutoProbe, vec2(x, y));
 	}
 	if (ch < 8) {
 		if (ch == 0) return scSampleLuma(iImage, vec2(0.5, 0.5));
@@ -626,10 +678,10 @@ float mainCV(int ch) {
 )GLSL";
 
 	// Returns true if ready (even when unchanged). Keeps previous valid program if compile fails.
-	bool compileIfChanged(const std::string& userCode, Kind kind, bool forceWrapper = false) {
+	bool compileIfChanged(const std::string& userCode, Kind kind, const std::string& common = {}, bool forceWrapper = false) {
 		static const std::string autoCv(kDefaultAutoCv);
 		const auto& effective = (kind == Kind::Cv && userCode.empty()) ? autoCv : userCode;
-		if (!forceWrapper && attempted && effective == compiledSource) return program != 0;
+		if (!forceWrapper && attempted && effective == compiledSource && common == compiledCommon) return program != 0;
 		if (effective.empty()) {
 			release();
 			return false;
@@ -638,6 +690,12 @@ float mainCV(int ch) {
 		const bool use130 = GLEW_VERSION_3_0 != 0;
 		const std::string pre = preprocessUserGlsl(effective);
 		std::string frag = use130 ? kPreamble130 : kPreamble120;
+		frag += kAudioInputs;
+		if (!common.empty()) {
+			frag += "#line 1 1\n";
+			frag += preprocessUserGlsl(common);
+			frag += "\n#line 1 0\n";
+		}
 		frag += pre;
 		frag += "\n";
 
@@ -703,9 +761,10 @@ float mainCV(int ch) {
 		// A conditional main() may have been removed by the driver preprocessor.
 		if (!prog && hasMain && pre.find('#') != std::string::npos &&
 				(hasGlslFunction(pre, "mainImage") || hasGlslFunction(pre, "mainCV") || hasGlslFunction(pre, "mainSound")))
-			return compileIfChanged(userCode, kind, true);
+			return compileIfChanged(userCode, kind, common, true);
 		attempted = true;
 		compiledSource = effective;
+		compiledCommon = common;
 		if (!prog) {
 			lastError = err;
 			return program != 0; // keep previous working program alive if any
@@ -722,9 +781,17 @@ float mainCV(int ch) {
 		auto loc = [&](const char* k) { return glGetUniformLocation(program, k); };
 		uResolution = loc("iResolution");
 		uTime = loc("iTime");
+		uElapsed = loc("iElapsed");
 		uTimeDelta = loc("iTimeDelta");
 		uFrame = loc("iFrame");
 		uMouse = loc("iMouse");
+		audioTex = loc("iAudio");
+		peak = loc("iPeak");
+		rms = loc("iRMS");
+		gates = loc("iGate[0]");
+		bpm = loc("iBPM");
+		beat = loc("iBeat");
+		docked = loc("iAudioConnected");
 		uSampleRate = loc("iSampleRate");
 		uChannelRes = loc("iChannelResolution[0]");
 		uChannelTime = loc("iChannelTime[0]");
@@ -734,14 +801,17 @@ float mainCV(int ch) {
 		uChannel[1] = loc("iChannel1");
 		uChannel[2] = loc("iChannel2");
 		uChannel[3] = loc("iChannel3");
-		uBufferA = loc("iBufferA");
+		for (int i = 0; i < 4; ++i) {
+			uBuffers[i] = loc(string::f("iBuffer%c", 'A'+i).c_str());
+			uHasBuffers[i] = loc(string::f("uHasBuffer%c", 'A'+i).c_str());
+		}
+		uAutoProbe = loc("scAutoProbe");
 		uFeedback = loc("iFeedback");
 		uImage = loc("iImage");
 		uParamArr = loc("iParam[0]");
 		for (int i = 0; i < 8; ++i) uParamSingle[i] = loc(("uParam" + std::to_string(i)).c_str());
 		uSpeed = loc("uSpeed");
 		uReset = loc("uReset");
-		uHasBufferA = loc("uHasBufferA");
 		uSoundOffset = loc("uSoundSampleOffset");
 		uSoundTimeOffset = loc("uSoundTimeOffset");
 		uProbeSource = loc("uProbeSource");
@@ -766,21 +836,75 @@ struct ShaderRiteState : SampledState {
 	static constexpr int outputCount = 2; // 0 = OUT (Image), 1 = BUF A (Buffer A)
 	bool accepts(int port) const { return port >= 0 && port < 4; }
 
-	ShaderRiteProgram imageProg, bufAProg, cvProg, soundProg;
-	RenderTarget bufATarget[2];
+	ShaderRiteProgram imageProg, cvProg, soundProg;
+	struct BufferPass {
+		ShaderRiteProgram shader;
+		RenderTarget targets[2];
+		int front = 0;
+		bool valid = false;
+		bool feedback = true;
+
+		Texture current() const { return valid ? targets[front].texture : Texture{}; }
+		void release() {
+			shader.release();
+			for (auto& target : targets) target.release();
+			valid = false;
+			front = 0;
+		}
+		bool prepare(Size size, bool persist) {
+			if (feedback != persist || targets[front].texture.size != size) {
+				valid = false;
+				front = 0;
+			}
+			feedback = persist;
+			if (!persist) targets[1].release();
+			return targets[0].resize(size, GL_RGBA16F) && (!persist || targets[1].resize(size, GL_RGBA16F));
+		}
+	};
+	BufferPass buffers[4];
 	RenderTarget imgTarget[2];
 	RenderTarget cvTarget;
 	RenderTarget soundTarget;
 	GrayExpansion bypassExpansion;
-	GLuint blackTex = 0;
+	GLuint blackTex = 0, analysisTex = 0;
+	std::unique_ptr<RiteAnalysis> analysis;
+	uint64_t lastAudio = 0;
+	float gateValues[6]{}, tempo = 0, beat = 0;
+
+	void updateAudio(ShaderRite& m) {
+		const auto& h = m.history;
+		const auto cursor = h.cursor.load(std::memory_order_acquire);
+		if (!cursor) { lastAudio = 0; return; }
+		if (lastAudio == cursor) return;
+		if (!analysis) analysis = std::make_unique<RiteAnalysis>();
+		if (!analysis->update(h, cursor, m.sampleRateAtomic.load(std::memory_order_relaxed))) {
+			lastAudio = 0;
+			WARN("Shader Rite Audio capture history expired");
+			return;
+		}
+		for (int i = 0; i < 6; ++i) gateValues[i] = h.gates[i].load(std::memory_order_relaxed);
+		tempo = h.bpm.load(std::memory_order_relaxed);
+		beat = float(h.beat.load(std::memory_order_relaxed));
+		glActiveTexture(GL_TEXTURE7);
+		if (!analysisTex) {
+			glGenTextures(1, &analysisTex);
+			glBindTexture(GL_TEXTURE_2D, analysisTex);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, RiteAnalysis::width, 3, 0, GL_RGBA, GL_FLOAT, nullptr);
+		}
+		glBindTexture(GL_TEXTURE_2D, analysisTex);
+		glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, RiteAnalysis::width, 3, GL_RGBA, GL_FLOAT, analysis->pixels);
+		lastAudio = cursor;
+	}
 	GLuint cvPbo[2]{0, 0};
 	int cvPboWrite = 0;
 	bool cvPboPrimed = false;
 	float soundReadBuf[1024 * 4]{};
 
-	int bufAFront = 0;
 	int imgFront = 0;
-	bool hasBufAHistory = false;
 	bool hasImgHistory = false;
 	bool pendingVideoDocSync = false;
 	uint64_t seenDocRev = 0;
@@ -841,7 +965,7 @@ struct ShaderRiteState : SampledState {
 	}
 
 	void resetVideo() override {
-		hasBufAHistory = false;
+		for (auto& pass : buffers) pass.valid = false;
 		hasImgHistory = false;
 		cvPboPrimed = false;
 		frameCounter = 0;
@@ -852,15 +976,16 @@ struct ShaderRiteState : SampledState {
 	void releaseState() override {
 		liveProgram.release();
 		imageProg.release();
-		bufAProg.release();
+		for (auto& pass : buffers) pass.release();
 		cvProg.release();
 		soundProg.release();
-		for (auto& t : bufATarget) t.release();
 		for (auto& t : imgTarget) t.release();
 		cvTarget.release();
 		soundTarget.release();
 		bypassExpansion.expand.reset();
 		if (cvPbo[0] || cvPbo[1]) { glDeleteBuffers(2, cvPbo); cvPbo[0] = cvPbo[1] = 0; }
+		if (analysisTex) { glDeleteTextures(1, &analysisTex); analysisTex = 0; }
+		lastAudio = 0;
 		if (blackTex) { glDeleteTextures(1, &blackTex); blackTex = 0; }
 		cachedOut = {};
 		cachedBufA = {};
@@ -869,12 +994,13 @@ struct ShaderRiteState : SampledState {
 		resetVideo();
 	}
 
-	void bindCommonUniforms(const ShaderRiteProgram& p, Size res, float sTime, float dt, int frame,
-		const float params40[kShaderRiteTotalParams], float speed, float sampleRate, bool isReset, bool hasBufA,
-		const Texture channels[4], const int chanConn[4], Texture bufATex, Texture fbTex, Texture imgTex,
-		int soundOffset, float soundTimeOffset, int probeSource) {
+	void bindCommonUniforms(const ShaderRiteProgram& p, Size res, float sTime, float elapsed, float dt, int frame,
+		const float params40[kShaderRiteTotalParams], float speed, float sampleRate, bool isReset,
+		const Texture channels[4], const int chanConn[4], Texture fbTex, Texture imgTex,
+		int soundOffset, float soundTimeOffset, int writing = 4) {
 		if (p.uResolution >= 0) glUniform3f(p.uResolution, float(res.width), float(res.height), 1.f);
 		if (p.uTime >= 0) glUniform1f(p.uTime, sTime);
+		if (p.uElapsed >= 0) glUniform1f(p.uElapsed, elapsed);
 		if (p.uTimeDelta >= 0) glUniform1f(p.uTimeDelta, dt);
 		if (p.uFrame >= 0) glUniform1i(p.uFrame, frame);
 		if (p.uMouse >= 0) glUniform4f(p.uMouse, 0.f, 0.f, 0.f, 0.f);
@@ -899,9 +1025,9 @@ struct ShaderRiteState : SampledState {
 			if (p.uParamSingle[i] >= 0) glUniform1f(p.uParamSingle[i], params40[i]);
 		if (p.uSpeed >= 0) glUniform1f(p.uSpeed, speed);
 		if (p.uReset >= 0) glUniform1i(p.uReset, isReset ? 1 : 0);
-		if (p.uHasBufferA >= 0) glUniform1i(p.uHasBufferA, hasBufA ? 1 : 0);
 		if (p.uSoundOffset >= 0) glUniform1i(p.uSoundOffset, soundOffset);
 		if (p.uSoundTimeOffset >= 0) glUniform1f(p.uSoundTimeOffset, soundTimeOffset);
+		const int probeSource = cachedDoc.cvProbeSource;
 		if (p.uProbeSource >= 0) glUniform1i(p.uProbeSource, probeSource);
 
 		auto bindTex = [&](GLint loc, int unit, GLuint texId) {
@@ -911,9 +1037,26 @@ struct ShaderRiteState : SampledState {
 			glUniform1i(loc, unit);
 		};
 		for (int i = 0; i < 4; ++i) bindTex(p.uChannel[i], i, channels[i].id);
-		bindTex(p.uBufferA, 4, bufATex.id);
+		// Earlier passes have swapped. Self and later passes still point at last frame.
+		// With feedback off, never sample the single target currently being written.
+		static constexpr int units[4] = {4, 8, 9, 10};
+		for (int i = 0; i < 4; ++i) {
+			const auto& pass = buffers[i];
+			const GLuint id = (i < writing || pass.feedback) ? pass.current().id : 0;
+			if (p.uHasBuffers[i] >= 0) glUniform1i(p.uHasBuffers[i], pass.shader.program != 0);
+			bindTex(p.uBuffers[i], units[i], id);
+			if (probeSource == i+1) bindTex(p.uAutoProbe, units[i], id);
+		}
 		bindTex(p.uFeedback, 5, fbTex.id);
 		bindTex(p.uImage, 6, imgTex.id);
+		const float zero[6]{};
+		bindTex(p.audioTex, 7, lastAudio ? analysisTex : blackTex);
+		if (p.docked >= 0) glUniform1f(p.docked, lastAudio ? 1.f : 0.f);
+		if (p.peak >= 0) glUniform2fv(p.peak, 1, lastAudio ? analysis->peak : zero);
+		if (p.rms >= 0) glUniform2fv(p.rms, 1, lastAudio ? analysis->rms : zero);
+		if (p.gates >= 0) glUniform1fv(p.gates, 6, lastAudio ? gateValues : zero);
+		if (p.bpm >= 0) glUniform1f(p.bpm, lastAudio ? tempo : 0.f);
+		if (p.beat >= 0) glUniform1f(p.beat, lastAudio ? beat : 0.f);
 	}
 
 	bool syncShaders(ShaderRite& m) {
@@ -923,17 +1066,19 @@ struct ShaderRiteState : SampledState {
 			seenDocRev = rev;
 			pendingVideoDocSync = true;
 			cvPboPrimed = false;
-			imageProg.compileIfChanged(cachedDoc.imageCode, ShaderRiteProgram::Kind::Image);
-			if (cachedDoc.bufferAEnabled && !cachedDoc.bufferACode.empty())
-				bufAProg.compileIfChanged(cachedDoc.bufferACode, ShaderRiteProgram::Kind::BufferA);
-			else
-				bufAProg.release();
+			imageProg.compileIfChanged(cachedDoc.imageCode, ShaderRiteProgram::Kind::Image, cachedDoc.commonCode);
+			for (int i = 0; i < 4; ++i) {
+				if (cachedDoc.active(i))
+					buffers[i].shader.compileIfChanged(cachedDoc.bufferCode[i], ShaderRiteProgram::Kind::Buffer, cachedDoc.commonCode);
+				else
+					buffers[i].release();
+			}
 			if (m.cvOutMask.load(std::memory_order_relaxed) != 0 || !cachedDoc.cvCode.empty())
-				cvProg.compileIfChanged(cachedDoc.cvCode, ShaderRiteProgram::Kind::Cv);
+				cvProg.compileIfChanged(cachedDoc.cvCode, ShaderRiteProgram::Kind::Cv, cachedDoc.commonCode);
 			else
 				cvProg.release();
 			if (!cachedDoc.soundCode.empty())
-				soundProg.compileIfChanged(cachedDoc.soundCode, ShaderRiteProgram::Kind::Sound);
+				soundProg.compileIfChanged(cachedDoc.soundCode, ShaderRiteProgram::Kind::Sound, cachedDoc.commonCode);
 			else
 				soundProg.release();
 			return true;
@@ -944,11 +1089,10 @@ struct ShaderRiteState : SampledState {
 	void publishStatus(ShaderRite& m, double sTime) {
 		std::lock_guard<std::mutex> lock(m.statusMutex);
 		m.status.imageError = imageProg.lastError;
-		m.status.bufferAError = bufAProg.lastError;
+		for (int i = 0; i < 4; ++i) m.status.bufferErrors[i] = buffers[i].shader.lastError;
 		m.status.cvError = cvProg.lastError;
 		m.status.soundError = soundProg.lastError;
 		m.status.imageOk = imageProg.program != 0 && imageProg.lastError.empty();
-		m.status.bufferAOk = bufAProg.program != 0 && bufAProg.lastError.empty();
 		m.status.cvOk = cvProg.program != 0 && cvProg.lastError.empty();
 		m.status.soundOk = soundProg.program != 0 && soundProg.lastError.empty();
 		m.status.frameCount = frameCounter;
@@ -978,6 +1122,7 @@ struct ShaderRiteState : SampledState {
 
 		ScopedGlState glState;
 		ensureBlackTexture();
+		updateAudio(m);
 		if (!soundTarget.resize({int(kChunk), 1}, GL_RGBA32F) && !soundTarget.resize({int(kChunk), 1}, GL_RGBA16F))
 			return;
 
@@ -986,8 +1131,6 @@ struct ShaderRiteState : SampledState {
 			params40[i] = m.paramValues[i].load(std::memory_order_relaxed);
 		const float spd = m.speedValue.load(std::memory_order_relaxed);
 		const float sTime = float(m.shaderTime.load(std::memory_order_relaxed));
-		const bool hasBufA = cachedDoc.bufferAEnabled && !cachedDoc.bufferACode.empty() && hasBufAHistory;
-		Texture bufATex = hasBufA ? bufATarget[bufAFront].texture : Texture{};
 		Texture imgTex = hasImgHistory ? imgTarget[imgFront].texture : Texture{};
 
 		int chunks = 0;
@@ -999,9 +1142,9 @@ struct ShaderRiteState : SampledState {
 			glUseProgram(soundProg.program);
 			const int sampOff = int(soundSampleCursor & 0x7FFFFFFFull);
 			const float timeOff = float(double(soundSampleCursor) / double(sr));
-			bindCommonUniforms(soundProg, {int(kChunk), 1}, sTime, float(kChunk) / sr,
-				frameCounter, params40, spd, sr, false, hasBufA,
-				channels, chanConn, bufATex, imgTex, imgTex, sampOff, timeOff, cachedDoc.cvProbeSource);
+			bindCommonUniforms(soundProg, {int(kChunk), 1}, sTime, float(m.elapsedTime.load(std::memory_order_relaxed)), float(kChunk) / sr,
+				frameCounter, params40, spd, sr, false,
+				channels, chanConn, imgTex, imgTex, sampOff, timeOff);
 			MapState::fullscreenQuad();
 			glReadPixels(0, 0, int(kChunk), 1, GL_RGBA, GL_FLOAT, soundReadBuf);
 			if (!m.audioRing.pushStereo(soundReadBuf, kChunk, generation)) break;
@@ -1038,10 +1181,12 @@ struct ShaderRiteState : SampledState {
 
 		ScopedGlState glState;
 		ensureBlackTexture();
+		updateAudio(m);
 		const bool docChanged = syncShaders(m) || pendingVideoDocSync;
 
 		const bool isReset = std::isnan(lastRenderTime) || context.time < lastRenderTime || curRstRev != seenReset;
 		const bool hold = m.frozen.load(std::memory_order_relaxed);
+		const float elapsed = float(m.elapsedTime.load(std::memory_order_relaxed));
 		const double sTime = m.shaderTime.load(std::memory_order_relaxed);
 		const float dt = isReset ? (1.f / float(std::max(1.0, context.format.rate.fps())))
 			: float(std::clamp(sTime - lastShaderTime, -1.0, 1.0));
@@ -1049,7 +1194,7 @@ struct ShaderRiteState : SampledState {
 		if (isReset) {
 			seenReset = curRstRev;
 			frameCounter = 0;
-			hasBufAHistory = false;
+			for (auto& pass : buffers) pass.valid = false;
 			hasImgHistory = false;
 			cvPboPrimed = false;
 		}
@@ -1060,38 +1205,15 @@ struct ShaderRiteState : SampledState {
 		const float spd = m.speedValue.load(std::memory_order_relaxed);
 		const float sr = m.sampleRateAtomic.load(std::memory_order_relaxed);
 
-		const bool bufAActive = cachedDoc.bufferAEnabled && !cachedDoc.bufferACode.empty() && bufAProg.program != 0;
-
-		// Pass 1: Buffer A (persistent ping-pong; clear history on reset OR resize to prevent VRAM garbage)
-		if (bufAActive) {
-			const int nextBuf = 1 - bufAFront;
-			const bool bufAResized = bufATarget[bufAFront].texture.size != size || bufATarget[nextBuf].texture.size != size;
-			if (!bufATarget[nextBuf].resize(size, GL_RGBA16F))
-				return {{}, "Cannot allocate Buffer A target"};
-			if (!bufATarget[bufAFront].resize(size, GL_RGBA16F))
-				return {{}, "Cannot allocate Buffer A history"};
-			if (isReset || !hasBufAHistory || bufAResized) {
-				clearTarget(bufATarget[bufAFront]);
-				if (bufAResized) hasBufAHistory = false;
-			}
-			if (!hold || !hasBufAHistory || docChanged) {
-				const Texture prevBuf = hasBufAHistory ? bufATarget[bufAFront].texture : Texture{};
-				glBindFramebuffer(GL_FRAMEBUFFER, bufATarget[nextBuf].fbo);
-				glViewport(0, 0, size.width, size.height);
-				glUseProgram(bufAProg.program);
-				bindCommonUniforms(bufAProg, size, float(sTime), dt, frameCounter, params40, spd, sr,
-					isReset || !hasBufAHistory, true, channels, chanConn, prevBuf, prevBuf, Texture{}, 0, 0.f, cachedDoc.cvProbeSource);
-				MapState::fullscreenQuad();
-				++stats.passes;
-				bufAFront = nextBuf;
-				hasBufAHistory = true;
-			}
-		} else {
-			hasBufAHistory = false;
-			for (auto& t : bufATarget) t.release();
+		// Preflight every target before drawing so allocation failures cannot
+		// partially advance the pipeline and a resize invalidates all old reads.
+		for (int i = 0; i < 4; ++i) {
+			auto& pass = buffers[i];
+			if (pass.shader.program && !pass.prepare(size, cachedDoc.feedback[i]))
+				return {{}, "Cannot allocate shader buffer"};
 		}
 
-		// Pass 2: Image (single FBO when imageFeedback is off to save 50% VRAM; ping-pong when feedback is on)
+		// Image (single FBO when imageFeedback is off to save 50% VRAM; ping-pong when feedback is on)
 		const int nextImg = cachedDoc.imageFeedback ? (1 - imgFront) : 0;
 		const bool imgResized = imgTarget[nextImg].texture.size != size ||
 			(cachedDoc.imageFeedback && imgTarget[imgFront].texture.size != size);
@@ -1112,15 +1234,30 @@ struct ShaderRiteState : SampledState {
 			}
 		}
 
+		for (int i = 0; i < 4; ++i) {
+			auto& pass = buffers[i];
+			if (!pass.shader.program || (hold && pass.valid)) continue;
+			const int next = pass.feedback ? 1 - pass.front : 0;
+			const Texture previous = pass.feedback ? pass.current() : Texture{};
+			glBindFramebuffer(GL_FRAMEBUFFER, pass.targets[next].fbo);
+			glViewport(0, 0, size.width, size.height);
+			glUseProgram(pass.shader.program);
+			bindCommonUniforms(pass.shader, size, float(sTime), elapsed, dt, frameCounter, params40, spd, sr,
+				!pass.valid, channels, chanConn, previous, Texture{}, 0, 0.f, i);
+			MapState::fullscreenQuad();
+			++stats.passes;
+			pass.front = next;
+			pass.valid = true;
+		}
+
 		if (imageProg.program) {
 			if (!hold || !hasImgHistory || docChanged || imgResized) {
-				const Texture curBufA = bufAActive ? bufATarget[bufAFront].texture : Texture{};
 				const Texture prevImg = (cachedDoc.imageFeedback && hasImgHistory) ? imgTarget[imgFront].texture : Texture{};
 				glBindFramebuffer(GL_FRAMEBUFFER, imgTarget[nextImg].fbo);
 				glViewport(0, 0, size.width, size.height);
 				glUseProgram(imageProg.program);
-				bindCommonUniforms(imageProg, size, float(sTime), dt, frameCounter, params40, spd, sr,
-					isReset || !hasImgHistory, bufAActive, channels, chanConn, curBufA, prevImg, Texture{}, 0, 0.f, cachedDoc.cvProbeSource);
+				bindCommonUniforms(imageProg, size, float(sTime), elapsed, dt, frameCounter, params40, spd, sr,
+					isReset || !hasImgHistory, channels, chanConn, prevImg, Texture{}, 0, 0.f);
 				MapState::fullscreenQuad();
 				++stats.passes;
 				imgFront = nextImg;
@@ -1132,16 +1269,15 @@ struct ShaderRiteState : SampledState {
 			hasImgHistory = true;
 		}
 
-		// Pass 3: Optional tiny 32x1 CV Output Pass using 2-slot async PBO readback (zero GPU stall, safe GL pack state)
+		// Optional tiny 32x1 CV Output Pass using 2-slot async PBO readback (zero GPU stall, safe GL pack state)
 		if (m.cvOutMask.load(std::memory_order_relaxed) != 0) {
-			const Texture curBufA = bufAActive ? bufATarget[bufAFront].texture : Texture{};
 			const Texture curImg = imgTarget[imgFront].texture;
-			runCvPass(m, float(sTime), dt, sr, spd, params40, isReset, bufAActive, channels, chanConn, curBufA, curImg);
+			runCvPass(m, float(sTime), elapsed, dt, sr, spd, params40, isReset, channels, chanConn, curImg);
 		} else {
 			cvPboPrimed = false;
 		}
 
-		// Pass 4: Optional Sound ring refill (live only; offline Recorder uses recorded audio)
+		// Optional Sound ring refill (live only; offline Recorder uses recorded audio)
 		if (!context.offline && m.soundConnected.load(std::memory_order_relaxed)) {
 			pumpSound(m, channels, chanConn);
 		}
@@ -1153,23 +1289,23 @@ struct ShaderRiteState : SampledState {
 		publishStatus(m, sTime);
 
 		cachedOut = {imgTarget[imgFront].texture, nullptr, contentVersion()};
-		cachedBufA = bufAActive
-			? Frame{bufATarget[bufAFront].texture, nullptr, contentVersion()}
+		cachedBufA = buffers[0].valid
+			? Frame{buffers[0].current(), nullptr, contentVersion()}
 			: Frame{};
 		return output == 0 ? cachedOut : cachedBufA;
 	}
 
-	void runCvPass(ShaderRite& m, float sTime, float dt, float sr, float spd,
-		const float params40[kShaderRiteTotalParams], bool isReset, bool bufAActive,
-		const Texture channels[4], const int chanConn[4], Texture curBufA, Texture curImg) {
-		if (!cvProg.attempted) cvProg.compileIfChanged(cachedDoc.cvCode, ShaderRiteProgram::Kind::Cv);
+	void runCvPass(ShaderRite& m, float sTime, float elapsed, float dt, float sr, float spd,
+		const float params40[kShaderRiteTotalParams], bool isReset,
+		const Texture channels[4], const int chanConn[4], Texture curImg) {
+		if (!cvProg.attempted) cvProg.compileIfChanged(cachedDoc.cvCode, ShaderRiteProgram::Kind::Cv, cachedDoc.commonCode);
 		if (cvProg.program &&
 			(cvTarget.resize({kShaderRiteMaxCvOuts, 1}, GL_RGBA32F) || cvTarget.resize({kShaderRiteMaxCvOuts, 1}, GL_RGBA16F))) {
 			glBindFramebuffer(GL_FRAMEBUFFER, cvTarget.fbo);
 			glViewport(0, 0, kShaderRiteMaxCvOuts, 1);
 			glUseProgram(cvProg.program);
-			bindCommonUniforms(cvProg, {kShaderRiteMaxCvOuts, 1}, sTime, dt, frameCounter, params40, spd, sr,
-				isReset, bufAActive, channels, chanConn, curBufA, curImg, curImg, 0, 0.f, cachedDoc.cvProbeSource);
+			bindCommonUniforms(cvProg, {kShaderRiteMaxCvOuts, 1}, sTime, elapsed, dt, frameCounter, params40, spd, sr,
+				isReset, channels, chanConn, curImg, curImg, 0, 0.f);
 			MapState::fullscreenQuad();
 
 			ensureCvPbos();
@@ -1206,7 +1342,7 @@ struct ShaderRiteState : SampledState {
 
 };
 
-// Monospace GLSL code editor overlay with Image / Buffer A / CV / Sound tabs & line-number gutter.
+// Monospace GLSL code editor overlay with Image / Common / Buffer A-D / CV / Sound tabs & line-number gutter.
 struct ShaderCodeField : ui::TextField {
 	struct Row { int start, end, lineNum; bool continuation; };
 	std::vector<Row> rows;
@@ -1402,7 +1538,7 @@ struct ShaderRiteEditor : ui::MenuOverlay {
 	bool fileImported = false;
 	bool filePathEdited = false;
 	std::function<void(const std::string&)> onExportedFile;
-	int activeTab = 0; // 0=Image, 1=Buffer A, 2=CV, 3=Sound
+	int activeTab = 0; // 0=Image, 1=Common, 2..5=Buffer A..D, 6=CV, 7=Sound
 	float wheel = 0.f;
 	bool focusField = true;
 	std::string infoMsg;
@@ -1410,7 +1546,7 @@ struct ShaderRiteEditor : ui::MenuOverlay {
 	widget::ZoomWidget* viewport = new widget::ZoomWidget;
 	Card* card = new Card;
 	ShaderCodeField* field = new ShaderCodeField;
-	Choice* tabBtns[4]{};
+	Choice* tabBtns[8]{};
 	Choice* btnCancel = nullptr;
 	Choice* btnApply = nullptr;
 	Choice* btnApplyClose = nullptr;
@@ -1428,7 +1564,10 @@ struct ShaderRiteEditor : ui::MenuOverlay {
 	}
 
 	std::string& tabCode(int t) {
-		return t == 0 ? draft.imageCode : t == 1 ? draft.bufferACode : t == 2 ? draft.cvCode : draft.soundCode;
+		if (t == 0) return draft.imageCode;
+		if (t == 1) return draft.commonCode;
+		if (t < 6) return draft.bufferCode[t-2];
+		return t == 6 ? draft.cvCode : draft.soundCode;
 	}
 
 	void switchTab(int nextTab) {
@@ -1484,11 +1623,15 @@ struct ShaderRiteEditor : ui::MenuOverlay {
 	}
 
 	void drawHeaderAndStatus(NVGcontext* vg) {
-		static constexpr const char* hints[4] = {
-			"Image: void mainImage(out vec4 fragColor, in vec2 fragCoord) · iChannel0..3, iBufferA, iFeedback, iParam[0..39]",
-			"Buffer A: persistent 16F ping-pong pass · reads previous frame via iBufferA · feeds Image & BUF A out",
-			"CV Pass (optional): float mainCV(int ch) -> 0..31 for Shader Rite CV outputs · leave empty for auto-probe",
-			"Sound Pass (optional): vec2 mainSound(int samp, float time) -> stereo L/R audio (±5 V, Rack sample rate)"
+		static constexpr const char* hints[8] = {
+			"Image: mainImage(out vec4 color, in vec2 pixel) / iBufferA..D current frame / iFeedback previous Image",
+			"Common: shared functions and constants for every pass / no mainImage / compiler source 1",
+			"A: iFeedback = previous A / B,C,D previous / BUF A jack",
+			"B: iFeedback = previous B / A current / C,D previous",
+			"C: iFeedback = previous C / A,B current / D previous",
+			"D: iFeedback = previous D / A,B,C current",
+			"CV: float mainCV(int ch) / channels 0..31 / leave empty for auto-probe",
+			"Sound: vec2 mainSound(int samp, float time) / stereo L/R audio"
 		};
 		nvgSave(vg);
 		nvgIntersectScissor(vg, 12.f, 0.f, std::max(0.f, card->box.size.x - 24.f), card->box.size.y);
@@ -1499,9 +1642,13 @@ struct ShaderRiteEditor : ui::MenuOverlay {
 		bool isErr = false;
 		if (auto* m = sc::findModule<ShaderRite>(moduleId)) {
 			std::lock_guard<std::mutex> lock(m->statusMutex);
-			const std::string& err = activeTab == 0 ? m->status.imageError
-				: activeTab == 1 ? m->status.bufferAError
-				: activeTab == 2 ? m->status.cvError : m->status.soundError;
+			const auto& status = m->status;
+			std::string err = activeTab == 0 ? status.imageError :
+				activeTab == 1 ? status.firstBufferError() :
+				activeTab < 6 ? status.bufferErrors[activeTab-2] :
+				activeTab == 6 ? status.cvError : status.soundError;
+			if (activeTab == 1 && err.empty())
+				err = !status.imageError.empty() ? status.imageError : !status.cvError.empty() ? status.cvError : status.soundError;
 			if (!err.empty()) {
 				statusLine = "GLSL Error: " + err;
 				isErr = true;
@@ -1515,10 +1662,10 @@ struct ShaderRiteEditor : ui::MenuOverlay {
 	}
 
 	void arrange(float w, float h) {
-		const float tabW = 104.f;
-		for (int i = 0; i < 4; ++i) tabBtns[i]->box = {{12.f + i * (tabW + 6.f), 10.f}, {tabW, 22.f}};
-		btnLoadFile->box = {{w - 208.f, 10.f}, {94.f, 22.f}};
-		btnSaveFile->box = {{w - 108.f, 10.f}, {96.f, 22.f}};
+		const float tabW = (w - 24.f - 7.f*4.f) / 8.f;
+		for (int i = 0; i < 8; ++i) tabBtns[i]->box = {{12.f + i * (tabW + 4.f), 10.f}, {tabW, 22.f}};
+		btnLoadFile->box = {{102.f, h - 34.f}, {94.f, 24.f}};
+		btnSaveFile->box = {{202.f, h - 34.f}, {96.f, 24.f}};
 		field->box = {{12.f, 56.f}, {w - 24.f, h - 114.f}};
 		btnCancel->box = {{12.f, h - 34.f}, {84.f, 24.f}};
 		btnApply->box = {{w - 224.f, h - 34.f}, {100.f, 24.f}};
@@ -1532,8 +1679,8 @@ struct ShaderRiteEditor : ui::MenuOverlay {
 		addChild(viewport);
 		viewport->addChild(card);
 
-		static constexpr const char* tabNames[4] = {"Image", "Buffer A", "CV", "Sound"};
-		for (int i = 0; i < 4; ++i) {
+		static constexpr const char* tabNames[8] = {"Image", "Common", "Buffer A", "Buffer B", "Buffer C", "Buffer D", "CV", "Sound"};
+		for (int i = 0; i < 8; ++i) {
 			tabBtns[i] = makeBtn(card, {{0, 0}, {100, 22}}, [this, i] {
 				std::string s = tabNames[i];
 				if (i == activeTab) s = "• " + s;
@@ -1672,7 +1819,8 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 				if (title.empty()) title = "Custom Shader";
 				watching = source->hasFilePathAtomic.load(std::memory_order_relaxed);
 				const int banks = source->expanderBanks.load(std::memory_order_relaxed);
-				if (source->bufferAEnabledAtomic.load(std::memory_order_relaxed)) badges += "2-PASS ";
+				const int passes = source->passCount.load(std::memory_order_relaxed);
+				if (passes > 1) badges += string::f("%d-PASS ", passes);
 				if (source->imageFeedbackAtomic.load(std::memory_order_relaxed)) badges += "FB ";
 				if (banks > 0) badges += string::f("+%d CV ", banks * 8);
 				if (source->hasCustomSoundAtomic.load(std::memory_order_relaxed)) badges += "SND";
@@ -1681,8 +1829,8 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 				if (!source->status.imageError.empty()) {
 					sub = "IMG: " + source->status.imageError;
 					hasErr = true;
-				} else if (!source->status.bufferAError.empty()) {
-					sub = "BUFA: " + source->status.bufferAError;
+				} else if (auto error = source->status.firstBufferError(); !error.empty()) {
+					sub = error;
 					hasErr = true;
 				} else if (!source->status.cvError.empty()) {
 					sub = "CV: " + source->status.cvError;
@@ -1722,9 +1870,9 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 			auto* vg = args.vg;
 			const int banks = source ? source->expanderBanks.load(std::memory_order_relaxed) : 0;
 			const bool snd = source && source->soundConnected.load(std::memory_order_relaxed);
-			const bool bufA = source && source->bufferAEnabledAtomic.load(std::memory_order_relaxed);
-			drawText(vg, {box.size.x * 0.5f, 15.f}, bufA ? "2-PASS" : "1-PASS", 8.5f, NVG_ALIGN_CENTER,
-				bufA ? brandRed(true) : rgb(0xd0d0d4), "ShareTechMono-Regular.ttf");
+			const int passes = source ? source->passCount.load(std::memory_order_relaxed) : 1;
+			drawText(vg, {box.size.x * 0.5f, 15.f}, string::f("%d-PASS", passes), 8.5f, NVG_ALIGN_CENTER,
+				passes > 1 ? brandRed(true) : rgb(0xd0d0d4), "ShareTechMono-Regular.ttf");
 			const std::string line2 = banks > 0 ? string::f("EXP +%d", banks * 8) : (snd ? "AUDIO" : "GLSL");
 			drawText(vg, {box.size.x * 0.5f, 31.f}, line2, 8.f, NVG_ALIGN_CENTER,
 				(banks > 0 || snd) ? rgb(0x20e6c1) : rgb(0x88888e), "ShareTechMono-Regular.ttf");
@@ -1793,21 +1941,21 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 		syncWatchedFile(p);
 	}
 
-	static void toggleBufferA(ShaderRite* mod) {
+	static void toggleBuffer(ShaderRite* mod, int i) {
 		if (!mod) return;
 		auto d = mod->getDoc();
-		d.bufferAEnabled = !d.bufferAEnabled;
-		if (d.bufferAEnabled && d.bufferACode.empty()) {
-			d.bufferACode =
-				"// Buffer A · persistent previous frame via iBufferA\n"
+		d.enabled[i] = !d.enabled[i];
+		if (d.enabled[i] && d.bufferCode[i].empty()) {
+			d.bufferCode[i] =
+				"// Read the previous frame of this pass when feedback is enabled\n"
 				"void mainImage(out vec4 fragColor, in vec2 fragCoord) {\n"
 				"    vec2 uv = fragCoord / iResolution.xy;\n"
-				"    vec4 prev = texture(iBufferA, uv) * 0.96;\n"
+				"    vec4 prev = texture(iFeedback, uv) * 0.96;\n"
 				"    vec4 src = iChannelConnected.x > 0.5 ? texture(iChannel0, uv) : vec4(0.0);\n"
 				"    fragColor = max(prev, src);\n"
 				"}\n";
 		}
-		mod->editDoc(d, "toggle Buffer A");
+		mod->editDoc(d, std::string("toggle ") + riteBufferNames[i]);
 	}
 
 	void loadFromPath(const std::string& p, bool pushUndo) {
@@ -1849,7 +1997,7 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 		menu->addChild(createMenuLabel("Starter shaders"));
 		const auto& presets = shaderRitePresets();
 		for (int i = 0; i < int(presets.size()); ++i) {
-			menu->addChild(createMenuItem(presets[i].name, presets[i].bufferAEnabled ? "2-Pass" : "",
+			menu->addChild(createMenuItem(presets[i].name, presets[i].extra[0][0] ? "5-Pass" : presets[i].bufferAEnabled ? "2-Pass" : "",
 				[id, i] {
 					if (auto* mod = sc::findModule<ShaderRite>(id)) {
 						mod->editDoc(shaderRiteDocFromPreset(i), "select shader preset");
@@ -1921,7 +2069,7 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 		actionButton(*this, {{277.f, 80.f}, {71.f, 24.f}}, [m] {
 			return (m && m->bufferAEnabledAtomic.load(std::memory_order_relaxed)) ? "BUF A ON" : "BUF A OFF";
 		}, [id = m ? m->id : -1] {
-			toggleBufferA(sc::findModule<ShaderRite>(id));
+			toggleBuffer(sc::findModule<ShaderRite>(id), 0);
 		});
 
 		// Two 5-row CV parameter banks (y=108..278, row pitch 34 px)
@@ -2040,9 +2188,23 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 		}));
 		menu->addChild(new ui::MenuSeparator);
 		const auto d = m->getDoc();
-		menu->addChild(createCheckMenuItem("Enable Buffer A (2-Pass)", "",
-			[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->bufferAEnabledAtomic.load(std::memory_order_relaxed); },
-			[id] { toggleBufferA(sc::findModule<ShaderRite>(id)); }));
+		for (int i = 0; i < 4; ++i) {
+			menu->addChild(createSubmenuItem(riteBufferNames[i],
+				!d.active(i) ? "Off" : d.feedback[i] ? "On + feedback" : "On", [id, i](ui::Menu* sub) {
+					sub->addChild(createCheckMenuItem("Enable pass", "",
+						[id, i] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->getDoc().active(i); },
+						[id, i] { toggleBuffer(sc::findModule<ShaderRite>(id), i); }));
+					sub->addChild(createCheckMenuItem("1-frame feedback (iFeedback)", "",
+						[id, i] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->getDoc().feedback[i]; },
+						[id, i] {
+							if (auto* mod = sc::findModule<ShaderRite>(id)) {
+								auto next = mod->getDoc();
+								next.feedback[i] = !next.feedback[i];
+								mod->editDoc(next, std::string("toggle feedback for ") + riteBufferNames[i]);
+							}
+						}));
+				}));
+		}
 		menu->addChild(createCheckMenuItem("Image 1-frame feedback (iFeedback)", "",
 			[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->imageFeedbackAtomic.load(std::memory_order_relaxed); },
 			[id] {
@@ -2057,13 +2219,17 @@ struct ShaderRitePanel : EvaluationPanel<VideoNode, ShaderRiteState> {
 		}));
 		menu->addChild(new ui::MenuSeparator);
 		menu->addChild(createSubmenuItem("Auto-CV probe source (when CV tab empty)",
-			d.cvProbeSource == 0 ? "Image" : "Buffer A", [id](ui::Menu* sub) {
-				sub->addChild(createCheckMenuItem("Image", "",
-					[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->getDoc().cvProbeSource == 0; },
-					[id] { if (auto* mod = sc::findModule<ShaderRite>(id)) { auto nd = mod->getDoc(); nd.cvProbeSource = 0; mod->editDoc(nd, "CV probe source"); } }));
-				sub->addChild(createCheckMenuItem("Buffer A", "",
-					[id] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->getDoc().cvProbeSource == 1; },
-					[id] { if (auto* mod = sc::findModule<ShaderRite>(id)) { auto nd = mod->getDoc(); nd.cvProbeSource = 1; mod->editDoc(nd, "CV probe source"); } }));
+			d.cvProbeSource == 0 ? "Image" : riteBufferNames[d.cvProbeSource-1], [id](ui::Menu* sub) {
+				for (int i = 0; i <= 4; ++i)
+					sub->addChild(createCheckMenuItem(i ? riteBufferNames[i-1] : "Image", "",
+						[id, i] { auto* mod = sc::findModule<ShaderRite>(id); return mod && mod->getDoc().cvProbeSource == i; },
+						[id, i] {
+							if (auto* mod = sc::findModule<ShaderRite>(id)) {
+								auto next = mod->getDoc();
+								next.cvProbeSource = i;
+								mod->editDoc(next, "CV probe source");
+							}
+						}));
 			}));
 	}
 };

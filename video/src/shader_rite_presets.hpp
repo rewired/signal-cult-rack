@@ -1,5 +1,6 @@
 #pragma once
 
+#include "telemetry.glsl.hpp"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -312,18 +313,27 @@ struct ShaderRiteDoc {
 	std::string name = "Signal Plasma";
 	std::string filePath;
 	std::string imageCode;
-	std::string bufferACode;
+	std::string commonCode;
+	std::array<std::string, 4> bufferCode;
 	std::string cvCode;
 	std::string soundCode;
-	bool bufferAEnabled = false;
+	std::array<bool, 4> enabled{};
+	std::array<bool, 4> feedback{{true, true, true, true}};
+
+	bool active(int i) const { return enabled[i] && !bufferCode[i].empty(); }
+	int passes() const {
+		int count = 1;
+		for (int i = 0; i < 4; ++i) if (active(i)) ++count;
+		return count;
+	}
 	bool imageFeedback = false;
-	int cvProbeSource = 0; // 0 = Image, 1 = Buffer A (used when cvCode is empty)
+	int cvProbeSource = 0; // 0 = Image, 1..4 = Buffer A..D (used when cvCode is empty)
 
 	bool operator==(const ShaderRiteDoc& o) const {
 		return name == o.name && filePath == o.filePath &&
-			imageCode == o.imageCode && bufferACode == o.bufferACode &&
+			imageCode == o.imageCode && commonCode == o.commonCode && bufferCode == o.bufferCode &&
 			cvCode == o.cvCode && soundCode == o.soundCode &&
-			bufferAEnabled == o.bufferAEnabled && imageFeedback == o.imageFeedback &&
+			enabled == o.enabled && feedback == o.feedback && imageFeedback == o.imageFeedback &&
 			cvProbeSource == o.cvProbeSource;
 	}
 };
@@ -337,10 +347,12 @@ struct ShaderRitePreset {
 	const char* bufferACode;
 	const char* cvCode;
 	const char* soundCode;
+	const char* common = "";
+	std::array<const char*, 3> extra{{"", "", ""}};
 };
 
-inline const std::array<ShaderRitePreset, 8>& shaderRitePresets() {
-	static const std::array<ShaderRitePreset, 8> presets{{
+inline const std::array<ShaderRitePreset, 10>& shaderRitePresets() {
+	static const std::array<ShaderRitePreset, 10> presets{{
 		{
 			"Signal Plasma",
 			"1-Pass · Domain-warped interference + optional CH 0 warp",
@@ -834,6 +846,42 @@ vec2 mainSound(int samp, float time) {
     return clamp(acc * 0.25, -1.0, 1.0);
 }
 )GLSL"
+		},
+		{
+			"Telemetry · Stereo HUD", "Shader Rite Audio · Stereo, FFT, gates and 40 CV parameters",
+			false, false, telemetryImage, "", telemetryCV, ""
+		},
+		{
+			"Four Echoes", "Common + A/B/C/D / P1-P4 decay / P5 orbit / P6 width / P7 twist / P8 glow",
+			true, false,
+R"GLSL(void mainImage(out vec4 color, in vec2 px) {
+    vec2 uv = px / iResolution.xy;
+    vec4 trails = vec4(texture(iBufferA,uv).r, texture(iBufferB,uv).r,
+                       texture(iBufferC,uv).r, texture(iBufferD,uv).r);
+    vec3 light = trails.x*vec3(1.,.07,.15) + trails.y*vec3(.09,.82,.73)
+               + trails.z*vec3(.35,.38,1.) + trails.w*vec3(1.,.69,.32);
+    color = vec4(1.-exp(-light*(1.+3.*iParam[7])),1.);
+}
+)GLSL",
+"void mainImage(out vec4 c, in vec2 p) { c = echoTrail(p,0.,iParam[0]); }", "", "",
+R"GLSL(// Shared by A-D. Each pass samples only its own previous frame.
+vec4 echoTrail(vec2 px, float layer, float decay) {
+    vec2 p = (px-.5*iResolution.xy)/iResolution.y;
+    float t = iTime*(.75+.13*layer)+1.5707963*layer;
+    float radius = .11+.23*iParam[4]+.08*sin(t*2.+layer);
+    vec2 head = radius*vec2(cos(t),sin(t));
+    float ink = exp(-length(p-head)/(.003+.026*iParam[5]));
+    float angle = (.12+.7*iParam[6])*iTimeDelta*(mod(layer,2.)*2.-1.);
+    vec2 q = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
+    vec2 uv = .5+q*iResolution.y/iResolution.xy;
+    float old = uReset != 0 ? 0. : texture(iFeedback,uv).r;
+    float value = max(ink,old*exp(-abs(iTimeDelta)*mix(7.,.25,decay)));
+    return vec4(vec3(value),1.);
+}
+)GLSL",
+			{{"void mainImage(out vec4 c, in vec2 p) { c = echoTrail(p,1.,iParam[1]); }",
+			  "void mainImage(out vec4 c, in vec2 p) { c = echoTrail(p,2.,iParam[2]); }",
+			  "void mainImage(out vec4 c, in vec2 p) { c = echoTrail(p,3.,iParam[3]); }"}}
 		}
 	}};
 	return presets;
@@ -845,15 +893,23 @@ inline ShaderRiteDoc shaderRiteDocFromPreset(int index) {
 	ShaderRiteDoc doc;
 	doc.name = p.name;
 	doc.imageCode = p.imageCode;
-	doc.bufferACode = p.bufferACode;
+	doc.commonCode = p.common;
+	for (int i = 1; i < 4; ++i) {
+		doc.bufferCode[i] = p.extra[i-1];
+		doc.enabled[i] = !doc.bufferCode[i].empty();
+	}
+	doc.bufferCode[0] = p.bufferACode;
 	doc.cvCode = p.cvCode;
 	doc.soundCode = p.soundCode;
-	doc.bufferAEnabled = p.bufferAEnabled;
+	doc.enabled[0] = p.bufferAEnabled;
 	doc.imageFeedback = p.imageFeedback;
 	return doc;
 }
 
-// Match case-insensitive //@image, //@bufferA, //@cv, //@sound directives (allowing trailing comments/spaces).
+inline constexpr const char* riteBufferNames[] = {"Buffer A", "Buffer B", "Buffer C", "Buffer D"};
+inline constexpr const char* riteBufferMarkers[] = {"//@bufferA", "//@bufferB", "//@bufferC", "//@bufferD"};
+
+// Keep section indices in editor order. Match whole tokens outside block comments.
 inline int matchShaderRiteDirective(const std::string& line) {
 	size_t p = 0;
 	while (p < line.size() && (line[p] == ' ' || line[p] == '\t')) ++p;
@@ -866,30 +922,38 @@ inline int matchShaderRiteDirective(const std::string& line) {
 	tok.reserve(end - p);
 	for (size_t k = p; k < end; ++k) tok.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(line[k]))));
 	if (tok == "image") return 0;
-	if (tok == "buffera") return 1;
-	if (tok == "cv") return 2;
-	if (tok == "sound") return 3;
+	if (tok == "common") return 1;
+	if (tok.size() == 7 && tok.compare(0, 6, "buffer") == 0 && tok[6] >= 'a' && tok[6] <= 'd')
+		return 2 + tok[6] - 'a';
+	if (tok == "cv") return 6;
+	if (tok == "sound") return 7;
 	return -1;
 }
 
 inline constexpr size_t kShaderPassBytes = 65536;
-inline constexpr size_t kShaderFileBytes = 131072;
+inline constexpr size_t kShaderFileBytes = 8 * kShaderPassBytes + 1024; // section markers and settings
 
 inline bool validShaderPassSizes(const ShaderRiteDoc& d) {
-	return d.imageCode.size() <= kShaderPassBytes && d.bufferACode.size() <= kShaderPassBytes &&
+	return d.imageCode.size() <= kShaderPassBytes && d.commonCode.size() <= kShaderPassBytes &&
+		std::all_of(d.bufferCode.begin(), d.bufferCode.end(), [](const auto& code) { return code.size() <= kShaderPassBytes; }) &&
 		d.cvCode.size() <= kShaderPassBytes && d.soundCode.size() <= kShaderPassBytes;
 }
 
 inline bool mergeShaderEdits(const ShaderRiteDoc& base, const ShaderRiteDoc& draft, ShaderRiteDoc& live) {
 	auto next = live;
-	for (auto field : {&ShaderRiteDoc::imageCode, &ShaderRiteDoc::bufferACode,
+	for (auto field : {&ShaderRiteDoc::imageCode, &ShaderRiteDoc::commonCode,
 			&ShaderRiteDoc::cvCode, &ShaderRiteDoc::soundCode}) {
 		if (draft.*field == base.*field) continue;
 		if (live.*field != base.*field && live.*field != draft.*field) return false;
 		next.*field = draft.*field;
 	}
-	if (next.bufferACode.empty()) next.bufferAEnabled = false;
-	else if (live.bufferACode.empty()) next.bufferAEnabled = true;
+	for (int i = 0; i < 4; ++i) {
+		if (draft.bufferCode[i] == base.bufferCode[i]) continue;
+		if (live.bufferCode[i] != base.bufferCode[i] && live.bufferCode[i] != draft.bufferCode[i]) return false;
+		next.bufferCode[i] = draft.bufferCode[i];
+		if (next.bufferCode[i].empty()) next.enabled[i] = false;
+		else if (live.bufferCode[i].empty()) next.enabled[i] = true;
+	}
 	live = std::move(next);
 	return true;
 }
@@ -897,20 +961,33 @@ inline bool mergeShaderEdits(const ShaderRiteDoc& base, const ShaderRiteDoc& dra
 // Replace the pass set on import. A linked file without flags inherits the live switches.
 inline void parseShaderRiteFile(const std::string& raw, ShaderRiteDoc& doc, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
 	std::string text = sanitizeShaderUtf8(raw, hadInvalidUtf8);
-	const bool hadBuffer = !doc.bufferACode.empty();
-	bool enabled = !reload || !hadBuffer || doc.bufferAEnabled;
-	bool feedback = reload && doc.imageFeedback;
-	if (!reload) doc.cvProbeSource = 0;
-	// Optional first-line flags. Plain Shadertoy imports retain the legacy defaults.
+	std::array<bool, 4> enabled;
+	for (int i = 0; i < 4; ++i)
+		enabled[i] = !reload || doc.bufferCode[i].empty() || doc.enabled[i];
+	if (!reload) {
+		doc.feedback.fill(true);
+		doc.imageFeedback = false;
+		doc.cvProbeSource = 0;
+	}
+	// Legacy header: A, image feedback, probe. Extended: append BCD and four feedback bits.
 	const std::string prefix = "//@shadercult ";
 	if (text.compare(0, prefix.size(), prefix) == 0) {
-		const auto flags = text.substr(prefix.size(), 3);
-		if (flags.size() == 3 && flags.find_first_not_of("01") == std::string::npos &&
-				text.substr(prefix.size()+3, 1) == "\n") {
-			enabled = flags[0] == '1';
-			feedback = flags[1] == '1';
-			doc.cvProbeSource = flags[2] == '1';
-			text.erase(0, prefix.size()+4);
+		const auto nl = text.find('\n');
+		if (nl == prefix.size() + 3 || nl == prefix.size() + 10) {
+			auto flags = text.substr(prefix.size(), nl - prefix.size());
+			const int probe = flags[2] - '0';
+			flags[2] = '0';
+			if (probe >= 0 && probe <= 4 && flags.find_first_not_of("01") == std::string::npos) {
+				enabled[0] = flags[0] == '1';
+				doc.imageFeedback = flags[1] == '1';
+				doc.cvProbeSource = probe;
+				doc.feedback.fill(true);
+				if (flags.size() == 10) {
+					for (int i = 1; i < 4; ++i) enabled[i] = flags[i+2] == '1';
+					for (int i = 0; i < 4; ++i) doc.feedback[i] = flags[i+6] == '1';
+				}
+				text.erase(0, nl + 1);
+			}
 		}
 	}
 
@@ -941,9 +1018,9 @@ inline void parseShaderRiteFile(const std::string& raw, ShaderRiteDoc& doc, bool
 
 	// Reset all pass slots so removed passes or 1-pass imports never leave stale shaders active.
 	doc.imageCode.clear();
-	doc.bufferACode.clear();
-	doc.bufferAEnabled = false;
-	doc.imageFeedback = feedback;
+	doc.commonCode.clear();
+	doc.bufferCode = {};
+	doc.enabled.fill(false);
 	doc.cvCode.clear();
 	doc.soundCode.clear();
 
@@ -952,7 +1029,8 @@ inline void parseShaderRiteFile(const std::string& raw, ShaderRiteDoc& doc, bool
 		return;
 	}
 
-	std::string img, bufA, cv, snd;
+	std::string* sections[] = {&doc.imageCode, &doc.commonCode, &doc.bufferCode[0], &doc.bufferCode[1],
+		&doc.bufferCode[2], &doc.bufferCode[3], &doc.cvCode, &doc.soundCode};
 	int target = 0;
 	bool inBlock = false;
 	size_t pos = 0;
@@ -963,12 +1041,12 @@ inline void parseShaderRiteFile(const std::string& raw, ShaderRiteDoc& doc, bool
 		if (dir >= 0) {
 			// A separator newline belongs to the marker only for an unterminated previous pass.
 			if (line.size() >= 10 && line.compare(line.size()-10, 10, " // sc-eol") == 0) {
-				auto& prev = target == 0 ? img : target == 1 ? bufA : target == 2 ? cv : snd;
+				auto& prev = *sections[target];
 				if (!prev.empty() && prev.back() == '\n') prev.pop_back();
 			}
 			target = dir;
 		} else {
-			std::string* dst = target == 0 ? &img : target == 1 ? &bufA : target == 2 ? &cv : &snd;
+			std::string* dst = sections[target];
 			*dst += line;
 			if (nl != std::string::npos) *dst += '\n';
 			updateBlockComment(line, inBlock);
@@ -977,14 +1055,9 @@ inline void parseShaderRiteFile(const std::string& raw, ShaderRiteDoc& doc, bool
 		pos = nl + 1;
 	}
 
-	doc.imageCode = std::move(img);
-	doc.bufferACode = std::move(bufA);
-	doc.bufferAEnabled = enabled && !doc.bufferACode.empty();
-	doc.cvCode = std::move(cv);
-	doc.soundCode = std::move(snd);
+	for (int i = 0; i < 4; ++i) doc.enabled[i] = enabled[i] && !doc.bufferCode[i].empty();
 }
 
-// Bounded, lock-safe file loader enforcing 128 KiB total and 64 KiB per-pass limits.
 inline bool readShaderRiteFileBounded(const std::string& path, ShaderRiteDoc& doc, std::string& errOut, bool* hadInvalidUtf8 = nullptr, bool reload = false) {
 	std::error_code ec;
 	const auto fpath = std::filesystem::u8path(path);
@@ -994,7 +1067,7 @@ inline bool readShaderRiteFileBounded(const std::string& path, ShaderRiteDoc& do
 	}
 	const auto sz = std::filesystem::file_size(fpath, ec);
 	if (!ec && sz > kShaderFileBytes) {
-		errOut = "File exceeds 128 KiB limit";
+		errOut = "File exceeds 513 KiB limit";
 		return false;
 	}
 	std::ifstream f(fpath, std::ios::binary);
@@ -1010,7 +1083,7 @@ inline bool readShaderRiteFileBounded(const std::string& path, ShaderRiteDoc& do
 		return false;
 	}
 	if (got > kShaderFileBytes) {
-		errOut = "File exceeds 128 KiB limit";
+		errOut = "File exceeds 513 KiB limit";
 		return false;
 	}
 	buf.resize(got);
@@ -1028,14 +1101,21 @@ inline bool readShaderRiteFileBounded(const std::string& path, ShaderRiteDoc& do
 
 inline std::string serializeShaderRiteFile(const ShaderRiteDoc& doc) {
 	std::string out;
-	if (doc.imageFeedback || doc.cvProbeSource || !doc.bufferACode.empty()) {
+	const bool extra = !doc.bufferCode[1].empty() || !doc.bufferCode[2].empty() || !doc.bufferCode[3].empty();
+	const bool extended = extra || doc.cvProbeSource > 1 ||
+		std::find(doc.feedback.begin(), doc.feedback.end(), false) != doc.feedback.end();
+	if (extended || doc.imageFeedback || doc.cvProbeSource || !doc.bufferCode[0].empty()) {
 		out = "//@shadercult ";
-		out += doc.bufferAEnabled ? '1' : '0';
+		out += doc.enabled[0] ? '1' : '0';
 		out += doc.imageFeedback ? '1' : '0';
-		out += doc.cvProbeSource ? '1' : '0';
+		out += char('0' + doc.cvProbeSource);
+		if (extended) {
+			for (int i = 1; i < 4; ++i) out += doc.enabled[i] ? '1' : '0';
+			for (bool fb : doc.feedback) out += fb ? '1' : '0';
+		}
 		out += '\n';
 	}
-	if (doc.bufferACode.empty() && doc.cvCode.empty() && doc.soundCode.empty())
+	if (!extra && doc.commonCode.empty() && doc.bufferCode[0].empty() && doc.cvCode.empty() && doc.soundCode.empty())
 		return out + doc.imageCode;
 	auto append = [&](const char* marker, const std::string& code) {
 		const bool join = !out.empty() && out.back() != '\n';
@@ -1044,7 +1124,9 @@ inline std::string serializeShaderRiteFile(const ShaderRiteDoc& doc) {
 		out += join ? " // sc-eol\n" : "\n";
 		out += code;
 	};
-	if (!doc.bufferACode.empty()) append("//@bufferA", doc.bufferACode);
+	if (!doc.commonCode.empty()) append("//@common", doc.commonCode);
+	for (int i = 0; i < 4; ++i)
+		if (!doc.bufferCode[i].empty()) append(riteBufferMarkers[i], doc.bufferCode[i]);
 	append("//@image", doc.imageCode);
 	if (!doc.cvCode.empty()) append("//@cv", doc.cvCode);
 	if (!doc.soundCode.empty()) append("//@sound", doc.soundCode);

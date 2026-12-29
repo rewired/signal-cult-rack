@@ -1376,6 +1376,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createModel<MeshCV, MeshCVPanel>("MeshCV"));
 	plugin->addModel(createModel<ShaderRite, ShaderRitePanel>("ShaderRite"));
 	plugin->addModel(createModel<ShaderRiteCV, ShaderRiteCVPanel>("ShaderRiteCV"));
+	plugin->addModel(createModel<ShaderRiteAudio, ShaderRiteAudioPanel>("ShaderRiteAudio"));
 	plugin->addModel(createModel<Scenes, ScenesPanel>("Scenes"));
 	plugin->addModel(createModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
 	plugin->addModel(createModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));

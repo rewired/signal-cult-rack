@@ -1,0 +1,9 @@
+31,63|L / MONO|Tap the left mix here. A single mono cable feeds both channels when R is empty. ±5 V maps to ±1 and louder peaks clip in the analysis only.
+31,96|R|Patch the right mix here for independent stereo. Each input reads the first channel. The second strip and lower meter now follow this input.
+31,136|CLOCK|Send one pulse per quarter note. The second rising edge establishes BPM. Each beat advances a 16-position counter. Reset with RST on Shader Rite.
+31,169|GATE 1|Patch a kick trigger. The second lamp lights and rings 1 and 6 flare.
+31,202|GATE 2|Patch a snare trigger to accent rings 2 and 7.
+31,242|GATE 3|Use a hi-hat gate to accent rings 3 and 8.
+31,275|GATE 4|Send a sustained gate to hold the accent on ring 4.
+31,308|GATE 5|Send a fill or scene trigger to accent ring 5. All six digital inputs switch high at 1 V, rearm at 0.1 V and fade for about 167 ms after release.
+90,340|Docking direction|Place the right edge directly against the left edge of Shader Rite. A red status line appears under the two traces in Telemetry. Bypassing or removing the expander clears the feed.

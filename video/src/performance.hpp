@@ -236,9 +236,11 @@ struct Snapshot {
 				json_array_append_new(expanders,json_pack("[ii]",id,expId));
 			}
 		}
-		if(m->model && m->model->plugin==pluginInstance && m->model->slug=="VectorText") {
+		if(m->model && m->model->plugin==pluginInstance &&
+			(m->model->slug=="VectorText" || m->model->slug=="ShaderRite")) {
+			const char* expected = m->model->slug=="VectorText" ? "TextCue" : "ShaderRiteAudio";
 			auto* exp=m->leftExpander.module;
-			if(exp && exp->model && exp->model->plugin==pluginInstance && exp->model->slug=="TextCue" &&
+			if(exp && exp->model && exp->model->plugin==pluginInstance && exp->model->slug==expected &&
 				!exp->isBypassed() && !ids.count(exp->id)) {
 				int expId=int(ids.size());
 				ids[exp->id]=expId;
@@ -568,7 +570,7 @@ struct Export {
 				node.evaluator=std::make_unique<ColorSourceEvaluator>(*color);
 			else if(auto* mesh=dynamic_cast<Mesh*>(module))
 				node.evaluator=std::make_unique<MeshEvaluator>(*mesh);
-			else if(dynamic_cast<MeshCV*>(module) || dynamic_cast<ShaderRiteCV*>(module) ||
+			else if(dynamic_cast<ShaderRiteAudio*>(module) || dynamic_cast<MeshCV*>(module) || dynamic_cast<ShaderRiteCV*>(module) ||
 				(module->model && module->model->plugin==pluginInstance && module->model->slug=="TextCue")) {
 				struct ExpanderEvaluator final : VideoEvaluator {
 					Frame render(const RenderContext&,int) override { return {}; }
@@ -647,15 +649,17 @@ struct Export {
 					rightMod->model && rightMod->model->plugin==pluginInstance && rightMod->model->slug=="VectorText";
 				const bool shaderPair=(dynamic_cast<ShaderRite*>(leftMod) || dynamic_cast<ShaderRiteCV*>(leftMod))
 					&& dynamic_cast<ShaderRiteCV*>(rightMod);
-				check(meshPair || textPair || shaderPair,"Invalid expander link");
+				const bool audioPair=dynamic_cast<ShaderRiteAudio*>(leftMod) && dynamic_cast<ShaderRite*>(rightMod);
+				check(meshPair || textPair || shaderPair || audioPair,"Invalid expander link");
 				leftMod->rightExpander.module=rightMod;
 				rightMod->leftExpander.module=leftMod;
 				expanderLinks.emplace_back(leftMod,rightMod);
 			}
-			// Reject cycles and oversized chains (every valid chain terminates in <= kShaderRiteMaxBanks hops).
+			// Reject cycles and oversized chains (optional audio link followed by up to four CV banks).
 			for(const auto& [leftMod,rightMod]:expanderLinks) {
 				Module* cur=rightMod;
-				for(int hops=0;cur && hops<kShaderRiteMaxBanks;++hops) {
+				const int limit=kShaderRiteMaxBanks + (dynamic_cast<ShaderRiteAudio*>(leftMod) ? 1 : 0);
+				for(int hops=0;cur && hops<limit;++hops) {
 					check(cur!=leftMod,"Cyclic expander link");
 					cur=cur->rightExpander.module;
 				}
@@ -664,6 +668,7 @@ struct Export {
 			// Prime expander chains (up to 4 hops) so Frame 0 sees initial values on sample 0.
 			for(int pass=0;pass<kShaderRiteMaxBanks;++pass) {
 				for(auto it=expanderLinks.rbegin();it!=expanderLinks.rend();++it) {
+					if(dynamic_cast<ShaderRiteAudio*>(it->first)) continue;
 					it->second->process({float(rate),1.f/rate,0});
 					if(it->first->rightExpander.messageFlipRequested) {
 						std::swap(it->first->rightExpander.producerMessage,it->first->rightExpander.consumerMessage);
@@ -740,6 +745,7 @@ struct Export {
 		if(processed==0 && !expanderLinks.empty()) {
 			for(int pass=0;pass<kShaderRiteMaxBanks;++pass) {
 				for(auto it=expanderLinks.rbegin();it!=expanderLinks.rend();++it) {
+					if(dynamic_cast<ShaderRiteAudio*>(it->first)) continue;
 					it->second->process(args);
 					if(it->first->rightExpander.messageFlipRequested) {
 						std::swap(it->first->rightExpander.producerMessage,it->first->rightExpander.consumerMessage);
