@@ -13,7 +13,7 @@ bool writeShaderRiteFile(const std::string& path, const ShaderRiteDoc& doc, std:
 	namespace fs = std::filesystem;
 	if (!validShaderPassSizes(doc)) { error = "Pass exceeds 64 KiB limit"; return false; }
 	const auto bytes = serializeShaderRiteFile(doc);
-	if (bytes.size() > kShaderFileBytes) { error = "File exceeds 128 KiB limit"; return false; }
+	if (bytes.size() > kShaderFileBytes) { error = "File exceeds 513 KiB limit"; return false; }
 	ShaderRiteDoc check = doc;
 	parseShaderRiteFile(bytes, check);
 	if (!(check == doc)) { error = "Check section markers and pass settings"; return false; }

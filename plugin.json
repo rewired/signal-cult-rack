@@ -721,7 +721,7 @@
       "slug": "ShaderRite",
       "manualUrl": "https://docs.signal-cult.works/video/#ShaderRite",
       "name": "Shader Rite",
-      "description": "Custom Shadertoy-compatible GLSL studio with 2-pass Buffer A, 4 video channels, 8 CV controls, live .glsl hot-reload, CV outputs and stereo GPU sound",
+      "description": "Custom Shadertoy-compatible GLSL studio with Common, four independent feedback buffers, 4 video channels, 8 CV controls, live .glsl hot-reload, CV outputs and stereo GPU sound",
       "tags": [
         "Visual",
         "Effect"
@@ -732,6 +732,16 @@
       "manualUrl": "https://docs.signal-cult.works/video/#ShaderRiteCV",
       "name": "Shader Rite CV",
       "description": "Chainable expander for Shader Rite (up to 4 units): +8 CV inputs (iParam[8..39]) and 8 smoothed shader CV outputs per bank",
+      "tags": [
+        "Visual",
+        "Expander"
+      ]
+    },
+    {
+      "slug": "ShaderRiteAudio",
+      "manualUrl": "https://docs.signal-cult.works/video/#ShaderRiteAudio",
+      "name": "Shader Rite Audio",
+      "description": "Left expander for Shader Rite with stereo waveforms, FFT, peak, RMS, clock and five gates",
       "tags": [
         "Visual",
         "Expander"

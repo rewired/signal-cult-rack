@@ -43,14 +43,15 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     assert.ok(index >= 0, `Missing chapter for ${main}`)
     assert.equal(nav[index + 1], '#' + expander, `${expander} must follow ${main}`)
   }
-  for (const id of ['VectorSvg', 'VectorMerge', 'VectorSelect', 'VectorStyle', 'TextCue', 'MeshCV', 'ShaderRite', 'ShaderRiteCV']) {
+  for (const id of ['VectorSvg', 'VectorMerge', 'VectorSelect', 'VectorStyle', 'TextCue', 'MeshCV', 'ShaderRite', 'ShaderRiteCV', 'ShaderRiteAudio']) {
     assert.ok(await page.locator(`article a[href="#${id}"]`).count(), `Missing quick-start link to ${id}`)
     await visit(id)
     assert.ok(await page.locator('article .figure img').count(), `Missing panel tour for ${id}`)
     await visit('start')
   }
   for (const [id, words] of [
-    ['ShaderRite', ['Ctrl+Enter', 'Raymarching Monolith', 'iBufferA', 'mainSound', 'hot-reload']],
+    ['ShaderRiteAudio', ['Telemetry', 'iHistory', 'iSpectrum', 'iRMS']],
+    ['ShaderRite', ['Ctrl+Enter', 'Raymarching Monolith', 'Four Echoes', 'Common', 'iBufferD', 'iBufferA', 'mainSound', 'hot-reload']],
     ['Mesh', ['Ping-Pong', 'Clip crossfade', 'SC_DISPLAY_01', 'Part / Material ID']],
     ['Ascend', ['16 pitch and gate pairs', 'Ribbon', 'Trace', 'Vector Render', 'Embers', 'Crystal', 'Radial']],
     ['VectorShape', ['Rounded Rectangle', 'Sides', 'Detail']],

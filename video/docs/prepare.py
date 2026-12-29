@@ -215,7 +215,7 @@ def prepare(config, *, site, project_root):
  # Live endpoints use dedicated instructions. Preserve the raw Tape Loop JSON tokens.
  streams={}
  for key,width in [('VideoSend',180),('VideoReceive',180),('Splice',210),('Plate',120),('Mesh',540),('MeshCV',180),
-                   ('ShaderRite',360),('ShaderRiteCV',240),
+                   ('ShaderRite',360),('ShaderRiteCV',240),('ShaderRiteAudio',180),
                    ('Scenes',300),('ScenesPlus',180),('ScenesPlus16',360),
                    ('Ascend',405),('VectorText',360),('TextCue',180),('VectorShape',180),('VectorSvg',240),('VectorArray',180),('VectorMerge',180),
                    ('VectorSelect',180),('VectorTransform',180),('VectorStyle',180),('VectorRender',240),
@@ -254,7 +254,7 @@ def prepare(config, *, site, project_root):
   ('Splice','Organization',['Plate']),
   ('Plate','Vector',['VectorText','TextCue','VectorShape','VectorSvg','VectorArray','VectorMerge','VectorSelect','VectorTransform','VectorStyle','VectorRender','Ascend']),
   ('Ascend','3D',['Mesh','MeshCV']),
-  ('MeshCV','Shaders',['ShaderRite','ShaderRiteCV'])
+  ('MeshCV','Shaders',['ShaderRite','ShaderRiteCV','ShaderRiteAudio'])
  ]:
   index=chapters.index(after)+1
   chapters[index:index]=slugs

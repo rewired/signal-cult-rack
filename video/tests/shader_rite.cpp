@@ -21,7 +21,11 @@ int main() {
 
 	// 1. Presets sanity + GLSL 1.20 compatibility (no integer % or ivec4 comparisons)
 	const auto& presets = shaderRitePresets();
-	assert(presets.size() == 8);
+	assert(presets.size() == 10);
+	const auto hud = shaderRiteDocFromPreset(8);
+	ShaderRiteDoc imported;
+	parseShaderRiteFile(serializeShaderRiteFile(hud), imported);
+	assert(imported.imageCode == telemetryImage && imported.cvCode == telemetryCV);
 	int twoPassCount = 0, cvCount = 0, soundCount = 0;
 	for (int i = 0; i < int(presets.size()); ++i) {
 		auto doc = shaderRiteDocFromPreset(i);
@@ -31,11 +35,11 @@ int main() {
 		assert(!hasGlslFunction(doc.imageCode, "main"));
 		assert(doc.imageCode.find(" % ") == std::string::npos);
 		assert(doc.imageCode.find("clamp(int(") == std::string::npos);
-		if (doc.bufferAEnabled) {
-			assert(!doc.bufferACode.empty());
-			assert(hasGlslFunction(doc.bufferACode, "mainImage"));
-			assert(doc.bufferACode.find(" % ") == std::string::npos);
-			assert(doc.bufferACode.find("clamp(int(") == std::string::npos);
+		if (doc.enabled[0]) {
+			assert(!doc.bufferCode[0].empty());
+			assert(hasGlslFunction(doc.bufferCode[0], "mainImage"));
+			assert(doc.bufferCode[0].find(" % ") == std::string::npos);
+			assert(doc.bufferCode[0].find("clamp(int(") == std::string::npos);
 			++twoPassCount;
 		}
 		if (!doc.cvCode.empty()) {
@@ -123,8 +127,8 @@ int main() {
 
 		// Importing a 1-pass Shadertoy file MUST clear Buffer A, CV, Sound and imageFeedback!
 		parseShaderRiteFile("/*\n//@cv\n*/\nvoid mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n", doc);
-		assert(!doc.bufferAEnabled);
-		assert(doc.bufferACode.empty());
+		assert(!doc.enabled[0]);
+		assert(doc.bufferCode[0].empty());
 		assert(doc.cvCode.empty());
 		assert(doc.soundCode.empty());
 		assert(!doc.imageFeedback);
@@ -139,8 +143,8 @@ int main() {
 			"//@CV\n"
 			"float mainCV(int ch){ return 0.25; }\n";
 		parseShaderRiteFile(multi, doc);
-		assert(doc.bufferAEnabled);
-		assert(hasGlslFunction(doc.bufferACode, "mainImage"));
+		assert(doc.enabled[0]);
+		assert(hasGlslFunction(doc.bufferCode[0], "mainImage"));
 		assert(hasGlslFunction(doc.imageCode, "mainImage"));
 		assert(hasGlslFunction(doc.cvCode, "mainCV"));
 		assert(doc.soundCode.empty());
@@ -150,12 +154,38 @@ int main() {
 			"//@Image\n"
 			"void mainImage(out vec4 c, in vec2 p){ c=vec4(1.0); }\n";
 		parseShaderRiteFile(withoutCv, doc);
-		assert(!doc.bufferAEnabled);
-		assert(doc.bufferACode.empty());
+		assert(!doc.enabled[0]);
+		assert(doc.bufferCode[0].empty());
 		assert(doc.cvCode.empty());
 		assert(hasGlslFunction(doc.imageCode, "mainImage"));
 	}
 
+	{
+		auto d = shaderRiteDocFromPreset(9);
+		assert(d.passes() == 5 && !d.commonCode.empty());
+		d.enabled[1] = false;
+		d.feedback = {true, false, false, true};
+		d.imageFeedback = true;
+		d.cvProbeSource = 3;
+		auto saved = serializeShaderRiteFile(d);
+		ShaderRiteDoc reloaded;
+		reloaded.name = d.name;
+		parseShaderRiteFile(saved, reloaded);
+		assert(d == reloaded);
+		parseShaderRiteFile("//@COMMON\nfloat f;\n//@bufferB\nb\n//@BufferD\nd\n//@image\nimg", d, nullptr, true);
+		assert(d.commonCode == "float f;\n" && d.bufferCode[1] == "b\n" && !d.enabled[1]);
+		assert(d.passes() == 2 && d.active(3) && d.imageFeedback && !d.feedback[2]);
+		auto draft = d, live = d;
+		draft.bufferCode[2] = "new C";
+		draft.commonCode = "changed";
+		live.feedback[3] = false;
+		assert(mergeShaderEdits(d, draft, live) && live.active(2) && !live.feedback[3]);
+		live.bufferCode[2] = "external C";
+		assert(!mergeShaderEdits(d, draft, live));
+		parseShaderRiteFile("//@shadercult 101\n//@bufferA\na\n//@image\nimg", live);
+		assert(live.active(0) && !live.imageFeedback && live.cvProbeSource == 1 && live.feedback[0]);
+		assert(live.commonCode.empty() && live.bufferCode[3].empty() && live.passes() == 2);
+	}
 	// 6. Bounded file loader: rejects missing file & oversized pass (> 64 KiB) without wiping doc
 	{
 		ShaderRiteDoc doc = shaderRiteDocFromPreset(0);
@@ -216,7 +246,7 @@ int main() {
 		auto original = shaderRiteDocFromPreset(i);
 		for (int variant = 0; variant < 2; ++variant) {
 			if (variant) {
-				original.bufferAEnabled = false;
+				original.enabled[0] = false;
 				original.cvProbeSource = 1;
 				original.imageCode += "// no newline";
 			}
@@ -232,10 +262,10 @@ int main() {
 	}
 	{
 		auto d = shaderRiteDocFromPreset(3);
-		d.bufferAEnabled = false;
+		d.enabled[0] = false;
 		d.imageFeedback = true;
 		parseShaderRiteFile("//@bufferA\nx\n//@image\ny", d, nullptr, true);
-		assert(!d.bufferAEnabled && d.imageFeedback);
+		assert(!d.enabled[0] && d.imageFeedback);
 		auto base = d, draft = d;
 		draft.imageCode = "changed";
 		d.cvCode = "external";
@@ -253,8 +283,12 @@ int main() {
 		doc.cvCode = "sample";
 		assert(writeShaderRiteFile(path.u8string(), doc, err));
 		assert(readShaderRiteFileBounded(path.u8string(), loaded, err) && loaded == doc);
-		doc.cvCode.assign(kShaderFileBytes - serializeShaderRiteFile(doc).size() + doc.cvCode.size(), 'y');
-		assert(serializeShaderRiteFile(doc).size() == kShaderFileBytes);
+		doc.cvCode.assign(kShaderPassBytes, 'y');
+		doc.soundCode = doc.commonCode = doc.cvCode;
+		doc.bufferCode.fill(doc.cvCode);
+		doc.enabled.fill(true);
+		doc.feedback = {true, false, true, false};
+		doc.cvProbeSource = 4;
 		assert(writeShaderRiteFile(path.u8string(), doc, err));
 		auto tooBig = doc;
 		tooBig.cvCode += 'z';
