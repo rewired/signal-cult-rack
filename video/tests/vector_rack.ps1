@@ -1,17 +1,21 @@
 param(
     [string]$RackHome = 'D:\Program Files\VCV',
     [switch]$Text,
+    [switch]$Ascend,
     [switch]$Layout213,
     [switch]$Interactive
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+# The Ascend probe uses the combined DLL from the root Makefile.
+$component = $root
+if ($Ascend) { $root = Split-Path $component }
 $session = Join-Path $root ('build\vector-tests\' + [guid]::NewGuid().ToString('N'))
 $manifest = Get-Content (Join-Path $root 'plugin.json') -Raw | ConvertFrom-Json
 $plugin = Join-Path $session ('plugins-win-x64\' + $manifest.slug)
 New-Item -ItemType Directory -Path $plugin | Out-Null
 Write-Output $session
-$binary = if ($Interactive) {'plugin.dll'} else {'build\vector-probe.dll'}
+$binary = if ($Interactive) {'plugin.dll'} elseif ($Ascend) {'video\build\vector-probe.dll'} else {'build\vector-probe.dll'}
 Copy-Item -LiteralPath (Join-Path $root $binary) -Destination (Join-Path $plugin 'plugin.dll')
 foreach ($item in 'plugin.json','res') {
     Copy-Item -LiteralPath (Join-Path $root $item) -Destination $plugin -Recurse
@@ -41,13 +45,19 @@ if ($Text) {
     $wires = $wires[1,2,3]
     $wires[0].outputModuleId = 6
 }
+if ($Ascend) {
+    $modules = $modules[0,4]
+    $modules[0].model = 'Ascend'
+    $modules[1].pos = @(28,0)
+    $wires = @(@{id=1;outputModuleId=1;outputId=0;inputModuleId=5;inputId=0;color='#e548d0'})
+}
 $fixture = Join-Path $session 'probe.json'
 @{version='2.6.6';modules=$modules;cables=$wires} | ConvertTo-Json -Depth 6 | Set-Content $fixture -Encoding ascii
 if ($Interactive) {
     Start-Process -FilePath (Join-Path $RackHome 'Rack.exe') -WorkingDirectory $RackHome -ArgumentList "-u `"$session`" -s `"$RackHome`" `"$fixture`""
     return
 }
-$env:SC_VECTOR_PROBE = if ($Text) {'text'} elseif ($Layout213) {'2.1.3'} else {'1'}
+$env:SC_VECTOR_PROBE = if ($Ascend) {'ascend'} elseif ($Text) {'text'} elseif ($Layout213) {'2.1.3'} else {'1'}
 try {
     $process = Start-Process -FilePath (Join-Path $RackHome 'Rack.exe') -WorkingDirectory $RackHome -WindowStyle Hidden -PassThru -ArgumentList "-u `"$session`" -s `"$RackHome`" `"$fixture`""
     if (!$process.WaitForExit(45000)) {
@@ -57,7 +67,7 @@ try {
     $report = Get-Content (Join-Path $session 'vectors.txt')
     $report
     if ($process.ExitCode -ne 0 -or $report[-1] -ne 'PASS') { throw 'Vector probe failed' }
-    if ($Text) {return}
+    if ($Text -or $Ascend) {return}
     if ((Get-FileHash (Join-Path $session 'dark.rgba')).Hash -ne (Get-FileHash (Join-Path $session 'light.rgba')).Hash) {
         throw 'Edit mode or theme affected video pixels'
     }

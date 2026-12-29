@@ -1,0 +1,25 @@
+31,306|V/OCT|0 V is middle C (MIDI 60). Each volt moves one octave. Patch up to 16 pitches. A single pitch or gate feeds all channels of the other input.
+63,306|Gate|Cross 1 V to begin a note and return to 0.1 V or below to release it. Even a one-sample pulse draws a mark. Released notes keep travelling. Reusing the channel starts a separate note.
+95,306|RST|A rising edge clears all trails. A gate still high on the next sample starts again. Bypass or a sample-rate change also clears history.
+138,239|Style|Classic draws rounded bars, Neon outlines them, Ribbon curves them and Comet adds a bright head. Embers scatters sparks, Crystal draws facets, Rain falls from above and Radial expands from the centre.
+142,267|Response|Latch holds pitch and the first eight controls at attack. Live moves the whole held note. Trace records changes at 60 Hz. A released note keeps its final values or trace. Select before playing.
+182,297|Color source|Pitch spreads hues over the visible range. Class repeats every octave. Voice assigns each channel a hue. Hue CV uses the Hue knob and input alone.
+174,74|Vel|Brightness and spark energy, 0 to 1. For a 0â€“10 V velocity cable, set the centre to zero and the ring to +100%. Mono CV reaches all voices. Polyphonic CV follows each pitch channel. The ring display follows channel 1.
+174,101|Hue|Offset the palette by 0 to 1 full turn. Use a polyphonic envelope to colour each trail independently.
+174,128|Width|Set the note width from 0.05 to 2 pitch lanes. Wide lanes are capped to keep short keyboards readable.
+174,155|Speed|Travel 0.15 to 2 picture heights per second with the keyboard hidden. Lower values keep more history in view.
+174,183|Glow|Raise from 0 to 1 for a broader visible halo in IMAGE and ALPHA. The clean note silhouette remains available at MASK.
+174,210|Burst|Set the strength of the short spark spray at attack from 0 to 1. Higher velocity creates more sparks.
+375,74|Bend|Move each note sideways up to 22% of the range in either direction. Try a different LFO on each voice.
+375,101|Twist|Rotate individual shapes or Trace sections by âˆ’180Â° to +180Â° around their centres.
+375,128|Perspective|0 keeps parallel lanes. At 1 the lanes converge at the far edge. Radial uses this control to narrow distant notes.
+375,155|Direction|Rotate travel by up to 180Â° either way. At zero Classic rises and Rain falls. Radial rotates the whole fan.
+375,183|Low note|Set the first visible MIDI note from 0 to 127. Use 21 for A0 or 48 for C3.
+375,210|Keys|Choose 1 to 128 semitones, ending at MIDI 127 at most. Try 25, 49 or 61 starting on C, or 88 starting on A0. The four range and projection controls use CV channel 1.
+337,239|Keyboard|Piano lights each sounding key and follows Rain or Radial. Hidden frees the whole canvas.
+337,267|Grid|Show all semitones, only C boundaries or no lines.
+182,325|Canvas|Clear preserves transparency for compositing. Black makes the entire image opaque.
+278,306|Image|RGBA video with the selected keyboard, grid, notes and light effects. Uses Format Master or 1280 Ã— 720 by default.
+310,306|Mask|Grayscale coverage of the note shapes alone, including open centres in Neon. Use this to cut another picture into the notes.
+342,306|Alpha|Grayscale opacity of IMAGE, including glow, sparks and keys. Black background gives solid white.
+374,306|Vec|Editable coloured note geometry without keyboard, background, grid or extra lighting. Patch through Vector Transform, then Vector Render. A note may contain several separate shapes.

@@ -1,4 +1,6 @@
-# Signal Cult Video · 69 modules for video synthesis inside VCV Rack
+# Signal Cult Video · 70 modules for video synthesis inside VCV Rack
+
+**Pitch Halo** · Patch up to 16 pitch and gate pairs into a moving piano roll. Choose one of eight styles and use Trace to draw changes in colour, width or motion along each note. Send IMAGE to Monitor or process the notes through VEC and Vector Render.
 
 **Scenes in 2.2.0** · Try [three guided patches](../docs/scenes/TUTORIAL.md) to switch pictures from Drift, select a Drift bank from Scenes or crossfade layers with Blend+. Use [Signal Cult 2.2.0](../docs/2.2.0.md).
 
