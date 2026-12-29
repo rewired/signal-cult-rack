@@ -77,13 +77,12 @@ struct BrowserState {
     void apply(FilterRite* m)const{
         m->writeStep(-1,single);
         m->install(list,index);m->fallback=rule;m->running=enabled;
-        for(int i=0;i<8;i++)m->params[auxMain(i)].setValue(main[i]);
+        for(int i=0;i<8;i++)m->params[browserParam(i)].setValue(main[i]);
     }
-    static int auxMain(int i){return (i%4==3?MIX:CUT+i%4)+(i>=4?COUNT:0);}
     static BrowserState from(FilterRite* m){
         BrowserState s{m->snapshot(),m->readStep(-1)};
         s.index=m->cursor;s.enabled=m->running;s.rule=m->fallback;
-        for(int i=0;i<8;i++)s.main[i]=m->params[auxMain(i)].getValue();
+        for(int i=0;i<8;i++)s.main[i]=m->params[browserParam(i)].getValue();
         return s;
     }
 };
@@ -147,11 +146,19 @@ struct FilterBrowser:widget::OpaqueWidget {
         json_decref(j);
     }
     void step()override{
-        if(!target()){requestDelete();return;}
+        auto m=target();
+        if(!m){requestDelete();return;}
+        if(auto s=item();s&&(page==2||!matches.empty()))
+            m->preview.publish({*s,state.main,true});
+        else m->preview.publish({});
         box.size=parent->box.size;
         scale=std::clamp(std::min(box.size.x/width,box.size.y/height),.1f,1.f);
         origin=box.size.minus(Vec(width,height).mult(scale)).mult(.5f);
         OpaqueWidget::step();
+    }
+    void onRemove(const RemoveEvent& e)override{
+        if(auto m=target())m->preview.publish({});
+        OpaqueWidget::onRemove(e);
     }
     StepData* item(){
         if(!page)return &presets[model];
@@ -289,14 +296,17 @@ struct FilterBrowser:widget::OpaqueWidget {
     float& value(int i,bool depth){
         return i<4?state.main[i+4*depth]:depth?item()->amount[i-4]:item()->base[i-4];
     }
+    void onDragStart(const DragStartEvent& e)override{
+        if(drag>=0||dragStep>=0)e.consume(this);
+    }
     void onDragMove(const DragMoveEvent& e)override{
         if(drag<0||!item())return;
         auto& v=value(drag,ring);
-        float fine=(APP->window->getMods()&GLFW_MOD_SHIFT)?.1f:1.f;
+        float fine=APP->window&&(APP->window->getMods()&GLFW_MOD_SHIFT)?.1f:1.f;
         v=std::clamp(v-e.mouseDelta.y*fine/(ring?75.f:150.f),ring?-1.f:0.f,1.f);
     }
     void onDoubleClick(const DoubleClickEvent&)override{
-        if(drag>=0&&item())value(drag,ring)=ring?(drag==0?1.f:0.f):drag<4?defaults[BrowserState::auxMain(drag)]:.5f;
+        if(drag>=0&&item())value(drag,ring)=ring?(drag==0?1.f:0.f):drag<4?defaults[browserParam(drag)]:.5f;
     }
     void onDragEnd(const DragEndEvent&)override{drag=-1;dragStep=-1;}
     void onDragHover(const DragHoverEvent& e)override{
@@ -485,13 +495,13 @@ struct FilterBrowser:widget::OpaqueWidget {
             for(int i=page==2?4:0;i<8;i++){
                 auto c=center(i);auto shape=geom(i);
                 bool enabled=available(i);
-                std::string name=i<4?titles[BrowserState::auxMain(i)]:std::string(1,char('A'+i-4))+"  "+auxName(item()->mode,i-4);
+                std::string name=i<4?titles[browserParam(i)]:std::string(1,char('A'+i-4))+"  "+auxName(item()->mode,i-4);
                 label(g,c.x,c.y-52,name,enabled?fg:dim,name.size()>14&&page!=2?11:15);
                 sc::ui::CvKnobVisualState s;s.baseNorm=value(i,false);s.active=enabled;
                 float d=value(i,true);
-                s.cvConnected=enabled&&(i<4?m->inputs[BrowserState::auxMain(i)].isConnected():m->plugged[i-4].load());
+                s.cvConnected=enabled&&(i<4?m->inputs[browserParam(i)].isConnected():m->plugged[i-4].load());
                 s.spanLow=std::max(0.f,s.baseNorm-std::abs(d));s.spanHigh=std::min(1.f,s.baseNorm+std::abs(d));
-                s.liveNorm=std::clamp(s.baseNorm+d*.1f*(i<4?m->inputs[BrowserState::auxMain(i)].getVoltage():m->auxCv[i-4].load()),0.f,1.f);
+                s.liveNorm=std::clamp(s.baseNorm+d*.1f*(i<4?m->inputs[browserParam(i)].getVoltage():m->auxCv[i-4].load()),0.f,1.f);
                 nvgSave(g);nvgTranslate(g,c.x-shape.size/2,c.y-shape.size/2);
                 sc::ui::drawCvKnob(g,shape,s,true,sc::kAccentColors[4]);nvgRestore(g);
                 label(g,c.x,c.y+48,!enabled?"-":i==0?string::f("%.0f Hz",18*std::exp2(10*s.baseNorm)):string::f("%.0f%%",s.baseNorm*100),hot,16);

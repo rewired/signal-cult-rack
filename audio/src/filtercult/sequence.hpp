@@ -13,6 +13,29 @@ struct StepData {
             std::equal(base,base+4,other.base)&&std::equal(amount,amount+4,other.amount);
     }
 };
+constexpr int browserParam(int i){return (i%4==3?MIX:CUT+i%4)+(i>=4?COUNT:0);}
+struct FilterPreview {
+    StepData step;
+    std::array<float,8> main{};
+    bool active=false;
+};
+// UI and engine each own one buffer. Exchange the third to transfer a
+// complete selection without waiting or touching patch parameters.
+struct PreviewExchange {
+    static constexpr int ready=4;
+    FilterPreview frames[3];
+    int writer=0,reader=1;
+    std::atomic<int> pending{2};
+    void publish(const FilterPreview& frame){
+        frames[writer]=frame;
+        writer=pending.exchange(writer|ready,std::memory_order_acq_rel)&~ready;
+    }
+    const FilterPreview& read(){
+        if(pending.load(std::memory_order_relaxed)&ready)
+            reader=pending.exchange(reader,std::memory_order_acq_rel)&~ready;
+        return frames[reader];
+    }
+};
 struct Playlist {
     std::string name="Changing Textures",tags;
     std::vector<StepData> steps;

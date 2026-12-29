@@ -114,6 +114,7 @@ struct Tuning {
     }
 };
 struct FilterRite : sc::ModuleBase {
+    PreviewExchange preview;
     Channel channels[32];
 #include "sequence.inc"
     int active=0;
@@ -358,9 +359,17 @@ struct FilterRite : sc::ModuleBase {
             cvConn[i]=inputs[i].isConnected();
         }
         const auto cv = controlFrame();
-        const int slot=advanceList(cv);
-        const auto step=readStep(slot);
-        if(slot>=0){baseVal[TYPE]=float(step.mode);cvConn[TYPE]=false;}
+        const int playing=advanceList(cv);
+        const auto& audition=preview.read();
+        const int slot=audition.active?-1:playing;
+        const auto step=audition.active?audition.step:readStep(slot);
+        if(audition.active){
+            for(int i=0;i<4;i++){
+                baseVal[browserParam(i)]=audition.main[i];
+                depthVal[browserParam(i)]=audition.main[i+4]*.1f;
+            }
+        }
+        if(slot>=0||audition.active){baseVal[TYPE]=float(step.mode);cvConn[TYPE]=false;}
         float aux[4];
         for(int i=0;i<4;i++)aux[i]=modulatedAux(step,i,cv);
         baseVal[SHAPE]=aux[0];baseVal[DETAIL]=aux[1];

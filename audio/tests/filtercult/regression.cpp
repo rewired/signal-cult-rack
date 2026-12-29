@@ -1,4 +1,5 @@
 #include <engine/Engine.hpp>
+#include <history.hpp>
 #include <context.hpp>
 #include <random.hpp>
 #undef PRIVATE
@@ -520,12 +521,92 @@ void snapshots() {
 }
 }
 
+void browserPreview(){
+    Rig rig;
+    auto& m=rig.d;
+    APP->engine->addModule(&m);
+    rig.set(TYPE,kClassicHigh12);
+    const auto saved=BrowserState::from(&m);
+    widget::Widget scene;
+    scene.box.size={880,576};
+    auto b=new FilterBrowser(&m,false);
+    scene.addChild(b);
+    scene.step();
+    auto click=[&](Vec p){
+        widget::Widget::ButtonEvent e{};
+        e.pos=b->origin.plus(p.mult(b->scale));
+        e.action=GLFW_PRESS;e.button=GLFW_MOUSE_BUTTON_LEFT;
+        b->onButton(e);
+    };
+    auto level=[&](){
+        scene.step();
+        double energy=0;
+        for(int i=0;i<4096;i++){
+            rig.cable(LEFT,2.f*std::sin(i*.125f));
+            float out=rig.step();
+            if(i>=2048)energy+=out*out;
+        }
+        return energy;
+    };
+    const double original=level();
+    b->offset=int(std::find(b->matches.begin(),b->matches.end(),kClassicLow12)-b->matches.begin());
+    click({320,135});
+    const double low=level();
+    CHECK(m.tails[0].now.p.mode==kClassicLow12);
+    CHECK(std::abs(low-original)>1.);
+    click(b->center(0));
+    widget::EventContext ctx;
+    widget::Widget::DragStartEvent start{};start.context=&ctx;
+    b->onDragStart(start);
+    CHECK(ctx.target==b);
+    widget::Widget::DragMoveEvent move{};move.mouseDelta={0,65};
+    b->onDragMove(move);b->onDragEnd({});
+    CHECK(level()<low*.1);
+    CHECK(BrowserState::from(&m)==saved);
+    widget::Widget::HoverKeyEvent esc{};esc.action=GLFW_PRESS;esc.key=GLFW_KEY_ESCAPE;
+    b->onHoverKey(esc);
+    CHECK(std::abs(level()-original)<.01);
+    CHECK(BrowserState::from(&m)==saved);
+    b=new FilterBrowser(&m,false);
+    scene.addChild(b);
+    scene.step();
+    b->model=Modal;
+    for(int i=0;i<8;i++){
+        for(bool ring:{false,true}){
+            float before=b->value(i,ring);
+            Vec p=b->center(i);
+            if(ring)p.x+=b->geom(i).size*.48f;
+            click(p);
+            CHECK(b->drag==i&&b->ring==ring);
+            move.mouseDelta.y=before>.5f?15.f:-15.f;
+            b->onDragMove(move);b->onDragEnd({});
+            CHECK(b->value(i,ring)!=before);
+        }
+    }
+    scene.step();rig.step();
+    CHECK(m.tails[0].now.p.mode==Modal);
+    CHECK(m.tails[0].now.c==b->value(6,false)&&m.tails[0].now.d==b->value(7,false));
+    const auto selected=*b->item();
+    const auto controls=b->state.main;
+    click({990,682});
+    scene.step();rig.step();
+    CHECK(m.readStep(-1)==selected&&BrowserState::from(&m).main==controls);
+    CHECK(!m.preview.read().active);
+    APP->history->undo();
+    CHECK(BrowserState::from(&m)==saved);
+    APP->engine->removeModule(&m);
+    std::puts("PASS Filter Rite browser live audio, knob and ring drags, cancel, apply and undo");
+}
+
 int main() {
     rack::random::init();
     Context context;
     contextSet(&context);
     context.engine = new engine::Engine;
+    context.event = new widget::EventState;
+    context.history = new history::State;
     context.engine->setSampleRate(48000);
+    browserPreview();
     {
         Rig rig;
         auto& m=rig.d;
