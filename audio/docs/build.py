@@ -96,7 +96,7 @@ if not site and not args.manuals_only:
     release = root / 'release' / f'v{version}'
     release.mkdir(parents=True, exist_ok=True)
     prefix = f'SignalCultAudio-{version}'
-    manuals = {name: f'{prefix}-{name}-Manual.html' for name in manual_names.values()}
+    manuals = {name: f'{prefix}-{name.replace(" ", "")}-Manual.html' for name in manual_names.values()}
     patches = sorted(examples.rglob('*.vcv'), key=Path.as_posix)
     with tempfile.TemporaryDirectory(dir=release) as folder:
         stage = Path(folder)

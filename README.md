@@ -14,7 +14,7 @@
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
-## In development
+## What's new in 2.2.3
 
 Play spectral chords with Overchoir, couple two oscillators in Strange Pact or turn video into notes with Particles. Preview Filter Rite models on the incoming signal, pair AMP with CONE and record stereo loops with Tape. Pitch Halo visualizes notes and Shader Rite Audio feeds audio analysis to shaders.
 
