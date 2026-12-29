@@ -31,7 +31,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-for key, name in [('drift', 'Drift'), ('score', 'Score'), ('filtercult', 'FilterRite')]:
+for key, name in [('drift', 'Drift'), ('score', 'Score'), ('filtercult', 'FilterRite'), ('overchoir', 'Overchoir')]:
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
            '--config', str(root / 'docs' / key / 'manual.json'), '--project-root', str(root)]
     if site:
@@ -48,6 +48,7 @@ if site:
     assets.mkdir(exist_ok=True)
     for filename in ['signal-cult-favicon-dark.svg', 'signal-cult-dark.svg', 'Oxanium-SemiBold.ttf', 'Oxanium-OFL.txt', 'Signal-Cult.txt']:
         shutil.copyfile(kit / 'assets/brand' / filename, assets / filename)
+    shutil.copyfile(root / 'docs/overchoir/Overchoir-dark.webp', assets / 'Overchoir-dark.webp')
     shutil.copyfile(root / 'LICENSE', assets / 'GPL-3.0.txt')
     shutil.copyfile(docs / 'panels/all-dark.svg', assets / 'all-dark.svg')
     shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'filter-dark.png')

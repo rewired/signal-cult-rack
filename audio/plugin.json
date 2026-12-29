@@ -97,6 +97,18 @@
         "Utility"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/score/#score-out"
+    },
+    {
+      "slug": "Overchoir",
+      "manualUrl": "https://docs.signal-cult.works/audio/overchoir/#overchoir",
+      "name": "Overchoir",
+      "description": "16-voice stereo oscillator with six materials, partial sharing, velocity-sensitive excitation, dual spectral snapshots and four-second history",
+      "tags": [
+        "Oscillator",
+        "Additive",
+        "Polyphonic",
+        "Stereo"
+      ]
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

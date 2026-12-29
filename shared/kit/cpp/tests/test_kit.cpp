@@ -1,4 +1,5 @@
 #include <sc/ui.hpp>
+#include <sc/passive_display.hpp>
 
 #include <cassert>
 #include <cmath>
@@ -170,6 +171,9 @@ void testLayoutGrid() {
     sc::ui::addCvKnobPair(*panel, rack::math::Vec(30.f, 66.f), mod, 0, 1,
                           [] { return sc::ui::CvKnobVisualState{}; },
                           []() -> const sc::AccentSpec& { return sc::kAccentColors[4]; });
+    sc::ui::CvVoiceDisplay::configure(*mod, 5);
+    rack::ui::Menu menu;
+    sc::ui::CvVoiceDisplay::appendMenu(&menu, mod, 5);
     auto* layerSwitch = new sc::ui::AttributeSwitch;
     auto binding = sc::ui::bindAttribute(layerSwitch->layer, mod,
         [](sc::ModuleBase*) { return sc::AttributeMapping{}; },

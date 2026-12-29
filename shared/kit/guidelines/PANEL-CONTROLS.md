@@ -33,7 +33,15 @@ Choose a native size with `sc::ui::encoderGeometry` for the intended role. Keep 
 
 Drag the cap for Base and the surrounding zone for signed Influence. Capture the selected zone until release. Shift adjusts finely. Double-click resets only that zone. Keep inaccessible controls disabled and show names, numeric values and signed amounts in the editor. Verify both drag zones, a negative modulation depth, neutral and patched states and clipping at both endpoints at 100% in Light and Dark. In manual overlays and 3D views use the same centers, native sizes and 270° travel. Scale the camera or the complete assembly for framing.
 
-The paired module layout uses existing PanelActionButton controls for search, step editing and list enable. Its browser uses a modal selection surface with the same encoder renderer, keyboard search, highlighted results, arrow navigation and Escape to leave without applying the draft. List and model management actions belong in context menus. Step values are dynamic targets. Keep the selected step stable throughout a drag.
+### Influence direction
+
+The shared `InfluenceRingKnob` reads its signed depth directly from its parameter. Custom renderers and dynamic targets can supply `CvKnobVisualState::signedInfluence` to `drawCvKnob`. A plus or minus in the gap at six o'clock shows the saved direction, even with no cable or a clipped modulation range. Positive depth raises the value for positive CV, negative depth lowers it. The gap stays empty for zero, inactive, locked and direct controls. These marks have no separate hit area.
+
+### Polyphonic CV ring display
+
+Modules that supply per-channel CV values can register a dedicated parameter with `sc::ui::CvVoiceDisplay::configure(module, id)`. Keep its existing ID when migrating from the panel switch. After the base panel menu, call `sc::ui::CvVoiceDisplay::appendMenu(menu, module, id)`. The module context menu contains one checkable entry, **Show all CV channels on rings**. Leave the panel header clear. The choice supports undo, redo and patch recall. Randomization leaves it unchanged.
+
+By default, supply the effective first value through `liveNorm`. When checked, supply effective values in cable order through `polyLiveNorms` and set `polyVoices` to the CV channel count. Keep the primary outlined live dot on top. Secondary channels use small white dots with a dark rim and no glow. Equal values overlap. A mono cable looks the same in both modes. Keep both drag zones and all signal processing unchanged.
 
 ## Signature parameter locks
 
@@ -65,3 +73,13 @@ Copy and Paste transfer a fixed grid via the text clipboard. Beat and Swing
 Grid are global. Apply or Enter commits one undoable edit. Cancel or Escape
 discards it. Off restores source timing. Preserve letter states and step
 numbers independently of color.
+
+## Passive instrument displays
+
+Use `sc::ui::PassiveDisplay` from `sc/passive_display.hpp` for live plots without gestures.
+Set the widget bounds in panel coordinates. The kit supplies display glass and clips the plot
+one pixel inside the frame. Use a dark-surface palette in both themes, keep text at least
+six pixels from the edge and label states in words. Use position or shape alongside colour.
+Provide a stable browser preview and explain the readouts in the manual. The display has no
+hit area, scrolling or drag behaviour. Publish a bounded snapshot from DSP without locks,
+allocation or waiting. Keep rendering and formatting on the UI thread.

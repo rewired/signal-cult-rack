@@ -8,6 +8,10 @@ Install [PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster), 
 
 Peach labels identify voices and mixing. Yellow marks timing and modulation. Keep GLUE in the rack to display the labels.
 
+## Overchoir
+
+[Four Currents](overchoir/Overchoir%20-%20Four%20Currents.vcv) plays four-note chords at 88 BPM. Use the [lab guide](overchoir/README.md) to compare the internal oscillator, spectral captures and an external input. Requires a Signal Cult build with Overchoir and Score.
+
 ## Filter Rite
 
 [Noise sweep](filtercult/FilterRite.vcv) and [four-note chord](filtercult/Chord.vcv) use Signal Cult Audio, VCV Free and MindMeld Modular. Select your device in Audio 2 before pressing RUN next to Scope. RST restarts the modulation.

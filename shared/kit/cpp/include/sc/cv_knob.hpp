@@ -46,6 +46,40 @@ inline CvModResult evaluateCvModulation(float baseNorm, float influence, float v
     return {std::min(endA, endB), std::max(endA, endB), live};
 }
 
+// A display preference per module. Keep this out of the audio path.
+struct CvVoiceDisplay {
+    static void configure(rack::engine::Module& module, int id) {
+        auto* q = module.configSwitch(id, 0.f, 1.f, 0.f, "CV ring display",
+                                      {"Channel 1", "All channels"});
+        q->randomizeEnabled = false;
+    }
+
+    template <typename Module>
+    static void appendMenu(rack::ui::Menu* menu, Module* module, int paramId) {
+        if (!module)
+            return;
+        const auto id = module->id;
+        menu->addChild(rack::createCheckMenuItem("Show all CV channels on rings", "",
+            [id, paramId] {
+                auto* m = sc::findModule<Module>(id);
+                return m && m->params[paramId].getValue() > .5f;
+            },
+            [id, paramId] {
+                auto* m = sc::findModule<Module>(id);
+                if (!m)
+                    return;
+                auto* action = new rack::history::ParamChange;
+                action->name = "change CV ring display";
+                action->moduleId = id;
+                action->paramId = paramId;
+                action->oldValue = m->params[paramId].getValue();
+                action->newValue = action->oldValue > .5f ? 0.f : 1.f;
+                APP->engine->setParamValue(m, paramId, action->newValue);
+                APP->history->push(action);
+            }));
+    }
+};
+
 struct CvKnobVisualState {
     float baseNorm = 0.5f;          // 0..1 saved base value (pointer)
     float spanLow = 0.5f;           // 0..1 modulation span start
@@ -59,6 +93,7 @@ struct CvKnobVisualState {
     int polyVoices = 0;             // >0 uses polyLiveNorms instead of liveNorm
     const float* polyLiveNorms = nullptr;
     bool hideLiveDot = false;
+    float signedInfluence = 0.f;    // Saved depth, independent of span clipping and live CV
 };
 
 struct CvKnobGeometry {
@@ -188,11 +223,43 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
 
     if (state.active && state.cvConnected && !state.locked && !state.hideLiveDot) {
         if (state.polyVoices > 0 && state.polyLiveNorms) {
-            for (int v = 0; v < state.polyVoices; ++v)
-                drawDot(state.polyLiveNorms[v], 0.f);
+            // One shared outline and fill for the secondary channels. Draw
+            // the main marker last so it stays visible at shared values.
+            if (state.polyVoices > 1) {
+                nvgBeginPath(vg);
+                for (int v = 1; v < state.polyVoices; ++v) {
+                    const float angle = geom.angle(state.polyLiveNorms[v]);
+                    nvgCircle(vg, center + geom.ringRadius * std::cos(angle),
+                              center + geom.ringRadius * std::sin(angle), 1.15f);
+                }
+                nvgStrokeWidth(vg, 1.4f);
+                nvgStrokeColor(vg, gray(38));
+                nvgStroke(vg);
+                nvgFillColor(vg, gray(255));
+                nvgFill(vg);
+            }
+            drawDot(state.polyLiveNorms[0], 0.f);
         } else {
             drawDot(state.liveNorm, 0.f);
         }
+    }
+
+    // Put the sign in the open part of the sweep, clear of the cap and
+    // both endpoints. A sorted or clipped range cannot tell us its sign.
+    if (state.active && state.modulated && !state.locked && state.signedInfluence != 0.f) {
+        const float y = center + .5f * (geom.knobRadius + center);
+        const float half = std::min(3.f, (center - geom.knobRadius) * .36f);
+        nvgBeginPath(vg);
+        nvgMoveTo(vg, center - half, y);
+        nvgLineTo(vg, center + half, y);
+        if (state.signedInfluence > 0.f) {
+            nvgMoveTo(vg, center, y - half);
+            nvgLineTo(vg, center, y + half);
+        }
+        nvgLineCap(vg, NVG_BUTT);
+        nvgStrokeWidth(vg, 1.35f);
+        nvgStrokeColor(vg, panelGray(45, 224, dark));
+        nvgStroke(vg);
     }
 
     // Locked controls show an accent ring and padlock.
@@ -280,7 +347,9 @@ struct InfluenceRingKnob : rack::app::Knob {
     }
 
     void draw(const DrawArgs& args) override {
-        const CvKnobVisualState state = stateFn ? stateFn() : CvKnobVisualState{};
+        auto state = stateFn ? stateFn() : CvKnobVisualState{};
+        if (auto* depth = getParamQuantity())
+            state.signedInfluence = depth->getValue();
         const AccentSpec& accent = accentFn ? accentFn() : kAccentColors[4];
         drawCvKnob(args.vg, geom, state, rack::settings::preferDarkPanels, accent);
     }
