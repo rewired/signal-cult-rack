@@ -1,4 +1,4 @@
-"""Build the portable Drift and Filter Rite manuals from local SVG panels and shared/kit."""
+"""Build the portable Audio manuals from local SVG panels and shared/kit."""
 import os
 if os.getenv("GITHUB_ACTIONS"):
     raise SystemExit("Build manuals locally with tools/local_manuals.py")
@@ -31,9 +31,11 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-for key, name in [('drift', 'Drift'), ('score', 'Score'), ('rift', 'Strange Pact'), ('tape', 'Tape'), ('filtercult', 'FilterRite'), ('overchoir', 'Overchoir'), ('ampcone', 'AmpCone')]:
+manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'rift': 'Strange Pact', 'tape': 'Tape', 'particles': 'Particles'}
+for key, name in manual_names.items():
+    config = root.parent / "particles/docs" if key == "particles" else root / "docs" / key
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
-           '--config', str(root / 'docs' / key / 'manual.json'), '--project-root', str(root)]
+           '--config', str(config / 'manual.json'), '--project-root', str(root)]
     if site:
         cmd.extend(['--site', str(site.resolve() / key)])
     else:
@@ -94,7 +96,7 @@ if not site and not args.manuals_only:
     release = root / 'release' / f'v{version}'
     release.mkdir(parents=True, exist_ok=True)
     prefix = f'SignalCultAudio-{version}'
-    manuals = {name: f'{prefix}-{name}-Manual.html' for name in ('Drift', 'Score', 'FilterRite', 'AmpCone')}
+    manuals = {name: f'{prefix}-{name}-Manual.html' for name in manual_names.values()}
     patches = sorted(examples.rglob('*.vcv'), key=Path.as_posix)
     with tempfile.TemporaryDirectory(dir=release) as folder:
         stage = Path(folder)

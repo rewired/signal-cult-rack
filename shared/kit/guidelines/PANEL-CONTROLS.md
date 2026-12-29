@@ -87,7 +87,7 @@ Run `python assemble.py check` at the repository root. It checks common local C+
 Use \`sc::rhythmEditor\` from Studio or a track action. The 936 × 596 modal
 scales uniformly. It uses shared panel buttons in both themes and four rows
 of 16 numbered 52 × 51 cells. Click to cycle normal x, accent X, soft o and
-rest -. Click a dim cell or use âˆ’/+ to set 1â€“64 steps. Follow Length uses
+rest -. Click a dim cell or use −/+ to set 1–64 steps. Follow Length uses
 the source count. Follow Meter toggles vertical guides. Gold indicates a
 bar and white a group. The underline and step number show playback.
 Fit to Bar divides a bar equally. Rotate wraps and Duplicate caps at 64.

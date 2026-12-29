@@ -95,7 +95,14 @@ def generate(ref, mode, *, builder=None):
     return job
 
 MANUALS = {
-    'audio/drift': 'Drift.html', 'audio/score': 'Score.html', 'audio/filtercult': 'FilterRite.html',
+    'audio/drift': 'Drift.html',
+    'audio/score': 'Score.html',
+    'audio/filtercult': 'FilterRite.html',
+    'audio/overchoir': 'Overchoir.html',
+    'audio/ampcone': 'AmpCone.html',
+    'audio/rift': 'Strange Pact.html',
+    'audio/tape': 'Tape.html',
+    'audio/particles': 'Particles.html',
     'video': 'Signal Cult - Visual Manual.html', 'link': 'Signal Cult Link.html',
     'patchport': 'Patchport.html',
 }

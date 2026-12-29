@@ -1,4 +1,6 @@
-# Signal Cult Video · 70 modules for video synthesis inside VCV Rack
+# Signal Cult Video · 72 modules for video synthesis inside VCV Rack
+
+**Shader Rite Audio** feeds live levels, spectrum and history to Shader Rite. Try the Telemetry preset to see the response. [Imprint](../particles/) scans an image for pitch, triggers and dynamics. Its chapter is in the Particles manual.
 
 **Pitch Halo** · Patch up to 16 pitch and gate pairs into a moving piano roll. Choose one of eight styles and use Trace to draw changes in colour, width or motion along each note. Send IMAGE to Monitor or process the notes through VEC and Vector Render.
 

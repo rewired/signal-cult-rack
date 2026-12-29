@@ -77,14 +77,6 @@ def build(name, check, web=True, offline=True, combined=False, full_check=False)
             run(path, *python, "build_site.py", "--site", "_site", "--sync-root",
                 *(["--combined"] if combined else []))
         return
-    if name == "particles":
-        site = ROOT / "build/particles-site"
-        guide = ROOT / "build/Particles.html"
-        run(path, *python, KIT / "build_manual.py", "--config", "docs/manual.json",
-            *(["--site", site] if web else []), *(["--offline", guide] if offline else []))
-        if check:
-            run(ROOT, "node", KIT / "check_manual.cjs", "--site", site, "--offline", guide, *full)
-        return
     if name == "audio":
         if web:
             run(path, *python, "docs/build.py", "--site", "_site")
@@ -92,7 +84,7 @@ def build(name, check, web=True, offline=True, combined=False, full_check=False)
             run(path, *python, "docs/build.py", "--manuals-only")
         if check:
             run(path, "node", "docs/check-site.cjs")
-            for chapter, file in [("drift", "Drift.html"), ("score", "Score.html"), ("rift", "Strange Pact.html"), ("tape", "Tape.html"), ("filtercult", "FilterRite.html"), ("overchoir", "Overchoir.html"), ("ampcone", "AmpCone.html")]:
+            for chapter, file in [("drift", "Drift.html"), ("score", "Score.html"), ("rift", "Strange Pact.html"), ("tape", "Tape.html"), ("filtercult", "FilterRite.html"), ("overchoir", "Overchoir.html"), ("ampcone", "AmpCone.html"), ("particles", "Particles.html")]:
                 extra = ["--extra", "docs/score/check-extra.cjs"] if chapter == "score" else []
                 run(path, "node", KIT / "check_manual.cjs", "--site", "_site/" + chapter, "--offline", file, *extra, *full)
         return
@@ -122,11 +114,11 @@ if __name__ == "__main__":
     modes.add_argument("--web-only", action="store_true")
     modes.add_argument("--offline-only", action="store_true")
     parser.add_argument("--combined", action="store_true", help="Omit the separate Link redirect")
-    parser.add_argument("products", nargs="*", default=["shared", "audio", "video", "link", "patchport", "particles"])
+    parser.add_argument("products", nargs="*", default=["shared", "audio", "video", "link", "patchport"])
     args = parser.parse_args()
     if args.check and (args.web_only or args.offline_only):
         parser.error("--check requires both formats")
     for product in args.products:
-        if product not in ("shared", "audio", "video", "link", "patchport", "particles"):
+        if product not in ("shared", "audio", "video", "link", "patchport"):
             parser.error("Unknown product " + product)
         build(product, args.check, not args.offline_only, not args.web_only, args.combined, args.full)

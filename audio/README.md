@@ -2,6 +2,8 @@
 
 [← Signal Cult · All manuals and downloads](https://docs.signal-cult.works/)
 
+**Development build** · Explore spectral synthesis with Overchoir and coupled oscillators with Strange Pact. Use AMP and CONE together for speaker feedback, record loops with Tape or drive Dust, Decay and Corrupt from Imprint in the [Particles suite](../particles/).
+
 **Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCult`). Install the combined package once. This directory contains the Audio source and manual. Standalone builds are for development only.
 
 Use the example patches from this revision. Earlier personal patches, presets and takes may need to be recreated. Keep a backup of your original files and the matching old builds.

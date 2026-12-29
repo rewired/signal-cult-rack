@@ -22,7 +22,7 @@
       "plateUrl": "https://docs.signal-cult.works/audio/#plate",
       "repoUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",
       "releasesUrl": "https://docs.signal-cult.works/#combined",
-      "summary": "Write drum patterns and melodies on eight tracks with Drift. Turn chords into rhythms with Score. Shape the sound with 81 filter models in Filter Rite.",
+      "summary": "Sequence Drift and Score. Play Overchoir, Strange Pact and Dust through Filter Rite, AMP and CONE. Loop the result with Tape or reshape it with Decay and Corrupt.",
       "legacySiteUrl": "https://rewired.github.io/signal-cult-audio-vcv/"
     },
     "video": {
@@ -40,7 +40,7 @@
       "plateUrl": "https://docs.signal-cult.works/video/#Plate",
       "repoUrl": "https://github.com/rewired/signal-cult-rack/tree/main/video",
       "releasesUrl": "https://docs.signal-cult.works/#combined",
-      "summary": "Use notes and drum hits to move shapes, change colors and control a virtual camera. Record the performance with stereo audio.",
+      "summary": "Visualize chords with Pitch Halo, drive shaders with Shader Rite Audio and turn images into notes with Imprint. Record the performance with stereo audio.",
       "legacySiteUrl": "https://rewired.github.io/signal-cult-video-vcv/"
     },
     "link": {

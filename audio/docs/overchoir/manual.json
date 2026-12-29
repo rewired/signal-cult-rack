@@ -22,6 +22,31 @@
       "site": "../drift/#all",
       "offline": "Drift.html#all",
       "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "rift": {
+      "site": "../rift/#rift",
+      "offline": "Strange Pact.html#rift",
+      "versioned": "SignalCultAudio-{version}-Strange Pact-Manual.html#rift"
+    },
+    "tape": {
+      "site": "../tape/#tape",
+      "offline": "Tape.html#tape",
+      "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    },
+    "particles": {
+      "site": "../particles/#imprint",
+      "offline": "Particles.html#imprint",
+      "versioned": "SignalCultAudio-{version}-Particles-Manual.html#imprint"
     }
   },
   "headerLinks": [
@@ -42,6 +67,26 @@
     {
       "label": "YouTube ↗",
       "href": "https://www.youtube.com/@Signal-Cult"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
     }
   ],
   "notices": [

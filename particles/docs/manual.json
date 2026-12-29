@@ -522,5 +522,72 @@
       "body": "<p>Each CV jack controls the knob in its row. Drag the center vertically for the base value and the ring for signed Influence. At +100%, 10 V adds the full range. Negative Influence reverses the direction. The dot shows the result.</p>",
       "tryIt": "Set Chance and Mix to 100% in Dropout mode. Patch a clock to CLK and watch EVENT go high with each gap."
     }
+  ],
+  "crossLinks": {
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "overchoir": {
+      "site": "../overchoir/#overchoir",
+      "offline": "Overchoir.html#overchoir",
+      "versioned": "SignalCultAudio-{version}-Overchoir-Manual.html#overchoir"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "rift": {
+      "site": "../rift/#rift",
+      "offline": "Strange Pact.html#rift",
+      "versioned": "SignalCultAudio-{version}-Strange Pact-Manual.html#rift"
+    },
+    "tape": {
+      "site": "../tape/#tape",
+      "offline": "Tape.html#tape",
+      "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    }
+  },
+  "siblingLinks": [
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    }
   ]
 }

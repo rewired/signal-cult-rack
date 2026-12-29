@@ -173,7 +173,7 @@
         "Noise",
         "Synth voice"
       ],
-      "manualUrl": "https://docs.signal-cult.works/audio/"
+      "manualUrl": "https://docs.signal-cult.works/audio/particles/#dust"
     },
     {
       "slug": "Decay",
@@ -183,7 +183,7 @@
         "Delay",
         "Granular"
       ],
-      "manualUrl": "https://docs.signal-cult.works/audio/"
+      "manualUrl": "https://docs.signal-cult.works/audio/particles/#decay"
     },
     {
       "slug": "Corrupt",
@@ -193,7 +193,7 @@
         "Effect",
         "Digital"
       ],
-      "manualUrl": "https://docs.signal-cult.works/audio/"
+      "manualUrl": "https://docs.signal-cult.works/audio/particles/#corrupt"
     },
     {
       "slug": "FormatMaster",
@@ -895,7 +895,7 @@
         "Visual",
         "Random"
       ],
-      "manualUrl": "https://docs.signal-cult.works/video/"
+      "manualUrl": "https://docs.signal-cult.works/audio/particles/#imprint"
     },
     {
       "slug": "Session",

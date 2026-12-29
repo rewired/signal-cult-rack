@@ -18,6 +18,31 @@
       "site": "../drift/#all",
       "offline": "Drift.html#all",
       "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "overchoir": {
+      "site": "../overchoir/#overchoir",
+      "offline": "Overchoir.html#overchoir",
+      "versioned": "SignalCultAudio-{version}-Overchoir-Manual.html#overchoir"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "rift": {
+      "site": "../rift/#rift",
+      "offline": "Strange Pact.html#rift",
+      "versioned": "SignalCultAudio-{version}-Strange Pact-Manual.html#rift"
+    },
+    "particles": {
+      "site": "../particles/#imprint",
+      "offline": "Particles.html#imprint",
+      "versioned": "SignalCultAudio-{version}-Particles-Manual.html#imprint"
     }
   },
   "headerLinks": [
@@ -406,6 +431,28 @@
       ],
       "tryIt": "With Play on and Record off, send short sounds into Live. Set Loop to zero and Mix to 50%. Raise Feedback from zero to 50% and listen between notes. At 120 BPM choose 1/16, 1/8 and 1/4. Center Spacing for 125, 250 and 500 ms. Turn it fully right to double all three. Record a bar and switch to Tape. Change the input while listening at 100% Mix to hear the stored take feed the echoes.",
       "keywords": "tape recorder loop echo feedback delay reverse overdub wow flutter varispeed stereo hysteresis magnetic heads replay motor flat cyclic irregular waveform stereo tape contents live source both print regeneration"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
     }
   ]
 }
