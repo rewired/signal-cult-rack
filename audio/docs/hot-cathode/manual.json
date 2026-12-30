@@ -1382,6 +1382,10 @@
   ],
   "siblingLinks": [
     {
+      "label": "rotor",
+      "href": "@@LINK:rotor@@"
+    },
+    {
       "label": "Cold Cathode",
       "href": "@@LINK:nixie@@"
     },

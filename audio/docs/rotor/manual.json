@@ -522,5 +522,46 @@
       "keywords": "expander rotor divider multiplier LFO shaft clock gear ratio VIS Shader Rite display SIN sine vibrato COS cosine quadrature XY"
     }
   ],
-  "siblingLinks": []
+  "siblingLinks": [
+    {
+      "label": "Hot Cathode",
+      "href": "@@LINK:hotcathode@@"
+    },
+    {
+      "label": "Cold Cathode",
+      "href": "@@LINK:nixie@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
+    },
+    {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
+    }
+  ]
 }

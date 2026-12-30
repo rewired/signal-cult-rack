@@ -105,6 +105,13 @@ def sha256(path):
     return digest.hexdigest()
 
 
+if not site:
+    for name in manual_names.values():
+        page = (root / f'{name}.html').read_bytes()
+        for other in manual_names.values():
+            if name != other and f'href="{other}.html#'.encode() not in page:
+                raise ValueError(f'Missing offline link to {other} in {name}')
+
 if not site and not args.manuals_only:
     sys.path.insert(0, str(kit / 'docs'))
     from reproducible_zip import ReleaseZip

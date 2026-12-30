@@ -95,6 +95,10 @@
   ],
   "siblingLinks": [
     {
+      "label": "rotor",
+      "href": "@@LINK:rotor@@"
+    },
+    {
       "label": "Hot Cathode",
       "href": "@@LINK:hotcathode@@"
     },
