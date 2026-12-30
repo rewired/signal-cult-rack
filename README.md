@@ -1,5 +1,9 @@
 # Signal Cult for VCV Rack
 
+**[▶ Watch All Inside the Rack on YouTube](https://www.youtube.com/watch?v=B6nRM8fKE8o)** · Contains flashing images.
+
+[![Play All Inside the Rack on YouTube](https://i.ytimg.com/vi/B6nRM8fKE8o/maxresdefault.jpg)](https://www.youtube.com/watch?v=B6nRM8fKE8o)
+
 [All manuals and downloads](https://docs.signal-cult.works/) · [Audio](https://docs.signal-cult.works/audio/) · [Video](https://docs.signal-cult.works/video/) · [Link](https://docs.signal-cult.works/link/) · [Patchport](https://docs.signal-cult.works/patchport/) · [Patchport downloads](https://docs.signal-cult.works/patchport/download/)
 
 [Download Signal Cult for Rack 2](https://github.com/rewired/signal-cult-rack/releases/latest) for Windows x64, Linux x64, macOS Intel or Apple Silicon. Install one `SignalCult` package for Audio, Video and Link. Each has its own manual and examples. [Patchport](patchport/) is an optional Windows VST3 host with its own [GitHub release](https://github.com/rewired/signal-cult-rack/releases/tag/patchport-v2.0.42).
