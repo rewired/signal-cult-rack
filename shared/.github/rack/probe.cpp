@@ -99,7 +99,8 @@ bool subscribe(Panel* receiver) {
 struct Driver : widget::Widget {
     Meter* meter = nullptr;
     Panel *receiver = nullptr, *monitor = nullptr, *pattern = nullptr;
-    int frame = 0;
+    int frame = 0, readyFrame = 0, ringsFrame = 0;
+    bool stripesCaptured = false;
     bool routed = false, done = false;
     int64_t start = 0;
     void setup() {
@@ -138,17 +139,26 @@ struct Driver : widget::Widget {
         INFO("SC probe: connected fixture, starting measurements");
     }
 
-    void capture(const char* label) {
+    bool capture(const char* label) {
         auto* preview = monitor->getFirstDescendantOfType<widget::OpenGlWidget>();
-        if (!preview || !preview->getFramebuffer()) {
-            WARN("SC probe: Monitor has no framebuffer");
-            return;
+        // Hosted Macs can finish several UI steps before the first GL draw.
+        // Leave the pattern unchanged until its texture has had time to render.
+        if (!preview || !preview->getFramebuffer() || !preview->getFramebuffer()->texture) {
+            readyFrame = 0;
+            return false;
         }
+        if (!readyFrame) readyFrame = frame;
+        if (frame < readyFrame + 2) return false;
         GLint previous = 0, w = 0, h = 0;
         glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
         glBindTexture(GL_TEXTURE_2D, preview->getFramebuffer()->texture);
         glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w);
         glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
+        if (w <= 0 || h <= 0) {
+            glBindTexture(GL_TEXTURE_2D, previous);
+            readyFrame = 0;
+            return false;
+        }
         std::vector<unsigned char> pixels(size_t(w) * h * 4);
         glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
         glBindTexture(GL_TEXTURE_2D, previous);
@@ -156,6 +166,9 @@ struct Driver : widget::Widget {
         std::ofstream out(report / (std::string(label) + ".rgba"), std::ios::binary);
         out << w << " " << h << "\n";
         out.write(reinterpret_cast<char*>(pixels.data()), pixels.size());
+        out.close();
+        if (!out) throw Exception("Could not save Monitor capture");
+        return true;
     }
 
     void step() override {
@@ -165,17 +178,22 @@ struct Driver : widget::Widget {
         if (frame <= 10 || frame % 30 == 0)
             INFO("SC probe: step %d routed %d", frame, int(routed));
         if (frame >= 2 && !routed) routed = subscribe(receiver);
-        if (!peer && frame == 10) {
-            capture("rings");
-            APP->engine->setParamValue(pattern->module, 0, 1.f);
+        if (!peer && !stripesCaptured) {
+            if (!ringsFrame && frame >= 10 && capture("rings")) {
+                ringsFrame = frame;
+                APP->engine->setParamValue(pattern->module, 0, 1.f);
+            }
+            if (ringsFrame && frame >= ringsFrame + 5)
+                stripesCaptured = capture("stripes");
+            if (!stripesCaptured && frame >= 120)
+                throw Exception("Monitor texture unavailable after 120 UI steps");
         }
-        if (!peer && frame == 15) capture("stripes");
 
         auto frames = APP->engine->getFrame() - start;
         if (frame <= 10 || frame % 30 == 0)
             INFO("SC probe: frames %lld clocks %d audio %d received %d", (long long)frames,
                  meter->clocks.load(), meter->samples.load(), meter->received.load());
-        if (frame >= 16 && meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {
+        if ((peer || stripesCaptured) && frame >= 16 && meter->clocks >= 3 && meter->samples > 10000 && !meter->invalid && meter->received > 4096) {
             std::ofstream out(report / "passed.txt");
             out << "Engine frames " << frames << ", Drift clocks " << meter->clocks
                 << ", Filter Rite non-silent samples " << meter->samples
