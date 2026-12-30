@@ -47,11 +47,11 @@ Use win-x64 for Windows, lin-x64 for Linux, mac-x64 for Intel Macs or mac-arm64 
 
 **Extract each patches ZIP before opening the manuals.** Every example ZIP includes the nine-color Inklen Cable Colour Key preset `signal cult.vcvm` at its root.
 
-- Audio Patches includes Drift.html, Score.html, FilterRite.html, Overchoir.html, AmpCone.html, Strange Pact.html, Tape.html and Particles.html. Keep all eight manuals in the same folder.
+- Audio Patches includes Drift.html, Score.html, FilterRite.html, Overchoir.html, AmpCone.html, Strange Pact.html, Tape.html, Tension.html, Revenant.html and Particles.html. Keep all ten manuals in the same folder.
 - Video Patches includes Signal Cult - Visual Manual.html.
 - Link LAN16 includes Signal Cult Link.html.
 
-Separate HTML downloads are optional. Keep all eight versioned Audio manuals together. SHA256SUMS.txt covers all other downloads. [Patchport]({PUBLIC_HOME}patchport/download/) is independent."""
+Separate HTML downloads are optional. Keep all ten versioned Audio manuals together. SHA256SUMS.txt covers all other downloads. [Patchport]({PUBLIC_HOME}patchport/download/) is independent."""
 
 
 def verify_delivery(info, tag_sha, sha, version, files, body):

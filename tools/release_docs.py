@@ -49,7 +49,7 @@ def examples(job, dest):
     src = job/'src'
     version = pages.read(src/'plugin.json')['version']
     zips = []
-    for product, names in [('audio', ['Drift', 'Score', 'FilterRite', 'Overchoir', 'AmpCone', 'Strange Pact', 'Tape', 'Particles']), ('video', ['Signal Cult - Visual Manual']),
+    for product, names in [('audio', ['Drift', 'Score', 'FilterRite', 'Overchoir', 'AmpCone', 'Strange Pact', 'Tape', 'Tension', 'Revenant', 'Particles']), ('video', ['Signal Cult - Visual Manual']),
                            ('link', ['Signal Cult Link'])]:
         prefix = f'SignalCult{product.title()}-{version}-'
         base = src/product

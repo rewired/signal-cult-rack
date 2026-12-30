@@ -1,0 +1,269 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
+    },
+    "tape": {
+      "site": "../tape/#tape",
+      "offline": "Tape.html#tape",
+      "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    },
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "overchoir": {
+      "site": "../overchoir/#overchoir",
+      "offline": "Overchoir.html#overchoir",
+      "versioned": "SignalCultAudio-{version}-Overchoir-Manual.html#overchoir"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "rift": {
+      "site": "../rift/#rift",
+      "offline": "Strange Pact.html#rift",
+      "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    },
+    "particles": {
+      "site": "../particles/#imprint",
+      "offline": "Particles.html#imprint",
+      "versioned": "SignalCultAudio-{version}-Particles-Manual.html#imprint"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Tension",
+  "brandTitle": "tension",
+  "title": "Tension · Signal Cult Audio",
+  "titleSuffix": "Tension · Signal Cult Audio",
+  "assets": {
+    "Tension-dark": "media/Tension-dark.webp",
+    "Tension-light": "media/Tension-light.webp"
+  },
+  "pages": [
+    {
+      "id": "tension",
+      "name": "Tension",
+      "group": "Reverb",
+      "title": "Tension — Three-spring stereo reverb",
+      "lead": "Shape the metallic attack and the length of the tail independently. Drag each knob center vertically to set its base value. Drag its outer ring for signed Influence from −100% to +100%. Each CV input accepts ±10 V. At full positive Influence, +5 V adds half the control range. Negative Influence reverses the direction. Results stay within the marked range. The arc shows the span and the dot follows the effective value. Choose CV input position in the context menu to swap the bank.",
+      "image": "Tension",
+      "w": 390,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          126,
+          47,
+          184,
+          302,
+          "Spring display",
+          "The vertical springs are A, B and C from left to right. Motion follows each spring’s signal before stereo mixing. Stronger signals bend the coil farther. The animation slows the vibration for visibility and does not measure mechanical distance. Drip widens the coils and Decay extends the highlight down the turns. With 1V/OCT connected, each spring shows the nearest note and octave. The audio follows continuous pitch. The coils also follow the simulated sideways movement of the tank. A-B and B-C flash for 120 ms when those neighbors collide. Each collision transfers momentum and excites both springs. Strong audio attacks, PING and SHAKE drive the same simplified contact model. Closely spaced strikes can reinforce or cancel the movement. Collision noise cannot retrigger the input detector. Right-click and uncheck Spring collisions to let the springs pass freely. The display reads CONTACT OFF."
+        ],
+        [
+          12,
+          50,
+          108,
+          32,
+          "Drip",
+          "Raise the early, dispersive reflections from 0 to 100%. At zero you still hear the main spring tank. Patch a short envelope here to accent the first bounce."
+        ],
+        [
+          12,
+          82,
+          108,
+          32,
+          "Decay",
+          "Set the nominal low-frequency decay time from 0.3 to 12 seconds. The time estimates a 60 dB drop. Different frequencies decay at different rates. Modulation changes the ringing tail as it plays. With a stable CLK input the knob and its CV select 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12 or 16 quarter notes. Read the actual length in Q on the display. The Rack parameter tooltip shows the free-running time."
+        ],
+        [
+          12,
+          114,
+          108,
+          32,
+          "Tone",
+          "Turn up from 0 to 100% to brighten the wet return. This filter leaves the dry sound and the feedback path unchanged."
+        ],
+        [
+          12,
+          146,
+          108,
+          32,
+          "Mix",
+          "Crossfade from dry at 0% to wet at 100%. Use 100% on a mixer send."
+        ],
+        [
+          12,
+          176,
+          38,
+          28,
+          "PING trigger input",
+          "Each rising edge at 1 V strikes the springs once. Drop to 0.1 V or below to rearm. A held gate does not repeat. The strike feeds the wet path only and needs no audio input."
+        ],
+        [
+          85,
+          177,
+          32,
+          28,
+          "PING pad",
+          "Press to strike the springs once. Release before pressing again. The pad lights for a strike from either source. External triggers and manual presses work independently, even when the other source stays high."
+        ],
+        [
+          12,
+          206,
+          38,
+          28,
+          "SHAKE input",
+          "Send a positive pulse to start a burst of irregular impacts. Hold a gate or use continuous CV to keep shaking. Strength rises from 0 to 10 V and clips above 10 V. After release the drive fades in up to 280 ms. Decay controls the ringing that follows. When clocked, the first impact is immediate and subsequent impacts fall on sixteenth notes."
+        ],
+        [
+          85,
+          207,
+          32,
+          28,
+          "SHAKE pad",
+          "Tap for one full-strength burst or hold to keep rattling the tank. Each stroke produces a short burst of friction noise. With pitch CV connected, SHAKE excites the tuned modes more gently than PING. The pad lights while the drive is active. It takes precedence over the jack while pressed."
+        ],
+        [
+          12,
+          236,
+          108,
+          27,
+          "1V/OCT · Poly 3",
+          "Connect pitch CV to tune one resonant mode per spring. 0 V gives C4 (261.63 Hz). Each volt doubles the frequency. The range is −4 to +4 V, capped at 45% of sample rate. One note drives all three springs. Two notes drive A and B with A repeated on C. Three or more notes use only channels 1, 2 and 3. Pitch changes retune the ringing modes. Unplug to hear the original dispersive tank. The audio path stays stereo."
+        ],
+        [
+          12,
+          263,
+          108,
+          27,
+          "CLK · 1 PPQN",
+          "Patch one pulse per quarter note at 30 to 300 BPM. A rising edge at 1 V counts once. Return to 0.1 V or lower between pulses. CLK ... means the clock is waiting for two edges. The display then shows BPM and Decay in quarter notes. Held SHAKE follows sixteenths. PING, spring travel times and 1V/OCT tuning remain independent. Unplug CLK or stop pulses for more than two beats to return to free timing."
+        ],
+        [
+          12,
+          292,
+          108,
+          54,
+          "L / Mono and R inputs",
+          "Connect one audio signal to L / Mono or a stereo pair to L and R. The dry path keeps the channels separate. Their average drives the three springs."
+        ],
+        [
+          316,
+          50,
+          62,
+          187,
+          "DIRECT A, B and C",
+          "Each mono audio output carries one wet spring before Tone, Mix and stereo summing. The taps are limited to ±10 V and remain available at 0% Mix. Connecting them leaves the stereo mix intact."
+        ],
+        [
+          316,
+          242,
+          62,
+          104,
+          "L and R outputs",
+          "Connect both audio outputs to a stereo mixer. Different spring balances on the two channels spread the echoes."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right"
+      ],
+      "tryIt": "Patch a 120 BPM quarter-note clock to CLK. Set Decay to 4 Q for a nominal two-second tail. Hold SHAKE and listen for four impacts per beat. Unplug the clock. Turn Mix to 100% and hold SHAKE for several seconds. Watch for A-B or B-C to light up. Disable Spring collisions in the context menu and listen again. Turn Mix down to 0% and monitor DIRECT B to hear the middle spring alone. Leave the audio inputs empty and turn Mix to 100%. Tap the PING pad. Watch each spring bend and settle. Then hold a high gate at the PING input and tap the pad again. Listen for a metallic splash followed by a stereo tail. Send isolated rimshots to L / Mono. Set Mix to 50% and Decay to 6 seconds. Alternate Drip between 0% and 100% and listen to the first splash. Hold Drip steady and turn Decay down while a hit rings out. The tail shortens. Patch a slow bipolar LFO to Decay and raise its ring to 30%. Watch the highlight change length while the coil widths stay steady. Connect a three-note chord to 1V/OCT, tap PING and change the chord while the springs ring. Check the names beside A, B and C. With two notes, C repeats the first.",
+      "keywords": "drip decay splash tank spring reverb dub stereo feedback influence polyphony pitch chord 1V/oct tuning shake collisions contacts direct outputs ping clock sync tempo BPM sixteenths"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
+    }
+  ]
+}

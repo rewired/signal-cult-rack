@@ -1,0 +1,539 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "overchoir": {
+      "site": "../overchoir/#overchoir",
+      "offline": "Overchoir.html#overchoir",
+      "versioned": "SignalCultAudio-{version}-Overchoir-Manual.html#overchoir"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "rift": {
+      "site": "../rift/#rift",
+      "offline": "Strange Pact.html#rift",
+      "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    },
+    "tape": {
+      "site": "../tape/#tape",
+      "offline": "Tape.html#tape",
+      "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    },
+    "particles": {
+      "site": "../particles/#imprint",
+      "offline": "Particles.html#imprint",
+      "versioned": "SignalCultAudio-{version}-Particles-Manual.html#imprint"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Revenant",
+  "brandTitle": "revenant",
+  "title": "Revenant · Signal Cult Audio",
+  "titleSuffix": "Revenant · Signal Cult Audio",
+  "assets": {
+    "Revenant-dark": "media/Revenant-dark.webp",
+    "Revenant-light": "media/Revenant-light.webp"
+  },
+  "pages": [
+    {
+      "id": "revenant",
+      "name": "Revenant",
+      "group": "Granular effects",
+      "title": "Revenant — Stereo granular feedback",
+      "image": "Revenant",
+      "w": 630,
+      "h": 380,
+      "pinMode": "rect",
+      "keywords": "grain window granular feedback pitch freeze delay capture strike insert generation clock stereo",
+      "lead": "Revenant reads short fragments of the last two seconds of stereo audio. Each fragment can pass through seven more generations. Drag a knob center vertically to set its base value. Drag the outer ring for signed Influence (−100% to +100%). Each neighboring input takes ±10 V. A connected cable reveals the modulation span and live value. In the context menu, CV input position swaps the jack and knob per bank or for all three banks. Optimize for connected cables chooses sides once. Audio memory clears on reload, initialization or a sample rate change.",
+      "tryIt": "Send a sustained note to IN L. Set MIX to 100%, FDBK to 0% and press CAPTURE. Disconnect the source. The note continues from frozen memory. Raise FDBK to 70%, ROUTE and EVOLVE to 100% and ΔPITCH to +7 st. Listen for rising fifths and watch the generation meters. Press FREEZE to return to live input.",
+      "points": [
+        [
+          12,
+          50,
+          64,
+          64,
+          "IN L / R",
+          "Connect stereo audio here. A single left cable feeds both sides."
+        ],
+        [
+          12,
+          114,
+          64,
+          64,
+          "RET L / R",
+          "Return the processed SND signal here. The left input also feeds the right side when used alone. Raise INSERT to hear it."
+        ],
+        [
+          12,
+          178,
+          64,
+          32,
+          "FRZ",
+          "Hold this gate high to freeze. Releasing it restores the button state. Gates rise at 1 V and release at 0.1 V."
+        ],
+        [
+          12,
+          210,
+          64,
+          32,
+          "CAP",
+          "A rising edge takes a new snapshot. Without an active FRZ gate it also latches FREEZE."
+        ],
+        [
+          12,
+          242,
+          64,
+          32,
+          "CLK",
+          "Supply one pulse per quarter note. Two pulses establish the tempo. Disconnect to resume free timing."
+        ],
+        [
+          12,
+          274,
+          64,
+          32,
+          "RST",
+          "A rising edge clears active grains and restarts timing and the random sequence. Buffered audio stays available."
+        ],
+        [
+          12,
+          306,
+          64,
+          32,
+          "1V/OCT",
+          "Transpose the source by 12 semitones per volt, added to PITCH and DETUNE. The playback ratio is limited to ±48 semitones."
+        ],
+        [
+          80,
+          309,
+          104,
+          34,
+          "STRIKE input",
+          "Connecting a trigger cable stops automatic grain starts. Each rising edge plays one grain and its feedback generations."
+        ],
+        [
+          80,
+          50,
+          104,
+          32,
+          "SIZE",
+          "Set the fragment duration from 2 to 2000 ms. Fast or reversed live reads can shorten the grain to fit memory."
+        ],
+        [
+          80,
+          82,
+          104,
+          32,
+          "DENS",
+          "Start 0.5–500 grain groups per second. The engine allows 128 simultaneous voices across all generations. Excess starts can be skipped."
+        ],
+        [
+          80,
+          114,
+          104,
+          32,
+          "POS",
+          "At 0% read recent audio. Move toward 100% to read older material. The available span depends on grain length and speed."
+        ],
+        [
+          80,
+          146,
+          104,
+          32,
+          "SCAT",
+          "Randomize the position by up to ±100% of the available range. The result stops at the buffer edges."
+        ],
+        [
+          80,
+          178,
+          104,
+          32,
+          "PITCH",
+          "Shift the first generation by −36 to +36 semitones."
+        ],
+        [
+          80,
+          210,
+          104,
+          32,
+          "DETUNE",
+          "Add up to ±1200 cents of random detuning per start."
+        ],
+        [
+          80,
+          242,
+          104,
+          32,
+          "REV",
+          "Set the probability of backward playback from 0% to 100%."
+        ],
+        [
+          80,
+          274,
+          104,
+          32,
+          "SPREAD",
+          "Choose a random pan range from centered at 0% to full width at 100%."
+        ],
+        [
+          188,
+          50,
+          104,
+          32,
+          "SHAPE",
+          "Morph from a falling envelope through triangle, rounded, plateau and twin peaks to a rising envelope at 100%."
+        ],
+        [
+          188,
+          82,
+          104,
+          32,
+          "SKEW",
+          "Move the envelope midpoint earlier or later with −100% to +100%."
+        ],
+        [
+          188,
+          114,
+          104,
+          32,
+          "CURVE",
+          "Bend the window flanks. Negative values narrow the envelope and positive values broaden it (±100%)."
+        ],
+        [
+          188,
+          146,
+          104,
+          32,
+          "FDBK",
+          "Feed 0–110% into subsequent generations. DC filtering and soft limiting constrain each pass. Start low with an external insert."
+        ],
+        [
+          188,
+          178,
+          104,
+          32,
+          "ROUTE",
+          "At 0% feed the windowed source before pitch and pan processing. At 100% feed the processed grains for cumulative transposition."
+        ],
+        [
+          188,
+          210,
+          104,
+          32,
+          "INSERT",
+          "Blend the internal path with an external return (0–100%). Without a return the internal path remains active. A full insert returns the summed send to the second layer."
+        ],
+        [
+          188,
+          242,
+          104,
+          32,
+          "DAMP",
+          "Raise from 0% to 100% to progressively remove high frequencies in the feedback path."
+        ],
+        [
+          188,
+          274,
+          104,
+          32,
+          "WIDTH",
+          "Set the wet stereo width. 0% sums to mono, 100% preserves width and 200% doubles the side component."
+        ],
+        [
+          296,
+          50,
+          104,
+          32,
+          "EVOLVE",
+          "Scale the four generation changes below together from 0% to 100%."
+        ],
+        [
+          296,
+          82,
+          104,
+          32,
+          "ΔPITCH",
+          "Shift each feedback pass by up to ±12 semitones at full evolution. Set ROUTE to 100% to accumulate the intervals."
+        ],
+        [
+          296,
+          114,
+          104,
+          32,
+          "ΔSIZE",
+          "Shorten each successive grain by up to 75% or lengthen it by up to 100% per generation."
+        ],
+        [
+          296,
+          146,
+          104,
+          32,
+          "ΔSHAPE",
+          "Move along the window shapes by up to ±100 percentage points per generation. The result stops at either end."
+        ],
+        [
+          296,
+          178,
+          104,
+          32,
+          "ΔPAN",
+          "Alternate left and right with increasing distance from center. A negative step reverses the order (±100%)."
+        ],
+        [
+          296,
+          210,
+          104,
+          32,
+          "DECAY",
+          "Retain 0–100% of the feedback level on each pass. This multiplies FDBK."
+        ],
+        [
+          296,
+          242,
+          104,
+          32,
+          "LEVEL",
+          "Adjust the wet level from −60 to +12 dB before the output limiter."
+        ],
+        [
+          296,
+          274,
+          104,
+          32,
+          "MIX",
+          "Blend original audio at 0% with the processed signal at 100%."
+        ],
+        [
+          188,
+          308,
+          212,
+          36,
+          "GRAIN LENGTH and GRAIN RATE",
+          "Choose how long each grain lasts and how often a new one starts. SIZE KNOB sets length in milliseconds. DENS KNOB sets the rate in grains per second. To sync either control, choose a note value and send quarter notes to CLK. NO CLK means the knob still applies until the second pulse. CLOCK 1/16 starts four grains per beat when selected for rate. T means triplet and a dot means dotted. Signed CV scales clocked timing by up to two octaves. STRIKE IN means an external trigger controls starts. Unplug it to resume automatic timing."
+        ],
+        [
+          406,
+          49,
+          144,
+          241,
+          "Display",
+          "BUFFER shows the left input history and the newest grain cursor. FROZEN indicates held memory. WINDOW plots the envelope for new grains. GENERATIONS shows the peak levels of the eight layers from left to right."
+        ],
+        [
+          414.25,
+          300,
+          31.5,
+          28,
+          "FREEZE",
+          "Press the pause pad to hold the current buffer. It lights while frozen. Press again to resume live input unless FRZ is high."
+        ],
+        [
+          462.25,
+          300,
+          31.5,
+          28,
+          "CAPTURE",
+          "Press the record dot to capture the latest two seconds and freeze them. Press again to replace that snapshot."
+        ],
+        [
+          510.25,
+          300,
+          31.5,
+          28,
+          "STRIKE",
+          "Press the play triangle to start one grain group immediately, even when automatic playback is disabled."
+        ],
+        [
+          556,
+          50,
+          62,
+          32,
+          "GRAIN",
+          "A 10 V pulse lasting 1 ms marks each accepted grain group."
+        ],
+        [
+          556,
+          82,
+          62,
+          32,
+          "ENV",
+          "Follow the stereo wet peak from 0 to 10 V with a 50 ms release time constant."
+        ],
+        [
+          556,
+          114,
+          62,
+          32,
+          "PHASE",
+          "Track the newest source grain from 0 to 10 V. Returns to zero when idle."
+        ],
+        [
+          556,
+          146,
+          62,
+          32,
+          "AGE",
+          "The level-weighted generation index rises from 0 V for the source to 10 V for the last generation."
+        ],
+        [
+          556,
+          178,
+          62,
+          32,
+          "RND",
+          "Sample a new random voltage within ±5 V at each accepted start."
+        ],
+        [
+          556,
+          210,
+          62,
+          64,
+          "SND L / R",
+          "Patch the wet stereo sum before WIDTH and LEVEL to an external effect. Connect its outputs to RET."
+        ],
+        [
+          556,
+          274,
+          62,
+          64,
+          "OUT L / R",
+          "Main stereo output after the dry/wet blend. Connect to your mixer or audio interface."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "top",
+        "top",
+        "top",
+        "top",
+        "left",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
+        "top",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
+        "top",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ]
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
+    }
+  ]
+}

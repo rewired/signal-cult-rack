@@ -8,6 +8,11 @@
   "title": "Filter Rite · Signal Cult Audio",
   "titleSuffix": "Filter Rite · Signal Cult Audio",
   "crossLinks": {
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
     "ampcone": {
       "site": "../ampcone/#amp",
       "offline": "AmpCone.html#amp",
@@ -37,6 +42,11 @@
       "site": "../rift/#rift",
       "offline": "Strange Pact.html#rift",
       "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
     },
     "tape": {
       "site": "../tape/#tape",
@@ -73,6 +83,10 @@
   ],
   "siblingLinks": [
     {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
       "label": "YouTube ↗",
       "href": "https://www.youtube.com/@Signal-Cult"
     },
@@ -83,6 +97,10 @@
     {
       "label": "Strange Pact",
       "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
     },
     {
       "label": "Tape",

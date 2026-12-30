@@ -3,7 +3,7 @@
   "name": "Signal Cult",
   "brand": "Signal Cult",
   "author": "Signal Cult",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "license": "GPL-3.0-or-later",
   "manualUrl": "https://docs.signal-cult.works/",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack",
@@ -164,6 +164,27 @@
         "Effect"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/tape/#tape"
+    },
+    {
+      "slug": "Tension",
+      "name": "Tension",
+      "description": "Three-spring stereo reverb with independent drip and decay CV",
+      "tags": [
+        "Reverb",
+        "Effect"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/tension/#tension"
+    },
+    {
+      "slug": "Revenant",
+      "name": "Revenant",
+      "description": "Stereo granular feedback with eight generations, morphing windows, freeze and external insert",
+      "tags": [
+        "Granular",
+        "Delay",
+        "Effect"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/revenant/#revenant"
     },
     {
       "slug": "Dust",

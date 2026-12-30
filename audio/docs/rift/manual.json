@@ -4,6 +4,11 @@
   "product": "audio",
   "brandSubtitle": "Signal Cult Audio",
   "crossLinks": {
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
     "filtercult": {
       "site": "../filtercult/#tour",
       "offline": "FilterRite.html#tour",
@@ -33,6 +38,11 @@
       "site": "../ampcone/#amp",
       "offline": "AmpCone.html#amp",
       "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
     },
     "tape": {
       "site": "../tape/#tape",
@@ -426,6 +436,10 @@
   ],
   "siblingLinks": [
     {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
       "label": "Score",
       "href": "@@LINK:score@@"
     },
@@ -436,6 +450,10 @@
     {
       "label": "AMP + CONE",
       "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
     },
     {
       "label": "Tape",

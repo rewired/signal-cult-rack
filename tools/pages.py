@@ -102,6 +102,8 @@ MANUALS = {
     'audio/ampcone': 'AmpCone.html',
     'audio/rift': 'Strange Pact.html',
     'audio/tape': 'Tape.html',
+    'audio/tension': 'Tension.html',
+    'audio/revenant': 'Revenant.html',
     'audio/particles': 'Particles.html',
     'video': 'Signal Cult - Visual Manual.html', 'link': 'Signal Cult Link.html',
     'patchport': 'Patchport.html',

@@ -4,6 +4,11 @@
   "product": "audio",
   "brandSubtitle": "Signal Cult Audio",
   "crossLinks": {
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
     "filtercult": {
       "site": "../filtercult/#tour",
       "offline": "FilterRite.html#tour",
@@ -33,6 +38,11 @@
       "site": "../rift/#rift",
       "offline": "Strange Pact.html#rift",
       "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
     },
     "tape": {
       "site": "../tape/#tape",
@@ -411,12 +421,20 @@
   },
   "siblingLinks": [
     {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
       "label": "Overchoir",
       "href": "@@LINK:overchoir@@"
     },
     {
       "label": "Strange Pact",
       "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
     },
     {
       "label": "Tape",

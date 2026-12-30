@@ -8,6 +8,11 @@
   "title": "Overchoir · Signal Cult Audio",
   "titleSuffix": "Overchoir · Signal Cult Audio",
   "crossLinks": {
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
     "filtercult": {
       "site": "../filtercult/#tour",
       "offline": "FilterRite.html#tour",
@@ -38,6 +43,11 @@
       "offline": "Strange Pact.html#rift",
       "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
     },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
+    },
     "tape": {
       "site": "../tape/#tape",
       "offline": "Tape.html#tape",
@@ -65,6 +75,10 @@
   ],
   "siblingLinks": [
     {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
       "label": "YouTube ↗",
       "href": "https://www.youtube.com/@Signal-Cult"
     },
@@ -79,6 +93,10 @@
     {
       "label": "Strange Pact",
       "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
     },
     {
       "label": "Tape",

@@ -26,7 +26,7 @@ class VerifyPatches(unittest.TestCase):
         self.assertEqual([], [name for name in names if name and ROOT / name not in checked])
 
     def test_missing_references(self):
-        original = (ROOT / 'docs/score/Three Lines.vcv').read_bytes()
+        original = (ROOT / 'audio/examples/filtercult/Chord.vcv').read_bytes()
         for case in ('duplicate', 'cable', 'Glue', 'Goto'):
             with self.subTest(case=case):
                 data = json.loads(original)

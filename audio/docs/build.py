@@ -31,7 +31,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'rift': 'Strange Pact', 'tape': 'Tape', 'particles': 'Particles'}
+manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'rift': 'Strange Pact', 'tape': 'Tape', 'tension': 'Tension', 'revenant': 'Revenant', 'particles': 'Particles'}
 for key, name in manual_names.items():
     config = root.parent / "particles/docs" if key == "particles" else root / "docs" / key
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
@@ -55,6 +55,18 @@ if site:
     shutil.copyfile(docs / 'panels/all-dark.svg', assets / 'all-dark.svg')
     shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'filter-dark.png')
     shutil.copyfile(root / 'docs/score/media/Score-dark.webp', assets / 'Score-dark.webp')
+    for panel in [
+        docs / 'panels/DriftInPoly-dark.svg', docs / 'panels/DriftOutPoly-dark.svg',
+        root / 'docs/filtercult/media/control-dark.png',
+        root / 'docs/score/media/ScoreIn-dark.webp', root / 'docs/score/media/ScoreOut-dark.webp',
+        root / 'docs/ampcone/media/Amp-dark.webp', root / 'docs/ampcone/media/Cone-dark.webp',
+        root / 'docs/rift/media/Rift-dark.webp', root / 'docs/tape/media/Tape-dark.webp',
+        root / 'docs/tension/media/Tension-dark.webp',
+        root / 'docs/revenant/media/Revenant-dark.webp',
+        *(root.parent / f'particles/docs/captures/{name}-dark.png'
+          for name in ('Imprint', 'Dust', 'Decay', 'Corrupt')),
+    ]:
+        shutil.copyfile(panel, assets / panel.name)
     for theme in ('light', 'dark'):
         filename = f'Plate4P-{theme}.svg'
         shutil.copyfile(root / 'docs/panels' / filename, assets / filename)

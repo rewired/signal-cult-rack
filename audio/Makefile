@@ -6,14 +6,15 @@ build/src/ampcone/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 ifneq ($(PART),audio)
 SOURCES += src/rift/plugin.cpp
 endif
-SOURCES += src/tape/plugin.cpp
+SOURCES += src/tape/plugin.cpp src/tension/plugin.cpp src/revenant/plugin.cpp
+build/src/tension/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
-build/src/tape/plugin.cpp.o build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/revenant/plugin.cpp.o build/src/tape/plugin.cpp.o build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
 # Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
@@ -86,6 +87,12 @@ test-ampcone:
 	$(RACK_TEST_ENV) ./build/check-ampcone
 
 
+.PHONY: test-tension
+test-tension:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tension.cpp -o build/check-tension
+	./build/check-tension
+
 .PHONY: test-tape
 test-tape:
 	@mkdir -p build
@@ -109,4 +116,10 @@ test-rift-rack:
 	$(RACK_TEST_ENV) ./build/check-rift-rack
 
 
-test-native: test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-rift test-rift-rack
+.PHONY: test-revenant
+test-revenant:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror tests/revenant.cpp -o build/check-revenant
+	./build/check-revenant
+
+test-native: test-revenant test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-tension test-rift test-rift-rack
