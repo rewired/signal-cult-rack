@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signal Cult Audio · Drift, Score, Overchoir and Filter Rite for VCV Rack 2</title>
-<meta name="description" content="Explore Drift, Score, Overchoir and Filter Rite for VCV Rack 2. Interactive panel tours, sound examples, downloadable patches and two listening labs.">
+<title>Signal Cult Audio · Module guide for VCV Rack 2</title>
+<meta name="description" content="Browse Signal Cult Audio modules by function. Explore panels, try interactive labs and open patch examples for VCV Rack 2.">
 <link rel="icon" href="assets/signal-cult-favicon-dark.svg">
 <script>
 // Drift originally owned every fragment on the site root.
@@ -81,25 +81,25 @@ h1,h2{font-family:var(--sc-font-display);font-weight:400;line-height:1.05;letter
 .audio-intro h2{margin:10px 0 18px}
 .audio-intro p{max-width:78ch;margin-bottom:12px}
 h2{font-size:clamp(29px,3vw,40px);margin:0}
-.grid{display:grid;grid-template-columns:5fr 2fr 3fr;gap:clamp(18px,2.4vw,36px)}
-article{display:flex;flex-direction:column;min-width:0}
-#plate a{float:left;margin:0 6px 6px 0}#plate{display:flow-root}
-.panel{display:block;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px #0005,0 0 0 1px #49494e;margin-bottom:24px}
-.panel img{display:block;width:100%;height:100%}
-.drift{aspect-ratio:750/380}
-.score{aspect-ratio:300/380}
-.filter{aspect-ratio:450/380}
-article.overchoir{display:grid;grid-template-columns:min(32%,220px) 1fr;gap:24px;align-items:center;margin:38px 0}
-.overchoir .panel{aspect-ratio:600/380;margin:0}
-.panel:hover{box-shadow:0 0 0 2px var(--accent)}
+.group{margin-top:48px}
+.group h2{font-size:clamp(24px,2.4vw,32px);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+article{display:flex;flex-direction:column;padding:20px;background:#19191c;border:1px solid var(--line);border-radius:10px}
+article h3{margin:0;font:400 27px/1.2 var(--sc-font-display);letter-spacing:-.02em}
+article .row{gap:8px}
+.panel{display:flex;align-items:center;justify-content:center;height:236px;margin:-20px -20px 20px;padding:18px;background:#101012;border-radius:10px 10px 0 0;border-bottom:1px solid var(--line)}
+.panel img{display:block;width:auto;height:auto;max-height:100%;max-width:100%;filter:drop-shadow(0 4px 6px #0007)}
+article:has(a:hover),article:focus-within{border-color:var(--accent)}
+#plate{scroll-margin:20px}
+#plate .panel{gap:12px}#plate img{width:30px;height:190px}
 small{color:var(--muted)}
 p{color:#c8c8cf;margin:12px 0 22px;max-width:62ch}
-article p a{text-decoration:underline;text-underline-offset:3px}
-.links{margin-top:auto;gap:18px}
-.links a:first-child{background:var(--accent);color:#08211c;border-radius:6px;padding:9px 16px;font-weight:600}
-.links a:first-child:hover{background:#84ffe4}
+.links{margin-top:auto;gap:8px 18px}
+.links a{color:var(--accent);font-weight:600}
+.links a:hover{text-decoration:underline;text-underline-offset:4px}
 footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
-@media(max-width:1000px){.score{width:min(100%,360px);align-self:center}.grid{grid-template-columns:1fr;gap:46px}.filter{width:min(100%,520px);align-self:center}.panel{margin-bottom:20px}header{gap:12px}.brand{font-size:21px}nav,footer{gap:12px}.row{gap:8px}}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}header{gap:12px}.brand{font-size:21px}nav,footer{gap:12px}}
+@media(max-width:690px){.grid{grid-template-columns:1fr}.group{margin-top:36px}}
 :root{--entry:#20e6c1}
 .setup{margin:14px 0 24px;border-block:1px solid var(--line);padding:0;overflow-wrap:anywhere}
 .setup summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:revert;display:list-item}
@@ -172,12 +172,8 @@ document.querySelector('.entry-actions button').onclick = () => {
 
 <div class="audio-intro" tabindex="-1">
 <div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio modules</div>
-<h2>17 audio modules for VCV Rack 2</h2>
-<p>Drift generates note sequences. Score maps written rhythms to incoming chords. Both output pitch and gates for other modules.</p>
-<p><a href="ampcone/#amp">AMP</a> models a mono preamp and power amp. <a href="ampcone/#cone">CONE</a> models a loudspeaker. Place them side by side and the speaker load feeds back into the power amp.</p>
-<p><a href="score/#score-play">Hear four tracks change chord</a>.</p>
-<p id="plate"><a href="assets/Plate4P-dark.svg"><img src="assets/Plate4P-dark.svg" width="21" height="133" alt="Plate 4P dark"></a> <a href="assets/Plate4P-light.svg"><img src="assets/Plate4P-light.svg" width="21" height="133" alt="Plate 4P light"></a> <strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
-<p><strong>Try the modules in your browser.</strong> No installation needed.</p>
+<h2>Explore the modules by function</h2>
+<p>Choose a panel to open its control guide, or try a sound in your browser without installing Rack.</p>
 <div class="begin"><a href="drift/#lab">Make a melody <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="score/#score-play">Play a chord <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#lab">Compare 81 filters <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
 </div>
 <p class="note"><strong>Score · WIP (work in progress).</strong> Score's controls and saved projects may change during development. Keep a backup before updating.</p>
@@ -191,36 +187,186 @@ document.querySelector('.entry-actions button').onclick = () => {
 </ol>
 </details>
 
+<section class="group">
+<h2>Sequencing and note generation</h2>
 <div class="grid">
 <article>
-<a class="panel drift" href="drift/#all"><img src="assets/all-dark.svg" alt="Explore the Drift sequencer panel"></a>
-<div class="row"><h2>Drift</h2><small>Sequencer · 68 HP</small></div>
-<p>Drift is an eight-track generative sequencer. Lock individual steps and regenerate the rest of the pattern. <a href="drift/#drift-in">Drift In Poly</a> and <a href="drift/#drift-out">Drift Out Poly</a> each add eight assignable buses, with one channel per track.</p>
-<div class="links"><a href="drift/#start">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
+<a class="panel" href="drift/#all"><img src="assets/all-dark.svg" alt="Explore the Drift panel"></a>
+<div class="row"><h3>Drift</h3><small>68 HP</small></div>
+<p>Generate melodies on eight tracks. Lock the steps you want to keep and regenerate the rest.</p>
+<div class="links"><a href="drift/#all" aria-label="Open Drift manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="drift/#start">Quick start</a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
 </article>
 <article>
-<a class="panel score" href="score/#score"><img src="assets/Score-dark.webp" alt="Explore the Score panel"></a>
-<div class="row"><h2>Score</h2><small>40 HP</small></div>
-<p>Score is a polyphonic sequencer. Change the input chord and the pitches follow while the rhythms written in <a href="score/#score-studio">Studio</a> stay intact. <a href="score/#score-in">Score In</a> and <a href="score/#score-out">Score Out</a> add note and CV ports.</p>
-<div class="links"><a href="score/#score">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="score/#score-language">OMN</a></div>
+<a class="panel" href="score/#score"><img src="assets/Score-dark.webp" alt="Explore the Score panel"></a>
+<div class="row"><h3>Score</h3><small>40 HP</small></div>
+<p>Write a rhythm for each track in Studio. Change the incoming chord to shift the pitches while the rhythms stay in place.</p>
+<div class="links"><a href="score/#score" aria-label="Open Score manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="score/#score-studio">Studio</a><a href="score/#score-language">OMN</a><a href="score/#score-play">Play chords</a></div>
 </article>
 <article>
-<a class="panel filter" href="filtercult/#tour"><img src="assets/filter-dark.png" alt="Explore the Filter Rite stereo filter panel"></a>
-<div class="row"><h2>Filter Rite</h2><small>Stereo filter · 30 HP</small></div>
-<p>Filter Rite is a polyphonic stereo filter with 81 models. Preview each model on the incoming audio, then arrange models in a sequence. <a href="filtercult/#control">Filter Rite CV</a> lets an external clock advance the sequence.</p>
-<div class="links"><a href="filtercult/#intro">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
+<a class="panel" href="particles/#imprint"><img src="assets/Imprint-dark.png" alt="Explore the Imprint panel"></a>
+<div class="row"><h3>Imprint</h3><small>18 HP</small></div>
+<p>Scan a video frame to generate pitch, velocity and triggers. Patch them into Dust to hear the image.</p>
+<div class="links"><a href="particles/#imprint" aria-label="Open Imprint manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
 </article>
 </div>
-<article class="overchoir">
-<a class="panel" href="overchoir/#overchoir"><img src="assets/Overchoir-dark.webp" alt="Overchoir stereo oscillator panel"></a>
-<div><div class="row"><h2>Overchoir</h2><small>Stereo oscillator · 40 HP</small></div>
-<p>Overchoir is a 16-voice stereo oscillator. Capture two spectra from the oscillator or the last four seconds of input audio, then morph between them independently for each voice.</p>
-<div class="links"><a href="overchoir/#overchoir">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div></div>
+</section>
+<section class="group">
+<h2>Sound sources</h2>
+<div class="grid">
+<article>
+<a class="panel" href="overchoir/#overchoir"><img src="assets/Overchoir-dark.webp" alt="Explore the Overchoir panel"></a>
+<div class="row"><h3>Overchoir</h3><small>40 HP</small></div>
+<p>Capture two spectra from the oscillator or the last four seconds of audio. Morph between them independently for each of the 16 voices.</p>
+<div class="links"><a href="overchoir/#overchoir" aria-label="Open Overchoir manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
 </article>
-
-<p><a href="tape/#tape">Tape · 36 HP</a> is a stereo looper with overdub and reverse playback. Each of its three echo heads can follow a different clock division.</p>
-<p><a href="rift/#rift">Strange Pact · 48 HP</a> is a stereo synthesizer with two coupled chaotic oscillators. Their paths share an XY memory, so each oscillator can react to where the other has been.</p>
-<p><a href="particles/#imprint">Imprint</a> scans an image for pitch, velocity and triggers. <a href="particles/#dust">Dust</a> generates short stereo sounds. <a href="particles/#decay">Decay</a> freezes and replays audio through multiple heads. <a href="particles/#corrupt">Corrupt</a> synchronizes audio glitches with video dropouts.</p>
+<article>
+<a class="panel" href="rift/#rift"><img src="assets/Rift-dark.webp" alt="Explore the Strange Pact panel"></a>
+<div class="row"><h3>Strange Pact</h3><small>48 HP</small></div>
+<p>Play two chaotic oscillators in stereo. They share an XY memory, so each can react to where the other has been.</p>
+<div class="links"><a href="rift/#rift" aria-label="Open Strange Pact manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="particles/#dust"><img src="assets/Dust-dark.png" alt="Explore the Dust panel"></a>
+<div class="row"><h3>Dust</h3><small>18 HP</small></div>
+<p>Trigger short bursts of clicks, noise and sine tones to build a stereo percussion part.</p>
+<div class="links"><a href="particles/#dust" aria-label="Open Dust manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="rotor/#rotor"><img src="assets/Rotor-dark.png" alt="Explore the rotor panel"></a>
+<div class="row"><h3>rotor</h3><small>30 HP</small></div>
+<p>Spin one of six motors. Mix magnetic and optical pickups, move the IR sensor and listen to the bearings as the shaft coasts to a stop.</p>
+<div class="links"><a href="rotor/#rotor" aria-label="Open rotor manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+</div>
+</section>
+<section class="group">
+<h2>Filters, amplifiers and speakers</h2>
+<div class="grid">
+<article>
+<a class="panel" href="filtercult/#tour"><img src="assets/filter-dark.png" alt="Explore the Filter Rite panel"></a>
+<div class="row"><h3>Filter Rite</h3><small>30 HP</small></div>
+<p>Preview 81 filter models on your stereo signal, then arrange your favorites into a sequence.</p>
+<div class="links"><a href="filtercult/#tour" aria-label="Open Filter Rite manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a><a href="filtercult/#intro">Quick start</a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
+</article>
+<article>
+<a class="panel" href="ampcone/#amp"><img src="assets/Amp-dark.webp" alt="Explore the AMP panel"></a>
+<div class="row"><h3>AMP</h3><small>22 HP</small></div>
+<p>Drive a mono preamp and power amp. Shape the tone with three bands and adjust how the power supply sags on loud notes.</p>
+<div class="links"><a href="ampcone/#amp" aria-label="Open AMP manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="ampcone/#cone"><img src="assets/Cone-dark.webp" alt="Explore the CONE panel"></a>
+<div class="row"><h3>CONE</h3><small>22 HP</small></div>
+<p>Run a signal through a modeled loudspeaker. Place CONE beside AMP to feed the speaker load back into the power amp.</p>
+<div class="links"><a href="ampcone/#cone" aria-label="Open CONE manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+</div>
+</section>
+<section class="group">
+<h2>Loops and effects</h2>
+<div class="grid">
+<article>
+<a class="panel" href="tape/#tape"><img src="assets/Tape-dark.webp" alt="Explore the Tape panel"></a>
+<div class="row"><h3>Tape</h3><small>36 HP</small></div>
+<p>Record, overdub and reverse a stereo loop. Set a different clock division for each of the three echo heads.</p>
+<div class="links"><a href="tape/#tape" aria-label="Open Tape manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="tension/#tension"><img src="assets/Tension-dark.webp" alt="Explore the Tension panel"></a>
+<div class="row"><h3>Tension</h3><small>26 HP</small></div>
+<p>Send a sound through three springs. Shape the initial splash and the length of the stereo reverb tail independently.</p>
+<div class="links"><a href="tension/#tension" aria-label="Open Tension manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="revenant/#revenant"><img src="assets/Revenant-dark.webp" alt="Explore the Revenant panel"></a>
+<div class="row"><h3>Revenant</h3><small>42 HP</small></div>
+<p>Turn live or frozen stereo audio into eight generations of grains. Vary their pitch, duration and pan as they feed back.</p>
+<div class="links"><a href="revenant/#revenant" aria-label="Open Revenant manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="nixie/#nixie"><img src="assets/Nixie-dark.webp" alt="Explore the Cold Cathode panel"></a>
+<div class="row"><h3>Cold Cathode</h3><small>34 HP</small></div>
+<p>Drive a simulated gas discharge with audio. Hear the wire shape change the distortion and use ignition and extinction to trigger other modules.</p>
+<div class="links"><a href="nixie/#nixie" aria-label="Open Cold Cathode manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="hot-cathode/#hot-cathode"><img src="assets/HotCathode-dark.webp" alt="Explore the Hot Cathode panel"></a>
+<div class="row"><h3>Hot Cathode</h3><small>30 HP</small></div>
+<p>Drive a 6P1 or ECC83 twin triode in stereo. Modulate bias, load and supply to change the harmonic balance.</p>
+<div class="links"><a href="hot-cathode/#hot-cathode" aria-label="Open Hot Cathode manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="particles/#decay"><img src="assets/Decay-dark.png" alt="Explore the Decay panel"></a>
+<div class="row"><h3>Decay</h3><small>18 HP</small></div>
+<p>Freeze a moment of stereo audio and replay it through overlapping windows to stretch it into a texture.</p>
+<div class="links"><a href="particles/#decay" aria-label="Open Decay manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="particles/#corrupt"><img src="assets/Corrupt-dark.png" alt="Explore the Corrupt panel"></a>
+<div class="row"><h3>Corrupt</h3><small>18 HP</small></div>
+<p>Interrupt stereo audio and video together so the picture breaks up in time with the sound.</p>
+<div class="links"><a href="particles/#corrupt" aria-label="Open Corrupt manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+</div>
+</section>
+<section class="group">
+<h2>Expanders</h2>
+<div class="grid">
+<article>
+<a class="panel" href="drift/#drift-in"><img src="assets/DriftInPoly-dark.svg" alt="Explore the Drift In Poly panel"></a>
+<div class="row"><h3>Drift In Poly</h3><small>8 HP</small></div>
+<p>Place this expander to the left of Drift. Assign eight polyphonic inputs to control tracks independently, one channel per track.</p>
+<div class="links"><a href="drift/#drift-in" aria-label="Open Drift In Poly manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="drift/#drift-out"><img src="assets/DriftOutPoly-dark.svg" alt="Explore the Drift Out Poly panel"></a>
+<div class="row"><h3>Drift Out Poly</h3><small>8 HP</small></div>
+<p>Place this expander to the right of Drift. Choose what each of the eight outputs sends, with one channel per track.</p>
+<div class="links"><a href="drift/#drift-out" aria-label="Open Drift Out Poly manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="filtercult/#control"><img src="assets/control-dark.png" alt="Explore the Filter Rite CV panel"></a>
+<div class="row"><h3>Filter Rite CV</h3><small>8 HP</small></div>
+<p>Add four modulation controls to the left of Filter Rite. Use external pulses to step through the filter sequence or reset it.</p>
+<div class="links"><a href="filtercult/#control" aria-label="Open Filter Rite CV manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="rotor/#gearbox"><img src="assets/Gearbox-dark.png" alt="Explore the gearbox panel"></a>
+<div class="row"><h3>gearbox</h3><small>10 HP</small></div>
+<p>Place gearbox to the right of rotor. Divide or multiply the shaft clock, send sine and cosine to two modulation inputs or drive eight shader parameters with VIS.</p>
+<div class="links"><a href="rotor/#gearbox" aria-label="Open gearbox manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="nixie/#overdrive"><img src="assets/NixieOverdrive-dark.webp" alt="Explore the Cathode Overdrive panel"></a>
+<div class="row"><h3>Cathode Overdrive</h3><small>10 HP</small></div>
+<p>Play ten digits and a decimal point with separate gates. Place this expander directly to the left of Cold Cathode.</p>
+<div class="links"><a href="nixie/#overdrive" aria-label="Open Cathode Overdrive manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="score/#score-in"><img src="assets/ScoreIn-dark.webp" alt="Explore the Score In panel"></a>
+<div class="row"><h3>Score In</h3><small>10 HP</small></div>
+<p>Connect two polyphonic note sources, eight CV signals and eight gates to the left of Score.</p>
+<div class="links"><a href="score/#score-in" aria-label="Open Score In manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+<article>
+<a class="panel" href="score/#score-out"><img src="assets/ScoreOut-dark.webp" alt="Explore the Score Out panel"></a>
+<div class="row"><h3>Score Out</h3><small>12 HP</small></div>
+<p>Route four polyphonic note groups, eight CV outputs and eight triggers from the right of Score.</p>
+<div class="links"><a href="score/#score-out" aria-label="Open Score Out manual">Open manual <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_forward"></use></svg></a></div>
+</article>
+</div>
+</section>
+<section class="group">
+<h2>Rack organization</h2>
+<div class="grid">
+<article id="plate">
+<div class="panel"><a href="assets/Plate4P-dark.svg"><img src="assets/Plate4P-dark.svg" width="30" height="190" alt="Plate 4P dark"></a><a href="assets/Plate4P-light.svg"><img src="assets/Plate4P-light.svg" width="30" height="190" alt="Plate 4P light"></a></div>
+<div class="row"><h3>Plate 4P</h3><small>4 HP</small></div>
+<p>Double-click to name a row. Right-click to change the accent, select modules up to the next divider or jump to another Plate.</p>
+<div class="links"><a href="assets/Plate4P-dark.svg">Dark panel</a><a href="assets/Plate4P-light.svg">Light panel</a></div>
+</article>
+</div>
+</section>
 </main>
 <footer><span>Signal Cult Audio · Windows, Linux and macOS · Open beta</span><a data-license target="_blank" rel="noopener" href="assets/NOTICES.txt">Credits and licenses</a><a data-license target="_blank" rel="noopener" href="assets/Material-Symbols.txt">Icon license</a>
 <div class="sc-website" role="navigation" aria-label="Signal Cult website and legal information"><a href="https://signal-cult.works/">Signal Cult</a><a data-legal aria-haspopup="dialog" href="https://signal-cult.works/imprint/">Legal Notice / Impressum</a><a data-legal aria-haspopup="dialog" href="https://signal-cult.works/privacy/">Privacy / Datenschutz</a></div>
