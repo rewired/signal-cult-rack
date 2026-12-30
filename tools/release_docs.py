@@ -49,7 +49,7 @@ def examples(job, dest):
     src = job/'src'
     version = pages.read(src/'plugin.json')['version']
     zips = []
-    for product, names in [('audio', ['Drift', 'Score', 'FilterRite', 'Overchoir', 'AmpCone', 'Strange Pact', 'Tape', 'Particles']), ('video', ['Signal Cult - Visual Manual']),
+    for product, names in [('audio', ['Drift', 'Score', 'FilterRite', 'Overchoir', 'AmpCone', 'Strange Pact', 'Tape', 'Tension', 'Revenant', 'Cold Cathode', 'Hot Cathode', 'rotor', 'Particles']), ('video', ['Signal Cult - Visual Manual']),
                            ('link', ['Signal Cult Link'])]:
         prefix = f'SignalCult{product.title()}-{version}-'
         base = src/product
@@ -62,6 +62,10 @@ def examples(job, dest):
             require(not any(Path(n).name == 'Plate.html' for n in z.namelist()), 'Unexpected Plate.html')
             require(z.read('signal cult.vcvm') == (src/'shared/kit/docs/signal cult.vcvm').read_bytes(),
                     'Wrong root preset')
+            if product == 'audio':
+                examples = base/'examples'
+                for item in [*examples.rglob('*.vcv'), *examples.glob('*/Guide.md'), examples/'rotor/Iron Return.wav']:
+                    require(z.read(item.relative_to(examples).as_posix()) == item.read_bytes(), item.name)
             if product == 'video':
                 for patch in (src/'docs/scenes').glob('*.vcv'):
                     require(z.read('Scenes/'+patch.name) == patch.read_bytes(), patch.name)

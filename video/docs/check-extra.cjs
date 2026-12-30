@@ -5,6 +5,12 @@ module.exports = async ({page, assert, isOfflineFile}) => {
     await page.evaluate(id => { location.hash = id }, id)
     await page.waitForFunction(id => SCManual.getState().active.id === id, id)
   }
+  await visit('analog-video')
+  await page.waitForSelector('#analog-rate')
+  await page.selectOption('#analog-rate','96000')
+  assert((await page.textContent('#analog-clock')).includes('74.07 scans/s'), 'Analog scan clock')
+  await page.waitForFunction(()=>['Two VCV Scopes','Rack comparison'].every(prefix=>
+    Array.from(document.querySelectorAll('#content img')).some(i=>i.alt.startsWith(prefix) && i.naturalWidth>1000)))
   for (const [oldId,id] of [['VideoToSignal','LumaProbe'],['SignalToVideo','LumaDrive'],['ShaderCult','ShaderRite'],['ShaderCultCV','ShaderRiteCV']]) {
     await page.evaluate(key => { location.hash = key+'/1' }, oldId)
     await page.waitForFunction(key => SCManual.getState().active.id === key, id)

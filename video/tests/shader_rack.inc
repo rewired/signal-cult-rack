@@ -1,5 +1,27 @@
 // Called from the isolated Rack test host, after offscreen processing has warmed up.
 void checkShaderRite(app::RackWidget* rack, std::ostream& log) {
+	// Exercise the shared onboard and expander bank normalisation.
+	rack::engine::Input bank[8]{};
+	for (int width : {0, 1, 3, 8, 16}) {
+		bank[0].channels = width;
+		for (int i = 0; i < width; ++i)
+			bank[0].setVoltage(float(i + 1), i);
+		for (int overrideRow : {0, 2, 7}) {
+			if (overrideRow) {
+				bank[overrideRow].channels = 1;
+				bank[overrideRow].setVoltage(-3.f);
+			}
+			for (int i = 0; i < 8; ++i) {
+				bool connected = false;
+				bool patched = overrideRow && i == overrideRow;
+				float v = shaderBankVoltage(bank, i, connected);
+				requireVector(connected == (patched || i < width), "Shader CV ring connection");
+				requireVector(v == (patched ? -3.f : i < width ? float(i + 1) : 0.f), "Shader CV lane");
+			}
+			if (overrideRow)
+				bank[overrideRow].channels = 0;
+		}
+	}
 	auto* panel = dynamic_cast<ShaderRitePanel*>(rack->getModule(1));
 	requireVector(panel, "Shader Rite panel");
 	auto* host = static_cast<ShaderRite*>(panel->module);

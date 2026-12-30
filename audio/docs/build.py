@@ -31,7 +31,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'rift': 'Strange Pact', 'tape': 'Tape', 'particles': 'Particles'}
+manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'rift': 'Strange Pact', 'tape': 'Tape', 'tension': 'Tension', 'revenant': 'Revenant', 'nixie': 'Cold Cathode', 'hot-cathode': 'Hot Cathode', 'rotor': 'rotor', 'particles': 'Particles'}
 for key, name in manual_names.items():
     config = root.parent / "particles/docs" if key == "particles" else root / "docs" / key
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
@@ -55,6 +55,23 @@ if site:
     shutil.copyfile(docs / 'panels/all-dark.svg', assets / 'all-dark.svg')
     shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'filter-dark.png')
     shutil.copyfile(root / 'docs/score/media/Score-dark.webp', assets / 'Score-dark.webp')
+    for panel in [
+        docs / 'panels/DriftInPoly-dark.svg', docs / 'panels/DriftOutPoly-dark.svg',
+        root / 'docs/filtercult/media/control-dark.png',
+        root / 'docs/score/media/ScoreIn-dark.webp', root / 'docs/score/media/ScoreOut-dark.webp',
+        root / 'docs/ampcone/media/Amp-dark.webp', root / 'docs/ampcone/media/Cone-dark.webp',
+        root / 'docs/rift/media/Rift-dark.webp', root / 'docs/tape/media/Tape-dark.webp',
+        root / 'docs/tension/media/Tension-dark.webp',
+        root / 'docs/revenant/media/Revenant-dark.webp',
+        root / 'docs/nixie/media/Nixie-dark.webp',
+        root / 'docs/hot-cathode/media/HotCathode-dark.webp',
+        root / 'docs/rotor/media/Rotor-dark.png',
+        root / 'docs/rotor/media/Gearbox-dark.png',
+        root / 'docs/nixie/media/NixieOverdrive-dark.webp',
+        *(root.parent / f'particles/docs/captures/{name}-dark.png'
+          for name in ('Imprint', 'Dust', 'Decay', 'Corrupt')),
+    ]:
+        shutil.copyfile(panel, assets / panel.name)
     for theme in ('light', 'dark'):
         filename = f'Plate4P-{theme}.svg'
         shutil.copyfile(root / 'docs/panels' / filename, assets / filename)
@@ -102,7 +119,7 @@ if not site and not args.manuals_only:
         stage = Path(folder)
         archive = stage / f'{prefix}-Patches.zip'
         with ReleaseZip(archive, compresslevel=2) as z:
-            for path in [*patches, examples / 'README.md']:
+            for path in [*patches, examples / 'README.md', *sorted(examples.glob('*/Guide.md')), examples / 'rotor/Iron Return.wav']:
                 z.write(path, path.relative_to(examples))
             for path in [root / 'LICENSE', root / 'NOTICES.md', *sorted((root / 'licenses').glob('*.txt'), key=Path.as_posix)]:
                 z.write(path, path.relative_to(root))
@@ -110,6 +127,7 @@ if not site and not args.manuals_only:
             z.write(root / 'docs' / 'START HERE.txt', 'START HERE.txt')
             z.write(kit / 'docs' / 'signal cult.vcvm', 'signal cult.vcvm')
             z.write(kit / 'docs' / 'classic' / 'signal cult.vcvm', 'classic/signal cult.vcvm')
+            z.write(root / 'FilterRite.html', 'FilterCult.html')
             for name in manuals:
                 z.write(root / f'{name}.html', f'{name}.html')
 

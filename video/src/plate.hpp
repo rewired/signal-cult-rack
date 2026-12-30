@@ -24,7 +24,7 @@ static const char* collectionBadge(const rack::plugin::Model* model) {
 #endif
 }
 
-struct Plate : sc::PlateModule {
+struct Plate : sc::WithPortLanes<sc::PlateModule, video::VideoPorts> {
     bool enabled = true;
 
     Plate() {

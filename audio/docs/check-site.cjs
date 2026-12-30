@@ -47,14 +47,27 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.click('.entry-actions button')
    assert(await page.locator('.audio-intro').evaluate(el => el === document.activeElement))
    assert.equal(page.url(), base)
-   for (const image of await page.locator('.panel img').all()) {
-    assert(await image.evaluate(img=>{
-     const frame=img.parentElement.getBoundingClientRect(), box=img.getBoundingClientRect()
-     return frame.width>0 && frame.height>0 && box.left<=frame.left+1 && box.right>=frame.right-1 &&
-       box.top<=frame.top+1 && box.bottom>=frame.bottom-1
-    }), 'Incomplete panel crop at '+width)
+   const modules = require('../../plugin.json').modules.filter(m=>m.manualUrl?.startsWith(registry.products.audio.siteUrl))
+   const cards = page.locator('.group article')
+   assert.deepEqual((await cards.locator('h3').allTextContents()).sort(),modules.map(m=>m.name).sort())
+   assert.equal(await cards.last().getAttribute('id'),'plate')
+   for (const module of modules) {
+    const card = cards.filter({has:page.getByRole('heading',{name:module.name,exact:true})})
+    const href = module.manualUrl.slice(registry.products.audio.siteUrl.length)
+    if (href !== '#plate') {
+     assert.equal(await card.locator('a.panel').getAttribute('href'),href)
+     assert.equal(await card.locator('.links a').first().getAttribute('href'),href)
+    }
+    assert(await card.evaluate(el=>{
+     const frame=el.querySelector('.panel').getBoundingClientRect()
+     const hp=parseInt(el.querySelector('small').textContent)
+     return [...el.querySelectorAll('.panel img')].every(img=>{
+      const box=img.getBoundingClientRect()
+      return box.height>0 && Math.abs(box.width-box.height*hp*15/380)<1 &&
+       box.left>=frame.left && box.right<=frame.right && box.top>=frame.top && box.bottom<=frame.bottom
+     })
+    }), 'Panel bounds or proportions for '+module.name+' at '+width)
    }
-   assert.equal(await page.locator('article').count(),4)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert.equal(await page.locator('nav a').last().getAttribute('href'), (process.env.SC_PAGES_HOME || registry.homeUrl) + '#combined')
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
@@ -86,8 +99,11 @@ const base = process.env.SC_PAGES_URL || registry.products.audio.siteUrl
    await page.waitForSelector('article .hot')
    assert.equal(await page.locator('.manual-cover, #content .setup, #content .begin').count(),0)
    await page.goto(base)
-   for (const [module,chapter] of [['drift','all'],['score','score'],['filtercult','tour'],['overchoir','overchoir']]) {
-    await page.click('.panel[href^="'+module+'/"]')
+   for (const {manualUrl} of modules) {
+    const href = manualUrl.slice(registry.products.audio.siteUrl.length)
+    if (href === '#plate') continue
+    const [module,chapter] = href.split('/#')
+    await page.click('.panel[href="'+module+'/#'+chapter+'"]')
     await page.waitForURL(base+module+'/#'+chapter)
     await page.waitForSelector('article .hot')
     if (module === 'drift') {

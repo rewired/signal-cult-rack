@@ -181,6 +181,35 @@ struct Snapshot {
 	json_t* lanes=json_array();
 	json_t* expanders=json_array();
 
+	// Stop at the actual analog boundary. Record the received samples, so
+	// replay needs neither the external plugin nor a live feedback loop.
+	engine::Input phase{};
+	bool hasAnalog=false;
+	int analogSource(const LiveRoutes& routes, StyledModule* dest, PortWidget* input) {
+		auto* jack=dynamic_cast<VideoPort*>(input);
+		if (!jack || !jack->acceptsAnalog()) return -1;
+		const GraphInput key{dest->id,input->portId};
+		auto* lane=dest->wire(key.port,false);
+		const int options=lane ? lane->settings.load() : 0;
+		if (!routes.lanes.count(key) && (!(options&15) || !routes.graph.source(key))) return -1;
+		const int index=int(json_array_size(nodes));
+		auto* model=pluginInstance->getModel("LumaDrive");
+		check(model,"Missing analog decoder");
+		std::unique_ptr<Module> decoder(model->createModule());
+		// Rack assigns live IDs within the JSON-safe 53-bit range.
+		decoder->id=(int64_t(1)<<60)+index;
+		decoder->params[LumaDrive::MODE].setValue((options&15) ? (options&15) : int(luma::Adaptive));
+		decoder->params[LumaDrive::ANALOG_RANGE].setValue((options>>4)&3);
+		decoder->params[LumaDrive::SYNC_DELAY].setValue(options>>6);
+		auto* node=decoder->toJson();
+		json_object_set_new(node,"takeAnalog",json_boolean((options&15)==0));
+		json_array_append_new(nodes,node);
+		inputs.push_back(&dest->inputs.at(key.port));
+		json_array_append_new(lanes,json_pack("[ii]",index,LumaDrive::SIGNAL));
+		hasAnalog=true;
+		return index;
+	}
+
 	int visit(const LiveRoutes& routes, int64_t moduleId) {
 		auto it=ids.find(moduleId);
 		if(it!=ids.end()) return it->second;
@@ -191,7 +220,7 @@ struct Snapshot {
 		check(m->model->slug!="TakeLab","Unsupported take source");
 		check(m->model->slug!="Splice" && m->model->slug!="VideoReceive",
 			"Bridge and Video Receive need live sources. Record their output as media first.");
-		int id=int(ids.size());
+		int id=int(json_array_size(nodes));
 		ids[moduleId]=id;
 		guards.emplace_back(m);
 		json_array_append_new(nodes,m->toJson());
@@ -208,13 +237,18 @@ struct Snapshot {
 			media.push_back({state.timeline,{}});
 			state.timeline->read(media.back().selected);
 		}
+		// An explicit Luma Drive may switch to a synchronized mode during
+		// the take. Keep its automation and record the clock even in Level.
+		if (dynamic_cast<LumaDrive*>(m)) hasAnalog=true;
 		params.add(*m);
 		for(auto* input:node->getInputs()) {
 			const GraphInput key{moduleId,input->portId};
 			check(!routes.invalid.count(key),"Unsupported video source");
-			if(auto* sampled=m->sampledTakeInput(key.port); sampled && routes.graph.source(key)) {
+			if(auto* sampled=m->sampledTakeInput(key.port); sampled && (routes.graph.source(key) || routes.lanes.count(key))) {
 				inputs.push_back(sampled);
 				json_array_append_new(lanes,json_pack("[ii]",id,key.port));
+			} else if(int analog=analogSource(routes,m,input); analog>=0) {
+				json_array_append_new(wires,json_pack("[iiii]",id,key.port,analog,0));
 			} else if(auto* output=routes.graph.source(key)) {
 				const TakeWire wire{id,key.port,visit(routes,output->module),output->port};
 				json_array_append_new(wires,json_pack("[iiii]",wire.destination,wire.input,wire.source,wire.output));
@@ -225,7 +259,7 @@ struct Snapshot {
 		}
 		if(auto* mesh=dynamic_cast<Mesh*>(m)) {
 			if(auto* exp=dynamic_cast<MeshCV*>(mesh->rightExpander.module); exp && !exp->isBypassed() && !ids.count(exp->id)) {
-				int expId=int(ids.size());
+				int expId=int(json_array_size(nodes));
 				ids[exp->id]=expId;
 				guards.emplace_back(exp);
 				json_array_append_new(nodes,exp->toJson());
@@ -245,7 +279,7 @@ struct Snapshot {
 			auto* exp=m->leftExpander.module;
 			if(exp && exp->model && exp->model->plugin==pluginInstance && exp->model->slug==expected &&
 				!exp->isBypassed() && !ids.count(exp->id)) {
-				int expId=int(ids.size());
+				int expId=int(json_array_size(nodes));
 				ids[exp->id]=expId;
 				guards.emplace_back(static_cast<StyledModule*>(exp));
 				json_array_append_new(nodes,exp->toJson());
@@ -265,7 +299,7 @@ struct Snapshot {
 			for(int bank=0;bank<kShaderRiteMaxBanks;++bank) {
 				auto* exp=dynamic_cast<ShaderRiteCV*>(leftMod->rightExpander.module);
 				if(!exp || exp->isBypassed() || ids.count(exp->id)) break;
-				int expId=int(ids.size());
+				int expId=int(json_array_size(nodes));
 				ids[exp->id]=expId;
 				guards.emplace_back(exp);
 				json_array_append_new(nodes,exp->toJson());
@@ -294,10 +328,20 @@ struct Snapshot {
 		auto* source=routes.graph.source(key);
 		auto* node=source?liveNode(source->module):nullptr;
 		auto* output=node?dynamic_cast<VideoPort*>(node->getOutput(source->port)):nullptr;
-		check(output && output->kind!=VideoKind::Vector,"Connect a video source");
-		visit(routes,source->module);
+		int outputPort=0;
+		if (analogSource(routes,recorder,input)<0) {
+			check(output && output->kind!=VideoKind::Vector,"Connect a video source");
+			visit(routes,source->module);
+			outputPort=source->port;
+		}
+		if (hasAnalog) {
+			// One constant lane shared by all decoders, emitted once on sample zero.
+			phase.channels=1;
+			inputs.push_back(&phase);
+			json_object_set_new(root.get(),"analogPhase",json_true());
+		}
 		if(!json_array_size(expanders)) json_object_del(root.get(),"expanders");
-		json_object_set_new(root.get(),"output",json_integer(source->port));
+		json_object_set_new(root.get(),"output",json_integer(outputPort));
 		check(rate>0 && fps.numerator>0 && fps.denominator>0,"Invalid clock");
 		json_object_set_new(root.get(),"clock",json_pack("[iii]",rate,fps.numerator,fps.denominator));
 		json_object_set_new(root.get(),"fit",json_integer(int(currentProjectFormat().fit)));
@@ -417,6 +461,7 @@ struct Capture {
 		auto i=count.load(std::memory_order_relaxed);
 		if(args.sampleRate!=rate || (i && expected!=args.frame)) return fail("Audio clock changed");
 		expected=args.frame+1;
+		if(!i && graph->hasAnalog) graph->phase.voltages[0]=float(luma::phaseIndex(args.frame));
 		for(const auto& guard:graph->guards) if(guard.changed()) return fail("Graph changed");
 		auto* begin=scratch.data();
 		auto* p=begin+16;
@@ -466,6 +511,7 @@ namespace video::performance {
 std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module);
 
 struct Export {
+	engine::Input phase{};
 #ifdef SC_PERF_TEST
 	// Count only replay fallbacks, excluding live panels created by test fixtures.
 	inline static thread_local size_t panelCreations = 0;
@@ -504,7 +550,7 @@ struct Export {
 	int rate=0, output=0;
 	VideoProgram shader;
 	Frame preview;
-	RenderTarget packed;
+	RenderTarget packed, analogCanvas;
 	RecordingFormat format;
 	ExportQueue queue;
 	std::shared_ptr<LinkedProgram> packer;
@@ -563,7 +609,16 @@ struct Export {
 			auto* savedId=json_object_get(j,"id");
 			check(json_is_integer(savedId) && json_integer_value(savedId)>=0,"Invalid take module ID");
 			ids.push_back(json_integer_value(savedId));
-			for(auto& p:m->params) params.push_back(&p);
+			auto* decoder=dynamic_cast<LumaDrive*>(m.get());
+			if (decoder && json_is_true(json_object_get(root,"analogPhase")))
+				decoder->takePhase=&phase;
+			if(auto* marker=json_object_get(j,"takeAnalog")) {
+				check(decoder && decoder->takePhase && json_is_boolean(marker)
+					&& decoder->mode()>=luma::Mono,"Invalid analog take decoder");
+				decoder->takeAuto=json_is_true(marker);
+			} else {
+				for(auto& p:m->params) params.push_back(&p);
+			}
 			auto* module=dynamic_cast<StyledModule*>(m.get());
 			check(module,"Expected a video module");
 			modulation.collect(*module);
@@ -639,6 +694,7 @@ struct Export {
 		}
 		auto* lanes=json_object_get(root,"lanes");
 		json_array_foreach(lanes,i,j) inputs.push_back(&nodes.at(number(j,0)).module()->inputs.at(number(j,1)));
+		if(json_is_true(json_object_get(root,"analogPhase"))) inputs.push_back(&phase);
 		if(auto* exps=json_object_get(root,"expanders")) {
 			std::set<int> seenLeft, seenRight;
 			json_array_foreach(exps,i,j) {
@@ -791,6 +847,17 @@ struct Export {
 		auto image=nodes.front().renderer()->render(ctx,output);
 #endif
 		if(image.error) throw std::runtime_error(image.error);
+		// Raster decoders and effects that preserve input resolution may
+		// return a small grid. Fit it once, after all downstream processing.
+		if (phase.channels && image.texture.id && image.texture.size!=format.size) {
+			check(analogCanvas.resize(format.size,GL_RGBA16),"Analog output unavailable");
+			const auto placement=placeMedia(image.texture.size,format.size,project.fit);
+			glBindFramebuffer(GL_FRAMEBUFFER,analogCanvas.fbo);
+			glViewport(0,0,format.size.width,format.size.height);
+			shader.draw(Pass::MediaResize,format.size,image.texture,{},0,
+				placement.scaleX,placement.scaleY,placement.offsetX,placement.offsetY);
+			image.texture=analogCanvas.texture;
+		}
 		check(image.texture.id && image.texture.size==format.size,"Invalid rendered frame");
 		preview=image;
 		++frame;

@@ -1,19 +1,25 @@
 SC_KIT_DIR ?= ../shared/kit
 SOURCES += src/plugin.cpp src/drift/plugin.cpp src/score/plugin.cpp src/filtercult/plugin.cpp src/overchoir/plugin.cpp
+SOURCES += src/nixie/plugin.cpp src/hotcathode/plugin.cpp
+build/src/hotcathode/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+SOURCES += src/rotor/plugin.cpp
+build/src/rotor/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/nixie/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 SOURCES += src/ampcone/plugin.cpp
 build/src/ampcone/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 # The combined build registers the same instrument through the video node adapter.
 ifneq ($(PART),audio)
 SOURCES += src/rift/plugin.cpp
 endif
-SOURCES += src/tape/plugin.cpp
+SOURCES += src/tape/plugin.cpp src/tension/plugin.cpp src/revenant/plugin.cpp
+build/src/tension/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
-build/src/tape/plugin.cpp.o build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/revenant/plugin.cpp.o build/src/tape/plugin.cpp.o build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
 # Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
@@ -86,6 +92,12 @@ test-ampcone:
 	$(RACK_TEST_ENV) ./build/check-ampcone
 
 
+.PHONY: test-tension
+test-tension:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tension.cpp -o build/check-tension
+	./build/check-tension
+
 .PHONY: test-tape
 test-tape:
 	@mkdir -p build
@@ -109,4 +121,52 @@ test-rift-rack:
 	$(RACK_TEST_ENV) ./build/check-rift-rack
 
 
-test-native: test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-rift test-rift-rack
+.PHONY: benchmark-effects
+benchmark-effects:
+	mkdir -p build
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/benchmark-effects.cpp -o build/benchmark-effects
+	./build/benchmark-effects
+
+.PHONY: test-revenant
+test-revenant:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror tests/revenant.cpp -o build/check-revenant
+	./build/check-revenant
+
+.PHONY: test-tubes
+test-tubes:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/tubes.cpp -o build/check-tubes
+	./build/check-tubes
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/basic.cpp -o build/check-basic
+	./build/check-basic
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/ecc83.cpp -o build/check-ecc83
+	./build/check-ecc83
+
+.PHONY: test-tube-distortion
+test-tube-distortion:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/distortion.cpp -o build/check-distortion
+	./build/check-distortion
+
+.PHONY: test-hot-cathode
+test-hot-cathode:
+	@mkdir -p build
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/hotcathode.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-hot-cathode
+	$(RACK_TEST_ENV) ./build/check-hot-cathode
+
+.PHONY: test-nixie
+test-nixie:
+	@mkdir -p build
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/nixie.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-nixie
+	$(RACK_TEST_ENV) ./build/check-nixie
+
+.PHONY: test-rotor
+test-rotor:
+	@mkdir -p build
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/rotor.cpp -o build/check-rotor
+	./build/check-rotor
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/rotor_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-rotor-rack
+	$(RACK_TEST_ENV) ./build/check-rotor-rack
+
+test-native: test-rotor test-hot-cathode test-tubes test-tube-distortion test-nixie test-revenant test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-tension test-rift test-rift-rack

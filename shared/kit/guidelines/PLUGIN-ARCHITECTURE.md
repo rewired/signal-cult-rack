@@ -63,6 +63,8 @@ Reserve the first rows for resource selection and related actions on modules tha
 
 ### Patching ergonomics and jack alignment
 
+Always place the main input at the bottom left and the main output at the bottom right. Align their jack centers on the same baseline. Keep the main jacks fixed when swapping CV banks and preserve port IDs when revising an existing layout.
+
 Plan cable routes in the first panel sketch. Start with the connections people will use together. Leave room to insert and remove plugs, read labels and operate nearby controls with those cables in place.
 
 Align jack centers in consistent rows and columns wherever practical. When a row represents one track or channel, aim to carry its centerline across input banks, display rows, outputs and adjacent expanders. Give plug clearance, readable labels and access to controls priority when exact alignment would compromise them.

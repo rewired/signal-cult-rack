@@ -1,6 +1,7 @@
 #pragma once
 
 #include <sc/ui.hpp>
+#include <sc/port_lanes.hpp>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -18,16 +19,27 @@ inline NVGcolor brandRed(bool onGlass = false) {
 	return sc::accentColor(sc::kSignalCultRed, onGlass || settings::preferDarkPanels);
 }
 
+struct AnalogPortState;
+using AnalogWire = sc::PortLane;
+struct VideoPorts : sc::PortLanes {
+	using sc::PortLanes::PortLanes;
+	AnalogWire* makeLane(bool output) override;
+	void savePortSettings(json_t* root);
+	void loadPortSettings(json_t* root);
+	int64_t replayId = -1;
+	int64_t graphId() const { return replayId >= 0 ? replayId : owner.id; }
+	virtual void portSettingsChanged() {}
+};
+
 struct CvControl;
-struct StyledModule : sc::ui::CvBankModule {
+struct StyledModule : sc::WithPortLanes<sc::ui::CvBankModule, VideoPorts> {
+	void portSettingsChanged() override { routingChanged(); }
 	virtual bool parameterLocked(int) const { return false; }
 	// A video-to-DSP converter may record the sampled values as a polyphonic input.
 	virtual engine::Input* sampledTakeInput(int) { return nullptr; }
 	virtual void collectTakeControls(std::vector<CvControl*>&) {}
 	// Signal changes on the engine side. Only the UI captures cable topology.
 	inline static std::atomic<uint64_t> graphRevision{1};
-	int64_t replayId = -1;
-	int64_t graphId() const { return replayId >= 0 ? replayId : id; }
 	void routingChanged() { ++*takeRevision; ++graphRevision; }
 	// The Recorder checks these tokens on the engine thread before using any
 	// captured port pointers. Rack removes modules between processing blocks.
@@ -35,7 +47,7 @@ struct StyledModule : sc::ui::CvBankModule {
 	void onRemove(const RemoveEvent& e) override { routingChanged(); sc::ModuleBase::onRemove(e); }
 	void onPortChange(const PortChangeEvent& e) override {
 		if(e.type==engine::Port::INPUT) routingChanged();
-		sc::ModuleBase::onPortChange(e);
+		WithPortLanes::onPortChange(e);
 	}
 	void onBypass(const BypassEvent& e) override { routingChanged(); sc::ModuleBase::onBypass(e); }
 	void onUnBypass(const UnBypassEvent& e) override { routingChanged(); sc::ModuleBase::onUnBypass(e); }
@@ -302,11 +314,14 @@ struct SignalPort : sc::ui::ConnectionPort<PJ301MPort> {
 		return typed && typed->videoSignal;
 	}
 
+	virtual bool acceptsAnalog() const { return false; }
 	bool acceptsDraggedCables() const {
 		for (CableWidget* cable : APP->scene->rack->getIncompleteCables()) {
 			PortWidget* fixed = type == engine::Port::INPUT ? cable->outputPort : cable->inputPort;
-			if (fixed && isVideo(fixed) != videoSignal)
-				return false;
+			if (fixed && isVideo(fixed) != videoSignal) {
+				auto* video = videoSignal ? this : dynamic_cast<const SignalPort*>(fixed);
+				if (!video || !video->acceptsAnalog()) return false;
+			}
 		}
 		return true;
 	}
@@ -351,6 +366,13 @@ struct VideoPort : SignalPort {
 	VideoHoverPreview* hoverPreview = nullptr;
 	bool previewNeedsCable = false;
 
+	std::shared_ptr<AnalogPortState> analog;
+	bool acceptsAnalog() const override {
+		return kind==VideoKind::Image || kind==VideoKind::Mask || kind==VideoKind::Channel;
+	}
+	void step() override;
+	void appendContextMenu(ui::Menu*) override;
+	void onContextDestroy(const ContextDestroyEvent&) override;
 	VideoPort() : SignalPort(true) {}
 	~VideoPort() override;
 

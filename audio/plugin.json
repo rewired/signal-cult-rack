@@ -146,6 +146,58 @@
         "Effect"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/tape/#tape"
+    },
+    {
+      "slug": "Tension",
+      "name": "Tension",
+      "description": "Three-spring stereo reverb with independent drip and decay CV",
+      "tags": [
+        "Reverb",
+        "Effect"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/tension/#tension"
+    },
+    {
+      "slug": "Revenant",
+      "name": "Revenant",
+      "description": "Stereo granular feedback with eight generations, morphing windows, freeze and external insert",
+      "tags": ["Granular", "Delay", "Effect"],
+      "manualUrl": "https://docs.signal-cult.works/audio/revenant/#revenant"
+    },
+    {
+      "slug": "Nixie",
+      "name": "Cold Cathode",
+      "description": "IN-12B gas discharge distortion with current and voltage taps, optical CV and ignition triggers",
+      "tags": ["Distortion", "Effect", "Visual"],
+      "manualUrl": "https://docs.signal-cult.works/audio/nixie/#nixie"
+    },
+    {
+      "slug": "NixieOverdrive",
+      "name": "Cathode Overdrive",
+      "description": "Left expander for Cold Cathode with ten digit gates and one decimal point gate",
+      "tags": ["Expander"],
+      "manualUrl": "https://docs.signal-cult.works/audio/nixie/#overdrive"
+    },
+    {
+      "slug": "HotCathode",
+      "name": "Hot Cathode",
+      "description": "Stereo tube stages with 6P1, ECC83, EL84, 6V6GT, EL34, KT88 and 300B",
+      "tags": ["Distortion", "Effect", "Visual"],
+      "manualUrl": "https://docs.signal-cult.works/audio/hot-cathode/#hot-cathode"
+    },
+    {
+      "slug": "Rotor",
+      "name": "rotor",
+      "description": "Electromechanical oscillator with six motor designs, Servo, Free and Coast modes, bearing noise and shaft motion",
+      "tags": ["Oscillator", "Noise", "Polyphonic"],
+      "manualUrl": "https://docs.signal-cult.works/audio/rotor/#rotor"
+    },
+    {
+      "slug": "RotorGearbox",
+      "name": "gearbox",
+      "description": "Right-hand rotor expander for CV control of PHASE and INDEX division and multiplication",
+      "tags": ["Expander", "Clock modulator"],
+      "manualUrl": "https://docs.signal-cult.works/audio/rotor/#gearbox"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

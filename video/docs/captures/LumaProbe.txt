@@ -2,7 +2,7 @@
 P	0	150	73.625	SCAN ROW	0	1	0.5	50%
 P	1	150	100.875	CV PROBE POSITION	0	1	0.5	50%
 P	2	150	128.125	AUDIO FREQUENCY	-4	6	0	55 Hz
-P	3	-1	-1	MODE	0	1	0	Scan row	Scan row	Raster
+P	3	-1	-1	MODE	0	4	0	Scan row	Scan row	Raster	Mono 48	RAW 16	Distributed
 P	4	-1	-1	RASTER SIZE	0	7	1	1
 I	1	31	73.625	Scan row CV
 I	2	31	100.875	CV probe position CV

@@ -18,6 +18,12 @@
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
+## What's new in 2.3.0
+
+Signal Cult reaches 100 modules. Explore three-spring reverb with Tension, granular feedback with Revenant and tube circuits with Cold Cathode, Cathode Overdrive and Hot Cathode. Drive sound and shaders from rotor and gearbox. The [Audio examples](audio/examples/) include fourteen new patches and listening guides.
+
+Connect a scope or filter to video, or feed an oscillator into a video input. Read [Analog video over Rack cables](https://docs.signal-cult.works/video/#analog-video) for signal levels, scanning and feedback. Render older Luma Drive takes with the original build before switching versions.
+
 ## What's new in 2.2.3
 
 Play spectral chords with Overchoir, couple two oscillators in Strange Pact or turn video into notes with Particles. Preview Filter Rite models on the incoming signal, pair AMP with CONE and record stereo loops with Tape. Pitch Halo visualizes notes and Shader Rite Audio feeds audio analysis to shaders.

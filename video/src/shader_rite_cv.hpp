@@ -65,7 +65,7 @@ struct ShaderRiteCV : StyledModule {
 			const std::string name = string::f("Expander Param %d", i + 1);
 			configParam(P0 + i, 0.f, 1.f, 0.5f, name, "%", 0.f, 100.f);
 			configParam(P0_CV + i, -1.f, 1.f, 0.f, name + " CV influence", "%", 0.f, 100.f);
-			configInput(IN0 + i, name + " CV");
+			configInput(IN0 + i, name + (i ? " CV" : " CV (poly channels 1-8)"));
 			configOutput(OUT0 + i, string::f("Shader CV output %d", i + 1));
 			connected[i].store(false, std::memory_order_relaxed);
 			volts[i].store(0.f, std::memory_order_relaxed);
@@ -169,8 +169,8 @@ struct ShaderRiteCV : StyledModule {
 		float localParams[8]{};
 		uint32_t localOutMask = 0;
 		for (int i = 0; i < 8; ++i) {
-			const bool conn = inputs[IN0 + i].isConnected();
-			const float v = conn ? inputs[IN0 + i].getVoltage() : 0.f;
+			bool conn;
+			const float v = shaderBankVoltage(&inputs[IN0], i, conn);
 			if (uiTick) {
 				connected[i].store(conn, std::memory_order_relaxed);
 				volts[i].store(v, std::memory_order_relaxed);

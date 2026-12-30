@@ -2,6 +2,28 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
+## 2.3.0
+
+### Audio
+
+Signal Cult now has 100 modules. Explore seven new additions with 14 new patches in the Audio ZIP.
+
+- **Tension** sends stereo audio through three springs. Shape the initial drip and the decay independently.
+- **Revenant** feeds grains through eight generations with clock sync, freeze and an external insert.
+- **Cold Cathode** turns gas discharge into distortion, optical CV and ignition pulses. Its **Cathode Overdrive** expander exposes ten digit gates and the decimal point.
+- **Hot Cathode** offers seven stereo tube models, from the 6P1 and ECC83 to the 300B.
+- **rotor** models six electric motors. Use **gearbox** to scale the shaft motion, drive quadrature modulation and send eight live values to Shader Rite.
+
+Start with Still Current for motor synthesis or Night Drive VIS for live visuals. For Iron Return, load the included Iron Return.wav in NYSTHI Simpliciter after extraction. See the Audio ZIP guides for dependencies and shortcuts.
+
+### Video
+
+- Shader Rite and each Shader Rite CV bank accept eight channels on the first CV input. Patch an individual row to override that channel.
+
+- IMAGE, MASK and CHANNEL outputs now send a grayscale scan alongside native video. Use a scope, filter or wavefolder on the voltage branch, or patch an oscillator into a video input. See **Analog video over Rack cables** in the Video manual.
+- Recorder saves the voltages where an external processor feeds the video graph, together with the starting scan phase.
+- **Beta compatibility** — Older takes containing Luma Drive may replay automation on the wrong controls. Render those takes with the build that recorded them, or record new takes with this build. Keep the original files.
+
 ## 2.2.3
 
 ### Audio

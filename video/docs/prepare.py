@@ -352,6 +352,8 @@ def prepare(config, *, site, project_root):
   'TUTORIALS':js(tutorials), 'TUTORIALIMAGES':js(tutorialImages),
   'WORKSHOP':js(lessons), 'SOURCE':source, 'DATA':js(db),
   'INTRO':uri(docs/'cables/intro.png',lossless=True),
+  'ANALOG_SCOPE':uri(docs/'cables/analog-scope.png',lossless=True),
+  'ANALOG_COMPARISON':uri(docs/'cables/analog-comparison.png',lossless=True),
   'DIGITAL_CABLES_DARK':uri(docs/'cables/digital-comparison-dark.png',lossless=True),
   'DIGITAL_CABLES_LIGHT':uri(docs/'cables/digital-comparison-light.png',lossless=True),
   'INTERNAL':meta['version'], 'CV':uri(d/'cv.png',lossless=True),

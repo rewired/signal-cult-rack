@@ -1,0 +1,1421 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "rotor": {
+      "site": "../rotor/#rotor",
+      "offline": "rotor.html#rotor",
+      "versioned": "SignalCultAudio-{version}-rotor-Manual.html#rotor"
+    },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
+    },
+    "tape": {
+      "site": "../tape/#tape",
+      "offline": "Tape.html#tape",
+      "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    },
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "overchoir": {
+      "site": "../overchoir/#overchoir",
+      "offline": "Overchoir.html#overchoir",
+      "versioned": "SignalCultAudio-{version}-Overchoir-Manual.html#overchoir"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "rift": {
+      "site": "../rift/#rift",
+      "offline": "Strange Pact.html#rift",
+      "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    },
+    "particles": {
+      "site": "../particles/#imprint",
+      "offline": "Particles.html#imprint",
+      "versioned": "SignalCultAudio-{version}-Particles-Manual.html#imprint"
+    },
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
+    "nixie": {
+      "site": "../nixie/#nixie",
+      "offline": "Cold Cathode.html#nixie",
+      "versioned": "SignalCultAudio-{version}-ColdCathode-Manual.html#nixie"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Hot Cathode",
+  "brandTitle": "hot cathode",
+  "title": "Hot Cathode · Signal Cult Audio",
+  "titleSuffix": "Hot Cathode · Signal Cult Audio",
+  "assets": {
+    "HotCathode-light": "media/HotCathode-light.webp",
+    "HotCathode-dark": "media/HotCathode-dark.webp",
+    "ECC83-light": "media/ECC83-light.webp",
+    "ECC83-dark": "media/ECC83-dark.webp",
+    "EL84-light": "media/EL84-light.webp",
+    "EL84-dark": "media/EL84-dark.webp",
+    "6V6GT-light": "media/6V6GT-light.webp",
+    "6V6GT-dark": "media/6V6GT-dark.webp",
+    "EL34-light": "media/EL34-light.webp",
+    "EL34-dark": "media/EL34-dark.webp",
+    "KT88-light": "media/KT88-light.webp",
+    "KT88-dark": "media/KT88-dark.webp",
+    "300B-light": "media/300B-light.webp",
+    "300B-dark": "media/300B-dark.webp"
+  },
+  "pages": [
+    {
+      "id": "hot-cathode",
+      "name": "Hot Cathode · 6P1",
+      "group": "Distortion",
+      "title": "Hot Cathode — 6P1 / Nutube",
+      "lead": "Start here for low-voltage compression. The Korg Nutube 6P1 is a directly heated twin triode. Its two blue-green areas follow the left and right plate currents. Right-click the panel and choose Tube type to explore all seven models.",
+      "image": "HotCathode",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          108,
+          36,
+          "Drive",
+          "Set the input gain from 0 to 6×. At 1× a ±5 V Rack signal drives the circuit at ±0.5 V. Raise it to flatten peaks and hear stronger harmonics."
+        ],
+        [
+          12,
+          85,
+          108,
+          36,
+          "Bias",
+          "Set the grid bias supply from 0 to 3.3 V. The grid draws current through a resistor, so the actual grid voltage can be lower. Sweep around 2.24 V to change the symmetry of the distortion."
+        ],
+        [
+          12,
+          123,
+          108,
+          36,
+          "Load",
+          "Choose a plate resistor between 100 and 330 kΩ. Higher values usually raise gain and change where the waveform compresses. Compare at matched listening levels."
+        ],
+        [
+          12,
+          161,
+          108,
+          36,
+          "Supply",
+          "Change the simulated supply from 5 to 30 V. Lower it to reduce headroom. The 5 V setting is an approximation. Fast changes can produce a transient even with no audio patched."
+        ],
+        [
+          12,
+          199,
+          108,
+          36,
+          "Level",
+          "Scale the processed signal from 0 to 2× before mixing. Lower LEVEL when increasing DRIVE or LOAD."
+        ],
+        [
+          12,
+          237,
+          108,
+          36,
+          "Mix",
+          "Blend from the delayed dry signal at 0% to fully processed audio at 100%. Both paths have 15 samples of nominal filter delay."
+        ],
+        [
+          12,
+          275,
+          108,
+          36,
+          "In L / Mono",
+          "Patch a mono signal or the left side of a stereo pair. Both audio inputs use the first channel. A disconnected left input supplies 0 V."
+        ],
+        [
+          12,
+          313,
+          108,
+          36,
+          "In R",
+          "Feed the second triode with the right channel. Unplug this input to use the left signal on both sides."
+        ],
+        [
+          379,
+          47,
+          58,
+          36,
+          "Plate A",
+          "Plate voltage of the left triode divided by three, limited to 0–10 V. Includes the resting voltage."
+        ],
+        [
+          379,
+          85,
+          58,
+          36,
+          "Plate B",
+          "Plate voltage of the right triode divided by three, limited to 0–10 V. Includes the resting voltage."
+        ],
+        [
+          379,
+          123,
+          58,
+          36,
+          "Grid A",
+          "Grid current of the left triode as 0–10 V CV. Each 10 µA produces 1 V. Try it on a filter cutoff."
+        ],
+        [
+          379,
+          161,
+          58,
+          36,
+          "Grid B",
+          "Grid current of the right triode as 0–10 V CV. Each 10 µA produces 1 V. Try it on a filter cutoff."
+        ],
+        [
+          379,
+          199,
+          58,
+          36,
+          "Glow A",
+          "Smoothed left anode current, 1 V per 4 µA up to 10 V. The time constant is about 18 ms. The resting current keeps the display lit."
+        ],
+        [
+          379,
+          237,
+          58,
+          36,
+          "Glow B",
+          "Smoothed right anode current, 1 V per 4 µA up to 10 V. The time constant is about 18 ms. The resting current keeps the display lit."
+        ],
+        [
+          379,
+          275,
+          58,
+          36,
+          "Out L / Mono",
+          "Processed left audio. For mono, use this output alone. It does not sum the two channels. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          379,
+          313,
+          58,
+          36,
+          "Out R",
+          "Processed right audio. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          127,
+          48,
+          244,
+          181,
+          "Twin triode",
+          "The two blue-green areas follow the simulated plate currents. A is left and B is right. Both sections share the knob settings and each has its own capacitor history."
+        ],
+        [
+          127,
+          239,
+          244,
+          105,
+          "Operating point",
+          "Compare the smoothed plate currents in microamps and the effective supply voltage, bias setting and load resistance after CV."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "top",
+        "bottom"
+      ],
+      "body": "<p><strong>Which tube should I try?</strong> Use the 6P1 to explore how the input buffer reacts to grid current. Choose the ECC83 for the way a loud peak changes the next note. The five power stages add a transformer and a supply that can sag. Try the EL84 for screen current, the 6V6GT for recovery between notes, the EL34 for cathode bias, the KT88 for transformer feedback and the 300B for even harmonics.</p><p><strong>Why the 6P1 responds early.</strong> The control grid sets the flow of electrons to the plate. Here the grid draws current even at moderate input levels. That current produces a voltage drop across the resistance feeding the grid. Raising BIAS changes both the resting current and how much room each half of a wave has before it flattens. Compare the fast GRID A signal with the slower GLOW A envelope.</p><p><strong>Circuit.</strong> A - Original keeps the first model. B - Calibrated uses fitted plate and grid curves and a revised buffer. B is the default. To compare their original operating points at 12 V and 330 kΩ, use 2.50 V BIAS for A and 2.24 V for B. To isolate the circuit changes, use the same BIAS on both. The model follows the Korg 6P1 Basic Circuit with estimated buffer characteristics and warm filaments.</p><p><strong>Comparing models.</strong> Switching resets stored charge and keeps knob positions and CV depths. Read the new BIAS, SUPPLY and LOAD values on the display. For uninterrupted listening, feed two modules the same signal, match their output levels with LEVEL and crossfade between them. The A and B labels on the panel always mean left and right.</p><p>Drag a knob centre vertically to set its base value. The ring sets signed Influence from −100% to +100%. Each CV input accepts ±10 V. The arc shows the span and the dot follows the effective setting. Disconnect CV to return to the base value. Rack bypass routes each physical input directly to its corresponding output.</p>",
+      "tryIt": "Patch a sine into IN L / MONO and listen to OUT L/MONO at low volume. Start at 12 V with LOAD at 330 kΩ and MIX at 100%. Raise DRIVE from 1× to 3×. Lower SUPPLY, then sweep BIAS slowly around 2.24 V. Listen for changes in the overtones and compare the two current meters. Patch a triangle into IN R to make the two meters diverge.",
+      "keywords": "Nutube 6P1 Korg JFET distortion saturation bias stereo twin triode ECC83 12AX7 tube type model comparison low voltage buffer phosphor"
+    },
+    {
+      "id": "ecc83",
+      "name": "ECC83 / 12AX7",
+      "group": "Distortion",
+      "title": "Hot Cathode — ECC83 / 12AX7",
+      "lead": "Right-click and choose Tube type → ECC83 / 12AX7. This high-gain preamp has two independently driven triodes in one glass envelope. The orange heater stays lit even when plate current falls.",
+      "image": "ECC83",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          108,
+          36,
+          "Drive",
+          "Set the input gain from 0 to 6×. At 1× a ±5 V Rack signal drives the circuit at ±0.5 V. Raise it to flatten peaks and hear stronger harmonics."
+        ],
+        [
+          12,
+          85,
+          108,
+          36,
+          "Bias",
+          "Set the grid bias from −4 to 0 V. More negative values move the stage towards cutoff."
+        ],
+        [
+          12,
+          123,
+          108,
+          36,
+          "Load",
+          "Set the plate load from 22 to 100 kΩ. Higher resistance usually increases small-signal gain."
+        ],
+        [
+          12,
+          161,
+          108,
+          36,
+          "Supply",
+          "Set the high voltage supply from 150 to 300 V. The plate voltage is lower under load. Fast changes may produce transients."
+        ],
+        [
+          12,
+          199,
+          108,
+          36,
+          "Level",
+          "Scale the processed signal from 0 to 2× before mixing. Lower LEVEL when increasing DRIVE or LOAD."
+        ],
+        [
+          12,
+          237,
+          108,
+          36,
+          "Mix",
+          "Blend from the delayed dry signal at 0% to fully processed audio at 100%. Both paths have 15 samples of nominal filter delay."
+        ],
+        [
+          12,
+          275,
+          108,
+          36,
+          "In L / Mono",
+          "Patch a mono signal or the left side of a stereo pair. Both audio inputs use the first channel. A disconnected left input supplies 0 V."
+        ],
+        [
+          12,
+          313,
+          108,
+          36,
+          "In R",
+          "Feed the second triode with the right channel. Unplug this input to use the left signal on both sides."
+        ],
+        [
+          379,
+          47,
+          58,
+          36,
+          "Plate A",
+          "Plate voltage of the left triode divided by 30, limited to 0–10 V. Includes the resting voltage."
+        ],
+        [
+          379,
+          85,
+          58,
+          36,
+          "Plate B",
+          "Plate voltage of the right triode divided by 30, limited to 0–10 V. Includes the resting voltage."
+        ],
+        [
+          379,
+          123,
+          58,
+          36,
+          "Grid A",
+          "Grid current of the left triode as 0–10 V CV. Each 50 µA produces 1 V. Try it on a filter cutoff."
+        ],
+        [
+          379,
+          161,
+          58,
+          36,
+          "Grid B",
+          "Grid current of the right triode as 0–10 V CV. Each 50 µA produces 1 V. Try it on a filter cutoff."
+        ],
+        [
+          379,
+          199,
+          58,
+          36,
+          "Glow A",
+          "Smoothed left anode current, 1 V per 0.2 mA up to 10 V. The time constant is about 18 ms. GLOW follows current independently of the heater light."
+        ],
+        [
+          379,
+          237,
+          58,
+          36,
+          "Glow B",
+          "Smoothed right anode current, 1 V per 0.2 mA up to 10 V. The time constant is about 18 ms. GLOW follows current independently of the heater light."
+        ],
+        [
+          379,
+          275,
+          58,
+          36,
+          "Out L / Mono",
+          "Processed left audio. For mono, use this output alone. It does not sum the two channels. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          379,
+          313,
+          58,
+          36,
+          "Out R",
+          "Processed right audio. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          127,
+          48,
+          244,
+          181,
+          "Twin triode",
+          "The left and right anode assemblies share a glass envelope. The heater remains lit at low or zero plate current. Use the current bars to follow signal changes."
+        ],
+        [
+          127,
+          239,
+          244,
+          105,
+          "Operating point",
+          "Compare the smoothed plate currents in milliamps and the effective supply voltage, bias setting and load resistance after CV."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "top",
+        "bottom"
+      ],
+      "body": "<p>Right-click and open ECC83 circuit. A - Original uses the earlier JJ fit with grid conduction above zero. B - Coupled (default) draws grid current even slightly below zero and subtracts it from cathode current to obtain plate current. Choose Specimen seed in B. Zero matches both sections. Seeds 1–8 recall different pairs derived from three published fits. These are simulated variations. For a stereo check feed only L/MONO and listen to both outputs. Model and seed changes reset the circuit and are saved with the patch.</p><p><strong>Why a loud note affects the next one.</strong> The grid normally sits below the cathode voltage. A strong positive swing draws grid current and charges the 22 nF input capacitor. As the signal falls, the stored charge pushes the grid more negative. A quieter note just after the peak can be attenuated or clipped on one side until that charge drains through the 1 MΩ return. This is blocking distortion. The effect comes from the input circuit even with a steady supply.</p><p>Drag a knob centre vertically to change its saved value. Drag its ring to change signed Influence from −100% to +100%. Each CV input accepts ±10 V. The display shows the effective voltages and load. A tube change preserves normalized knob positions and CV depths and resets the internal circuit. The type is saved with the patch. Switch back to 6P1 to access its Circuit menu.</p>",
+      "tryIt": "Choose B - Coupled and seed 0. Set SUPPLY to 250 V, LOAD to 100 kΩ, BIAS to −1.30 V, DRIVE to 5× and MIX to 100%. Feed IN L / MONO a quiet sine with occasional short ±5 V bursts. Watch GRID A and OUT L/MONO on a scope. Look for current spikes at the loud peaks, then compare the quiet waveform immediately after the burst with the one before it.",
+      "keywords": "ECC83 12AX7 grid current seed coupled blocking compression overload bias heater plate stereo"
+    },
+    {
+      "id": "el84",
+      "name": "EL84 / 6BQ5",
+      "group": "Distortion",
+      "title": "Hot Cathode — EL84 / 6BQ5",
+      "lead": "Right-click and choose Tube type → EL84. Follow the current that changes course as a note gets louder. This power pentode has a second grid between the control grid and the plate.",
+      "image": "EL84",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          108,
+          36,
+          "Drive",
+          "Input gain from 0 to 6×. At 3×, a ±5 V signal drives the input network at ±6.08 V single-ended or ±14.14 V per side in push-pull."
+        ],
+        [
+          12,
+          85,
+          108,
+          36,
+          "Bias",
+          "Negative grid bias setpoint. At the default knob position it is −7.3 V single-ended or −9.36 V push-pull. The range is about 202% to 52% of this magnitude. Cathode feedback can shift the actual grid voltage."
+        ],
+        [
+          12,
+          123,
+          108,
+          36,
+          "Load",
+          "Reflected load from 40% to 100% of 5.2 kΩ single-ended or 8 kΩ plate-to-plate. Lower it to change the load line."
+        ],
+        [
+          12,
+          161,
+          108,
+          36,
+          "Supply",
+          "Plate supply setpoint from 83.2% to 143.2% of 250 V single-ended or 300 V push-pull. The actual voltage depends on load, bias and supply sag."
+        ],
+        [
+          12,
+          199,
+          108,
+          36,
+          "Level",
+          "Scale the processed signal from 0 to 2× before mixing. Lower LEVEL when increasing DRIVE or LOAD."
+        ],
+        [
+          12,
+          237,
+          108,
+          36,
+          "Mix",
+          "Blend from the delayed dry signal at 0% to fully processed audio at 100%. Both paths have 15 samples of nominal filter delay."
+        ],
+        [
+          12,
+          275,
+          108,
+          36,
+          "In L / Mono",
+          "Patch a mono signal or the left side of a stereo pair. Both audio inputs use the first channel. A disconnected left input supplies 0 V."
+        ],
+        [
+          12,
+          313,
+          108,
+          36,
+          "In R",
+          "Patch the right channel here. Unplug to use the left input on both sides."
+        ],
+        [
+          379,
+          47,
+          58,
+          36,
+          "Plate A",
+          "Left plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          85,
+          58,
+          36,
+          "Plate B",
+          "Right plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          123,
+          58,
+          36,
+          "Grid A",
+          "Left monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          161,
+          58,
+          36,
+          "Grid B",
+          "Right monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          199,
+          58,
+          36,
+          "Glow A",
+          "Left anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          237,
+          58,
+          36,
+          "Glow B",
+          "Right anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          275,
+          58,
+          36,
+          "Out L / Mono",
+          "Processed left audio. For mono, use this output alone. It does not sum the two channels. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          379,
+          313,
+          58,
+          36,
+          "Out R",
+          "Processed right audio. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          127,
+          48,
+          244,
+          181,
+          "EL84 envelope",
+          "A warm heater and the tube family identify the selected model. The graphic is illustrative."
+        ],
+        [
+          127,
+          239,
+          244,
+          105,
+          "Operating point",
+          "Read the mean current per tube and the CV-adjusted control setpoints. Use the GRID outputs to monitor dynamic supply changes."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "top",
+        "bottom"
+      ],
+      "body": "<p><strong>Where the current goes.</strong> The control grid (G1) sets how strongly the tube conducts. The screen grid (G2) attracts electrons towards the plate and collects some of them. When a strong signal pulls the plate voltage low, the screen can collect a much larger share. With resistance in the supply, this extra current lowers the screen voltage and reduces gain. The fit uses 465 pulsed measurements from one EL84. The rising screen current is especially clear at low plate voltage.</p><p><strong>Output stage.</strong> Single-ended uses one tube per channel. Push-pull drives a pair in opposite directions through a centre-tapped transformer. LOAD is the resistance seen by the primary winding, plate to plate for a pair. The drawing represents the selected type. A and B are the left and right channels.</p><p><strong>Screen connection.</strong> Separate supply lets you select 80%, 100% or 110% of the nominal screen voltage. Ultralinear follows 40% of the plate swing. Triode ties the screen to the plate. At 100% the separate screen setpoint follows SUPPLY.</p><p><strong>Bias and supply.</strong> Fixed holds the grid bias. Cathode lets current shift it. Stiff disables supply sag. Double doubles the supply resistance. Larger reservoirs slow the response. Transformer core offers linear magnetisation or two degrees of saturation. Stereo coupling can share the supply or both supply and cathode shift. Dual mono keeps the channels independent.</p><p>Use the knob centre for the base setting and the ring for signed Influence (±100%, ±10 V CV). Disconnect CV to return to the base setting. Mute before switching circuits. Knob positions persist and stored energy resets. The driver, positive grid current, transformer and transient response are model estimates.</p>",
+      "tryIt": "Start with a fresh module. Choose Single-ended, Fixed bias, Separate supply at 100% and Stiff supply resistance. Feed a ±5 V, 1 kHz sine into IN L / MONO. Set LEVEL low, MIX to 100% and DRIVE to 1×. Select Screen current for GRID A/B outputs. Scope PLATE A and GRID A together. Raise DRIVE from 1× to 3×. Look for taller current peaks near the plate voltage minima. Select Nominal supply resistance to let that current change the supply.",
+      "keywords": "EL84 power stage sag compression bias screen push pull flux 6BQ5 knee G1 G2 plate interception"
+    },
+    {
+      "id": "6v6gt",
+      "name": "6V6GT",
+      "group": "Distortion",
+      "title": "Hot Cathode — 6V6GT",
+      "lead": "Right-click and choose Tube type → 6V6GT. Listen to the recovery between notes. This beam power tube uses a beam-forming structure to guide electrons towards the plate. Its screen supply has the largest series resistance of these five models.",
+      "image": "6V6GT",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          108,
+          36,
+          "Drive",
+          "Input gain from 0 to 6×. At 3×, a ±5 V signal drives the input network at ±12.5 V single-ended or ±19 V per side in push-pull."
+        ],
+        [
+          12,
+          85,
+          108,
+          36,
+          "Bias",
+          "Negative grid bias setpoint. At the default knob position it is −12.5 V single-ended or −19 V push-pull. The range is about 202% to 52% of this magnitude. Cathode feedback can shift the actual grid voltage."
+        ],
+        [
+          12,
+          123,
+          108,
+          36,
+          "Load",
+          "Reflected load from 40% to 100% of 5 kΩ single-ended or 8 kΩ plate-to-plate. Lower it to change the load line."
+        ],
+        [
+          12,
+          161,
+          108,
+          36,
+          "Supply",
+          "Plate supply setpoint from 83.2% to 143.2% of 250 V single-ended or 285 V push-pull. The actual voltage depends on load, bias and supply sag."
+        ],
+        [
+          12,
+          199,
+          108,
+          36,
+          "Level",
+          "Scale the processed signal from 0 to 2× before mixing. Lower LEVEL when increasing DRIVE or LOAD."
+        ],
+        [
+          12,
+          237,
+          108,
+          36,
+          "Mix",
+          "Blend from the delayed dry signal at 0% to fully processed audio at 100%. Both paths have 15 samples of nominal filter delay."
+        ],
+        [
+          12,
+          275,
+          108,
+          36,
+          "In L / Mono",
+          "Patch a mono signal or the left side of a stereo pair. Both audio inputs use the first channel. A disconnected left input supplies 0 V."
+        ],
+        [
+          12,
+          313,
+          108,
+          36,
+          "In R",
+          "Patch the right channel here. Unplug to use the left input on both sides."
+        ],
+        [
+          379,
+          47,
+          58,
+          36,
+          "Plate A",
+          "Left plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          85,
+          58,
+          36,
+          "Plate B",
+          "Right plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          123,
+          58,
+          36,
+          "Grid A",
+          "Left monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          161,
+          58,
+          36,
+          "Grid B",
+          "Right monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          199,
+          58,
+          36,
+          "Glow A",
+          "Left anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          237,
+          58,
+          36,
+          "Glow B",
+          "Right anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          275,
+          58,
+          36,
+          "Out L / Mono",
+          "Processed left audio. For mono, use this output alone. It does not sum the two channels. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          379,
+          313,
+          58,
+          36,
+          "Out R",
+          "Processed right audio. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          127,
+          48,
+          244,
+          181,
+          "6V6GT envelope",
+          "A warm heater and the tube family identify the selected model. The graphic is illustrative."
+        ],
+        [
+          127,
+          239,
+          244,
+          105,
+          "Operating point",
+          "Read the mean current per tube and the CV-adjusted control setpoints. Use the GRID outputs to monitor dynamic supply changes."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "top",
+        "bottom"
+      ],
+      "body": "<p><strong>Why the second note can sound different.</strong> In this circuit the plate supply feeds the screen through 5 kΩ. The first reservoir feeds the second, so the two voltages respond at different speeds. A burst can end before the screen voltage has recovered. With larger reservoirs the voltage changes more slowly in both directions. The time between bursts matters as much as their level. The Supply sag output follows the first reservoir. Screen current lets you observe the tube’s response to the second.</p><p><strong>Output stage.</strong> Single-ended uses one tube per channel. Push-pull drives a pair in opposite directions through a centre-tapped transformer. LOAD is the resistance seen by the primary winding, plate to plate for a pair. The drawing represents the selected type. A and B are the left and right channels.</p><p><strong>Screen connection.</strong> Separate supply lets you select 80%, 100% or 110% of the nominal screen voltage. Ultralinear follows 21% of the plate swing. Triode ties the screen to the plate. At 100% the separate screen setpoint follows SUPPLY.</p><p><strong>Bias and supply.</strong> Fixed holds the grid bias. Cathode lets current shift it. Stiff disables supply sag. Double doubles the supply resistance. Larger reservoirs slow the response. Transformer core offers linear magnetisation or two degrees of saturation. Stereo coupling can share the supply or both supply and cathode shift. Dual mono keeps the channels independent.</p><p>Use the knob centre for the base setting and the ring for signed Influence (±100%, ±10 V CV). Disconnect CV to return to the base setting. Mute before switching circuits. Knob positions persist and stored energy resets. The driver, positive grid current, transformer and transient response are model estimates.</p>",
+      "tryIt": "Start with a fresh module. Choose Push-pull, Fixed bias, Separate supply at 100% and Nominal supply resistance. Feed a ±5 V, 1 kHz sine into IN L / MONO. Set LEVEL low, MIX to 100% and DRIVE to 3×. Gate the sine into 200 ms bursts with 100 ms gaps. Choose Supply sag for GRID A/B outputs and scope GRID A. Compare 8 µF with 47 µF under Reservoirs. Watch how the edges round off and how much of the previous burst remains at the next attack.",
+      "keywords": "6V6GT power stage sag compression bias screen push pull flux beam tetrode reservoir attack release recovery"
+    },
+    {
+      "id": "el34",
+      "name": "EL34 / 6CA7",
+      "group": "Distortion",
+      "title": "Hot Cathode — EL34 / 6CA7",
+      "lead": "Right-click and choose Tube type → EL34. Compare the attack and the sustained part of a note. In push-pull this pentode pair can share a cathode resistor, so the current in one half changes the operating point of both.",
+      "image": "EL34",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          108,
+          36,
+          "Drive",
+          "Input gain from 0 to 6×. At 3×, a ±5 V signal drives the input network at ±12.3 V single-ended or ±29.7 V per side in push-pull."
+        ],
+        [
+          12,
+          85,
+          108,
+          36,
+          "Bias",
+          "Negative grid bias setpoint. At the default knob position it is −13.5 V single-ended or −22.49 V push-pull. The range is about 202% to 52% of this magnitude. Cathode feedback can shift the actual grid voltage."
+        ],
+        [
+          12,
+          123,
+          108,
+          36,
+          "Load",
+          "Reflected load from 40% to 100% of 2 kΩ single-ended or 3.4 kΩ plate-to-plate. Lower it to change the load line."
+        ],
+        [
+          12,
+          161,
+          108,
+          36,
+          "Supply",
+          "Plate supply setpoint from 83.2% to 143.2% of 250 V single-ended or 332.5 V push-pull. The actual voltage depends on load, bias and supply sag."
+        ],
+        [
+          12,
+          199,
+          108,
+          36,
+          "Level",
+          "Scale the processed signal from 0 to 2× before mixing. Lower LEVEL when increasing DRIVE or LOAD."
+        ],
+        [
+          12,
+          237,
+          108,
+          36,
+          "Mix",
+          "Blend from the delayed dry signal at 0% to fully processed audio at 100%. Both paths have 15 samples of nominal filter delay."
+        ],
+        [
+          12,
+          275,
+          108,
+          36,
+          "In L / Mono",
+          "Patch a mono signal or the left side of a stereo pair. Both audio inputs use the first channel. A disconnected left input supplies 0 V."
+        ],
+        [
+          12,
+          313,
+          108,
+          36,
+          "In R",
+          "Patch the right channel here. Unplug to use the left input on both sides."
+        ],
+        [
+          379,
+          47,
+          58,
+          36,
+          "Plate A",
+          "Left plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          85,
+          58,
+          36,
+          "Plate B",
+          "Right plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          123,
+          58,
+          36,
+          "Grid A",
+          "Left monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          161,
+          58,
+          36,
+          "Grid B",
+          "Right monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          199,
+          58,
+          36,
+          "Glow A",
+          "Left anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          237,
+          58,
+          36,
+          "Glow B",
+          "Right anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          275,
+          58,
+          36,
+          "Out L / Mono",
+          "Processed left audio. For mono, use this output alone. It does not sum the two channels. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          379,
+          313,
+          58,
+          36,
+          "Out R",
+          "Processed right audio. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          127,
+          48,
+          244,
+          181,
+          "EL34 envelope",
+          "A warm heater and the tube family identify the selected model. The graphic is illustrative."
+        ],
+        [
+          127,
+          239,
+          244,
+          105,
+          "Operating point",
+          "Read the mean current per tube and the CV-adjusted control setpoints. Use the GRID outputs to monitor dynamic supply changes."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "top",
+        "bottom"
+      ],
+      "body": "<p><strong>How the cathode changes the bias.</strong> At the nominal push-pull setting with a separate 100% screen supply, the pair shares a 130 Ω resistor and a 220 µF bypass capacitor in Cathode mode. Sustained current raises the cathode voltage. The grid then sits more negative relative to the cathode, reducing conduction. The capacitor delays that change. Fixed holds the bias steady, which helps separate this effect from supply sag. The low-plate-voltage screen peak is an estimate because the published EL34 curves provide few screen-current samples there.</p><p><strong>Output stage.</strong> Single-ended uses one tube per channel. Push-pull drives a pair in opposite directions through a centre-tapped transformer. LOAD is the resistance seen by the primary winding, plate to plate for a pair. The drawing represents the selected type. A and B are the left and right channels.</p><p><strong>Screen connection.</strong> Separate supply lets you select 80%, 100% or 110% of the nominal screen voltage. Ultralinear follows 40% of the plate swing. Triode ties the screen to the plate. At the push-pull reference point, 100% means 341.7 V.</p><p><strong>Bias and supply.</strong> Fixed holds the grid bias. Cathode lets current shift it. Stiff disables supply sag. Double doubles the supply resistance. Larger reservoirs slow the response. Transformer core offers linear magnetisation or two degrees of saturation. Stereo coupling can share the supply or both supply and cathode shift. Dual mono keeps the channels independent.</p><p>Use the knob centre for the base setting and the ring for signed Influence (±100%, ±10 V CV). Disconnect CV to return to the base setting. Mute before switching circuits. Knob positions persist and stored energy resets. The driver, positive grid current, transformer and transient response are model estimates.</p>",
+      "tryIt": "Start with a fresh module. Choose Push-pull, Separate supply at 100% and Nominal supply resistance. Feed a ±5 V, 1 kHz sine into IN L / MONO. Set LEVEL low, MIX to 100% and DRIVE to 3×. Send repeated half-second bursts. Compare Fixed and Cathode under Bias response. Watch OUT L/MONO and GLOW A. In Cathode mode the sustained part of the burst should settle to a lower level. Leave a gap between bursts so the bias can recover.",
+      "keywords": "EL34 power stage sag compression bias screen push pull flux 6CA7 shared resistor bypass capacitor compression"
+    },
+    {
+      "id": "kt88",
+      "name": "KT88",
+      "group": "Distortion",
+      "title": "Hot Cathode — KT88",
+      "lead": "Right-click and choose Tube type → KT88. Explore how the transformer feeds signal back to the screen. This beam power tube has a push-pull reference point of 552 V at the plate and 300 V at the separate screen supply.",
+      "image": "KT88",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          108,
+          36,
+          "Drive",
+          "Input gain from 0 to 6×. At 3×, a ±5 V signal drives the input network at ±15 V single-ended or ±33.5 V per side in push-pull."
+        ],
+        [
+          12,
+          85,
+          108,
+          36,
+          "Bias",
+          "Negative grid bias setpoint. At the default knob position it is −15 V single-ended or −34 V push-pull. The range is about 202% to 52% of this magnitude. Cathode feedback can shift the actual grid voltage."
+        ],
+        [
+          12,
+          123,
+          108,
+          36,
+          "Load",
+          "Reflected load from 40% to 100% of 1.6 kΩ single-ended or 4.5 kΩ plate-to-plate. Lower it to change the load line."
+        ],
+        [
+          12,
+          161,
+          108,
+          36,
+          "Supply",
+          "Plate supply setpoint from 83.2% to 143.2% of 250 V single-ended or 552 V push-pull. The actual voltage depends on load, bias and supply sag."
+        ],
+        [
+          12,
+          199,
+          108,
+          36,
+          "Level",
+          "Scale the processed signal from 0 to 2× before mixing. Lower LEVEL when increasing DRIVE or LOAD."
+        ],
+        [
+          12,
+          237,
+          108,
+          36,
+          "Mix",
+          "Blend from the delayed dry signal at 0% to fully processed audio at 100%. Both paths have 15 samples of nominal filter delay."
+        ],
+        [
+          12,
+          275,
+          108,
+          36,
+          "In L / Mono",
+          "Patch a mono signal or the left side of a stereo pair. Both audio inputs use the first channel. A disconnected left input supplies 0 V."
+        ],
+        [
+          12,
+          313,
+          108,
+          36,
+          "In R",
+          "Patch the right channel here. Unplug to use the left input on both sides."
+        ],
+        [
+          379,
+          47,
+          58,
+          36,
+          "Plate A",
+          "Left plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          85,
+          58,
+          36,
+          "Plate B",
+          "Right plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          123,
+          58,
+          36,
+          "Grid A",
+          "Left monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          161,
+          58,
+          36,
+          "Grid B",
+          "Right monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Screen current uses 10 mA/V. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          199,
+          58,
+          36,
+          "Glow A",
+          "Left anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          237,
+          58,
+          36,
+          "Glow B",
+          "Right anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          275,
+          58,
+          36,
+          "Out L / Mono",
+          "Processed left audio. For mono, use this output alone. It does not sum the two channels. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          379,
+          313,
+          58,
+          36,
+          "Out R",
+          "Processed right audio. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          127,
+          48,
+          244,
+          181,
+          "KT88 envelope",
+          "A warm heater and the tube family identify the selected model. The graphic is illustrative."
+        ],
+        [
+          127,
+          239,
+          244,
+          105,
+          "Operating point",
+          "Read the mean current per tube and the CV-adjusted control setpoints. Use the GRID outputs to monitor dynamic supply changes."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "top",
+        "bottom"
+      ],
+      "body": "<p><strong>What the transformer tap changes.</strong> With Separate supply the screen has its own voltage setting. Ultralinear connects it to a 40% tap on the primary winding. A falling plate voltage then also pulls the screen down, reducing current on that swing. Triode connects the screen directly to the plate. Both tapped modes start from the plate supply, so changing the connection also moves the resting point. Compare at matched listening levels. The high simulated voltages stay inside the model.</p><p><strong>Output stage.</strong> Single-ended uses one tube per channel. Push-pull drives a pair in opposite directions through a centre-tapped transformer. LOAD is the resistance seen by the primary winding, plate to plate for a pair. The drawing represents the selected type. A and B are the left and right channels.</p><p><strong>Screen connection.</strong> Separate supply lets you select 80%, 100% or 110% of the nominal screen voltage. Ultralinear follows 40% of the plate swing. Triode ties the screen to the plate. At the push-pull reference point, 100% means 300 V.</p><p><strong>Bias and supply.</strong> Fixed holds the grid bias. Cathode lets current shift it. Stiff disables supply sag. Double doubles the supply resistance. Larger reservoirs slow the response. Transformer core offers linear magnetisation or two degrees of saturation. Stereo coupling can share the supply or both supply and cathode shift. Dual mono keeps the channels independent.</p><p>Use the knob centre for the base setting and the ring for signed Influence (±100%, ±10 V CV). Disconnect CV to return to the base setting. Mute before switching circuits. Knob positions persist and stored energy resets. The driver, positive grid current, transformer and transient response are model estimates.</p>",
+      "tryIt": "Start with a fresh module. Choose Push-pull, Fixed bias and Stiff supply resistance. Feed a ±5 V, 1 kHz sine into IN L / MONO. Set LEVEL low, MIX to 100% and DRIVE to 3×. Choose Screen current for GRID A/B outputs. Start with Separate supply at 100%, then compare Ultralinear and Triode under Screen connection. Watch the resting value and swing on GRID A as well as the shape of OUT L/MONO. Adjust LEVEL after each change.",
+      "keywords": "KT88 power stage sag compression bias screen push pull flux beam tetrode winding feedback tap 40%"
+    },
+    {
+      "id": "300b",
+      "name": "300B",
+      "group": "Distortion",
+      "title": "Hot Cathode — 300B",
+      "lead": "Right-click and choose Tube type → 300B. Listen for the octave above a sine. In this directly heated power triode the filament serves as the cathode. There is no screen grid.",
+      "image": "300B",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          47,
+          108,
+          36,
+          "Drive",
+          "Input gain from 0 to 6×. At 3×, a ±5 V signal drives the input network at ±74 V single-ended or ±74 V per side in push-pull."
+        ],
+        [
+          12,
+          85,
+          108,
+          36,
+          "Bias",
+          "Negative grid bias setpoint. At the default knob position it is −74 V single-ended or −74 V push-pull. The range is about 202% to 52% of this magnitude. Cathode feedback can shift the actual grid voltage."
+        ],
+        [
+          12,
+          123,
+          108,
+          36,
+          "Load",
+          "Reflected load from 40% to 100% of 3 kΩ single-ended or 6 kΩ plate-to-plate. Lower it to change the load line."
+        ],
+        [
+          12,
+          161,
+          108,
+          36,
+          "Supply",
+          "Plate supply setpoint from 83.2% to 143.2% of 350 V single-ended or 350 V push-pull. The actual voltage depends on load, bias and supply sag."
+        ],
+        [
+          12,
+          199,
+          108,
+          36,
+          "Level",
+          "Scale the processed signal from 0 to 2× before mixing. Lower LEVEL when increasing DRIVE or LOAD."
+        ],
+        [
+          12,
+          237,
+          108,
+          36,
+          "Mix",
+          "Blend from the delayed dry signal at 0% to fully processed audio at 100%. Both paths have 15 samples of nominal filter delay."
+        ],
+        [
+          12,
+          275,
+          108,
+          36,
+          "In L / Mono",
+          "Patch a mono signal or the left side of a stereo pair. Both audio inputs use the first channel. A disconnected left input supplies 0 V."
+        ],
+        [
+          12,
+          313,
+          108,
+          36,
+          "In R",
+          "Patch the right channel here. Unplug to use the left input on both sides."
+        ],
+        [
+          379,
+          47,
+          58,
+          36,
+          "Plate A",
+          "Left plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          85,
+          58,
+          36,
+          "Plate B",
+          "Right plate voltage, 150 V per volt of CV. In push-pull this follows the first plate. Limited to 0–10 V."
+        ],
+        [
+          379,
+          123,
+          58,
+          36,
+          "Grid A",
+          "Left monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          161,
+          58,
+          36,
+          "Grid B",
+          "Right monitor set by GRID A/B outputs. Control current uses 1 mA/V. Supply sag uses 10 V/V. Flux is bipolar and normalized to the nominal load. Currents sum both tubes in push-pull. Limited to ±10 V."
+        ],
+        [
+          379,
+          199,
+          58,
+          36,
+          "Glow A",
+          "Left anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          237,
+          58,
+          36,
+          "Glow B",
+          "Right anode current per tube, smoothed over about 18 ms. 20 mA/V, limited to 0–10 V."
+        ],
+        [
+          379,
+          275,
+          58,
+          36,
+          "Out L / Mono",
+          "Processed left audio. For mono, use this output alone. It does not sum the two channels. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          379,
+          313,
+          58,
+          36,
+          "Out R",
+          "Processed right audio. The wet signal is polarity corrected and DC filtered. The final output is limited to ±12 V."
+        ],
+        [
+          127,
+          48,
+          244,
+          181,
+          "300B envelope",
+          "A warm heater and the tube family identify the selected model. The graphic is illustrative."
+        ],
+        [
+          127,
+          239,
+          244,
+          105,
+          "Operating point",
+          "Read the mean current per tube and the CV-adjusted control setpoints. Use the GRID outputs to monitor dynamic supply changes."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "bottom",
+        "bottom",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "bottom",
+        "top",
+        "bottom"
+      ],
+      "body": "<p><strong>Why the octave changes with load.</strong> The plate voltage itself influences the current. LOAD changes how far the plate voltage moves for a given current swing. In single-ended operation the two halves of the wave bend differently, creating a second harmonic at twice the input frequency. In the ideal matched push-pull pair much of that even-order distortion cancels. The single-ended fit uses Western Electric Class A1 data up to the onset of positive grid drive. Beyond that point grid loading is estimated.</p><p><strong>Output stage.</strong> Single-ended uses one tube per channel. Push-pull drives a pair in opposite directions through a centre-tapped transformer. LOAD is the resistance seen by the primary winding, plate to plate for a pair. The drawing represents the selected type. A and B are the left and right channels.</p><p>If you selected Screen current on another tube, GRID now follows control current. The 300B has no Screen connection menu.</p><p><strong>Bias and supply.</strong> Fixed holds the grid bias. Cathode lets current shift it. Stiff disables supply sag. Double doubles the supply resistance. Larger reservoirs slow the response. Transformer core offers linear magnetisation or two degrees of saturation. Stereo coupling can share the supply or both supply and cathode shift. Dual mono keeps the channels independent.</p><p>Use the knob centre for the base setting and the ring for signed Influence (±100%, ±10 V CV). Disconnect CV to return to the base setting. Mute before switching circuits. Knob positions persist and stored energy resets. The driver, positive grid current, transformer and transient response are model estimates.</p>",
+      "tryIt": "Start with a fresh module. Choose Single-ended, Fixed bias and Stiff supply resistance. Feed a ±5 V, 1 kHz sine into IN L / MONO. Set LEVEL low, MIX to 100% and DRIVE to 3×. Set SUPPLY to 350 V and BIAS to −74 V. Connect OUT L/MONO to a spectrum analyser. Reduce LOAD from 3 kΩ to 2 kΩ. The 2 kHz line should rise relative to the 1 kHz fundamental. Switch to Push-pull and look for the octave to recede.",
+      "keywords": "300B power stage sag compression bias screen push pull flux directly heated DHT octave H2 even harmonics Class A1"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "Cold Cathode",
+      "href": "@@LINK:nixie@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
+    },
+    {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
+    }
+  ]
+}

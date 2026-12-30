@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0
+
+New modules include Tension, Revenant, Cold Cathode, Cathode Overdrive, Hot Cathode, rotor and gearbox.
+
+Revenant tracks clock intervals in samples and aligns unmodulated divisions to the beat. Frozen long grains support extreme pitch ratios. The source feedback path follows the selected position, scatter and direction. In older patches with ROUTE below 100%, listen to the repeats and readjust POS, SCAT or ROUTE if needed. Dense patches now favor new starts over quiet older echoes. Manual descendants wait outside the active pool and may shorten to fit their parent. Linear remains the default. Cubic and filtered sinc are available in the context menu.
+
+Tension processes three springs together at the host rate, including rates above 192 kHz. Full retains all stages. Eco shortens the early dispersion and changes the splash. Both modules save their quality choice in the patch. Existing parameter and port IDs are unchanged.
+
 ## Unreleased — Tape
 
 The recorder and the three-head echo now have independent storage. Existing patches open with Live as the echo source. Choose Tape to echo recorded playback. Use Record echoes in the context menu to print the effect during recording. Feedback now acts during playback. Clocked heads follow the Spacing multiplier. Double-click Spacing with CLK connected and a note selected to restore 1×. Free heads can now exceed the recorder length. Home clears echo history and preserves the recording.

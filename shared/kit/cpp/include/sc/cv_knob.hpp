@@ -94,6 +94,7 @@ struct CvKnobVisualState {
     const float* polyLiveNorms = nullptr;
     bool hideLiveDot = false;
     float signedInfluence = 0.f;    // Saved depth, independent of span clipping and live CV
+    bool wrapsSpan = false; // Draw two segments across a cyclic endpoint.
 };
 
 struct CvKnobGeometry {
@@ -187,8 +188,14 @@ inline void drawCvKnob(NVGcontext* vg, const CvKnobGeometry& geom, const CvKnobV
     if (state.active && state.modulated && state.cvConnected && state.spanLow != state.spanHigh) {
         const NVGcolor rangeInk =
             state.hasAccent ? nvgLerpRGBA(accentColor(accent, dark), gray(0), .18f) : ringInk;
-        arc(std::min(state.spanLow, state.spanHigh), std::max(state.spanLow, state.spanHigh),
-            geom.arcWidth, rangeInk);
+        if (state.wrapsSpan) {
+            if (state.spanHigh > 0.f) arc(0.f, state.spanHigh, geom.arcWidth, rangeInk);
+            if (state.spanLow < 1.f) arc(state.spanLow, 1.f, geom.arcWidth, rangeInk);
+        }
+        else {
+            arc(std::min(state.spanLow, state.spanHigh), std::max(state.spanLow, state.spanHigh),
+                geom.arcWidth, rangeInk);
+        }
     }
 
     const float phase = geom.angle(state.baseNorm);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0
+
+IMAGE, MASK and CHANNEL jacks support analog video. Auto keeps native video on direct connections. Right-click a jack to choose the voltage encoding or decoder. The Video manual includes scope comparisons and timing examples in **Analog video over Rack cables**.
+
+**Breaking change during beta** — The new Analog Input parameter on Luma Drive can shift automation indices in older take files. Use the original build to render those takes or record them again. There is no automatic conversion.
+
 ## 2.2.2
 
 Right-click a direct CV control and open **Signal Cult Video default range** to choose 0–10 V or ±5 V for new modules. Existing modules keep their settings. Older patches without saved ranges still open at 0–10 V.

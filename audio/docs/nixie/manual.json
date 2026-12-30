@@ -1,0 +1,475 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "rotor": {
+      "site": "../rotor/#rotor",
+      "offline": "rotor.html#rotor",
+      "versioned": "SignalCultAudio-{version}-rotor-Manual.html#rotor"
+    },
+    "hotcathode": {
+      "site": "../hot-cathode/#hot-cathode",
+      "offline": "Hot Cathode.html#hot-cathode",
+      "versioned": "SignalCultAudio-{version}-HotCathode-Manual.html#hot-cathode"
+    },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
+    },
+    "tape": {
+      "site": "../tape/#tape",
+      "offline": "Tape.html#tape",
+      "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    },
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "overchoir": {
+      "site": "../overchoir/#overchoir",
+      "offline": "Overchoir.html#overchoir",
+      "versioned": "SignalCultAudio-{version}-Overchoir-Manual.html#overchoir"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "rift": {
+      "site": "../rift/#rift",
+      "offline": "Strange Pact.html#rift",
+      "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    },
+    "particles": {
+      "site": "../particles/#imprint",
+      "offline": "Particles.html#imprint",
+      "versioned": "SignalCultAudio-{version}-Particles-Manual.html#imprint"
+    },
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Cold Cathode",
+  "brandTitle": "cold cathode",
+  "title": "Cold Cathode · Signal Cult Audio",
+  "titleSuffix": "Cold Cathode · Signal Cult Audio",
+  "assets": {
+    "Nixie-dark": "media/Nixie-dark.webp",
+    "Nixie-light": "media/Nixie-light.webp",
+    "NixieOverdrive-dark": "media/NixieOverdrive-dark.webp",
+    "NixieOverdrive-light": "media/NixieOverdrive-light.webp"
+  },
+  "pages": [
+    {
+      "id": "nixie",
+      "name": "Cold Cathode",
+      "group": "Distortion",
+      "title": "Cold Cathode — Hear the discharge",
+      "lead": "Feed a sine into AUDIO IN and listen to OUT. A digit glows when its wire starts conducting. As the input falls, the discharge can continue below the voltage that first lit it. This difference between ignition and extinction bends the waveform and gives each attack a history.",
+      "image": "Nixie",
+      "w": 510,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          12,
+          283,
+          108,
+          65,
+          "Audio In",
+          "Mono audio. Start with a sine around ±5 V and a low monitor level. Only channel 1 is processed. With no cable the input returns to 0 V. Bias and gate changes can still produce sound. Rack bypass routes the input straight to OUT."
+        ],
+        [
+          12,
+          49,
+          108,
+          41,
+          "Digit",
+          "Select 0–9. A CV cable supplies up to three channels. Each channel offsets the same base digit and rounds to the nearest digit. Duplicate digits use one wire. Set the base to 0 and Influence to +100% to select digits with 0–10 V. Any connected number gate on the expander takes priority."
+        ],
+        [
+          12,
+          95,
+          108,
+          41,
+          "Current",
+          "Set nominal current from 0 to 3.5 mA at 18 kΩ. Raise it to extend the glow or lower it to expose dark sections. The actual current depends on the audio, bias, ballast and active wires. The readout shows the result."
+        ],
+        [
+          12,
+          140,
+          108,
+          41,
+          "Point",
+          "Set the decimal point current from 0 to 0.7 mA. The point has its own limited path and adds to current and glow. A patched POINT gate on the expander controls when it conducts."
+        ],
+        [
+          12,
+          186,
+          108,
+          41,
+          "Char — cathode character",
+          "At 0% the digit wires share one electrical response. Turn toward 100% to emphasize differences in length, shape and depth. These change ignition, conduction and the way current divides between wires. Right-click and choose Digit 5 to compare the default IN-8-2 full five with the IN-12B rotated two."
+        ],
+        [
+          12,
+          231,
+          108,
+          41,
+          "Mix",
+          "Blend from 0% dry to 100% discharge current. At zero you still see the discharge and can use the auxiliary outputs. With all digit gates low, the dry signal can still pass."
+        ],
+        [
+          126,
+          49,
+          108,
+          41,
+          "Drive",
+          "Multiply the audio contribution to the internal supply by 0–32×. At zero, gates and the DC operating point still work. Increase it until the tube ignites on peaks and goes dark between them."
+        ],
+        [
+          126,
+          95,
+          108,
+          41,
+          "Bias",
+          "Shift the supply by −60 to +60 V inside the model. Start at 0 V. Lower it until only peaks light the wire. Raise it slowly until conduction persists between peaks. These values are internal and do not appear on the Rack jacks."
+        ],
+        [
+          126,
+          140,
+          108,
+          41,
+          "Ballast",
+          "Set the common series resistance from 6 to 86 kΩ. Higher values restrict the available current. When several wires compete, one can stay bright while another shows only a small glowing section."
+        ],
+        [
+          126,
+          186,
+          108,
+          41,
+          "Cap",
+          "Set the anode capacitance from 0.05 to 50 nF on a logarithmic scale. A larger value slows changes at the tube. Listen to the attack and compare VOLTAGE with CURRENT as the capacitor charges and discharges."
+        ],
+        [
+          126,
+          231,
+          108,
+          41,
+          "Memory",
+          "Set ionisation decay from 0.05 to 50 ms on a logarithmic scale. Longer times make a recent discharge influence the next ignition. Use fast repeated gates to hear the difference."
+        ],
+        [
+          126,
+          283,
+          108,
+          65,
+          "IN-12B readout",
+          "The digits show the requested wires, a dot indicates the point and a dash means none selected. The current is a smoothed total in mA. A selected wire may fail to ignite. Use the orange glow to see where current actually flows."
+        ],
+        [
+          240,
+          48,
+          192,
+          300,
+          "Tube and glass",
+          "Each digit has 16 regions that retain local charge. At low current you can see separate patches of glow. The light lingers briefly after current stops. Right-click for Optics. Anode mesh opacity and Ambient light change only the picture."
+        ],
+        [
+          438,
+          53,
+          60,
+          37,
+          "Current output",
+          "AC-coupled audio derived from total discharge current, limited to approximately ±10 V. This is the wet signal before MIX. Use GLOW for a positive level signal."
+        ],
+        [
+          438,
+          91,
+          60,
+          37,
+          "Voltage",
+          "AC-coupled audio from the anode, limited to approximately ±10 V. Compare it with CURRENT to hear charging between strikes."
+        ],
+        [
+          438,
+          138,
+          60,
+          37,
+          "Glow",
+          "0–10 V unipolar CV. Total current reaches full scale at 3.5 mA. This output responds faster than the visible afterglow. Try it on a filter cutoff."
+        ],
+        [
+          438,
+          176,
+          60,
+          37,
+          "Ion",
+          "0–10 V unipolar CV for residual gas ionisation. It can remain high after GLOW drops. MEMORY sets how quickly it falls."
+        ],
+        [
+          438,
+          223,
+          60,
+          37,
+          "Strike",
+          "A 10 V pulse when a discharge starts. Send it to an envelope. The default width is 1 ms. Right-click to select 0.1 ms or one sample for both event outputs. Closely spaced pulses can merge."
+        ],
+        [
+          438,
+          261,
+          60,
+          37,
+          "Quench",
+          "A 10 V pulse when an individual discharge ends. Another digit may still be burning. STRIKE and QUENCH can both fire as one wire takes over from another."
+        ],
+        [
+          438,
+          309,
+          60,
+          37,
+          "Out",
+          "Main mono audio. MIX blends the aligned dry and wet paths. To hear the tube alone, set MIX to 100%. For stereo, use two instances with separate outputs."
+        ]
+      ],
+      "markerEdges": [
+        "bottom",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "top",
+        "top",
+        "top",
+        "bottom",
+        "bottom",
+        "bottom",
+        "top",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "body": "<p><strong>Patch a control.</strong> Drag the knob center vertically for the base value and the ring for Influence from −100% to +100%. Each CV input accepts ±10 V. At +100% Influence, +5 V adds half the control range. Negative Influence reverses the movement. The pointer stays at the base value and the bright dot follows the result. Unplug the cable to return to the base.</p><p><strong>Compare two tubes.</strong> Feed the same sine, gates and LFOs to two separately added instances. Pan their outputs hard left and right. Each tube saves a seed for small variations in ignition delay. Listen for subtle changes near the center on headphones. Duplicating a saved instance can copy its seed.</p><p><strong>Oversampling.</strong> Right-click for Adaptive. It runs at 8× below 88.2 kHz, 4× from 88.2 kHz and 2× from 176.4 kHz. Fixed 8× uses more CPU at high rates and can reduce unwanted high-frequency products. The discharge model uses the drawn geometry and estimated coefficients. It has not been calibrated against a physical IN-12B.</p>",
+      "tryIt": "Select 4, set CHAR and MIX to 100% and set DRIVE to about 8.3×. Start with CURRENT at 1.93 mA, BALLAST at 37.2 kΩ and MEMORY at 1.58 ms. Patch three ±5 V sine LFOs with periods of 7, 13 and 23 seconds to these controls in order. Set their rings to +78%, +56% and +88%. Listen for a rougher edge as the bright wire breaks into shorter sections. Turn CHAR down and compare.",
+      "keywords": "Nixie IN-12B IN-8-2 cold cathode glow tube digit five trigger overdrive bias discharge distortion slow glow stereo seeds ionisation oversampling CV influence"
+    },
+    {
+      "id": "overdrive",
+      "name": "Cathode Overdrive",
+      "group": "Expanders",
+      "title": "Cathode Overdrive — Play the wires",
+      "lead": "Place this 10 HP expander directly to the left of Cold Cathode in the same row. The turquoise marks meet at the lower seam when the pair is connected. Keep the audio cables on Cold Cathode. This panel takes eleven gates.",
+      "image": "NixieOverdrive",
+      "w": 150,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          13,
+          51,
+          61,
+          42,
+          "Gate 0",
+          "Hold the gate high to request digit 0. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          76,
+          51,
+          61,
+          42,
+          "Gate 1",
+          "Hold the gate high to request digit 1. The small lamp shows the gate state, even if the wire does not ignite. Use this with 4 and 7 to compare a narrow wire with longer outlines."
+        ],
+        [
+          13,
+          101,
+          61,
+          42,
+          "Gate 2",
+          "Hold the gate high to request digit 2. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          76,
+          101,
+          61,
+          42,
+          "Gate 3",
+          "Hold the gate high to request digit 3. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          13,
+          150,
+          61,
+          42,
+          "Gate 4",
+          "Hold the gate high to request digit 4. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          76,
+          150,
+          61,
+          42,
+          "Gate 5",
+          "Hold the gate high to request digit 5. The small lamp shows the gate state, even if the wire does not ignite. The Digit 5 setting on Cold Cathode changes both the wire shape and its electrical response at nonzero CHAR."
+        ],
+        [
+          13,
+          200,
+          61,
+          42,
+          "Gate 6",
+          "Hold the gate high to request digit 6. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          76,
+          200,
+          61,
+          42,
+          "Gate 7",
+          "Hold the gate high to request digit 7. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          13,
+          249,
+          61,
+          42,
+          "Gate 8",
+          "Hold the gate high to request digit 8. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          76,
+          249,
+          61,
+          42,
+          "Gate 9",
+          "Hold the gate high to request digit 9. The small lamp shows the gate state, even if the wire does not ignite."
+        ],
+        [
+          12,
+          299,
+          126,
+          49,
+          "Point gate",
+          "A high gate enables the separate decimal point path. With the POINT knob at zero and no point CV, a high gate requests 0.5 mA. Otherwise the knob and CV set the current. A low gate turns the point off. Patching only this jack leaves DIGIT in control of the numbers."
+        ],
+        [
+          130,
+          353,
+          20,
+          20,
+          "Dock indicator",
+          "The turquoise light confirms the adjacent Cold Cathode is active. Close any gap and take both modules out of bypass. Gate changes reach the tube one sample later."
+        ]
+      ],
+      "markerEdges": [
+        "left",
+        "right",
+        "left",
+        "right",
+        "left",
+        "right",
+        "left",
+        "right",
+        "left",
+        "right",
+        "left",
+        "right"
+      ],
+      "body": "<p><strong>Gate behavior.</strong> Each input reads channel 1. A gate rises at 1 V and falls at 0.1 V. Between those levels it keeps its previous state. A trigger requests the wire only for the length of the pulse.</p><p><strong>Who controls the tube?</strong> Plug in any numbered gate to take over from DIGIT and its CV. When all patched number gates are low, no number is requested. Unplug the last numbered cable or remove the expander to return to DIGIT. All requested digits share the anode and ballast. One bright digit can dominate several high gates.</p>",
+      "tryIt": "Patch a sine to AUDIO IN and monitor OUT at 100% MIX. Start with CHAR at 0%. Connect three sequences to 1, 4 and 7 at 96 BPM using quarter notes, eighth notes and sixteenth notes. Start all three on the first beat. Watch the green lamps, then raise CHAR to 100%. Compare the lit wires with the requested digits on the readout. Hold all three gates low, then unplug them one by one. The local digit returns when the last number cable comes out.",
+      "keywords": "expander gates multiple digits simultaneous 1 4 7 point dock competing cathodes"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "Hot Cathode",
+      "href": "@@LINK:hotcathode@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
+    },
+    {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "AMP + CONE",
+      "href": "@@LINK:ampcone@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
+    }
+  ]
+}
