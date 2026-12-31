@@ -9,6 +9,26 @@
   "title": "Score · Signal Cult Audio",
   "titleSuffix": "Score · Signal Cult Audio",
   "crossLinks": {
+    "rotor": {
+      "site": "../rotor/#rotor",
+      "offline": "rotor.html#rotor",
+      "versioned": "SignalCultAudio-{version}-rotor-Manual.html#rotor"
+    },
+    "hotcathode": {
+      "site": "../hot-cathode/#hot-cathode",
+      "offline": "Hot Cathode.html#hot-cathode",
+      "versioned": "SignalCultAudio-{version}-HotCathode-Manual.html#hot-cathode"
+    },
+    "nixie": {
+      "site": "../nixie/#nixie",
+      "offline": "Cold Cathode.html#nixie",
+      "versioned": "SignalCultAudio-{version}-ColdCathode-Manual.html#nixie"
+    },
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
     "ampcone": {
       "site": "../ampcone/#amp",
       "offline": "AmpCone.html#amp",
@@ -38,6 +58,11 @@
       "site": "../rift/#rift",
       "offline": "Strange Pact.html#rift",
       "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
     },
     "tape": {
       "site": "../tape/#tape",
@@ -70,6 +95,22 @@
   ],
   "siblingLinks": [
     {
+      "label": "rotor",
+      "href": "@@LINK:rotor@@"
+    },
+    {
+      "label": "Hot Cathode",
+      "href": "@@LINK:hotcathode@@"
+    },
+    {
+      "label": "Cold Cathode",
+      "href": "@@LINK:nixie@@"
+    },
+    {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
       "label": "YouTube ↗",
       "href": "https://www.youtube.com/@Signal-Cult"
     },
@@ -80,6 +121,10 @@
     {
       "label": "Strange Pact",
       "href": "@@LINK:rift@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
     },
     {
       "label": "Tape",

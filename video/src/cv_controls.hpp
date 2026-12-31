@@ -243,7 +243,7 @@ struct CvModule : StyledModule {
 	virtual void processVideo(const Module::ProcessArgs&) = 0;
 	virtual void snapshotMotion(int64_t) {}
 
-	void process(const Module::ProcessArgs& args) final {
+	void process(const Module::ProcessArgs& args) override {
 		processVideo(args);
 		if (args.frame % CaptureClock::stride || !CaptureClock::readers.load(std::memory_order_relaxed))
 			return;

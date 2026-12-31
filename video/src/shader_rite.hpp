@@ -17,6 +17,17 @@
 
 namespace video {
 
+// Channel 1 feeds the first row. Later rows can override their matching
+// channel with a dedicated patch cable. A mono cable never fans out.
+inline float shaderBankVoltage(rack::engine::Input* bank, int i, bool& connected) {
+    if (bank[i].isConnected()) {
+        connected = true;
+        return bank[i].getVoltage();
+    }
+    connected = i < bank[0].getChannels();
+    return connected ? bank[0].getVoltage(i) : 0.f;
+}
+
 // Chainable expander messages between ShaderRite (leftmost host) and up to 4 ShaderRiteCV sidecars.
 inline constexpr int kShaderRiteMaxBanks = 4;
 inline constexpr int kShaderRiteOnboardParams = 8;
@@ -136,7 +147,7 @@ struct ShaderRite : StyledModule {
 			const std::string pName = string::f("Param %d", i + 1);
 			configParam(P1 + i, 0.f, 1.f, 0.5f, pName, "%", 0.f, 100.f);
 			configParam(P1_CV + i, -1.f, 1.f, 0.f, pName + " CV influence", "%", 0.f, 100.f);
-			configInput(P1_IN + i, pName + " CV");
+			configInput(P1_IN + i, pName + (i ? " CV" : " CV (poly channels 1-8)"));
 			paramValues[i].store(0.5f, std::memory_order_relaxed);
 		}
 		configParam(SPEED, -4.f, 4.f, 1.f, "Speed", "×");
@@ -296,8 +307,8 @@ struct ShaderRite : StyledModule {
 
 		// Onboard P1..P8
 		for (int i = 0; i < 8; ++i) {
-			const bool conn = inputs[P1_IN + i].isConnected();
-			const float v = conn ? inputs[P1_IN + i].getVoltage() : 0.f;
+			bool conn;
+			const float v = shaderBankVoltage(&inputs[P1_IN], i, conn);
 			if (uiTick) {
 				knobConnected[i].store(conn, std::memory_order_relaxed);
 				knobVolts[i].store(v, std::memory_order_relaxed);

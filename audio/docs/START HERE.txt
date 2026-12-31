@@ -1,4 +1,6 @@
-Extract the ZIP before opening a manual in your browser. Keep Drift.html, Score.html, FilterRite.html, Overchoir.html, AmpCone.html, Strange Pact.html, Tape.html and Particles.html together so the links work offline.
+Extract the ZIP before opening a manual in your browser. Keep Drift.html, Score.html, FilterRite.html, Overchoir.html, AmpCone.html, Strange Pact.html, Tape.html, Tension.html, Revenant.html, Cold Cathode.html, Hot Cathode.html, rotor.html and Particles.html together so the links work offline.
+
+See README.md and the guides in rotor, hot-cathode and nixie for the new examples. Load rotor/Iron Return.wav in Simpliciter for the percussion in Iron Return.
 
 Use the combined Signal Cult plugin (SignalCult). Keep the previous beta plugins and originals for older projects. This package contains examples for the new plugin only.
 

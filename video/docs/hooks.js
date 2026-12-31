@@ -683,6 +683,7 @@ ${cableDrawing(i,i)}
 <figure><img style="width:100%" src="@@DIGITAL_CABLES_DARK@@" alt="Rack Dark with Image, Channel, Mask, Vector and Distance cables connected side by side"><figcaption>Dark panels</figcaption></figure>
 <figure><img style="width:100%" src="@@DIGITAL_CABLES_LIGHT@@" alt="The same five digital cable types on Light panels"><figcaption>Light panels</figcaption></figure>
 </details>
+<p><a href="#analog-video">Analog video over Rack cables ↗</a> explains the voltages on IMAGE, MASK and CHANNEL outputs.</p>
 <p>The output usually sets the markings. A picture patched into MASK gets two narrow rings. A cable into A, B, C or D on SDF Boolean gets three narrow rings. The markings follow the current Rack palette and do not change the stored cable colors.</p>`
 }
 function hasVideoField(m){
@@ -785,6 +786,7 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <ul><li><a href="#VectorSvg">SVG</a> imports artwork with separate pivots, <a href="#VectorMerge">Vector Merge</a> combines layers, <a href="#VectorSelect">Vector Select</a> targets individual objects and <a href="#VectorStyle">Vector Style</a> assigns their colors and outlines.</li><li><a href="#VectorShape">Shape</a> creates ten primitives. <a href="#VectorRender">Vector Render</a> produces VIDEO, MASK, ID and DIST, and VEC tooltips show a preview of the geometry.</li><li><a href="#TextCue">Text Cue</a> drives Text with lyrics, subtitles or triggered lines.</li><li><a href="#Mesh">Mesh</a> plays animated GLB models and supports video-driven materials and diagnostic render passes. <a href="#MeshCV">Mesh CV</a> adds animation, morph and material modulation.</li><li><a href="#ShaderRite">Shader Rite</a> runs custom GLSL for video, control and stereo sound. Dock <a href="#ShaderRiteAudio">Shader Rite Audio</a> on its left for live stereo analysis, clock and triggers. Up to four <a href="#ShaderRiteCV">Shader Rite CV</a> expanders add 32 parameter inputs and 32 voltage outputs.</li></ul>
 <h3>Playback and stability in 2.1.4</h3><p>Monitor initializes the floating preview's OpenGL state independently, including while Rack's module browser is open. This addresses <a href="https://github.com/rewired/signal-cult-rack/issues/1">the black external window reported in issue #1</a>. Mesh includes material, transparency, animation reset and model-switching corrections, Vector Render batches and caches scene geometry, and Shader Rite includes compilation, file-watch, memory and OpenGL compatibility improvements. Recorder also includes corrections for replaying captured expander controls.</p>
 <p>${SCManual.helpButton("cables")} Compare spiral colours and sleeve markings.</p>
+<p><a href="#analog-video">Analog video over Rack cables ↗</a> · See a picture on a scope, filter it or patch a VCO into Monitor.</p>
 <h2>Rack cable colors</h2>
 <p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–9 for video. If Rack keeps your own colors, enable loading colors and key mappings in Inklen, then load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> via the module’s preset menu. This changes the Rack palette.</p>
 <div class="quicklinks"><span><span style="color:#f3374b">●</span> 1 · Red · Audio</span>
@@ -1193,6 +1195,7 @@ view.innerHTML=`<div class="eyebrow">${chapterHeading(i)}</div><div class="row">
 <p class="quicklinks">${['Fractal','FastBlur','Warp','Blend','Recorder'].includes(k)?'<a href="#labyrinth">Fly through a fractal ↗</a>':''}${Object.entries(tutorials).filter(([,t])=>t.key===k).map(([id,t])=>`<a href="#${id}">Tutorial · ${E(t.title)} ↗</a>`).join('')}${['DistanceField','DistanceTransform','SdfBoolean','Media','Warp','ColorRamp','Blend'].includes(k)?'<a href="#sdf">SDF Workshop · 4 patches ↗</a>':''}<button onclick="document.getElementById('example').scrollIntoView()">Watch the demo ↓</button>
 
 ${['Media','FormatMaster','Recorder'].includes(k)?'<a href="#ffmpeg">FFmpeg and ffprobe ↗</a>':''}
+${['Pattern','Grade','Feedback','LumaDrive','LumaProbe','Monitor','Recorder','FormatMaster','ChannelSplit','ChannelJoin'].includes(k)?'<a href="#analog-video">Analog video over Rack cables ↗</a>':''}
 ${['FormatMaster','Recorder'].includes(k)?'<a href="#mp4">From performance to MP4 ↗</a>':''}
 </p>
 <template data-panel></template>
@@ -1225,6 +1228,16 @@ view.className='video-content'
 const pages=SC_MANUAL_CONFIG.pages
 // Insert the panel tours after Quick start, before the standalone guides.
 const guides=pages.splice(1)
+SCManual.registerPageHook('analog-video',()=>{
+ const rate=document.getElementById('analog-rate')
+ const clock=document.getElementById('analog-clock')
+ const update=()=>{
+  const hz=Number(rate.value)
+  clock.textContent=(hz/1296).toFixed(2)+' scans/s · '+(1296000/hz).toFixed(2)+' ms per scan · '+(48000/hz).toFixed(2)+' ms per line'
+ }
+ rate.onchange=update
+ update()
+})
 // Bounds in the 270 × 380 Rack panel. Keep both rails clear of the readouts.
 const formatFields=[
  [10,48,249,26],[11,93,149,26],[164,93,95,26],

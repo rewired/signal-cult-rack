@@ -17,6 +17,11 @@ struct LatestFrame {
 
 	void publish(const T& frame) {
 		slots[writer] = frame;
+		publishWritten();
+	}
+	// Fill a large frame in place and hand it over without copying on the audio thread.
+	T& writing() { return slots[writer]; }
+	void publishWritten() {
 		writer = middle.exchange(writer | dirty, std::memory_order_acq_rel) & ~dirty;
 	}
 	const T* consume() {

@@ -2,6 +2,8 @@
 
 [Signal Cult for VCV Rack](https://docs.signal-cult.works/)
 
+New in 2.3.0 — Start with [Cold Cathode](nixie/Guide.md), [Hot Cathode](hot-cathode/Guide.md) or [rotor and gearbox](rotor/Guide.md). Extract the entire folder first. For Iron Return, open Iron Return.wav in NYSTHI Simpliciter and save a local copy of the patch to remember its location.
+
 All patches use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey) on the far left. Red cables carry audio, yellow carries pitch, green carries modulation and blue carries timing and gates. Your Inklen preferences may override the stored colors.
 
 Install [PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster), [GLUE](https://library.vcvrack.com/Stoermelder-P1/Glue) and [GOTO](https://library.vcvrack.com/Stoermelder-P1/Goto). Downloads open stopped with no device selected. Choose an output in Audio 2 and press Shift+1 to find RUN. Press RUN once to start all parts. RST below it restarts the sequence. In two-Drift patches Shift+2 jumps to Drums, Shift+3 to the drum voices and Shift+4 to the drum bus.

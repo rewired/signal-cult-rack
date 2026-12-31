@@ -1,0 +1,2265 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.61,
+  "gridOffset": [
+    -5.0,
+    -4.0
+  ],
+  "modules": [
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "pos": [
+        0,
+        0
+      ],
+      "version": "2.0.3",
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#e548d0",
+          "#343438",
+          "#ff8126",
+          "#d1d1d5",
+          "#24d9dc"
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "plugin": "Fundamental",
+      "model": "Pulses",
+      "pos": [
+        14,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 9,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "plugin": "ImpromptuModular",
+      "model": "Clocked",
+      "pos": [
+        22,
+        0
+      ],
+      "version": "2.5.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 94.0
+        },
+        {
+          "id": 1,
+          "value": -5.0
+        },
+        {
+          "id": 2,
+          "value": 2.0
+        },
+        {
+          "id": 8,
+          "value": 0.51
+        },
+        {
+          "id": 9,
+          "value": 0.68
+        },
+        {
+          "id": 10,
+          "value": 0.35
+        },
+        {
+          "id": 6,
+          "value": 0.055
+        },
+        {
+          "id": 12,
+          "value": 0.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "panelTheme": 2,
+        "panelContrast": 220.0,
+        "running": false,
+        "displayDelayNoteMode": true,
+        "bpmDetectionMode": false,
+        "resetOnStartStop": 3,
+        "ppqn": 4,
+        "resetClockOutputsHigh": false,
+        "momentaryRunInput": false,
+        "forceCvOnBpmOut": false,
+        "bpmInputScale": 1.0,
+        "bpmInputOffset": 0.0,
+        "clockMaster": false
+      }
+    },
+    {
+      "id": 601,
+      "plugin": "MindMeldModular",
+      "model": "PatchMaster",
+      "pos": [
+        10,
+        0
+      ],
+      "version": "2.5.1",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "miscSettings": 65793,
+        "miscSettings2": 1,
+        "tileInfos": [
+          197,
+          196,
+          196,
+          162,
+          162,
+          51,
+          51,
+          51,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155
+        ],
+        "tileNames": [
+          "RUN",
+          "RST",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "PLAY",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name"
+        ],
+        "maps": [
+          {
+            "moduleId": 1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 1,
+            "paramId": 9,
+            "rangeMin": 1.0,
+            "rangeMax": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 1,
+            "paramId": 1,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          }
+        ],
+        "radioLits": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tileOrders": [
+          8,
+          0,
+          1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "tileSettings": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "plugin": "Fundamental",
+      "model": "Unity",
+      "pos": [
+        42,
+        0
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 20,
+      "plugin": "Fundamental",
+      "model": "SEQ3",
+      "pos": [
+        48,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 3,
+          "value": 8.0
+        },
+        {
+          "id": 4,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 5,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 6,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 7,
+          "value": -0.6666666666666666
+        },
+        {
+          "id": 8,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 9,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 10,
+          "value": -0.4166666666666667
+        },
+        {
+          "id": 11,
+          "value": -0.4166666666666667
+        },
+        {
+          "id": 12,
+          "value": -0.25
+        },
+        {
+          "id": 13,
+          "value": -0.25
+        },
+        {
+          "id": 14,
+          "value": 0.0
+        },
+        {
+          "id": 15,
+          "value": 0.0
+        },
+        {
+          "id": 16,
+          "value": -0.16666666666666666
+        },
+        {
+          "id": 17,
+          "value": -0.25
+        },
+        {
+          "id": 18,
+          "value": -0.16666666666666666
+        },
+        {
+          "id": 19,
+          "value": -0.16666666666666666
+        },
+        {
+          "id": 20,
+          "value": 0.0
+        },
+        {
+          "id": 21,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 22,
+          "value": 0.3333333333333333
+        },
+        {
+          "id": 23,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 24,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 25,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 26,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 27,
+          "value": 0.08333333333333333
+        }
+      ],
+      "data": {
+        "running": true,
+        "gates": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clockPassthrough": true
+      }
+    },
+    {
+      "id": 21,
+      "plugin": "Fundamental",
+      "model": "SEQ3",
+      "pos": [
+        70,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 3,
+          "value": 8.0
+        },
+        {
+          "id": 4,
+          "value": -1.8333333333333333
+        },
+        {
+          "id": 5,
+          "value": -2.1666666666666665
+        },
+        {
+          "id": 6,
+          "value": -2.25
+        },
+        {
+          "id": 7,
+          "value": -2.4166666666666665
+        },
+        {
+          "id": 8,
+          "value": -2.4166666666666665
+        },
+        {
+          "id": 9,
+          "value": -2.1666666666666665
+        },
+        {
+          "id": 10,
+          "value": -1.6666666666666667
+        },
+        {
+          "id": 11,
+          "value": -2.25
+        },
+        {
+          "id": 12,
+          "value": 1.3333333333333333
+        },
+        {
+          "id": 13,
+          "value": 1.4166666666666667
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 15,
+          "value": 1.1666666666666667
+        },
+        {
+          "id": 16,
+          "value": 0.75
+        },
+        {
+          "id": 17,
+          "value": 1.0
+        },
+        {
+          "id": 18,
+          "value": 0.8333333333333334
+        },
+        {
+          "id": 19,
+          "value": 0.5833333333333334
+        },
+        {
+          "id": 20,
+          "value": 1.0
+        },
+        {
+          "id": 21,
+          "value": 4.0
+        },
+        {
+          "id": 22,
+          "value": 3.0
+        },
+        {
+          "id": 23,
+          "value": 5.0
+        },
+        {
+          "id": 24,
+          "value": 2.0
+        },
+        {
+          "id": 25,
+          "value": 3.0
+        },
+        {
+          "id": 26,
+          "value": 6.0
+        },
+        {
+          "id": 27,
+          "value": 8.0
+        }
+      ],
+      "data": {
+        "running": true,
+        "gates": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clockPassthrough": true
+      }
+    },
+    {
+      "id": 22,
+      "plugin": "Fundamental",
+      "model": "SEQ3",
+      "pos": [
+        92,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 3,
+          "value": 8.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 1.2
+        },
+        {
+          "id": 8,
+          "value": 0.0
+        },
+        {
+          "id": 9,
+          "value": 0.0
+        },
+        {
+          "id": 10,
+          "value": 0.0
+        },
+        {
+          "id": 11,
+          "value": 7.5
+        },
+        {
+          "id": 12,
+          "value": 0.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        },
+        {
+          "id": 14,
+          "value": 5.0
+        },
+        {
+          "id": 15,
+          "value": 0.0
+        },
+        {
+          "id": 16,
+          "value": 0.0
+        },
+        {
+          "id": 17,
+          "value": 3.0
+        },
+        {
+          "id": 18,
+          "value": 0.0
+        },
+        {
+          "id": 19,
+          "value": 0.0
+        },
+        {
+          "id": 20,
+          "value": 0.0
+        },
+        {
+          "id": 21,
+          "value": 0.0
+        },
+        {
+          "id": 22,
+          "value": 0.0
+        },
+        {
+          "id": 23,
+          "value": 0.0
+        },
+        {
+          "id": 24,
+          "value": 10.0
+        },
+        {
+          "id": 25,
+          "value": 10.0
+        },
+        {
+          "id": 26,
+          "value": 10.0
+        },
+        {
+          "id": 27,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "running": true,
+        "gates": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "clockPassthrough": true
+      }
+    },
+    {
+      "id": 23,
+      "plugin": "Fundamental",
+      "model": "Merge",
+      "pos": [
+        114,
+        0
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 31,
+      "plugin": "Fundamental",
+      "model": "ADSR",
+      "pos": [
+        119,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.2
+        },
+        {
+          "id": 1,
+          "value": 0.35
+        },
+        {
+          "id": 2,
+          "value": 0.59
+        },
+        {
+          "id": 3,
+          "value": 0.38
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "plugin": "Fundamental",
+      "model": "ADSR",
+      "pos": [
+        128,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.33
+        },
+        {
+          "id": 1,
+          "value": 0.61
+        },
+        {
+          "id": 2,
+          "value": 0.83
+        },
+        {
+          "id": 3,
+          "value": 0.67
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "plugin": "Fundamental",
+      "model": "ADSR",
+      "pos": [
+        137,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.25
+        },
+        {
+          "id": 1,
+          "value": 0.6
+        },
+        {
+          "id": 2,
+          "value": 0.05
+        },
+        {
+          "id": 3,
+          "value": 0.56
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        0,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 77.0
+        },
+        {
+          "id": 3,
+          "value": 26.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 67.0
+        },
+        {
+          "id": 8,
+          "value": 3.0
+        },
+        {
+          "id": 9,
+          "value": 15.0
+        },
+        {
+          "id": 10,
+          "value": 52.0
+        },
+        {
+          "id": 11,
+          "value": 56.0
+        },
+        {
+          "id": 12,
+          "value": 27.0
+        },
+        {
+          "id": 13,
+          "value": 19.0
+        },
+        {
+          "id": 28,
+          "value": 0.0
+        },
+        {
+          "id": 30,
+          "value": 5.0
+        },
+        {
+          "id": 31,
+          "value": 0.0
+        },
+        {
+          "id": 32,
+          "value": 2.8
+        },
+        {
+          "id": 34,
+          "value": 4.0
+        },
+        {
+          "id": 36,
+          "value": 33.0
+        },
+        {
+          "id": 38,
+          "value": 0.0
+        },
+        {
+          "id": 17,
+          "value": 0.56
+        },
+        {
+          "id": 20,
+          "value": 0.91
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        30,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": -4.0
+        },
+        {
+          "id": 2,
+          "value": 52.0
+        },
+        {
+          "id": 3,
+          "value": 46.0
+        },
+        {
+          "id": 4,
+          "value": 5.0
+        },
+        {
+          "id": 7,
+          "value": 33.0
+        },
+        {
+          "id": 8,
+          "value": 5.0
+        },
+        {
+          "id": 9,
+          "value": 21.0
+        },
+        {
+          "id": 10,
+          "value": 32.0
+        },
+        {
+          "id": 11,
+          "value": 39.0
+        },
+        {
+          "id": 12,
+          "value": 38.0
+        },
+        {
+          "id": 13,
+          "value": 12.0
+        },
+        {
+          "id": 28,
+          "value": 2.0
+        },
+        {
+          "id": 30,
+          "value": 3.0
+        },
+        {
+          "id": 31,
+          "value": 2.0
+        },
+        {
+          "id": 32,
+          "value": 2.8
+        },
+        {
+          "id": 34,
+          "value": 8.0
+        },
+        {
+          "id": 36,
+          "value": 44.0
+        },
+        {
+          "id": 38,
+          "value": 0.0
+        },
+        {
+          "id": 39,
+          "value": 0.18
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        60,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 4.0
+        },
+        {
+          "id": 2,
+          "value": 92.0
+        },
+        {
+          "id": 3,
+          "value": 23.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 88.0
+        },
+        {
+          "id": 8,
+          "value": 4.0
+        },
+        {
+          "id": 9,
+          "value": 12.0
+        },
+        {
+          "id": 10,
+          "value": 29.0
+        },
+        {
+          "id": 11,
+          "value": 44.0
+        },
+        {
+          "id": 12,
+          "value": 8.0
+        },
+        {
+          "id": 13,
+          "value": 6.0
+        },
+        {
+          "id": 28,
+          "value": 2.0
+        },
+        {
+          "id": 30,
+          "value": 0.0
+        },
+        {
+          "id": 31,
+          "value": 0.0
+        },
+        {
+          "id": 32,
+          "value": 1.2
+        },
+        {
+          "id": 34,
+          "value": 12.0
+        },
+        {
+          "id": 36,
+          "value": 42.0
+        },
+        {
+          "id": 38,
+          "value": 0.0
+        },
+        {
+          "id": 26,
+          "value": 0.32
+        },
+        {
+          "id": 37,
+          "value": -0.27
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        90,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        },
+        {
+          "id": 2,
+          "value": 33.0
+        },
+        {
+          "id": 3,
+          "value": 47.0
+        },
+        {
+          "id": 4,
+          "value": 10.0
+        },
+        {
+          "id": 7,
+          "value": 54.0
+        },
+        {
+          "id": 8,
+          "value": 8.0
+        },
+        {
+          "id": 9,
+          "value": 39.0
+        },
+        {
+          "id": 10,
+          "value": 61.0
+        },
+        {
+          "id": 11,
+          "value": 58.0
+        },
+        {
+          "id": 12,
+          "value": 23.0
+        },
+        {
+          "id": 13,
+          "value": 29.0
+        },
+        {
+          "id": 28,
+          "value": 2.0
+        },
+        {
+          "id": 30,
+          "value": 1.0
+        },
+        {
+          "id": 31,
+          "value": 2.0
+        },
+        {
+          "id": 32,
+          "value": 1.7
+        },
+        {
+          "id": 34,
+          "value": 16.0
+        },
+        {
+          "id": 36,
+          "value": 32.0
+        },
+        {
+          "id": 38,
+          "value": 0.0
+        },
+        {
+          "id": 26,
+          "value": 0.49
+        },
+        {
+          "id": 39,
+          "value": 0.09
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "plugin": "Fundamental",
+      "model": "Sum",
+      "pos": [
+        120,
+        1
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 61,
+      "plugin": "Fundamental",
+      "model": "VCMixer",
+      "pos": [
+        126,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.83
+        },
+        {
+          "id": 1,
+          "value": 0.82
+        },
+        {
+          "id": 2,
+          "value": 0.54
+        },
+        {
+          "id": 3,
+          "value": 0.22
+        },
+        {
+          "id": 4,
+          "value": 0.43
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "plugin": "Fundamental",
+      "model": "Sum",
+      "pos": [
+        123,
+        1
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 62,
+      "plugin": "Fundamental",
+      "model": "VCMixer",
+      "pos": [
+        135,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.83
+        },
+        {
+          "id": 1,
+          "value": 0.82
+        },
+        {
+          "id": 2,
+          "value": 0.54
+        },
+        {
+          "id": 3,
+          "value": 0.22
+        },
+        {
+          "id": 4,
+          "value": 0.51
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "plugin": "Fundamental",
+      "model": "VCA",
+      "pos": [
+        146,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "plugin": "Core",
+      "model": "AudioInterface2",
+      "pos": [
+        151,
+        0
+      ],
+      "version": "2.6.6",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.36
+        }
+      ]
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "pos": [
+        4,
+        0
+      ],
+      "version": "2.7.0",
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 1,
+            "text": "Run gates",
+            "x": 27.25,
+            "y": 1.0,
+            "width": 65.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 2,
+            "text": "94 BPM",
+            "x": 127.0,
+            "y": 1.0,
+            "width": 46.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 12,
+            "text": "Reset",
+            "x": 25.25,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 20,
+            "text": "Close voicings",
+            "x": 116.0,
+            "y": 1.0,
+            "width": 98.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 21,
+            "text": "Root / answer",
+            "x": 119.25,
+            "y": 1.0,
+            "width": 91.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 22,
+            "text": "Brake / clutch / REV",
+            "x": 96.5,
+            "y": 1.0,
+            "width": 137.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 23,
+            "text": "Pad",
+            "x": 24.25,
+            "y": 1.0,
+            "width": 26.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 31,
+            "text": "Drive",
+            "x": 47.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 32,
+            "text": "Lift",
+            "x": 51.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 33,
+            "text": "128 rev",
+            "x": 41.25,
+            "y": 1.0,
+            "width": 52.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 40,
+            "text": "Brake drum",
+            "x": 189.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 41,
+            "text": "Freewheel",
+            "x": 192.25,
+            "y": 1.0,
+            "width": 65.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 42,
+            "text": "Fixed fifth",
+            "x": 185.75,
+            "y": 1.0,
+            "width": 78.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 43,
+            "text": "Backspin",
+            "x": 195.5,
+            "y": 1.0,
+            "width": 59.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 51,
+            "text": "L",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 61,
+            "text": "Left",
+            "x": 51.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 52,
+            "text": "R",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 62,
+            "text": "Right",
+            "x": 47.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 9,
+            "text": "Mute",
+            "x": 21.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 15,
+            "text": "L + R",
+            "x": 17.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          }
+        ],
+        "cableLabels": [],
+        "skewLabels": false
+      }
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "pos": [
+        7,
+        0
+      ],
+      "version": "2.7.0",
+      "params": [],
+      "data": {
+        "panelTheme": -1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "centerModule": 1,
+        "jumpPoints": [
+          {
+            "moduleIds": [
+              601
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              20
+            ],
+            "zoom": -0.05
+          },
+          {
+            "moduleIds": [
+              22
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              40
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              41
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              43
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              61
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [],
+            "zoom": 0.35
+          }
+        ]
+      }
+    }
+  ],
+  "cables": [
+    {
+      "id": 1000,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 2,
+      "inputId": 5,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1001,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 9,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1002,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 9,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1003,
+      "outputModuleId": 1,
+      "outputId": 1,
+      "inputModuleId": 2,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1004,
+      "outputModuleId": 1,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1005,
+      "outputModuleId": 1,
+      "outputId": 1,
+      "inputModuleId": 12,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1006,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 20,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1007,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 20,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1008,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 21,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1009,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 21,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1010,
+      "outputModuleId": 2,
+      "outputId": 2,
+      "inputModuleId": 22,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1011,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 22,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1012,
+      "outputModuleId": 20,
+      "outputId": 1,
+      "inputModuleId": 23,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1013,
+      "outputModuleId": 20,
+      "outputId": 2,
+      "inputModuleId": 23,
+      "inputId": 1,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1014,
+      "outputModuleId": 20,
+      "outputId": 3,
+      "inputModuleId": 23,
+      "inputId": 2,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1015,
+      "outputModuleId": 2,
+      "outputId": 2,
+      "inputModuleId": 31,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1016,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 32,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1017,
+      "outputModuleId": 40,
+      "outputId": 8,
+      "inputModuleId": 33,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1018,
+      "outputModuleId": 22,
+      "outputId": 1,
+      "inputModuleId": 40,
+      "inputId": 6,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1019,
+      "outputModuleId": 22,
+      "outputId": 2,
+      "inputModuleId": 40,
+      "inputId": 3,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1020,
+      "outputModuleId": 21,
+      "outputId": 1,
+      "inputModuleId": 40,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1021,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 40,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1022,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1023,
+      "outputModuleId": 40,
+      "outputId": 6,
+      "inputModuleId": 41,
+      "inputId": 21,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1024,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1025,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 41,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1026,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1027,
+      "outputModuleId": 41,
+      "outputId": 7,
+      "inputModuleId": 42,
+      "inputId": 12,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1028,
+      "outputModuleId": 43,
+      "outputId": 5,
+      "inputModuleId": 42,
+      "inputId": 20,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1029,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 42,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1030,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 42,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1031,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 42,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1032,
+      "outputModuleId": 22,
+      "outputId": 3,
+      "inputModuleId": 43,
+      "inputId": 17,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1033,
+      "outputModuleId": 33,
+      "outputId": 0,
+      "inputModuleId": 43,
+      "inputId": 12,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1034,
+      "outputModuleId": 40,
+      "outputId": 5,
+      "inputModuleId": 43,
+      "inputId": 21,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1035,
+      "outputModuleId": 21,
+      "outputId": 2,
+      "inputModuleId": 43,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1036,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 43,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1037,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 43,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1038,
+      "outputModuleId": 41,
+      "outputId": 4,
+      "inputModuleId": 51,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1039,
+      "outputModuleId": 40,
+      "outputId": 4,
+      "inputModuleId": 61,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1040,
+      "outputModuleId": 31,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 5,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1041,
+      "outputModuleId": 51,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1042,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 6,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1043,
+      "outputModuleId": 52,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1044,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 7,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1045,
+      "outputModuleId": 43,
+      "outputId": 4,
+      "inputModuleId": 61,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1046,
+      "outputModuleId": 43,
+      "outputId": 7,
+      "inputModuleId": 61,
+      "inputId": 8,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1047,
+      "outputModuleId": 61,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1048,
+      "outputModuleId": 9,
+      "outputId": 0,
+      "inputModuleId": 15,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1049,
+      "outputModuleId": 42,
+      "outputId": 4,
+      "inputModuleId": 52,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1050,
+      "outputModuleId": 40,
+      "outputId": 4,
+      "inputModuleId": 62,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1051,
+      "outputModuleId": 31,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 5,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1052,
+      "outputModuleId": 52,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1053,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 6,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1054,
+      "outputModuleId": 51,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1055,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 7,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1056,
+      "outputModuleId": 43,
+      "outputId": 4,
+      "inputModuleId": 62,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1057,
+      "outputModuleId": 43,
+      "outputId": 7,
+      "inputModuleId": 62,
+      "inputId": 8,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1058,
+      "outputModuleId": 62,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 5,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1059,
+      "outputModuleId": 9,
+      "outputId": 1,
+      "inputModuleId": 15,
+      "inputId": 1,
+      "color": "#f3374b"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+<div class="video-content">
+<p class="lead">Patch a picture into a low-pass filter. Turn down the cutoff and watch a sharp edge leave a trail. Then plug an oscillator into the same Monitor. Both experiments use ordinary Rack voltages.</p>
+<h2>Start with one picture and two monitors</h2>
+<ol>
+<li>Choose Rings on <a href="#Pattern">Pattern</a>. Connect OUT directly to <a href="#Monitor">Monitor</a>. Leave the input on <b>Auto</b>. This is your full-color reference.</li>
+<li>Branch the same output through <a href="https://library.vcvrack.com/Fundamental/VCF">VCV VCF</a> into a second Monitor. Use the low-pass output. Open the cutoff and start with little resonance. Leave Pattern on <b>Distributed</b>, its default.</li>
+<li>Right-click the second Monitor’s input jack and choose <b>Extra delay</b> and set it to one sample for the extra cable. The picture should now line up closely with the first. Lower the cutoff. The filtered picture is grayscale and its edges spread along the scan.</li>
+<li>Connect a <a href="https://library.vcvrack.com/Fundamental/Scope">VCV Scope</a> to Pattern OUT in parallel. The reference stays in color. To see the voltages as a picture on the direct connection, right-click the first Monitor’s input and choose <b>Distributed</b> explicitly. Keep its extra delay at zero. Switch back to Auto to restore color.</li>
+</ol>
+<p>A connected IMAGE, MASK or CHANNEL output supplies two views of the same signal. Compatible video jacks can pass the native picture directly, including its original color or channel data. Ordinary Rack modules receive a repeating brightness scan. An intervening Rack processor breaks the native connection, even at unity gain. The receiver then builds a new picture from the processed voltages. There is no need to insert a converter at either end.</p>
+<p>The <b>Digital video cables</b> setting on <a href="#FormatMaster">Format Master</a> changes the markings only. DIST carries a signed distance field and VEC carries a vector scene. Render them to an image before using this technique.</p>
+<h2>What Auto can tell from a cable</h2>
+<div class="twos">
+<div class="note"><h3>Direct video connection</h3><p>Auto reads the native picture. Changing the output encoding affects the voltage branch. Force the matching input mode to inspect that branch directly.</p></div>
+<div class="note"><h3>16 ordinary channels</h3><p>Auto assumes Distributed. If you choose RAW 16 on the sender, also select RAW 16 on every receiver that reads its voltages. Both formats have the same channel count.</p></div>
+<div class="note"><h3>One ordinary channel</h3><p>Auto treats it as an oscillator. Select <b>Mono 48</b> for a scanned picture, including the output of Split or Sum. Rack does not tell the receiver how a module reduced the signal.</p></div>
+<div class="note"><h3>2 to 15 channels</h3><p>Auto analyzes channel 1 as a waveform. For a raster, preserve all 16 channels or deliberately use a single channel and select Mono 48.</p></div>
+</div>
+<h2>Read the scope</h2>
+<figure><img style="width:100%" src="@@ANALOG_SCOPE@@" alt="Two VCV Scopes above ring patterns. RAW traces overlap across the brightness range. Distributed has one broad trace and a cluster of detail signals near zero."><figcaption>Same rings, different voltages. RAW 16 is on the left and Distributed on the right. A scope shows the traces together. Use Split to isolate one.</figcaption></figure>
+<p>For a brightness sample, −5 V is black, 0 V is middle gray and +5 V is white. A color image becomes weighted red, green and blue brightness multiplied by opacity. Transparent pixels fall to black. A mask or individual channel carries its own scalar picture. A single grayscale scan cannot recover independent RGB and alpha.</p>
+<p>Try a uniform white field. All 16 RAW channels approach +5 V. With Distributed, channel 1 approaches +5 V and channels 2–16 approach zero. The first channel gives a readable brightness trace. The others describe local differences. On a uniform gray field all traces can sit at 0 V even with a working cable.</p>
+<h2>Choose what survives processing</h2>
+<p>One sample time represents one 4 × 4 block. The scan visits 48 blocks across and 27 down, starting at the top left. The 16 channels run in parallel.</p>
+<ul>
+<li><b>RAW 16 · 192 × 108.</b> Channels 1–4 hold the top row of the block, then 5–8 the next row, and so on. Every channel represents brightness. Try this first for clipping, saturation and wavefolding. Channel 1 alone keeps the top-left pixel of each block and can produce jagged edges.</li>
+<li><b>Distributed · 192 × 108.</b> Channel 1 holds the block average. The other 15 voltages sum to zero before processing. They encode 14 independent detail values. The finest alternating checkerboard component is omitted across the block. The missing detail is easiest to see on one-pixel patterns. A photograph usually hides it better.</li>
+<li><b>Mono 48 · 48 × 27.</b> The sender averages each block into one voltage. Select Mono 48 at the input too. Use it when the whole path must stay monophonic or you want the coarse grid.</li>
+</ul>
+<h3>What if a module collapses the cable to mono?</h3>
+<p>Start with an unprocessed signal. Use <a href="https://library.vcvrack.com/Fundamental/Split">VCV Split</a> output 1 to test channel selection and <a href="https://library.vcvrack.com/Fundamental/Sum">VCV Sum</a> at unity to test addition. Set the receiving jack to Mono 48.</p>
+<ul>
+<li><b>Distributed</b> gives the block average through either route. Keep <b>Voltage range → ±5 V</b>. Dividing again makes the picture nearly gray.</li>
+<li><b>RAW 16</b> through channel 1 uses ±5 V. An unscaled sum can reach ±80 V. Reduce gain to 1/16 at the sum or use <b>Sum ÷ 16</b> on the mono input. Apply the correction once. If a processor has already clipped the sum, reducing the level later cannot recover the missing detail.</li>
+<li><b>0–10 V</b> is for an offset source. The receiver subtracts 5 V. Use this for a unipolar brightness signal, such as the CV scan from Luma Probe.</li>
+</ul>
+<h2>Compare a filter and a wavefolder</h2>
+<figure><img style="width:100%" src="@@ANALOG_COMPARISON@@" alt="Rack comparison with direct, low-pass and folded ring images above channel-one and summed versions. The distributed wavefolder produces a strong block texture."><figcaption>Read each pair from left to right, RAW then Distributed. Top row from left to right, direct, low-pass and wavefolder. Bottom row, channel 1 and sum. The RAW sum has been divided by 16.</figcaption></figure>
+<p>A polyphonic linear filter with identical settings and history on every channel preserves the cancellation of the detail signals. It blends neighboring blocks in scan order, including the join between lines. Resonance can leave repeated edges. A filter does not behave like a symmetrical image blur.</p>
+<p>A <a href="https://library.vcvrack.com/Venom/WaveFolder">wavefolder</a> bends each voltage separately. With RAW it folds brightness. With Distributed it also folds the detail values. They may no longer cancel, so the sum and channel 1 can disagree. Try increasing gain slowly, then compare the two mono routes. Different gains, offsets or delays on individual channels also disturb cancellation.</p>
+<h2>Timing without a sync cable</h2>
+<p>The sender and receiver share Rack’s sample clock. A scan takes <b>1,296 samples</b>. The direct cable is already compensated. Add one sample of <b>Extra delay</b> per additional cable and account for any fixed latency inside a processor. Use a vertical edge to align the picture. One sample shifts one block. A delay of 48 samples moves one scan line. The menu offers offsets up to 64 samples.</p>
+<p><label>Rack sample rate <select id="analog-rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label></p>
+<p><output id="analog-clock" aria-live="polite">37.04 scans/s · 27.00 ms per scan · 1.00 ms per line</output></p>
+<p>The scan rate tells you how often the cable can repeat a picture. The project frame rate, GPU readback and UI updates determine how often a new picture arrives. A slow source repeats. Faster motion can skip frames. A fixed delay cannot undo frequency-dependent filtering or varying latency. A 4K export enlarges the raster without adding fine source detail.</p>
+<h2>Turn a sound into a picture</h2>
+<p>Connect the sine output of <a href="https://library.vcvrack.com/Fundamental/VCO">VCV VCO</a> directly to Monitor IN. Leave Auto selected. At 48 kHz a line lasts 1 ms. Try 1 kHz, then detune slowly. An exact cycle per line gives aligned stripes. Detuning changes the phase between lines and tilts them. Switch to a pulse wave, mix in another oscillator or add FM. You can keep the audio outputs disconnected.</p>
+<ul>
+<li><b>Adaptive</b> examines a short sample window and chooses a reconstruction for the signal. Start here for unknown or changing sources.</li>
+<li><b>Waveform</b> interpolates the sampled shape across lines. Try it when a complex texture keeps switching appearance in Adaptive.</li>
+<li><b>Phase</b> follows phase between lines. Try it with a pure sine. Rapid frequency changes and mixtures can produce seams. The receiver has no access to the oscillator controls.</li>
+</ul>
+<p>These modes draw at the project canvas size, or 1280 × 720 by default on a video jack. They interpret an audio waveform. Choose a raster mode instead when the samples already represent pixels.</p>
+<h2>Feedback with no picture source</h2>
+<p>Branch <a href="#Grade">Grade</a> OUT to Monitor and to a polyphonic wavefolder. Return the folder output to Grade IN. Start with low drive, leave the input on Auto and try one extra sample of delay. Raise the drive slowly. A small offset or a brief change of brightness can start a pattern if the loop settles on gray. Some settings remain still. The result depends on the transfer curve, latency and starting state. Rapid changes can flash.</p>
+<p>The ordinary processor makes the return a sampled signal. For a native loop use <a href="#Feedback">Feedback</a> SEND and RETURN. A direct native output connected to its own input can report a cable loop. Switch off the return if you need to isolate the source.</p>
+<h2>Record the result</h2>
+<p><a href="#Recorder">Recorder</a> saves the voltages where the external chain enters the video graph and stores the starting scan phase. The take keeps the effect of the external module. You can remove that processor before rendering, but cannot change its cutoff in the saved performance. Leave the wiring and port modes unchanged during capture. A continuously changing 16-channel input at 48 kHz can add about 3.3 MB per second.</p>
+<p>There is no pre-roll. The first frames can be black until a complete scan or analysis window arrives. Record a short lead-in before the action. If an effect preserves the small raster, Format Master’s sizing setting controls how it fits the output. Choose Stretch to fill the canvas or Fit to preserve proportions.</p>
+<p>Use <a href="#LumaProbe">Luma Probe</a> for a selected scan row, separate audio and CV outputs or a sync pulse. Use <a href="#LumaDrive">Luma Drive</a> for Level, a legacy scanner with a dedicated sync input or an explicit decoder inside the patch. The integrated modes work directly on the video jacks.</p>
+</div>

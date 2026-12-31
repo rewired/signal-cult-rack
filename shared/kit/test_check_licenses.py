@@ -10,7 +10,8 @@ class PluginLicenseTests(unittest.TestCase):
         icons = kit / "assets/manual-icons"
         for slug in ("SignalCult", "Patchport"):
             root = kit.parents[1]
-            if slug == "Patchport":
+            # Both packages use the same GPL text. Test the actual host copy when assembled.
+            if slug == "Patchport" and (root / "patchport").is_dir():
                 root = root / "patchport"
             gpl = f"{slug}/LICENSE"
             apache = f"{slug}/res/panel-icons/LICENSE"

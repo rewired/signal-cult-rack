@@ -1,26 +1,122 @@
 #pragma once
+#include "luma_analysis.hpp"
 
 namespace video {
 
-struct LumaDrive : StyledModule {
-	enum { MODE, RANGE, RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RASTER_SIZE, SYNC_DELAY, PARAMS };
+struct AnalogCapture {
+	std::unique_ptr<LatestFrame<luma::Picture>> pictures = std::make_unique<LatestFrame<luma::Picture>>();
+	LatestFrame<luma::Window> windows;
+	std::array<float,luma::count+2*luma::margin> history{};
+	int historyPos=0, filled=0;
+	int captureKey=-1;
+	int64_t lastSample=-2;
+	float lastRate=0.f;
+	std::atomic<unsigned> generation{0};
+	int format = -1;
+	bool collecting = false;
+	void invalidateAnalog() {
+		++generation;
+		captureKey=-1;
+		historyPos=filled=0;
+		collecting=false;
+		format=-1;
+	}
+	void accept(engine::Input& port,const Module::ProcessArgs& args,int selected,int range,int delay) {
+		const int channels=port.getChannels();
+		const int key=(((selected*3+range)*65+delay)*17)+channels;
+		if (captureKey!=key || args.frame!=lastSample+1 || args.sampleRate!=lastRate) {
+			invalidateAnalog();
+			captureKey=key;
+			lastRate=args.sampleRate;
+		}
+		lastSample=args.frame;
+		if (!channels) return;
+		auto read=[&](int c) {
+			float v=port.getVoltage(c);
+			if (!std::isfinite(v)) return 0.f;
+			if (range==1) v-=5.f;
+			if (range==2 && channels==1) v/=16.f;
+			return clamp(v,-80.f,80.f);
+		};
+		// Rack propagates a direct cable one sample later. Delay adds the
+		// number of extra cable samples or fixed-latency DSP samples.
+		const int i=luma::phaseIndex(args.frame,1+delay);
+		if (selected>=luma::Adaptive) {
+			const int capacity=int(history.size());
+			history[historyPos]=clamp(read(0)*.2f,-1.f,1.f);
+			historyPos=(historyPos+1)%capacity;
+			filled=std::min(filled+1,capacity);
+			if (i!=luma::margin-1 || filled!=capacity) return;
+			auto& next=windows.writing();
+			next.mode=selected;
+			next.generation=generation.load();
+			std::copy(history.begin()+historyPos,history.end(),next.data.begin());
+			std::copy(history.begin(),history.begin()+historyPos,next.data.begin()+capacity-historyPos);
+			windows.publishWritten();
+			return;
+		}
+		if (!i) collecting=true;
+		if (!collecting) return;
+		auto& next=pictures->writing();
+		next.channels=channels==16 && selected!=luma::Mono ? 16 : 1;
+		for (int c=0;c<next.channels;++c) next.blocks[i][c]=read(c);
+		if (i==luma::count-1) {
+			next.mode=selected;
+			next.generation=generation.load();
+			pictures->publishWritten();
+			collecting=false;
+		}
+	}
+
+};
+
+struct LumaDrive : StyledModule, AnalogCapture {
+	enum { MODE, RANGE, RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RASTER_SIZE, SYNC_DELAY, ANALOG_RANGE, PARAMS };
 	enum { SIGNAL, SYNC, INPUTS };
 
 	LatestFrame<RasterFrame> completed;
-	std::atomic<unsigned> generation{0};
+	// Set only on detached take decoders. The recording can begin at any
+	// point in a raster, including after waiting in the armed state.
+	const engine::Input* takePhase = nullptr;
+	bool takeAuto = false;
+	int mode() {
+		if (takeAuto) return inputs[SIGNAL].getChannels()==16 ? luma::Distributed : luma::Adaptive;
+		return clamp(int(std::round(getParam(MODE).getValue())),0,7);
+	}
+	static const std::vector<std::string>& modes() {
+		static const std::vector<std::string> names{"Level","Raster","Mono 48","RAW 16","Distributed","Adaptive","Waveform","Phase"};
+		return names;
+	}
+	static const std::vector<std::string>& ranges() {
+		static const std::vector<std::string> names{"±5 V","0–10 V","Sum ÷ 16"};
+		return names;
+	}
+	int analogRange() { return clamp(int(std::round(getParam(ANALOG_RANGE).getValue())),0,2); }
+	void onPortChange(const PortChangeEvent& e) override {
+		StyledModule::onPortChange(e);
+		if (e.type==engine::Port::INPUT && mode()>=luma::Mono) invalidateAnalog();
+	}
+	void onBypass(const BypassEvent& e) override {
+		StyledModule::onBypass(e);
+		invalidateAnalog();
+	}
+	void onReset(const ResetEvent& e) override {
+		StyledModule::onReset(e);
+		invalidateAnalog();
+	}
 	uint64_t routing = 0;
 	dsp::SchmittTrigger syncTrigger;
 	RasterFrame assembling;
 	std::atomic<float> level{0.f};
 	int pixel = 0;
 	int countdown = -1;
-	int format = -1;
 	bool external = false;
-	bool collecting = false;
+
 
 	LumaDrive() {
 		config(PARAMS, INPUTS, 1, 0);
-		configSwitch(MODE, 0.f, 1.f, 0.f, "Mode", {"Level", "Raster"});
+		configSwitch(MODE, 0.f, 7.f, 0.f, "Mode", modes());
+		configSwitch(ANALOG_RANGE,0.f,2.f,0.f,"Analog input",ranges());
 		configSwitch(RANGE, 0.f, 1.f, 0.f, "Signal range", {"0–10 V", "±5 V"});
 		configParam(RESOLUTION, 0.f, freeMode, 0.f, "Level resolution")->snapEnabled = true;
 		configParam(FREE_WIDTH, 1.f, dimensionLimit, 1280.f, "Free width", " px")->snapEnabled = true;
@@ -48,7 +144,14 @@ struct LumaDrive : StyledModule {
 		return mode == freeMode ? freeSize() : presets[mode].size;
 	}
 
-	void process(const ProcessArgs&) override {
+	void process(const ProcessArgs& args) override {
+		const int inputMode=mode();
+		if (inputMode>=luma::Mono) {
+			auto clock=args;
+			if (takePhase) clock.frame+=int(clamp(takePhase->voltages[0],0.f,float(luma::count-1)));
+			return accept(getInput(SIGNAL),clock,inputMode,analogRange(),clamp(int(getParam(SYNC_DELAY).getValue()),0,64));
+		}
+		if (captureKey!=-1) invalidateAnalog();
 		const float volts = getInput(SIGNAL).getVoltage();
 		const float offset = getParam(RANGE).getValue() < .5f ? 0.f : .5f;
 		const float brightness = getInput(SIGNAL).isConnected() && std::isfinite(volts)
@@ -104,12 +207,106 @@ struct LumaDriveState : EvaluationState {
 	bool accepts(int) const { return false; }
 	RasterFrame current;
 	bool uploaded = false;
+	std::unique_ptr<luma::Analysis> analyzer;
+	const luma::Window* window=nullptr;
+	const luma::Picture* picture=nullptr;
+	std::vector<float> gray;
+	VideoProgram projection;
+	bool fresh=false;
+	int displayMode=-1;
+	const char* status="Waiting for input";
+	void drainAnalog(AnalogCapture& m,int selected) {
+		auto revision=m.generation.load();
+		if (displayMode!=selected || (picture && picture->generation!=revision) || (window && window->generation!=revision)) {
+			window=nullptr;
+			picture=nullptr;
+			displayMode=selected;
+			status="Waiting for input";
+		}
+		if (selected>=luma::Adaptive) {
+			if (auto* p=m.windows.consume()) {
+				window=p->generation==revision && p->mode==selected ? p : nullptr;
+				fresh=true;
+			}
+		} else if (auto* p=m.pictures->consume()) {
+			picture=p->generation==revision && p->mode==selected ? p : nullptr;
+			fresh=true;
+		}
+	}
+
+	Frame renderAnalog(const RenderContext& context,AnalogCapture& m,int selected,Size canvas,bool take=false) {
+		drainAnalog(m,selected);
+		auto& target=targets[0];
+		if (!picture && !window) {
+			if (!take) return {{}, "Waiting for analog input"};
+			// A take has no pre-roll. Never borrow a frame from the future.
+			if (!target.resize({1,1},GL_RGBA16)) return {{}, "Analog target unavailable"};
+			glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+			glClearColor(0.f,0.f,0.f,1.f);
+			glClear(GL_COLOR_BUFFER_BIT);
+			return {target.texture,nullptr};
+		}
+		if (window) {
+			if (!analyzer) analyzer=std::make_unique<luma::Analysis>();
+			auto& a=*analyzer;
+			const Size output=context.format.canvas(canvas);
+			const bool redraw=fresh || target.texture.size!=output || !target.texture.id;
+			if (!projection.initialize(luma::reconstruction) || !target.resize(output,GL_RGBA16))
+				return {{}, "Analog reconstruction unavailable"};
+			if (redraw) {
+				a.prepare(*window);
+				auto& table=targets[1];
+				Size dims{a.stride,a.rows*a.layers};
+				if (!table.resize(dims,GL_RGBA32F)) return {{}, "Analog table unavailable"};
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D,table.texture.id);
+				glTexSubImage2D(GL_TEXTURE_2D,0,0,0,dims.width,dims.height,GL_RGBA,GL_FLOAT,a.table.data());
+				glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
+				glViewport(0,0,output.width,output.height);
+				projection.draw(Pass::ReadRaster,output,table.texture,{},a.path,float(a.group),float(a.layers));
+				fresh=false;
+				status=a.name();
+			}
+		} else {
+			const bool poly=picture->channels==16;
+			const Size size=poly ? Size{192,108} : Size{48,27};
+			const bool redraw=fresh || target.texture.size!=size || !target.texture.id;
+			if (!target.resize(size,GL_RGBA16)) return {{}, "Analog raster unavailable"};
+			if (redraw) {
+				gray.resize(size.width*size.height*4);
+				for (int i=0;i<luma::count;++i) {
+					const auto& block=picture->blocks[i];
+					const auto pixels=poly && selected==luma::Distributed ? luma::codec.decode(block) : block;
+					for (int c=0;c<picture->channels;++c) {
+						int pos=poly ? luma::offset(i,c) : textureIndex(size,i);
+						float* rgba=gray.data()+4*pos;
+						rgba[0]=rgba[1]=rgba[2]=clamp(.5f+.1f*pixels[c],0.f,1.f);
+						rgba[3]=1.f;
+					}
+				}
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D,target.texture.id);
+				glTexSubImage2D(GL_TEXTURE_2D,0,0,0,size.width,size.height,GL_RGBA,GL_FLOAT,gray.data());
+				fresh=false;
+				status=poly ? "16 channels / 192 x 108" : "Channel 1 / 48 x 27";
+			}
+		}
+		return {target.texture,nullptr};
+	}
 	std::array<uint16_t, maxRasterSamples * 4> transfer{};
 
 	void drainFrames() {
 		auto* converter = static_cast<LumaDrive*>(module);
 		if (!converter)
 			return;
+		if (converter->mode()>=luma::Mono) return drainAnalog(*converter,converter->mode());
+		if (displayMode>=0) {
+			displayMode=-1;
+			picture=nullptr;
+			window=nullptr;
+			current.valid=false;
+			uploaded=false;
+		}
 		const bool raster = converter->rasterMode();
 		const Size size = rasterSizes[rasterIndex(*converter, LumaDrive::RASTER_SIZE)].size;
 		const auto revision = converter->generation.load();
@@ -127,6 +324,11 @@ struct LumaDriveState : EvaluationState {
 		auto* converter = static_cast<LumaDrive*>(module);
 		if (converter->isBypassed())
 			return {};
+		int selected=converter->mode();
+		if (selected>=luma::Mono) {
+			auto canvas=context.offline ? context.format.size : converter->resolution();
+			return renderAnalog(context,*converter,selected,canvas,context.offline!=nullptr);
+		}
 		const bool isRaster = converter->rasterMode();
 		drainFrames();
 		const Size size = isRaster ? rasterSizes[rasterIndex(*converter, LumaDrive::RASTER_SIZE)].size
@@ -160,6 +362,8 @@ struct LumaDriveState : EvaluationState {
 	}
 
 	void releaseState() override {
+		projection.release();
+		fresh=true;
 		uploaded = false;
 	}
 };
@@ -170,13 +374,17 @@ struct LumaDrivePanel : EvaluationPanel<VideoNode, LumaDriveState> {
 	Choice* alignChoice = nullptr;
 	explicit LumaDrivePanel(LumaDrive* module) : Adapter(module, 16, "Luma Drive"), converter(module) {
 		selectionButton(*this, Vec(inset, bodyTop), Vec(102, choiceHeight), [this] {
-			return converter && converter->rasterMode() ? "Raster" : "Level";
-		}, [this] { if (converter) parameterMenu(converter, LumaDrive::MODE, {"Level", "Raster"}); });
+			return LumaDrive::modes()[converter ? converter->mode() : 0];
+		}, [this] { if (converter) parameterMenu(converter, LumaDrive::MODE, LumaDrive::modes()); });
 		selectionButton(*this, Vec(126, bodyTop), Vec(102, choiceHeight), [this] {
+			if (converter && converter->mode()>=luma::Mono) return LumaDrive::ranges()[converter->analogRange()].c_str();
 			return converter && converter->getParam(LumaDrive::RANGE).getValue() >= .5f ? "±5 V" : "0–10 V";
-		}, [this] { if (converter) parameterMenu(converter, LumaDrive::RANGE, {"0–10 V", "±5 V"}); });
+		}, [this] { if (converter && converter->mode()>=luma::Mono) parameterMenu(converter,LumaDrive::ANALOG_RANGE,LumaDrive::ranges());
+			else if (converter) parameterMenu(converter, LumaDrive::RANGE, {"0–10 V", "±5 V"}); });
 		selectionButton(*this, Vec(inset, bodyTop + choicePitch), Vec(216, choiceHeight), [this] {
-			if (converter && converter->rasterMode())
+			if (converter && converter->mode()>=luma::Mono && converter->mode()<luma::Adaptive)
+				return std::string(converter->mode()==luma::Mono ? "48 × 27" : "192 × 108") + "   Engine sync";
+			if (converter && converter->mode()==luma::Raster)
 				return rasterLabel(rasterIndex(*converter, LumaDrive::RASTER_SIZE));
 			const auto project = currentProjectFormat();
 			if (project.master >= 0)
@@ -187,7 +395,8 @@ struct LumaDrivePanel : EvaluationPanel<VideoNode, LumaDriveState> {
 		}, [this] {
 			if (!converter)
 				return;
-			if (converter->rasterMode())
+			if (converter->mode()>=luma::Mono && converter->mode()<luma::Adaptive) return;
+			if (converter->mode()==luma::Raster)
 				openRasterMenu(converter, LumaDrive::RASTER_SIZE);
 			else if (currentProjectFormat().master < 0)
 				openResolutions(converter);
@@ -195,7 +404,7 @@ struct LumaDrivePanel : EvaluationPanel<VideoNode, LumaDriveState> {
 		alignChoice = new Choice;
 		alignChoice->box = math::Rect(Vec(inset, bodyTop + 2.f * choicePitch), Vec(216, choiceHeight));
 		alignChoice->label = [this] {
-			return string::f("Sync delay: %d samples", converter ? static_cast<int>(converter->getParam(LumaDrive::SYNC_DELAY).getValue()) : 0);
+			return string::f(converter && converter->mode()>=luma::Mono ? "Extra delay: %d samples" : "Sync delay: %d samples", converter ? static_cast<int>(converter->getParam(LumaDrive::SYNC_DELAY).getValue()) : 0);
 		};
 		alignChoice->open = [this] {
 			if (!converter)
@@ -225,7 +434,7 @@ struct LumaDrivePanel : EvaluationPanel<VideoNode, LumaDriveState> {
 	void draw(const DrawArgs& args) override {
 		VideoNode::draw(args);
 		const bool raster = converter && converter->rasterMode();
-		const std::string label = raster ? (this->renderer.current.valid ? "Receiving pixels" : "Waiting for a frame")
+		const std::string label = converter && converter->mode()>=luma::Mono ? this->renderer.status : raster ? (this->renderer.current.valid ? "Receiving pixels" : "Waiting for a frame")
 			: string::f("Brightness  %.1f%%", converter ? converter->level.load(std::memory_order_relaxed) * 100.f : 0.f);
 		drawText(args.vg, Vec(box.size.x / 2.f, bodyTop + 3.f * choicePitch + 21.f), label, 11.f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
 	}

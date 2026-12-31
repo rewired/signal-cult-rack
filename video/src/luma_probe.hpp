@@ -1,4 +1,5 @@
 #pragma once
+#include "luma_codec.hpp"
 
 namespace video {
 
@@ -27,6 +28,13 @@ struct LumaProbe : CvModule<3> {
 	enum { CV, AUDIO, SYNC, OUTPUTS };
 
 	LatestFrame<ScanLine> frames;
+	std::unique_ptr<LatestFrame<luma::Picture>> pictures = std::make_unique<LatestFrame<luma::Picture>>();
+	const luma::Picture* activePicture = nullptr;
+	int mode() { return clamp(int(std::round(getParam(MODE).getValue())),0,4); }
+	static const std::vector<std::string>& modes() {
+		static const std::vector<std::string> names{"Scan row","Raster","Mono 48","RAW 16","Distributed"};
+		return names;
+	}
 	LatestFrame<RasterFrame> rasterFrames;
 	std::atomic<unsigned> generation{0};
 	unsigned seen = 0;
@@ -65,7 +73,7 @@ struct LumaProbe : CvModule<3> {
 		configParam(ROW, 0.f, 1.f, .5f, "Scan row", "%", 0.f, 100.f);
 		configParam(POSITION, 0.f, 1.f, .5f, "CV probe position", "%", 0.f, 100.f);
 		configParam(PITCH, -4.f, 6.f, 0.f, "Audio frequency", " Hz", 2.f, 55.f);
-		configSwitch(MODE, 0.f, 1.f, 0.f, "Mode", {"Scan row", "Raster"});
+		configSwitch(MODE, 0.f, 4.f, 0.f, "Mode", modes());
 		configParam(RASTER_SIZE, 0.f, rasterSizes.size() - 1, defaultRaster, "Raster size")->snapEnabled = true;
 		configInput(IMAGE, "Video");
 		configInput(ROW_CV, "Scan row CV");
@@ -113,8 +121,31 @@ struct LumaProbe : CvModule<3> {
 			++nextPixel;
 	}
 
+	void analogOut(const ProcessArgs& args, int selected) {
+		const int i = luma::phaseIndex(args.frame);
+		if (i == 0) {
+			if (auto* p = pictures->consume())
+				activePicture = p->generation == seen && p->mode == selected ? p : nullptr;
+			syncSamples = std::clamp(int(args.sampleRate * .001f),1,luma::count-1);
+		}
+		auto& port = getOutput(AUDIO);
+		int channels = selected == luma::Mono ? 1 : 16;
+		port.setChannels(channels);
+		float mean = 0.f;
+		for (int c=0;c<channels;++c) {
+			float v = activePicture ? activePicture->blocks[i][c] : 0.f;
+			port.setVoltage(v,c);
+			if (selected == luma::Raw) mean += v/16.f;
+			else if (!c) mean = v;
+		}
+		getOutput(CV).setVoltage(activePicture ? mean+5.f : 0.f);
+		getOutput(SYNC).setVoltage(syncSamples>0 ? 10.f : 0.f);
+		if (syncSamples>0) --syncSamples;
+	}
+
 	void processVideo(const ProcessArgs& args) override {
-		const int key = rasterMode() ? rasterIndex(*this, RASTER_SIZE) : -1;
+		int selected = mode();
+		const int key = selected >= luma::Mono ? 100+selected : rasterMode() ? rasterIndex(*this, RASTER_SIZE) : -1;
 		if (key != modeKey && modeKey != -2)
 			invalidate();
 		modeKey = key;
@@ -123,8 +154,12 @@ struct LumaProbe : CvModule<3> {
 			seen = revision;
 			previous = current = {};
 			raster.valid = false;
+			activePicture = nullptr;
+			syncSamples = 0;
 			activeRaster = -1;
 		}
+		if (selected >= luma::Mono) return analogOut(args,selected);
+		getOutput(AUDIO).setChannels(1);
 		if (key >= 0) {
 			scanRaster(args);
 			return;
@@ -157,6 +192,8 @@ struct LumaProbeSink {
 	RenderTarget scanTarget;
 	LiveRead readback;
 	bool async=false, priorRaster=false;
+	int priorMode=-1;
+	std::array<float,luma::count*16> readPixels{};
 
 	double lastRead = 0.;
 	bool hadSignal = false;
@@ -173,7 +210,9 @@ struct LumaProbeSink {
 	void readSignal(double time, bool raster) {
 		ScopedGlState state;
 		const auto revision = converter->generation.load(std::memory_order_acquire);
-		if (priorRaster != raster || generation != revision) {
+		int selected = converter->mode();
+		if (priorMode != selected || priorRaster != raster || generation != revision) {
+			priorMode=selected;
 			priorRaster = raster;
 			generation = revision;
 			readback.release();
@@ -187,7 +226,7 @@ struct LumaProbeSink {
 #else
 		const Frame source = ready ? readSampledVideo(GraphInput{converter->graphId(), LumaProbe::IMAGE}, {program, time}) : Frame{};
 #endif
-		const Size size = raster ? rasterSizes[rasterIndex(*converter, LumaProbe::RASTER_SIZE)].size : Size{ScanLine::length, 1};
+		const Size size = selected>=luma::Mono ? Size{192,108} : raster ? rasterSizes[rasterIndex(*converter, LumaProbe::RASTER_SIZE)].size : Size{ScanLine::length, 1};
 		if (!source.texture.id || converter->isBypassed()) {
 			status = !ready ? "Video shader unavailable" : "Connect a video source";
 			disconnect();
@@ -202,6 +241,17 @@ struct LumaProbeSink {
 		glViewport(0, 0, size.width, size.height);
 		if (raster) {
 			program.draw(Pass::ReadRaster, size, source.texture);
+			if (selected>=luma::Mono) {
+				if (!readback.read(size, GL_RED, GL_FLOAT, readPixels.data(), sizeof(readPixels), async)) return;
+				auto& next = converter->pictures->writing();
+				next.generation = revision;
+				next.mode = selected;
+				luma::encodePixels(next, readPixels.data(), selected);
+				converter->pictures->publishWritten();
+				status=selected==luma::Mono ? "AUDIO mono / CV mean" : "AUDIO 16ch / CV mean";
+				hadSignal=true;
+				return;
+			}
 			RasterFrame frame;
 			frame.size = size;
 			frame.valid = true;
@@ -254,11 +304,13 @@ struct LumaProbePanel : Panel, VideoConsumer {
 		cvRow(module, LumaProbe::PITCH, LumaProbe::PITCH_CV, module ? &module->cv[LumaProbe::PITCH] : nullptr, 2,
 			"Audio pitch");
 		selectionButton(*this, Vec(inset, 158), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
-			return module && module->rasterMode() ? "Raster" : "Scan row";
-		}, [module] { if (module) parameterMenu(module, LumaProbe::MODE, {"Scan row", "Raster"}); });
+			return LumaProbe::modes()[module ? module->mode() : 0];
+		}, [module] { if (module) parameterMenu(module, LumaProbe::MODE, LumaProbe::modes()); });
 		selectionButton(*this, Vec(inset, 158 + choicePitch), Vec(box.size.x - 2.f * inset, choiceHeight), [module] {
+			if (module && module->mode()>=luma::Mono)
+				return std::string(module->mode()==luma::Mono ? "48 × 27" : "192 × 108") + "   Engine sync";
 			return rasterLabel(module ? rasterIndex(*module, LumaProbe::RASTER_SIZE) : defaultRaster);
-		}, [module] { if (module) openRasterMenu(module, LumaProbe::RASTER_SIZE); });
+		}, [module] { if (module && module->mode()<luma::Mono) openRasterMenu(module, LumaProbe::RASTER_SIZE); });
 		addChild(new Section({Vec(inset, 158 + 2.f * choicePitch), Vec(box.size.x - 2.f * inset, 31)}, Section::Glass));
 		inputSection(2);
 		videoIn(LumaProbe::IMAGE);

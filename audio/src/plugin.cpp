@@ -1,6 +1,11 @@
 #include "shared/plugin.hpp"
 
 #include "plate.hpp"
+void registerHotCathode(rack::Plugin*);
+void registerRotor(rack::Plugin*);
+void registerNixie(rack::Plugin*);
+void registerTension(rack::Plugin*);
+void registerRevenant(rack::Plugin*);
 void registerTape(rack::Plugin*);
 void registerRift(rack::Plugin*);
 void registerScore(rack::Plugin*);
@@ -22,6 +27,11 @@ void registerAudio(rack::Plugin* plugin) {
 
     registerRift(plugin);
     registerTape(plugin);
+    registerTension(plugin);
+    registerRevenant(plugin);
+    registerNixie(plugin);
+    registerHotCathode(plugin);
+    registerRotor(plugin);
 }
 
 #ifndef SC_COMBINED

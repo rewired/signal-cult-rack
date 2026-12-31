@@ -1,0 +1,3735 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.51,
+  "gridOffset": [
+    -5.0,
+    -4.0
+  ],
+  "modules": [
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "pos": [
+        0,
+        0
+      ],
+      "version": "2.0.3",
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#e548d0",
+          "#343438",
+          "#ff8126",
+          "#d1d1d5",
+          "#24d9dc"
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "plugin": "Fundamental",
+      "model": "Pulses",
+      "pos": [
+        42,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 9,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 601,
+      "plugin": "MindMeldModular",
+      "model": "PatchMaster",
+      "pos": [
+        34,
+        0
+      ],
+      "version": "2.5.1",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.1
+        },
+        {
+          "id": 3,
+          "value": 0.83
+        },
+        {
+          "id": 4,
+          "value": 0.35
+        }
+      ],
+      "data": {
+        "miscSettings": 65793,
+        "miscSettings2": 1,
+        "tileInfos": [
+          197,
+          196,
+          162,
+          162,
+          162,
+          51,
+          51,
+          51,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155
+        ],
+        "tileNames": [
+          "RUN",
+          "RST",
+          "BODY",
+          "DRY",
+          "SCRATCH",
+          "No name",
+          "No name",
+          "No name",
+          "PLAY",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name"
+        ],
+        "maps": [
+          {
+            "moduleId": 1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 1,
+            "paramId": 9,
+            "rangeMin": 1.0,
+            "rangeMax": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 1,
+            "paramId": 1,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 72,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 61,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 0.5
+          },
+          {
+            "moduleId": 62,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 0.5
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 61,
+            "paramId": 4,
+            "rangeMin": 0.0,
+            "rangeMax": 0.42426406871192845
+          },
+          {
+            "moduleId": 62,
+            "paramId": 4,
+            "rangeMin": 0.0,
+            "rangeMax": 0.4848732213850611
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          }
+        ],
+        "radioLits": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tileOrders": [
+          8,
+          0,
+          1,
+          2,
+          3,
+          4,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "tileSettings": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 602,
+      "plugin": "MindMeldModular",
+      "model": "PatchMaster",
+      "pos": [
+        38,
+        0
+      ],
+      "version": "2.5.1",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.5074612186998089
+        },
+        {
+          "id": 1,
+          "value": 0.56
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "miscSettings": 65793,
+        "miscSettings2": 1,
+        "tileInfos": [
+          162,
+          162,
+          162,
+          162,
+          162,
+          51,
+          51,
+          51,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155
+        ],
+        "tileNames": [
+          "TEMPO",
+          "INERTIA",
+          "BRAKE",
+          "LOAD",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "DRIVE",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name"
+        ],
+        "maps": [
+          {
+            "moduleId": 2,
+            "paramId": 0,
+            "rangeMin": 0.2664022295960747,
+            "rangeMax": 0.45587835989551123
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 2,
+            "paramId": 3,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 2,
+            "paramId": 6,
+            "rangeMin": 0.0,
+            "rangeMax": 0.45
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": 2,
+            "paramId": 5,
+            "rangeMin": 0.0,
+            "rangeMax": 0.45
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMin": 0.0,
+            "rangeMax": 1.0
+          }
+        ],
+        "radioLits": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tileOrders": [
+          8,
+          0,
+          1,
+          2,
+          3,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "tileSettings": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        50,
+        0
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": -1.3744598240764945
+        },
+        {
+          "id": 2,
+          "value": 60.0
+        },
+        {
+          "id": 3,
+          "value": 56.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 8,
+          "value": 0.0
+        },
+        {
+          "id": 9,
+          "value": 12.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        },
+        {
+          "id": 28,
+          "value": 0.0
+        },
+        {
+          "id": 30,
+          "value": 0.0
+        },
+        {
+          "id": 31,
+          "value": 1.0
+        },
+        {
+          "id": 34,
+          "value": 2.0
+        },
+        {
+          "id": 41,
+          "value": 16.0
+        },
+        {
+          "id": 42,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "plugin": "Fundamental",
+      "model": "VCA",
+      "pos": [
+        90,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "plugin": "Fundamental",
+      "model": "Unity",
+      "pos": [
+        95,
+        0
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 22,
+      "plugin": "Fundamental",
+      "model": "SEQ3",
+      "pos": [
+        101,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 3,
+          "value": 8.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 10.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 10.0
+        },
+        {
+          "id": 8,
+          "value": 0.0
+        },
+        {
+          "id": 9,
+          "value": 0.0
+        },
+        {
+          "id": 10,
+          "value": 10.0
+        },
+        {
+          "id": 11,
+          "value": 0.0
+        },
+        {
+          "id": 12,
+          "value": 0.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        },
+        {
+          "id": 14,
+          "value": 3.0
+        },
+        {
+          "id": 15,
+          "value": 0.0
+        },
+        {
+          "id": 16,
+          "value": 0.0
+        },
+        {
+          "id": 17,
+          "value": 2.0
+        },
+        {
+          "id": 18,
+          "value": 0.0
+        },
+        {
+          "id": 19,
+          "value": 0.0
+        },
+        {
+          "id": 20,
+          "value": 0.0
+        },
+        {
+          "id": 21,
+          "value": 0.0
+        },
+        {
+          "id": 22,
+          "value": 0.0
+        },
+        {
+          "id": 23,
+          "value": 0.0
+        },
+        {
+          "id": 24,
+          "value": 10.0
+        },
+        {
+          "id": 25,
+          "value": 10.0
+        },
+        {
+          "id": 26,
+          "value": 10.0
+        },
+        {
+          "id": 27,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "running": true,
+        "gates": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "clockPassthrough": true
+      }
+    },
+    {
+      "id": 20,
+      "plugin": "Fundamental",
+      "model": "SEQ3",
+      "pos": [
+        123,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 3,
+          "value": 8.0
+        },
+        {
+          "id": 4,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 5,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 6,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 7,
+          "value": -0.6666666666666666
+        },
+        {
+          "id": 8,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 9,
+          "value": -0.5833333333333334
+        },
+        {
+          "id": 10,
+          "value": -0.4166666666666667
+        },
+        {
+          "id": 11,
+          "value": -0.4166666666666667
+        },
+        {
+          "id": 12,
+          "value": -0.25
+        },
+        {
+          "id": 13,
+          "value": -0.25
+        },
+        {
+          "id": 14,
+          "value": 0.0
+        },
+        {
+          "id": 15,
+          "value": 0.0
+        },
+        {
+          "id": 16,
+          "value": -0.16666666666666666
+        },
+        {
+          "id": 17,
+          "value": -0.25
+        },
+        {
+          "id": 18,
+          "value": -0.16666666666666666
+        },
+        {
+          "id": 19,
+          "value": -0.16666666666666666
+        },
+        {
+          "id": 20,
+          "value": 0.0
+        },
+        {
+          "id": 21,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 22,
+          "value": 0.3333333333333333
+        },
+        {
+          "id": 23,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 24,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 25,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 26,
+          "value": 0.16666666666666666
+        },
+        {
+          "id": 27,
+          "value": 0.08333333333333333
+        }
+      ],
+      "data": {
+        "running": true,
+        "gates": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clockPassthrough": true
+      }
+    },
+    {
+      "id": 21,
+      "plugin": "Fundamental",
+      "model": "SEQ3",
+      "pos": [
+        145,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 3,
+          "value": 8.0
+        },
+        {
+          "id": 4,
+          "value": -1.8333333333333333
+        },
+        {
+          "id": 5,
+          "value": -2.1666666666666665
+        },
+        {
+          "id": 6,
+          "value": -2.25
+        },
+        {
+          "id": 7,
+          "value": -2.4166666666666665
+        },
+        {
+          "id": 8,
+          "value": -2.4166666666666665
+        },
+        {
+          "id": 9,
+          "value": -2.1666666666666665
+        },
+        {
+          "id": 10,
+          "value": -1.6666666666666667
+        },
+        {
+          "id": 11,
+          "value": -2.25
+        },
+        {
+          "id": 12,
+          "value": 1.3333333333333333
+        },
+        {
+          "id": 13,
+          "value": 1.4166666666666667
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 15,
+          "value": 1.1666666666666667
+        },
+        {
+          "id": 16,
+          "value": 0.75
+        },
+        {
+          "id": 17,
+          "value": 1.0
+        },
+        {
+          "id": 18,
+          "value": 0.8333333333333334
+        },
+        {
+          "id": 19,
+          "value": 0.5833333333333334
+        },
+        {
+          "id": 20,
+          "value": 1.0
+        },
+        {
+          "id": 21,
+          "value": 4.0
+        },
+        {
+          "id": 22,
+          "value": 3.0
+        },
+        {
+          "id": 23,
+          "value": 5.0
+        },
+        {
+          "id": 24,
+          "value": 2.0
+        },
+        {
+          "id": 25,
+          "value": 3.0
+        },
+        {
+          "id": 26,
+          "value": 6.0
+        },
+        {
+          "id": 27,
+          "value": 8.0
+        }
+      ],
+      "data": {
+        "running": true,
+        "gates": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clockPassthrough": true
+      }
+    },
+    {
+      "id": 23,
+      "plugin": "Fundamental",
+      "model": "Merge",
+      "pos": [
+        167,
+        0
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 24,
+      "plugin": "Fundamental",
+      "model": "Gates",
+      "pos": [
+        172,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": -3.395928676331139
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "plugin": "Fundamental",
+      "model": "Gates",
+      "pos": [
+        177,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.6040713236688608
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "plugin": "Fundamental",
+      "model": "Unity",
+      "pos": [
+        182,
+        0
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 31,
+      "plugin": "Fundamental",
+      "model": "ADSR",
+      "pos": [
+        184,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.19
+        },
+        {
+          "id": 1,
+          "value": 0.45
+        },
+        {
+          "id": 2,
+          "value": 0.53
+        },
+        {
+          "id": 3,
+          "value": 0.58
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "plugin": "Fundamental",
+      "model": "ADSR",
+      "pos": [
+        193,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.37
+        },
+        {
+          "id": 1,
+          "value": 0.62
+        },
+        {
+          "id": 2,
+          "value": 0.77
+        },
+        {
+          "id": 3,
+          "value": 0.7
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "plugin": "Fundamental",
+      "model": "ADSR",
+      "pos": [
+        202,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.25
+        },
+        {
+          "id": 1,
+          "value": 0.6
+        },
+        {
+          "id": 2,
+          "value": 0.05
+        },
+        {
+          "id": 3,
+          "value": 0.56
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        0,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 77.0
+        },
+        {
+          "id": 3,
+          "value": 26.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 67.0
+        },
+        {
+          "id": 8,
+          "value": 3.0
+        },
+        {
+          "id": 9,
+          "value": 15.0
+        },
+        {
+          "id": 10,
+          "value": 52.0
+        },
+        {
+          "id": 11,
+          "value": 56.0
+        },
+        {
+          "id": 12,
+          "value": 27.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        },
+        {
+          "id": 28,
+          "value": 0.0
+        },
+        {
+          "id": 30,
+          "value": 5.0
+        },
+        {
+          "id": 31,
+          "value": 0.0
+        },
+        {
+          "id": 32,
+          "value": 2.8
+        },
+        {
+          "id": 34,
+          "value": 4.0
+        },
+        {
+          "id": 36,
+          "value": 33.0
+        },
+        {
+          "id": 17,
+          "value": 0.56
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        40,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": -4.0
+        },
+        {
+          "id": 2,
+          "value": 52.0
+        },
+        {
+          "id": 3,
+          "value": 46.0
+        },
+        {
+          "id": 4,
+          "value": 5.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 33.0
+        },
+        {
+          "id": 8,
+          "value": 5.0
+        },
+        {
+          "id": 9,
+          "value": 21.0
+        },
+        {
+          "id": 10,
+          "value": 32.0
+        },
+        {
+          "id": 11,
+          "value": 39.0
+        },
+        {
+          "id": 12,
+          "value": 38.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        },
+        {
+          "id": 28,
+          "value": 2.0
+        },
+        {
+          "id": 30,
+          "value": 3.0
+        },
+        {
+          "id": 31,
+          "value": 2.0
+        },
+        {
+          "id": 32,
+          "value": 2.8
+        },
+        {
+          "id": 34,
+          "value": 8.0
+        },
+        {
+          "id": 36,
+          "value": 44.0
+        },
+        {
+          "id": 39,
+          "value": 0.18
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        80,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 4.0
+        },
+        {
+          "id": 2,
+          "value": 92.0
+        },
+        {
+          "id": 3,
+          "value": 23.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 88.0
+        },
+        {
+          "id": 8,
+          "value": 4.0
+        },
+        {
+          "id": 9,
+          "value": 12.0
+        },
+        {
+          "id": 10,
+          "value": 29.0
+        },
+        {
+          "id": 11,
+          "value": 44.0
+        },
+        {
+          "id": 12,
+          "value": 8.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        },
+        {
+          "id": 28,
+          "value": 2.0
+        },
+        {
+          "id": 30,
+          "value": 0.0
+        },
+        {
+          "id": 31,
+          "value": 0.0
+        },
+        {
+          "id": 32,
+          "value": 1.2
+        },
+        {
+          "id": 34,
+          "value": 12.0
+        },
+        {
+          "id": 36,
+          "value": 42.0
+        },
+        {
+          "id": 26,
+          "value": 0.32
+        },
+        {
+          "id": 37,
+          "value": -0.27
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "plugin": "SignalCult",
+      "model": "Rotor",
+      "pos": [
+        120,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        },
+        {
+          "id": 2,
+          "value": 33.0
+        },
+        {
+          "id": 3,
+          "value": 47.0
+        },
+        {
+          "id": 4,
+          "value": 10.0
+        },
+        {
+          "id": 5,
+          "value": 27.5
+        },
+        {
+          "id": 7,
+          "value": 54.0
+        },
+        {
+          "id": 8,
+          "value": 8.0
+        },
+        {
+          "id": 9,
+          "value": 39.0
+        },
+        {
+          "id": 10,
+          "value": 61.0
+        },
+        {
+          "id": 11,
+          "value": 58.0
+        },
+        {
+          "id": 12,
+          "value": 23.0
+        },
+        {
+          "id": 13,
+          "value": 0.0
+        },
+        {
+          "id": 28,
+          "value": 2.0
+        },
+        {
+          "id": 30,
+          "value": 1.0
+        },
+        {
+          "id": 31,
+          "value": 2.0
+        },
+        {
+          "id": 32,
+          "value": 1.7
+        },
+        {
+          "id": 34,
+          "value": 16.0
+        },
+        {
+          "id": 36,
+          "value": 32.0
+        },
+        {
+          "id": 26,
+          "value": 0.49
+        },
+        {
+          "id": 39,
+          "value": 0.09
+        },
+        {
+          "id": 37,
+          "value": 0.32
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "plugin": "Fundamental",
+      "model": "Sum",
+      "pos": [
+        188,
+        0
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 71,
+      "plugin": "Fundamental",
+      "model": "Sum",
+      "pos": [
+        191,
+        0
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 72,
+      "plugin": "Fundamental",
+      "model": "Mixer",
+      "pos": [
+        194,
+        0
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "plugin": "Fundamental",
+      "model": "Sum",
+      "pos": [
+        160,
+        1
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 61,
+      "plugin": "Fundamental",
+      "model": "VCMixer",
+      "pos": [
+        166,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.83
+        },
+        {
+          "id": 1,
+          "value": 0.91
+        },
+        {
+          "id": 2,
+          "value": 0.54
+        },
+        {
+          "id": 3,
+          "value": 0.22
+        },
+        {
+          "id": 4,
+          "value": 0.21
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "plugin": "Fundamental",
+      "model": "Mixer",
+      "pos": [
+        211,
+        1
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 52,
+      "plugin": "Fundamental",
+      "model": "Sum",
+      "pos": [
+        163,
+        1
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 62,
+      "plugin": "Fundamental",
+      "model": "VCMixer",
+      "pos": [
+        175,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.83
+        },
+        {
+          "id": 1,
+          "value": 0.91
+        },
+        {
+          "id": 2,
+          "value": 0.54
+        },
+        {
+          "id": 3,
+          "value": 0.22
+        },
+        {
+          "id": 4,
+          "value": 0.24
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "plugin": "Fundamental",
+      "model": "Mixer",
+      "pos": [
+        214,
+        1
+      ],
+      "version": "2.6.4",
+      "params": []
+    },
+    {
+      "id": 9,
+      "plugin": "Fundamental",
+      "model": "VCA",
+      "pos": [
+        217,
+        1
+      ],
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "plugin": "Core",
+      "model": "AudioInterface2",
+      "pos": [
+        222,
+        1
+      ],
+      "version": "2.6.6",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.33
+        }
+      ]
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "pos": [
+        4,
+        0
+      ],
+      "version": "2.7.0",
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 1,
+            "text": "Run gates",
+            "x": 27.25,
+            "y": 1.0,
+            "width": 65.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 2,
+            "text": "Master shaft",
+            "x": 182.5,
+            "y": 1.0,
+            "width": 85.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 4,
+            "text": "Tick",
+            "x": 21.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 12,
+            "text": "Reset",
+            "x": 25.25,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 22,
+            "text": "Kick / clutch / REV",
+            "x": 99.75,
+            "y": 1.0,
+            "width": 130.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 20,
+            "text": "Close voicings",
+            "x": 116.0,
+            "y": 1.0,
+            "width": 98.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 21,
+            "text": "Bass / reply / glint",
+            "x": 96.5,
+            "y": 1.0,
+            "width": 137.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 23,
+            "text": "Pad",
+            "x": 24.25,
+            "y": 1.0,
+            "width": 26.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 24,
+            "text": "Kick",
+            "x": 21.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 25,
+            "text": "Hold",
+            "x": 21.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 26,
+            "text": "Lift",
+            "x": 28.5,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 31,
+            "text": "Throb",
+            "x": 47.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 32,
+            "text": "Swell",
+            "x": 47.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 33,
+            "text": "Glint",
+            "x": 47.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 40,
+            "text": "Brake drum",
+            "x": 189.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 41,
+            "text": "Freewheel",
+            "x": 192.25,
+            "y": 1.0,
+            "width": 65.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 42,
+            "text": "Fixed fifth",
+            "x": 185.75,
+            "y": 1.0,
+            "width": 78.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 43,
+            "text": "Backspin",
+            "x": 195.5,
+            "y": 1.0,
+            "width": 59.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 70,
+            "text": "L",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 71,
+            "text": "R",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 72,
+            "text": "M",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 51,
+            "text": "L",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 61,
+            "text": "Left",
+            "x": 51.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 73,
+            "text": "L",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 52,
+            "text": "R",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 62,
+            "text": "Right",
+            "x": 47.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 74,
+            "text": "R",
+            "x": 15.75,
+            "y": 1.0,
+            "width": 13.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 9,
+            "text": "Mute",
+            "x": 21.0,
+            "y": 1.0,
+            "width": 33.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 15,
+            "text": "L + R",
+            "x": 17.75,
+            "y": 1.0,
+            "width": 39.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 79,
+            "text": "Clock gear",
+            "x": 39.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 80,
+            "text": "Five shafts",
+            "x": 140.75,
+            "y": 1.0,
+            "width": 78.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 83,
+            "text": "Frame format",
+            "x": 92.5,
+            "y": 1.0,
+            "width": 85.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 90,
+            "text": "Bass gear",
+            "x": 42.25,
+            "y": 1.0,
+            "width": 65.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 91,
+            "text": "Float gear",
+            "x": 39.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 92,
+            "text": "Fifth gear",
+            "x": 39.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 93,
+            "text": "Brush gear",
+            "x": 39.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#ffe593",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 81,
+            "text": "Night Drive",
+            "x": 140.75,
+            "y": 1.0,
+            "width": 78.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 82,
+            "text": "Bass disc",
+            "x": 87.25,
+            "y": 1.0,
+            "width": 65.5,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 84,
+            "text": "Float disc",
+            "x": 84.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 85,
+            "text": "Fifth disc",
+            "x": 84.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 86,
+            "text": "Brush disc",
+            "x": 84.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          }
+        ],
+        "cableLabels": [],
+        "skewLabels": false
+      }
+    },
+    {
+      "id": 79,
+      "plugin": "SignalCult",
+      "model": "RotorGearbox",
+      "pos": [
+        80,
+        0
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 16.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 80,
+      "plugin": "SignalCult",
+      "model": "Monitor",
+      "pos": [
+        10,
+        0
+      ],
+      "version": "2.3.0",
+      "params": []
+    },
+    {
+      "id": 83,
+      "plugin": "SignalCult",
+      "model": "FormatMaster",
+      "pos": [
+        0,
+        2
+      ],
+      "version": "2.3.0",
+      "params": []
+    },
+    {
+      "id": 90,
+      "plugin": "SignalCult",
+      "model": "RotorGearbox",
+      "pos": [
+        30,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 128.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 91,
+      "plugin": "SignalCult",
+      "model": "RotorGearbox",
+      "pos": [
+        70,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 128.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 92,
+      "plugin": "SignalCult",
+      "model": "RotorGearbox",
+      "pos": [
+        110,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 128.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 93,
+      "plugin": "SignalCult",
+      "model": "RotorGearbox",
+      "pos": [
+        150,
+        1
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 128.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "plugin": "SignalCult",
+      "model": "ShaderRite",
+      "pos": [
+        18,
+        2
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 0.0
+        },
+        {
+          "id": 8,
+          "value": 1.0
+        },
+        {
+          "id": 9,
+          "value": 1.0
+        },
+        {
+          "id": 10,
+          "value": 1.0
+        },
+        {
+          "id": 11,
+          "value": 1.0
+        },
+        {
+          "id": 12,
+          "value": 1.0
+        },
+        {
+          "id": 13,
+          "value": 1.0
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 15,
+          "value": 1.0
+        },
+        {
+          "id": 16,
+          "value": 1.0
+        }
+      ],
+      "data": {
+        "name": "Night Drive VIS",
+        "imageCode": "// Night Drive VIS | one eight-channel gearbox VIS bank per disc.\n// PHASE, RPM, ENERGY, BARS, WIDTH, ANGLE, GAP, POLES. All 0..10 V.\nconst float turn = 6.28318530718;\nfloat disc(float d, float r, float aa) {\n    return 1.0 - smoothstep(r-aa, r+aa, d);\n}\nfloat band(float d, float r, float w, float aa) {\n    return disc(abs(d-r), w, aa);\n}\nvec3 wheel(vec3 bg, vec2 p, float radius, int id, vec3 tint) {\n    p /= radius;\n    float d = length(p);\n    if (d > 1.28) return bg;\n    float aa = 1.1 / (iResolution.y * radius);\n    int k = id*8;\n    float phase = iParam[k];\n    float rpm = 2.0*iParam[k+1]-1.0;\n    float fuel = sqrt(max(iParam[k+2], 0.0));\n    float bars = max(1.0,floor(iParam[k+3]*64.0+.5));\n    float duty = iParam[k+4];\n    float receiver = iParam[k+5]-.5;\n    float gap = iParam[k+6];\n    float poles = floor(iParam[k+7]*64.0+.5);\n    float a = atan(p.x,p.y+0.00001)/turn;\n    float v = fract(a-phase+.5)-.5;\n    float trail = fract((phase-a)*(rpm < 0.0 ? -1.0 : 1.0));\n    float hot = min(1.0,abs(rpm)*3.0);\n    float shine = pow(abs(cos(turn*(a+.12))),8.0);\n    vec3 steel = vec3(.51,.62,.65);\n    vec3 c = mix(bg,vec3(.012,.017,.024),disc(d,1.02,aa));\n    c += steel * (.22+.38*shine) * band(d,.985,.008,aa);\n    c += steel * (.12+.15*shine) * band(d,.76,.012,aa);\n    float ticks = abs(fract(48.0*a+.5)-.5);\n    c += steel * .6 * band(d,.914,.026,aa) * disc(ticks,.07,aa*8.0);\n    c += tint * band(d,.836,.016,aa) * (.08 + .9*disc(abs(a),.5*abs(rpm),aa));\n    c += tint * (.2+hot) * exp(-trail*8.0) * band(d,.675,.075,aa);\n    c += steel * (.07+.18*shine) * disc(d,.56,aa);\n    // Optical sectors use the same zero at twelve o'clock as the panel.\n    float sector = abs(fract(v*bars+.5)-.5);\n    float edge = aa*bars/(turn*max(.24,d));\n    float detail = smoothstep(.5,2.,min(duty,1.-duty)/edge);\n    float ink = mix(duty,disc(sector,.5*duty,edge),detail);\n    vec3 paint = mix(mix(steel,tint,.28),tint,disc(abs(v)*bars,.5,edge));\n    c += paint * (.43+.52*fuel) * band(d,.435,.145,aa) * ink;\n    float pole = abs(fract(v*poles+.5)-.5);\n    c += steel * .52 * band(d,.235,.018,aa) * disc(pole,.20,aa*poles/.15/turn);\n    // The sensor sits outside the disc. Its distance follows the IR gap.\n    float ir = abs(fract(a-receiver+.5)-.5)*turn*d;\n    float height = d-(.955+.12*gap);\n    c += tint * disc(ir,clamp(height*.68,0.,.068),aa)*band(height,.05,.05,aa);\n    c += tint * band(d,.265,.014,aa) * (.4+fuel);\n    c += tint * (.13+fuel) * exp(-8.0*d);\n    c += steel * (.55+.42*shine) * disc(d,.096,aa);\n    c += tint * 1.5 * disc(length(p-.689*vec2(sin(turn*phase),cos(turn*phase))),.04,aa);\n    return c;\n}\n\n// Small fixed-width readout. Each glyph fits exactly in a float mantissa.\nfloat pixel(vec2 u,float bits) {\n    if (u.x<0. || u.x>=3. || u.y<0. || u.y>=5.) return 0.;\n    return mod(floor(bits / exp2(3.*floor(u.y)+2.-floor(u.x))),2.);\n}\nfloat digit(float n) {\n    if(n<0.5) return 31599.;\n    if(n<1.5) return 11415.;\n    if(n<2.5) return 29671.;\n    if(n<3.5) return 29647.;\n    if(n<4.5) return 23497.;\n    if(n<5.5) return 31183.;\n    if(n<6.5) return 31215.;\n    if(n<7.5) return 29257.;\n    if(n<8.5) return 31727.;\n    if(n<9.5) return 31695.;\n    return 0.;\n}\n// BEGIN rotor brand. Generated by rotor_brand.py from Signal Cult's\n// signal-cult-dark.svg and Oxanium-SemiBold.ttf (SIL Open Font License).\nvoid markEdge(vec2 p, vec4 edge, inout vec2 h) {\n    vec2 v = edge.zw-edge.xy, d = p-edge.xy;\n    vec2 r = d-v*clamp(dot(d,v)/dot(v,v),0.,1.);\n    h.x = min(h.x,dot(r,r));\n    if ((edge.y>p.y)!=(edge.w>p.y) && ((d.x*v.y<d.y*v.x)==(v.y>0.))) h.y = -h.y;\n}\nfloat markIvory(vec2 q, float aa) {\n    vec2 h = vec2(1e8, 1.);\n    markEdge(q, vec4(24.,20.76,24.,31.54), h);\n    markEdge(q, vec4(24.,31.54,21.018,33.269), h);\n    markEdge(q, vec4(21.018,33.269,18.315,35.38), h);\n    markEdge(q, vec4(18.315,35.38,15.927,37.835), h);\n    markEdge(q, vec4(15.927,37.835,13.891,40.599), h);\n    markEdge(q, vec4(13.891,40.599,12.244,43.634), h);\n    markEdge(q, vec4(12.244,43.634,11.022,46.903), h);\n    markEdge(q, vec4(11.022,46.903,10.262,50.371), h);\n    markEdge(q, vec4(10.262,50.371,10.,54.), h);\n    markEdge(q, vec4(10.,54.,10.262,57.629), h);\n    markEdge(q, vec4(10.262,57.629,11.022,61.097), h);\n    markEdge(q, vec4(11.022,61.097,12.244,64.366), h);\n    markEdge(q, vec4(12.244,64.366,13.891,67.401), h);\n    markEdge(q, vec4(13.891,67.401,15.927,70.165), h);\n    markEdge(q, vec4(15.927,70.165,18.315,72.62), h);\n    markEdge(q, vec4(18.315,72.62,21.018,74.731), h);\n    markEdge(q, vec4(21.018,74.731,24.,76.46), h);\n    markEdge(q, vec4(24.,76.46,24.,87.24), h);\n    markEdge(q, vec4(24.,87.24,21.433,86.277), h);\n    markEdge(q, vec4(21.433,86.277,18.966,85.123), h);\n    markEdge(q, vec4(18.966,85.123,16.609,83.788), h);\n    markEdge(q, vec4(16.609,83.788,14.369,82.28), h);\n    markEdge(q, vec4(14.369,82.28,12.257,80.608), h);\n    markEdge(q, vec4(12.257,80.608,10.28,78.781), h);\n    markEdge(q, vec4(10.28,78.781,8.449,76.809), h);\n    markEdge(q, vec4(8.449,76.809,6.772,74.7), h);\n    markEdge(q, vec4(6.772,74.7,5.259,72.464), h);\n    markEdge(q, vec4(5.259,72.464,3.918,70.109), h);\n    markEdge(q, vec4(3.918,70.109,2.759,67.645), h);\n    markEdge(q, vec4(2.759,67.645,1.79,65.08), h);\n    markEdge(q, vec4(1.79,65.08,1.02,62.425), h);\n    markEdge(q, vec4(1.02,62.425,0.459,59.687), h);\n    markEdge(q, vec4(0.459,59.687,0.116,56.875), h);\n    markEdge(q, vec4(0.116,56.875,0.,54.), h);\n    markEdge(q, vec4(0.,54.,0.116,51.125), h);\n    markEdge(q, vec4(0.116,51.125,0.459,48.313), h);\n    markEdge(q, vec4(0.459,48.313,1.02,45.575), h);\n    markEdge(q, vec4(1.02,45.575,1.79,42.92), h);\n    markEdge(q, vec4(1.79,42.92,2.759,40.355), h);\n    markEdge(q, vec4(2.759,40.355,3.918,37.891), h);\n    markEdge(q, vec4(3.918,37.891,5.259,35.536), h);\n    markEdge(q, vec4(5.259,35.536,6.772,33.3), h);\n    markEdge(q, vec4(6.772,33.3,8.449,31.191), h);\n    markEdge(q, vec4(8.449,31.191,10.28,29.219), h);\n    markEdge(q, vec4(10.28,29.219,12.257,27.392), h);\n    markEdge(q, vec4(12.257,27.392,14.369,25.72), h);\n    markEdge(q, vec4(14.369,25.72,16.609,24.212), h);\n    markEdge(q, vec4(16.609,24.212,18.966,22.877), h);\n    markEdge(q, vec4(18.966,22.877,21.433,21.723), h);\n    markEdge(q, vec4(21.433,21.723,24.,20.76), h);\n    markEdge(q, vec4(70.,54.,69.884,56.875), h);\n    markEdge(q, vec4(69.884,56.875,69.541,59.687), h);\n    markEdge(q, vec4(69.541,59.687,68.98,62.425), h);\n    markEdge(q, vec4(68.98,62.425,68.21,65.08), h);\n    markEdge(q, vec4(68.21,65.08,67.241,67.645), h);\n    markEdge(q, vec4(67.241,67.645,66.082,70.109), h);\n    markEdge(q, vec4(66.082,70.109,64.741,72.464), h);\n    markEdge(q, vec4(64.741,72.464,63.227,74.7), h);\n    markEdge(q, vec4(63.227,74.7,61.551,76.809), h);\n    markEdge(q, vec4(61.551,76.809,59.72,78.781), h);\n    markEdge(q, vec4(59.72,78.781,57.743,80.608), h);\n    markEdge(q, vec4(57.743,80.608,55.631,82.28), h);\n    markEdge(q, vec4(55.631,82.28,53.391,83.788), h);\n    markEdge(q, vec4(53.391,83.788,51.034,85.123), h);\n    markEdge(q, vec4(51.034,85.123,48.567,86.277), h);\n    markEdge(q, vec4(48.567,86.277,46.,87.24), h);\n    markEdge(q, vec4(46.,87.24,46.,76.46), h);\n    markEdge(q, vec4(46.,76.46,48.982,74.731), h);\n    markEdge(q, vec4(48.982,74.731,51.685,72.62), h);\n    markEdge(q, vec4(51.685,72.62,54.073,70.165), h);\n    markEdge(q, vec4(54.073,70.165,56.109,67.401), h);\n    markEdge(q, vec4(56.109,67.401,57.756,64.366), h);\n    markEdge(q, vec4(57.756,64.366,58.978,61.097), h);\n    markEdge(q, vec4(58.978,61.097,59.738,57.629), h);\n    markEdge(q, vec4(59.738,57.629,60.,54.), h);\n    markEdge(q, vec4(60.,54.,59.738,50.371), h);\n    markEdge(q, vec4(59.738,50.371,58.978,46.903), h);\n    markEdge(q, vec4(58.978,46.903,57.756,43.634), h);\n    markEdge(q, vec4(57.756,43.634,56.109,40.599), h);\n    markEdge(q, vec4(56.109,40.599,54.073,37.835), h);\n    markEdge(q, vec4(54.073,37.835,51.685,35.38), h);\n    markEdge(q, vec4(51.685,35.38,48.982,33.269), h);\n    markEdge(q, vec4(48.982,33.269,46.,31.54), h);\n    markEdge(q, vec4(46.,31.54,46.,20.76), h);\n    markEdge(q, vec4(46.,20.76,48.567,21.723), h);\n    markEdge(q, vec4(48.567,21.723,51.034,22.877), h);\n    markEdge(q, vec4(51.034,22.877,53.391,24.212), h);\n    markEdge(q, vec4(53.391,24.212,55.631,25.72), h);\n    markEdge(q, vec4(55.631,25.72,57.743,27.392), h);\n    markEdge(q, vec4(57.743,27.392,59.72,29.219), h);\n    markEdge(q, vec4(59.72,29.219,61.551,31.191), h);\n    markEdge(q, vec4(61.551,31.191,63.227,33.3), h);\n    markEdge(q, vec4(63.227,33.3,64.741,35.536), h);\n    markEdge(q, vec4(64.741,35.536,66.082,37.891), h);\n    markEdge(q, vec4(66.082,37.891,67.241,40.355), h);\n    markEdge(q, vec4(67.241,40.355,68.21,42.92), h);\n    markEdge(q, vec4(68.21,42.92,68.98,45.575), h);\n    markEdge(q, vec4(68.98,45.575,69.541,48.313), h);\n    markEdge(q, vec4(69.541,48.313,69.884,51.125), h);\n    markEdge(q, vec4(69.884,51.125,70.,54.), h);\n    return 1.-smoothstep(-aa,aa,h.y*sqrt(h.x));\n}\nfloat markRed(vec2 q, float aa) {\n    vec2 h = vec2(1e8, 1.);\n    markEdge(q, vec4(43.,8.,42.789,9.837), h);\n    markEdge(q, vec4(42.789,9.837,42.186,11.522), h);\n    markEdge(q, vec4(42.186,11.522,41.241,13.009), h);\n    markEdge(q, vec4(41.241,13.009,40.,14.25), h);\n    markEdge(q, vec4(40.,14.25,40.,40.92), h);\n    markEdge(q, vec4(40.,40.92,37.579,40.239), h);\n    markEdge(q, vec4(37.579,40.239,35.,40.), h);\n    markEdge(q, vec4(35.,40.,32.421,40.239), h);\n    markEdge(q, vec4(32.421,40.239,30.,40.92), h);\n    markEdge(q, vec4(30.,40.92,30.,14.25), h);\n    markEdge(q, vec4(30.,14.25,28.759,13.009), h);\n    markEdge(q, vec4(28.759,13.009,27.814,11.522), h);\n    markEdge(q, vec4(27.814,11.522,27.211,9.837), h);\n    markEdge(q, vec4(27.211,9.837,27.,8.), h);\n    markEdge(q, vec4(27.,8.,27.162,6.387), h);\n    markEdge(q, vec4(27.162,6.387,27.628,4.885), h);\n    markEdge(q, vec4(27.628,4.885,28.366,3.526), h);\n    markEdge(q, vec4(28.366,3.526,29.343,2.343), h);\n    markEdge(q, vec4(29.343,2.343,30.526,1.366), h);\n    markEdge(q, vec4(30.526,1.366,31.885,0.628), h);\n    markEdge(q, vec4(31.885,0.628,33.387,0.162), h);\n    markEdge(q, vec4(33.387,0.162,35.,0.), h);\n    markEdge(q, vec4(35.,0.,36.613,0.162), h);\n    markEdge(q, vec4(36.613,0.162,38.115,0.628), h);\n    markEdge(q, vec4(38.115,0.628,39.474,1.366), h);\n    markEdge(q, vec4(39.474,1.366,40.657,2.343), h);\n    markEdge(q, vec4(40.657,2.343,41.634,3.526), h);\n    markEdge(q, vec4(41.634,3.526,42.372,4.885), h);\n    markEdge(q, vec4(42.372,4.885,42.838,6.387), h);\n    markEdge(q, vec4(42.838,6.387,43.,8.), h);\n    markEdge(q, vec4(40.,67.08,40.,92.), h);\n    markEdge(q, vec4(40.,92.,40.129,93.024), h);\n    markEdge(q, vec4(40.129,93.024,40.469,93.894), h);\n    markEdge(q, vec4(40.469,93.894,40.949,94.684), h);\n    markEdge(q, vec4(40.949,94.684,41.5,95.468), h);\n    markEdge(q, vec4(41.5,95.468,42.051,96.317), h);\n    markEdge(q, vec4(42.051,96.317,42.531,97.307), h);\n    markEdge(q, vec4(42.531,97.307,42.871,98.51), h);\n    markEdge(q, vec4(42.871,98.51,43.,100.), h);\n    markEdge(q, vec4(43.,100.,42.838,101.613), h);\n    markEdge(q, vec4(42.838,101.613,42.372,103.115), h);\n    markEdge(q, vec4(42.372,103.115,41.634,104.474), h);\n    markEdge(q, vec4(41.634,104.474,40.657,105.657), h);\n    markEdge(q, vec4(40.657,105.657,39.474,106.634), h);\n    markEdge(q, vec4(39.474,106.634,38.115,107.372), h);\n    markEdge(q, vec4(38.115,107.372,36.613,107.838), h);\n    markEdge(q, vec4(36.613,107.838,35.,108.), h);\n    markEdge(q, vec4(35.,108.,33.387,107.838), h);\n    markEdge(q, vec4(33.387,107.838,31.885,107.372), h);\n    markEdge(q, vec4(31.885,107.372,30.526,106.634), h);\n    markEdge(q, vec4(30.526,106.634,29.343,105.657), h);\n    markEdge(q, vec4(29.343,105.657,28.366,104.474), h);\n    markEdge(q, vec4(28.366,104.474,27.628,103.115), h);\n    markEdge(q, vec4(27.628,103.115,27.162,101.613), h);\n    markEdge(q, vec4(27.162,101.613,27.,100.), h);\n    markEdge(q, vec4(27.,100.,27.129,98.51), h);\n    markEdge(q, vec4(27.129,98.51,27.469,97.307), h);\n    markEdge(q, vec4(27.469,97.307,27.949,96.317), h);\n    markEdge(q, vec4(27.949,96.317,28.5,95.468), h);\n    markEdge(q, vec4(28.5,95.468,29.051,94.684), h);\n    markEdge(q, vec4(29.051,94.684,29.531,93.894), h);\n    markEdge(q, vec4(29.531,93.894,29.871,93.024), h);\n    markEdge(q, vec4(29.871,93.024,30.,92.), h);\n    markEdge(q, vec4(30.,92.,30.,67.08), h);\n    markEdge(q, vec4(30.,67.08,32.421,67.761), h);\n    markEdge(q, vec4(32.421,67.761,35.,68.), h);\n    markEdge(q, vec4(35.,68.,37.579,67.761), h);\n    markEdge(q, vec4(37.579,67.761,40.,67.08), h);\n    markEdge(q, vec4(43.,54.,42.838,55.613), h);\n    markEdge(q, vec4(42.838,55.613,42.372,57.115), h);\n    markEdge(q, vec4(42.372,57.115,41.634,58.474), h);\n    markEdge(q, vec4(41.634,58.474,40.657,59.657), h);\n    markEdge(q, vec4(40.657,59.657,39.474,60.634), h);\n    markEdge(q, vec4(39.474,60.634,38.115,61.372), h);\n    markEdge(q, vec4(38.115,61.372,36.613,61.838), h);\n    markEdge(q, vec4(36.613,61.838,35.,62.), h);\n    markEdge(q, vec4(35.,62.,33.387,61.838), h);\n    markEdge(q, vec4(33.387,61.838,31.885,61.372), h);\n    markEdge(q, vec4(31.885,61.372,30.526,60.634), h);\n    markEdge(q, vec4(30.526,60.634,29.343,59.657), h);\n    markEdge(q, vec4(29.343,59.657,28.366,58.474), h);\n    markEdge(q, vec4(28.366,58.474,27.628,57.115), h);\n    markEdge(q, vec4(27.628,57.115,27.162,55.613), h);\n    markEdge(q, vec4(27.162,55.613,27.,54.), h);\n    markEdge(q, vec4(27.,54.,27.162,52.387), h);\n    markEdge(q, vec4(27.162,52.387,27.628,50.885), h);\n    markEdge(q, vec4(27.628,50.885,28.366,49.526), h);\n    markEdge(q, vec4(28.366,49.526,29.343,48.343), h);\n    markEdge(q, vec4(29.343,48.343,30.526,47.366), h);\n    markEdge(q, vec4(30.526,47.366,31.885,46.628), h);\n    markEdge(q, vec4(31.885,46.628,33.387,46.162), h);\n    markEdge(q, vec4(33.387,46.162,35.,46.), h);\n    markEdge(q, vec4(35.,46.,36.613,46.162), h);\n    markEdge(q, vec4(36.613,46.162,38.115,46.628), h);\n    markEdge(q, vec4(38.115,46.628,39.474,47.366), h);\n    markEdge(q, vec4(39.474,47.366,40.657,48.343), h);\n    markEdge(q, vec4(40.657,48.343,41.634,49.526), h);\n    markEdge(q, vec4(41.634,49.526,42.372,50.885), h);\n    markEdge(q, vec4(42.372,50.885,42.838,52.387), h);\n    markEdge(q, vec4(42.838,52.387,43.,54.), h);\n    markEdge(q, vec4(38.,100.,37.765,98.831), h);\n    markEdge(q, vec4(37.765,98.831,37.123,97.877), h);\n    markEdge(q, vec4(37.123,97.877,36.169,97.235), h);\n    markEdge(q, vec4(36.169,97.235,35.,97.), h);\n    markEdge(q, vec4(35.,97.,33.831,97.235), h);\n    markEdge(q, vec4(33.831,97.235,32.877,97.877), h);\n    markEdge(q, vec4(32.877,97.877,32.235,98.831), h);\n    markEdge(q, vec4(32.235,98.831,32.,100.), h);\n    markEdge(q, vec4(32.,100.,32.235,101.169), h);\n    markEdge(q, vec4(32.235,101.169,32.877,102.123), h);\n    markEdge(q, vec4(32.877,102.123,33.831,102.765), h);\n    markEdge(q, vec4(33.831,102.765,35.,103.), h);\n    markEdge(q, vec4(35.,103.,36.169,102.765), h);\n    markEdge(q, vec4(36.169,102.765,37.123,102.123), h);\n    markEdge(q, vec4(37.123,102.123,37.765,101.169), h);\n    markEdge(q, vec4(37.765,101.169,38.,100.), h);\n    return 1.-smoothstep(-aa,aa,h.y*sqrt(h.x));\n}\nfloat titler(vec2 q, float aa) {\n    vec2 h = vec2(1e8, 1.);\n    markEdge(q, vec4(71.,0.,71.,460.), h);\n    markEdge(q, vec4(71.,460.,93.125,488.438), h);\n    markEdge(q, vec4(93.125,488.438,123.5,508.75), h);\n    markEdge(q, vec4(123.5,508.75,162.125,520.938), h);\n    markEdge(q, vec4(162.125,520.938,209.,525.), h);\n    markEdge(q, vec4(209.,525.,314.,525.), h);\n    markEdge(q, vec4(314.,525.,367.,486.), h);\n    markEdge(q, vec4(367.,486.,367.,423.), h);\n    markEdge(q, vec4(367.,423.,236.,423.), h);\n    markEdge(q, vec4(236.,423.,220.25,421.938), h);\n    markEdge(q, vec4(220.25,421.938,207.,418.75), h);\n    markEdge(q, vec4(207.,418.75,196.25,413.438), h);\n    markEdge(q, vec4(196.25,413.438,188.,406.), h);\n    markEdge(q, vec4(188.,406.,188.,0.), h);\n    markEdge(q, vec4(188.,0.,71.,0.), h);\n    return 1.-smoothstep(-aa,aa,h.y*sqrt(h.x));\n}\nfloat titleo(vec2 q, float aa) {\n    vec2 h = vec2(1e8, 1.);\n    markEdge(q, vec4(67.,158.,67.,367.), h);\n    markEdge(q, vec4(67.,367.,69.469,404.031), h);\n    markEdge(q, vec4(69.469,404.031,76.875,436.125), h);\n    markEdge(q, vec4(76.875,436.125,89.219,463.281), h);\n    markEdge(q, vec4(89.219,463.281,106.5,485.5), h);\n    markEdge(q, vec4(106.5,485.5,128.719,502.781), h);\n    markEdge(q, vec4(128.719,502.781,155.875,515.125), h);\n    markEdge(q, vec4(155.875,515.125,187.969,522.531), h);\n    markEdge(q, vec4(187.969,522.531,225.,525.), h);\n    markEdge(q, vec4(225.,525.,365.,525.), h);\n    markEdge(q, vec4(365.,525.,401.797,522.531), h);\n    markEdge(q, vec4(401.797,522.531,433.688,515.125), h);\n    markEdge(q, vec4(433.688,515.125,460.672,502.781), h);\n    markEdge(q, vec4(460.672,502.781,482.75,485.5), h);\n    markEdge(q, vec4(482.75,485.5,499.922,463.281), h);\n    markEdge(q, vec4(499.922,463.281,512.188,436.125), h);\n    markEdge(q, vec4(512.188,436.125,519.547,404.031), h);\n    markEdge(q, vec4(519.547,404.031,522.,367.), h);\n    markEdge(q, vec4(522.,367.,522.,158.), h);\n    markEdge(q, vec4(522.,158.,519.547,120.969), h);\n    markEdge(q, vec4(519.547,120.969,512.188,88.875), h);\n    markEdge(q, vec4(512.188,88.875,499.922,61.719), h);\n    markEdge(q, vec4(499.922,61.719,482.75,39.5), h);\n    markEdge(q, vec4(482.75,39.5,460.672,22.219), h);\n    markEdge(q, vec4(460.672,22.219,433.688,9.875), h);\n    markEdge(q, vec4(433.688,9.875,401.797,2.469), h);\n    markEdge(q, vec4(401.797,2.469,365.,0.), h);\n    markEdge(q, vec4(365.,0.,225.,0.), h);\n    markEdge(q, vec4(225.,0.,187.969,2.469), h);\n    markEdge(q, vec4(187.969,2.469,155.875,9.875), h);\n    markEdge(q, vec4(155.875,9.875,128.719,22.219), h);\n    markEdge(q, vec4(128.719,22.219,106.5,39.5), h);\n    markEdge(q, vec4(106.5,39.5,89.219,61.719), h);\n    markEdge(q, vec4(89.219,61.719,76.875,88.875), h);\n    markEdge(q, vec4(76.875,88.875,69.469,120.969), h);\n    markEdge(q, vec4(69.469,120.969,67.,158.), h);\n    markEdge(q, vec4(184.,148.,186.875,127.875), h);\n    markEdge(q, vec4(186.875,127.875,195.5,113.5), h);\n    markEdge(q, vec4(195.5,113.5,209.875,104.875), h);\n    markEdge(q, vec4(209.875,104.875,230.,102.), h);\n    markEdge(q, vec4(230.,102.,359.,102.), h);\n    markEdge(q, vec4(359.,102.,379.125,104.875), h);\n    markEdge(q, vec4(379.125,104.875,393.5,113.5), h);\n    markEdge(q, vec4(393.5,113.5,402.125,127.875), h);\n    markEdge(q, vec4(402.125,127.875,405.,148.), h);\n    markEdge(q, vec4(405.,148.,405.,377.), h);\n    markEdge(q, vec4(405.,377.,402.125,397.125), h);\n    markEdge(q, vec4(402.125,397.125,393.5,411.5), h);\n    markEdge(q, vec4(393.5,411.5,379.125,420.125), h);\n    markEdge(q, vec4(379.125,420.125,359.,423.), h);\n    markEdge(q, vec4(359.,423.,230.,423.), h);\n    markEdge(q, vec4(230.,423.,209.875,420.125), h);\n    markEdge(q, vec4(209.875,420.125,195.5,411.5), h);\n    markEdge(q, vec4(195.5,411.5,186.875,397.125), h);\n    markEdge(q, vec4(186.875,397.125,184.,377.), h);\n    markEdge(q, vec4(184.,377.,184.,148.), h);\n    return 1.-smoothstep(-aa,aa,h.y*sqrt(h.x));\n}\nfloat titlet(vec2 q, float aa) {\n    vec2 h = vec2(1e8, 1.);\n    markEdge(q, vec4(71.,158.,71.,690.), h);\n    markEdge(q, vec4(71.,690.,188.,690.), h);\n    markEdge(q, vec4(188.,690.,188.,525.), h);\n    markEdge(q, vec4(188.,525.,367.,525.), h);\n    markEdge(q, vec4(367.,525.,367.,423.), h);\n    markEdge(q, vec4(367.,423.,188.,423.), h);\n    markEdge(q, vec4(188.,423.,188.,148.), h);\n    markEdge(q, vec4(188.,148.,190.875,127.875), h);\n    markEdge(q, vec4(190.875,127.875,199.5,113.5), h);\n    markEdge(q, vec4(199.5,113.5,213.875,104.875), h);\n    markEdge(q, vec4(213.875,104.875,234.,102.), h);\n    markEdge(q, vec4(234.,102.,377.,102.), h);\n    markEdge(q, vec4(377.,102.,377.,39.), h);\n    markEdge(q, vec4(377.,39.,324.,0.), h);\n    markEdge(q, vec4(324.,0.,229.,0.), h);\n    markEdge(q, vec4(229.,0.,191.969,2.469), h);\n    markEdge(q, vec4(191.969,2.469,159.875,9.875), h);\n    markEdge(q, vec4(159.875,9.875,132.719,22.219), h);\n    markEdge(q, vec4(132.719,22.219,110.5,39.5), h);\n    markEdge(q, vec4(110.5,39.5,93.219,61.719), h);\n    markEdge(q, vec4(93.219,61.719,80.875,88.875), h);\n    markEdge(q, vec4(80.875,88.875,73.469,120.969), h);\n    markEdge(q, vec4(73.469,120.969,71.,158.), h);\n    return 1.-smoothstep(-aa,aa,h.y*sqrt(h.x));\n}\nvec3 rotorBrand(vec2 p, float aa, vec3 bg) {\n    vec2 q = p*(108./.116) + vec2(119.900,0.);\n    float edge = aa*(108./.116);\n    if(q.x < -edge || q.x > 239.800+edge || abs(q.y)>54.+edge) return bg;\n    vec3 ivory = vec3(244.,243.,239.)/255.;\n    if(q.x < 80.) {\n        vec2 s = vec2(q.x,54.-q.y);\n        return mix(mix(bg,ivory,markIvory(s,edge)),vec3(229.,51.,75.)/255.,markRed(s,edge));\n    }\n    vec2 g = vec2(q.x,q.y+17.)/.060;\n    float ink = 0.;\n    if (q.x < 111.820) ink = titler(g-vec2(1445.667,0.),edge/.060);\n    else\n    if (q.x < 150.160) ink = titleo(g-vec2(1888.667,0.),edge/.060);\n    else\n    if (q.x < 177.940) ink = titlet(g-vec2(2527.667,0.),edge/.060);\n    else\n    if (q.x < 216.280) ink = titleo(g-vec2(2990.667,0.),edge/.060);\n    else\n    if (q.x < 242.860) ink = titler(g-vec2(3629.667,0.),edge/.060);\n    return mix(bg,ivory,ink);\n}\n// END rotor brand\nfloat rateUnit(vec2 u) { return pixel(u-vec2(0.0,0.),27629.0) + pixel(u-vec2(4.0,0.),31716.0) + pixel(u-vec2(8.0,0.),24557.0); }\nfloat beatUnit(vec2 u) { return pixel(u-vec2(0.0,0.),27566.0) + pixel(u-vec2(4.0,0.),31716.0) + pixel(u-vec2(8.0,0.),24557.0); }\nfloat forwardTag(vec2 u) { return pixel(u-vec2(0.0,0.),31204.0) + pixel(u-vec2(4.0,0.),23549.0) + pixel(u-vec2(8.0,0.),27502.0); }\nfloat reverseTag(vec2 u) { return pixel(u-vec2(0.0,0.),27629.0) + pixel(u-vec2(4.0,0.),31207.0) + pixel(u-vec2(8.0,0.),23402.0); }\nfloat stopTag(vec2 u) { return pixel(u-vec2(0.0,0.),31183.0) + pixel(u-vec2(4.0,0.),29842.0) + pixel(u-vec2(8.0,0.),31599.0) + pixel(u-vec2(12.0,0.),31716.0); }\nfloat barsTag(vec2 u) { return pixel(u-vec2(0.0,0.),27566.0) + pixel(u-vec2(4.0,0.),11245.0) + pixel(u-vec2(8.0,0.),27629.0) + pixel(u-vec2(12.0,0.),31183.0); }\nfloat minusTag(vec2 u) { return pixel(u-vec2(0.0,0.),448.0); }\nfloat plusTag(vec2 u) { return pixel(u-vec2(0.0,0.),1488.0); }\n\nfloat number(vec2 u, float value, float count) {\n    if (u.x<0. || u.x>=4.*count || u.y<0. || u.y>=5.) return 0.;\n    float place = count-1.-floor(u.x*.25);\n    float n = floor(floor(abs(value)+.5)/pow(10.,place));\n    if(n<1. && place>0.) return 0.;\n    return pixel(vec2(mod(u.x,4.),u.y),digit(mod(n,10.)));\n}\nvec3 readout(vec2 u, int k, vec3 tint) {\n    float rpm = (iParam[k+1]-.5)*15000.;\n    float mark = rpm<-.5 ? minusTag(u) : plusTag(u);\n    vec3 label = vec3(.54,.67,.71);\n    return tint*(mark + number(u-vec2(4.,0.),rpm,4.)) +\n           label*rateUnit(u-vec2(22.,0.)) +\n           tint*number(u-vec2(37.,0.),64.*iParam[k+3],2.) +\n           label*barsTag(u-vec2(47.,0.));\n}\nvoid mainImage(out vec4 fragColor, in vec2 fragCoord) {\n    vec2 p = (fragCoord-.5*iResolution.xy)/iResolution.y;\n    p *= max(1.0,1.64*iResolution.y/iResolution.x);\n    vec3 c = vec3(.022,.036,.051) * (1.3-.67*length(p));\n    vec2 grid = abs(fract(p*24.0+.5)-.5);\n    c += vec3(.045,.065,.078)*disc(length(grid),.026,.018);\n    vec2 q = abs(p);\n    c += vec3(.16,.19,.21)*disc(abs(q.y-.414*q.x),.001,.002)*disc(q.x,.57,.002);\n    vec3 copper = vec3(1.,.51,.27), jade = vec3(.09,.91,.77), red = vec3(1.,.22,.25);\n    c = wheel(c,p,.297,0,red);\n    int side = p.x < 0.0 ? 0 : 1;\n    int row = p.y > 0.0 ? 0 : 2;\n    int id = 1+side+row;\n    vec3 accent = row==side*2?copper:jade;\n    vec2 local = p-vec2(side==0?-.568:.568,row==0?.255:-.182);\n    c = wheel(c,local,.17,id,accent);\n    if(abs(local.y+.225)<.02 && abs(local.x)<.22)\n        c += readout(vec2(local.x,local.y+.225)/.0064+vec2(31.,2.5),id*8,accent);\n    if(abs(p.y+.365)<.022)\n        c += readout(vec2(p.x,p.y+.365)/.007+vec2(31.,2.5),0,red);\n    if(abs(p.y-.419)<.063)\n        c = rotorBrand(p-vec2(0.,.419),.85/iResolution.y,c);\n    float rpm = (iParam[1]-.5)*15000.;\n    // At 1:16 with eighth-note clocking each quarter spans 32 shaft turns.\n    if(abs(p.y+.439)<.032) {\n        vec2 u = vec2(p.x,p.y+.439)/.009+vec2(21.,2.5);\n        c += vec3(.88,.96,.96)*(number(u,abs(rpm)/32.,3.)+beatUnit(u-vec2(14.,0.)));\n        u.x -= 30.;\n        c += red*(abs(rpm)<.5 ? stopTag(u) : rpm<0. ? reverseTag(u) : forwardTag(u));\n    }\n    fragColor = vec4(c,1.);\n}\n"
+      }
+    },
+    {
+      "id": 82,
+      "plugin": "SignalCult",
+      "model": "ShaderRiteCV",
+      "pos": [
+        42,
+        2
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 0.0
+        },
+        {
+          "id": 8,
+          "value": 1.0
+        },
+        {
+          "id": 9,
+          "value": 1.0
+        },
+        {
+          "id": 10,
+          "value": 1.0
+        },
+        {
+          "id": 11,
+          "value": 1.0
+        },
+        {
+          "id": 12,
+          "value": 1.0
+        },
+        {
+          "id": 13,
+          "value": 1.0
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 15,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 84,
+      "plugin": "SignalCult",
+      "model": "ShaderRiteCV",
+      "pos": [
+        58,
+        2
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 0.0
+        },
+        {
+          "id": 8,
+          "value": 1.0
+        },
+        {
+          "id": 9,
+          "value": 1.0
+        },
+        {
+          "id": 10,
+          "value": 1.0
+        },
+        {
+          "id": 11,
+          "value": 1.0
+        },
+        {
+          "id": 12,
+          "value": 1.0
+        },
+        {
+          "id": 13,
+          "value": 1.0
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 15,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 85,
+      "plugin": "SignalCult",
+      "model": "ShaderRiteCV",
+      "pos": [
+        74,
+        2
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 0.0
+        },
+        {
+          "id": 8,
+          "value": 1.0
+        },
+        {
+          "id": 9,
+          "value": 1.0
+        },
+        {
+          "id": 10,
+          "value": 1.0
+        },
+        {
+          "id": 11,
+          "value": 1.0
+        },
+        {
+          "id": 12,
+          "value": 1.0
+        },
+        {
+          "id": 13,
+          "value": 1.0
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 15,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 86,
+      "plugin": "SignalCult",
+      "model": "ShaderRiteCV",
+      "pos": [
+        90,
+        2
+      ],
+      "version": "2.3.0",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": 0.0
+        },
+        {
+          "id": 5,
+          "value": 0.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 7,
+          "value": 0.0
+        },
+        {
+          "id": 8,
+          "value": 1.0
+        },
+        {
+          "id": 9,
+          "value": 1.0
+        },
+        {
+          "id": 10,
+          "value": 1.0
+        },
+        {
+          "id": 11,
+          "value": 1.0
+        },
+        {
+          "id": 12,
+          "value": 1.0
+        },
+        {
+          "id": 13,
+          "value": 1.0
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 15,
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "pos": [
+        7,
+        0
+      ],
+      "version": "2.7.0",
+      "params": [],
+      "data": {
+        "panelTheme": -1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "centerModule": 1,
+        "jumpPoints": [
+          {
+            "moduleIds": [
+              80
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              2
+            ],
+            "zoom": -0.05
+          },
+          {
+            "moduleIds": [
+              20
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              22
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              81
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              40
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              41
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              43
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              61
+            ],
+            "zoom": 0.35
+          },
+          {
+            "moduleIds": [
+              72
+            ],
+            "zoom": 0.35
+          }
+        ]
+      }
+    }
+  ],
+  "cables": [
+    {
+      "id": 1000,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 2,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1001,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 2,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1002,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 4,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1003,
+      "outputModuleId": 2,
+      "outputId": 8,
+      "inputModuleId": 4,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1004,
+      "outputModuleId": 1,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1005,
+      "outputModuleId": 1,
+      "outputId": 1,
+      "inputModuleId": 12,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1006,
+      "outputModuleId": 4,
+      "outputId": 0,
+      "inputModuleId": 22,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1007,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 22,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1008,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 20,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1009,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 20,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1010,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 21,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1011,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 21,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1012,
+      "outputModuleId": 20,
+      "outputId": 1,
+      "inputModuleId": 23,
+      "inputId": 0,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1013,
+      "outputModuleId": 20,
+      "outputId": 2,
+      "inputModuleId": 23,
+      "inputId": 1,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1014,
+      "outputModuleId": 20,
+      "outputId": 3,
+      "inputModuleId": 23,
+      "inputId": 2,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1015,
+      "outputModuleId": 21,
+      "outputId": 11,
+      "inputModuleId": 24,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1016,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 26,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1017,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 26,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1018,
+      "outputModuleId": 26,
+      "outputId": 0,
+      "inputModuleId": 25,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1019,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 26,
+      "inputId": 6,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1020,
+      "outputModuleId": 4,
+      "outputId": 0,
+      "inputModuleId": 26,
+      "inputId": 7,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1021,
+      "outputModuleId": 26,
+      "outputId": 2,
+      "inputModuleId": 31,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1022,
+      "outputModuleId": 25,
+      "outputId": 4,
+      "inputModuleId": 32,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1023,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 33,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1024,
+      "outputModuleId": 21,
+      "outputId": 1,
+      "inputModuleId": 40,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1025,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 40,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1026,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1027,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1028,
+      "outputModuleId": 25,
+      "outputId": 4,
+      "inputModuleId": 41,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1029,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1030,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 42,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1031,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 42,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1032,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 42,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1033,
+      "outputModuleId": 21,
+      "outputId": 2,
+      "inputModuleId": 43,
+      "inputId": 14,
+      "color": "#ffb437"
+    },
+    {
+      "id": 1034,
+      "outputModuleId": 24,
+      "outputId": 4,
+      "inputModuleId": 43,
+      "inputId": 15,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1035,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 43,
+      "inputId": 16,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1036,
+      "outputModuleId": 22,
+      "outputId": 2,
+      "inputModuleId": 40,
+      "inputId": 3,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1037,
+      "outputModuleId": 21,
+      "outputId": 3,
+      "inputModuleId": 43,
+      "inputId": 20,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1038,
+      "outputModuleId": 2,
+      "outputId": 6,
+      "inputModuleId": 41,
+      "inputId": 21,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1039,
+      "outputModuleId": 41,
+      "outputId": 7,
+      "inputModuleId": 42,
+      "inputId": 12,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1040,
+      "outputModuleId": 43,
+      "outputId": 5,
+      "inputModuleId": 42,
+      "inputId": 20,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1041,
+      "outputModuleId": 22,
+      "outputId": 3,
+      "inputModuleId": 43,
+      "inputId": 17,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1042,
+      "outputModuleId": 33,
+      "outputId": 0,
+      "inputModuleId": 43,
+      "inputId": 12,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1043,
+      "outputModuleId": 40,
+      "outputId": 5,
+      "inputModuleId": 43,
+      "inputId": 21,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1044,
+      "outputModuleId": 41,
+      "outputId": 3,
+      "inputModuleId": 70,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1045,
+      "outputModuleId": 42,
+      "outputId": 3,
+      "inputModuleId": 71,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1046,
+      "outputModuleId": 2,
+      "outputId": 3,
+      "inputModuleId": 72,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1047,
+      "outputModuleId": 40,
+      "outputId": 3,
+      "inputModuleId": 72,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1048,
+      "outputModuleId": 70,
+      "outputId": 0,
+      "inputModuleId": 72,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1049,
+      "outputModuleId": 71,
+      "outputId": 0,
+      "inputModuleId": 72,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1050,
+      "outputModuleId": 43,
+      "outputId": 3,
+      "inputModuleId": 72,
+      "inputId": 5,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1051,
+      "outputModuleId": 41,
+      "outputId": 4,
+      "inputModuleId": 51,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1052,
+      "outputModuleId": 40,
+      "outputId": 4,
+      "inputModuleId": 61,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1053,
+      "outputModuleId": 31,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 5,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1054,
+      "outputModuleId": 51,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1055,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 6,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1056,
+      "outputModuleId": 52,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1057,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 61,
+      "inputId": 7,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1058,
+      "outputModuleId": 43,
+      "outputId": 4,
+      "inputModuleId": 61,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1059,
+      "outputModuleId": 43,
+      "outputId": 7,
+      "inputModuleId": 61,
+      "inputId": 8,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1060,
+      "outputModuleId": 61,
+      "outputId": 0,
+      "inputModuleId": 73,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1061,
+      "outputModuleId": 72,
+      "outputId": 0,
+      "inputModuleId": 73,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1062,
+      "outputModuleId": 73,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1063,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 9,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1064,
+      "outputModuleId": 9,
+      "outputId": 0,
+      "inputModuleId": 15,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1065,
+      "outputModuleId": 42,
+      "outputId": 4,
+      "inputModuleId": 52,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1066,
+      "outputModuleId": 40,
+      "outputId": 4,
+      "inputModuleId": 62,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1067,
+      "outputModuleId": 31,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 5,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1068,
+      "outputModuleId": 52,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 2,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1069,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 6,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1070,
+      "outputModuleId": 51,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 3,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1071,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 62,
+      "inputId": 7,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1072,
+      "outputModuleId": 43,
+      "outputId": 4,
+      "inputModuleId": 62,
+      "inputId": 4,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1073,
+      "outputModuleId": 43,
+      "outputId": 7,
+      "inputModuleId": 62,
+      "inputId": 8,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1074,
+      "outputModuleId": 62,
+      "outputId": 0,
+      "inputModuleId": 74,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1075,
+      "outputModuleId": 72,
+      "outputId": 0,
+      "inputModuleId": 74,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1076,
+      "outputModuleId": 74,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 5,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1077,
+      "outputModuleId": 1,
+      "outputId": 10,
+      "inputModuleId": 9,
+      "inputId": 4,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1078,
+      "outputModuleId": 9,
+      "outputId": 1,
+      "inputModuleId": 15,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 1079,
+      "outputModuleId": 79,
+      "outputId": 0,
+      "inputModuleId": 81,
+      "inputId": 4,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1080,
+      "outputModuleId": 90,
+      "outputId": 0,
+      "inputModuleId": 82,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1081,
+      "outputModuleId": 91,
+      "outputId": 0,
+      "inputModuleId": 84,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1082,
+      "outputModuleId": 92,
+      "outputId": 0,
+      "inputModuleId": 85,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1083,
+      "outputModuleId": 93,
+      "outputId": 0,
+      "inputModuleId": 86,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 1084,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 81,
+      "inputId": 13,
+      "color": "#3695ef"
+    },
+    {
+      "id": 1085,
+      "outputModuleId": 81,
+      "outputId": 0,
+      "inputModuleId": 80,
+      "inputId": 0,
+      "color": "#e548d0"
+    }
+  ]
+}

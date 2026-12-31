@@ -463,11 +463,13 @@ struct LiveRoutes {
 		for (auto* cable : rack->getCompleteCables()) {
 			next.cables.push_back(endpoints(cable));
 			auto* in = cable->inputPort;
-			if (!dynamic_cast<StyledModule*>(in->module))
+			if (!dynamic_cast<VideoPorts*>(in->module))
 				continue;
 			GraphInput input{in->module->id, in->portId};
 			auto* out = dynamic_cast<VideoPort*>(cable->outputPort);
-			if (!out)
+			// Even a video sender delivers ordinary Rack voltages to CV,
+			// gate and audio destinations. Only two video jacks form a graph edge.
+			if (!out || !dynamic_cast<VideoPort*>(in))
 				next.lanes.insert(input);
 			else if (!out->module || !out->getAncestorOfType<VideoNode>())
 				next.invalid.insert(input);
@@ -491,12 +493,23 @@ static ProjectFormat chainProfileFormat;
 static Frame profileRender(VideoEvaluator*, const RenderContext&, GraphOutput, GraphInput);
 #endif
 
+static Frame readAnalogPort(VideoPort*,const RenderContext&);
 static Frame readGraphInput(GraphInput key, const RenderContext& context, bool* patched) {
 	if (patched) *patched = false;
 	const auto* replay = context.offline;
 	const auto* live = replay ? nullptr : &LiveRoutes::current();
 	const auto& graph = replay ? replay->graph : live->graph;
 	const auto* output = graph.source(key);
+	if (live && (live->lanes.count(key) || output)) {
+		auto* panel=APP->scene->rack->getModule(key.module);
+		auto* port=panel ? dynamic_cast<VideoPort*>(panel->getInput(key.port)) : nullptr;
+		auto* m=port ? dynamic_cast<VideoPorts*>(port->module) : nullptr;
+		auto* lane=m ? m->wire(key.port,false) : nullptr;
+		if (port && m && port->acceptsAnalog() && (!output || (lane && (lane->settings.load()&15)))) {
+			if (patched) *patched=true;
+			return readAnalogPort(port,context);
+		}
+	}
 	if (live && (live->lanes.count(key) || live->invalid.count(key))) {
 		if (patched) *patched = true;
 		return {{}, "Connect a video output to this port"};
@@ -514,7 +527,7 @@ static Frame readGraphInput(GraphInput key, const RenderContext& context, bool* 
 
 // Legacy panel adapter. The routing lookup itself only needs the endpoint.
 static Frame readSignal(PortWidget* input, const RenderContext& context, bool* patched) {
-	auto* dest = input ? dynamic_cast<StyledModule*>(input->module) : nullptr;
+	auto* dest = input ? dynamic_cast<VideoPorts*>(input->module) : nullptr;
 	if (!dest) {
 		if (patched) *patched = false;
 		return {};
@@ -1261,6 +1274,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "blend_plus.hpp"
 #include "luma_probe.hpp"
 #include "luma_drive.hpp"
+#include "analog_ports.hpp"
 #include "broken_fm.hpp"
 #include "video_synth.hpp"
 #include "shape_noise.hpp"
@@ -1318,86 +1332,86 @@ void registerVideo(rack::Plugin* plugin) {
 	pluginInstance = plugin;
 #ifdef SC_COMBINED
 	using namespace video::particleRack;
-	plugin->addModel(createModel<Source, Face<Source>>("Dust"));
-	plugin->addModel(createModel<Echo, Face<Echo>>("Decay"));
-	plugin->addModel(createModel<Glitch, GlitchPanel>("Corrupt"));
+	plugin->addModel(createPortModel<Source, Face<Source>>("Dust"));
+	plugin->addModel(createPortModel<Echo, Face<Echo>>("Decay"));
+	plugin->addModel(createPortModel<Glitch, GlitchPanel>("Corrupt"));
 #endif
 #ifdef SC_TAKE_LAB
-	plugin->addModel(createModel<TakeLab, TakePanel>("TakeLab"));
+	plugin->addModel(createPortModel<TakeLab, TakePanel>("TakeLab"));
 #endif
-	plugin->addModel(createModel<FormatMaster, FormatMasterPanel>("FormatMaster"));
-	plugin->addModel(createModel<Pattern, PatternPanel>("Pattern"));
-	plugin->addModel(createModel<ColorSource, ColorSourcePanel>("ColorSource"));
-	plugin->addModel(createModel<VectorText, VectorTextPanel>("VectorText"));
-	plugin->addModel(createModel<TextCue, TextCuePanel>("TextCue"));
-	plugin->addModel(createModel<VectorShape, VectorShapePanel>("VectorShape"));
-	plugin->addModel(createModel<VectorSvg, VectorSvgPanel>("VectorSvg"));
-	plugin->addModel(createModel<VectorArray, VectorArrayPanel>("VectorArray"));
-	plugin->addModel(createModel<VectorMerge, VectorMergePanel>("VectorMerge"));
-	plugin->addModel(createModel<VectorSelect, VectorSelectPanel>("VectorSelect"));
-	plugin->addModel(createModel<VectorTransform, VectorTransformPanel>("VectorTransform"));
-	plugin->addModel(createModel<VectorStyle, VectorStylePanel>("VectorStyle"));
-	plugin->addModel(createModel<VectorRender, VectorRenderPanel>("VectorRender"));
-	plugin->addModel(createModel<TimeField, StudioPanel<TimeField>>("TimeField"));
-	plugin->addModel(createModel<Filter, StudioPanel<Filter>>("Filter"));
-	plugin->addModel(createModel<Composite, StudioPanel<Composite>>("Composite"));
-	plugin->addModel(createModel<Warp, WarpPanel>("Warp"));
-	plugin->addModel(createModel<DistanceTransform, DistanceTransformPanel>("DistanceTransform"));
-	plugin->addModel(createModel<Feedback, FeedbackPanel>("Feedback"));
-	plugin->addModel(createModel<Monitor, MonitorPanel>("Monitor"));
-	plugin->addModel(createModel<Splice, SplicePanel>("Splice"));
-	plugin->addModel(createModel<VideoSend, SharingPanel<true>>("VideoSend"));
-	plugin->addModel(createModel<VideoReceive, SharingPanel<false>>("VideoReceive"));
-	plugin->addModel(createModel<ImageEffect<Pass::Blend>, ImageEffectPanel<Pass::Blend>>("Blend"));
-	plugin->addModel(createModel<BlendPlus, BlendPlusPanel>("BlendPlus"));
-	plugin->addModel(createModel<ImageEffect<Pass::Key>, ImageEffectPanel<Pass::Key>>("Key"));
-	plugin->addModel(createModel<ImageEffect<Pass::Transform>, ImageEffectPanel<Pass::Transform>>("Transform"));
-	plugin->addModel(createModel<Scatter, ScatterPanel>("Scatter"));
-	plugin->addModel(createModel<TileSampler, TileSamplerPanel>("TileSampler"));
-	plugin->addModel(createModel<VideoQuantizer, VideoQuantizerPanel>("VideoQuantizer"));
-	plugin->addModel(createModel<ReactionDiffusion, ReactionDiffusionPanel>("ReactionDiffusion"));
-	plugin->addModel(createModel<FlowField, FlowFieldPanel>("FlowField"));
-	plugin->addModel(createModel<Relief, ReliefPanel>("Relief"));
-	plugin->addModel(createModel<Islands, IslandsPanel>("Islands"));
-	plugin->addModel(createModel<Media, MediaPanel>("Media"));
-	plugin->addModel(createModel<Recorder, RecorderPanel>("Recorder"));
-	plugin->addModel(createModel<ChannelSplit, ChannelSplitPanel>("ChannelSplit"));
-	plugin->addModel(createModel<ChannelJoin, ChannelJoinPanel>("ChannelJoin"));
-	plugin->addModel(createModel<LumaProbe, LumaProbePanel>("LumaProbe"));
-	plugin->addModel(createModel<LumaDrive, LumaDrivePanel>("LumaDrive"));
-	plugin->addModel(createModel<ImageEffect<Pass::Grade>, ImageEffectPanel<Pass::Grade>>("Grade"));
-	plugin->addModel(createModel<Curves, CurvesPanel>("Curves"));
-	plugin->addModel(createModel<ColorRamp, ColorRampPanel>("ColorRamp"));
-	plugin->addModel(createModel<BrokenFm, BrokenFmPanel>("BrokenFM"));
-	plugin->addModel(createModel<Coordinates, VideoGeneratorPanel<Coordinates>>("Coordinates"));
-	plugin->addModel(createModel<Volume<true>, VolumePanel<true>>("Fractal"));
-	plugin->addModel(createModel<Volume<false>, VolumePanel<false>>("DistanceField3D"));
-	plugin->addModel(createModel<FastBlur, FastBlurPanel>("FastBlur"));
-	plugin->addModel(createModel<Pixelate, PixelatePanel>("Pixelate"));
-	plugin->addModel(createModel<TransferFunction, TransferFunctionPanel>("TransferFunction"));
-	plugin->addModel(createModel<FieldOscillator, FieldOscillatorPanel>("FieldOscillator"));
-	plugin->addModel(createModel<ColorSynth, VideoGeneratorPanel<ColorSynth>>("ColorSynth"));
-	plugin->addModel(createModel<DistanceField, VideoGeneratorPanel<DistanceField>>("DistanceField"));
-	plugin->addModel(createModel<SdfBoolean, VideoGeneratorPanel<SdfBoolean>>("SdfBoolean"));
-	plugin->addModel(createModel<Noise, VideoGeneratorPanel<Noise>>("Noise"));
-	plugin->addModel(createModel<VectorScope, VectorScopePanel>("VectorScope"));
-	plugin->addModel(createModel<InterferenceField, VideoGeneratorPanel<InterferenceField>>("InterferenceField"));
-	plugin->addModel(createModel<RasterRupture, RasterRupturePanel>("RasterRupture"));
-	plugin->addModel(createModel<GridRot, GridRotPanel>("GridRot"));
-	plugin->addModel(createModel<BucketRot, BucketRotPanel>("BucketRot"));
-	plugin->addModel(createModel<CrtSim, CrtSimPanel>("CrtSim"));
-	plugin->addModel(createModel<Mesh, MeshPanel>("Mesh"));
-	plugin->addModel(createModel<MeshCV, MeshCVPanel>("MeshCV"));
-	plugin->addModel(createModel<ShaderRite, ShaderRitePanel>("ShaderRite"));
-	plugin->addModel(createModel<ShaderRiteCV, ShaderRiteCVPanel>("ShaderRiteCV"));
-	plugin->addModel(createModel<ShaderRiteAudio, ShaderRiteAudioPanel>("ShaderRiteAudio"));
-	plugin->addModel(createModel<Scenes, ScenesPanel>("Scenes"));
-	plugin->addModel(createModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
-	plugin->addModel(createModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));
-    plugin->addModel(createModel<Ascend, AscendPanel>("Ascend"));
-    plugin->addModel(createModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
+	plugin->addModel(createPortModel<FormatMaster, FormatMasterPanel>("FormatMaster"));
+	plugin->addModel(createPortModel<Pattern, PatternPanel>("Pattern"));
+	plugin->addModel(createPortModel<ColorSource, ColorSourcePanel>("ColorSource"));
+	plugin->addModel(createPortModel<VectorText, VectorTextPanel>("VectorText"));
+	plugin->addModel(createPortModel<TextCue, TextCuePanel>("TextCue"));
+	plugin->addModel(createPortModel<VectorShape, VectorShapePanel>("VectorShape"));
+	plugin->addModel(createPortModel<VectorSvg, VectorSvgPanel>("VectorSvg"));
+	plugin->addModel(createPortModel<VectorArray, VectorArrayPanel>("VectorArray"));
+	plugin->addModel(createPortModel<VectorMerge, VectorMergePanel>("VectorMerge"));
+	plugin->addModel(createPortModel<VectorSelect, VectorSelectPanel>("VectorSelect"));
+	plugin->addModel(createPortModel<VectorTransform, VectorTransformPanel>("VectorTransform"));
+	plugin->addModel(createPortModel<VectorStyle, VectorStylePanel>("VectorStyle"));
+	plugin->addModel(createPortModel<VectorRender, VectorRenderPanel>("VectorRender"));
+	plugin->addModel(createPortModel<TimeField, StudioPanel<TimeField>>("TimeField"));
+	plugin->addModel(createPortModel<Filter, StudioPanel<Filter>>("Filter"));
+	plugin->addModel(createPortModel<Composite, StudioPanel<Composite>>("Composite"));
+	plugin->addModel(createPortModel<Warp, WarpPanel>("Warp"));
+	plugin->addModel(createPortModel<DistanceTransform, DistanceTransformPanel>("DistanceTransform"));
+	plugin->addModel(createPortModel<Feedback, FeedbackPanel>("Feedback"));
+	plugin->addModel(createPortModel<Monitor, MonitorPanel>("Monitor"));
+	plugin->addModel(createPortModel<Splice, SplicePanel>("Splice"));
+	plugin->addModel(createPortModel<VideoSend, SharingPanel<true>>("VideoSend"));
+	plugin->addModel(createPortModel<VideoReceive, SharingPanel<false>>("VideoReceive"));
+	plugin->addModel(createPortModel<ImageEffect<Pass::Blend>, ImageEffectPanel<Pass::Blend>>("Blend"));
+	plugin->addModel(createPortModel<BlendPlus, BlendPlusPanel>("BlendPlus"));
+	plugin->addModel(createPortModel<ImageEffect<Pass::Key>, ImageEffectPanel<Pass::Key>>("Key"));
+	plugin->addModel(createPortModel<ImageEffect<Pass::Transform>, ImageEffectPanel<Pass::Transform>>("Transform"));
+	plugin->addModel(createPortModel<Scatter, ScatterPanel>("Scatter"));
+	plugin->addModel(createPortModel<TileSampler, TileSamplerPanel>("TileSampler"));
+	plugin->addModel(createPortModel<VideoQuantizer, VideoQuantizerPanel>("VideoQuantizer"));
+	plugin->addModel(createPortModel<ReactionDiffusion, ReactionDiffusionPanel>("ReactionDiffusion"));
+	plugin->addModel(createPortModel<FlowField, FlowFieldPanel>("FlowField"));
+	plugin->addModel(createPortModel<Relief, ReliefPanel>("Relief"));
+	plugin->addModel(createPortModel<Islands, IslandsPanel>("Islands"));
+	plugin->addModel(createPortModel<Media, MediaPanel>("Media"));
+	plugin->addModel(createPortModel<Recorder, RecorderPanel>("Recorder"));
+	plugin->addModel(createPortModel<ChannelSplit, ChannelSplitPanel>("ChannelSplit"));
+	plugin->addModel(createPortModel<ChannelJoin, ChannelJoinPanel>("ChannelJoin"));
+	plugin->addModel(createPortModel<LumaProbe, LumaProbePanel>("LumaProbe"));
+	plugin->addModel(createPortModel<LumaDrive, LumaDrivePanel>("LumaDrive"));
+	plugin->addModel(createPortModel<ImageEffect<Pass::Grade>, ImageEffectPanel<Pass::Grade>>("Grade"));
+	plugin->addModel(createPortModel<Curves, CurvesPanel>("Curves"));
+	plugin->addModel(createPortModel<ColorRamp, ColorRampPanel>("ColorRamp"));
+	plugin->addModel(createPortModel<BrokenFm, BrokenFmPanel>("BrokenFM"));
+	plugin->addModel(createPortModel<Coordinates, VideoGeneratorPanel<Coordinates>>("Coordinates"));
+	plugin->addModel(createPortModel<Volume<true>, VolumePanel<true>>("Fractal"));
+	plugin->addModel(createPortModel<Volume<false>, VolumePanel<false>>("DistanceField3D"));
+	plugin->addModel(createPortModel<FastBlur, FastBlurPanel>("FastBlur"));
+	plugin->addModel(createPortModel<Pixelate, PixelatePanel>("Pixelate"));
+	plugin->addModel(createPortModel<TransferFunction, TransferFunctionPanel>("TransferFunction"));
+	plugin->addModel(createPortModel<FieldOscillator, FieldOscillatorPanel>("FieldOscillator"));
+	plugin->addModel(createPortModel<ColorSynth, VideoGeneratorPanel<ColorSynth>>("ColorSynth"));
+	plugin->addModel(createPortModel<DistanceField, VideoGeneratorPanel<DistanceField>>("DistanceField"));
+	plugin->addModel(createPortModel<SdfBoolean, VideoGeneratorPanel<SdfBoolean>>("SdfBoolean"));
+	plugin->addModel(createPortModel<Noise, VideoGeneratorPanel<Noise>>("Noise"));
+	plugin->addModel(createPortModel<VectorScope, VectorScopePanel>("VectorScope"));
+	plugin->addModel(createPortModel<InterferenceField, VideoGeneratorPanel<InterferenceField>>("InterferenceField"));
+	plugin->addModel(createPortModel<RasterRupture, RasterRupturePanel>("RasterRupture"));
+	plugin->addModel(createPortModel<GridRot, GridRotPanel>("GridRot"));
+	plugin->addModel(createPortModel<BucketRot, BucketRotPanel>("BucketRot"));
+	plugin->addModel(createPortModel<CrtSim, CrtSimPanel>("CrtSim"));
+	plugin->addModel(createPortModel<Mesh, MeshPanel>("Mesh"));
+	plugin->addModel(createPortModel<MeshCV, MeshCVPanel>("MeshCV"));
+	plugin->addModel(createPortModel<ShaderRite, ShaderRitePanel>("ShaderRite"));
+	plugin->addModel(createPortModel<ShaderRiteCV, ShaderRiteCVPanel>("ShaderRiteCV"));
+	plugin->addModel(createPortModel<ShaderRiteAudio, ShaderRiteAudioPanel>("ShaderRiteAudio"));
+	plugin->addModel(createPortModel<Scenes, ScenesPanel>("Scenes"));
+	plugin->addModel(createPortModel<ScenesPlus, ScenesPlusPanel>("ScenesPlus"));
+	plugin->addModel(createPortModel<ScenesPlus16, ScenesPlus16Panel>("ScenesPlus16"));
+    plugin->addModel(createPortModel<Ascend, AscendPanel>("Ascend"));
+    plugin->addModel(createPortModel<videoPlates::Plate, videoPlates::Panel>(plateSlug));
 #ifdef SC_COMBINED
-	plugin->addModel(createModel<Scanner, ScannerPanel>("Imprint"));
+	plugin->addModel(createPortModel<Scanner, ScannerPanel>("Imprint"));
 #endif
 }
 

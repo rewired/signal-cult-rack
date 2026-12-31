@@ -111,6 +111,12 @@
       "group": "Guides"
     },
     {
+      "id": "analog-video",
+      "name": "Analog video over Rack cables",
+      "keywords": "luma scope analog analogue raster distributed raw 16 mono 48 oscillator waveform phase feedback sync delay VCO wavefolder sum split",
+      "bodyFile": "guides/analog-video.html"
+    },
+    {
       "id": "mp4",
       "name": "From performance to MP4",
       "bodyFile": "guides/mp4.html"

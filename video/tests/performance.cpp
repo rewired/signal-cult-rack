@@ -213,8 +213,9 @@ static void checkGraph(std::ostream& log){
 // Live modules are deleted before opening the take. Keep only IDs and pixels.
 struct ChainFixture {
 	std::vector<ModuleWidget*> panels;
-	ModuleWidget* add(const char* slug){
-		auto* model=pluginInstance->getModel(slug);
+	ModuleWidget* add(const char* slug,const char* external=nullptr){
+		auto* model=external ? plugin::getModel(external,slug) : pluginInstance->getModel(slug);
+		check(model,"Missing test module");
 		auto* module=model->createModule();
 		APP->engine->addModule(module);
 		auto* panel=model->createModuleWidget(module);
@@ -2234,6 +2235,18 @@ static void checkMedia(std::ostream& log){
 	log<<"PASS native BT.709 8/10 bit, direction and retained frames"<<std::endl;
 }
 
+// These probes advance modules or engine blocks themselves. Prevent Rack's
+// fallback audio thread from processing an extra block between assertions.
+struct ManualTestClock {
+	explicit ManualTestClock(Module* anchor) {
+		check(anchor && !APP->engine->getMasterModule(),"Expected isolated Rack test clock");
+		APP->engine->setMasterModule(anchor);
+	}
+	~ManualTestClock() { APP->engine->setMasterModule(nullptr); }
+};
+
+#include "luma_analog.inc"
+
 void runPerformanceTests(){
 	static bool once=false;
 	if(once)return;
@@ -2243,6 +2256,12 @@ void runPerformanceTests(){
 	std::ofstream log(std::filesystem::u8path(asset::user("perf.txt")));
 	try{
 		log<<glGetString(GL_RENDERER)<<std::endl;
+		if (std::getenv("SC_TEST_LUMA")) {
+			ManualTestClock clock(APP->engine->getModule(1));
+			checkLuma(log);
+			APP->window->close();
+			return;
+		}
 		if (std::getenv("SC_TEST_TEXT_CUE")) {
 			checkSignatureLocks(log);
 			checkTextCue(log);
@@ -2258,6 +2277,7 @@ void runPerformanceTests(){
             for(auto* panel:APP->scene->rack->getModules())
                 if(dynamic_cast<MonitorPanel*>(panel))input=panel->getInput(0);
             check(input,"Rift test monitor");
+            ManualTestClock clock(input->module);
             APP->scene->rack->clearCables();
             checkRift(input,ctx,log);
             APP->window->close();
