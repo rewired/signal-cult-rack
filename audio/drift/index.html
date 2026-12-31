@@ -913,7 +913,7 @@ nav a:hover{background:var(--a-tint);text-decoration:none}
   <div class="side-foot">
     <a href="/"><svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-arrow_back"></use></svg> Signal Cult</a>
     <br><a href="../rotor/#rotor">rotor</a><br><a href="../hot-cathode/#hot-cathode">Hot Cathode</a><br><a href="../nixie/#nixie">Cold Cathode</a><br><a href="../tension/#tension">Tension</a><br><a href="https://www.youtube.com/@Signal-Cult">YouTube <svg class="sc-icon" aria-hidden="true" focusable="false"><use href="#sc-open_in_new"></use></svg></a><br><a href="../overchoir/#overchoir">Overchoir</a><br><a href="../rift/#rift">Strange Pact</a><br><a href="../revenant/#revenant">Revenant</a><br><a href="../tape/#tape">Tape</a><br><a href="../particles/#imprint">Particles</a>
-    <p>Drift · 2.3.0<br>VCV Rack 2 · Windows x64 · macOS (Intel and Apple silicon) · Linux x64</p>
+    <p>Drift · 2.3.1<br>VCV Rack 2 · Windows x64 · macOS (Intel and Apple silicon) · Linux x64</p>
     <a href="#credits">Credits &amp; licenses</a>
   </div>
 </aside>
@@ -4391,7 +4391,7 @@ function labPatch(state){
   params.set(334+t,v.role);params.set(342+t,v.reply);params.set(350+t,blockSizes.indexOf(v.span))
  });
  parts.forEach(({scene,bars,degree},i)=>{params.set(310+i,scene);params.set(318+i,bars);params.set(326+i,degree)});
- m.version='2.3.0';m.data={steps,scenes:bank};m.params=Array.from(params,([id,value])=>({id,value}));
+ m.version='2.3.1';m.data={steps,scenes:bank};m.params=Array.from(params,([id,value])=>({id,value}));
  return p
 }
 let ctx=null,timer=null,seq=0;
