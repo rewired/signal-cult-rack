@@ -4,7 +4,7 @@
 
 Start in silence. Draw a shape with a distance field, color its edges and send it through rotating feedback. Each frame leaves a trace of the last. Now scan the trails with [Imprint](https://docs.signal-cult.works/audio/particles/#imprint) to trigger notes. Feed the sound into [Shader Rite Audio](https://docs.signal-cult.works/video/#ShaderRiteAudio) and use the spectrum to move the picture.
 
-[Explore video synthesis](https://docs.signal-cult.works/video-synthesis/) · [Technical specifications](https://docs.signal-cult.works/specifications/) · [Download the plugin](https://github.com/rewired/signal-cult-rack/releases/latest)
+[Module index](https://docs.signal-cult.works/modules/) · [Explore video synthesis](https://docs.signal-cult.works/video-synthesis/) · [Technical specifications](https://docs.signal-cult.works/specifications/) · [Download the plugin](https://github.com/rewired/signal-cult-rack/releases/latest)
 
 **[▶ Watch All Inside the Rack on YouTube](https://www.youtube.com/watch?v=B6nRM8fKE8o)** · Contains flashing images.
 
@@ -18,7 +18,7 @@ Start in silence. Draw a shape with a distance field, color its edges and send i
 
 **Digital video** passes the native picture between compatible video modules. Patch Pattern directly to Monitor and leave the input on Auto to see the rings in full color.
 
-**Analog video in Rack** uses ordinary Rack voltages. In the local development build, branch that same output through a VCV low-pass filter to a second Monitor. The filter processes a brightness scan. Close the cutoff and the grayscale edges trail across the picture. Both paths work simultaneously without a converter.
+**Analog video in Rack** uses ordinary Rack voltages. Branch that same output through a VCV low-pass filter to a second Monitor. The filter processes a brightness scan. Close the cutoff and the grayscale edges trail across the picture. Both paths work simultaneously without a converter.
 
 The voltage scan carries 192 × 108 pixels over 16 channels or 48 × 27 in mono. A 4K render scales those pixels. PAL and NTSC simulation are separate effects on the digital path. [Compare both signal paths](https://docs.signal-cult.works/video/#analog-video).
 
@@ -27,9 +27,14 @@ The voltage scan carries 192 × 108 pixels over 16 channels or 48 × 27 in mono.
 | Area | Capabilities |
 |---|---|
 | Live digital video | Up to **4K UHD (3840 × 2160) in real time**, depending on hardware, patch complexity and frame rate. Select preview and take rates independently from 12 to 60 fps. |
+| Image precision | Native IMAGE cables carry RGBA with alpha. Internal render targets use 16 bits per channel, normalized or floating point depending on the operation. Source and export precision can differ. |
+| Frame history | [Time Field](https://docs.signal-cult.works/video/#TimeField) stores up to 64 frames for per-pixel time maps, slit scans, RGB offsets, interpolation, freeze and feedback. Its 256 MiB budget allows up to four full-size UHD frames. Lower storage resolution extends the history within GPU limits. |
+| Feedback and delay | Rotate and fade the previous frame with Feedback or clock a 64-stage packet delay with Bucket Rot. |
+| Media files | Play video, GIF, raster and SVG files with CV transport. Media outputs stereo and up to eight polyphonic audio channels. |
 | Offline rendering | Record a performance and render it at **1080p or 4K UHD**. Choose FFV1, HEVC, ProRes or VP9. Selected formats support alpha. |
 | Video synthesis | Combine signed distance fields, vector graphics, reaction diffusion, fractals and animated GLB models. Process color, masks and feedback independently. |
 | Analog simulation | Simulate PAL and NTSC composite video, chroma delay, interference, phosphor masks and CRT signal damage. |
+| Signal damage | Add carrier instability and afterglow with Broken FM. Tear the picture with Raster Rupture or spread damage through Grid Rot. |
 | Custom shaders | Write Shadertoy-compatible GLSL with four feedback buffers, four video channels, eight CV controls and live reload. |
 | Audio | Sequence eight tracks with Drift, play spectral chords with Overchoir and morph between Filter Rite models. Scan video as audio or CV with Luma Probe. |
 | Performance | Recall visual settings with Scenes. Share video via Spout (Windows), Syphon (macOS) or PipeWire (Linux). Exchange polyphonic control signals over LAN with Link. |
@@ -68,7 +73,7 @@ Browse 81 models and sequence transitions in [Filter Rite](https://docs.signal-c
 
 Read the [changelog](CHANGELOG.md) for new features, fixes and compatibility notes.
 
-The [2.2.0 guide](docs/2.2.0.md) walks through Scenes and Link setup. The [root manifest](plugin.json) lists 93 modules across Audio (17), Video (72) and Link (4), including the three plates. It also sets the package version. Use the commit hash to identify a development build.
+The [2.2.0 guide](docs/2.2.0.md) walks through Scenes and Link setup. The [root manifest](plugin.json) lists 100 modules across Audio (24), Video (72) and Link (4), including the three plates. It also sets the package version. Use the commit hash to identify a development build.
 
 - **Scenes** stores and recalls visual settings. Try the [three guided patches](docs/scenes/TUTORIAL.md) to switch pictures from Drift, change Drift banks from Scenes or fade between layers with Blend+. Scenes + 8 and Scenes + 16 add more pads.
 - **Link** works on a private LAN from Rack. For Internet sessions, build and run the [optional desktop bridge](link/internet/README.md) on both computers. It carries control signals over WebRTC or direct TCP. Audio, video and Ableton Link clock sync stay local.
