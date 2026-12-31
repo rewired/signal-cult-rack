@@ -455,7 +455,11 @@ def report(job, before):
     manual = (job/'manuals.log').read_text('utf8')
     crawl_log = (job/'crawl.log').read_text('utf8')
     expected = 2 * len(MANUALS)  # Desktop and mobile for each edition.
-    if manual.count('PASS SITE(') != expected or manual.count('PASS OFFLINE(') != expected or crawl_log.count('PASS ') != 3:
+    required = ('PASS HTTP, MIME and SHA-256 for ', 'PASS static module pages, panels and canonical URLs without JavaScript: ',
+                'PASS navigation, legacy URLs, mobile/desktop layout and 404 @390',
+                'PASS navigation, legacy URLs, mobile/desktop layout and 404 @1440')
+    if (manual.count('PASS SITE(') != expected or manual.count('PASS OFFLINE(') != expected
+            or not all(crawl_log.count(label) == 1 for label in required)):
         sys.exit('Incomplete test results')
     sizes = {k:v['bytes'] for k,v in manifest.items()}
     summary = dict(read(job/'source.json'), files=len(sizes), bytes=sum(sizes.values()),
