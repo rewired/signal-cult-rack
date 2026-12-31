@@ -43,6 +43,8 @@ def build_products(src):
     run(src, 'assemble.py', 'check')
     with ThreadPoolExecutor(max_workers=int(os.getenv('SC_BUILD_JOBS', '3'))) as pool:
         list(pool.map(product, ['video', 'audio', 'link', 'patchport', 'shared']))
+    # The per-product calls cannot build the cross-product module index.
+    run(src, 'shared/module_pages.py')
 
 
 def examples(job, dest):

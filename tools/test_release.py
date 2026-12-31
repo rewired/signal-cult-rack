@@ -25,6 +25,16 @@ class ReleaseTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
+    def test_module_index_follows_all_web_builds(self):
+        with patch.object(docs, 'run') as run:
+            docs.build_products(self.root)
+        calls = [call.args for call in run.call_args_list]
+        self.assertEqual({args[-1] for args in calls if '--web-only' in args},
+                         {'audio', 'video', 'link', 'patchport', 'shared'})
+        index = (self.root, 'shared/module_pages.py')
+        self.assertEqual(calls.count(index), 1)
+        self.assertEqual(calls[-1], index)
+
     def test_version(self):
         self.assertGreater(release.check_version('2.2.10'), release.check_version('2.2.9'))
         for invalid in ['v2.2.0', '2.02.0', '3.2.0', '../', '2.2.0-rc']:
