@@ -59,22 +59,24 @@ struct Ascend : VectorControls<12> {
         std::atomic<float> data[9]{};
         void put(int64_t index, const Point& p) {
             tag.store(-1, std::memory_order_relaxed);
-            frame.store(p.frame, std::memory_order_release);
-            code.store(2 * p.note + p.end, std::memory_order_release);
+            std::atomic_thread_fence(std::memory_order_release);
+            frame.store(p.frame, std::memory_order_relaxed);
+            code.store(2 * p.note + p.end, std::memory_order_relaxed);
             for (int i = 0; i < 9; i++)
-                data[i].store(p.v[i], std::memory_order_release);
+                data[i].store(p.v[i], std::memory_order_relaxed);
             tag.store(index, std::memory_order_release);
         }
         bool get(int64_t index, Point& p) const {
             if (tag.load(std::memory_order_acquire) != index)
                 return false;
-            p.frame = frame.load(std::memory_order_acquire);
-            auto bits = code.load(std::memory_order_acquire);
+            p.frame = frame.load(std::memory_order_relaxed);
+            auto bits = code.load(std::memory_order_relaxed);
             p.note = bits >> 1;
             p.end = bits & 1;
             for (int i = 0; i < 9; i++)
-                p.v[i] = data[i].load(std::memory_order_acquire);
-            return tag.load(std::memory_order_acquire) == index;
+                p.v[i] = data[i].load(std::memory_order_relaxed);
+            std::atomic_thread_fence(std::memory_order_acquire);
+            return tag.load(std::memory_order_relaxed) == index;
         }
     };
     static constexpr int capacity = 1024;
@@ -113,11 +115,16 @@ struct Ascend : VectorControls<12> {
         }
         previous = a.frame;
         const bool tick = countdown-- <= 0;
-        if (tick) {
+        const bool capture =
+            a.frame % CaptureClock::stride == 0 && CaptureClock::readers.load(std::memory_order_relaxed);
+        if (tick)
             countdown = int(a.sampleRate / 60) - 1;
+        if (tick || capture) {
             for (int i = 0; i < 12; i++) {
                 connected[i].store(inputs[i].isConnected(), std::memory_order_relaxed);
                 volts[i].store(inputs[i].getNormalVoltage(0), std::memory_order_relaxed);
+                if (capture)
+                    volts[i].sampleAt(a.frame);
             }
         }
         int count = std::max(inputs[PITCH].getChannels(), inputs[GATE].getChannels());
@@ -180,8 +187,10 @@ struct AscendArt {
                             scv::regularPolygon(1, 3)};
         std::vector<scv::Style> styles;
         std::vector<scv::Transform> poses;
-        auto append = [&](const std::vector<Item>& items) {
-            for (auto& item : items) {
+        auto append = [&](const std::vector<Item>& items, size_t maxCount) {
+            const size_t limit = std::min(items.size(), maxCount);
+            for (size_t idx = 0; idx < limit; ++idx) {
+                const auto& item = items[idx];
                 topology.rows.push_back({poses.size() + 1, item.shape});
                 scv::Style s;
                 s.fill = item.color;
@@ -189,14 +198,21 @@ struct AscendArt {
                 poses.push_back(item.t);
             }
         };
+        const size_t budget = scv::maxRows;
+        const size_t bgCount = image ? std::min(background.size(), budget) : 0;
+        const size_t noteCount = std::min(notes.size(), budget - bgCount);
+        const size_t keyCount = image ? std::min(keys.size(), budget - bgCount - noteCount) : 0;
+        const size_t spare = budget - bgCount - noteCount - keyCount;
+        const size_t sparkCount = image ? std::min(sparks.size(), spare) : 0;
+        const size_t haloCount = image ? std::min(halo.size(), spare - sparkCount) : 0;
         if (image) {
-            append(background);
-            append(halo);
+            append(background, bgCount);
+            append(halo, haloCount);
         }
-        append(notes);
+        append(notes, noteCount);
         if (image) {
-            append(sparks);
-            append(keys);
+            append(sparks, sparkCount);
+            append(keys, keyCount);
         }
         return scv::Scene(std::move(topology), 0, std::move(styles)).transform([&](size_t i) {
             return poses[i];

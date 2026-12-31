@@ -101,7 +101,7 @@ def build():
             details += '''<h2>Organize a long row</h2>
 <p>Put a Plate 4P immediately before the first module of your drum section. Double-click the plate and name it Drums. Put another plate before the bass voice and name it Bass.</p>
 <p>Right-click Drums and choose Select row. Rack selects the Drums plate and the modules to its right, stopping just before Bass. Without another plate on that row, the selection continues to the end of the row.</p>
-<p>Open Jump to and choose Bass to move the viewport to the second section. Give each plate a distinct accent to help you spot the sections when zoomed out.</p>'''
+<p>Open Jump to and choose Bass to move the viewport to the second section. Give each plate a distinct accent to help you spot the sections when zoomed out. Dim the rack and the two bars keep a soft glow in the selected color.</p>'''
         if chapter.get('docking'):
             details += f'<h2>Docking</h2><p>{escape(chapter["docking"])}</p>'
             details += '''<h2>Recall a second look</h2>

@@ -157,11 +157,11 @@ struct SecretService {
     SecretService& operator=(const SecretService&) = delete;
 };
 
+std::mutex serviceMutex;
 std::optional<SecretService> service;
 
 SecretService& keyring() {
-    static std::mutex mutex;
-    std::lock_guard lock(mutex);
+    std::lock_guard lock(serviceMutex);
     if (!service) service.emplace();
     return *service;
 }
@@ -290,6 +290,7 @@ static bool writeSettings(Engine& engine, const std::string& path, bool replace)
 // is closed from a static destructor instead, glibc can unload this plugin
 // inside dlclose() after the last video thread-local destructor has run.
 void shutdownLinkKeyring() {
+    std::lock_guard lock(serviceMutex);
     service.reset();
 }
 #endif

@@ -206,5 +206,32 @@ int main() {
     }
     t = {true, false, false, false, true, false};
     assert(deck.process(44100, {}, c, t).mix.l == 0);
+    // High sample rate 64 s scanner must not overflow 32-bit int boundary math (REV-37).
+    {
+        Deck hi;
+        hi.prepare(192000);
+        Controls hiC{};
+        hiC[Length] = 1.f;
+        Transport hiT{true, false, false, false, false, false};
+        hi.process(192000, {}, hiC, hiT, regular, int(192000 * 64));
+        Deck::Scanner<176> scanner;
+        int lastColumn = -1;
+        scanner.advance(hi, [&](int col, const Deck::Range&) {
+            if (col >= 0)
+                lastColumn = col;
+        });
+        assert(scanner.length == int(192000 * 64));
+        scanner.column = 173;
+        scanner.boundary = int(int64_t(174) * scanner.length / 176);
+        scanner.index = scanner.boundary - 4;
+        while (scanner.index != 0) {
+            scanner.advance(hi, [&](int col, const Deck::Range&) {
+                if (col >= 0)
+                    lastColumn = col;
+            });
+            assert(scanner.boundary >= 0);
+        }
+        assert(lastColumn == 175);
+    }
     puts("Tape tests passed");
 }

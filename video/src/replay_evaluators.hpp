@@ -7,8 +7,8 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<AscendState>>(m);
 
 #ifdef SC_COMBINED
-	if (auto* m = dynamic_cast<rift::Rift*>(module))
-		return std::make_unique<RiftEvaluator>(m);
+	if (auto* m = dynamic_cast<strangepact::StrangePact*>(module))
+		return std::make_unique<StrangePactEvaluator>(m);
 #endif
 	if (auto* m = dynamic_cast<particleRack::Glitch*>(module))
 		return std::make_unique<ModuleEvaluator<particleRack::GlitchState>>(m);

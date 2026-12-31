@@ -226,9 +226,12 @@ void main() {
             lit=mix(lit,lit+env.rgb*mix(vec3(1.),color,metal),clamp(envAmt,0.,1.));
         }
         if(reflectGain>0.) {
-            vec3 eye=normalize(vec3(0.,0.,10.)-point);
+            vec3 eyeVec=vec3(0.,0.,10.)-point;
+            vec3 eye=dot(eyeVec,eyeVec)>1.e-12 ? normalize(eyeVec) : vec3(0.,0.,1.);
+            vec3 halfVec=eye+keyDir;
+            vec3 halfDir=dot(halfVec,halfVec)>1.e-12 ? normalize(halfVec) : keyDir;
             float shininess=exp2(mix(7.5,2.5,rough));
-            float specPower=mix(.32,.06,rough)*mix(1.,1.85,metal)*pow(max(0.,dot(n,normalize(eye+keyDir))),shininess);
+            float specPower=mix(.32,.06,rough)*mix(1.,1.85,metal)*pow(max(0.,dot(n,halfDir)),shininess);
             float metalRim=.18*metal*pow(1.-clamp(dot(n,eye),0.,1.),2.5);
             lit+=reflectGain*mix(vec3(1.),color,metal)*(specPower+metalRim);
         }
@@ -315,6 +318,8 @@ void main() {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,fresh->ebo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,scene->indices.size()*sizeof(uint32_t),scene->indices.data(),GL_STATIC_DRAW);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,0);
+        GLint prevPbo=0;
+        glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING,&prevPbo);
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER,0);
         glPixelStorei(GL_UNPACK_ALIGNMENT,1);
         glPixelStorei(GL_UNPACK_ROW_LENGTH,0);
@@ -338,6 +343,7 @@ void main() {
             glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
             glGenerateMipmap(GL_TEXTURE_2D);
         }
+        glBindBuffer(GL_PIXEL_UNPACK_BUFFER,GLuint(prevPbo));
         glPopClientAttrib();
         if(!ok) return false;
         cache[key]=fresh;

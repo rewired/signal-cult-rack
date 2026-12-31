@@ -40,7 +40,7 @@ Try raising Threshold on **Moving score** until only the brightest marks play. L
 
 ## Requirements
 
-Use Rack 2.6.6 with Core Audio 2 and the combined development build containing Strange Pact (Rift), Monitor, Imprint, Dust, Decay and Corrupt. Keep Rack graphics active for live scanning.
+Use Rack 2.6.6 with Core Audio 2 and the combined development build containing Strange Pact, Monitor, Imprint, Dust, Decay and Corrupt. Keep Rack graphics active for live scanning.
 
 - VCV Free [Pulses](https://library.vcvrack.com/Fundamental/Pulses), [Unity](https://library.vcvrack.com/Fundamental/Unity), [LFO](https://library.vcvrack.com/Fundamental/LFO), [8vert](https://library.vcvrack.com/Fundamental/8vert) and [VCA-2](https://library.vcvrack.com/Fundamental/VCA)
 - [MindMeld PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster)

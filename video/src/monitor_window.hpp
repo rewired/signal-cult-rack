@@ -245,6 +245,8 @@ struct PixelPreviewWindow {
 		}
 		int width, height;
 		glfwGetWindowSize(handle, &width, &height);
+		if (width < 1 || height < 1 || pixelWidth < 1 || pixelHeight < 1)
+			return;
 		glViewport(0, 0, pixelWidth, pixelHeight);
 		nvgBeginFrame(overlay, width, height, float(pixelWidth) / width);
 		const float h = layout.height, w = layout.buttonWidth;

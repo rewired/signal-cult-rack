@@ -41,9 +41,10 @@ struct Transfer {
                 return at + "needs stacc";
             if (g.count && (g.velocity < 1 || g.velocity > 100))
                 return at + "invalid velocity";
-            auto metric = plan.locate(g.end-units);
+            const int64_t startUnit = int64_t(std::llround(start));
+            auto metric = plan.locate(startUnit);
             auto signature = localMeter ? sc::Meter::unpack(localMeter) : metric.signature;
-            int pos = localMeter ? int(start)%signature.units() : int(metric.place);
+            int pos = localMeter ? int(startUnit % signature.units()) : int(metric.place);
             g.velocity = std::clamp(g.velocity+g.accent,1,100);
             if (std::abs(start-std::round(start))<1e-8 && signature != sc::Meter{} && !(pos%2) && signature.group(pos/2))
                 g.velocity = std::min(100,g.velocity+(pos ? 6 : 12));

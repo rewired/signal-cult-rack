@@ -1,9 +1,9 @@
 #pragma once
-#include "rift.hpp"
+#include "strangepact.hpp"
 
-namespace rift {
+namespace strangepact {
 inline void selectValue(int64_t moduleId, int id, int value) {
-    auto* target = sc::findModule<Rift>(moduleId);
+    auto* target = sc::findModule<StrangePact>(moduleId);
     if (!target || target->choice(id) == value)
         return;
     auto* change = new history::ParamChange;
@@ -26,7 +26,7 @@ struct Layout {
     static constexpr float screenX = 202, screenWidth = 272, screenHeight = 150;
     static constexpr float aspect = screenWidth / screenHeight;
     static constexpr float outputX(int column) { return 650 + (column - 1) * 38; }
-    Rift* m;
+    StrangePact* m;
     Plugin* plugin;
     std::function<bool(NVGcontext*, const ViewSettings&)> drawMap{};
     sc::ui::ThemeFramebuffer* chrome = nullptr;
@@ -35,11 +35,11 @@ struct Layout {
     }
     void control(int id, float x, float y, float distance) {
         auto* source = m;
-        int cv = Rift::cvId(id);
+        int cv = StrangePact::cvId(id);
         auto* jack = createInputCentered<sc::ui::InputPort>({x, y}, m, cv);
         panel.addInput(jack);
         [[maybe_unused]] auto pair = sc::ui::addCvKnobPair(
-            panel, {x + distance, y}, m, id, Rift::depthId(id),
+            panel, {x + distance, y}, m, id, StrangePact::depthId(id),
             [source, cv, id] {
                 sc::ui::CvKnobVisualState v;
                 if (source) {
@@ -69,9 +69,9 @@ struct Layout {
                                           : sc::productAccent(sc::ProductId::Audio));
         };
         button->hint = [hint] { return std::string(hint); };
-        if (id == Rift::Freeze || id == Rift::Map || id == Rift::Scars) {
+        if (id == StrangePact::Freeze || id == StrangePact::Map || id == StrangePact::Scars) {
             button->value = [id]() {
-                return std::string(id == Rift::Map ? "Map" : id == Rift::Scars ? "Scars" : "Freeze");
+                return std::string(id == StrangePact::Map ? "Map" : id == StrangePact::Scars ? "Scars" : "Freeze");
             };
             button->selected = [source, id] { return source && source->choice(id); };
             button->activate = [source, id] {
@@ -82,7 +82,7 @@ struct Layout {
             button->chevron = {plugin, "expand_more"};
             button->value = [source, id, initial, &choices] {
                 int i = source ? source->choice(id) : initial;
-                return (id == Rift::ModelA ? "A   " : id == Rift::ModelB ? "B   " : "") + choices[i];
+                return (id == StrangePact::ModelA ? "A   " : id == StrangePact::ModelB ? "B   " : "") + choices[i];
             };
             button->activate = [source, id, &choices] {
                 if (!source)
@@ -108,25 +108,25 @@ struct Layout {
         for (int i = 0; i < 8; ++i) {
             float x = in + gap * (i % 2), y = rowY(i / 2);
             caption(x, y - 16, ins[i]);
-            panel.addInput(createInputCentered<sc::ui::InputPort>({x, y}, m, Rift::InA + i));
+            panel.addInput(createInputCentered<sc::ui::InputPort>({x, y}, m, StrangePact::InA + i));
         }
         float y = rowY(4);
         caption(in, y - 16, "IMAGE");
         caption(in + gap, y - 16, "RUN");
 #ifdef SC_COMBINED
-        panel.addInput(createInputCentered<video::VideoPort>({in, y}, m, Rift::VideoIn));
+        panel.addInput(createInputCentered<video::VideoPort>({in, y}, m, StrangePact::VideoIn));
 #else
-        panel.addInput(createInputCentered<sc::ui::InputPort>({in, y}, m, Rift::VideoIn));
+        panel.addInput(createInputCentered<sc::ui::InputPort>({in, y}, m, StrangePact::VideoIn));
 #endif
-        panel.addInput(createInputCentered<sc::ui::InputPort>({in + gap, y}, m, Rift::Run));
+        panel.addInput(createInputCentered<sc::ui::InputPort>({in + gap, y}, m, StrangePact::Run));
         for (int i = 0; i < 2; ++i) {
             float row = rowY(5 + i);
             caption(in + gap / 2, row + (i ? 19 : -19), i ? "LIGHT B" : "LIGHT A");
-            control(Rift::LightA + i, in, row, gap);
+            control(StrangePact::LightA + i, in, row, gap);
         }
         for (int col = 0; col < 2; ++col) {
             float x = col ? screenX + screenWidth + 6 : screenX - systemWidth - 6;
-            selector(x, rowY(0), systemWidth, Rift::ModelA + col, models, col, col ? "System B" : "System A");
+            selector(x, rowY(0), systemWidth, StrangePact::ModelA + col, models, col, col ? "System B" : "System A");
             chrome->addChild(new Card({x, 85}, {systemWidth, 265}, Card::Kind::Cv, 7));
             for (int j = 0; j < Width; ++j) {
                 float row = rowY(j + 1);
@@ -134,13 +134,13 @@ struct Layout {
                 control(col * Width + j, x + 18, row, systemWidth - 36);
             }
         }
-        selector(screenX, rowY(0), 62, Rift::ViewMode, views, Dual, "Trace layout");
-        selector(screenX + 66, rowY(0), 42, Rift::Projection, axes, XZ, "Projection plane");
-        selector(screenX + 112, rowY(0), 62, Rift::Interaction, modes, Cross, "Coupling mode");
-        selector(screenX + 178, rowY(0), 44, Rift::Scars, views, 0,
+        selector(screenX, rowY(0), 62, StrangePact::ViewMode, views, Dual, "Trace layout");
+        selector(screenX + 66, rowY(0), 42, StrangePact::Projection, axes, XZ, "Projection plane");
+        selector(screenX + 112, rowY(0), 62, StrangePact::Interaction, modes, Cross, "Coupling mode");
+        selector(screenX + 178, rowY(0), 44, StrangePact::Scars, views, 0,
                  "Write and read shared XY trails. Off clears them. Right-click for feedback and half-life.");
-        selector(screenX + 226, rowY(0), 46, Rift::Freeze, views, 0, "Freeze visual history only");
-        selector(left + 4, rowY(7), 64, Rift::Map, views, 0,
+        selector(screenX + 226, rowY(0), 46, StrangePact::Freeze, views, 0, "Freeze visual history only");
+        selector(left + 4, rowY(7), 64, StrangePact::Map, views, 0,
                  "Show the XY brightness map. Right-click the panel for brightness.");
         auto* display = new sc::ui::TrajectoryDisplay;
         display->box = {{screenX, 82}, {screenWidth, screenHeight}};
@@ -149,7 +149,7 @@ struct Layout {
             display->prepare = [source, background = drawMap](NVGcontext* vg, auto& paths) {
                 source->previewRequest.store(true, std::memory_order_relaxed);
                 auto settings = source->settingsForFrame();
-                if (background && (source->choice(Rift::Map) || source->visibleScars()) &&
+                if (background && (source->choice(StrangePact::Map) || source->visibleScars()) &&
                     background(vg, settings)) {
                     settings.axis = XY;
                     if (settings.view == Spatial)
@@ -172,25 +172,25 @@ struct Layout {
         chrome->addChild(new Card({screenX, 233}, {screenWidth, 117}, Card::Kind::Cv));
         for (int j = 0; j < 7 + DisplayCount; ++j) {
             float center = screenX + (j % 4 + .5f) * screenWidth / 4, row = rowY(5 + j / 4);
-            int i = j < 7 ? AtoB + j : Rift::Visual + j - 7;
+            int i = j < 7 ? AtoB + j : StrangePact::Visual + j - 7;
             caption(center, row - 19, j < 7 ? interaction[j] : displayNames[j - 7]);
             control(i, center - gap / 2, row, gap);
         }
         chrome->addChild(new Card({592, 46}, {116, 304}, Card::Kind::Output));
 
-        constexpr int ids[] = {Rift::A,        Rift::B,       Rift::Env,     Rift::L,       Rift::R,
-                               Rift::EventOut, Rift::X,       Rift::Y,       Rift::Z,       Rift::Dist,
-                               Rift::SyncOut,  Rift::Orbit,   Rift::Tension, Rift::Collide, Rift::Escape,
-                               Rift::RecallA,  Rift::RecallB, Rift::Age,     Rift::NoteA,   Rift::NoteB,
-                               Rift::Density};
+        constexpr int ids[] = {StrangePact::A,        StrangePact::B,       StrangePact::Env,     StrangePact::L,       StrangePact::R,
+                               StrangePact::EventOut, StrangePact::X,       StrangePact::Y,       StrangePact::Z,       StrangePact::Dist,
+                               StrangePact::SyncOut,  StrangePact::Orbit,   StrangePact::Tension, StrangePact::Collide, StrangePact::Escape,
+                               StrangePact::RecallA,  StrangePact::RecallB, StrangePact::Age,     StrangePact::NoteA,   StrangePact::NoteB,
+                               StrangePact::Density};
         constexpr const char* labels[] = {"DIST",  "SYNC",  "TENSION", "COLLIDE", "ESCAPE",  "ORBIT",
                                           "RCL A", "RCL B", "AGE",     "DENS",    "PITCH A", "PITCH B"};
         for (int i = 0; i < 21; ++i) {
             int id = ids[i];
             float x = outputX(i % 3), row = rowY(i / 3);
-            caption(x, row - 16, id < Rift::Image ? outs[id] : labels[id - Rift::Dist], true);
+            caption(x, row - 16, id < StrangePact::Image ? outs[id] : labels[id - StrangePact::Dist], true);
             panel.addOutput(createOutputCentered<sc::ui::OutputPort>({x, row}, m, id));
         }
     }
 };
-} // namespace rift
+} // namespace strangepact

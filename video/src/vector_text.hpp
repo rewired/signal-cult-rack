@@ -80,6 +80,10 @@ struct VectorText : VectorControls<8> {
 		{"Axis C",0,100,50}}},false,false,false) {
 		for (int i=0;i<8;++i) paramQuantities[i]->unit=(i==1 || i==2)?" em":"%";
 	}
+	void onReset(const ResetEvent& e) override {
+		VectorControls::onReset(e);
+		set(TextDoc{});
+	}
 	void set(const TextDoc& next) {
 		doc=next;
 		++revision;

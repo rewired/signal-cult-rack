@@ -73,15 +73,17 @@ struct CvBankPanel : rack::app::ModuleWidget {
 
     void step() override {
         if (!cvBanks.empty() && module) {
-            const auto sides = static_cast<CvBankModule*>(module)->cvRightBanks.load();
-            if (pending || sides != applied) {
-                CvSides bit = 1;
-                for (const auto& bank : cvBanks) {
-                    for (const auto& row : bank.second) row.position(sides & bit);
-                    bit <<= 1;
+            if (auto* bankModule = dynamic_cast<CvBankModule*>(module)) {
+                const auto sides = bankModule->cvRightBanks.load();
+                if (pending || sides != applied) {
+                    CvSides bit = 1;
+                    for (const auto& bank : cvBanks) {
+                        for (const auto& row : bank.second) row.position(sides & bit);
+                        bit <<= 1;
+                    }
+                    applied = sides;
+                    pending = false;
                 }
-                applied = sides;
-                pending = false;
             }
         }
         ModuleWidget::step();
@@ -125,10 +127,10 @@ struct CvBankPanel : rack::app::ModuleWidget {
         ModuleWidget::appendContextMenu(menu);
         if (!module || cvBanks.empty()) return;
         const auto id = module->id;
-        const auto count = cvBanks.size();
+        const auto count = std::min<size_t>(cvBanks.size(), 32);
         menu->addChild(new rack::ui::MenuSeparator);
         menu->addChild(rack::createSubmenuItem("CV input position", "", [id, count](rack::ui::Menu* sub) {
-            choices(sub, id, UINT32_MAX >> (32 - count));
+            choices(sub, id, count == 32 ? UINT32_MAX : (UINT32_MAX >> (32 - count)));
             if (count > 1) {
                 sub->addChild(new rack::ui::MenuSeparator);
                 for (size_t i = 0; i < count; ++i) {

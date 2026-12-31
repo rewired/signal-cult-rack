@@ -447,7 +447,7 @@ struct Exotic {
             return .55*std::sqrt(d)*sum;
         }
         case SpectralGate:
-            return spectral->tick(x,f,r,b,false,a,rate,u,v2);
+            return spectral ? spectral->tick(x,f,r,b,false,a,rate,u,v2) : x;
         case FeedbackMatrix:{
             // Rotate the previous band outputs before bounded feedback.
             const double angle=M_PI*a,c=std::cos(angle),s=std::sin(angle);

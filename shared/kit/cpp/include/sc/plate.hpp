@@ -26,6 +26,17 @@ struct PlateModule : ModuleBase {
 
     PlateModule() { config(0, 0, 0, 0); }
 
+    void onReset(const ResetEvent& e) override {
+        ModuleBase::onReset(e);
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            name.clear();
+            customAccentHex = -1;
+            fontSize = 0;
+        }
+        bumpUiRevision();
+    }
+
     json_t* dataToJson() override {
         std::lock_guard<std::mutex> lock(guard);
         auto* data = json_object();
@@ -43,9 +54,13 @@ struct PlateModule : ModuleBase {
             const char* text = json_string_value(json_object_get(data, "name"));
             name = text ? text : "";
             auto* color = json_object_get(data, "accent");
-            customAccentHex =
-                json_is_integer(color) ? rack::math::clamp(int(json_integer_value(color)), -1, 0xffffff) : -1;
-            fontSize = rack::math::clamp(int(json_integer_value(json_object_get(data, "size"))), 0, 32);
+            customAccentHex = json_is_integer(color)
+                                  ? int(std::clamp<json_int_t>(json_integer_value(color), -1, 0xffffff))
+                                  : -1;
+            auto* sz = json_object_get(data, "size");
+            fontSize = json_is_integer(sz)
+                           ? int(std::clamp<json_int_t>(json_integer_value(sz), 0, 32))
+                           : 0;
         }
         bumpUiRevision();
     }
@@ -93,8 +108,61 @@ struct PlateConfig {
     int defaultLightAccentHex = 0x20e6c1;
 };
 
+// The cached face records the exact strip bounds and color for the live light pass.
+struct PlateStrips {
+    rack::math::Rect bars[2];
+    int count = 0;
+    NVGcolor color{};
+
+    void horizontal(float cx, float upper, float lower, NVGcolor accent) {
+        color = accent;
+        count = 2;
+        bars[0] = rack::math::Rect(cx - 12.f, upper - 1.5f, 24.f, 3.f);
+        bars[1] = rack::math::Rect(cx - 12.f, lower - 1.5f, 24.f, 3.f);
+    }
+
+    void vertical(float cx, float top, float bottom, NVGcolor accent) {
+        color = accent;
+        count = 1;
+        bars[0] = rack::math::Rect(cx - 1.5f, top, 3.f, bottom - top);
+    }
+
+    static float emission(float brightness) {
+        const float dim = std::clamp(1.f - brightness, 0.f, 1.f);
+        return .32f * dim * dim;
+    }
+
+    void draw(NVGcontext* vg, bool light = false) const {
+        const float strength = light ? emission(rack::settings::rackBrightness) : 1.f;
+        if (strength <= 0.f)
+            return;
+        nvgSave(vg);
+        auto ink = color;
+        ink.a *= strength;
+        for (int i = 0; i < count; ++i) {
+            const auto& r = bars[i];
+            if (light && rack::settings::haloBrightness > 0.f) {
+                auto inner = ink, outer = ink;
+                inner.a *= .55f * rack::settings::haloBrightness;
+                outer.a = 0.f;
+                nvgBeginPath(vg);
+                nvgRect(vg, r.pos.x - 6.f, r.pos.y - 6.f, r.size.x + 12.f, r.size.y + 12.f);
+                nvgFillPaint(vg, nvgBoxGradient(vg, r.pos.x, r.pos.y, r.size.x, r.size.y,
+                                               1.5f, 12.f, inner, outer));
+                nvgFill(vg);
+            }
+            nvgBeginPath(vg);
+            nvgRoundedRect(vg, r.pos.x, r.pos.y, r.size.x, r.size.y, count == 1 ? 1.5f : 0.f);
+            nvgFillColor(vg, ink);
+            nvgFill(vg);
+        }
+        nvgRestore(vg);
+    }
+};
+
 struct PlateFace : rack::widget::TransparentWidget {
     PlateModule* plate = nullptr;
+    PlateStrips strips;
     PlateConfig cfg;
     std::shared_ptr<rack::window::Svg> logos[2];
 
@@ -142,10 +210,8 @@ struct PlateFace : rack::widget::TransparentWidget {
 
         if (!cfg.showVerticalTitle) {
             // Compact spacer plate (e.g., 2 HP Link Plate): centered accent bar.
-            nvgBeginPath(vg);
-            nvgRoundedRect(vg, cx - 1.5f, top + 8.f, 3.f, bottom - top - 16.f, 1.5f);
-            nvgFillColor(vg, accent);
-            nvgFill(vg);
+            strips.vertical(cx, top + 8.f, bottom - 8.f, accent);
+            strips.draw(vg);
             return;
         }
 
@@ -155,12 +221,8 @@ struct PlateFace : rack::widget::TransparentWidget {
         nvgFillColor(vg, dark ? rgbHex(0xf3f3f0) : rgbHex(0x242425));
         nvgFill(vg);
 
-        for (float y : {top + inset, bottom - inset}) {
-            nvgBeginPath(vg);
-            nvgRect(vg, cx - 12.f, y - 1.5f, 24.f, 3.f);
-            nvgFillColor(vg, accent);
-            nvgFill(vg);
-        }
+        strips.horizontal(cx, top + inset, bottom - inset, accent);
+        strips.draw(vg);
 
         const auto font = cfg.plugin ? APP->window->loadFont(brandTitleFontPath(cfg.plugin)) : nullptr;
         const auto& activeFont = font ? font : APP->window->uiFont;
@@ -346,6 +408,12 @@ struct PlateWidget : rack::app::ModuleWidget {
         fb->addChild(face);
         addChild(fb);
         addPanelScrews(*this, m, cfg.hp <= 2);
+    }
+
+    void drawLayer(const DrawArgs& args, int layer) override {
+        rack::app::ModuleWidget::drawLayer(args, layer);
+        if (layer == 1)
+            face->strips.draw(args.vg, true);
     }
 
     void onDoubleClick(const DoubleClickEvent& e) override {

@@ -9,7 +9,7 @@ SOURCES += src/ampcone/plugin.cpp
 build/src/ampcone/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 # The combined build registers the same instrument through the video node adapter.
 ifneq ($(PART),audio)
-SOURCES += src/rift/plugin.cpp
+SOURCES += src/strangepact/plugin.cpp
 endif
 SOURCES += src/tape/plugin.cpp src/tension/plugin.cpp src/revenant/plugin.cpp
 build/src/tension/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
@@ -19,7 +19,7 @@ include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 include $(SC_KIT_DIR)/mk/compiler-warnings.mk
 
-build/src/revenant/plugin.cpp.o build/src/tape/plugin.cpp.o build/src/rift/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
+build/src/revenant/plugin.cpp.o build/src/tape/plugin.cpp.o build/src/strangepact/plugin.cpp.o build/src/drift/plugin.cpp.o build/src/score/plugin.cpp.o build/src/overchoir/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 
 # Filter Rite needs C++20 and finite-value checks.
 build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
@@ -108,17 +108,17 @@ test-tape:
 	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tape_saw.cpp -o build/check-tape-saw
 	./build/check-tape-saw
 
-.PHONY: test-rift
-test-rift:
+.PHONY: test-strangepact
+test-strangepact:
 	@mkdir -p build
-	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/rift.cpp -o build/check-rift
-	./build/check-rift
+	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/strangepact.cpp -o build/check-strangepact
+	./build/check-strangepact
 
-.PHONY: test-rift-rack
-test-rift-rack:
+.PHONY: test-strangepact-rack
+test-strangepact-rack:
 	@mkdir -p build
-	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/rift_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-rift-rack
-	$(RACK_TEST_ENV) ./build/check-rift-rack
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/strangepact_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-strangepact-rack
+	$(RACK_TEST_ENV) ./build/check-strangepact-rack
 
 
 .PHONY: benchmark-effects
@@ -177,4 +177,4 @@ test-rotor:
 	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 -Wall -Wextra -Werror tests/rotor_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-rotor-rack
 	$(RACK_TEST_ENV) ./build/check-rotor-rack
 
-test-native: test-ambience-rack test-rotor test-hot-cathode test-tubes test-tube-distortion test-nixie test-revenant test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-tension test-rift test-rift-rack
+test-native: test-ambience-rack test-rotor test-hot-cathode test-tubes test-tube-distortion test-nixie test-revenant test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-tension test-strangepact test-strangepact-rack

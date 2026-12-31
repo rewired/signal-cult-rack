@@ -882,6 +882,7 @@ struct Export {
 			}else shader.draw(Pass::NvencPlanes,format.size,image.texture);
 			queue.push(audio,[&](void* ptr){glReadPixels(0,0,size.width,size.height,GL_RGBA,GL_UNSIGNED_SHORT,ptr);});
 		} else {
+			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D,image.texture.id);
 			queue.push(audio,[&](void* ptr){glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_SHORT,ptr);});
 		}

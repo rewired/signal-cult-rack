@@ -270,7 +270,7 @@ struct ScenePad : app::Switch {
 		nvgSave(vg);
 		if (pressed())
 			nvgTranslate(vg, 0.f, .8f);
-		if (auto* art = PadArt::rubber(pluginInstance, color(), used()))
+		if (auto art = PadArt::rubber(pluginInstance, color(), used()))
 			art->draw(vg);
 		number(vg, settings::preferDarkPanels ? rgb(used() ? 0xe4e4e4 : 0x858587) : rgb(used() ? 0x29292b : 0x7c7c7d));
 		nvgRestore(vg);
@@ -311,7 +311,7 @@ struct ScenePad : app::Switch {
 			if (pressed())
 				nvgTranslate(vg, 0.f, .8f);
 			nvgGlobalAlpha(vg, level);
-			if (auto* art = PadArt::lit(pluginInstance, color()))
+			if (auto art = PadArt::lit(pluginInstance, color()))
 				art->draw(vg);
 			// The lit body is always light enough for black, even with a dark own color.
 			number(vg, rgb(0x000000));

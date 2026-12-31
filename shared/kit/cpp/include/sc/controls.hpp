@@ -115,6 +115,8 @@ struct PanelIcon {
         if (!artwork || !artwork->handle)
             return;
         auto image = *artwork->handle;
+        if (image.width <= 0.f || image.height <= 0.f)
+            return;
         const auto color = [](float channel) { return static_cast<unsigned>(std::lround(channel * 255.f)); };
         const unsigned rgba = color(ink.r) | (color(ink.g) << 8) | (color(ink.b) << 16) | (color(ink.a) << 24);
         nvgSave(vg);
@@ -195,6 +197,8 @@ inline void drawPanelControl(NVGcontext* vg, rack::math::Vec size, const std::st
                 if (i < n) {
                     nvgText(vg, x, baseline, label.c_str(), glyphs[i].str);
                     nvgText(vg, glyphs[i].x, baseline, "…", nullptr);
+                } else {
+                    nvgText(vg, x, baseline, label.c_str(), nullptr);
                 }
             }
         }

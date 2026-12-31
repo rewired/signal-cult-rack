@@ -176,7 +176,7 @@ void main() {
 		auto& m=*static_cast<M*>(module);
 		if (m.isBypassed()) {
 			resetVideo();
-			return readSampledVideo(getInput(M::MASK),context);
+			return readVideo(getInput(M::MASK),context);
 		}
 		const bool update=!ready || analyzedAt!=context.time;
 		Frame src;

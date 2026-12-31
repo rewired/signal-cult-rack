@@ -188,6 +188,12 @@ struct VectorTransform : VectorControls<6> {
 	VectorTransform() : VectorControls({{{"Shift X",-2,2,0},{"Shift Y",-2,2,0},{"Rotate",-180,180,0},
 		{"Scale X",0,2,1},{"Scale Y",0,2,1},{"Skew",-75,75,0}}}, true, true, false) {}
 
+	void onReset(const ResetEvent& e) override {
+		VectorControls::onReset(e);
+		mappings = {};
+		++*takeRevision;
+	}
+
 	json_t* dataToJson() override {
 		auto* data = sc::ModuleBase::dataToJson();
 		auto* attributes = json_object();

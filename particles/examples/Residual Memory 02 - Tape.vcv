@@ -394,7 +394,7 @@
     },
     {
       "plugin": "SignalCult",
-      "model": "Rift",
+      "model": "StrangePact",
       "version": "2.2.2",
       "id": 3,
       "pos": [

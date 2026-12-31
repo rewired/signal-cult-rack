@@ -3,7 +3,7 @@
 #include <atomic>
 #include <cstdint>
 
-namespace rift {
+namespace strangepact {
 // A single DSP writer. Each ink carries its own timestamp, so a new
 // mark never refreshes the other system’s contribution.
 // Time advances in half-lives, so changing decay never revives older marks.
@@ -101,4 +101,4 @@ struct ScarField {
         }
     }
 };
-} // namespace rift
+} // namespace strangepact

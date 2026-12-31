@@ -504,7 +504,7 @@
           15.0,
           198.5,
           "Accent — Mark a boundary",
-          "Right-click Plate and choose Accent. Choose a preset or type a hex color such as #6491FF in the custom field. Default adapts the blue to the panel theme. Your custom color stays fixed."
+          "Right-click Plate and choose Accent. Choose a preset or type a hex color such as #6491FF in the custom field. Default adapts the blue to the panel theme. Your custom color stays fixed. Dim the rack to see the vertical strip glow in that color."
         ]
       ],
       "tryIt": "Put Plate between two SEND banks. Right-click it, choose Accent and select Yellow. Save and reopen the patch. The yellow divider stays in place without changing the signals."

@@ -146,8 +146,8 @@ struct SyphonManualButton : ui::Button {
 
 	void onAction(const ActionEvent&) override {
 		system::openBrowser(sending
-			? "https://rewired.github.io/signal-cult-rack/video/#VideoSend"
-			: "https://rewired.github.io/signal-cult-rack/video/#VideoReceive");
+			? "https://docs.signal-cult.works/video/#VideoSend"
+			: "https://docs.signal-cult.works/video/#VideoReceive");
 	}
 
 	void draw(const DrawArgs& args) override {
@@ -212,18 +212,22 @@ struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 	void selectSource() {
 		auto* menu = createMenu();
 		if (sending) {
-			auto* label = createMenuLabel("Sender name Â· Enter to apply");
+			auto* label = createMenuLabel("Sender name · Enter to apply");
 			menu->addChild(label);
 			auto* field = new DimensionField;
 			field->box.size = Vec(220, 22);
 			field->setText(link->name);
-			field->apply = [=] {
+			const int64_t id = link->id;
+			field->apply = [id, field, label] {
+				auto* target = sc::findModule<SharingModule<sending>>(id);
+				if (!target)
+					return true;
 				auto name = string::trim(field->text);
 				if (name.empty() || name.size() > 255) {
-					label->text = "Enter 1â€“255 bytes";
+					label->text = "Enter 1–255 bytes";
 					return false;
 				}
-				link->name = name;
+				target->name = name;
 				return true;
 			};
 			menu->addChild(field);
@@ -231,9 +235,17 @@ struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 			APP->event->setSelectedWidget(field);
 			return;
 		}
-		auto option = [this, menu](std::string name) {
+		const int64_t id = link->id;
+		auto option = [id, menu](std::string name) {
 			menu->addChild(createCheckMenuItem(name.empty() ? "Active sender" : name, "",
-				[this,name] { return link->name == name; }, [this,name] { link->name = name; }));
+				[id, name] {
+					auto* target = sc::findModule<SharingModule<sending>>(id);
+					return target && target->name == name;
+				},
+				[id, name] {
+					if (auto* target = sc::findModule<SharingModule<sending>>(id))
+						target->name = name;
+				}));
 		};
 		option("");
 		auto names = sharing::sources();
@@ -243,8 +255,18 @@ struct SharingPanel : EvaluationPanel<VideoNode, SharingState<sending>> {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		VideoNode::appendContextMenu(menu);
+		if (!link)
+			return;
+		const int64_t id = link->id;
 		menu->addChild(createCheckMenuItem("Flip vertically", "",
-			[this] { return link->flip; }, [this] { link->flip = !link->flip; }));
+			[id] {
+				auto* target = sc::findModule<SharingModule<sending>>(id);
+				return target && target->flip;
+			},
+			[id] {
+				if (auto* target = sc::findModule<SharingModule<sending>>(id))
+					target->flip = !target->flip;
+			}));
 	}
 
 #if !defined(ARCH_MAC) || defined(SC_SYPHON)

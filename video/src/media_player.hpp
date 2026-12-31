@@ -780,17 +780,17 @@ public:
 			changed.notify_one();
 	}
 
-	bool native420=true;
+	std::atomic<bool> native420{true};
 	void configureDecoder(bool native,bool hardware,int threads){
 		std::lock_guard<std::mutex> lock(mutex);
-		native420=native;
+		native420.store(native,std::memory_order_relaxed);
 		upload->hardware=hardware;
 		upload->threads=threads==4 || threads==6?threads:0;
 		replaceSource(state.path);
 	}
 	void toggleNative420(){
 		std::lock_guard<std::mutex> lock(mutex);
-		native420=!native420;
+		native420.store(!native420.load(std::memory_order_relaxed),std::memory_order_relaxed);
 		replaceSource(state.path);
 	}
 

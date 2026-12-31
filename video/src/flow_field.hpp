@@ -100,11 +100,13 @@ void main() {
 }
 )GLSL";
 		auto& f = *static_cast<FlowField*>(module);
+		if (f.isBypassed())
+			return readVideo(getInput(f.IMAGE), context);
 		int mode = int(f.value(f.MODE));
 		Frame src;
-		if (mode >= 5 || f.isBypassed()) {
+		if (mode >= 5) {
 			src = readSampledVideo(getInput(f.IMAGE), context);
-			if (src.error || f.isBypassed()) return src;
+			if (src.error) return src;
 			if (!src.texture.id) return {{}, "Connect IN or choose a generator"};
 		}
 		Size size = context.format.canvas(src.texture.id ? src.texture.size : Size{1280,720});

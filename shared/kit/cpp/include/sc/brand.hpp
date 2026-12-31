@@ -103,7 +103,7 @@ struct PanelBrand : rack::widget::TransparentWidget {
 
         nvgSave(vg);
         float signetWidth = 0.f;
-        if (signet)
+        if (signet && !title.empty())
             signetWidth = drawSignet(vg, *signet, rack::math::Vec(titleX, 21.f), 30.f);
 
         const float textX = titleX + (signetWidth > 0.f ? signetWidth + 7.f : 0.f);
@@ -128,20 +128,42 @@ struct PanelBrand : rack::widget::TransparentWidget {
             if (activeFooter) {
                 nvgFontFaceId(vg, activeFooter->handle);
                 nvgFontSize(vg, 7.5f);
-                nvgTextLetterSpacing(vg, 1.1f);
+                nvgTextLetterSpacing(vg, 0.f);
                 nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
-                const float brandWidth = nvgTextBounds(vg, 0.f, 0.f, footerText.c_str(), nullptr, nullptr);
                 const float markHeight = 13.f;
                 const float markWidth =
                     (miniMark && miniMark->getSize().y > 0.f)
                         ? markHeight * (miniMark->getSize().x / miniMark->getSize().y)
                         : 0.f;
                 const float markSpace = markWidth > 0.f ? markWidth + 4.f : 0.f;
-                const float start = (box.size.x - brandWidth - markSpace) * .5f;
+                // Allow a 15 px screw and 2 px clearance at either end of the rail.
+                const float available = box.size.x - 34.f - markSpace;
+                auto measure = [&](const char* s) {
+                    return nvgTextBounds(vg, 0.f, 0.f, s, nullptr, nullptr);
+                };
+                const char* label = footerText.c_str();
+                // FontStash rounds individual glyph positions at Rack's render scale.
+                // Measure each candidate with its final tracking before centering it.
+                float brandWidth = 0.f;
+                for (float tracking : {1.1f, .4f, 0.f}) {
+                    nvgTextLetterSpacing(vg, tracking);
+                    brandWidth = measure(label);
+                    if (brandWidth <= available)
+                        break;
+                }
+                if (brandWidth > available) {
+                    label = "SIGNAL CULT";
+                    brandWidth = measure(label);
+                }
+                if (brandWidth > available) {
+                    label = "";
+                    brandWidth = 0.f;
+                }
+                const float start = (box.size.x - brandWidth - (*label ? markSpace : markWidth)) * .5f;
                 if (miniMark)
-                    drawSignet(vg, *miniMark, rack::math::Vec(start, 371.f), markHeight);
+                    drawSignet(vg, *miniMark, rack::math::Vec(start, 368.f), markHeight);
                 nvgFillColor(vg, panelGray(20, 244));
-                nvgText(vg, start + markSpace, 371.f, footerText.c_str(), nullptr);
+                nvgText(vg, start + markSpace, 368.f, label, nullptr);
             }
         }
         nvgRestore(vg);

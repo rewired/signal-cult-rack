@@ -82,6 +82,7 @@ class Aes256Gcm {
     ~Aes256Gcm();
     Aes256Gcm(const Aes256Gcm&) = delete;
     Aes256Gcm& operator=(const Aes256Gcm&) = delete;
+    void reset();
     bool init(const uint8_t keyBytes[keySize]);
     bool encrypt(const uint8_t nonce[nonceSize], const uint8_t* aad, size_t aadLen, const uint8_t* plain,
                  size_t plainLen, uint8_t* cipherOut, uint8_t tagOut[tagSize]) const;

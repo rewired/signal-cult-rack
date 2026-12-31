@@ -1,10 +1,10 @@
 #include <engine/Engine.hpp>
 #undef PRIVATE
-#include "../src/rift/plugin.cpp"
+#include "../src/strangepact/plugin.cpp"
 #include <cassert>
 int main() {
     {
-        using R = rift::Relationship;
+        using R = strangepact::Relationship;
         for (float rate : {44100.f, 48000.f, 96000.f, 192000.f}) {
             R edges;
             auto place = [&](float x) {
@@ -29,16 +29,16 @@ int main() {
             orbit.advance({std::cos(angle), std::sin(angle), 0}, {0, 0, 0}, 1.f / rate, R::Orbit, 0);
             assert(std::abs(orbit.orbit - 1) < .001f);
         }
-        for (int mode = rift::Sync; mode <= rift::Mutate; ++mode) {
-            rift::Settings s;
+        for (int mode = strangepact::Sync; mode <= strangepact::Mutate; ++mode) {
+            strangepact::Settings s;
             s.mode = mode;
-            auto core = std::make_unique<rift::Engine>();
+            auto core = std::make_unique<strangepact::Engine>();
             float tension = -1;
-            s.p[rift::Couple] = 0;
+            s.p[strangepact::Couple] = 0;
             core->tick(s, 1.f / 48000, false, &tension);
             assert(tension == 0);
-            s.p[rift::Couple] = 1;
-            s.p[rift::AtoB] = s.p[rift::BtoA] = 1;
+            s.p[strangepact::Couple] = 1;
+            s.p[strangepact::AtoB] = s.p[strangepact::BtoA] = 1;
             for (int i = 0; i < 1000; ++i) {
                 core->tick(s, 1.f / 48000, false, &tension);
                 assert(tension >= 0 && tension <= 10);
@@ -81,12 +81,12 @@ int main() {
     ctx.engine = new rack::engine::Engine;
     rack::contextSet(&ctx);
     {
-        using M = rift::Rift;
+        using M = strangepact::StrangePact;
         M m;
         M::ProcessArgs args{48000, 1.f / 48000, 0};
         auto probe = std::make_unique<M>();
         probe->inputs[M::VideoIn].channels = 1;
-        rift::LumaField f;
+        strangepact::LumaField f;
         f.revision = probe->revision.load();
         for (int y = 0; y < f.side; ++y)
             for (int x = 0; x < f.side; ++x)
@@ -96,7 +96,7 @@ int main() {
         probe->fields.publish(f);
         probe->core.voice[0].pos = {-1, 0, 0};
         probe->core.voice[1].pos = {0, 1, 0};
-        rift::Settings fieldSettings;
+        strangepact::Settings fieldSettings;
         probe->applyField(fieldSettings);
         assert(fieldSettings.in[0] < 0 && fieldSettings.in[1] > 0);
         probe->params[M::LightA].setValue(0);
@@ -164,12 +164,12 @@ int main() {
                                pt.brightness <= 1);
             }
         auto yBeforeTilt = paths[1].points.back().y;
-        m.params[M::Visual + rift::Tilt].setValue(.15f);
+        m.params[M::Visual + strangepact::Tilt].setValue(.15f);
         sample();
         assert(paths[1].points.back().y != yBeforeTilt);
-        m.params[M::VisualInfluence + rift::Zoom].setValue(-.5f);
-        m.inputs[M::VisualCv + rift::Zoom].setVoltage(5.f);
-        assert(m.settingsForFrame().control[rift::Zoom] == .25f);
+        m.params[M::VisualInfluence + strangepact::Zoom].setValue(-.5f);
+        m.inputs[M::VisualCv + strangepact::Zoom].setVoltage(5.f);
+        assert(m.settingsForFrame().control[strangepact::Zoom] == .25f);
         m.inputs[M::Reset].setVoltage(10);
         m.process(args);
         sample();
@@ -196,16 +196,16 @@ int main() {
         m.process(args);
         sample();
         assert(m.tracing && paths[0].points.size() == 1);
-        m.inputs[rift::Rate].setVoltage(5);
+        m.inputs[strangepact::Rate].setVoltage(5);
         m.params[M::Influence].setValue(-1);
-        assert(std::abs(m.mod(rift::Rate).liveNorm - .12f) < 1e-5f);
+        assert(std::abs(m.mod(strangepact::Rate).liveNorm - .12f) < 1e-5f);
         m.params[M::Influence].setValue(1);
-        assert(m.mod(rift::Rate).liveNorm == 1);
-        assert(m.params[rift::Rate].getValue() == rift::defaults[rift::Rate]);
+        assert(m.mod(strangepact::Rate).liveNorm == 1);
+        assert(m.params[strangepact::Rate].getValue() == strangepact::defaults[strangepact::Rate]);
     }
     {
         // Video demand, preview reads and freeze must never affect the sound or motion CV.
-        using M = rift::Rift;
+        using M = strangepact::StrangePact;
         auto audio = std::make_unique<M>();
         auto hybrid = std::make_unique<M>();
         M::ProcessArgs args{48000, 1.f / 48000, 0};
@@ -221,7 +221,7 @@ int main() {
         assert(hybrid->demand == 63 && !audio->demand);
         float peaks[6]{};
         // A pending frame must stay unread when only the outputs are patched.
-        rift::LumaField pending;
+        strangepact::LumaField pending;
         pending.revision = hybrid->revision.load();
         pending.pixels.fill(1);
         hybrid->fields.publish(pending);
@@ -254,8 +254,8 @@ int main() {
         assert(!audio->tracing && hybrid->tracing && !lines[0].points.empty());
     }
     {
-        using M = rift::Rift;
-        using F = rift::ScarField;
+        using M = strangepact::StrangePact;
+        using F = strangepact::ScarField;
         static_assert(M::Scars == 65 && M::Orbit == 17);
         auto field = std::make_unique<F>();
         F::Brush origin({0, 0, 0});
@@ -312,19 +312,19 @@ int main() {
         }
     }
     {
-        using M = rift::Rift;
+        using M = strangepact::StrangePact;
         for (int root = 0; root < 12; ++root)
             for (int scale = 0; scale < 5; ++scale)
                 for (int n = -60; n <= 60; ++n) {
-                    int q = rift::EchoMemory::quantize(n, root, scale);
+                    int q = strangepact::EchoMemory::quantize(n, root, scale);
                     assert(std::abs(n - q) <= 1);
-                    assert(q == rift::EchoMemory::quantize(q, root, scale));
-                    assert(rift::EchoMemory::quantize(root, root, scale) == root);
+                    assert(q == strangepact::EchoMemory::quantize(q, root, scale));
+                    assert(strangepact::EchoMemory::quantize(root, root, scale) == root);
                 }
-        auto memory = std::make_unique<rift::EchoMemory>();
-        rift::Settings settings;
-        auto interval = [&](rift::Point a, rift::Point b, rift::Point lastA, rift::Point lastB) {
-            rift::Point pos[] = {a, b};
+        auto memory = std::make_unique<strangepact::EchoMemory>();
+        strangepact::Settings settings;
+        auto interval = [&](strangepact::Point a, strangepact::Point b, strangepact::Point lastA, strangepact::Point lastB) {
+            strangepact::Point pos[] = {a, b};
             memory->part[0].last = lastA;
             memory->part[1].last = lastB;
             memory->tune(settings, pos, 0, 0, 1);
@@ -347,7 +347,7 @@ int main() {
                 m->params[M::Root].setValue(2);
                 m->params[M::Scale].setValue(4);
             }
-            b->params[M::Projection].setValue(rift::XY);
+            b->params[M::Projection].setValue(strangepact::XY);
             b->outputs[M::Image].channels = 1;
             for (int id = M::RecallA; id < M::Outputs; ++id) {
                 b->outputs[id].channels = 1;
@@ -378,7 +378,7 @@ int main() {
                         float pitch = out[M::NoteA + i].getVoltage() * 12;
                         assert(std::abs(pitch - std::round(pitch)) < .0001f);
                         int note = int(std::round(pitch));
-                        assert(rift::EchoMemory::quantize(note, 2, 4) == note);
+                        assert(strangepact::EchoMemory::quantize(note, 2, 4) == note);
                         assert(out[M::Density].getChannels() == 2 && out[M::Density].getVoltage(i) >= 0 &&
                                out[M::Density].getVoltage(i) <= 10);
                         if (out[M::RecallA + i].getVoltage()) {
@@ -406,34 +406,34 @@ int main() {
         }
     }
     {
-        using M = rift::Rift;
-        using E = rift::EncounterState;
+        using M = strangepact::StrangePact;
+        using E = strangepact::EncounterState;
         static_assert(M::Encounter == 73 && M::EncounterEdge == 77);
         for (int mode = E::Exchange; mode <= E::Mutate; ++mode) {
             E effect;
             effect.select(mode);
-            rift::Engine engine;
+            strangepact::Engine engine;
             engine.voice[1].audio = 3;
             assert(effect.enter(engine) && !effect.enter(engine));
             assert(effect.donor == 1);
             for (int n = 0; n < 100; n++) {
-                rift::Settings t;
+                strangepact::Settings t;
                 effect.apply(t, engine, .001f);
             }
-            rift::Settings s;
+            strangepact::Settings s;
             effect.apply(s, engine, .001f);
             if (mode == E::Exchange)
-                assert(s.p[rift::Fold] == rift::defaults[rift::Width + rift::Fold] &&
-                       s.p[rift::Width + rift::Fold] == rift::defaults[rift::Fold]);
+                assert(s.p[strangepact::Fold] == strangepact::defaults[strangepact::Width + strangepact::Fold] &&
+                       s.p[strangepact::Width + strangepact::Fold] == strangepact::defaults[strangepact::Fold]);
             if (mode == E::Inherit)
-                assert(s.p[rift::Fold] == s.p[rift::Width + rift::Fold]);
+                assert(s.p[strangepact::Fold] == s.p[strangepact::Width + strangepact::Fold]);
             if (mode == E::Repel)
                 assert(s.pitch[0] > 0 && s.pitch[1] == -s.pitch[0]);
             if (mode == E::Entangle || mode == E::Merge)
-                assert(std::abs(16 * (s.p[rift::Width] - s.p[0]) + s.pitch[1] - s.pitch[0] -
+                assert(std::abs(16 * (s.p[strangepact::Width] - s.p[0]) + s.pitch[1] - s.pitch[0] -
                                 (mode == E::Merge ? 0 : 7.f / 12)) < 1e-5f);
             if (mode == E::Mutate)
-                assert(s.p[rift::Chaos] != rift::defaults[rift::Chaos]);
+                assert(s.p[strangepact::Chaos] != strangepact::defaults[strangepact::Chaos]);
             for (int edge = 0; edge < 3; ++edge) {
                 auto a = std::make_unique<M>(), b = std::make_unique<M>();
                 M::ProcessArgs args{48000, 1.f / 48000, 0};
@@ -444,7 +444,7 @@ int main() {
                     m->inputs[M::Reset].channels = 1;
                     m->process(args);
                 }
-                b->params[M::Projection].setValue(rift::XY);
+                b->params[M::Projection].setValue(strangepact::XY);
                 b->outputs[M::Image].channels = 1;
                 for (int i = M::Ghosts; i <= M::Bloom; ++i)
                     b->params[i].setValue(1);

@@ -31,7 +31,7 @@ Switch **RUN** off to stop the pair and mute both channels. Tap and release **RS
 
 ## Requirements
 
-Use Rack 2.6.6 and the combined development build containing Strange Pact (Rift), Monitor, Imprint, Dust, Decay and Corrupt. Check the models before opening the patch. Several builds share version 2.2.2. The scanner needs an active graphics context.
+Use Rack 2.6.6 and the combined development build containing Strange Pact, Monitor, Imprint, Dust, Decay and Corrupt. Check the models before opening the patch. Several builds share version 2.2.2. The scanner needs an active graphics context.
 
 - Rack Core Audio 2 and VCV Free [Pulses](https://library.vcvrack.com/Fundamental/Pulses), [Unity](https://library.vcvrack.com/Fundamental/Unity), [ADSR](https://library.vcvrack.com/Fundamental/ADSR) and [VCA-2](https://library.vcvrack.com/Fundamental/VCA)
 - [MindMeld PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster)

@@ -50,7 +50,7 @@ struct BucketRot : ResettableEffect<PresetCvModule<11>> {
 	}
 	void snapshotMotion(int64_t at) override { pulses.sampleAt(at); }
 	float v(int i) { return i<RIDE ? cv[i].value(getParam(i).getValue()) : getParam(i).getValue(); }
-	int tap() { return v(FINAL_ONLY) ? (v(REVERSE) ? 0 : 63) : int(v(TAP))-1; }
+	int tap() { return v(FINAL_ONLY) ? (v(REVERSE) ? 0 : 63) : clamp(int(std::round(v(TAP))) - 1, 0, 63); }
 	static float setting(int preset, int i) {
 		if (preset==1) {
 			if (i==WAVE) return 0;
@@ -118,7 +118,8 @@ struct BucketChain {
 		waves.erase(std::remove_if(waves.begin(),waves.end(),[](const auto& w){
 			return w.life<=0 || w.cell<0 || w.cell>=64;
 		}),waves.end());
-		if (ticks % int(m.v(B::EVERY))==0) {
+		const int every = std::max(1, int(std::round(m.v(B::EVERY))));
+		if (ticks % every == 0) {
 			int mode=int(m.v(B::MOTION));
 			if (motion!=mode) { cursor=-1; motion=mode; }
 			if (mode==2) {
@@ -160,8 +161,9 @@ struct BucketRotState : SampledState {
 	}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<B*>(module);
+		if (m.isBypassed()) { resetVideo(); return readVideo(getInput(B::IMAGE),context); }
 		auto input=readSampledVideo(getInput(B::IMAGE),context);
-		if (!input.texture.id || m.isBypassed()) { resetVideo(); return input; }
+		if (!input.texture.id) { resetVideo(); return input; }
 		const Size size=input.texture.size;
 		bool finalOnly=m.v(B::FINAL_ONLY);
 		if (scale!=int(m.v(B::MEMORY)) || targets[0].texture.size!=size) {
@@ -299,18 +301,23 @@ struct BucketRotPanel : EvaluationPanel<VideoNode, BucketRotState> {
 		signalIn(B::CLOCK_IN,2,"CLOCK");
 		selectionButton(*this,Vec(128,footerChoiceY),Vec(275,24),[m]{
 			return m?m->nameOfPreset():std::string(B::presets[0]);
-		},[this,m]{
+		},[m]{
 			if (!m) return;
+			const int64_t id = m->id;
 			auto menu=createMenu();
-			for (int p=0;p<4;++p) menu->addChild(createMenuItem(B::presets[p],"",[this,m,p]{
+			for (int p=0;p<4;++p) menu->addChild(createMenuItem(B::presets[p],"",[id,p]{
+				auto* w = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(id) : nullptr;
+				auto* self = dynamic_cast<BucketRotPanel*>(w);
+				auto* target = sc::findModule<B>(id);
+				if (!self || !target) return;
 				auto change=new history::ModuleChange;
 				change->name="load Bucket Rot preset";
-				change->moduleId=m->id;
-				change->oldModuleJ=toJson();
-				for (int i=0;i<B::RIDE;++i) m->setPresetControl(i,B::setting(p,i),i);
-				for (int i=B::RIDE;i<B::PARAMS;++i) m->getParamQuantity(i)->setValue(B::setting(p,i));
-				resetVideo();
-				change->newModuleJ=toJson();
+				change->moduleId=id;
+				change->oldModuleJ=self->toJson();
+				for (int i=0;i<B::RIDE;++i) target->setPresetControl(i,B::setting(p,i),i);
+				for (int i=B::RIDE;i<B::PARAMS;++i) target->getParamQuantity(i)->setValue(B::setting(p,i));
+				self->resetVideo();
+				change->newModuleJ=self->toJson();
 				APP->history->push(change);
 			}));
 		});

@@ -27,6 +27,8 @@ struct ProjectStorage {
 	ProjectStorage() {
 		std::ifstream stream(settingsFile());
 		std::getline(stream, root);
+		if (!root.empty() && root.back() == '\r')
+			root.pop_back();
 	}
 	static std::string patchName() {
 		auto stem = std::filesystem::u8path(APP->patch->path).stem().u8string();

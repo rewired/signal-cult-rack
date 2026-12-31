@@ -59,10 +59,10 @@
       "offline": "AmpCone.html#amp",
       "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
     },
-    "rift": {
-      "site": "../rift/#rift",
-      "offline": "Strange Pact.html#rift",
-      "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#rift"
+    "strange-pact": {
+      "site": "../strange-pact/#strange-pact",
+      "offline": "Strange Pact.html#strange-pact",
+      "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#strange-pact"
     },
     "particles": {
       "site": "../particles/#imprint",
@@ -286,7 +286,7 @@
     },
     {
       "label": "Strange Pact",
-      "href": "@@LINK:rift@@"
+      "href": "@@LINK:strange-pact@@"
     },
     {
       "label": "Particles",

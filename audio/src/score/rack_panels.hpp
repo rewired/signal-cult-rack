@@ -167,7 +167,7 @@ struct BankPanel : sc::ui::PanelBase {
     sc::ui::ThemeFramebuffer* chrome = nullptr;
     void begin(sc::ModuleBase* m,string slug,const char* name) {
         setModule(m);
-        initPanel(pluginInstance,"res/"+slug+".svg","res/"+slug+"-dark.svg",m,name,13);
+        initPanel(pluginInstance,"res/"+slug+".svg","res/"+slug+"-dark.svg",m,name,13,0,true,"SIGNAL CULT AUDIO");
         chrome = new sc::ui::ThemeFramebuffer;
         chrome->box.size = box.size;
         addChild(chrome);

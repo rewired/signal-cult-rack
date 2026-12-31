@@ -43,7 +43,7 @@ struct SchmittGate {
         return trigger.process(voltage, kTriggerLowThreshold, kTriggerHighThreshold);
     }
     bool process(rack::engine::Input& input) {
-        return input.isConnected() ? process(input.getVoltage()) : false;
+        return process(input.isConnected() ? input.getVoltage() : 0.f);
     }
 };
 

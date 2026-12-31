@@ -28,7 +28,8 @@ float solid(vec3 p,int kind,vec3 scale){
 	if(kind==9)d=length(vec2(length(vec2(p.x,max(q.y-.52,0.)))-.54,p.z))-.2;
 	if(kind==10)d=min(box3(p,vec3(.94,.22,.22)),min(box3(p,vec3(.22,.94,.22)),box3(p,vec3(.22,.22,.94))))-.12;
 	if(kind==11){
-		float a=abs(mod(atan(p.x,p.y)+TAU3*.1,TAU3*.2)-TAU3*.1);
+		float ang=dot(p.xy,p.xy)>1.e-12?atan(p.x,p.y):0.;
+		float a=abs(mod(ang+TAU3*.1,TAU3*.2)-TAU3*.1);
 		vec2 v=length(p.xy)*vec2(sin(a),cos(a));
 		d=intersect2(vec2(dot(v-vec2(0.,1.16),vec2(.927,.375)),q.z-.32));
 	}
@@ -99,7 +100,7 @@ float sceneFractal(vec3 p){
 		z.xy=spin*z.xy;
 		if(shape==0||shape==4){
 			if(r>escape)break;
-			float a=acos(clamp(z.z/r,-1.,1.))*k[0], b=atan(z.y,z.x)*k[0];
+			float a=acos(clamp(z.z/r,-1.,1.))*k[0], b=(dot(z.xy,z.xy)>1.e-12?atan(z.y,z.x):0.)*k[0];
 			float power=pow(r,k[0]-1.);
 			dr=k[0]*power*dr+1.;
 			z=r*power*vec3(sin(a)*cos(b),sin(a)*sin(b),cos(a))+(shape==4?mix(julia,p,k[10]):offset);
@@ -278,7 +279,8 @@ void main(){
 	float az=radians(k[30]),el=radians(k[31]);
 	vec3 light=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));
 	if(path==4){
-		light=normalize(origin-point+cam*light*.28);
+		vec3 lv=origin-point+cam*light*.28;
+		light=dot(lv,lv)>1.e-12?normalize(lv):light;
 	}
 	float diffuse=max(dot(light,normal),0.);
 	float shine=pow(max(0.,dot(reflect(-light,normal),-ray)),mix(128.,3.,k[35]));

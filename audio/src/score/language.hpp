@@ -443,6 +443,8 @@ inline string compileDocument(const Document& d, Plan& plan) {
                     }
                 plan.groups[plan.used++] = e;
             }
+            if (p.size > 0)
+                plan.groups[plan.used - 1].end = p.span;
         }
     }
     // Shared phrases repeat this harmlessly.
@@ -488,7 +490,7 @@ inline string exportOmn(const Plan& plan, int id) {
             s << " ";
         string found;
         for(auto b:{"w","h","q","e","s","z"})
-            for(auto f:{"",".","..","t","5","7","9"}) {
+            for(auto f:{"",".","..","t","5t","7t","9t"}) {
                 string name=string(b)+f;
                 if(std::abs(duration(name)-(e.end-last))<1./sc::Rhythm::ticks) found=name;
             }

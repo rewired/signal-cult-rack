@@ -260,6 +260,9 @@ struct TakePanel : VideoNode {
 		line(101,message);
 		line(122,string::f("%03d / 240   320 x 180",frames));
 	}
+	~TakePanel() override {
+		if(playing) stop("Removed");
+	}
 	void onContextDestroy(const ContextDestroyEvent& e) override {
 		if(playing) stop("Context lost");
 		shader.release();

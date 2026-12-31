@@ -1,7 +1,7 @@
 #pragma once
 #include "scars.hpp"
 
-namespace rift {
+namespace strangepact {
 // Pitch is a rate reference (0 V = C4), not a pitch detector for chaotic audio.
 struct EchoMemory {
     static constexpr int side = ScarField::side, length = 16384, trail = 16;
@@ -177,4 +177,4 @@ struct EchoMemory {
         }
     }
 };
-} // namespace rift
+} // namespace strangepact

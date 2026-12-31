@@ -58,6 +58,12 @@ struct VectorStyle : VectorControls<6> {
 		configSwitch(JOIN_PARAM, 0, 2, 1, "Stroke join", joins);
 	}
 
+	void onReset(const ResetEvent& e) override {
+		VectorControls::onReset(e);
+		mappings = {};
+		++*takeRevision;
+	}
+
 	json_t* dataToJson() override {
 		auto* data = sc::ModuleBase::dataToJson();
 		auto* attributes = json_object();
@@ -439,6 +445,11 @@ struct VectorSelect : VectorControls<6> {
 		configInput(maskIn, "Mask video (used in Mask mode)");
 	}
 
+	void onReset(const ResetEvent& e) override {
+		VectorControls::onReset(e);
+		setSource("index");
+	}
+
 	std::string getSource() {
 		std::lock_guard<std::mutex> lock(sourceMutex);
 		return sourceKey;
@@ -807,6 +818,11 @@ struct VectorSvg : VectorControls<6, 5, true> {
 		{"Stroke", 0.f, 4.f, 1.f},
 		{"Morph", 0.f, 1.f, 0.f}
 	}}, false, false, false) {}
+
+	void onReset(const ResetEvent& e) override {
+		VectorControls::onReset(e);
+		setDoc(SvgDoc{});
+	}
 
 	SvgDoc getDoc() {
 		std::lock_guard<std::mutex> lock(docMutex);

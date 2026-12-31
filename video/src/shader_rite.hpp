@@ -509,7 +509,7 @@ struct ShaderRiteProgram {
 	~ShaderRiteProgram() { release(); }
 
 	void release() {
-		if (program) glDeleteProgram(program);
+		if (program && glfwGetCurrentContext()) glDeleteProgram(program);
 		program = 0;
 		attempted = false;
 		compiledSource.clear();
@@ -1280,10 +1280,10 @@ struct ShaderRiteState : SampledState {
 			hasImgHistory = true;
 		}
 
-		// Optional tiny 32x1 CV Output Pass using 2-slot async PBO readback (zero GPU stall, safe GL pack state)
+		// Optional tiny 32x1 CV Output Pass using 2-slot async PBO readback in live mode (synchronous offline)
 		if (m.cvOutMask.load(std::memory_order_relaxed) != 0) {
 			const Texture curImg = imgTarget[imgFront].texture;
-			runCvPass(m, float(sTime), elapsed, dt, sr, spd, params40, isReset, channels, chanConn, curImg);
+			runCvPass(m, float(sTime), elapsed, dt, sr, spd, params40, isReset, channels, chanConn, curImg, context.offline);
 		} else {
 			cvPboPrimed = false;
 		}
@@ -1308,7 +1308,7 @@ struct ShaderRiteState : SampledState {
 
 	void runCvPass(ShaderRite& m, float sTime, float elapsed, float dt, float sr, float spd,
 		const float params40[kShaderRiteTotalParams], bool isReset,
-		const Texture channels[4], const int chanConn[4], Texture curImg) {
+		const Texture channels[4], const int chanConn[4], Texture curImg, bool offline) {
 		if (!cvProg.attempted) cvProg.compileIfChanged(cachedDoc.cvCode, ShaderRiteProgram::Kind::Cv, cachedDoc.commonCode);
 		if (cvProg.program &&
 			(cvTarget.resize({kShaderRiteMaxCvOuts, 1}, GL_RGBA32F) || cvTarget.resize({kShaderRiteMaxCvOuts, 1}, GL_RGBA16F))) {
@@ -1319,8 +1319,8 @@ struct ShaderRiteState : SampledState {
 				isReset, channels, chanConn, curImg, curImg, 0, 0.f);
 			MapState::fullscreenQuad();
 
-			ensureCvPbos();
-			if (cvPbo[0] && cvPbo[1]) {
+			if (!offline) ensureCvPbos();
+			if (!offline && cvPbo[0] && cvPbo[1]) {
 				ScopedPixelPack pack(cvPbo[cvPboWrite]);
 				glReadPixels(0, 0, kShaderRiteMaxCvOuts, 1, GL_RGBA, GL_FLOAT, nullptr);
 				if (cvPboPrimed) {
@@ -1338,6 +1338,7 @@ struct ShaderRiteState : SampledState {
 				cvPboWrite = 1 - cvPboWrite;
 				cvPboPrimed = true;
 			} else {
+				cvPboPrimed = false;
 				ScopedPixelPack pack(0);
 				float readCv[kShaderRiteMaxCvOuts * 4]{};
 				glReadPixels(0, 0, kShaderRiteMaxCvOuts, 1, GL_RGBA, GL_FLOAT, readCv);

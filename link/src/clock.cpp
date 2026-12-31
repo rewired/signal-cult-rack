@@ -117,7 +117,20 @@ void Engine::clockLoop() {
             resetting = false;
             entry = -1;
         } else {
-            auto pos = int64_t(std::llround(state.beatAtTime(now, bar) * unit));
+            const double beats = state.beatAtTime(now, bar);
+            if (!std::isfinite(beats) || std::abs(beats) > 1e9) {
+                link.enable(false);
+                abletonLinkEnabled = linkOn = false;
+                peers = 0;
+                state = link.captureAppSessionState();
+                state.setIsPlaying(false, now);
+                link.commitAppSessionState(state);
+                clear();
+                following = resetting = false;
+                entry = -1;
+                continue;
+            }
+            auto pos = int64_t(std::llround(beats * unit));
             if (!following) {
                 // A late join waits locally without changing the existing arrangement.
                 if (entry < 0)

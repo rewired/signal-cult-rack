@@ -344,6 +344,8 @@ struct Panel : sc::ui::CvBankPanel {
         nvgSave(vg);
         auto val = [&](int i) { return source ? source->values[i].load() : specs[i].initial; };
         auto text = [&](float x, float y, std::string s, NVGcolor color, float size = 8.5f) {
+            if (!APP || !APP->window || !APP->window->uiFont)
+                return;
             nvgFontFaceId(vg, APP->window->uiFont->handle);
             nvgFontSize(vg, size);
             nvgTextLetterSpacing(vg, 0);

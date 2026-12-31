@@ -2179,8 +2179,8 @@ struct PanelButton : sc::ui::PanelActionButton {
 	}
 };
 
-void addPanelBrand(ModuleWidget& panel, const char* title, float titleX, float titleRight, bool showFooter = false) {
-	sc::ui::addPanelBrand(panel, pluginInstance, title, titleX, titleRight, showFooter, "SIGNAL CULT");
+void addPanelBrand(ModuleWidget& panel, const char* title, float titleX, float titleRight) {
+	sc::ui::addPanelBrand(panel, pluginInstance, title, titleX, titleRight, true, "SIGNAL CULT PATCHPORT");
 }
 
 struct PluginStatus : widget::Widget {
@@ -2683,7 +2683,7 @@ struct PluginHostWidget : sc::ui::CvBankPanel {
 		connection->module = module;
 		addChild(connection);
 		addPanelScrews(*this, module);
-		addPanelBrand(*this, "patchport", 232.f, 344.f, true);
+		addPanelBrand(*this, "patchport", 232.f, 344.f);
 		auto* load = createWidget<PanelButton>(Vec(242.f, 115.f));
 		load->box.size = Vec(48.f, 24.f);
 		load->icon = sc::ui::PanelIcon(pluginInstance, "folder_open");

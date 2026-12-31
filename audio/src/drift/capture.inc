@@ -117,6 +117,6 @@ void sendTransport(const Transport& data) {
     auto neighbor = rightExpander.module;
     if (!neighbor || neighbor->model != model || !neighbor->leftExpander.producerMessage)
         return;
-    *static_cast<Transport*>(neighbor->leftExpander.producerMessage) = data;
+    *static_cast<Transport*>(static_cast<Receiver*>(neighbor->leftExpander.producerMessage)) = data;
     neighbor->leftExpander.requestMessageFlip();
 }

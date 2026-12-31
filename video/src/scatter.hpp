@@ -100,8 +100,10 @@ void main() {
 
 	Frame renderNode(const RenderContext& context, int) override {
 		auto& effect = *static_cast<Scatter*>(module);
+		if (effect.isBypassed())
+			return readVideo(getInput(Scatter::VIDEO), context);
 		const auto source = readSampledVideo(getInput(Scatter::VIDEO), context);
-		if (source.error || !source.texture.id || effect.isBypassed())
+		if (source.error || !source.texture.id)
 			return source;
 		if (!initialize())
 			return {{}, "Could not start Scatter shader"};
@@ -131,8 +133,8 @@ void main() {
 	}
 
 	void drawCopies(Scatter& effect, Size image, Size canvas) {
-		const int count = static_cast<int>(effect.value(Scatter::COUNT));
-		const int columns = std::min(count, static_cast<int>(effect.value(Scatter::COLUMNS)));
+		const int count = std::max(1, static_cast<int>(std::round(effect.value(Scatter::COUNT))));
+		const int columns = std::max(1, std::min(count, static_cast<int>(std::round(effect.value(Scatter::COLUMNS)))));
 		const int rows = (count + columns - 1) / columns;
 		const float cellWidth = float(canvas.width) / columns;
 		const float cellHeight = float(canvas.height) / rows;

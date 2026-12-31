@@ -121,8 +121,8 @@ struct ColorSourceEvaluator final : VideoEvaluator {
 			return {};
 		const Size size = context.format.canvas(source.resolution());
 		const auto color = source.color();
-		const bool changed = size != target.texture.size || color != lastColor;
 		const auto format = pointwise::useReference ? GL_RGBA16 : pointwise::format<pointwise::ColorSource>();
+		const bool changed = size != target.texture.size || target.internalFormat != format || color != lastColor;
 		if (!target.resize(size, format))
 			return {{}, "Could not allocate color frame"};
 		if (changed) {

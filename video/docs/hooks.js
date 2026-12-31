@@ -396,7 +396,7 @@ float mainCV(int ch) {
   <div class="quicklinks plate-formats"><span id="plate-format" aria-live="polite"></span><button type="button" id="plate-play"></button></div>
   <template data-panel></template>
   <h2>Try a portrait frame</h2><p>Connect <a href="#Pattern">Pattern</a> OUT to IN and name the row RINGS. Switch Pattern from 1280 × 720 to 720 × 1280 without a Format Master override. The preview grows taller and RINGS turns horizontal. Unplug IN to expand the label.</p>
-  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Plate 2P, Plate 4P and Plate 8P in rack order. Save the patch to keep the name, accent, size and preview setting.</p>`
+  <h2>Organize a row</h2><p>Right-click and choose Select row to select this Plate and the modules to its right up to the next Plate. <b>Jump to</b> lists Plate 2P, Plate 4P and Plate 8P in rack order. Choose <b>Accent</b> to set the color of both bars. Dim the rack to see them glow above and below the name, even with the preview on. Save the patch to keep the name, accent, size and preview setting.</p>`
   return
  }
  if(k==='Splice'){

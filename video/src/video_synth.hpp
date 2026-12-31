@@ -285,7 +285,9 @@ struct FieldOscillator : VideoSynthControls<18> {
 	void processVideo(const ProcessArgs& args) override {
 		if(getInput(AUDIO).isConnected()){
 			int h=head.load(std::memory_order_relaxed);
-			samples[h].store(clamp(.5f+.1f*getInput(AUDIO).getVoltage(),0.f,1.f),std::memory_order_relaxed);
+			const float raw = getInput(AUDIO).getVoltage();
+			const float safe = std::isfinite(raw) ? raw : 0.f;
+			samples[h].store(clamp(.5f+.1f*safe,0.f,1.f),std::memory_order_relaxed);
 			head.store((h+1)%8192,std::memory_order_release);
 		}
 		if (updateControls()) {

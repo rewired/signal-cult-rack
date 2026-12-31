@@ -74,6 +74,14 @@ struct TextCue : StyledModule {
 		configOutput(ACTIVE_OUT, "Active cue gate");
 	}
 
+	void onReset(const ResetEvent& e) override {
+		StyledModule::onReset(e);
+		restoreEdit(SessionEdit{});
+		pendingNext.store(0, std::memory_order_relaxed);
+		pendingPrev.store(0, std::memory_order_relaxed);
+		pendingRst.store(0, std::memory_order_relaxed);
+	}
+
 	std::shared_ptr<const textcue::CueDoc> getDoc() {
 		std::lock_guard<std::mutex> lock(docMutex);
 		return doc;
@@ -359,13 +367,15 @@ struct TextCuePanel : Panel {
 			[] { return "Load .lrc / .srt"; },
 			[m] {
 				if (!m) return;
+				const int64_t id = m->id;
 				auto* filters = osdialog_filters_parse("Lyrics / Subtitles:lrc,srt,txt");
 				char* p = osdialog_file(OSDIALOG_OPEN, nullptr, nullptr, filters);
 				osdialog_filters_free(filters);
 				if (!p) return;
 				std::string path(p);
 				std::free(p);
-				loadFile(m, path);
+				if (auto* target = sc::findModule<TextCue>(id))
+					loadFile(target, path);
 			})->symbol("folder_open", true);
 		auto* reload = selectionButton(*this, {40,45}, {24,24},
 			[] { return "Reload"; },
@@ -507,12 +517,13 @@ struct TextCuePanel : Panel {
 		nvgText(vg, 35.f, 86.5f, previewBadge.c_str(), nullptr);
 
 		// File name
-		nvgScissor(vg, 56.f, 78.f, 106.f, 16.f);
+		nvgSave(vg);
+		nvgIntersectScissor(vg, 56.f, 78.f, 106.f, 16.f);
 		nvgFontSize(vg, 8.5f);
 		nvgFillColor(vg, nvgRGB(228, 228, 232));
 		nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 		nvgText(vg, 56.f, 86.5f, previewName.c_str(), nullptr);
-		nvgResetScissor(vg);
+		nvgRestore(vg);
 
 		// Cue counter / timestamp
 		nvgFontSize(vg, 7.5f);
@@ -520,7 +531,8 @@ struct TextCuePanel : Panel {
 		nvgText(vg, 18.f, 101.f, previewError.empty() ? previewCueCounter.c_str() : previewError.c_str(), nullptr);
 
 		// 3-line lyric preview (prev / now / next)
-		nvgScissor(vg, 18.f, 108.f, 144.f, 36.f);
+		nvgSave(vg);
+		nvgIntersectScissor(vg, 18.f, 108.f, 144.f, 36.f);
 		nvgFontSize(vg, 7.5f);
 		nvgFillColor(vg, nvgRGB(110, 110, 118));
 		nvgText(vg, 18.f, 114.f, previewPrev.c_str(), nullptr);
@@ -530,7 +542,7 @@ struct TextCuePanel : Panel {
 		nvgFontSize(vg, 7.5f);
 		nvgFillColor(vg, nvgRGB(110, 110, 118));
 		nvgText(vg, 18.f, 138.f, previewNext.c_str(), nullptr);
-		nvgResetScissor(vg);
+		nvgRestore(vg);
 
 		// Bottom dock link badge (above footer)
 		const float by = 345.f;

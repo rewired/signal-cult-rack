@@ -280,40 +280,49 @@ struct CurvesPanel : TonePanel<CurvesEvaluator, Curves> {
 
 struct RampColorSlider : ui::Slider {
 	struct Component : Quantity {
-		ColorRamp& ramp;
+		int64_t moduleId;
 		size_t stop;
 		size_t channel;
 
-		Component(ColorRamp& ramp, size_t stop, size_t channel) : ramp(ramp), stop(stop), channel(channel) {}
-		float getValue() override { return stop < ramp.stops.size() ? ramp.stops[stop].value[channel] : getDefaultValue(); }
+		Component(int64_t moduleId, size_t stop, size_t channel) : moduleId(moduleId), stop(stop), channel(channel) {}
+		float getValue() override {
+			auto* ramp = sc::findModule<ColorRamp>(moduleId);
+			return ramp && stop < ramp->stops.size() ? ramp->stops[stop].value[channel] : getDefaultValue();
+		}
 		void setValue(float value) override {
-			if (stop >= ramp.stops.size())
+			auto* ramp = sc::findModule<ColorRamp>(moduleId);
+			if (!ramp || stop >= ramp->stops.size())
 				return;
-			ramp.stops[stop].value[channel] = clamp(value, 0.f, 1.f);
-			++ramp.revision;
+			ramp->stops[stop].value[channel] = clamp(value, 0.f, 1.f);
+			++ramp->revision;
 		}
 		float getDefaultValue() override { return channel == 3 ? 1.f : 0.f; }
 		std::string getDisplayValueString() override { return string::f("%.2f", getValue() * 100.f); }
 		std::string getUnit() override { return "%"; }
 		std::string getLabel() override { return Curves::labels[channel + 1]; }
 	} component;
-	ModuleWidget& panel;
+	int64_t moduleId;
 	std::unique_ptr<history::ModuleChange> change;
 
 	RampColorSlider(ModuleWidget& panel, ColorRamp& ramp, size_t stop, size_t channel)
-		: component(ramp, stop, channel), panel(panel) {
+		: component(ramp.id, stop, channel), moduleId(ramp.id) {
+		(void)panel;
 		box.size = Vec(188.f, 24.f);
 		quantity = &component;
 	}
 
 	void onDragStart(const DragStartEvent& event) override {
-		change = beginToneEdit(panel, "edit color stop");
+		if (auto* panel = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(moduleId) : nullptr)
+			change = beginToneEdit(*panel, "edit color stop");
 		ui::Slider::onDragStart(event);
 	}
 
 	void onDragEnd(const DragEndEvent& event) override {
 		ui::Slider::onDragEnd(event);
-		finishToneEdit(panel, std::move(change));
+		if (auto* panel = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(moduleId) : nullptr)
+			finishToneEdit(*panel, std::move(change));
+		else
+			change.reset();
 	}
 };
 

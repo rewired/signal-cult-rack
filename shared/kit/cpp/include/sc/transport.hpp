@@ -28,7 +28,7 @@ struct TransportPad : rack::app::Switch {
             nvgTranslate(vg, 0, .8f);
         nvgSave(vg);
         nvgScale(vg, box.size.x / 63.f, box.size.y / 56.f);
-        auto *art = lit ? PadArt::lit(plugin, rgb) : PadArt::rubber(plugin, rgb, false);
+        auto art = lit ? PadArt::lit(plugin, rgb) : PadArt::rubber(plugin, rgb, false);
         if (art)
             art->draw(vg);
         nvgRestore(vg);

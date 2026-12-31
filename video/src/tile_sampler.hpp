@@ -71,8 +71,9 @@ void main() {
 }
 )GLSL";
 		auto& q = *static_cast<VideoQuantizer*>(module);
+		if (q.isBypassed()) return readVideo(getInput(0), context);
 		auto source = readSampledVideo(getInput(0), context);
-		if (source.error || !source.texture.id || q.isBypassed()) return source;
+		if (source.error || !source.texture.id) return source;
 		ScopedGlState restore;
 		auto& target = targets[output];
 		if (!start("videoQuantizer", fullscreenVertex, fragment, target, source.texture.size,
@@ -214,10 +215,11 @@ void main() {
 }
 )GLSL";
 		auto& t = *static_cast<TileSampler*>(module);
+		if (t.isBypassed()) return readVideo(getInput(0), context);
 		std::array<Texture, TileSampler::MAPS> maps{};
 		for (int i = 0; i < t.MAPS; ++i) {
 			auto frame = readSampledVideo(getInput(i), context);
-			if (frame.error || t.isBypassed()) return frame;
+			if (frame.error) return frame;
 			maps[i] = frame.texture;
 		}
 		const auto image = maps[0].id ? maps[0].size : Size{1,1};

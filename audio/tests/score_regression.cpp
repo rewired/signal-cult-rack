@@ -150,12 +150,36 @@ static void polyphony() {
     assert(!latch.step(next, in).notes.mask);
 }
 
+void reverseTupletBoundary() {
+    Document base;
+    auto doc = Reader(base).read(
+        R"((score "RevTuplet" (let x (omn "q7t c4 d4 e4 f4 g4 a4 b4")) (out poly A (reverse x))))");
+    Plan plan;
+    string err = compileDocument(doc, plan);
+    assert(err.empty());
+    // Find the reversed phrase and verify its last group aligns with span.
+    for (int id = 0; id < int(std::size(plan.phrases)); ++id) {
+        const auto& p = plan.phrases[id];
+        if (!p.size)
+            continue;
+        assert(plan.groups[p.first + p.size - 1].end == p.span);
+        for (int rate : {44100, 48000, 96000}) {
+            const int64_t unit = int64_t(rate) * 60;
+            const int64_t period = int64_t(std::llround(p.span * unit));
+            assert(period > 0);
+            auto n = plan.render(id, Moment{period - 2, period - 1, period, false}, rate);
+            assert(n.lanes > 0);
+        }
+    }
+}
+
 int main() {
     persistence();
     for (int rate : {44100, 48000, 88200, 96000, 192000})
         transport(rate);
     gestures();
     polyphony();
+    reverseTupletBoundary();
     const string line = u8"ä—音😀";
     assert(columns(line, 0, int(line.size())) == 4);
     for (int i = 0; i < int(line.size()); i = nextChar(line, i))

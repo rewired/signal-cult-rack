@@ -57,6 +57,12 @@ Try [a first video patch](https://docs.signal-cult.works/video/#rings), [an eigh
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
+## What's new in 2.3.3
+
+**Breaking change — Rift is now Strange Pact.** Rack cannot automatically restore modules saved as `Rift`. Back up your patches before upgrading. Record the settings and wiring in 2.3.2, then add Strange Pact and reconnect it in a copy of each patch. [Migration steps and fixes](CHANGELOG.md#233)
+
+Panel footers have consistent spacing, and all three Plate accents glow softly in a dim rack. This release also fixes gate resets, reverse playback in Score and the first frame of offline video exports.
+
 ## What's new in 2.3.2
 
 Undo and redo blend mode changes in **Blend+** using Rack's usual shortcuts. [Video fix for #3](https://github.com/rewired/signal-cult-rack/issues/3)

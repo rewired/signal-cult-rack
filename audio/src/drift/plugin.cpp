@@ -234,24 +234,27 @@ struct Drift : sc::ui::CvBankModule {
             q->snapEnabled = true;
             return q;
         };
-        configSwitch(Run, 0, 1, 0, "Run", {"Paused", "Playing"});
-        configSwitch(Hold, 0, 1, 0, "Freeze", {"Off", "On"});
+        configSwitch(Run, 0, 1, 0, "Run", {"Paused", "Playing"})->randomizeEnabled = false;
+        configSwitch(Hold, 0, 1, 0, "Freeze", {"Off", "On"})->randomizeEnabled = false;
         configButton(Reset, "Restart");
         configButton(Roll, "New seed at next loop");
         configButton(All, "Reseed all");
-        integer(Bpm, 20, 300, 120, "Tempo");
+        integer(Bpm, 20, 300, 120, "Tempo")->randomizeEnabled = false;
         configSwitch(Root, 0, 11, 0, "Key", {keys, keys + 12});
         configSwitch(Scale, 0, 13, 0, "Scale", {modes, modes + 14});
         integer(Weight, 0, 100, 0, "WT - Chord weight %");
-        integer(Selected, 0, 7, 0, "Edit track")->displayOffset = 1;
-        integer(Solo, 0, 8, 0, "Solo");
-        integer(Target, 0, 8, 1, "CV track (0 = poly)");
-        configSwitch(Poly, 0, 3, 0, "Output grouping", {"Mono", "Pairs", "Groups of four", "All on 8"});
+        auto* selectedQ = integer(Selected, 0, 7, 0, "Edit track");
+        selectedQ->displayOffset = 1;
+        selectedQ->randomizeEnabled = false;
+        integer(Solo, 0, 8, 0, "Solo")->randomizeEnabled = false;
+        integer(Target, 0, 8, 1, "CV track (0 = poly)")->randomizeEnabled = false;
+        configSwitch(Poly, 0, 3, 0, "Output grouping", {"Mono", "Pairs", "Groups of four", "All on 8"})
+            ->randomizeEnabled = false;
         configSwitch(Color, 0, 5, 4, "Accent color",
                      {"Red", "Yellow", "Green", "Blue", "Turquoise", "Purple"})
             ->randomizeEnabled = false;
-        configSwitch(Bipolar, 0, 1, 0, "Drift range", {"0 to 10 V", "-5 to 5 V"});
-        configSwitch(StopClock, 0, 1, 0, "Clock during freeze", {"Run", "Stop"});
+        configSwitch(Bipolar, 0, 1, 0, "Drift range", {"0 to 10 V", "-5 to 5 V"})->randomizeEnabled = false;
+        configSwitch(StopClock, 0, 1, 0, "Clock during freeze", {"Run", "Stop"})->randomizeEnabled = false;
         const char* names[] = {"CLK IN - Clock input (one pulse per beat)", "RST - Reset on next beat",
                                "ALL - Reseed all unlocked tracks", "HOLD - Freeze playback while high",
                                "SEED - Melody seed (0 to 10 V, edited track)"};
@@ -276,6 +279,8 @@ struct Drift : sc::ui::CvBankModule {
                     q->displayPrecision = 6;
                 } else
                     integer(trackParamId(t, c), s.lo, s.hi, s.initial, name);
+                if (c == Mute || c == drift::Level || c == Gain || c == Offset)
+                    getParamQuantity(trackParamId(t, c))->randomizeEnabled = false;
                 if (c < 8)
                     integer(trackParamId(t, Count + c), -100, 100, 100, name + " CV depth %");
             }
@@ -356,6 +361,29 @@ struct Drift : sc::ui::CvBankModule {
             output.clearVoltages();
         resetPerformance();
         resetPlayback();
+    }
+    void onRandomize(const RandomizeEvent& e) override {
+        std::array<bool, 8> lockedTrack{};
+        std::array<std::array<float, perTrack>, 8> savedTrack{};
+        std::array<std::array<float, ExtraCount>, 8> savedExtra{};
+        for (int t = 0; t < 8; ++t) {
+            lockedTrack[t] = val(extra(t, Protect)) != 0;
+            if (!lockedTrack[t])
+                continue;
+            for (int c = 0; c < perTrack; ++c)
+                savedTrack[t][c] = params[trackParamId(t, c)].getValue();
+            for (int c = 0; c < ExtraCount; ++c)
+                savedExtra[t][c] = params[extra(t, c)].getValue();
+        }
+        Module::onRandomize(e);
+        for (int t = 0; t < 8; ++t) {
+            if (!lockedTrack[t])
+                continue;
+            for (int c = 0; c < perTrack; ++c)
+                params[trackParamId(t, c)].setValue(savedTrack[t][c]);
+            for (int c = 0; c < ExtraCount; ++c)
+                params[extra(t, c)].setValue(savedExtra[t][c]);
+        }
     }
     void readControls(int t) { readControls(t, val(Target)); }
     void readControls(int t, int target) {
@@ -550,8 +578,11 @@ struct Drift : sc::ui::CvBankModule {
         if (formPos >= 0 && !val(FormOn))
             rewindForm();
         const int timing = val(ChordTiming);
+        bool anyStarted = false;
+        for (const auto& tr : v)
+            if (tr.started) { anyStarted = true; break; }
         // Quarter pulses remain unchanged. Interpolate sixteenths between edges.
-        bool moving = run && !freeze && (!waiting || v[0].started);
+        bool moving = run && !freeze && (!waiting || anyStarted);
         double fraction = ext ? elapsed / period : beat;
         int phase16 = tick ? 0 : std::clamp(int(4*fraction+1e-9),0,3);
         bool gridEdge = moving && (tick || (quarterPhase >= 0 && phase16 > quarterPhase &&
@@ -620,7 +651,7 @@ struct Drift : sc::ui::CvBankModule {
             lastFilling = fillNow;
             filling.store(fillNow, std::memory_order_relaxed);
         }
-        bool motion = run && !freeze && (!waiting || v[0].started) && (!ext || (locked && elapsed < period));
+        bool motion = run && !freeze && (!waiting || anyStarted) && (!ext || (locked && elapsed < period));
         if (launched && !ext && !sync)
             period = bpmPeriod();
         double delta = ext ? a.sampleTime / period : 1. / (a.sampleRate * period);

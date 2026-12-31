@@ -135,6 +135,8 @@ struct SpliceState : SampledState {
 struct SplicePanel : EvaluationPanel<VideoNode, SpliceState> {
     explicit SplicePanel(Splice* m) : EvaluationPanel(m,14,"Bridge",nullptr,1) {
         renderer.capture=[this]{return captureDisplay();};
+        // Keep the partner credit on the right half of the split panel.
+        brand->box.size.x = 105.f;
         auto* face=new SpliceFace;
         face->send=[this](){return std::string(renderer.status);};
         face->receive=[this](){

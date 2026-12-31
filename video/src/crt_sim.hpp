@@ -327,16 +327,25 @@ struct CrtSimPanel : EvaluationPanel<VideoNode, CrtSimState> {
 
 	void presetMenu(ui::Menu* menu) {
 		auto* crt = static_cast<CrtSim*>(module);
+		if (!crt) return;
+		const int64_t id = crt->id;
 		for (bool pixel : {false, true}) {
 			menu->addChild(createSubmenuItem(pixel ? "Pixel / Sci-Fi looks" : "CRT looks", "",
-				[this, crt, pixel](ui::Menu* sub) {
+				[id, pixel](ui::Menu* sub) {
 					for (const auto& preset : crtPresets()) {
 						if ((preset.values[crtIndex(CrtParam::pixelEnabled)] >= .5f) != pixel)
 							continue;
 						const auto* selected = &preset;
 						sub->addChild(createCheckMenuItem(preset.name, "",
-							[crt, selected] { return crt->presetName == selected->name; },
-							[this, selected] { choose(*selected); }));
+							[id, selected] {
+								auto* m = sc::findModule<CrtSim>(id);
+								return m && m->presetName == selected->name;
+							},
+							[id, selected] {
+								auto* w = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(id) : nullptr;
+								if (auto* self = dynamic_cast<CrtSimPanel*>(w))
+									self->choose(*selected);
+							}));
 					}
 				}));
 		}

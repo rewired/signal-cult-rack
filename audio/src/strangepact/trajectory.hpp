@@ -3,7 +3,7 @@
 #include <sc/trajectory.hpp>
 #include <atomic>
 
-namespace rift {
+namespace strangepact {
 enum View { Dual, Overlay, Spatial };
 enum Axis { XY, XZ, YZ };
 enum DisplayControl { History, Persistence, Zoom, Rotation, Tilt, DisplayCount };
@@ -122,4 +122,4 @@ class Trajectory {
                 line.points.clear();
     }
 };
-} // namespace rift
+} // namespace strangepact

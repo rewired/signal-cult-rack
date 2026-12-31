@@ -134,7 +134,8 @@ void arrange(int t, int j, const Line& l, Line::Event& noteEvent, int& why, int&
     }
     if (reply && from >= 0 && from != t && recordedBars && !recordingExternal) {
         int prev = 0, last = 0;
-        for (int k = 15; k >= 0; k--) {
+        int len = historyLength(1);
+        for (int k = len - 1; k >= 0; k--) {
             int p = past(from, 1, k);
             if (p > 1) {
                 if (last) {

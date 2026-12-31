@@ -210,7 +210,7 @@ struct BrokenFm : ResettableEffect<PresetCvModule<brokenFmControls.size() + ADVA
 
 	int carrierShape(const BrokenFmPreset* selected) {
 		const int carrier = choice(CARRIER);
-		return carrier ? carrier - 1 : (selected ? selected->draw.modes[2] : 0);
+		return clamp(carrier ? carrier - 1 : (selected ? selected->draw.modes[2] : 0), 0, 6);
 	}
 
 	int usePresetChoice(int param, int fallback) {
@@ -639,16 +639,29 @@ struct BrokenFmPanel : EvaluationPanel<VideoNode, BrokenFmState> {
 	}
 
 	void presetMenu(ui::Menu* menu) {
-		menu->addChild(createMenuItem("Initialize Broken FM", "", [this] { selectPreset(nullptr); }));
-		const auto addGroup = [this, menu](const char* label, bool fm) {
-			menu->addChild(createSubmenuItem(label, "", [this, fm](ui::Menu* sub) {
+		if (!module) return;
+		const int64_t id = module->id;
+		auto findSelf = [id]() -> BrokenFmPanel* {
+			auto* w = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(id) : nullptr;
+			return dynamic_cast<BrokenFmPanel*>(w);
+		};
+		menu->addChild(createMenuItem("Initialize Broken FM", "", [findSelf] {
+			if (auto* self = findSelf()) self->selectPreset(nullptr);
+		}));
+		const auto addGroup = [id, findSelf, menu](const char* label, bool fm) {
+			menu->addChild(createSubmenuItem(label, "", [id, findSelf, fm](ui::Menu* sub) {
 				for (const auto& preset : brokenFmPresets()) {
 					if (preset.frequencyModulation != fm)
 						continue;
 					const auto* item = &preset;
-					auto* effect = static_cast<BrokenFm*>(module);
 					sub->addChild(createCheckMenuItem(preset.name, preset.preview ? "Preview" : "",
-						[effect, item] { return effect->preset.load() == item; }, [this, item] { selectPreset(item); }));
+						[id, item] {
+							auto* m = sc::findModule<BrokenFm>(id);
+							return m && m->preset.load() == item;
+						},
+						[findSelf, item] {
+							if (auto* self = findSelf()) self->selectPreset(item);
+						}));
 				}
 			}));
 		};
@@ -658,8 +671,18 @@ struct BrokenFmPanel : EvaluationPanel<VideoNode, BrokenFmState> {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		Panel::appendContextMenu(menu);
-		menu->addChild(createSubmenuItem("Broken FM presets", "", [this](ui::Menu* sub) { presetMenu(sub); }));
-		menu->addChild(createMenuItem("Clear feedback and afterglow", "", [this] { this->renderer.clearMemory(); }));
+		if (!module) return;
+		const int64_t id = module->id;
+		auto findSelf = [id]() -> BrokenFmPanel* {
+			auto* w = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(id) : nullptr;
+			return dynamic_cast<BrokenFmPanel*>(w);
+		};
+		menu->addChild(createSubmenuItem("Broken FM presets", "", [findSelf](ui::Menu* sub) {
+			if (auto* self = findSelf()) self->presetMenu(sub);
+		}));
+		menu->addChild(createMenuItem("Clear feedback and afterglow", "", [findSelf] {
+			if (auto* self = findSelf()) self->renderer.clearMemory();
+		}));
 	}
 };
 

@@ -1,11 +1,11 @@
 #pragma once
-#include "../../audio/src/rift/panel.hpp"
+#include "../../audio/src/strangepact/panel.hpp"
 
 namespace video {
 // Reader-side caches only. A hidden panel or an unrequested IMAGE never scans
 // the field. The sound engine owns the cells and never builds an image.
 struct ScarPixels {
-    static constexpr int side = rift::ScarField::side;
+    static constexpr int side = strangepact::ScarField::side;
     std::array<unsigned char, side * side * 4> data;
     uint64_t stamp = 0, generation = 0;
     bool valid = false;
@@ -43,28 +43,28 @@ struct ScarPixels {
                     light(k % side + x, k / side + y, gain * v * v, color);
             }
     }
-    bool refresh(rift::Rift& m) {
+    bool refresh(strangepact::StrangePact& m) {
         auto& field = m.scars;
         auto epoch = field.generation.load(std::memory_order_acquire);
         auto now = field.published.load(std::memory_order_acquire);
-        if (valid && epoch == generation && (now == stamp || m.choice(rift::Rift::Freeze)))
+        if (valid && epoch == generation && (now == stamp || m.choice(strangepact::StrangePact::Freeze)))
             return false;
         const auto a = sc::displayAccent(sc::productAccent(sc::ProductId::Audio));
         const auto b = sc::displayAccent(sc::productAccent(sc::ProductId::Video));
-        using E = rift::EncounterState;
-        using M = rift::Rift;
+        using E = strangepact::EncounterState;
+        using M = strangepact::StrangePact;
         auto event = m.contact.load(std::memory_order_acquire);
         float age = event ? float(now - (event >> 16)) * M::halfLives[m.choice(M::ScarDecay)] /
-                                (rift::ScarField::unit * E::duration)
+                                (strangepact::ScarField::unit * E::duration)
                           : 1;
         float gain = std::max(0.f, 1 - age);
         int mode = gain > 0 ? m.choice(M::Encounter) : 0;
         int donor = (event >> 14) & 1;
         auto white = nvgRGB(255, 255, 255);
         bool threads = m.choice(M::Threads), bloom = m.choice(M::Bloom), ghosts = m.choice(M::Ghosts);
-        rift::Point p{}, q{};
+        strangepact::Point p{}, q{};
         bool tips = (threads || mode == E::Entangle) && m.trajectory.latest(p, q);
-        auto cell = [](rift::Point v) {
+        auto cell = [](strangepact::Point v) {
             auto axis = [](float x) { return std::clamp(int((x + 1) * (.5f * side)), 0, side - 1); };
             return axis(v.x) + side * axis(v.y);
         };
@@ -104,7 +104,7 @@ struct ScarPixels {
             if (bloom || mode == E::Merge)
                 halo(k, age, gain, white);
         }
-        if (m.choice(rift::Rift::Echoes)) {
+        if (m.choice(strangepact::StrangePact::Echoes)) {
             auto time = m.echoes.published.load(std::memory_order_acquire);
             for (int i = 0; i < 2; ++i) {
                 auto& flash = m.echoes.flash[i];
@@ -116,7 +116,7 @@ struct ScarPixels {
                 int anchor = flash.cells[0].load(std::memory_order_relaxed);
                 if (ghosts) {
                     int last = anchor;
-                    for (int j = 1; j < rift::EchoMemory::trail; ++j) {
+                    for (int j = 1; j < strangepact::EchoMemory::trail; ++j) {
                         int k = flash.cells[j].load(std::memory_order_relaxed);
                         strand(last, k, .48f * (1 - t), color);
                         last = k;
@@ -128,7 +128,7 @@ struct ScarPixels {
                     halo(anchor, t, .82f * (1 - t), color);
                 // Follow the original voice forward from the crossing, leaving a short fading tail.
                 int head = int((time - start) / 10);
-                for (int j = std::max(0, head - 6); j <= std::min(head, rift::EchoMemory::trail - 1); ++j) {
+                for (int j = std::max(0, head - 6); j <= std::min(head, strangepact::EchoMemory::trail - 1); ++j) {
                     int k = flash.cells[j].load(std::memory_order_relaxed);
                     float brightness = (1 - (head - j) / 7.f) * (1 - float(time - start) / 180);
                     for (int y = std::max(0, k / side - 2); y <= std::min(side - 1, k / side + 2); ++y)
@@ -161,7 +161,7 @@ struct ScarLayer {
         program.reset();
         pixels.valid = false;
     }
-    void draw(rift::Rift& m, const rift::ViewSettings& view, float aspect) {
+    void draw(strangepact::StrangePact& m, const strangepact::ViewSettings& view, float aspect) {
         if (!program)
             program = LinkedProgram::acquire("strange-pact-scars", [] {
                 return VideoProgram::link(R"GLSL(#version 120
@@ -209,7 +209,7 @@ void main(){
         }
         glUseProgram(program->id);
         glUniform1i(glGetUniformLocation(program->id, "field"), 0);
-        glUniform1f(glGetUniformLocation(program->id, "split"), view.view == rift::Dual ? .5f : 0);
+        glUniform1f(glGetUniformLocation(program->id, "split"), view.view == strangepact::Dual ? .5f : 0);
         glUniform4f(glGetUniformLocation(program->id, "transform"), aspect, 1.f / view.scale(aspect),
                     std::cos(view.angle()), std::sin(view.angle()));
         glBegin(GL_QUADS);
@@ -221,11 +221,11 @@ void main(){
     }
 };
 
-struct RiftEvaluator final : VideoEvaluator {
-    using M = rift::Rift;
+struct StrangePactEvaluator final : VideoEvaluator {
+    using M = strangepact::StrangePact;
     M* source;
     ScarLayer scars;
-    rift::ViewSettings view;
+    strangepact::ViewSettings view;
     std::array<RenderTarget, 3> targets;
     std::array<bool, 3> ready{};
     double time = std::numeric_limits<double>::quiet_NaN();
@@ -237,8 +237,8 @@ struct RiftEvaluator final : VideoEvaluator {
     std::vector<Vertex> vertices;
     std::shared_ptr<LinkedProgram> program;
     GLuint stream = 0;
-    explicit RiftEvaluator(M* source) : source(source) {}
-    ~RiftEvaluator() { release(); }
+    explicit StrangePactEvaluator(M* source) : source(source) {}
+    ~StrangePactEvaluator() { release(); }
     void release() {
         scars.release();
         if (stream)
@@ -253,7 +253,7 @@ struct RiftEvaluator final : VideoEvaluator {
     bool providesVideoOutput(int port) const override { return port >= M::Image && port <= M::MaskB; }
     bool init() {
         if (!program)
-            program = LinkedProgram::acquire("rift-trace", [] {
+            program = LinkedProgram::acquire("strange-pact-trace", [] {
                 return VideoProgram::link(R"GLSL(#version 120
 varying vec3 stroke;
 void main(){
@@ -338,7 +338,7 @@ void main(){
             glViewport(0, 0, size.width, size.height);
             glClearColor(0, 0, 0, 1);
             glClear(GL_COLOR_BUFFER_BIT);
-            if (!index && source->visibleScars() && view.axis == rift::XY && view.view != rift::Spatial)
+            if (!index && source->visibleScars() && view.axis == strangepact::XY && view.view != strangepact::Spatial)
                 scars.draw(*source, view, float(size.width) / size.height);
             glEnable(GL_SCISSOR_TEST);
             glEnable(GL_BLEND);
@@ -366,19 +366,19 @@ void main(){
 };
 
 // Only the UI thread touches GL. The DSP reads a stable, private slot.
-struct RiftSampler {
+struct StrangePactSampler {
     VideoProgram program;
     RenderTarget target;
     LiveRead transfer;
     // The UI retains the completed readback. Only visible Map draws convert it.
-    rift::LumaField frame;
+    strangepact::LumaField frame;
     std::unique_ptr<window::Image> image;
     unsigned uploaded = 0;
     bool dirty = false;
     ScarPixels scarPixels;
     std::unique_ptr<window::Image> scarImage;
-    bool drawMap(NVGcontext* vg, rift::Rift* m, const rift::ViewSettings& settings) {
-        using M = rift::Rift;
+    bool drawMap(NVGcontext* vg, strangepact::StrangePact* m, const strangepact::ViewSettings& settings) {
+        using M = strangepact::StrangePact;
         bool mapped = m->choice(M::Map) && drawField(vg, m, settings);
         if (m->visibleScars()) {
             if (scarPixels.refresh(*m)) {
@@ -405,16 +405,16 @@ struct RiftSampler {
             nvgFontSize(vg, 9);
             nvgTextAlign(vg, NVG_ALIGN_RIGHT | NVG_ALIGN_MIDDLE);
             nvgFillColor(vg, nvgRGB(255, 255, 255));
-            nvgText(vg, rift::Layout::screenWidth - 7, 10, "XY", nullptr);
+            nvgText(vg, strangepact::Layout::screenWidth - 7, 10, "XY", nullptr);
         }
         return mapped;
     }
-    bool drawField(NVGcontext* vg, rift::Rift* m, const rift::ViewSettings& settings) {
-        using M = rift::Rift;
+    bool drawField(NVGcontext* vg, strangepact::StrangePact* m, const strangepact::ViewSettings& settings) {
+        using M = strangepact::StrangePact;
         if (!revision || frame.revision != revision ||
             m->revision.load(std::memory_order_acquire) != revision)
             return false;
-        constexpr int n = rift::LumaField::side;
+        constexpr int n = strangepact::LumaField::side;
         if (!image || uploaded != revision || (dirty && !m->choice(M::Freeze))) {
             std::array<unsigned char, 4 * n * n> rgba;
             for (int y = 0; y < n; ++y)
@@ -439,9 +439,9 @@ struct RiftSampler {
         drawLayer(vg, settings, image->handle, M::opacity[m->choice(M::Brightness)]);
         return true;
     }
-    static void drawLayer(NVGcontext* vg, const rift::ViewSettings& settings, int handle, float alpha) {
-        using L = rift::Layout;
-        int count = settings.view == rift::Dual ? 2 : 1;
+    static void drawLayer(NVGcontext* vg, const strangepact::ViewSettings& settings, int handle, float alpha) {
+        using L = strangepact::Layout;
+        int count = settings.view == strangepact::Dual ? 2 : 1;
         float width = L::screenWidth / count, side = L::screenHeight * settings.scale(L::aspect);
 
         for (int i = 0; i < count; ++i) {
@@ -458,7 +458,7 @@ struct RiftSampler {
     }
     unsigned revision = 0;
     double last = -1;
-    void release(rift::Rift* m) {
+    void release(strangepact::StrangePact* m) {
         if (!revision)
             return;
         transfer.release();
@@ -471,8 +471,8 @@ struct RiftSampler {
         revision = 0;
         last = -1;
     }
-    void step(rift::Rift* m) {
-        using M = rift::Rift;
+    void step(strangepact::StrangePact* m) {
+        using M = strangepact::StrangePact;
         if (!m || !m->inputs[M::VideoIn].isConnected() || m->isBypassed()) {
             if (revision)
                 release(m);
@@ -490,7 +490,7 @@ struct RiftSampler {
             transfer.release();
             revision = current;
         }
-        constexpr int n = rift::LumaField::side;
+        constexpr int n = strangepact::LumaField::side;
         Size size{n, n};
         Frame src = program.initialize()
                         ? readSampledVideo(GraphInput{m->graphId(), M::VideoIn}, {program, time})
@@ -509,25 +509,25 @@ struct RiftSampler {
         }
     }
 };
-struct RiftPanel final : VideoNode {
-    using M = rift::Rift;
-    RiftEvaluator evaluator;
-    RiftSampler sampler;
+struct StrangePactPanel final : VideoNode {
+    using M = strangepact::StrangePact;
+    StrangePactEvaluator evaluator;
+    StrangePactSampler sampler;
     void step() override {
         sampler.step(evaluator.source);
         VideoNode::step();
     }
-    explicit RiftPanel(M* m) : VideoNode(m, 48, "Strange Pact", nullptr, M::Outputs), evaluator(m) {
-        productFooter = "SIGNAL CULT AUDIO";
-        rift::Layout controls{*this, m, pluginInstance};
-        controls.drawMap = [this, m](NVGcontext* vg, const rift::ViewSettings& v) {
+    explicit StrangePactPanel(M* m) : VideoNode(m, 48, "Strange Pact", nullptr, M::Outputs), evaluator(m) {
+        brand->footerText = "SIGNAL CULT AUDIO";
+        strangepact::Layout controls{*this, m, pluginInstance};
+        controls.drawMap = [this, m](NVGcontext* vg, const strangepact::ViewSettings& v) {
             return sampler.drawMap(vg, m, v);
         };
         controls.build();
 
         const char* labels[] = {"IMAGE", "MASK A", "MASK B"};
         for (int i = 0; i < 3; ++i) {
-            float x = rift::Layout::outputX(i);
+            float x = strangepact::Layout::outputX(i);
             auto* port = createOutputCentered<VideoPort>({x, sc::ui::rowY(7)}, m, M::Image + i);
             port->previewNeedsCable = true;
             port->kind = i ? VideoKind::Mask : VideoKind::Image;
@@ -564,7 +564,7 @@ struct RiftPanel final : VideoNode {
                             for (int i = 0; i < 6; ++i)
                                 sub->addChild(
                                     createMenuItem(percent(i), CHECKMARK(i == source->choice(id)),
-                                                   [mid, id, i] { rift::selectValue(mid, id, i); }));
+                                                   [mid, id, i] { strangepact::selectValue(mid, id, i); }));
                     }));
             };
             choices(M::Brightness, "Map brightness", M::opacity);
@@ -579,7 +579,7 @@ struct RiftPanel final : VideoNode {
                             for (int i = 0; i < int(names.size()); ++i)
                                 sub->addChild(
                                     createMenuItem(names[i], CHECKMARK(i == source->choice(id)),
-                                                   [mid, id, i] { rift::selectValue(mid, id, i); }));
+                                                   [mid, id, i] { strangepact::selectValue(mid, id, i); }));
                     }));
             };
             options(M::Root, "Root", M::roots);
@@ -592,7 +592,7 @@ struct RiftPanel final : VideoNode {
                                                                  : "Bloom (Scars)",
                                               CHECKMARK(m->choice(id)), [mid = m->id, id] {
                                                   if (auto* source = sc::findModule<M>(mid))
-                                                      rift::selectValue(mid, id, !source->choice(id));
+                                                      strangepact::selectValue(mid, id, !source->choice(id));
                                               }));
             }
             auto duration = [](int i) { return std::to_string(int(M::halfLives[i] * 1000)) + " ms"; };
@@ -602,18 +602,18 @@ struct RiftPanel final : VideoNode {
                         for (int i = 0; i < 6; ++i)
                             sub->addChild(
                                 createMenuItem(duration(i), CHECKMARK(i == source->choice(M::ScarDecay)),
-                                               [mid, i] { rift::selectValue(mid, M::ScarDecay, i); }));
+                                               [mid, i] { strangepact::selectValue(mid, M::ScarDecay, i); }));
                 }));
             menu->addChild(
                 createMenuItem("Show scar trails", CHECKMARK(!m->choice(M::HideScars)), [mid = m->id] {
                     if (auto* source = sc::findModule<M>(mid))
-                        rift::selectValue(mid, M::HideScars, !source->choice(M::HideScars));
+                        strangepact::selectValue(mid, M::HideScars, !source->choice(M::HideScars));
                 }));
         }
     }
 };
 } // namespace video
-void registerRift(rack::Plugin* plugin) {
+void registerStrangePact(rack::Plugin* plugin) {
     video::pluginInstance = plugin;
-    plugin->addModel(rack::createModel<rift::Rift, video::RiftPanel>("Rift"));
+    plugin->addModel(rack::createModel<strangepact::StrangePact, video::StrangePactPanel>("StrangePact"));
 }

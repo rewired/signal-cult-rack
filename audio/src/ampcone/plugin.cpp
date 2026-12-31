@@ -66,8 +66,7 @@ template <bool A> struct Voice : sc::ui::CvBankModule {
     Message buffers[2];
     std::atomic<bool> linked{false};
     Scope scope;
-    cone::Amp amp{48000, {}};
-    cone::Speaker<2> speaker{48000, {}};
+    std::conditional_t<A, cone::Amp, cone::Speaker<2>> unit{48000, {}};
     double fs = 0, smooth = 0, slow = 0, rms = 0, load = 0, travel = 0, watts = 0;
     int divider = 0, stride = 0;
     double value[count]{};
@@ -106,7 +105,7 @@ template <bool A> struct Voice : sc::ui::CvBankModule {
                                             safe(inputs[i + 1].getVoltage()), -10, 10, false);
     }
     void onReset(const ResetEvent& e) override {
-        Module::onReset(e);
+        CvBankModule::onReset(e);
         fs = 0;
         linked = false;
     }
@@ -121,9 +120,9 @@ template <bool A> struct Voice : sc::ui::CvBankModule {
         slow = -std::expm1(-1 / (.06 * fs));
         stride = std::max(1, int(std::round(.030 * rate / Scope::size)));
         if constexpr (A)
-            amp = cone::Amp(rate, {});
+            unit = cone::Amp(rate, {});
         else
-            speaker = cone::Speaker<2>(rate, {});
+            unit = cone::Speaker<2>(rate, {});
         watts = load = rms = travel = 0;
         divider = 0;
         for (int i = 0; i < count; i++)
@@ -164,21 +163,21 @@ template <bool A> struct Voice : sc::ui::CvBankModule {
             p.master = value[6];
             p.sag = value[7] * .01;
             p.presence = value[8] * .01;
-            amp.update(p);
+            unit.update(p);
             send.ohms = (100 - value[9]) * .04;
-            send.voltage = amp.process(u, coupled ? in.watts : watts);
+            send.voltage = unit.process(u, coupled ? in.watts : watts);
             // The speaker receives the open-circuit source and solves the series drop internally.
             // A fixed 8 ohm monitor load keeps the solo jack independent of docking.
             const double monitor = send.voltage * 8 / (8 + send.ohms);
             watts = monitor * monitor / 8;
-            outputs[0].setVoltage(safe(5 * amp.pre));
+            outputs[0].setVoltage(safe(5 * unit.pre));
             outputs[1].setVoltage(safe(monitor / 4.8));
             rms += slow * (send.voltage * send.voltage - rms);
             if (sample) {
                 scope.push(u, send.voltage / 24);
                 scope.first = std::sqrt(rms);
-                scope.second = amp.supply;
-                scope.third = 100 * (1 - amp.supply / 24);
+                scope.second = unit.supply;
+                scope.third = 100 * (1 - unit.supply / 24);
             }
         } else {
             cone::Driver p;
@@ -190,28 +189,28 @@ template <bool A> struct Voice : sc::ui::CvBankModule {
             p.breakup = value[6] * .01;
             p.heat = value[7] * .01;
             p.sourceOhms = coupled ? in.ohms : 0;
-            speaker.updateMechanical(p);
+            unit.updateMechanical(p);
             const double voltage = std::clamp((coupled ? in.voltage : u * 24) * gain(value[0]), -60., 60.);
-            const double y = speaker.process(voltage);
-            if (!std::isfinite(y) || !std::isfinite(speaker.power) || std::abs(speaker.x) > .04) {
+            const double y = unit.process(voltage);
+            if (!std::isfinite(y) || !std::isfinite(unit.power) || std::abs(unit.x) > .04) {
                 fs = 0;
                 for (auto& o : outputs)
                     o.setVoltage(0);
                 return;
             }
-            send.watts = speaker.power;
-            travel = std::max(std::abs(speaker.x), travel * (1 - slow));
-            load += slow * (speaker.power - load);
-            double out[] = {speaker.x * 5000 / 3, speaker.v, speaker.acceleration * .001,
-                            travel * 5000 / 3,    load * .2, speaker.temperature * .1,
-                            speaker.raw * .003,   y * .003};
+            send.watts = unit.power;
+            travel = std::max(std::abs(unit.x), travel * (1 - slow));
+            load += slow * (unit.power - load);
+            double out[] = {unit.x * 5000 / 3, unit.v, unit.acceleration * .001,
+                            travel * 5000 / 3, load * .2, unit.temperature * .1,
+                            unit.raw * .003,   y * .003};
             for (int i = 0; i < 8; i++)
                 outputs[i].setVoltage(safe(out[i]));
             if (sample) {
-                scope.push(speaker.x * 1000, value[1]);
+                scope.push(unit.x * 1000, value[1]);
                 scope.first = std::sqrt(p.stiffness / p.mass) / 6.28318530718;
                 scope.second = travel * 1000;
-                scope.third = speaker.temperature;
+                scope.third = unit.temperature;
             }
         }
         if (adjacent) {

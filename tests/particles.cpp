@@ -97,4 +97,25 @@ int main() {
         }
         std::cout << rate << " Hz OK\n";
     }
+    // Non-finite and negative input robustness (REV-03).
+    assert(unit(NAN) == 0.f && limit(NAN) == 0.f);
+    assert(unit(INFINITY) == 0.f && limit(-INFINITY) == 0.f);
+    Memory<16> mem;
+    mem.push({0.5f, -0.5f});
+    auto badRead = mem.read(NAN);
+    assert(badRead.l == 0.f && badRead.r == 0.f);
+    Imprint imp;
+    float pixels[8] = {0.f, 0.2f, 0.8f, 1.f, 0.1f, 0.9f, 0.3f, 0.7f};
+    Controls badC{NAN, NAN, 0.1f, 0.5f, -2.f, 0.5f, 0.5f, 0.5f};
+    for (int mode = 0; mode < 4; ++mode) {
+        auto o = imp.process(1.f / 48000.f, badC, mode, 0, pixels, 4, false, 2, pixels);
+        assert(std::isfinite(o.octaves) && std::isfinite(o.audio) && std::isfinite(o.pan));
+    }
+    auto dec = std::make_unique<Decay>();
+    Controls decC{0.5f, 0.9f, 0.2f, 0.5f, 0.f, 0.5f, 0.2f, 0.5f};
+    Stereo wet{};
+    auto decOut = dec->process(1.f / 48000.f, decC, 0, 2, {NAN, INFINITY}, false, wet);
+    assert(std::isfinite(decOut.l) && std::isfinite(decOut.r));
+    decOut = dec->process(1.f / 48000.f, decC, 0, 2, {0.25f, -0.25f}, false, wet);
+    assert(std::isfinite(decOut.l) && std::isfinite(decOut.r));
 }

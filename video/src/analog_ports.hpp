@@ -247,6 +247,11 @@ static Frame readAnalogPort(VideoPort* port,const RenderContext& context) {
 	if(!port->analog) port->analog=std::make_shared<AnalogPortState>();
 	auto& d=port->analog->decoder;
 	if(!d) d=std::make_unique<LumaDriveState>();
+	struct Uncharged {
+		uint64_t* previous = TargetAccounting::current;
+		Uncharged() { TargetAccounting::current = nullptr; }
+		~Uncharged() { TargetAccounting::current = previous; }
+	} uncharged;
 	return d->renderAnalog(context,*rx,mode,{1280,720});
 }
 

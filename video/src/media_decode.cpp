@@ -72,6 +72,12 @@ void flipRows(MediaPixels& image) {
 }
 
 std::shared_ptr<MediaPixels> loadSvg(const std::filesystem::path& path, std::string& error) {
+	std::error_code sizeEc;
+	const auto fileBytes = std::filesystem::file_size(path, sizeEc);
+	if (sizeEc || fileBytes > 64u * 1024u * 1024u) {
+		error = sizeEc ? "Could not open SVG" : "SVG file exceeds 64 MiB limit";
+		return {};
+	}
 	std::ifstream file(path, std::ios::binary);
 	if (!file) {
 		error = "Could not open SVG";
@@ -85,8 +91,8 @@ std::shared_ptr<MediaPixels> loadSvg(const std::filesystem::path& path, std::str
 		return {};
 	}
 	const float scale = std::min(1.f, dimensionLimit / std::max(image->width, image->height));
-	const Size size{std::max(1, static_cast<int>(std::ceil(image->width * scale))),
-		std::max(1, static_cast<int>(std::ceil(image->height * scale)))};
+	const Size size{std::clamp(static_cast<int>(std::ceil(image->width * scale)), 1, dimensionLimit),
+		std::clamp(static_cast<int>(std::ceil(image->height * scale)), 1, dimensionLimit)};
 	std::unique_ptr<NSVGrasterizer, decltype(&nsvgDeleteRasterizer)> rasterizer(nsvgCreateRasterizer(), nsvgDeleteRasterizer);
 	if (!rasterizer) {
 		error = "Could not initialize the SVG rasterizer";

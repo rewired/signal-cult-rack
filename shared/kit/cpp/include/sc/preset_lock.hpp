@@ -53,13 +53,19 @@ template <class KnobBase> struct LockableCvKnob : KnobBase {
     using KnobBase::paramId;
     static constexpr const char* lockShortcut = "Shift+Right-click";
 
+    static LockableCvKnob* findKnob(int64_t moduleId, int pid) {
+        if (moduleId < 0 || pid < 0 || !APP || !APP->scene || !APP->scene->rack)
+            return nullptr;
+        auto* panel = APP->scene->rack->getModule(moduleId);
+        return panel ? dynamic_cast<LockableCvKnob*>(panel->getParam(pid)) : nullptr;
+    }
+
     struct LockChange : rack::history::ModuleAction {
         int paramId = -1;
         bool locked = false;
 
         void set(bool value) {
-            auto* panel = APP->scene->rack->getModule(moduleId);
-            auto* knob = panel ? dynamic_cast<LockableCvKnob*>(panel->getParam(paramId)) : nullptr;
+            auto* knob = findKnob(moduleId, paramId);
             if (knob && knob->presetLock())
                 knob->presetLock()->store(value, std::memory_order_relaxed);
         }
@@ -71,8 +77,11 @@ template <class KnobBase> struct LockableCvKnob : KnobBase {
     bool isLocked() const { return presetLock() && presetLock()->load(std::memory_order_relaxed); }
 
     void toggleLock() {
+        auto* lockFlag = presetLock();
+        if (!module || !lockFlag)
+            return;
         const bool lock = !isLocked();
-        presetLock()->store(lock, std::memory_order_relaxed);
+        lockFlag->store(lock, std::memory_order_relaxed);
         auto* change = new LockChange;
         change->name = lock ? "lock parameter against presets and CV" : "unlock parameter";
         change->moduleId = module->id;
@@ -96,8 +105,12 @@ template <class KnobBase> struct LockableCvKnob : KnobBase {
                                                          quantity->getDisplayValueString() +
                                                          quantity->getUnit()));
                 menu->addChild(rack::createMenuLabel("LOCKED"));
-                menu->addChild(
-                    rack::createMenuItem("Unlock parameter", lockShortcut, [this] { toggleLock(); }));
+                const int64_t mid = module ? module->id : -1;
+                const int pid = paramId;
+                menu->addChild(rack::createMenuItem("Unlock parameter", lockShortcut, [mid, pid] {
+                    if (auto* knob = findKnob(mid, pid))
+                        knob->toggleLock();
+                }));
             }
             event.consume(nullptr);
             return;
@@ -132,9 +145,18 @@ template <class KnobBase> struct LockableCvKnob : KnobBase {
     void appendContextMenu(rack::ui::Menu* menu) override {
         KnobBase::appendContextMenu(menu);
         if (presetLock()) {
+            const int64_t mid = module ? module->id : -1;
+            const int pid = paramId;
             menu->addChild(rack::createCheckMenuItem(
-                "Lock against presets and CV", lockShortcut, [this] { return isLocked(); },
-                [this] { toggleLock(); }));
+                "Lock against presets and CV", lockShortcut,
+                [mid, pid] {
+                    auto* knob = findKnob(mid, pid);
+                    return knob && knob->isLocked();
+                },
+                [mid, pid] {
+                    if (auto* knob = findKnob(mid, pid))
+                        knob->toggleLock();
+                }));
         }
     }
 };

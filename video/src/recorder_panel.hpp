@@ -97,7 +97,10 @@ struct RecorderPanel : Panel, VideoConsumer {
 				if(!reason && autoPending) pendingTake=recorder->lastTake;
 				autoPending=false;
 			}
-			if(state==TakeState::Error) prompt=recorder->take.error.load();
+			if(state==TakeState::Error) {
+				auto* reason=recorder->take.error.load();
+				prompt=reason?reason:"No samples recorded";
+			}
 			if(state==TakeState::Idle) prompt="Arm cancelled";
 		}
 		if((pendingTake.empty()&&!exporting) || !glfwGetCurrentContext()) return;

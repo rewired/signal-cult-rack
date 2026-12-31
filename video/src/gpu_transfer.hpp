@@ -64,9 +64,13 @@ struct PixelRead {
 	~PixelRead(){release();}
 	static bool supported(){return GLEW_VERSION_3_2 || (GLEW_ARB_sync && GLEW_ARB_pixel_buffer_object);}
 	void release(){
-		unmap();
-		if(fence) glDeleteSync(fence);
-		if(buffer) glDeleteBuffers(1,&buffer);
+		if(glfwGetCurrentContext()){
+			unmap();
+			if(fence) glDeleteSync(fence);
+			if(buffer) glDeleteBuffers(1,&buffer);
+		} else {
+			mapped=false;
+		}
 		fence=nullptr; buffer=0; capacity=0;
 	}
 	template<class Issue>
@@ -79,7 +83,7 @@ struct PixelRead {
 			glBufferData(GL_PIXEL_PACK_BUFFER,bytes,nullptr,GL_STREAM_READ);
 			GLint actual=0;
 			glGetBufferParameteriv(GL_PIXEL_PACK_BUFFER,GL_BUFFER_SIZE,&actual);
-			if(actual<=0 || size_t(actual)!=bytes) return false;
+			if(actual<=0 || size_t(actual)!=bytes) { capacity=0; return false; }
 			capacity=bytes;
 		}
 		issue();
@@ -138,7 +142,7 @@ struct LiveRead {
 // Weak entries let the last widget release the program with its context current.
 struct LinkedProgram {
 	GLuint id=0;
-	~LinkedProgram(){if(id) glDeleteProgram(id);}
+	~LinkedProgram(){if(id && glfwGetCurrentContext()) glDeleteProgram(id);}
 	using Key=std::pair<GLFWwindow*,std::string>;
 	inline static thread_local std::map<Key,std::weak_ptr<LinkedProgram>> cache;
 	template<class Build>

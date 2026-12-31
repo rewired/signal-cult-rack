@@ -53,6 +53,7 @@ struct Plate : sc::WithPortLanes<sc::PlateModule, video::VideoPorts> {
 
 struct Face : widget::TransparentWidget {
     Plate* plate = nullptr;
+    sc::ui::PlateStrips strips;
     float height = 0.f;
     std::shared_ptr<window::Svg> logos[2];
 
@@ -99,8 +100,8 @@ struct Face : widget::TransparentWidget {
         if (height > 0.f)
             fill(6.f, 46.f, 108.f, height + 4.f, sc::ui::kCardRadius, 0x10100e);
         fill(6.f, top, 120.f - 12.f, bottom - top, sc::ui::kCardRadius, dark ? 0xf3f3f0 : 0x242425);
-        for (float y : {top + inset, bottom - inset})
-            fill(cx - 12.f, y - 1.5f, 24.f, 3.f, 0.f, accent);
+        strips.horizontal(cx, top + inset, bottom - inset, sc::rgbHex(accent));
+        strips.draw(vg);
 
         const auto font = APP->window->loadFont(sc::ui::brandTitleFontPath(video::pluginInstance));
         const auto& activeFont = font ? font : APP->window->uiFont;
@@ -157,6 +158,12 @@ struct Panel : ModuleWidget {
         preview = new video::Preview;
         preview->input = input;
         addChild(preview);
+    }
+
+    void drawLayer(const DrawArgs& args, int layer) override {
+        ModuleWidget::drawLayer(args, layer);
+        if (layer == 1)
+            face->strips.draw(args.vg, true);
     }
 
     void onDoubleClick(const DoubleClickEvent& e) override {

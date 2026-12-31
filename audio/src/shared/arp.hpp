@@ -18,6 +18,8 @@ inline constexpr const char* arpNames[] = {
 inline int arpIndex(int mode, int j, int n, unsigned seed) {
     if (n < 2)
         return 0;
+    if (j < 0)
+        j = wrap(j, n * (n - 1) * 12);
     int i = j % n, turn = j % (2 * n - 2), pedal = 1 + (j / 2) % (n - 1);
     switch (mode) {
     case 1:

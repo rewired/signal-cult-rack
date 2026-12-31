@@ -75,9 +75,11 @@ struct BrowserState {
     bool enabled=false;
     bool operator==(const BrowserState&)const=default;
     void apply(FilterRite* m)const{
+        m->installing.store(true,std::memory_order_release);
         m->writeStep(-1,single);
         m->install(list,index);m->fallback=rule;m->running=enabled;
         for(int i=0;i<8;i++)m->params[browserParam(i)].setValue(main[i]);
+        m->installing.store(false,std::memory_order_release);
     }
     static BrowserState from(FilterRite* m){
         BrowserState s{m->snapshot(),m->readStep(-1)};

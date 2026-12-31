@@ -78,7 +78,7 @@ Use [Ringfall](examples/Ringfall.vcv) as the working reference. It runs at 96 BP
 
 ## Proposed first experiment — Residual Memory
 
-This is a new patch idea. Preserve Ringfall and Red Thread. Confirm all Strange Pact output IDs, voltages and pulse durations from the other handover and the actual source. The saved Rack model ID is Rift.
+This is a new patch idea. Preserve Ringfall and Red Thread. Confirm all Strange Pact output IDs, voltages and pulse durations from the other handover and the actual source. The saved Rack model ID is StrangePact.
 
 1. Split the clean Strange Pact IMAGE to Imprint and Corrupt. Feed Corrupt IMAGE to Monitor. Begin without video feedback. Keep the two stereo paths separate until levels are checked.
 2. Try COLLIDE into Dust TRIG, PITCH A into V/OCT and Imprint PAN into Dust Matter CV. Set Entropy and Gravity to zero for direct pitch tracking. A connected TRIG replaces Dust's internal scheduler, so Density and Order have no effect in this configuration. For a second variation, unplug TRIG and use DENS to modulate Density.

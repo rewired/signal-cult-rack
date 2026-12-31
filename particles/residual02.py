@@ -51,10 +51,10 @@ goto["data"]["jumpPoints"] = [dict(moduleIds=[targets[key]], zoom=-.22)
                               for key in [*range(1, 10), 0]]
 
 # Two slow gestures share a 16-second cycle. The actual notes are event-driven.
-rift = {p["id"]: p["value"] for p in red[3]["params"] if not 21 <= p["id"] <= 41}
-rift.update({0: .62, 7: .675, 21: .065, 30: -.19, 38: .26, 55: .26, 48: .19, 49: .46,
+strange_pact = {p["id"]: p["value"] for p in red[3]["params"] if not 21 <= p["id"] <= 41}
+strange_pact.update({0: .62, 7: .675, 21: .065, 30: -.19, 38: .26, 55: .26, 48: .19, 49: .46,
              64: 0, 66: 2, 67: 3, 71: 2, 72: 2})
-place(red[3], 3, 10, 0, 48, "Crossing paths", peach, rift)
+place(red[3], 3, 10, 0, 48, "Crossing paths", peach, strange_pact)
 place(ring[4], 4, 58, 0, 18, "Moving score", cyan,
       {0: .5, 1: .38, 2: .29, 3: .57, 4: .85, 5: 0, 6: 1, 7: .25,
        8: .45, 10: 1, 16: 1, 17: 0})

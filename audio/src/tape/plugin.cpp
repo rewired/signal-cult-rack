@@ -143,7 +143,7 @@ struct Tape : sc::ui::CvBankModule {
         clk.reset();
     }
     void onReset(const ResetEvent &e) override {
-        Module::onReset(e);
+        CvBankModule::onReset(e);
         deck.reset();
         clk.reset();
         take = {};
@@ -574,11 +574,12 @@ void tape::Panel::draw(const DrawArgs &args) {
         nvgFillColor(vg, color);
         nvgFill(vg);
     };
+    static const std::string monoFontPath = asset::system("res/fonts/ShareTechMono-Regular.ttf");
+    auto monoFont = APP->window->loadFont(monoFontPath);
     auto text = [&](float x, float y, float size, const std::string &str, NVGcolor color) {
-        auto font = APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf"));
-        if (!font)
+        if (!monoFont)
             return;
-        nvgFontFaceId(vg, font->handle);
+        nvgFontFaceId(vg, monoFont->handle);
         nvgFontSize(vg, size);
         nvgTextAlign(vg, NVG_ALIGN_CENTER | NVG_ALIGN_MIDDLE);
         nvgFillColor(vg, color);

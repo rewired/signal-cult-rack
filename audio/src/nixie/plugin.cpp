@@ -467,9 +467,11 @@ struct Panel : sc::ui::CvBankPanel {
             auto* q = static_cast<engine::SwitchQuantity*>(module->getParamQuantity(param));
             menu->addChild(createIndexSubmenuItem(
                 q->name, q->labels,
-                [id, param] {
+                [id, param, maxIdx = q->labels.empty() ? size_t(0) : q->labels.size() - 1] {
                     auto* m = sc::findModule<Nixie>(id);
-                    return m ? size_t(m->params[param].getValue()) : size_t(0);
+                    if (!m)
+                        return size_t(0);
+                    return size_t(std::clamp(int(std::lround(m->params[param].getValue())), 0, int(maxIdx)));
                 },
                 [id, param](size_t option) {
                     auto* m = sc::findModule<Nixie>(id);

@@ -33,11 +33,13 @@ struct ResolvedAttribute {
     bool bipolar = true;
 
     float evaluate(float base, float cv, float sample, float amount) const noexcept {
-        float value = base + cv;
+        const float safeBase = std::isfinite(base) ? base : 0.f;
+        const float safeCv = std::isfinite(cv) ? cv : 0.f;
+        float value = safeBase + safeCv;
         if (column >= 0 && std::isfinite(sample) && std::isfinite(amount)) {
             const float u = std::clamp(sample, 0.f, 1.f);
             const float weight = (bipolar ? 2.f * u - 1.f : u) * std::clamp(amount, -1.f, 1.f);
-            value += weight * (mode == MappingMode::Add ? (bipolar ? .5f : 1.f) : cv);
+            value += weight * (mode == MappingMode::Add ? (bipolar ? .5f : 1.f) : safeCv);
         }
         return std::clamp(value, 0.f, 1.f);
     }

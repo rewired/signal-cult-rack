@@ -129,6 +129,14 @@ struct GridRotState : SampledState {
 	void releaseState() override {
 		release(); resetVideo();
 	}
+	struct Uniforms {
+		GLint image=-1, history=-1, grid=-1, size=-1, regions=-1, traits=-1;
+		GLint regionCount=-1, timeline=-1, historyHead=-1, historyCount=-1, historyLayers=-1, historyRate=-1;
+		GLint temporalRange=-1, temporalModes=-1, temporalSmear=-1, overlay=-1;
+		GLint opWeights=-1, opStrengths=-1, opSettings=-1, opTotal=-1;
+		GLint params[6]{-1,-1,-1,-1,-1,-1};
+		GLint fields[17]{-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+	} u;
 	bool initShader() {
 		if (failed || shader) return shader!=0;
 		linked=LinkedProgram::acquire("grid",[&]() -> GLuint {
@@ -140,6 +148,20 @@ struct GridRotState : SampledState {
 		shader=linked->id;
 		failed=!shader;
 		if (failed) return false;
+		auto loc=[this](const char* key){return glGetUniformLocation(shader,key);};
+		u.image=loc("image"); u.history=loc("history"); u.grid=loc("grid"); u.size=loc("size");
+		u.regions=loc("regions[0]"); u.traits=loc("traits[0]");
+		u.regionCount=loc("regionCount"); u.timeline=loc("timeline");
+		u.historyHead=loc("historyHead"); u.historyCount=loc("historyCount");
+		u.historyLayers=loc("historyLayers"); u.historyRate=loc("historyRate");
+		u.temporalRange=loc("temporalRange"); u.temporalModes=loc("temporalModes"); u.temporalSmear=loc("temporalSmear");
+		for (int i=11;i<=16;++i) u.params[i-11]=loc(gr::kParameterDescriptors[i].id);
+		static constexpr const char* fieldNames[17]={"infectionAmount","infectionRadius","infectionSpeed","infectionDecay","infectionMutation","infectionDirection",
+			"topologyType","topologyJitter","topologySkew","topologyWarp","topologyWarpSpeed",
+			"targetUniform","targetBright","targetDark","targetEdges","targetMotion","targetBias"};
+		for (int i=0;i<17;++i) u.fields[i]=loc(fieldNames[i]);
+		u.overlay=loc("overlay");
+		u.opWeights=loc("opWeights[0]"); u.opStrengths=loc("opStrengths[0]"); u.opSettings=loc("opSettings[0]"); u.opTotal=loc("opTotal");
 		glGenFramebuffers(1,&readFbo);
 		return true;
 	}
@@ -176,6 +198,13 @@ struct GridRotState : SampledState {
 		int next=(head+1)%depth;
 		glBindFramebuffer(GL_READ_FRAMEBUFFER,readFbo);
 		glFramebufferTexture2D(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,src.id,0);
+		struct DetachRead {
+			GLuint fbo;
+			~DetachRead() {
+				glBindFramebuffer(GL_READ_FRAMEBUFFER,fbo);
+				glFramebufferTexture2D(GL_READ_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,0,0);
+			}
+		} detachRead{readFbo};
 		auto& fbo=layerFbos[next];
 		if(!fbo){
 			glGenFramebuffers(1,&fbo);
@@ -194,8 +223,9 @@ struct GridRotState : SampledState {
 	}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto* fx = static_cast<G*>(module);
+		if (fx->isBypassed()) { resetVideo(); return readVideo(getInput(G::IMAGE),context); }
 		auto src=readSampledVideo(getInput(G::IMAGE),context);
-		if (!src.texture.id || fx->isBypassed()) { resetVideo(); return src; }
+		if (!src.texture.id) { resetVideo(); return src; }
 		if (!initShader()) return {{},"Grid Rot shader failed"};
 		auto size=src.texture.size;
 		gr::Values v{};
@@ -223,27 +253,22 @@ struct GridRotState : SampledState {
 		glActiveTexture(GL_TEXTURE0);
 		glBindTexture(GL_TEXTURE_2D,src.texture.id);
 		glUseProgram(shader);
-		auto loc=[this](const char* key){return glGetUniformLocation(shader,key);};
-		auto set=[&](const char* key,float x){glUniform1f(loc(key),x);};
-		glUniform1i(loc("image"),0);
-		glUniform1i(loc("history"),1);
-		glUniform2f(loc("grid"),areas.cols,areas.rows);
-		glUniform2f(loc("size"),size.width,size.height);
-		glUniform4fv(loc("regions[0]"),16,&areas.rect[0][0]);
-		glUniform2fv(loc("traits[0]"),16,&areas.traits[0][0]);
-		set("regionCount",areas.count);
-		set("timeline",time);
-		set("historyHead",head); set("historyCount",count); set("historyLayers",layers);
-		set("historyRate",context.format.master>=0?context.format.rate.fps():30.);
-		set("temporalRange",v[18]);
-		glUniform4f(loc("temporalModes"),v[17]*v[19],v[17]*v[20],v[17]*v[21],v[17]*v[22]);
-		set("temporalSmear",v[17]*v[23]);
-		for (int i=11;i<=16;++i) set(gr::kParameterDescriptors[i].id,v[i]);
-		const char* fields[]={"infectionAmount","infectionRadius","infectionSpeed","infectionDecay","infectionMutation","infectionDirection",
-			"topologyType","topologyJitter","topologySkew","topologyWarp","topologyWarpSpeed",
-			"targetUniform","targetBright","targetDark","targetEdges","targetMotion","targetBias"};
-		for (int i=24;i<=40;++i) set(fields[i-24],v[i]);
-		set("overlay",v[16]>0?fx->getParam(G::GUIDE).getValue():0.f);
+		glUniform1i(u.image,0);
+		glUniform1i(u.history,1);
+		glUniform2f(u.grid,areas.cols,areas.rows);
+		glUniform2f(u.size,size.width,size.height);
+		glUniform4fv(u.regions,16,&areas.rect[0][0]);
+		glUniform2fv(u.traits,16,&areas.traits[0][0]);
+		glUniform1f(u.regionCount,areas.count);
+		glUniform1f(u.timeline,time);
+		glUniform1f(u.historyHead,head); glUniform1f(u.historyCount,count); glUniform1f(u.historyLayers,layers);
+		glUniform1f(u.historyRate,context.format.master>=0?context.format.rate.fps():30.);
+		glUniform1f(u.temporalRange,v[18]);
+		glUniform4f(u.temporalModes,v[17]*v[19],v[17]*v[20],v[17]*v[21],v[17]*v[22]);
+		glUniform1f(u.temporalSmear,v[17]*v[23]);
+		for (int i=11;i<=16;++i) glUniform1f(u.params[i-11],v[i]);
+		for (int i=24;i<=40;++i) glUniform1f(u.fields[i-24],v[i]);
+		glUniform1f(u.overlay,v[16]>0?fx->getParam(G::GUIDE).getValue():0.f);
 		float weights[13]{},strength[13]{},settings[26]{},total=0;
 		for (int i=0;i<13;++i) {
 			int id=gr::operators[i];
@@ -253,10 +278,10 @@ struct GridRotState : SampledState {
 			if (i!=8) settings[i*2]=v[id+3];
 		}
 		settings[1]=v[45];
-		glUniform1fv(loc("opWeights[0]"),13,weights);
-		glUniform1fv(loc("opStrengths[0]"),13,strength);
-		glUniform2fv(loc("opSettings[0]"),13,settings);
-		set("opTotal",total);
+		glUniform1fv(u.opWeights,13,weights);
+		glUniform1fv(u.opStrengths,13,strength);
+		glUniform2fv(u.opSettings,13,settings);
+		glUniform1f(u.opTotal,total);
 		glBegin(GL_TRIANGLE_STRIP);
 		glVertex2f(-1,-1); glVertex2f(1,-1); glVertex2f(-1,1); glVertex2f(1,1);
 		glEnd();
@@ -353,16 +378,24 @@ struct GridRotPanel : EvaluationPanel<VideoNode, GridRotState> {
 		inputSection(2); videoIn(G::IMAGE); resetIn(m,G::RESET,1); videoOut();
 		selectionButton(*this,Vec(88,footerChoiceY),Vec(240,24),[m]{return m?m->look():std::string("Random Drops");},[this] {
 			if (!fx) return;
+			const int64_t id = fx->id;
 			auto menu=createMenu();
-			for (auto& p:gr::kFactoryPresets) menu->addChild(createMenuItem(p.name,"",[this,&p] {
-				auto change=new history::ModuleChange;
-				change->name="load Grid Rot preset";
-				change->moduleId=fx->id;
-				change->oldModuleJ=toJson();
-				fx->apply(p);
-				change->newModuleJ=toJson();
-				APP->history->push(change);
-			}));
+			for (const auto& p:gr::kFactoryPresets) {
+				const auto* preset = &p;
+				menu->addChild(createMenuItem(p.name,"",[id,preset] {
+					auto* w = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(id) : nullptr;
+					auto* self = dynamic_cast<GridRotPanel*>(w);
+					auto* target = sc::findModule<G>(id);
+					if (!self || !target) return;
+					auto change=new history::ModuleChange;
+					change->name="load Grid Rot preset";
+					change->moduleId=id;
+					change->oldModuleJ=self->toJson();
+					target->apply(*preset);
+					change->newModuleJ=self->toJson();
+					APP->history->push(change);
+				}));
+			}
 		});
 		int index=0;
 		for (int id:{gr::motion,30,29}) {

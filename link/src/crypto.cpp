@@ -422,9 +422,15 @@ bool EcdhP256::agree(const uint8_t peerPublic[pubKeySize], uint8_t outSecret[key
     return ok;
 }
 
-Aes256Gcm::~Aes256Gcm() {
-    if (key)
+void Aes256Gcm::reset() {
+    if (key) {
         BCryptDestroyKey(static_cast<BCRYPT_KEY_HANDLE>(key));
+        key = nullptr;
+    }
+}
+
+Aes256Gcm::~Aes256Gcm() {
+    reset();
     if (alg)
         BCryptCloseAlgorithmProvider(static_cast<BCRYPT_ALG_HANDLE>(alg), 0);
 }
@@ -543,8 +549,13 @@ bool EcdhP256::agree(const uint8_t peerPublic[pubKeySize], uint8_t outSecret[key
            sha256(shared.data(), size, outSecret);
 }
 
-Aes256Gcm::~Aes256Gcm() {
+void Aes256Gcm::reset() {
     delete static_cast<SecretBytes<keySize>*>(key);
+    key = nullptr;
+}
+
+Aes256Gcm::~Aes256Gcm() {
+    reset();
 }
 
 bool Aes256Gcm::init(const uint8_t keyBytes[keySize]) {
@@ -588,6 +599,8 @@ void SecureChannel::reset() {
     sock = ~uintptr_t(0);
     txSeq = 0;
     rxSeq = 0;
+    txCipher.reset();
+    rxCipher.reset();
     txIvSalt.clear();
     rxIvSalt.clear();
 }

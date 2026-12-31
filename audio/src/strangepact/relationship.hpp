@@ -1,7 +1,7 @@
 #pragma once
 #include "engine.hpp"
 
-namespace rift {
+namespace strangepact {
 // All geometry uses the same normalized positions as the three polyphonic outputs.
 struct Relationship {
     enum Bit { Distance = 1, Synchrony = 2, Tension = 4, Collide = 8, Escape = 16, Orbit = 32 };
@@ -65,4 +65,4 @@ struct Relationship {
         prior = demand;
     }
 };
-} // namespace rift
+} // namespace strangepact

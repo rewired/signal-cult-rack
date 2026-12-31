@@ -38,12 +38,22 @@ inline std::string rasterLabel(int index) {
 	return string::f("%s  %d×%d  %.4f MP", preset.ratio, preset.size.width, preset.size.height, preset.size.megapixels());
 }
 
+inline void setVideoParamWithHistory(Module& module, int param, float value);
+
 inline void openRasterMenu(Module* module, int param) {
+	if (!module) return;
+	const int64_t id = module->id;
 	auto* menu = createMenu();
 	for (int index = 0; index < static_cast<int>(rasterSizes.size()); ++index) {
 		menu->addChild(createCheckMenuItem(rasterLabel(index), "",
-			[module, param, index] { return rasterIndex(*module, param) == index; },
-			[module, param, index] { module->getParamQuantity(param)->setValue(index); }));
+			[id, param, index] {
+				auto* m = sc::findModule<>(id);
+				return m && rasterIndex(*m, param) == index;
+			},
+			[id, param, index] {
+				if (auto* m = sc::findModule<>(id))
+					setVideoParamWithHistory(*m, param, float(index));
+			}));
 	}
 }
 

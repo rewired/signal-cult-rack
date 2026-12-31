@@ -3,7 +3,7 @@
 #include <array>
 #include <cmath>
 
-namespace rift {
+namespace strangepact {
 using std::clamp;
 struct Point {
     float x, y, z;
@@ -178,4 +178,4 @@ struct Engine {
         right = mid - side;
     }
 };
-} // namespace rift
+} // namespace strangepact

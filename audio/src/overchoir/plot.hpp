@@ -42,12 +42,29 @@ struct Meter {
         left = std::max(left, std::abs(pair.left));
         right = std::max(right, std::abs(pair.right));
     }
+    static void copyEngineSnapshot(Engine& dst, const Engine& src) {
+        if (!src.seeded) {
+            dst = src;
+            return;
+        }
+        dst.head = src.head;
+        dst.available = src.available;
+        dst.rate = src.rate;
+        dst.seeded = src.seeded;
+        dst.increment = src.increment;
+        dst.gain = src.gain;
+        dst.shape = src.shape;
+        dst.memoryAB = src.memoryAB;
+        dst.excite = src.excite;
+        dst.response = src.response;
+        dst.levels = src.levels;
+    }
     void publish(const Engine& e, int count, bool hold, float scan, float shear, float bend, float beat) {
         if (--countdown > 0)
             return;
         countdown = int(e.rate / 30);
         if (!ready.load(std::memory_order_acquire)) {
-            frame.engine = e;
+            copyEngineSnapshot(frame.engine, e);
             for (int i = 0; i < count; ++i) {
                 frame.amplitudes[i] = voices[i]->gain;
                 const auto& exc = voices[i]->excite;
@@ -210,7 +227,20 @@ struct Plot {
 
     void draw(NVGcontext* vg, Meter* meter) {
         if (meter && meter->ready.load(std::memory_order_acquire)) {
-            data = meter->frame;
+            Meter::copyEngineSnapshot(data.engine, meter->frame.engine);
+            data.trace = meter->frame.trace;
+            data.scan = meter->frame.scan;
+            data.shear = meter->frame.shear;
+            data.bend = meter->frame.bend;
+            data.beat = meter->frame.beat;
+            data.held = meter->frame.held;
+            data.count = meter->frame.count;
+            data.roots = meter->frame.roots;
+            data.peak[0] = meter->frame.peak[0];
+            data.peak[1] = meter->frame.peak[1];
+            data.strikes = meter->frame.strikes;
+            data.slots = meter->frame.slots;
+            data.amplitudes = meter->frame.amplitudes;
             meter->ready.store(false, std::memory_order_release);
         }
         auto& e = data.engine;

@@ -119,6 +119,14 @@ inline GradientPtr blendGradient(const GradientPtr& a, const GradientPtr& b, Col
             if (left != right) g.stops.push_back({position, left});
             g.stops.push_back({position, right});
         }
+        if (g.stops.size() > 4096) {
+            decltype(g.stops) thinned;
+            thinned.reserve(4096);
+            const size_t n = g.stops.size();
+            for (size_t i = 0; i < 4096; ++i)
+                thinned.push_back(g.stops[(i * (n - 1)) / 4095]);
+            g.stops = std::move(thinned);
+        }
     } else {
         for (auto& stop : g.stops) {
             Color transparent = stop.color;

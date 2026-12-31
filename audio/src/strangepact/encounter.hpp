@@ -1,7 +1,7 @@
 #pragma once
 #include "engine.hpp"
 
-namespace rift {
+namespace strangepact {
 // A contact acts on the current sample's settings only, never on saved Rack parameters.
 struct EncounterState {
     enum Mode { Off, Exchange, Inherit, Repel, Entangle, Merge, Mutate };
@@ -78,4 +78,4 @@ struct EncounterState {
         }
     }
 };
-} // namespace rift
+} // namespace strangepact

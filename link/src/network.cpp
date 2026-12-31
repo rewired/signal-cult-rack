@@ -112,8 +112,11 @@ std::string wideToUtf8(const wchar_t* src) {
     int needed = WideCharToMultiByte(CP_UTF8, 0, src, -1, nullptr, 0, nullptr, nullptr);
     if (needed <= 1)
         return {};
-    std::string out(size_t(needed - 1), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, src, -1, out.data(), needed, nullptr, nullptr);
+    std::string out(size_t(needed), '\0');
+    int written = WideCharToMultiByte(CP_UTF8, 0, src, -1, out.data(), needed, nullptr, nullptr);
+    if (written <= 1)
+        return {};
+    out.resize(size_t(written - 1));
     return sanitizeName(out, 48);
 }
 #endif
@@ -504,8 +507,10 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
     uint8_t msgType = 0;
     std::vector<uint8_t> payload;
     if (channel.recvFrame(msgType, payload, 1500) != crypto::RecvStatus::Ok || msgType != msgHello ||
-        payload.size() > 512)
+        payload.size() > 512) {
+        admission.recordFailure(peerIp);
         return;
+    }
 
     auto* helloDoc =
         json_loadb(reinterpret_cast<const char*>(payload.data()), payload.size(), JSON_REJECT_DUPLICATES, nullptr);
@@ -518,8 +523,10 @@ void publishPeer(Engine& e, SocketHandle sock, const uint8_t roomPsk[crypto::key
     std::string peerArtistName = validHello ? sanitizeName(peerArtistNameRaw) : "";
     json_decref(helloDoc);
     unsigned seenEpoch = e.securityEpoch.load();
-    if (!validHello || !e.authorizePeer(peerArtistId, peerArtistName))
+    if (!validHello || !e.authorizePeer(peerArtistId, peerArtistName)) {
+        admission.recordFailure(peerIp);
         return;
+    }
 
     unsigned revision = 0;
     std::string dirJson = buildDirectoryJson(e, revision);
@@ -1059,6 +1066,13 @@ void Engine::networkLoop() {
     AdmissionGuard admission;
     std::list<std::unique_ptr<Worker>> inboundWorkers;
     std::map<std::string, std::unique_ptr<Worker>> outboundWorkers;
+    struct OutboundRetry {
+        std::chrono::steady_clock::time_point nextRetry{};
+        int streak = 0;
+    };
+    std::map<std::string, OutboundRetry> outboundBackoff;
+    std::map<std::string, std::chrono::steady_clock::time_point> outboundStarted;
+    unsigned backoffEpoch = securityEpoch.load();
 
     BeaconDiscovery discovery(bindIp, subnetMask, port, psk.data());
     if (!discovery.sock.valid()) {
@@ -1076,11 +1090,31 @@ void Engine::networkLoop() {
             else
                 ++it;
         }
+        auto reapNow = std::chrono::steady_clock::now();
+        const unsigned curBackoffEpoch = securityEpoch.load();
+        if (curBackoffEpoch != backoffEpoch) {
+            backoffEpoch = curBackoffEpoch;
+            outboundBackoff.clear();
+        }
         for (auto it = outboundWorkers.begin(); it != outboundWorkers.end();) {
-            if (it->second->done)
+            if (it->second->done) {
+                const std::string ep = it->first;
+                auto stIt = outboundStarted.find(ep);
+                const bool shortLived = stIt != outboundStarted.end() && (reapNow - stIt->second) < 2s;
+                outboundStarted.erase(ep);
+                if (shortLived) {
+                    auto& retry = outboundBackoff[ep];
+                    retry.streak = std::min(retry.streak + 1, 4);
+                    const auto delay = std::min<std::chrono::seconds>(
+                        std::chrono::seconds(1 << (retry.streak - 1)), 10s);
+                    retry.nextRetry = reapNow + delay;
+                } else {
+                    outboundBackoff.erase(ep);
+                }
                 it = outboundWorkers.erase(it);
-            else
+            } else {
                 ++it;
+            }
         }
 
         // Accept pending inbound TCP connections with strict scope + admission limits.
@@ -1118,8 +1152,11 @@ void Engine::networkLoop() {
         for (const auto& endpoint : discovered) {
             if (outboundWorkers.count(endpoint) || outboundWorkers.size() >= maxOutboundPeers)
                 continue;
+            if (auto b = outboundBackoff.find(endpoint); b != outboundBackoff.end() && now < b->second.nextRetry)
+                continue;
             auto w = std::make_unique<Worker>();
             Worker* wPtr = w.get();
+            outboundStarted[endpoint] = now;
             w->thread = std::thread([this, endpoint, &psk, wPtr] {
                 socketRunning = &active;
                 subscribePeer(*this, endpoint, psk.data());

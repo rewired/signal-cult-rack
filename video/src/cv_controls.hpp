@@ -56,27 +56,71 @@ struct FieldSlider : ui::Slider {
 	}
 };
 
-inline void fieldMenu(ui::Menu* menu, FieldRoute& r) {
+inline std::unique_ptr<history::ModuleChange> beginCvModuleEdit(int64_t moduleId, const char* name) {
+	if (moduleId < 0 || !APP || !APP->scene || !APP->scene->rack)
+		return {};
+	auto* panel = APP->scene->rack->getModule(moduleId);
+	if (!panel)
+		return {};
+	auto change = std::make_unique<history::ModuleChange>();
+	change->name = name;
+	change->moduleId = moduleId;
+	change->oldModuleJ = panel->toJson();
+	return change;
+}
+
+inline void finishCvModuleEdit(std::unique_ptr<history::ModuleChange> change) {
+	if (!change || !APP || !APP->scene || !APP->scene->rack || !APP->history)
+		return;
+	auto* panel = APP->scene->rack->getModule(change->moduleId);
+	if (!panel)
+		return;
+	change->newModuleJ = panel->toJson();
+	if (json_equal(change->oldModuleJ, change->newModuleJ))
+		return;
+	APP->history->push(change.release());
+}
+
+template <class Fn>
+inline void applyCvModuleEdit(int64_t moduleId, const char* name, Fn&& fn) {
+	auto change = beginCvModuleEdit(moduleId, name);
+	fn();
+	finishCvModuleEdit(std::move(change));
+}
+
+inline void fieldMenu(ui::Menu* menu, FieldRoute& r, int64_t moduleId = -1) {
 	static const char* sources[]={"FIELD A","FIELD B","FIELD C","FIELD D"};
 	static const char* operations[]={"Add","Multiply","Replace"};
-	menu->addChild(createSubmenuItem("Source",sources[r.source],[&r](ui::Menu* sub){
-		for(int i=0;i<4;i++)sub->addChild(createCheckMenuItem(sources[i],"",[&r,i]{return r.source==i;},[&r,i]{r.source=i;}));
+	menu->addChild(createSubmenuItem("Source",sources[r.source],[&r,moduleId](ui::Menu* sub){
+		for(int i=0;i<4;i++)sub->addChild(createCheckMenuItem(sources[i],"",[&r,i]{return r.source==i;},[&r,i,moduleId]{
+			applyCvModuleEdit(moduleId,"change field source",[&]{r.source=i;});
+		}));
 	}));
-	menu->addChild(createSubmenuItem("Operation",operations[r.operation],[&r](ui::Menu* sub){
-		for(int i=0;i<3;i++)sub->addChild(createCheckMenuItem(operations[i],"",[&r,i]{return r.operation==i;},[&r,i]{r.operation=i;}));
+	menu->addChild(createSubmenuItem("Operation",operations[r.operation],[&r,moduleId](ui::Menu* sub){
+		for(int i=0;i<3;i++)sub->addChild(createCheckMenuItem(operations[i],"",[&r,i]{return r.operation==i;},[&r,i,moduleId]{
+			applyCvModuleEdit(moduleId,"change field operation",[&]{r.operation=i;});
+		}));
 	}));
 	static const char* channels[]={"Luminance","Red","Green","Blue","Alpha"};
-	menu->addChild(createSubmenuItem("Channel", channels[r.channel], [&r](ui::Menu* sub){
+	menu->addChild(createSubmenuItem("Channel", channels[r.channel], [&r,moduleId](ui::Menu* sub){
 		for(int i=0;i<5;i++)
-			sub->addChild(createCheckMenuItem(channels[i],"",[&r,i]{return r.channel==i;},[&r,i]{r.channel=i;}));
+			sub->addChild(createCheckMenuItem(channels[i],"",[&r,i]{return r.channel==i;},[&r,i,moduleId]{
+				applyCvModuleEdit(moduleId,"change field channel",[&]{r.channel=i;});
+			}));
 	}));
 	menu->addChild(new FieldSlider(r.depth,"DEPTH"));
 	menu->addChild(new FieldSlider(r.offset,"OFFSET",-1));
 	menu->addChild(new FieldSlider(r.low,"MIN"));
 	menu->addChild(new FieldSlider(r.high,"MAX",0,1));
-	menu->addChild(createCheckMenuItem("Bipolar","",[&r]{return r.bipolar.load();},[&r]{r.bipolar=!r.bipolar;}));
-	menu->addChild(createCheckMenuItem("Invert","",[&r]{return r.invert.load();},[&r]{r.invert=!r.invert;}));
-	menu->addChild(createMenuItem("Clear field modulation","",[&r]{r.clear();}));
+	menu->addChild(createCheckMenuItem("Bipolar","",[&r]{return r.bipolar.load();},[&r,moduleId]{
+		applyCvModuleEdit(moduleId,"toggle field bipolar",[&]{r.bipolar=!r.bipolar;});
+	}));
+	menu->addChild(createCheckMenuItem("Invert","",[&r]{return r.invert.load();},[&r,moduleId]{
+		applyCvModuleEdit(moduleId,"toggle field invert",[&]{r.invert=!r.invert;});
+	}));
+	menu->addChild(createMenuItem("Clear field modulation","",[&r,moduleId]{
+		applyCvModuleEdit(moduleId,"clear field modulation",[&]{r.clear();});
+	}));
 }
 
 // Only seed new controls. Patch and take data restore their own ranges.
@@ -96,7 +140,8 @@ struct CvControl {
 		const bool patched = input.isConnected();
 		float value = base;
 		if (patched && !locked.load(std::memory_order_relaxed)) {
-			const float voltage = input.getVoltage();
+			const float raw = input.getVoltage();
+			const float voltage = std::isfinite(raw) ? raw : 0.f;
 			const float amount = depth.load(std::memory_order_relaxed);
 			const float bias = offset.load(std::memory_order_relaxed);
 			if (additive.load(std::memory_order_relaxed)) {
@@ -145,15 +190,29 @@ struct CvDepthSlider : ui::Slider {
 		}
 	} depth;
 
-	explicit CvDepthSlider(CvControl& cv) : depth(cv) {
+	int64_t moduleId = -1;
+	std::unique_ptr<history::ModuleChange> change;
+
+	explicit CvDepthSlider(CvControl& cv, int64_t moduleId = -1) : depth(cv), moduleId(moduleId) {
 		quantity = &depth;
 		box.size = Vec(188.f, 24.f);
+	}
+
+	void onDragStart(const DragStartEvent& event) override {
+		change = beginCvModuleEdit(moduleId, "adjust CV depth");
+		ui::Slider::onDragStart(event);
+	}
+
+	void onDragEnd(const DragEndEvent& event) override {
+		ui::Slider::onDragEnd(event);
+		finishCvModuleEdit(std::move(change));
 	}
 };
 
 struct CvDirectionItem : ui::MenuItem {
 	CvDepthSlider::Depth* depth = nullptr;
 	bool inverted = false;
+	int64_t moduleId = -1;
 
 	void step() override {
 		rightText = depth->inverted == inverted ? "✓" : "";
@@ -161,7 +220,7 @@ struct CvDirectionItem : ui::MenuItem {
 	}
 
 	void onAction(const ActionEvent& event) override {
-		depth->setDirection(inverted);
+		applyCvModuleEdit(moduleId, "change CV direction", [&] { depth->setDirection(inverted); });
 		event.unconsume();
 	}
 };
@@ -180,41 +239,58 @@ struct CvOffsetSlider : ui::Slider {
 		std::string getDisplayValueString() override { return string::f("%+.0f", getValue() * 100.f); }
 		std::string getUnit() override { return "%"; }
 	} offset;
+	int64_t moduleId = -1;
+	std::unique_ptr<history::ModuleChange> change;
 
-	explicit CvOffsetSlider(CvControl& cv) : offset(cv) {
+	explicit CvOffsetSlider(CvControl& cv, int64_t moduleId = -1) : offset(cv), moduleId(moduleId) {
 		quantity = &offset;
 		box.size = Vec(188.f, 24.f);
 	}
+
+	void onDragStart(const DragStartEvent& event) override {
+		change = beginCvModuleEdit(moduleId, "adjust CV offset");
+		ui::Slider::onDragStart(event);
+	}
+
+	void onDragEnd(const DragEndEvent& event) override {
+		ui::Slider::onDragEnd(event);
+		finishCvModuleEdit(std::move(change));
+	}
 };
 
-inline void addDirectCvRanges(ui::Menu* menu, std::atomic<bool>& range) {
+inline void addDirectCvRanges(ui::Menu* menu, std::atomic<bool>& range, int64_t moduleId = -1) {
 	for (bool bipolar : {false, true}) {
 		menu->addChild(createCheckMenuItem(bipolar ? "\u00b15 V (bipolar)" : "0\u201310 V", "",
 			[&range, bipolar] { return range.load(std::memory_order_relaxed) == bipolar; },
-			[&range, bipolar] { range.store(bipolar, std::memory_order_relaxed); }));
+			[&range, bipolar, moduleId] {
+				applyCvModuleEdit(moduleId, "change CV range", [&] { range.store(bipolar, std::memory_order_relaxed); });
+			}));
 	}
 }
 
-inline void openCvSettings(CvControl& control, const std::string& label) {
+inline void openCvSettings(CvControl& control, const std::string& label, int64_t moduleId = -1) {
 	auto* menu = createMenu();
 	menu->addChild(createMenuLabel(label + " \u00b7 CV modulation"));
 	for (bool additive : {false, true}) {
 		menu->addChild(createCheckMenuItem(additive ? "Add to knob" : "CV sets value", "",
 			[&control, additive] { return control.additive.load(std::memory_order_relaxed) == additive; },
-			[&control, additive] { control.additive.store(additive, std::memory_order_relaxed); }));
+			[&control, additive, moduleId] {
+				applyCvModuleEdit(moduleId, "change CV mode", [&] { control.additive.store(additive, std::memory_order_relaxed); });
+			}));
 	}
 	menu->addChild(createMenuLabel("Direct CV range"));
-	addDirectCvRanges(menu, control.bipolar);
+	addDirectCvRanges(menu, control.bipolar, moduleId);
 	if(control.field.supported)
-		menu->addChild(createSubmenuItem("Video field",control.field.depth||control.field.offset?"Active":"Off",[&control](ui::Menu* sub){fieldMenu(sub,control.field);}));
-	auto* slider = new CvDepthSlider(control);
+		menu->addChild(createSubmenuItem("Video field",control.field.depth||control.field.offset?"Active":"Off",[&control,moduleId](ui::Menu* sub){fieldMenu(sub,control.field,moduleId);}));
+	auto* slider = new CvDepthSlider(control, moduleId);
 	menu->addChild(slider);
-	menu->addChild(new CvOffsetSlider(control));
+	menu->addChild(new CvOffsetSlider(control, moduleId));
 	menu->addChild(createMenuLabel("Direction"));
 	for (bool inverted : {false, true}) {
 		auto* option = createMenuItem<CvDirectionItem>(inverted ? "Inverted" : "Normal");
 		option->depth = &slider->depth;
 		option->inverted = inverted;
+		option->moduleId = moduleId;
 		menu->addChild(option);
 	}
 	menu->addChild(new ui::MenuSeparator);

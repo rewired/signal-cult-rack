@@ -2,6 +2,29 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
+## 2.3.3
+
+### ⚠️ Breaking change — Rift is now Strange Pact
+
+**Back up your patches and presets before updating.** The module ID changed from `Rift` to `StrangePact`. Rack cannot automatically restore the old module or its cables. There is no automatic conversion.
+
+1. Before upgrading, open each affected patch in [Signal Cult 2.3.2](https://github.com/rewired/signal-cult-rack/releases/tag/v2.3.2). Save a copy and record the Rift settings and cable connections.
+2. In 2.3.3, open the copy, add **Strange Pact**, restore the settings and reconnect the cables. Recreate any Rift presets you use.
+3. Check the result and save under a new name. Keep the original file for use with 2.3.2.
+
+The bundled examples and manuals now use Strange Pact.
+
+### Panels and playback
+
+- Panel footers now clear the screws consistently. The accent stripes on Plate 2P, 4P and 8P stay softly lit when you dim the rack.
+- Score handles reversed phrases more reliably. Tape handles scanner boundaries at high sample rates, and Particles guards against invalid signal values.
+- Disconnecting a gate resets its state. More CV settings and digital video cable changes support Undo and Redo.
+- Shader Rite keeps the initial CV values during offline export. Video fixes also cover overlapping subtitles, recording errors and graphics resource cleanup.
+
+### System requirements
+
+Signal Cult requires macOS 11 or later on Mac. For video clip playback and export, [install FFmpeg and ffprobe](https://docs.signal-cult.works/video/#ffmpeg) and restart Rack.
+
 ## 2.3.2
 
 ### Video fixes

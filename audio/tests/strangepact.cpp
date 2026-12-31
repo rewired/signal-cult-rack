@@ -1,8 +1,8 @@
-#include "../src/rift/engine.hpp"
+#include "../src/strangepact/engine.hpp"
 #include <cassert>
 #include <cstdio>
 #include <limits>
-using namespace rift;
+using namespace strangepact;
 int main() {
     Engine e;
     Settings s;

@@ -202,6 +202,8 @@ struct FilterRite : sc::ModuleBase {
     AnalyzerHistory scope;
 
     std::atomic<bool> notes{false};
+    std::atomic<bool> installing{false};
+    StepData lastStep{};
     int divider=0;
     FilterRite() {
         config(PARAM_END,NOTE+1,2);initSequence();
@@ -359,10 +361,11 @@ struct FilterRite : sc::ModuleBase {
             cvConn[i]=inputs[i].isConnected();
         }
         const auto cv = controlFrame();
-        const int playing=advanceList(cv);
+        const bool updating = installing.load(std::memory_order_acquire);
+        const int playing = updating ? -1 : advanceList(cv);
         const auto& audition=preview.read();
         const int slot=audition.active?-1:playing;
-        const auto step=audition.active?audition.step:readStep(slot);
+        const auto step=audition.active?audition.step:(updating?lastStep:(lastStep=readStep(slot)));
         if(audition.active){
             for(int i=0;i<4;i++){
                 baseVal[browserParam(i)]=audition.main[i];
@@ -502,9 +505,10 @@ std::string ExtraQuantity::getLabel() {
     auto title=extra(std::lround(static_cast<FilterRite*>(module)->shown(TYPE)),paramId);
     return title.empty()?name+" (inactive)":title;
 }
+static Model* filterRiteModel=nullptr;
 void ControlModule::process(const ProcessArgs&){
-    auto* host=dynamic_cast<FilterRite*>(rightExpander.module);
-    if(!host)return;
+    if(!rightExpander.module||rightExpander.module->model!=filterRiteModel)return;
+    auto* host=static_cast<FilterRite*>(rightExpander.module);
     auto& msg=*static_cast<CvFrame*>(host->leftExpander.producerMessage);
     msg.addressed=inputs[0].isConnected();msg.address=finiteOrZero(inputs[0].getVoltage());
     msg.step=finiteOrZero(inputs[1].getVoltage());msg.rst=finiteOrZero(inputs[2].getVoltage());
@@ -514,6 +518,6 @@ void ControlModule::process(const ProcessArgs&){
 #include "panel.hpp"
 }
 void registerFilterRite(Plugin* p) {
-    p->addModel(createModel<FilterRite,FilterWidget>("FilterRite"));
+    filterRiteModel=createModel<FilterRite,FilterWidget>("FilterRite");p->addModel(filterRiteModel);
     controlModel=createModel<ControlModule,ControlWidget>("FilterRiteCV");p->addModel(controlModel);
 }

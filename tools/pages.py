@@ -100,7 +100,7 @@ MANUALS = {
     'audio/filtercult': 'FilterRite.html',
     'audio/overchoir': 'Overchoir.html',
     'audio/ampcone': 'AmpCone.html',
-    'audio/rift': 'Strange Pact.html',
+    'audio/strange-pact': 'Strange Pact.html',
     'audio/tape': 'Tape.html',
     'audio/tension': 'Tension.html',
     'audio/revenant': 'Revenant.html',

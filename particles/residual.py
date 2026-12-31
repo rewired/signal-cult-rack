@@ -49,9 +49,9 @@ targets = {1: 8, 2: 11, 3: 5, 4: 14, 5: 4, 6: 3, 7: 6, 8: 7, 9: 12, 0: 15}
 goto["data"]["jumpPoints"] = [dict(moduleIds=[targets[key]], zoom=-.18)
                               for key in [*range(1, 10), 0]]
 # Preserve the Red Thread attractors but remove dormant CV influences.
-rift = {p["id"]: p["value"] for p in red[3]["params"] if not 21 <= p["id"] <= 41}
-rift.update({6: .055, 13: .05, 48: .19, 49: .46, 71: 2, 72: 2})
-place(red[3], 3, 10, 0, 48, "Entangled pair", peach, rift)
+strange_pact = {p["id"]: p["value"] for p in red[3]["params"] if not 21 <= p["id"] <= 41}
+strange_pact.update({6: .055, 13: .05, 48: .19, 49: .46, 71: 2, 72: 2})
+place(red[3], 3, 10, 0, 48, "Entangled pair", peach, strange_pact)
 place(ring[1], 1, 58, 0, 8, "Run gates", yellow)
 place(ring[12], 12, 66, 0, 6, "Restart", yellow)
 place(ring[601], 601, 72, 0, 4)

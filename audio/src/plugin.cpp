@@ -7,7 +7,7 @@ void registerNixie(rack::Plugin*);
 void registerTension(rack::Plugin*);
 void registerRevenant(rack::Plugin*);
 void registerTape(rack::Plugin*);
-void registerRift(rack::Plugin*);
+void registerStrangePact(rack::Plugin*);
 void registerScore(rack::Plugin*);
 void registerOverchoir(rack::Plugin*);
 void registerAmpCone(rack::Plugin*);
@@ -25,7 +25,7 @@ void registerAudio(rack::Plugin* plugin) {
     registerOverchoir(plugin);
     registerAmpCone(plugin);
 
-    registerRift(plugin);
+    registerStrangePact(plugin);
     registerTape(plugin);
     registerTension(plugin);
     registerRevenant(plugin);

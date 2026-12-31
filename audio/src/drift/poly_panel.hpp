@@ -6,7 +6,7 @@ template <bool input> struct PolyPanel : app::ModuleWidget {
         std::string file = input ? "res/DriftInPoly" : "res/DriftOutPoly";
         setPanel(createPanel(asset::plugin(pluginInstance, file + ".svg"),
                              asset::plugin(pluginInstance, file + "-dark.svg")));
-        sc::ui::addPanelBrand(*this, pluginInstance, input ? "drift in" : "drift out", 14, 88, false);
+        sc::ui::addPanelBrand(*this, pluginInstance, input ? "drift in" : "drift out", 14, 88, true, "SIGNAL CULT AUDIO");
         sc::ui::addPanelScrews(*this, m);
         sc::ui::addDockLight(*this, m ? &m->connected : nullptr, !input);
         auto caption = [&](float x, float y, float w, std::string text, bool inverse = false) {
@@ -15,7 +15,6 @@ template <bool input> struct PolyPanel : app::ModuleWidget {
         caption(85, 15, 28, "POLY");
         caption(8, 55, 104, "POLY  x8", !input);
         caption(8, 327, 104, "8 BUSES", !input);
-        caption(14, 364, 92, "SIGNAL CULT");
         for (int i = 0; i < 8; i++) {
             float y = panel::row(i);
             if (input)

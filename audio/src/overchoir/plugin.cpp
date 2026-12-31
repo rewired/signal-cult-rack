@@ -207,7 +207,7 @@ struct Panel : sc::ui::CvBankPanel {
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Overchoir.svg"),
                              asset::plugin(pluginInstance, "res/Overchoir-dark.svg")));
         sc::ui::addPanelScrews(*this, m);
-        sc::ui::addPanelBrand(*this, pluginInstance, "overchoir", 13);
+        sc::ui::addPanelBrand(*this, pluginInstance, "overchoir", 13, 0, true, "SIGNAL CULT AUDIO");
         auto chrome = new sc::ui::ThemeFramebuffer;
         chrome->box.size = box.size;
         addChild(chrome);

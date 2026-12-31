@@ -253,7 +253,11 @@ class Deck {
     // Called outside process(), once per host rate change.
     void prepare(float sr) {
         if (sr >= 8000 && sr <= 192000) {
-            cells.resize(int(sr * 64));
+            const size_t want = size_t(int(sr * 64));
+            const bool shrink = want < cells.capacity();
+            cells.resize(want);
+            if (shrink)
+                cells.shrink_to_fit();
             strip.prepare(int(sr));
         }
         reset();
@@ -305,7 +309,7 @@ class Deck {
                     publish(column, range);
                     range = {};
                     ++column;
-                    boundary = (column + 1) * length / Columns;
+                    boundary = int(int64_t(column + 1) * length / Columns);
                 }
             }
             if (index == length)
@@ -323,11 +327,11 @@ class Deck {
 
     Output process(float sr, Stereo input, Controls c, Transport t, HeadPositions target = regular,
                    int loopFrames = 0, HeadPositions delays = {}, bool startTake = false) {
+        input = {clean(input.l), clean(input.r)};
         if (!std::isfinite(sr) || sr < 8000 || sr > 192000)
-            return {};
+            return {input, {}, {}};
         for (auto &x : c)
             x = unit(x);
-        input = {clean(input.l), clean(input.r)};
         bool init = rate != sr;
         if (init) {
             reset();

@@ -3,7 +3,7 @@
   "name": "Signal Cult",
   "brand": "Signal Cult",
   "author": "Signal Cult",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "license": "GPL-3.0-or-later",
   "manualUrl": "https://docs.signal-cult.works/",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack",
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "slug": "Rift",
+      "slug": "StrangePact",
       "name": "Strange Pact",
       "description": "Coupled chaos synthesizer with six encounter modes, shared XY memory, Echoes, Harmonic Pact, pitch CV, recall and contact triggers, motion CV, image sampling, stereo audio, video and two masks",
       "tags": [
@@ -152,7 +152,7 @@
         "LFO",
         "Polyphonic"
       ],
-      "manualUrl": "https://docs.signal-cult.works/audio/rift/#rift"
+      "manualUrl": "https://docs.signal-cult.works/audio/strange-pact/#strange-pact"
     },
     {
       "slug": "Tape",

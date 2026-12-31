@@ -7,10 +7,10 @@
 namespace particles {
 using Controls = std::array<float, 8>;
 inline float unit(float x) {
-    return std::clamp(x, 0.f, 1.f);
+    return std::isfinite(x) ? std::clamp(x, 0.f, 1.f) : 0.f;
 }
 inline float limit(float x) {
-    return std::clamp(x, -1.f, 1.f);
+    return std::isfinite(x) ? std::clamp(x, -1.f, 1.f) : 0.f;
 }
 struct Random {
     uint32_t seed = 91771;
@@ -35,6 +35,8 @@ template <int N> struct Memory {
         valid = std::min(N, valid + 1);
     }
     Stereo read(float samples) const {
+        if (!std::isfinite(samples))
+            return {};
         float age = std::clamp(samples, 1.f, float(N - 1));
         int a = int(age);
         if (a > valid)
@@ -69,13 +71,18 @@ struct Imprint {
             hold = 0;
         }
         phase += dt * (.05f + speed * speed * 12);
+        if (!std::isfinite(phase))
+            phase = 0;
         phase -= std::floor(phase);
-        float x = float(phase), y = position;
+        const float pos = unit(position);
+        float x = unit(float(phase)), y = pos;
         if (mode == 3) {
-            x = unit(.5f + .5f * position * float(std::cos(phase * 6.28318530718)));
-            y = unit(.5f + .5f * position * float(std::sin(phase * 6.28318530718)));
+            x = unit(.5f + .5f * pos * float(std::cos(phase * 6.28318530718)));
+            y = unit(.5f + .5f * pos * float(std::sin(phase * 6.28318530718)));
         }
-        int index = std::min(count - 1, int(x * count)) + std::min(height - 1, int(y * height)) * count;
+        int ix = std::clamp(int(x * count), 0, count - 1);
+        int iy = std::clamp(int(y * height), 0, height - 1);
+        int index = ix + iy * count;
         float movement = old ? std::abs(row[index] - old[index]) : 0.f;
         float value = unit((row[index] - .5f) * (.5f + 3 * contrast) + .5f);
         float delta = std::abs(value - previous);
@@ -86,7 +93,8 @@ struct Imprint {
         hold = std::max(0.f, hold - dt);
         if (armed && test > threshold && hold == 0) {
             static constexpr int minor[] = {0, 2, 3, 5, 7, 8, 10};
-            int step = int(unit(.75f * value + .25f * (1 - y)) * range * 21);
+            const float safeRange = std::isfinite(range) ? std::max(0.f, range) : 0.f;
+            int step = std::max(0, int(unit(.75f * value + .25f * (1 - y)) * safeRange * 21));
             out.octaves = scale == 0   ? (2 + minor[step % 7] + 12 * (step / 7)) / 12.f - 1
                           : scale == 1 ? std::round(value * range * 36) / 12 - 1
                                        : value * range * 3 - 1;
@@ -156,6 +164,7 @@ struct Decay {
         phase = 0;
     }
     Stereo process(float dt, const Controls& c, int mode, int heads, Stereo input, bool frozen, Stereo& wet) {
+        input = {std::isfinite(input.l) ? input.l : 0.f, std::isfinite(input.r) ? input.r : 0.f};
         auto [memory, regen, wear, scatter, reverse, pitch, damping, mix] = c;
         float delay = (.025f + memory * .48f) / dt;
         float rate = std::exp2(pitch * 2 - 1);

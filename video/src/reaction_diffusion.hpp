@@ -225,7 +225,7 @@ void main() {
 		auto& m = *static_cast<R*>(module);
 		if (m.isBypassed()) {
 			resetVideo();
-			return readSampledVideo(getInput(R::INITIAL),context);
+			return readVideo(getInput(R::INITIAL),context);
 		}
 		const Size canvas = context.format.canvas({1280,720});
 		const int h = int(m.value(R::CELLS));
@@ -268,19 +268,25 @@ struct ReactionDiffusionPanel : EvaluationPanel<MapPanel, ReactionDiffusionState
 
 	void recipesMenu(ui::Menu* menu) {
 		menu->addChild(createMenuLabel("Set chemistry and reseed"));
+		if (!module) return;
+		const int64_t id = module->id;
 		for (auto recipe : recipes) {
-			menu->addChild(createMenuItem(recipe.name, "", [this,recipe] {
+			menu->addChild(createMenuItem(recipe.name, "", [id, recipe] {
+				auto* w = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(id) : nullptr;
+				auto* self = dynamic_cast<ReactionDiffusionPanel*>(w);
+				auto* target = sc::findModule<R>(id);
+				if (!self || !target) return;
 				auto* change = new history::ModuleChange;
 				change->name = "set reaction chemistry";
-				change->moduleId = module->id;
-				change->oldModuleJ = toJson();
-				module->getParamQuantity(R::FEED)->setValue(recipe.feed);
-				module->getParamQuantity(R::KILL)->setValue(recipe.kill);
-				module->getParamQuantity(R::DIFF_A)->setValue(1.f);
-				module->getParamQuantity(R::DIFF_B)->setValue(.5f);
-				change->newModuleJ = toJson();
+				change->moduleId = id;
+				change->oldModuleJ = self->toJson();
+				target->getParamQuantity(R::FEED)->setValue(recipe.feed);
+				target->getParamQuantity(R::KILL)->setValue(recipe.kill);
+				target->getParamQuantity(R::DIFF_A)->setValue(1.f);
+				target->getParamQuantity(R::DIFF_B)->setValue(.5f);
+				change->newModuleJ = self->toJson();
 				APP->history->push(change);
-				resetVideo();
+				self->resetVideo();
 			}));
 		}
 	}

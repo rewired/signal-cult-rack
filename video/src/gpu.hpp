@@ -27,10 +27,12 @@ struct RenderTarget {
 	RenderTarget& operator=(const RenderTarget&) = delete;
 
 	void release() {
-		if (fbo)
-			glDeleteFramebuffers(1, &fbo);
-		if (texture.id)
-			glDeleteTextures(1, &texture.id);
+		if (glfwGetCurrentContext()) {
+			if (fbo)
+				glDeleteFramebuffers(1, &fbo);
+			if (texture.id)
+				glDeleteTextures(1, &texture.id);
+		}
 		if(charged)*charged-=bytes;
 		charged=nullptr;
 		stats.bytes-=bytes; bytes=0;
@@ -408,7 +410,9 @@ struct VideoProgram {
 		owner=LinkedProgram::acquire(key,[&]{
 			if(specialized<0)return link(vertexSource,shaderSource);
 			std::string code(shaderSource), uniform="uniform int mode;";
-			code.replace(code.find(uniform),uniform.size(),"const int mode="+std::to_string(specialized)+";");
+			const auto modePos = code.find(uniform);
+			if (modePos == std::string::npos) return GLuint(0);
+			code.replace(modePos,uniform.size(),"const int mode="+std::to_string(specialized)+";");
 			if (fixed) {
 				const std::string shapeDecl = "uniform int shape;";
 				const std::string optionsDecl = "uniform ivec4 signalOptions;";
@@ -548,7 +552,9 @@ struct VideoProgram {
 		glUniform1f(extra, w);
 		if (pm) {
 			const Size modulationSize = secondary.id ? secondary.size : image.size;
-			glUniform2f(pmTexel, 1.f / modulationSize.width, 1.f / modulationSize.height);
+			glUniform2f(pmTexel,
+				modulationSize.width > 0 ? 1.f / modulationSize.width : 0.f,
+				modulationSize.height > 0 ? 1.f / modulationSize.height : 0.f);
 			glUniform4iv(pmModes, 1, pm->modes.data());
 			glUniform4fv(pmModulation, 1, pm->modulation.data());
 			glUniform4fv(pmPhase, 1, pm->phase.data());

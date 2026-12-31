@@ -292,8 +292,20 @@ struct LumaProbePanel : Panel, VideoConsumer {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		Panel::appendContextMenu(menu);
+		if (!module) return;
+		const int64_t id = module->id;
+		auto findSelf = [id]() -> LumaProbePanel* {
+			auto* w = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(id) : nullptr;
+			return dynamic_cast<LumaProbePanel*>(w);
+		};
 		menu->addChild(createCheckMenuItem("Async readback (adds latency)", "",
-			[this]{return sink.async;},[this]{sink.async=!sink.async;sink.readback.release();}));
+			[findSelf] { auto* self = findSelf(); return self && self->sink.async; },
+			[findSelf] {
+				if (auto* self = findSelf()) {
+					self->sink.async = !self->sink.async;
+					self->sink.readback.release();
+				}
+			}));
 	}
 	explicit LumaProbePanel(LumaProbe* module) : Panel(module, 14, "Luma Probe"), sink{module} {
 		controls(3);

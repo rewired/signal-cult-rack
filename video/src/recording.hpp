@@ -122,7 +122,11 @@ private:
 			}
 			const uint64_t stopAt = capture.pixels.empty() ? end : capture.slot;
 			for (; written < stopAt; ++written, ++repeated) {
-				if (!written || !encoder.repeat(error)) {
+				if (!written) {
+					fail("No initial frame to repeat");
+					return;
+				}
+				if (!encoder.repeat(error)) {
 					fail(error);
 					return;
 				}

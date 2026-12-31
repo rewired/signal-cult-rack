@@ -1,5 +1,4 @@
 #include <rack.hpp>
-#include <sc/ui.hpp>
 
 void registerAudio(rack::Plugin*);
 void registerVideo(rack::Plugin*);

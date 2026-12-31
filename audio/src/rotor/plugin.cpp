@@ -264,7 +264,7 @@ struct Rotor : sc::ui::CvBankModule {
         linked = false;
     }
     void onReset(const ResetEvent& e) override {
-        Module::onReset(e);
+        CvBankModule::onReset(e);
         previousType.store(-1);
         channels = skip = 0;
         speed = angle = energy = beforeRPM = shownReceiver = 0.f;

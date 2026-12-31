@@ -470,7 +470,8 @@ struct Mesh : VectorControls<15> {
             next.path=path;
         if(!next.path.empty()) {
             auto* values=json_object_get(data,"materialReflect");
-            for(size_t i=0;i<json_array_size(values);++i) {
+            const size_t nValues=std::min<size_t>(json_array_size(values),513);
+            for(size_t i=0;i<nValues;++i) {
                 auto* item=json_array_get(values,i);
                 next.reflections.push_back(json_is_number(item)?std::clamp(json_number_value(item),0.,2.):1.);
             }
@@ -516,7 +517,7 @@ struct MeshDepthScratch {
         uint64_t depthBytes=0;
         ~Surface() { release(); }
         void release() {
-            if(depth) glDeleteRenderbuffers(1,&depth);
+            if(depth && glfwGetCurrentContext()) glDeleteRenderbuffers(1,&depth);
             depth=0;
             stats.bytes-=depthBytes; depthBytes=0;
             color.release();

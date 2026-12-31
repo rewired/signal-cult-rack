@@ -15,7 +15,8 @@ struct Rhythm {
     uint64_t cells=0, upper=0;
     bool follow=false;
     int level(int j) const {
-        int i=j%size;
+        if (size <= 0) return 0;
+        int i=((j%size)+size)%size;
         return ((i<32?cells:upper) >> (2*(i%32))) & 3;
     }
     void set(int i,int value) {
@@ -25,8 +26,10 @@ struct Rhythm {
     }
     void toggle(int i) { set(i,level(i)+1); }
     void rotate(int amount) {
+        if (size <= 0) return;
         auto original=*this;
-        for(int i=0;i<size;++i) set(i,original.level((i+size-amount)%size));
+        int shift=((amount%size)+size)%size;
+        for(int i=0;i<size;++i) set(i,original.level(i+size-shift));
     }
     void duplicate() {
         int old=size;
@@ -61,21 +64,21 @@ struct Rhythm {
     bool parse(const std::string& token) {
         auto sep=token.find(':');
         if(token.empty() || token[0]!='@' || sep==std::string::npos) return false;
-        size=int(token.size()-sep-1);
-        if(size<1 || size>64) return false;
-        follow=sep>1 && token[sep-1]=='+';
-        cells=upper=0;
-        for(int i=0;i<size;++i) {
+        Rhythm tmp;
+        tmp.size=int(token.size()-sep-1);
+        if(tmp.size<1 || tmp.size>64) return false;
+        tmp.follow=sep>1 && token[sep-1]=='+';
+        tmp.cells=tmp.upper=0;
+        for(int i=0;i<tmp.size;++i) {
             auto k=std::string("xXo-").find(token[sep+i+1]);
             if(k==std::string::npos) return false;
-            set(i,int(k));
+            tmp.set(i,int(k));
         }
         for(int b=0;b<=6;++b)
             for(int f=1;f<=7;++f) {
-                base=b; form=f;
-                if(code()==token) return true;
+                tmp.base=b; tmp.form=f;
+                if(tmp.code()==token) { *this=tmp; return true; }
             }
-        *this=Rhythm{};
         return false;
     }
     static double duration(const std::string& t) {
@@ -107,10 +110,12 @@ struct RhythmSlot {
         out=r.form?r:Rhythm{};
         return true;
     }
-    Rhythm load() const {
+    // UI/JSON-thread blocking read; audio thread must use non-blocking read().
+    Rhythm loadBlocking() const {
         Rhythm r;
         while(!read(r)) {}
         return r;
     }
+    Rhythm load() const { return loadBlocking(); }
 };
 }

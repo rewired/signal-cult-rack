@@ -103,17 +103,17 @@
   "title": "Strange Pact · Signal Cult Audio",
   "titleSuffix": "Strange Pact · Signal Cult Audio",
   "assets": {
-    "Rift-dark": "media/Rift-dark.webp",
-    "Rift-light": "media/Rift-light.webp"
+    "StrangePact-dark": "media/StrangePact-dark.webp",
+    "StrangePact-light": "media/StrangePact-light.webp"
   },
   "pages": [
     {
-      "id": "rift",
+      "id": "strange-pact",
       "name": "Strange Pact",
       "group": "Audio and motion",
       "title": "Strange Pact — Coupled Chaos Synthesizer",
       "lead": "Two strange attractors. One evolving relationship. Every encounter leaves a trace. Every trace changes what comes next. With Scars, each voice can hear where both have been, even without an image input. Strange Pact uses 48 HP. Patch a picture into the left IMAGE jack to steer both oscillators with light. Patch L and R to a quiet stereo output. The panel draws A in turquoise and B in red. Connect the right IMAGE output to Monitor to see the selected video projection without the panel map, grid or labels. Drag the center of a knob vertically for its base value. Drag its ring for signed Influence (−100% to +100%). A ±10 V signal at full Influence moves the value by up to one full turn within its limits. Right-click the panel and choose CV input position to swap jacks and knobs across the panel or in one of seven banks, numbered from left to right. Optimize for connected cables chooses each bank’s side once, based on the incoming cables. Ties keep the current side.",
-      "image": "Rift",
+      "image": "StrangePact",
       "w": 720,
       "h": 380,
       "pinMode": "rect",

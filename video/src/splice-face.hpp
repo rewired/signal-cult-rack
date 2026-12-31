@@ -83,7 +83,6 @@ struct SpliceFace : widget::TransparentWidget {
         tape(v,104,184,.16f,112,25,false);
         tape(v,105,182,-.105f,148,42,true);
         tape(v,104,335,-.15f,79,20,false);
-        drawText(v,Vec(53,368),"SIGNAL CULT VIDEO",7,NVG_ALIGN_CENTER,panelInk(),"Nunito-Bold.ttf");
         mono(157,368,"THEIA",9,rgb(0x8a8c99));
         nvgRestore(v);
     }

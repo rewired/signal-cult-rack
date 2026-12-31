@@ -69,8 +69,9 @@ struct TransferFunctionState : SynthState<TransferFunction> {
 	void resetVideo() override {readback.release();bins.fill(0);last=-1;}
 	Frame renderNode(const RenderContext& context,int) override {
 		auto& m=*static_cast<T*>(module);
+		if(m.isBypassed())return readVideo(getInput(0),context);
 		auto src=readSampledVideo(getInput(0),context);
-		if(!src.texture.id||m.isBypassed())return src;
+		if(!src.texture.id)return src;
 		SignalDraw s;
 		auto f=fieldFor(m,s,context);if(f.error)return f;
 		currentSize=src.texture.size;

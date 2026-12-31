@@ -200,9 +200,11 @@ struct Panel : BankPanel {
             sc::ui::addCvKnobPair(*this,{x+29,y},m,Score::MacroBase+i,Score::Influence+i,
                 [m,i] {
                     sc::ui::CvKnobVisualState v;
+                    v.baseNorm = 1.f;
                     if (m) {
                         auto mod = m->macro(i);
                         v.baseNorm = m->params[Score::MacroBase+i].getValue();
+                        v.signedInfluence = m->params[Score::Influence+i].getValue();
                         v.spanLow = mod.spanLow; v.spanHigh = mod.spanHigh; v.liveNorm = mod.liveNorm;
                         v.cvConnected = m->inputs[Score::MacroIn+i].isConnected();
                     }

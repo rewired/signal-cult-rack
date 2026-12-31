@@ -112,8 +112,9 @@ struct ShaderRiteCV : StyledModule {
 	}
 
 	float evalNorm(int i, float v) {
+		const float safe = std::isfinite(v) ? v : 0.f;
 		return clamp(params[P0 + i].getValue() +
-			clamp(v * 0.1f, -1.f, 1.f) * params[P0_CV + i].getValue(), 0.f, 1.f);
+			clamp(safe * 0.1f, -1.f, 1.f) * params[P0_CV + i].getValue(), 0.f, 1.f);
 	}
 
 	sc::ui::CvKnobVisualState visual(int i) {

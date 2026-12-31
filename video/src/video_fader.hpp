@@ -34,13 +34,19 @@ struct VideoFader : CvParamWidget {
 			app::ParamWidget::onButton(event);
 	}
 
+	float dragStartDepth = 0.f;
+
 	void onDragStart(const DragStartEvent& event) override {
-		if (!depthDrag)
+		if (depthDrag && modulation)
+			dragStartDepth = modulation->depth.load(std::memory_order_relaxed);
+		else
 			CvParamWidget::onDragStart(event);
 	}
 
 	void onDragEnd(const DragEndEvent& event) override {
-		if (!depthDrag)
+		if (depthDrag && modulation)
+			pushDepthUndo(dragStartDepth, modulation->depth.load(std::memory_order_relaxed));
+		else
 			CvParamWidget::onDragEnd(event);
 		depthDrag = false;
 	}
@@ -67,8 +73,18 @@ struct VideoFader : CvParamWidget {
 
 	void appendContextMenu(ui::Menu* menu) override {
 		CvParamWidget::appendContextMenu(menu);
-		if (modulation) {
-			menu->addChild(createMenuItem("Invert CV", "", [this] { modulation->depth.store(-modulation->depth.load()); }));
+		if (modulation && module) {
+			const int64_t mid = module->id;
+			const int pid = paramId;
+			menu->addChild(createMenuItem("Invert CV", "", [mid, pid] {
+				auto* panel = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(mid) : nullptr;
+				auto* knob = panel ? dynamic_cast<VideoFader*>(panel->getParam(pid)) : nullptr;
+				if (knob && knob->modulation) {
+					const float before = knob->modulation->depth.load(std::memory_order_relaxed);
+					knob->modulation->depth.store(-before, std::memory_order_relaxed);
+					knob->pushDepthUndo(before, -before);
+				}
+			}));
 		}
 	}
 

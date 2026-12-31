@@ -31,7 +31,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'rift': 'Strange Pact', 'tape': 'Tape', 'tension': 'Tension', 'revenant': 'Revenant', 'nixie': 'Cold Cathode', 'hot-cathode': 'Hot Cathode', 'rotor': 'rotor', 'particles': 'Particles'}
+manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'strange-pact': 'Strange Pact', 'tape': 'Tape', 'tension': 'Tension', 'revenant': 'Revenant', 'nixie': 'Cold Cathode', 'hot-cathode': 'Hot Cathode', 'rotor': 'rotor', 'particles': 'Particles'}
 for key, name in manual_names.items():
     config = root.parent / "particles/docs" if key == "particles" else root / "docs" / key
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
@@ -60,7 +60,7 @@ if site:
         root / 'docs/filtercult/media/control-dark.png',
         root / 'docs/score/media/ScoreIn-dark.webp', root / 'docs/score/media/ScoreOut-dark.webp',
         root / 'docs/ampcone/media/Amp-dark.webp', root / 'docs/ampcone/media/Cone-dark.webp',
-        root / 'docs/rift/media/Rift-dark.webp', root / 'docs/tape/media/Tape-dark.webp',
+        root / 'docs/strange-pact/media/StrangePact-dark.webp', root / 'docs/tape/media/Tape-dark.webp',
         root / 'docs/tension/media/Tension-dark.webp',
         root / 'docs/revenant/media/Revenant-dark.webp',
         root / 'docs/nixie/media/Nixie-dark.webp',

@@ -107,7 +107,7 @@ struct Analysis {
 					table[(layer[n]*rows+y)*stride+4+j]={a*c+b*s,b*c-a*s,float(n),0};
 				}
 			}
-			for (int i=1;i<bins;i+=2) in[i]=0;
+			for (int i=1;i<2*bins;i+=2) in[i]=0;
 		}
 		std::sort(groups.begin(),groups.end());
 		group=groups[rows/2];

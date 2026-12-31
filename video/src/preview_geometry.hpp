@@ -29,6 +29,8 @@ inline int edges(int x, int y, int w, int h, int margin) {
 inline Rect drag(Rect start, int edge, int dx, int dy, Size canvas) {
 	if (!edge)
 		return {start.x + dx, start.y + dy, start.w, start.h};
+	if (canvas.width < 1 || canvas.height < 1)
+		return start;
 	const double ratio = double(canvas.width) / canvas.height;
 	const double dw = edge & Left ? -dx : dx;
 	const double dh = edge & Top ? -dy : dy;
@@ -47,6 +49,9 @@ inline Rect drag(Rect start, int edge, int dx, int dy, Size canvas) {
 
 // Fit the project canvas first, then letterbox the input within it.
 inline Size fit(Size framebuffer, Size canvas, Size source) {
+	if (framebuffer.width < 1 || framebuffer.height < 1 || canvas.width < 1 || canvas.height < 1 ||
+		source.width < 1 || source.height < 1)
+		return {1, 1};
 	const double scale = std::min(double(framebuffer.width) / canvas.width, double(framebuffer.height) / canvas.height)
 		* std::min(double(canvas.width) / source.width, double(canvas.height) / source.height);
 	return {std::max(1, int(std::round(source.width * scale))),

@@ -59,8 +59,8 @@ template <int K, class Engine> struct Device : StyledModule {
         else
             core.reset();
     }
-    int mode() { return int(params[16].getValue()); }
-    int option() { return int(params[17].getValue()); }
+    int mode() { return clamp(int(std::round(params[16].getValue())), 0, 3); }
+    int option() { return clamp(int(std::round(params[17].getValue())), 0, 2); }
     Stereo input() {
         float l = inputs[0].getVoltage();
         return Stereo{l, inputs[1].getNormalVoltage(l)} * .2f;
@@ -202,7 +202,10 @@ struct ImageReader {
                 glViewport(0, 0, size.width, size.height);
                 program.draw(Pass::ReadRaster, size, src.texture);
                 std::array<float, ScanImage::width * ScanImage::height> raw;
-                glReadPixels(0, 0, size.width, size.height, GL_RED, GL_FLOAT, raw.data());
+                {
+                    TightPack pack;
+                    glReadPixels(0, 0, size.width, size.height, GL_RED, GL_FLOAT, raw.data());
+                }
                 for (int i = 0; i < size.width * size.height; i++)
                     line.pixels[i] = raw[textureIndex(size, i)];
                 line.valid = true;
@@ -218,7 +221,7 @@ template <class M, class Base = Panel> struct Face : Base {
     static constexpr int k = M::kind;
     explicit Face(M* m) : Base(m, 18, specs[k].name), device(m) {
         if (k)
-            this->productFooter = "SIGNAL CULT AUDIO";
+            this->brand->footerText = "SIGNAL CULT AUDIO";
         const auto& s = specs[k];
         for (int j = 0; j < 2; j++) {
             auto labels = j ? s.options : s.modes;

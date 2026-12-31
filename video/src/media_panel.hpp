@@ -590,34 +590,59 @@ struct MediaPanel : EvaluationPanel<VideoNode, MediaState> {
 	void appendContextMenu(ui::Menu* menu) override {
 		VideoNode::appendContextMenu(menu);
 		auto* media = static_cast<Media*>(module);
+		if (!media)
+			return;
+		const int64_t id = media->id;
 		menu->addChild(createIndexSubmenuItem("Media sizing", Media::sizingOptions,
-			[media] { return media->sizingChoice(); },
-			[media](size_t option) { media->getParamQuantity(Media::SIZING)->setValue(option); }));
+			[id] { auto* m = sc::findModule<Media>(id); return m ? m->sizingChoice() : size_t(0); },
+			[id](size_t option) {
+				if (auto* m = sc::findModule<Media>(id))
+					m->getParamQuantity(Media::SIZING)->setValue(option);
+			}));
 		menu->addChild(createCheckMenuItem("Native BT.709 4:2:0 (reload clip)", "",
-			[media]{return media->player.native420;},[media]{media->player.toggleNative420();}));
+			[id] { auto* m = sc::findModule<Media>(id); return m && m->player.native420; },
+			[id] { if (auto* m = sc::findModule<Media>(id)) m->player.toggleNative420(); }));
 #ifdef _WIN32
 		menu->addChild(createCheckMenuItem("D3D11VA for 10-bit HEVC (experimental)", "",
-			[media]{return media->player.upload->hardware.load();},[media]{
-				auto& p=media->player;
-				p.configureDecoder(p.native420,!p.upload->hardware,p.upload->threads);
+			[id] { auto* m = sc::findModule<Media>(id); return m && m->player.upload->hardware.load(); },
+			[id] {
+				if (auto* m = sc::findModule<Media>(id)) {
+					auto& p = m->player;
+					p.configureDecoder(p.native420, !p.upload->hardware, p.upload->threads);
+				}
 			}));
 #endif
 		menu->addChild(createIndexSubmenuItem("Software decoder threads (reload clip)", {"Auto","4","6"},
-			[media]()->size_t{int t=media->player.upload->threads;return t==4?1:t==6?2:0;},
-			[media](size_t option){
-				auto& p=media->player;
-				p.configureDecoder(p.native420,p.upload->hardware,option==1?4:option==2?6:0);
+			[id]() -> size_t {
+				auto* m = sc::findModule<Media>(id);
+				int t = m ? m->player.upload->threads.load() : 0;
+				return t == 4 ? 1 : t == 6 ? 2 : 0;
+			},
+			[id](size_t option) {
+				if (auto* m = sc::findModule<Media>(id)) {
+					auto& p = m->player;
+					p.configureDecoder(p.native420, p.upload->hardware, option == 1 ? 4 : option == 2 ? 6 : 0);
+				}
 			}));
 		menu->addChild(createCheckMenuItem("Ping-pong loop", "",
-			[media] { return media->player.snapshot().pingPong; },
-			[media] { media->player.togglePingPong(); }));
+			[id] { auto* m = sc::findModule<Media>(id); return m && m->player.snapshot().pingPong; },
+			[id] { if (auto* m = sc::findModule<Media>(id)) m->player.togglePingPong(); }));
 		menu->addChild(createIndexSubmenuItem("Pulses per clip", Media::clockLabels,
-			[media] { return static_cast<size_t>(media->getParam(Media::CLOCK_LENGTH).getValue()); },
-			[media](size_t option) { media->getParamQuantity(Media::CLOCK_LENGTH)->setValue(option); }));
+			[id] { auto* m = sc::findModule<Media>(id); return m ? static_cast<size_t>(m->getParam(Media::CLOCK_LENGTH).getValue()) : size_t(0); },
+			[id](size_t option) {
+				if (auto* m = sc::findModule<Media>(id))
+					m->getParamQuantity(Media::CLOCK_LENGTH)->setValue(option);
+			}));
 		menu->addChild(createIndexSubmenuItem("Playhead and clock interpolation", Media::interpolationOptions,
-			[media] { return static_cast<size_t>(media->getParam(Media::INTERPOLATION).getValue()); },
-			[media](size_t option) { media->getParamQuantity(Media::INTERPOLATION)->setValue(option); }));
-		menu->addChild(createMenuItem("Clear media", "", [media] { media->player.load(""); }, state.path.empty()));
+			[id] { auto* m = sc::findModule<Media>(id); return m ? static_cast<size_t>(m->getParam(Media::INTERPOLATION).getValue()) : size_t(0); },
+			[id](size_t option) {
+				if (auto* m = sc::findModule<Media>(id))
+					m->getParamQuantity(Media::INTERPOLATION)->setValue(option);
+			}));
+		menu->addChild(createMenuItem("Clear media", "", [id] {
+			if (auto* m = sc::findModule<Media>(id))
+				m->player.load("");
+		}, state.path.empty()));
 	}
 };
 

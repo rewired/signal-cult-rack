@@ -240,7 +240,7 @@ struct Layout::Data {
             if (end==std::string::npos) end=str.size();
             int line=int(lines.size());
             lines.push_back(0);
-            std::map<unsigned,size_t> logical;
+            std::map<unsigned,std::vector<size_t>> logical;
             SBCodepointSequence seq{SBStringEncodingUTF8,const_cast<char*>(str.data()+start),end-start};
             auto algo=seq.stringLength ? SBAlgorithmCreate(&seq) : nullptr;
             for (size_t pos=0;algo && pos<seq.stringLength;) {
@@ -277,7 +277,7 @@ struct Layout::Data {
                             for (unsigned j=0;j<n;++j) {
                                 auto byte=info[j].cluster;
                                 if (clusters.empty() || clusters.back().byte!=byte) {
-                                    logical[byte]=clusters.size();
+                                    logical[byte].push_back(clusters.size());
                                     clusters.emplace_back();
                                     auto& c=clusters.back();
                                     c.byte=byte;
@@ -303,15 +303,24 @@ struct Layout::Data {
             }
             if (algo) SBAlgorithmRelease(algo);
             bool newWord=true;
-            for (auto kv:logical) {
-                auto& c=clusters[kv.second];
-                if (c.space) { newWord=true; continue; }
+            for (const auto& kv:logical) {
+                bool isSpace=true;
+                for (size_t idx:kv.second)
+                    if (!clusters[idx].space) { isSpace=false; break; }
+                if (isSpace) { newWord=true; continue; }
                 if (newWord) words.push_back(0);
                 newWord=false;
-                c.word=int(words.size())-1;
-                c.number=characters++;
-                c.inWord=words.back()++;
-                c.inLine=lines.back()++;
+                const int wordIdx=int(words.size())-1;
+                const int charIdx=characters++;
+                const int inWordIdx=words.back()++;
+                const int inLineIdx=lines.back()++;
+                for (size_t idx:kv.second) {
+                    auto& c=clusters[idx];
+                    c.word=wordIdx;
+                    c.number=charIdx;
+                    c.inWord=inWordIdx;
+                    c.inLine=inLineIdx;
+                }
             }
             start=end+1;
         }

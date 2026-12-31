@@ -176,7 +176,7 @@ struct CvParamWidget : app::Knob {
 
 	void showCvSettings() {
 		if (auto* quantity = getParamQuantity())
-			openCvSettings(*modulation, quantity->getLabel());
+			openCvSettings(*modulation, quantity->getLabel(), module ? module->id : -1);
 	}
 
 	void onButton(const ButtonEvent& event) override {
@@ -189,12 +189,24 @@ struct CvParamWidget : app::Knob {
 	}
 
 	void appendContextMenu(ui::Menu* menu) override {
-		if (!modulation)
+		if (!modulation || !module)
 			return;
-		menu->addChild(createMenuItem("CV modulation\u2026", cvSettingsShortcut, [this] { showCvSettings(); }));
+		const int64_t mid = module->id;
+		const int pid = paramId;
+		auto findSelf = [mid, pid]() -> CvParamWidget* {
+			auto* panel = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(mid) : nullptr;
+			return panel ? dynamic_cast<CvParamWidget*>(panel->getParam(pid)) : nullptr;
+		};
+		menu->addChild(createMenuItem("CV modulation\u2026", cvSettingsShortcut, [findSelf] {
+			if (auto* self = findSelf())
+				self->showCvSettings();
+		}));
 		const float depth = modulation->depth.load(std::memory_order_relaxed);
 		menu->addChild(createMenuLabel(string::f("CV depth %+.0f%%", depth * 100.f)));
-		menu->addChild(createMenuItem("Clear Influence", "", [this] { clearInfluence(); }));
+		menu->addChild(createMenuItem("Clear Influence", "", [findSelf] {
+			if (auto* self = findSelf())
+				self->clearInfluence();
+		}));
 	}
 };
 
@@ -464,7 +476,7 @@ struct PanelMark {
 };
 
 struct Panel : sc::ui::CvBankPanel {
-	PanelMark faviconMark;
+	sc::ui::PanelBrand* brand = nullptr;
 	PanelMark headerMark;
 	static constexpr float inset = sc::ui::kPanelInset;
 	static constexpr float titleX = 16.f;
@@ -492,33 +504,25 @@ struct Panel : sc::ui::CvBankPanel {
 					quantity->name = string::uppercase(quantity->name);
 			}
 		}
-		faviconMark.load("signal-cult-favicon");
 		if (headerLogo)
 			headerMark.load(headerLogo);
 		const std::string assetName = "res/Panel" + std::to_string(hp * 15);
 		setPanel(createPanel(asset::plugin(pluginInstance, assetName + ".svg"),
 			asset::plugin(pluginInstance, assetName + "-dark.svg")));
-		if (!headerMark.light || !headerMark.dark)
-			sc::ui::addPanelBrand(*this, pluginInstance, string::lowercase(name).c_str(), titleX, box.size.x - 16.f, false);
+		const auto title = string::lowercase(name);
+		auto* chrome = sc::ui::addPanelBrand(*this, pluginInstance,
+			headerMark.light && headerMark.dark ? nullptr : title.c_str(), titleX,
+			box.size.x - 16.f, true, "SIGNAL CULT VIDEO");
+		brand = chrome->getFirstDescendantOfType<sc::ui::PanelBrand>();
 		sc::ui::addPanelScrews(*this, module);
 	}
 
 	void draw(const DrawArgs& args) override {
 		ModuleWidget::draw(args);
-		nvgSave(args.vg);
-		const float center = box.size.x / 2;
-		nvgTextLetterSpacing(args.vg, 1);
 		if (headerMark.light && headerMark.dark)
 			headerMark.draw(args.vg, Vec(titleX, titleY), 30.f, true);
-		const bool narrow = box.size.x < 135.f;
-        nvgTextLetterSpacing(args.vg, narrow ? .4f : 1.1f);
-        const bool mark = faviconMark.draw(args.vg, Vec(center - (narrow ? 36.f : 46.f), 368), narrow ? 13.f : 16.f);
-		drawText(args.vg, Vec(center + (mark ? 8.f : 0.f), 368), productFooter, narrow ? 7 : 8, NVG_ALIGN_CENTER,
-			themed(0x141414, 0xf4f3ef), "Nunito-Bold.ttf");
-		nvgRestore(args.vg);
 	}
 
-	const char* productFooter = "SIGNAL CULT VIDEO";
 	static constexpr float rowTop(int row) { return bodyTop + rowPitch * row; }
 	static constexpr float rowY(int row) { return rowTop(row) + rowPitch / 2.f; }
 	float columnPitch(int count, float left = 0.f) const { return (box.size.x - left - inset) / count; }

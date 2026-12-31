@@ -97,6 +97,21 @@ void testSchmittGate() {
     assert(!gate.isHigh());
     assert(gate.process(1.05f));
     assert(gate.isHigh());
+
+    // Disconnecting a cable while HIGH must reset the gate to LOW.
+    rack::engine::Input input;
+    input.channels = 1;
+    input.voltages[0] = 5.0f;
+    gate.reset();
+    assert(!gate.process(0.0f)); // UNINITIALIZED -> LOW
+    assert(gate.process(input));
+    assert(gate.isHigh());
+    input.channels = 0;
+    assert(!gate.process(input));
+    assert(!gate.isHigh());
+    input.channels = 1;
+    assert(gate.process(input));
+    assert(gate.isHigh());
 }
 
 void testCvModulation() {
@@ -151,6 +166,15 @@ void testLayoutGrid() {
     assert(approx(sc::ui::rowY(0), 66.f));
     assert(approx(sc::ui::rowY(1), 104.f));
     assert(approx(sc::ui::rowY(2), 142.f));
+    sc::ui::PlateStrips strips;
+    assert(strips.emission(1.f) == 0.f && strips.emission(2.f) == 0.f);
+    assert(strips.emission(0.f) == .32f && strips.emission(.5f) == .08f);
+    strips.vertical(15.f, 54.f, 343.f, sc::rgbHex(0x6491ff));
+    assert(strips.count == 1 && strips.bars[0].size.y == 289.f);
+    strips.horizontal(60.f, 124.5f, 291.f, sc::rgbHex(0xe5334b));
+    assert(strips.count == 2 && strips.bars[0].pos.y == 123.f && strips.bars[1].pos.y == 289.5f);
+    assert(strips.color.r > strips.color.b);
+
     assert(sc::ui::isSignalCultPlatePlugin("SignalCultAudio"));
     assert(sc::ui::isSignalCultPlatePlugin("SignalCultVideo"));
     assert(sc::ui::isSignalCultPlatePlugin("SignalCultLink"));

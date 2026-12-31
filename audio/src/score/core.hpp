@@ -471,6 +471,8 @@ struct Plan {
         int64_t pos = local ? at.now % (unit * lane.units()) : at.now;
         auto boundary = [unit](double u){ return int64_t(std::llround(u * unit)); };
         const auto period = boundary(p.span);
+        if (period <= 0)
+            return {};
         int64_t t = pos % period;
         int64_t next = t + at.next - at.now;
         int64_t last = t + at.last - at.now;
@@ -482,6 +484,8 @@ struct Plan {
             else
                 hi = mid;
         }
+        if (lo >= p.first + p.size)
+            lo = p.first + p.size - 1;
         auto& e = groups[lo];
         int64_t start = lo == p.first ? 0 : boundary(groups[lo - 1].end), end = boundary(e.end);
         bool first = last < start || last >= end, high = next < end;

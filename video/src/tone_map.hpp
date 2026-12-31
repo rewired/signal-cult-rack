@@ -422,8 +422,9 @@ struct ColorRampEvaluator final : ToneEvaluator {
 			context.program.draw(Pass::Palette, size, source.texture, {}, mode, hue, contrast, mix, offset, {}, {}, nullptr, &mapping);
 			return {target.texture};
 		}
-		if (!updateStops(context))
-			return {{}, "Could not allocate ramp lookup"};
+		const char* stopError = nullptr;
+		if (!updateStops(context, stopError))
+			return {{}, stopError ? stopError : "Could not allocate ramp lookup"};
 		const auto interpolation = ramp.interpolation();
 		if (!pointwise::useReference) {
 			pointwise::ColorRamp op{pointwise::RampSource(mode), interpolation, mix, offset, reverse};
@@ -435,16 +436,21 @@ struct ColorRampEvaluator final : ToneEvaluator {
 		return applyTone(context, source, Pass::ColorRamp, mode, mix, offset, int(interpolation), &mapping);
 	}
 
-	bool updateStops(const RenderContext& context) {
+	bool updateStops(const RenderContext& context, const char*& error) {
 		const auto stops = ramp.resolvedRamp(ramp.resolvedPositions());
 		const int count = static_cast<int>(stops.size());
 		std::array<Texture, tonePointLimit> colors{};
 		std::array<std::array<uint16_t, 4>, 2 * tonePointLimit> data{};
 		for (int i = 0; i < count; ++i) {
 			const auto index = stops[i].index;
-			colors[i] = readSampledVideo(GraphInput{ramp.graphId(), ColorRamp::FIRST_STOP_COLOR + int(index)}, context).texture;
-			if (!colors[i].id && static_cast<int>(index) == ramp.modStop())
-				colors[i] = readSampledVideo(GraphInput{ramp.graphId(), ColorRamp::STOP_COLOR}, context).texture;
+			const auto stopFrame = readSampledVideo(GraphInput{ramp.graphId(), ColorRamp::FIRST_STOP_COLOR + int(index)}, context);
+			if (stopFrame.error) { error = stopFrame.error; return false; }
+			colors[i] = stopFrame.texture;
+			if (!colors[i].id && static_cast<int>(index) == ramp.modStop()) {
+				const auto modFrame = readSampledVideo(GraphInput{ramp.graphId(), ColorRamp::STOP_COLOR}, context);
+				if (modFrame.error) { error = modFrame.error; return false; }
+				colors[i] = modFrame.texture;
+			}
 			for (int channel = 0; channel < 4; ++channel)
 				data[i][channel] = static_cast<uint16_t>(std::lround(ramp.stops[index].value[channel] * 65535.f));
 			data[count + i][0] = static_cast<uint16_t>(std::lround(stops[i].x * 65535.f));

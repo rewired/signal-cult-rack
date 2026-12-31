@@ -83,16 +83,21 @@ struct FormatMasterPanel : Panel {
 			if (!panel || !panel->recorder) continue;
 			auto label = "Recorder " + std::to_string(++index);
 			if (panel->offlineBusy()) continue;
-			menu->addChild(createMenuItem("Select take…", label, [dirs,panel] {
+			const int64_t recId = panel->recorder->id;
+			menu->addChild(createMenuItem("Select take…", label, [dirs, recId] {
 				auto* filters = osdialog_filters_parse("Signal Cult Take:sctake");
 				char* file = osdialog_file(OSDIALOG_OPEN, dirs.takes.u8string().c_str(), nullptr, filters);
 				osdialog_filters_free(filters);
 				if (!file) return;
-				panel->recorder->lastTake = file;
+				std::string chosen(file);
 				std::free(file);
-				panel->takeProject = dirs.project.u8string();
-				panel->selectedRate = performance::takeRate(std::filesystem::u8path(panel->recorder->lastTake));
-				panel->prompt = panel->selectedRate.numerator ? "Take selected" : "Check take file";
+				auto* widget = APP && APP->scene && APP->scene->rack ? APP->scene->rack->getModule(recId) : nullptr;
+				auto* target = dynamic_cast<RecorderPanel*>(widget);
+				if (!target || !target->recorder) return;
+				target->recorder->lastTake = std::move(chosen);
+				target->takeProject = dirs.project.u8string();
+				target->selectedRate = performance::takeRate(std::filesystem::u8path(target->recorder->lastTake));
+				target->prompt = target->selectedRate.numerator ? "Take selected" : "Check take file";
 			}));
 			if (panel->takeProject == dirs.project.u8string())
 				menu->addChild(createMenuLabel(system::getFilename(panel->recorder->lastTake)));
@@ -103,17 +108,31 @@ struct FormatMasterPanel : Panel {
 		Panel::appendContextMenu(menu);
 		if (module) projectMenu(menu);
 		menu->addChild(new ui::MenuSeparator);
-		auto* master = static_cast<FormatMaster*>(module);
-		if (master)
-			menu->addChild(createCheckMenuItem("Show render on connected monitors","",
-				[master]{return master->outputSettings().monitor;},
-				[master]{master->getParamQuantity(FormatMaster::SHOW_RENDER)->setValue(!master->outputSettings().monitor);}));
-		if (master)
+		if (auto* master = static_cast<FormatMaster*>(module)) {
+			const int64_t id = master->id;
+			menu->addChild(createCheckMenuItem("Show render on connected monitors", "",
+				[id] { auto* m = sc::findModule<FormatMaster>(id); return m && m->outputSettings().monitor; },
+				[id] {
+					if (auto* m = sc::findModule<FormatMaster>(id))
+						m->getParamQuantity(FormatMaster::SHOW_RENDER)->setValue(!m->outputSettings().monitor);
+				}));
 			menu->addChild(createCheckMenuItem("Digital video cables", "",
-				[master] { return master->digitalCables.load(); },
-				[master] { master->digitalCables.store(!master->digitalCables.load()); }));
-		if(master)menu->addChild(createCheckMenuItem("Half-size live canvas", "",
-			[master]{return master->halfPreview;},[master]{master->halfPreview=!master->halfPreview;}));
+				[id] { auto* m = sc::findModule<FormatMaster>(id); return m && m->digitalCables.load(); },
+				[id] {
+					if (auto* m = sc::findModule<FormatMaster>(id)) {
+						const bool before = m->digitalCables.load();
+						m->digitalCables.store(!before);
+						sc::pushPropertyAction<FormatMaster, bool>(m, "toggle digital video cables", before, !before,
+							[](FormatMaster* fm, bool v) { fm->digitalCables.store(v); });
+					}
+				}));
+			menu->addChild(createCheckMenuItem("Half-size live canvas", "",
+				[id] { auto* m = sc::findModule<FormatMaster>(id); return m && m->halfPreview; },
+				[id] {
+					if (auto* m = sc::findModule<FormatMaster>(id))
+						m->halfPreview = !m->halfPreview;
+				}));
+		}
 		menu->addChild(createCheckMenuItem("Specialize Preview, Blend and Grade", "",
 			[]{return specialize;},[]{specialize=!specialize;}));
 		menu->addChild(createCheckMenuItem("Paired FM scan", "",

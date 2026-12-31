@@ -410,10 +410,17 @@ struct LumaDrivePanel : EvaluationPanel<VideoNode, LumaDriveState> {
 			if (!converter)
 				return;
 			auto* menu = createMenu();
+			const int64_t id = converter->id;
 			for (int delay : {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 24, 32, 48, 64}) {
 				menu->addChild(createCheckMenuItem(std::to_string(delay) + " samples", "",
-					[this, delay] { return converter->getParam(LumaDrive::SYNC_DELAY).getValue() == delay; },
-					[this, delay] { converter->getParamQuantity(LumaDrive::SYNC_DELAY)->setValue(delay); }));
+					[id, delay] {
+						auto* m = sc::findModule<LumaDrive>(id);
+						return m && m->getParam(LumaDrive::SYNC_DELAY).getValue() == delay;
+					},
+					[id, delay] {
+						if (auto* m = sc::findModule<LumaDrive>(id))
+							setVideoParamWithHistory(*m, LumaDrive::SYNC_DELAY, float(delay));
+					}));
 			}
 		};
 		alignChoice->visible = false;
