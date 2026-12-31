@@ -1223,10 +1223,10 @@ bool VideoEncoder::finish(std::string& error) {
 	if (!published && (errno == EPERM || errno == ENOTSUP || errno == EOPNOTSUPP || errno == EINVAL || errno == EXDEV)) {
 		const int linkErr = errno;
 		std::error_code ec;
-		if (!std::filesystem::exists(std::filesystem::u8path(impl->destination), ec) && !ec) {
+		if (!std::filesystem::exists(impl->destination, ec) && !ec) {
 			if (linkErr == EXDEV) {
-				published = std::filesystem::copy_file(std::filesystem::u8path(*result),
-					std::filesystem::u8path(impl->destination), std::filesystem::copy_options::none, ec) && !ec;
+				published = std::filesystem::copy_file(*result,
+					impl->destination, std::filesystem::copy_options::none, ec) && !ec;
 			} else if (::rename(result->c_str(), impl->destination.c_str()) == 0) {
 				published = true;
 				unlinked = true;
