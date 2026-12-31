@@ -27,7 +27,7 @@
     },
     "video": {
       "id": "video",
-      "coverText": "Build your first moving image in VCV Rack. Then patch the music into it.",
+      "coverText": "Patch full-color digital video or filter brightness as analog Rack voltages. Turn moving images into notes.",
       "name": "Video",
       "fullName": "Signal Cult Video",
       "slug": "SignalCult",
@@ -40,7 +40,7 @@
       "plateUrl": "https://docs.signal-cult.works/video/#Plate",
       "repoUrl": "https://github.com/rewired/signal-cult-rack/tree/main/video",
       "releasesUrl": "https://docs.signal-cult.works/#combined",
-      "summary": "Visualize chords with Pitch Halo, drive shaders with Shader Rite Audio and turn images into notes with Imprint. Record the performance with stereo audio.",
+      "summary": "Synthesize images with distance fields, vector graphics and GLSL. Simulate PAL and NTSC, play scenes live and render takes offline up to 4K UHD.",
       "legacySiteUrl": "https://rewired.github.io/signal-cult-video-vcv/"
     },
     "link": {

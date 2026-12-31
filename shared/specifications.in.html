@@ -1,0 +1,68 @@
+<div class="label"><i></i> Signal Cult / Rack 2 / v@@RACK_VERSION@@</div>
+<h1>Technical<br><span>specifications</span></h1>
+<p class="intro"><a href="@@HOME_URL@@modules/">@@MODULE_COUNT@@ modules</a> across Audio (@@AUDIO_MODULE_COUNT@@), Video (@@VIDEO_MODULE_COUNT@@) and Link (@@LINK_MODULE_COUNT@@). Audio, Video and Link install together. The count includes expanders and blank panels.</p>
+<section class="glance" aria-labelledby="glance-title">
+<h2 id="glance-title">At a glance</h2>
+<dl>
+<div><dt>4K UHD</dt><dd>Offline rendering and real-time video up to 3840 × 2160, depending on hardware and patch complexity.</dd></div>
+<div><dt>16-bit RGBA</dt><dd>Internal image targets use 16 bits per channel, including alpha. Precision varies by operation.</dd></div>
+<div><dt>Up to 64 frames</dt><dd>Time Field stores a rolling history. Capacity depends on storage resolution and GPU limits.</dd></div>
+<div><dt>Digital + analog</dt><dd>Send native frames and a brightness scan over Rack voltages from the same output.</dd></div>
+<div><dt>PAL + NTSC</dt><dd>Simulate composite video, color bleed and signal interference.</dd></div>
+<div><dt>Custom GLSL</dt><dd>Run multi-pass shaders with four feedback buffers and live file reload.</dd></div>
+<div><dt>Sound ↔ image</dt><dd>Turn brightness into notes and sound. Use audio spectra to animate images.</dd></div>
+<div><dt>Free &amp; open source</dt><dd>GPL-3.0-or-later plugin for VCV Rack 2 on Windows, macOS and Linux.</dd></div>
+</dl>
+</section>
+<section class="spec">
+<h2>Digital and analog video</h2>
+<dl>
+<dt>Digital · native video</dt><dd>With Auto selected, a direct connection between compatible video ports preserves the native picture or channel data. The <a href="@@VIDEO_SITE@@#FormatMaster">Digital video cables</a> option changes cable markings only.</dd>
+<dt>Internal precision</dt><dd>A native IMAGE cable can carry a full RGBA picture. Depending on the operation, internal render targets use 16-bit normalized channels (RGBA16) or 16-bit floating-point channels (RGBA16F). Source textures can have lower precision. The export codec determines file bit depth.</dd>
+<dt>Analog · Rack voltage scan</dt><dd>IMAGE, MASK and CHANNEL outputs also supply a repeating scan to ordinary Rack modules. A processor in the cable interrupts the native connection even at unity gain. The receiver reconstructs a scalar picture from the processed voltages. Render DIST and VEC to an image first.</dd>
+<dt>Brightness</dt><dd>−5 V is black, 0 V is middle gray and +5 V is white. IMAGE converts color to brightness weighted by opacity. One scan cannot preserve separate color and alpha channels.</dd>
+<dt>Distributed · 192 × 108</dt><dd>Default 16-channel scan. Each sample covers a 4 × 4 block. Channel 1 holds the average and the other 15 channels encode local differences. Auto assumes Distributed on an ordinary 16-channel cable.</dd>
+<dt>RAW 16 · 192 × 108</dt><dd>Each channel carries one pixel of the block. Select RAW 16 at both ends. Try it for wavefolding and clipping.</dd>
+<dt>Mono 48 · 48 × 27</dt><dd>One voltage per block. Select Mono 48 at the receiver for a monophonic scan. Auto interprets a single channel as a waveform.</dd>
+<dt>Scan timing</dt><dd>1,296 Rack samples per scan, or 37.04 scans per second at 48 kHz. A scan can repeat the same frame. Allow one sample of extra delay per additional cable plus processor latency. <a href="@@VIDEO_SITE@@#analog-video">Open the scan calculator and scope examples →</a></dd>
+</dl></section>
+<section class="spec">
+<h2>Live digital video</h2>
+<dl>
+<dt>Real-time canvas</dt><dd>Up to 4K UHD (3840 × 2160) in real time, depending on hardware, patch complexity and selected frame rate. The Rack window size does not set the canvas size.</dd>
+<dt>Project formats</dt><dd>16:9, 9:16, 4:3, 3:2, 1:1 and 21:9 presets. Free size accepts 1–4096 pixels per dimension. Portrait UHD is 2160 × 3840.</dd>
+<dt>Frame rates</dt><dd>12, 15, 23.976, 24, 25, 29.97, 30, 50, 59.94 and 60 fps. Preview and take rates are independent. These are selectable targets. A demanding patch may run below its preview target.</dd>
+<dt>Preview load</dt><dd>Right-click <a href="@@VIDEO_SITE@@#FormatMaster">Format Master</a> to halve both live dimensions. This changes live feedback and Luma Probe sampling. The selected export resolution stays the same.</dd>
+<dt>Media files</dt><dd><a href="@@VIDEO_SITE@@#Media">Media</a> plays video, animated GIFs, raster images and SVG files. Control playback with CV, scan a trimmed section or extract stereo audio and up to eight polyphonic audio channels.</dd>
+<dt>Live video I/O</dt><dd><a href="@@VIDEO_SITE@@#VideoSend">Video Send</a> and <a href="@@VIDEO_SITE@@#VideoReceive">Video Receive</a> use Spout on Windows, Syphon on macOS and PipeWire on Linux.</dd>
+</dl></section>
+<section class="spec">
+<h2>Offline rendering</h2>
+<dl>
+<dt>Take workflow</dt><dd>Choose the take rate before recording. <a href="@@VIDEO_SITE@@#Recorder">Recorder</a> captures the performance for offline rendering. Render the same take at 1080p or 4K UHD, independently of preview speed. A 4K export scales the analog raster without adding source detail. Recorder captures incoming voltages and starting scan phase, so the recorded external processing is fixed.</dd>
+<dt>Lossless</dt><dd>MKV · FFV1, with or without alpha. 10- or 12-bit input.</dd>
+<dt>Editing</dt><dd>MOV · ProRes 422 HQ or ProRes 4444 with alpha. Both use 10-bit input.</dd>
+<dt>Delivery</dt><dd>MP4 · HEVC on CPU (10 or 12 bits) or compatible NVIDIA NVENC hardware (10 bits). WebM · VP9, including an 8-bit alpha mode.</dd>
+</dl></section>
+<section class="spec">
+<h2>Video synthesis</h2>
+<dl>
+<dt>Signal types</dt><dd>IMAGE carries a picture, MASK selects areas, CHANNEL carries a single component, DIST carries a signed distance field and VEC carries vector geometry and attributes.</dd>
+<dt>Geometry and color</dt><dd>2D and 3D distance fields, Boolean operations, SVG, vector arrays, animated GLB meshes, RGBA split and join, curves, color ramps and grading.</dd>
+<dt>Analog simulation</dt><dd><a href="@@VIDEO_SITE@@#Composite">Composite</a> simulates PAL and NTSC chroma delay and interference. <a href="@@VIDEO_SITE@@#CrtSim">CRT SIM</a> models phosphor masks and signal damage with 26 factory looks.</dd>
+<dt>Signal damage</dt><dd><a href="@@VIDEO_SITE@@#BrokenFM">Broken FM</a> adds carrier instability and phosphor afterglow. <a href="@@VIDEO_SITE@@#RasterRupture">Raster Rupture</a> distorts the raster. <a href="@@VIDEO_SITE@@#GridRot">Grid Rot</a> spreads damage across cells.</dd>
+<dt>Frame history</dt><dd><a href="@@VIDEO_SITE@@#TimeField">Time Field</a> addresses 1–64 stored frames per pixel, including the newest frame. Use a time map for slit scans, offset RGB channels independently, interpolate between frames, freeze the history or feed the result back.</dd>
+<dt>Storage limits</dt><dd>With a 256 MiB budget, a history frame size of 3840 × 2160 allows up to 4 frames, 1920 × 1080 up to 16, and 960 × 540 up to 64. GPU texture limits can reduce these counts. Select Half or Quarter for longer history at the same output size.</dd>
+<dt>Feedback and delay</dt><dd><a href="@@VIDEO_SITE@@#Feedback">Feedback</a> rotates and fades the return with a mask and insert. <a href="@@VIDEO_SITE@@#BucketRot">Bucket Rot</a> uses a 64-stage clocked packet delay. Its stages count clock advances, independently of the frame history in Time Field.</dd>
+<dt>Programmable shaders</dt><dd><a href="@@VIDEO_SITE@@#ShaderRite">Shader Rite</a> supports Shadertoy-compatible GLSL, four feedback buffers, four video channels, eight CV controls, live file reload and stereo GPU sound.</dd>
+</dl></section>
+<section class="spec">
+<h2>Sound and control</h2>
+<dl>
+<dt>Composition</dt><dd><a href="@@AUDIO_SITE@@drift/">Drift</a> sequences eight tracks. Score plays chords. Filter Rite offers 81 models. Scenes stores and recalls Video control settings.</dd>
+<dt>Image to sound</dt><dd><a href="@@VIDEO_SITE@@#LumaProbe">Luma Probe</a> reads brightness as CV, audio or pixels. <a href="@@AUDIO_SITE@@particles/#imprint">Imprint</a> derives triggers, pitch, velocity, pan, density and audio from luminance.</dd>
+<dt>Sound to image</dt><dd>Patch audio and CV into Luma Drive for grayscale video. Shader Rite Audio supplies stereo waveforms, FFT, peak, RMS, clock and gates to shaders.</dd>
+<dt>Network</dt><dd><a href="@@LINK_SITE@@">Link</a> carries CV, pitch, gates and triggers over LAN with up to 16 voices per Send input. Optional Ableton Link sync shares tempo and transport. Live video uses the separate video I/O modules.</dd>
+<dt>Installation</dt><dd>VCV Rack 2 on Windows x64, Linux x64, macOS Intel or Apple Silicon. Free and open source under GPL-3.0-or-later. <a href="@@PATCHPORT_SITE@@">Patchport</a> is a separate, optional Windows VST3 host.</dd>
+</dl></section>
+<div class="actions"><a href="@@HOME_URL@@video-synthesis/">Video gallery →</a><a href="@@HOME_URL@@">Manuals and downloads →</a></div>

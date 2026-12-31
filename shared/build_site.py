@@ -18,15 +18,60 @@ KIT = ROOT / "kit"
 
 def render_index(products: dict, combined=False) -> str:
     metadata = {
-        "title": "Signal Cult · Audio, Video, Link and Patchport for VCV Rack",
-        "description": "Signal Cult brings audio, video and network modules to VCV Rack 2, a virtual modular synthesizer. Watch three music videos, download the patches and see how they work.",
+        "title": "Signal Cult · Modular sound and video synthesis for VCV Rack",
+        "description": "Build instruments for sound and vision in VCV Rack 2. Turn images into notes, patch audio into shaders and render 4K UHD video offline. Free and open source.",
         "image": "assets/share.jpg",
         "alt": "Signal Cult artwork from the landing page",
     }
-    navigation = ('<a href="#tour">Modules</a><a href="#patches">Performances</a>'
+    navigation = ('<a href="@@HOME_URL@@modules/">Modules</a><a href="@@HOME_URL@@video-synthesis/">Video</a><a href="@@HOME_URL@@specifications/">Specs</a><a href="#patches">Performances</a>'
                   '<a target="_blank" rel="noopener noreferrer" href="@@REPO_URL@@">GitHub @@ICON:open_in_new@@</a>')
     return landing.render((ROOT / "index.in.html").read_text("utf-8"), products,
                           metadata=metadata, navigation=navigation, combined=combined)
+
+
+def write_guides(root: Path, products: dict) -> None:
+    pages = {
+        "video-synthesis": ("Modular video synthesis for VCV Rack",
+                            "Explore real Rack examples of feedback, distance fields, PAL and NTSC simulation, video delay and image-to-sound synthesis."),
+        "specifications": ("Technical specifications",
+                           "Signal Cult for VCV Rack 2. Live canvas sizes, frame rates, offline codecs, alpha, video signals, audio and network support."),
+    }
+    shell = (ROOT / "guide.in.html").read_text("utf-8")
+    for route, (title, description) in pages.items():
+        content = (ROOT / f"{route}.in.html").read_text("utf-8")
+        if route == "specifications":
+            manifest = json.loads((ROOT.parent / "plugin.json").read_bytes())
+            application = {
+                "@context": "https://schema.org",
+                "@type": "SoftwareApplication",
+                "name": products["brand"],
+                "softwareVersion": manifest["version"],
+                "applicationCategory": "MultimediaApplication",
+                "operatingSystem": ["Windows x64", "macOS Intel", "macOS Apple Silicon", "Linux x64"],
+                "softwareRequirements": "VCV Rack 2",
+                "description": "Modular sound and video synthesis for VCV Rack 2 with native RGBA frames, analog voltage scans and offline rendering up to 4K UHD.",
+                "isAccessibleForFree": True,
+                "license": "https://spdx.org/licenses/" + manifest["license"] + ".html",
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+            }
+            content += '<script type="application/ld+json">' + json.dumps(application).replace("<", r"\u003c") + '</script>'
+        metadata = dict(title=f"{title} · Signal Cult", description=description,
+                        path=route + "/", image="assets/share.jpg", alt="Signal Cult")
+        page = landing.render(shell.replace("@@CONTENT@@", content), products,
+                              metadata=metadata, navigation=(
+                                  '<a href="@@HOME_URL@@modules/">Modules</a>'
+                                  '<a href="@@HOME_URL@@video-synthesis/">Video</a>'
+                                  '<a href="@@HOME_URL@@specifications/">Specs</a>'
+                                  '<a href="@@HOME_URL@@#combined">Download</a>'))
+        page = page.replace('href="#main"', f'href="{route}/#main"')
+        target = root / route
+        target.mkdir(exist_ok=True)
+        (target / "index.html").write_text(page, encoding="utf-8")
+
+    captures = ROOT.parent / "video/docs/captures"
+    for module in ("SdfBoolean", "Feedback", "Composite", "BucketRot", "LumaProbe", "CrtSim"):
+        for filename in (f"{module}-out.png", f"demo-{module}.webm"):
+            shutil.copy2(captures / filename, root / "video-synthesis" / filename)
 
 
 def render_css() -> str:
@@ -49,6 +94,7 @@ def build(site_dir: Path | None, sync_root: bool, combined=False) -> None:
 
     if sync_root:
         copy_identity(ROOT / "assets")
+        write_guides(ROOT, products)
         (ROOT / "index.html").write_text(index_html, encoding="utf-8")
         (ROOT / "site.css").write_text(combined_css, encoding="utf-8")
         for brand_file in ("Oxanium-SemiBold.ttf", "Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
@@ -67,6 +113,7 @@ def build(site_dir: Path | None, sync_root: bool, combined=False) -> None:
         for brand_file in ("Oxanium-OFL.txt", "Signal-Cult.txt", "signal-cult-dark.svg", "signal-cult-favicon-dark.svg"):
             shutil.copy2(KIT / "assets" / "brand" / brand_file, site_dir / "assets" / brand_file)
         copy_identity(site_dir / "assets")
+        write_guides(site_dir, products)
         if combined:
             release = products["products"]["patchport"]["releasesUrl"]
             match = re.fullmatch(r"https://github[.]com/rewired/signal-cult-rack/releases/tag/patchport-v([0-9]+[.][0-9]+[.][0-9]+)", release)

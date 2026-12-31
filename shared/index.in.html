@@ -6,7 +6,7 @@
 @@METADATA@@
 <link rel="icon" href="assets/signal-cult-favicon-dark.svg">
 @@FONT_HEAD@@
-<link rel="stylesheet" href="site.css?v=20">
+<link rel="stylesheet" href="site.css?v=23">
 <script defer src="site.js?v=6"></script>
 <script defer src="assets/motion.js"></script>
 <script type="module" src="assets/tour.js?v=33"></script>
@@ -17,16 +17,39 @@
   <div class="sc-scene" aria-hidden="true"><img src="assets/grey-plate.webp" srcset="assets/grey-plate-512.webp 512w, assets/grey-plate-768.webp 768w, assets/grey-plate-1024.webp 1024w, assets/grey-plate-1600.webp 1600w, assets/grey-plate.webp 3200w" width="3200" height="1800" decoding="async" alt="" sizes="(max-width:760px) max(498px,124vw), (max-width:1000px) 943px, (max-width:1650px) max(1032px,89vw), 1480px" fetchpriority="high" style="background:center/cover url(data:image/jpeg;base64,@@HERO_PREVIEW@@)"><canvas></canvas></div>
   <div class="wrap">
     <div class="copy">
-      <div class="label"><i></i> Modular audio + video <span>/</span> <a href="@@VCV_RACK_URL@@">VCV Rack 2</a></div>
-      <h1 id="headline">OBEY THE<br><span class="erode">SIGNAL</span></h1>
-      <p>Patch a kick into a camera. Turn a chord into color. Make the music and the picture in one <span style="white-space:nowrap">VCV Rack 2</span> patch.</p>
-      <div class="facts">@@MODULE_COUNT@@ modules · Free &amp; open source · GPL-3.0+</div>
+      <div class="label"><i></i> Modular synthesis <span>/</span> <a href="@@VCV_RACK_URL@@">VCV Rack 2</a></div>
+      <h1 id="headline">SOUND<br><span class="erode">+ VISION</span></h1>
+      <p>Build a video synthesizer. Design a musical instrument. Then let them play each other in one VCV Rack patch.</p>
+      <div class="facts"><a href="@@HOME_URL@@modules/">@@MODULE_COUNT@@ modules</a> · Open source<br><a href="@@HOME_URL@@specifications/">Up to 4K UHD live* and offline ↗</a><br>*Depends on hardware and patch complexity.</div>
       <div class="actions"><a class="primary" href="#tour">Explore modules @@ICON:arrow_downward@@</a><a class="outline" href="#combined" aria-haspopup="dialog">Download @@ICON:arrow_downward@@</a></div>
     </div>
     @@READOUT@@
   </div>
 </section>
 
+<section class="wrap signal-paths" aria-labelledby="paths-title">
+  <div class="label"><i></i> Video synthesis / Two signal paths</div>
+  <h2 id="paths-title">One output. Two pictures.</h2>
+  <p>Patch Pattern into two monitors. Put a low-pass filter in just one cable. Turn down the cutoff and watch what happens to the rings.</p>
+  <div class="paths">
+    <article><h3>Digital video</h3><div class="wire">Pattern → Monitor</div>
+      <p>The direct connection keeps the original color and detail. Compatible video modules pass the native picture from one to the next.</p>
+      <a href="@@HOME_URL@@video-synthesis/">Explore digital synthesis →</a></article>
+    <article><h3>Analog video in Rack</h3><div class="wire">Pattern → VCF → Monitor</div>
+      <p>The same output also sends brightness as Rack voltages. The filter smooths the scan. The second monitor rebuilds a grayscale image with trailing edges.</p>
+      <a href="@@VIDEO_SITE@@#analog-video">Try the two-monitor patch →</a></article>
+  </div>
+</section>
+<section class="wrap exchange" aria-labelledby="exchange-title">
+  <div>
+    <div class="label"><i></i>Audio ↔ Video</div>
+    <h2 id="exchange-title">What if the picture<br>wrote the music?</h2>
+  </div>
+  <div>
+    <p>Let a pattern grow in <a href="@@VIDEO_SITE@@#ReactionDiffusion">Reaction Diffusion</a>. Scan it with <a href="@@AUDIO_SITE@@particles/#imprint">Imprint</a>. As bright islands cross the scan line, they trigger notes. Send the sound through <a href="@@VIDEO_SITE@@#ShaderRiteAudio">Shader Rite Audio</a> and use its energy to bend the picture.</p>
+    <p><a href="@@HOME_URL@@video-synthesis/">Explore video synthesis →</a> &nbsp; <a href="@@AUDIO_SITE@@">Explore sound →</a></p>
+  </div>
+</section>
 <div id="plugins"></div>@@TOUR@@
 <section class="wrap" aria-label="Optional plugin">
   <article class="optional" id="patchport">

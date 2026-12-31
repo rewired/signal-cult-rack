@@ -7,3 +7,6 @@ kit/cpp/tests/*.o
 kit/cpp/tests/*.exe
 __pycache__/
 *.pyc
+
+/video-synthesis/
+/specifications/

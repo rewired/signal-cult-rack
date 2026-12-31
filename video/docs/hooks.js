@@ -754,11 +754,7 @@ function moduleCard(id){
  return card
 }
 function home(){
-view.innerHTML=`<div class="eyebrow">Signal Cult Video · VCV Rack 2</div>
-<h1>Create music videos inside VCV Rack.</h1>
-<p class="lead">Build a picture with virtual synthesizer modules. Connect a drum hit to a camera or use a melody to change colors. One Rack patch can generate both the music and the moving image.</p>
-<p>See it in your browser. Open the fractal tutorial, select a scene and scrub through the footage to see how each kick moves the camera. The video contains flashing images.</p>
-<div class="begin"><a href="#labyrinth">Explore the fractal video →</a><a href="#rings">First Rack patch →</a></div>
+view.innerHTML=`@@INTRODUCTION@@
 @@COMBINED_INSTALL@@
 <div class="note"><h3>macOS · Apple Software Renderer</h3><p>When Rack uses Apple’s software renderer, Signal Cult uses a temporary workaround to reduce shader compilation delays. The first picture may still take time to appear. Hardware-accelerated rendering is unaffected.</p></div>
 <h2 id="rings">Make moving rings</h2>

@@ -122,3 +122,5 @@ if __name__ == "__main__":
         if product not in ("shared", "audio", "video", "link", "patchport"):
             parser.error("Unknown product " + product)
         build(product, args.check, not args.offline_only, not args.web_only, args.combined, args.full)
+    if args.combined and not args.offline_only and set(args.products) == {"shared", "audio", "video", "link", "patchport"}:
+        run(ROOT, sys.executable, "-X", "utf8", "shared/module_pages.py")

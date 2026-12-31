@@ -82,6 +82,7 @@ if site:
         shutil.copyfile(kit / 'docs' / script, assets / script)
     shutil.copyfile(kit / 'assets/brand/audio-grey.webp', assets / 'audio-grey.webp')
     audio = json.loads(read(kit / 'docs/products.json'))['products']['audio']
+    landing = landing.replace('@@AUDIO_CANONICAL@@', audio['siteUrl'])
     landing = landing.replace('@@DOWNLOAD_URL@@', audio['releasesUrl'])
     landing = landing.replace('@@COVER_CSS@@', read(kit / 'docs/cover.css').replace(
         '@@SCENE_IMAGE@@', 'assets/audio-grey.webp'))

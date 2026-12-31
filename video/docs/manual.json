@@ -57,7 +57,8 @@
     "ShaderRiteCV": 1
   },
   "product": "video",
-  "title": "Signal Cult Video · Visual manual",
+  "title": "Signal Cult Video · Video synthesis manual for VCV Rack 2",
+  "introductionFile": "introduction.html",
   "productLabel": "Video",
   "brandTitle": "video",
   "titleSuffix": "Signal Cult Video",
@@ -102,7 +103,7 @@
     {
       "id": "start",
       "name": "Quick start & CV",
-      "title": "Create music videos inside VCV Rack."
+      "title": "Build your own video synthesizer."
     },
     {
       "id": "ffmpeg",

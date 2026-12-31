@@ -237,6 +237,9 @@ def render_manual(
     if cfg.get("product") in ("audio", "video", "link"):
         content["COMBINED_INSTALL"] = (KIT_DOCS / "install.html").read_text("utf-8").strip()
 
+    if cfg.get("introductionFile"):
+        content["INTRODUCTION"] = (config_dir / cfg["introductionFile"]).read_text("utf-8").strip()
+
     def expand(text):
         def replace(m):
             key = m.group(1)
@@ -371,7 +374,23 @@ def render_manual(
         "pages": pages,
     }
 
+    introduction = content.get("INTRODUCTION", "")
+    canonical = prod["siteUrl"]
+    if not offline and product_id == "audio":
+        canonical += site_dir.name + "/"
+    if not offline and not introduction:
+        title = cfg.get("titleSuffix") or cfg.get("productLabel") or prod["fullName"]
+        summary = cfg.get("description") or prod.get("summary", "")
+        chapters = "".join(
+            f'<li><a href="#{html.escape(page["id"])}">{html.escape(page["name"])}</a></li>'
+            for page in pages if not page.get("hiddenInNav") and page.get("name"))
+        introduction = (f'<h1>{html.escape(title)}</h1><p>{html.escape(summary)}</p>'
+                        f'<h2>Chapters</h2><ul>{chapters}</ul>'
+                        f'<p><a href="{html.escape(products["homeUrl"])}modules/#{product_id}">'
+                        f'Browse the {html.escape(prod["name"])} module guides</a></p>')
     tokens = {
+        "INTRODUCTION": "" if offline else introduction,
+        "CANONICAL": "" if offline else f'<link rel="canonical" href="{html.escape(canonical)}">',
         "TITLE": html.escape(cfg.get("title") or f"{prod['fullName']} · Visual manual"),
         "DESCRIPTION": html.escape(cfg.get("description") or prod.get("summary", "")),
         "WEB_STYLES": web_assets.web_styles(),

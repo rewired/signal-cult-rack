@@ -1,0 +1,71 @@
+<div class="label"><i></i> Signal Cult Video / @@VIDEO_MODULE_COUNT@@ modules</div>
+<h1>Build your own<br><span>video synthesizer.</span></h1>
+<p class="intro">Start with a circle. Cut a hole through it, feed its outline back into the picture and let each turn leave a trail. You can play the whole patch in silence. Or scan the moving shapes to write a melody.</p>
+<div class="actions"><a class="primary" href="@@VIDEO_SITE@@#rings">Patch your first image →</a><a href="@@VIDEO_SITE@@">Video manual ↗</a></div>
+<section class="signal-paths">
+  <h2>One jack, two signal paths</h2>
+  <p>Branch the same IMAGE output to a Monitor and an ordinary Rack filter. Both paths work at once, without a converter.</p>
+  <div class="paths">
+    <article><h3>Digital · native frames</h3><div class="wire">Pattern → Monitor</div>
+      <p>Set Pattern to Rings. Leave Monitor on Auto. The direct video connection preserves the full-color image. Add a native effect like Feedback to process the picture at the project canvas size.</p>
+      <a href="@@VIDEO_SITE@@#FormatMaster">Open Format Master →</a></article>
+    <article><h3>Analog · Rack voltages</h3><div class="wire">Pattern → VCV VCF → Monitor</div>
+      <p>Leave Pattern on Distributed. Connect the low-pass output to the second Monitor. Set its input to Auto and Extra delay to one sample for the extra cable. Lower the cutoff. The edges spread along the grayscale scan.</p>
+      <a href="@@VIDEO_SITE@@#analog-video">See the scope and compare scans →</a></article>
+  </div>
+  <p>“Analog” describes the voltage patch inside Rack. To simulate a vintage television signal on the digital path, use <a href="@@VIDEO_SITE@@#Composite">Composite</a> or <a href="@@VIDEO_SITE@@#CrtSim">CRT SIM</a>.</p>
+</section>
+<section class="formats">
+  <div><h2>Digital video up to 4K UHD</h2><p>Choose your canvas and preview rate in Format Master. Real-time performance depends on your hardware and patch complexity.</p></div>
+  <div><h2>Render up to 4K UHD</h2><p>Perform at a smaller preview size. Record a take, then render it offline at 1080p or 4K UHD. A larger export cannot restore detail lost in a voltage scan. <a href="@@HOME_URL@@specifications/">Compare formats and codecs →</a></p></div>
+</section>
+<h2>Six ways to play a picture</h2>
+<p>These short Rack examples play on demand. Some contain flashing images. Open a module to try its patch.</p>
+<div class="studies">
+  <article>
+    <video controls playsinline preload="none" aria-label="Carve a silhouette · silent Rack example" poster="video-synthesis/SdfBoolean-out.png" src="video-synthesis/demo-SdfBoolean.webm"></video>
+    <h3>Carve a silhouette</h3>
+    <p>Combine up to four distance fields. Subtract one shape from another and move the cut with a control voltage.</p>
+    <a href="@@VIDEO_SITE@@#SdfBoolean">SDF Boolean →</a>
+  </article>
+  <article>
+    <video controls playsinline preload="none" aria-label="Draw with time · silent Rack example" poster="video-synthesis/Feedback-out.png" src="video-synthesis/demo-Feedback.webm"></video>
+    <h3>Draw with time</h3>
+    <p>Return the last frame to the input. Rotate the return a little on every pass and adjust decay to shorten the trail.</p>
+    <a href="@@VIDEO_SITE@@#Feedback">Feedback →</a>
+  </article>
+  <article>
+    <video controls playsinline preload="none" aria-label="Pull color out of alignment · silent Rack example" poster="video-synthesis/Composite-out.png" src="video-synthesis/demo-Composite.webm"></video>
+    <h3>Pull color out of alignment</h3>
+    <p>Simulate PAL or NTSC. Delay the chroma signal and watch color slip away from the edges of the picture.</p>
+    <a href="@@VIDEO_SITE@@#Composite">Composite →</a>
+  </article>
+  <article>
+    <video controls playsinline preload="none" aria-label="Choose a phosphor pattern · silent Rack example" poster="video-synthesis/CrtSim-out.png" src="video-synthesis/demo-CrtSim.webm"></video>
+    <h3>Choose a phosphor pattern</h3>
+    <p>Compare 26 factory looks. Change the mask and signal damage separately to see what the screen contributes.</p>
+    <a href="@@VIDEO_SITE@@#CrtSim">CRT SIM →</a>
+  </article>
+  <article>
+    <video controls playsinline preload="none" aria-label="Break up the past · silent Rack example" poster="video-synthesis/BucketRot-out.png" src="video-synthesis/demo-BucketRot.webm"></video>
+    <h3>Break up the past</h3>
+    <p>Clock a 64-stage video delay. Damage the stored packets and feed the result back to repeat the breakup in time with the clock.</p>
+    <a href="@@VIDEO_SITE@@#BucketRot">Bucket Rot →</a>
+  </article>
+  <article>
+    <video controls playsinline preload="none" aria-label="Listen to a line of pixels · silent Rack example" poster="video-synthesis/LumaProbe-out.png" src="video-synthesis/demo-LumaProbe.webm"></video>
+    <h3>Listen to a line of pixels</h3>
+    <p>Scan brightness as a repeating waveform. Move the scan across a picture to change the tone, or switch to CV to animate another parameter.</p>
+    <a href="@@VIDEO_SITE@@#LumaProbe">Luma Probe →</a>
+  </article>
+</div>
+<section class="routes">
+<h2>Where to go next</h2>
+<p><a href="@@HOME_URL@@modules/#video">Browse every Video module and its panel guide →</a></p>
+<p><strong>Grow a pattern.</strong> Watch <a href="@@VIDEO_SITE@@#ReactionDiffusion">Reaction Diffusion</a> form spots and stripes. Let <a href="@@AUDIO_SITE@@particles/#imprint">Imprint</a> turn the brightest regions into notes.</p>
+<p><strong>Build a scene.</strong> Rasterize SVG shapes with <a href="@@VIDEO_SITE@@#VectorRender">Vector Render</a>, sculpt a <a href="@@VIDEO_SITE@@#DistanceField3D">3D distance field</a> or animate a GLB model in <a href="@@VIDEO_SITE@@#Mesh">Mesh</a>.</p>
+<p><strong>Play with time.</strong> Feed a gradient into <a href="@@VIDEO_SITE@@#TimeField">Time Field</a>. Let one side of the picture show the present while the other side looks back through up to 64 stored frames. Freeze the history to scrub through a single gesture.</p>
+<p><strong>Distort the signal.</strong> Bend a carrier in <a href="@@VIDEO_SITE@@#BrokenFM">Broken FM</a>, tear the scan with <a href="@@VIDEO_SITE@@#RasterRupture">Raster Rupture</a> or let damage spread from cell to cell in <a href="@@VIDEO_SITE@@#GridRot">Grid Rot</a>.</p>
+<p><strong>Write a shader.</strong> Load GLSL in <a href="@@VIDEO_SITE@@#ShaderRite">Shader Rite</a>. Use four feedback buffers and drive the image with a stereo spectrum from <a href="@@VIDEO_SITE@@#ShaderRiteAudio">Shader Rite Audio</a>.</p>
+<p><strong>Perform live.</strong> Recall settings with <a href="@@VIDEO_SITE@@#Scenes">Scenes</a>, send frames to another application with <a href="@@VIDEO_SITE@@#VideoSend">Video Send</a> or capture a take with <a href="@@VIDEO_SITE@@#Recorder">Recorder</a>.</p>
+</section>

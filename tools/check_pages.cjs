@@ -15,7 +15,14 @@ const links = new Set()
 async function crawl() {
   while (pending.length) {
     const name = pending.pop()
-    const res = await fetch(base + name.split('/').map(encodeURIComponent).join('/'), {redirect:'error'})
+    const url = base + name.split('/').map(encodeURIComponent).join('/')
+    if (manifest[name].redirect) {
+      const shortcut = await fetch(url+'?from=rack', {redirect:'manual'})
+      assert.equal(shortcut.status,302,name)
+      assert.equal(shortcut.headers.get('location'),manifest[name].redirect.replace('#','?from=rack#'),name)
+      continue
+    }
+    const res = await fetch(url, {redirect:'error'})
     assert.equal(res.status, 200, name)
     const type = types[name.split('.').pop()] || 'application/octet-stream'
     assert.equal(res.headers.get('content-type').split(';')[0], type, name)
@@ -27,6 +34,30 @@ async function crawl() {
       }
     }
   }
+}
+
+async function moduleChecks(browser) {
+  const page = await browser.newPage({javaScriptEnabled:false, viewport:{width:390,height:844}})
+  const paths = Object.keys(manifest).filter(name=>/^modules\/[^/]+\/index\.html$/.test(name))
+  assert(paths.length, 'Missing module pages')
+  await page.goto(base+'modules/')
+  const entries = await page.locator('.reference li a').evaluateAll(nodes=>nodes.map(a=>a.href))
+  assert.deepEqual(entries.sort(),paths.map(path=>base+path.replace(/index.html$/,'')).sort())
+  const sitemap = new Set((await (await page.request.get(base+'sitemap.txt')).text()).trim().split('\n'))
+  for (const url of entries) {
+    await page.goto(url, {waitUntil:'domcontentloaded'})
+    const canonical = publicHome + url.slice(base.length)
+    assert(sitemap.has(canonical), url)
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), canonical)
+    assert.equal(await page.locator('h1').count(),1,url)
+    await page.locator('aside img').evaluate(img=>img.decode())
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),url)
+    const target = await page.locator('aside a').first().evaluate(a=>a.href)
+    assert(target.startsWith(base) && new URL(target).hash, target)
+    assert(Object.hasOwn(manifest,new URL(target).pathname.slice(prefix.length)+'index.html'),target)
+  }
+  await page.close()
+  console.log('PASS static module pages, panels and canonical URLs without JavaScript: '+paths.length)
 }
 
 async function browserChecks(browser, width) {
@@ -64,7 +95,7 @@ async function browserChecks(browser, width) {
       await page.waitForSelector('#side.open',{state:'detached'})
     }
     const canonical = await page.locator('link[rel=canonical]').getAttribute('href', {timeout: 200}).catch(()=>null)
-    if (canonical) assert.equal(new URL(canonical, publicHome+path).href, publicHome+path)
+    assert.equal(canonical, publicHome+path, 'Missing or incorrect canonical URL at '+url)
     const refs = await page.evaluate(()=>[...document.querySelectorAll('a[href],link[href]:not([rel=canonical]),[src],[poster]')]
       .flatMap(el=>['href','src','poster'].map(a=>el.getAttribute(a))).filter(Boolean)
       .filter(s=>!s.startsWith('data:') && !s.startsWith('blob:')).map(s=>new URL(s,location.href).href))
@@ -126,6 +157,7 @@ async function browserChecks(browser, width) {
   console.log('PASS HTTP, MIME and SHA-256 for '+Object.keys(manifest).length+' files')
   const browser = await chromium.launch({executablePath:process.env.BROWSER_EXE})
   try {
+    await moduleChecks(browser)
     for (const width of [390,1440]) await browserChecks(browser,width)
   } finally { await browser.close() }
 })().catch(err=>{console.error(err);process.exitCode=1})

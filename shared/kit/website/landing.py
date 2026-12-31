@@ -22,15 +22,22 @@ def stylesheet():
     return tokens + "\n\n" + source('base.css') + "\n"
 
 
+def video_module_slugs():
+    video = json.loads((ROOT.parent / "video/plugin.json").read_text("utf-8"))
+    particles = json.loads((ROOT.parent / "particles/rack.json").read_text("utf-8"))
+    return {"Plate8P" if m["slug"] == "Plate" else m["slug"] for m in video["modules"] + particles["video"]}
+
+
 def site_tokens(products, combined):
     p = products["products"]
     manifest = json.loads((ROOT.parent / "plugin.json").read_text("utf-8"))
-    video = json.loads((ROOT.parent / "video/plugin.json").read_text("utf-8"))
-    particles = json.loads((ROOT.parent / "particles/rack.json").read_text("utf-8"))
-    video_slugs = {"Plate8P" if m["slug"] == "Plate" else m["slug"] for m in video["modules"] + particles["video"]}
+    video_slugs = video_module_slugs()
     if not video_slugs or not video_slugs.issubset({m["slug"] for m in manifest["modules"]}):
         raise ValueError("Video modules do not match the combined manifest")
+    link_count = len(json.loads((ROOT.parent / "link/plugin.json").read_text("utf-8"))["modules"])
     tokens = {
+        "LINK_MODULE_COUNT": str(link_count),
+        "AUDIO_MODULE_COUNT": str(len(manifest["modules"]) - len(video_slugs) - link_count),
         "REPO_URL": html.escape(products["repoUrl"]),
         "VIDEO_MODULE_COUNT": str(len(video_slugs)),
         "MODULE_COUNT": str(len(manifest["modules"])),
@@ -94,7 +101,7 @@ def render(template, products, *, metadata, navigation, combined=False, home=Fal
     tokens.update(
         TITLE=html.escape(metadata["title"]),
         DESCRIPTION=html.escape(metadata["description"]),
-        CANONICAL=html.escape(base),
+        CANONICAL=html.escape(base + metadata.get("path", "")),
         PREVIEW=html.escape(base + metadata["image"]),
         PREVIEW_ALT=html.escape(metadata["alt"]),
         LOGO_HREF="#main" if home else "./",

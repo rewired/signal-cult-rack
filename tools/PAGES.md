@@ -32,6 +32,12 @@ python tools/pages.py check
 python tools/pages.py publish --dry-run
 ~~~
 
+### Module shortcuts on the main website
+
+A combined build writes `module-shortcuts.caddy` beside the job's `manifest.json`, outside the public directory. The file contains exact HTTP 302 routes for the main website. For example, `/audio/drift.html?from=rack` points to the Drift manual at `/audio/drift/?from=rack#all` on the documentation host. Import the file inside the main site's Caddy block only during a separately authorized deployment. Check the target manual revision before deploying. Building the file never contacts the server. Keep the query separator map with the redirects. Caddy 2.8.4 silently discards the newer prefixed query placeholder. Test a URL with and without a query string before activating new rules.
+
+The local preview serves the same redirects with local destinations. Static hosts can serve the generated HTML fallback files. The sitemap lists the independent module references under `/modules/` and excludes shortcut URLs. Existing manual fragments remain valid.
+
 ### Video capture sources
 
 Run `git lfs pull` at the monorepo root before editing. The [capture directory](../video/docs/captures/) stores each PNG, WebP and WebM as its own Git LFS object. Git tracks TXT, TSV and JSON metadata directly. Replace individual assets there. No archive step is required.
