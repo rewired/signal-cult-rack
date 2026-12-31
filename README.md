@@ -1,5 +1,11 @@
 # Signal Cult for VCV Rack
 
+**Modular synthesis for sound and vision.** Build a video synthesizer, design a musical instrument or let the two play each other. Signal Cult is a free, open-source plugin for VCV Rack 2.
+
+Start in silence. Draw a shape with a distance field, color its edges and send it through rotating feedback. Each frame leaves a trace of the last. Now scan the trails with [Imprint](https://docs.signal-cult.works/audio/particles/#imprint) to trigger notes. Feed the sound into [Shader Rite Audio](https://docs.signal-cult.works/video/#ShaderRiteAudio) and use the spectrum to move the picture.
+
+[Explore video synthesis](https://docs.signal-cult.works/video-synthesis/) · [Technical specifications](https://docs.signal-cult.works/specifications/) · [Download the plugin](https://github.com/rewired/signal-cult-rack/releases/latest)
+
 **[▶ Watch All Inside the Rack on YouTube](https://www.youtube.com/watch?v=B6nRM8fKE8o)** · Contains flashing images.
 
 [![Play All Inside the Rack on YouTube](https://i.ytimg.com/vi/B6nRM8fKE8o/maxresdefault.jpg)](https://www.youtube.com/watch?v=B6nRM8fKE8o)
@@ -7,6 +13,30 @@
 [All manuals and downloads](https://docs.signal-cult.works/) · [Audio](https://docs.signal-cult.works/audio/) · [Video](https://docs.signal-cult.works/video/) · [Link](https://docs.signal-cult.works/link/) · [Patchport](https://docs.signal-cult.works/patchport/) · [Patchport downloads](https://docs.signal-cult.works/patchport/download/)
 
 [Download Signal Cult for Rack 2](https://github.com/rewired/signal-cult-rack/releases/latest) for Windows x64, Linux x64, macOS Intel or Apple Silicon. Install one `SignalCult` package for Audio, Video and Link. Each has its own manual and examples. [Patchport](patchport/) is an optional Windows VST3 host with its own [GitHub release](https://github.com/rewired/signal-cult-rack/releases/tag/patchport-v2.0.42).
+
+## One video output, two signal paths
+
+**Digital video** passes the native picture between compatible video modules. Patch Pattern directly to Monitor and leave the input on Auto to see the rings in full color.
+
+**Analog video in Rack** uses ordinary Rack voltages. In the local development build, branch that same output through a VCV low-pass filter to a second Monitor. The filter processes a brightness scan. Close the cutoff and the grayscale edges trail across the picture. Both paths work simultaneously without a converter.
+
+The voltage scan carries 192 × 108 pixels over 16 channels or 48 × 27 in mono. A 4K render scales those pixels. PAL and NTSC simulation are separate effects on the digital path. [Compare both signal paths](https://docs.signal-cult.works/video/#analog-video).
+
+## What you can patch
+
+| Area | Capabilities |
+|---|---|
+| Live digital video | Up to **4K UHD (3840 × 2160) in real time**, depending on hardware, patch complexity and frame rate. Select preview and take rates independently from 12 to 60 fps. |
+| Offline rendering | Record a performance and render it at **1080p or 4K UHD**. Choose FFV1, HEVC, ProRes or VP9. Selected formats support alpha. |
+| Video synthesis | Combine signed distance fields, vector graphics, reaction diffusion, fractals and animated GLB models. Process color, masks and feedback independently. |
+| Analog simulation | Simulate PAL and NTSC composite video, chroma delay, interference, phosphor masks and CRT signal damage. |
+| Custom shaders | Write Shadertoy-compatible GLSL with four feedback buffers, four video channels, eight CV controls and live reload. |
+| Audio | Sequence eight tracks with Drift, play spectral chords with Overchoir and morph between Filter Rite models. Scan video as audio or CV with Luma Probe. |
+| Performance | Recall visual settings with Scenes. Share video via Spout (Windows), Syphon (macOS) or PipeWire (Linux). Exchange polyphonic control signals over LAN with Link. |
+
+Try [a first video patch](https://docs.signal-cult.works/video/#rings), [an eight-track sequence](https://docs.signal-cult.works/audio/drift/) or [a fractal performance driven by a kick drum](https://docs.signal-cult.works/video/#labyrinth).
+
+## Repository guide
 
 | Work | Directory |
 |---|---|
