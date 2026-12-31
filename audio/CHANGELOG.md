@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.1
+
+### Audio fixes
+
+- **Revenant** handles reverse grains at the end of the buffer and reduces the work needed for filtered sinc playback. IN L/R now line up with OUT L/R. Existing cables stay connected to the same ports.
+- **Tension** keeps the high-frequency damping time consistent across sample rates. Above or below 48 kHz, the reverb tail may sound slightly different.
+- **Cold Cathode** starts a cold discharge at the center of the wire when Character is zero. Randomize preserves the mesh and room lighting.
+- **Hot Cathode** keeps circuit and monitor settings stable during randomization. Shared bias is available with cathode bias. Tube tables initialize when you first add the module.
+- **rotor** improves reverse waveform interpolation. Two connected lights show an active **gearbox** link. Bypassing gearbox silences its outputs.
+
+The Audio manuals include updated panel images and control descriptions. No patch conversion is required for patches saved in 2.3.0.
+
 ## 2.3.0
 
 New modules include Tension, Revenant, Cold Cathode, Cathode Overdrive, Hot Cathode, rotor and gearbox.

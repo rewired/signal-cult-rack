@@ -18,6 +18,10 @@
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
+## What's new in 2.3.1
+
+Revenant handles reverse playback at the buffer boundary, Tension keeps its damping time consistent across sample rates and gearbox silences its outputs on bypass. See the [Audio fixes](CHANGELOG.md) for changes to rotor and both Cathode modules.
+
 ## What's new in 2.3.0
 
 Signal Cult reaches 100 modules. Explore three-spring reverb with Tension, granular feedback with Revenant and tube circuits with Cold Cathode, Cathode Overdrive and Hot Cathode. Drive sound and shaders from rotor and gearbox. The [Audio examples](audio/examples/) include fourteen new patches and listening guides.
