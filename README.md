@@ -53,6 +53,10 @@ Try [a first video patch](https://docs.signal-cult.works/video/#rings), [an eigh
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
+## What's new in 2.3.2
+
+Undo and redo blend mode changes in **Blend+** using Rack's usual shortcuts. [Video fix for #3](https://github.com/rewired/signal-cult-rack/issues/3)
+
 ## What's new in 2.3.1
 
 Revenant handles reverse playback at the buffer boundary, Tension keeps its damping time consistent across sample rates and gearbox silences its outputs on bypass. See the [Audio fixes](CHANGELOG.md) for changes to rotor and both Cathode modules.

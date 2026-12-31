@@ -395,7 +395,7 @@ struct ColorRampPanel : TonePanel<ColorRampEvaluator, ColorRamp> {
 		reverse->lit = [ramp] { return ramp && ramp->getParam(ColorRamp::REVERSE).getValue() >= .5f; };
 		reverse->fire = [ramp] {
 			if (ramp)
-				BlendPlusPanel::setStripParam(*ramp, ColorRamp::REVERSE,
+				setVideoParamWithHistory(*ramp, ColorRamp::REVERSE,
 					ramp->getParam(ColorRamp::REVERSE).getValue() >= .5f ? 0.f : 1.f);
 		};
 		addChild(reverse);

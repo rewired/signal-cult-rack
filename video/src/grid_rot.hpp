@@ -315,7 +315,7 @@ struct GridRotPanel : EvaluationPanel<VideoNode, GridRotState> {
 		b->lit=[this,id]{return fx && (id<G::GUIDE?fx->value(id):fx->getParam(id).getValue())>.5f;};
 		b->fire=[this,id]{
 			if (fx && (id>=G::GUIDE || !fx->cv[id].locked.load()))
-				BlendPlusPanel::setStripParam(*fx,id,fx->getParam(id).getValue()<.5f);
+				setVideoParamWithHistory(*fx,id,fx->getParam(id).getValue()<.5f);
 		};
 		addChild(b);
 	}
@@ -378,7 +378,7 @@ struct GridRotPanel : EvaluationPanel<VideoNode, GridRotState> {
 		stepButton->text="STEP";
 		stepButton->fire=[this]{
 			if (!fx) return;
-			if (!fx->getParam(G::PAUSE).getValue()) BlendPlusPanel::setStripParam(*fx,G::PAUSE,1.f);
+			if (!fx->getParam(G::PAUSE).getValue()) setVideoParamWithHistory(*fx,G::PAUSE,1.f);
 			renderer.time+=fx->value(gr::motion)==4?.125:1./std::max(.1f,fx->value(3));
 		};
 		addChild(stepButton);

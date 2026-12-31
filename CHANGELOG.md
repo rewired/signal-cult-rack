@@ -2,6 +2,12 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
+## 2.3.2
+
+### Video fixes
+
+- **Blend+** now records blend mode changes in Rack's undo history. Use Ctrl+Z (Cmd+Z on macOS) to restore the previous mode. Selecting the current mode again preserves the redo history. This also applies to other Video menus that use the same control. [Issue #3](https://github.com/rewired/signal-cult-rack/issues/3)
+
 ## 2.3.1
 
 ### Audio fixes

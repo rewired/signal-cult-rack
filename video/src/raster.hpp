@@ -57,13 +57,37 @@ inline Choice* selectionButton(Panel& panel, Vec position, Vec size, std::functi
 	return button;
 }
 
+inline void setVideoParamWithHistory(Module& module, int param, float value) {
+	auto* quantity = module.getParamQuantity(param);
+	const float previous = quantity->getValue();
+	if (previous == value)
+		return;
+	auto* change = new history::ParamChange;
+	change->name = "change " + string::lowercase(quantity->name);
+	change->moduleId = module.id;
+	change->paramId = param;
+	change->oldValue = previous;
+	change->newValue = value;
+	quantity->setValue(value);
+	APP->history->push(change);
+}
+
+inline ui::MenuItem* parameterMenuItem(int64_t moduleId, int param, int index, const std::string& label) {
+	return createCheckMenuItem(label, "",
+		[moduleId, param, index] {
+			auto* target = sc::findModule<Module>(moduleId);
+			return target && target->getParam(param).getValue() == index;
+		},
+		[moduleId, param, index] {
+			if (auto* target = sc::findModule<Module>(moduleId))
+				setVideoParamWithHistory(*target, param, index);
+		});
+}
+
 inline void parameterMenu(Module* module, int param, const std::vector<std::string>& labels) {
 	auto* menu = createMenu();
-	for (int index = 0; index < static_cast<int>(labels.size()); ++index) {
-		menu->addChild(createCheckMenuItem(labels[index], "",
-			[module, param, index] { return module->getParam(param).getValue() == index; },
-			[module, param, index] { module->getParamQuantity(param)->setValue(index); }));
-	}
+	for (int index = 0; index < static_cast<int>(labels.size()); ++index)
+		menu->addChild(parameterMenuItem(module->id, param, index, labels[index]));
 }
 
 } // namespace video

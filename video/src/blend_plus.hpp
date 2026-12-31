@@ -548,21 +548,6 @@ struct BlendPlusPanel : VideoNode {
 		return button;
 	}
 
-	static void setStripParam(Module& mixer, int param, float value) {
-		auto* quantity = mixer.getParamQuantity(param);
-		const float previous = quantity->getValue();
-		if (previous == value)
-			return;
-		auto* change = new history::ParamChange;
-		change->name = "change " + string::lowercase(quantity->name);
-		change->moduleId = mixer.id;
-		change->paramId = param;
-		change->oldValue = previous;
-		change->newValue = value;
-		quantity->setValue(value);
-		APP->history->push(change);
-	}
-
 	void toggle(BlendPlus* mixer, int param, float x, float width, const char* text, bool solo = false, float y = stripButtonY) {
 		auto* button = stripButton(x, y, width, text);
 		button->solo = solo;
@@ -571,7 +556,7 @@ struct BlendPlusPanel : VideoNode {
 		button->lit = [mixer, param] { return mixer && mixer->enabled(param); };
 		button->fire = [mixer, param] {
 			if (mixer)
-				setStripParam(*mixer, param, mixer->enabled(param) ? 0.f : 1.f);
+				setVideoParamWithHistory(*mixer, param, mixer->enabled(param) ? 0.f : 1.f);
 		};
 	}
 
@@ -583,7 +568,7 @@ struct BlendPlusPanel : VideoNode {
 		button->lit = [mixer, layer, route] { return (mixer ? mixer->route(layer) : BlendPlus::MAIN) == route; };
 		button->fire = [mixer, layer, route] {
 			if (mixer)
-				setStripParam(*mixer, BlendPlus::ROUTE + layer, route);
+				setVideoParamWithHistory(*mixer, BlendPlus::ROUTE + layer, route);
 		};
 	}
 

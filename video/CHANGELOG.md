@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2
+
+- **Blend+** now records blend mode changes in Rack's undo history. Use Ctrl+Z (Cmd+Z on macOS) to restore the previous mode. Selecting the current mode again preserves the redo history. This also applies to other Video menus that use the same control. [Issue #3](https://github.com/rewired/signal-cult-rack/issues/3)
+
 ## 2.3.0
 
 IMAGE, MASK and CHANNEL jacks support analog video. Auto keeps native video on direct connections. Right-click a jack to choose the voltage encoding or decoder. The Video manual includes scope comparisons and timing examples in **Analog video over Rack cables**.

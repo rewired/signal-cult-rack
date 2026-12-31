@@ -236,7 +236,7 @@ struct BucketRotPanel : EvaluationPanel<VideoNode, BucketRotState> {
 				e.consume(this);
 				int i=int(e.pos.y/pitch)*8+int(e.pos.x/pitch);
 				if (!effect->v(B::FINAL_ONLY) && !effect->cv[B::TAP].locked.load())
-					BlendPlusPanel::setStripParam(*effect,B::TAP,std::clamp(i+1,1,64));
+					setVideoParamWithHistory(*effect,B::TAP,std::clamp(i+1,1,64));
 				return;
 			}
 			OpaqueWidget::onButton(e);
@@ -290,7 +290,7 @@ struct BucketRotPanel : EvaluationPanel<VideoNode, BucketRotState> {
 			b->text=names[j];
 			b->glow=true;
 			b->lit=[m,i]{return m && m->v(i)>.5f;};
-			b->fire=[m,i]{if (m) BlendPlusPanel::setStripParam(*m,i,!m->v(i));};
+			b->fire=[m,i]{if (m) setVideoParamWithHistory(*m,i,!m->v(i));};
 			addChild(b);
 		}
 		inputSection(3);

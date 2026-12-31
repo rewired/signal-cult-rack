@@ -139,6 +139,22 @@ static void checkBlendPlusFit(RenderContext& ctx, std::ostream& log) {
 	log << "PASS Blend+ portrait and landscape mask coordinates" << std::endl;
 }
 
+static void checkBlendModeHistory(Module& mixer) {
+	const int param = BlendPlus::MODE + BlendPlus::layers - 1;
+	auto* history = APP->history;
+	const int before = history->actionIndex;
+	std::unique_ptr<ui::MenuItem> item(parameterMenuItem(mixer.id, param, 1, blendModes[1]));
+	item->onAction(event::Action{});
+	item->onAction(event::Action{});
+	check(history->actionIndex == before + 1, "Blend+ duplicate mode selection");
+	check(mixer.getParam(param).getValue() == 1.f, "Blend+ mode selection");
+	history->undo();
+	check(mixer.getParam(param).getValue() == 0.f, "Blend+ mode undo");
+	history->redo();
+	check(mixer.getParam(param).getValue() == 1.f, "Blend+ mode redo");
+	history->undo();
+}
+
 // Both groups feed the master ahead of two direct layers. The first layer
 // and the second group return through real inserts on the same mixer.
 static void checkBlendPlusOperations(PortWidget* input, RenderContext& ctx, std::ostream& log) {
@@ -147,6 +163,7 @@ static void checkBlendPlusOperations(PortWidget* input, RenderContext& ctx, std:
 		pointwise::useReference = reference;
 		ChainFixture chain;
 		auto* mixer = chain.add("BlendPlus");
+		checkBlendModeHistory(*mixer->module);
 		auto* background = chain.add("ColorSource");
 		auto* color = chain.add("ColorSource");
 		auto* pattern = chain.add("Pattern");
