@@ -50,7 +50,7 @@
   <h1>Shader Rite CV</h1>
   <p class="intro">Chainable expander for Shader Rite (up to 4 units): +8 CV inputs (iParam[8..39]) and 8 smoothed shader CV outputs per bank.</p>
   <div class="reference-grid">
-    <aside><a href="video/#ShaderRiteCV"><img src="video/assets/ShaderRiteCV-dark-548c83573d76.svg" alt="Shader Rite CV panel in VCV Rack"></a>
+    <aside><a href="video/#ShaderRiteCV"><img src="video/assets/ShaderRiteCV-dark-b380d7afd966.svg" alt="Shader Rite CV panel in VCV Rack"></a>
       <a href="video/#ShaderRiteCV">Open the interactive manual →</a></aside>
     <div><p>16 HP chainable sidecar docked to the right of Shader Rite (or another Shader Rite CV). Chain up to four units for +32 CV inputs (iParam[8..39]) and 32 smoothed shader CV outputs.</p><h2>Panel guide</h2><dl><dt><a href="video/#ShaderRiteCV/1">1 · Bank inputs (+1 to +8)</a></dt><dd>Eight normalized 0–1 shader parameters with Base + signed Influence (−100% to +100%) and ±10 V CV jacks. Automatically map to iParam[8..15] on Bank 1, iParam[16..23] on Bank 2, iParam[24..31] on Bank 3 and iParam[32..39] on Bank 4. A polyphonic cable in the first CV input feeds channels 1–8 to the eight rows in order. A cable in another row overrides only that channel. Unpatched rows beyond the cable width use Base. For gearbox VIS set each Base to zero and Influence to +100%.</dd>
 <dt><a href="video/#ShaderRiteCV/2">2 · Shader CV outputs (O1 – O8)</a></dt><dd>Eight CV outputs driven by Shader Rite’s optional CV pass (float mainCV(int ch) for channels 0–31). When the CV tab is empty, Shader Rite automatically probes Image or Buffer A luminance and RGB channels.</dd>

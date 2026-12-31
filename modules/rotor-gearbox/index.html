@@ -50,7 +50,7 @@
   <h1>gearbox</h1>
   <p class="intro">Right-hand rotor expander for CV control of PHASE and INDEX division and multiplication.</p>
   <div class="reference-grid">
-    <aside><a href="audio/rotor/#gearbox"><img src="audio/rotor/assets/Gearbox-dark-bee01cc8ece4.png" alt="gearbox panel in VCV Rack"></a>
+    <aside><a href="audio/rotor/#gearbox"><img src="audio/rotor/assets/Gearbox-dark-eb36dccb06f2.png" alt="gearbox panel in VCV Rack"></a>
       <a href="audio/rotor/#gearbox">Open the interactive manual →</a></aside>
     <div><p>Place gearbox directly to the right of rotor. Two dots joined by a line show the active connection. Bypassing gearbox silences its three outputs. Use the existing PHASE and INDEX outputs on rotor. The local menu settings resume when you bypass or remove gearbox. Both inputs take ±10 V on channel one for all voices. Drag the center vertically for the integer base and the ring for signed Influence from −100% to +100%. Negative values invert modulation. The dot shows the rounded, limited result.</p><h2>Panel guide</h2><dl><dt><a href="audio/rotor/#gearbox/1">1 · Ratio and rate</a></dt><dd>ROTOR LEFT asks for a rotor on the left. ROTOR LINKED shows the effective cycles per motor turns, signed frequency in Hz and absolute pulse rate per minute for the voice selected on rotor. In reverse, PHASE runs backwards. INDEX still pulses on each crossing.</dd>
 <dt><a href="audio/rotor/#gearbox/2">2 · SIN</a></dt><dd>Bipolar sine, ±5 V per voice. Each cycle starts at zero and rises in forward motion. Frequency in Hz is absolute RPM × CYCLES / (60 × TURNS). Reverse retraces the curve. A stopped shaft holds its value. Without a linked rotor the output is zero. Expander transport adds one sample of latency relative to PHASE.</dd>

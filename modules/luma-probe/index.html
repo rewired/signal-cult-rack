@@ -50,7 +50,7 @@
   <h1>Luma Probe</h1>
   <p class="intro">Scan video to output CV, audio or a synchronized pixel stream.</p>
   <div class="reference-grid">
-    <aside><a href="video/#LumaProbe"><img src="video/assets/LumaProbe-dark-ee2c307cb101.svg" alt="Luma Probe panel in VCV Rack"></a>
+    <aside><a href="video/#LumaProbe"><img src="video/assets/LumaProbe-dark-8621edeb495f.svg" alt="Luma Probe panel in VCV Rack"></a>
       <a href="video/#LumaProbe">Open the interactive manual →</a></aside>
     <div><p>Read a picture as a control voltage, a repeating audio waveform or a sequence of pixels.</p><h2>Panel guide</h2><dl><dt><a href="video/#LumaProbe/1">1 · Choose a scan</a></dt><dd>Scan row reads a horizontal line. Raster sends a reduced whole frame, one Rack sample per pixel. Mono 48 sends block averages on AUDIO. RAW 16 and Distributed send a polyphonic picture. CV carries the block mean in these three modes. The example uses Scan row. For smoother graphics, right-click and enable Async readback. The last completed image drives CV and audio while the GPU works. This can add one or more updates of latency. Keep the default direct mode for timing-sensitive feedback.</dd>
 <dt><a href="video/#LumaProbe/2">2 · Choose a row</a></dt><dd>In Scan row, move from the top to the bottom. CV Position picks a point along that row. Both scan modes multiply RGB luminance by alpha before converting it to voltage. CV maps black to 0 V and opaque white to 10 V.</dd>

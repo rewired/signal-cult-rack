@@ -50,7 +50,7 @@
   <h1>Time Field</h1>
   <p class="intro">Time-map delay, slit scan, RGB offsets, freeze and feedback.</p>
   <div class="reference-grid">
-    <aside><a href="video/#TimeField"><img src="video/assets/TimeField-dark-65de1162562b.svg" alt="Time Field panel in VCV Rack"></a>
+    <aside><a href="video/#TimeField"><img src="video/assets/TimeField-dark-c74fb350d75d.svg" alt="Time Field panel in VCV Rack"></a>
       <a href="video/#TimeField">Open the interactive manual →</a></aside>
     <div><p>Read different moments from a moving image at different places. In the example, two stripe patterns travel in opposite directions and their delayed color channels cross in a changing lattice.</p><h2>Panel guide</h2><dl><dt><a href="video/#TimeField/1">1 · Fill the history</a></dt><dd>Patch moving video into IN and keep OUT connected to a monitor or recorder. One sample enters per rendered frame while FREEZE is off. An empty buffer still takes its first frame when frozen. The counter shows how many slots are filled, capacity and stored resolution. RESET clears the history.</dd>
 <dt><a href="video/#TimeField/2">2 · Choose the span</a></dt><dd>HISTORY selects 1–64 stored frames including the newest. The default is 16. The 256 MiB memory limit and the GPU texture dimensions can reduce this capacity. Choose Half or Quarter for longer history at lower detail. Changing storage resolution clears the buffer. Output dimensions stay unchanged.</dd>

@@ -50,7 +50,7 @@
   <h1>Distance Transform</h1>
   <p class="intro">Convert luminance or alpha into a distance field, edges and surface normals.</p>
   <div class="reference-grid">
-    <aside><a href="video/#DistanceTransform"><img src="video/assets/DistanceTransform-dark-015db27b81f4.svg" alt="Distance Transform panel in VCV Rack"></a>
+    <aside><a href="video/#DistanceTransform"><img src="video/assets/DistanceTransform-dark-523b25c141a6.svg" alt="Distance Transform panel in VCV Rack"></a>
       <a href="video/#DistanceTransform">Open the interactive manual →</a></aside>
     <div><p>Turn a black-and-white PNG, SVG logo or moving silhouette into a signed distance field (SDF). Use DIST to combine it with procedural shapes or NX and NY to bend another picture.</p><h2>Panel guide</h2><dl><dt><a href="video/#DistanceTransform/1">1 · Choose a silhouette</a></dt><dd>Feed an image into IN. Choose Alpha for a transparent SVG or Luma for a light subject on black. Luma includes alpha. Red, Green and Blue isolate a channel. Inverted modes exchange inside and outside.</dd>
 <dt><a href="video/#DistanceTransform/2">2 · Locate the edge</a></dt><dd>THRESHOLD selects the boundary. Values at or above the threshold count as inside. The GPU estimates crossings between adjacent pixels and propagates nearest positions using jump flooding and one extra refinement pass.</dd>

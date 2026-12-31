@@ -7,9 +7,9 @@ https://docs.signal-cult.works/audio/nixie/
 https://docs.signal-cult.works/audio/overchoir/
 https://docs.signal-cult.works/audio/particles/
 https://docs.signal-cult.works/audio/revenant/
-https://docs.signal-cult.works/audio/rift/
 https://docs.signal-cult.works/audio/rotor/
 https://docs.signal-cult.works/audio/score/
+https://docs.signal-cult.works/audio/strange-pact/
 https://docs.signal-cult.works/audio/tape/
 https://docs.signal-cult.works/audio/tension/
 https://docs.signal-cult.works/
@@ -80,7 +80,6 @@ https://docs.signal-cult.works/modules/receive/
 https://docs.signal-cult.works/modules/recorder/
 https://docs.signal-cult.works/modules/relief/
 https://docs.signal-cult.works/modules/revenant/
-https://docs.signal-cult.works/modules/rift/
 https://docs.signal-cult.works/modules/rotor/
 https://docs.signal-cult.works/modules/rotor-gearbox/
 https://docs.signal-cult.works/modules/scatter/
@@ -97,6 +96,7 @@ https://docs.signal-cult.works/modules/shader-rite/
 https://docs.signal-cult.works/modules/shader-rite-audio/
 https://docs.signal-cult.works/modules/shader-rite-cv/
 https://docs.signal-cult.works/modules/splice/
+https://docs.signal-cult.works/modules/strange-pact/
 https://docs.signal-cult.works/modules/tape/
 https://docs.signal-cult.works/modules/tension/
 https://docs.signal-cult.works/modules/text-cue/
