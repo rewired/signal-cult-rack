@@ -8,10 +8,13 @@ struct Fitted6P1 : Mounted6P1 {
     static_assert(sizeof(coefficients) / sizeof(double) == 2 * 12 * 18);
     static Currents currents(double p, double g) noexcept { return Surface::read(coefficients, p, g); }
 };
-inline const CurrentTable fittedMap{Fitted6P1{}};
+inline const CurrentTable& fittedMap() {
+    static const CurrentTable table{Fitted6P1{}};
+    return table;
+}
 
 struct Calibrated6P1 : Mounted6P1 {
-    static Currents currents(double p, double g) noexcept { return fittedMap.read(p, g); }
+    static Currents currents(double p, double g) noexcept { return fittedMap().read(p, g); }
 };
 
 struct CalibratedCircuit : BufferedStage<Calibrated6P1> {

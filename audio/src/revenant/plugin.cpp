@@ -1,5 +1,6 @@
 #include "../shared/plugin.hpp"
 #include <sc/ui.hpp>
+#include <sc/passive_display.hpp>
 #include <sc/transport.hpp>
 #include "engine.hpp"
 
@@ -78,9 +79,12 @@ struct Revenant : sc::ui::CvBankModule {
         hit.reset();
         pulse.reset();
     }
+    int playback() {
+        return int(std::clamp(clean(params[Playback].getValue()), 0.f, 2.f) + .5f);
+    }
     void onSampleRateChange(const SampleRateChangeEvent &e) override { initState(e.sampleRate); }
     void onReset(const ResetEvent &e) override {
-        Module::onReset(e);
+        CvBankModule::onReset(e);
         initState(engine.sr);
     }
     sc::ui::CvModResult mod(int i) {
@@ -113,7 +117,7 @@ struct Revenant : sc::ui::CvBankModule {
         if (!(tick % 16) || edge || e.strike || e.reset) {
             for (int i = 0; i < Count; i++)
                 engine.control[i] = specs[i].value(mod(i).liveNorm);
-            engine.quality = std::clamp(int(params[Playback].getValue()), 0, 2);
+            engine.quality = playback();
             engine.increment = 0;
             if (period > 0) {
                 int s = note(SizeTime), d = note(DensityTime);
@@ -200,8 +204,16 @@ struct Panel : sc::ui::CvBankPanel {
         chrome->addChild(new Card({12, 49}, {64, 295}, Card::Kind::Input));
         chrome->addChild(new Card({556, 49}, {62, 295}, Card::Kind::Output));
         chrome->addChild(new Card({80, 309}, {104, 35}, Card::Kind::Input));
+        auto* display = new sc::ui::PassiveDisplay;
+        display->box = {{406, 49}, {144, 241}};
+        display->plot = [this](NVGcontext* vg, math::Vec) {
+            nvgTranslate(vg, -406, -49);
+            render(vg, true);
+        };
+        addChild(display);
+        constexpr int inputRows[] = {7, 8, 5, 6, 0, 1, 2, 3, 4, 8};
         for (int i = 0; i < CV; i++) {
-            float x = i == Hit ? 96 : 27, y = row(std::min(8, i));
+            float x = i == Hit ? 96 : 27, y = row(inputRows[i]);
             addInput(createInputCentered<sc::ui::InputPort>({x, y}, m, i));
             chrome->addChild(new Caption({x + 13, y - 8}, {i == Hit ? 60.f : 36.f, 16}, inText[i], 8.3f));
         }
@@ -265,7 +277,7 @@ struct Panel : sc::ui::CvBankPanel {
             float x = 188.f + 108 * i;
             chrome->addChild(new Caption({x, 308}, {104, 13}, i ? "GRAIN RATE" : "GRAIN LENGTH", 8.5f));
             auto *button = new sc::ui::PanelActionButton;
-            button->box = {{x, 322}, {104, 22}};
+            button->box = {{x, 323}, {104, 20}};
             button->chevron = {pluginInstance, "expand_more"};
             button->accent = [accent] { return sc::panelAccent(accent()); };
             button->value = [m, param] {
@@ -318,13 +330,15 @@ struct Panel : sc::ui::CvBankPanel {
         auto* q = static_cast<engine::SwitchQuantity*>(source->getParamQuantity(Playback));
         menu->addChild(createIndexSubmenuItem(q->name, q->labels, [id = source->id] {
             auto* m = sc::findModule<Revenant>(id);
-            return m ? size_t(m->params[Playback].getValue()) : size_t(0);
+            return m ? size_t(m->playback()) : size_t(0);
         }, [id = source->id](size_t i) { selectNote(id, Playback, int(i)); }));
     }
     void draw(const DrawArgs &args) override {
         CvBankPanel::draw(args);
-        auto *vg = args.vg;
-        auto colors = sc::surfacePalette();
+        render(args.vg, false);
+    }
+    void render(NVGcontext* vg, bool display) {
+        auto colors = display ? sc::surfacePalette(true) : sc::surfacePalette();
         auto mint =
             sc::displayAccent(source ? source->getAccentSpec() : sc::productAccent(sc::ProductId::Audio));
         nvgSave(vg);
@@ -337,15 +351,15 @@ struct Panel : sc::ui::CvBankPanel {
             nvgFillColor(vg, color);
             nvgText(vg, x, y, s.c_str(), nullptr);
         };
-        for (int i = 0; i < Count; i++) {
-            float value = val(i);
-            std::string label = string::f(std::abs(value) < 10 ? "%.1f%s" : "%.0f%s", value, specs[i].unit);
-            text(132 + 108 * (i / 8), 72 + 32 * (i % 8), label, colors.mutedInk, 8);
+        if (!display) {
+            for (int i = 0; i < Count; i++) {
+                float value = val(i);
+                std::string label = string::f(std::abs(value) < 10 ? "%.1f%s" : "%.0f%s", value, specs[i].unit);
+                text(132 + 108 * (i / 8), 72 + 32 * (i % 8), label, colors.mutedInk, 8);
+            }
+            nvgRestore(vg);
+            return;
         }
-        nvgBeginPath(vg);
-        nvgRoundedRect(vg, 406, 49, 144, 241, 5);
-        nvgFillColor(vg, colors.displayGlass);
-        nvgFill(vg);
         auto line = [&](float x, float y, float u, float v, NVGcolor c, float w = 1) {
             nvgBeginPath(vg);
             nvgMoveTo(vg, x, y);
@@ -355,31 +369,31 @@ struct Panel : sc::ui::CvBankPanel {
             nvgStroke(vg);
         };
         text(437, 63, source && source->frozen.load() ? "FROZEN" : "BUFFER", mint);
-        text(523, 63, "2.00 s", sc::gray(220));
+        text(523, 63, "2.00 s", colors.panelInk);
         for (int i = 0; i < bins; i++) {
             float h = source ? std::clamp(source->wave[i].load() * 5, -29.f, 29.f) : 0;
             line(415 + i, 106, 415 + i, 106 - h, mint);
         }
-        line(415, 106, 541, 106, sc::gray(95));
+        line(415, 106, 541, 106, colors.divider);
         if (source && source->cursor.load() >= 0) {
             float x = 415 + source->cursor.load() * 125;
-            line(x, 77, x, 136, sc::gray(240));
+            line(x, 77, x, 136, colors.panelInk);
         }
-        line(415, 148, 541, 148, sc::gray(64));
+        line(415, 148, 541, 148, colors.divider);
         text(437, 161, "WINDOW", mint);
-        text(522, 161, string::f("%.0f%%", val(Shape)), sc::gray(220));
+        text(522, 161, string::f("%.0f%%", val(Shape)), colors.panelInk);
         float last = 207;
         for (int i = 1; i <= 126; i++) {
             float y = 207 - 33 * window(i / 126.f, val(Shape), val(Skew), val(Curve));
             line(414 + i, last, 415 + i, y, mint, 1.5f);
             last = y;
         }
-        text(478, 228, "GENERATIONS", sc::gray(220));
+        text(478, 228, "GENERATIONS", colors.panelInk);
         for (int i = 0; i < 8; i++) {
             float h = source ? unit(source->meters[i].load() * .25f) * 31 : 0;
             float x = 422.f + i * 16;
-            line(x, 270, x, 269 - h, h > .2f ? mint : sc::gray(95), 8);
-            text(x, 280, std::to_string(i + 1), sc::gray(190), 8.f);
+            line(x, 270, x, 269 - h, h > .2f ? mint : colors.divider, 8);
+            text(x, 280, std::to_string(i + 1), colors.mutedInk, 8.f);
         }
         nvgRestore(vg);
     }

@@ -129,12 +129,15 @@ struct Tank {
 int main(int argc,char** argv) {
     if(argc!=3) return 1;
     auto tank=std::make_unique<Tank>();
-    FILE *in=fopen(argv[1],"rb"), *out=fopen(argv[2],"wb");
-    if(!in || !out) return 2;
+    using File = std::unique_ptr<FILE, decltype(&fclose)>;
+    File in(fopen(argv[1],"rb"), fclose);
+    if (!in) return 2;
+    File out(fopen(argv[2],"wb"), fclose);
+    if(!out) return 2;
     float x;
-    while(fread(&x,sizeof x,1,in)==1) {
+    while(fread(&x,sizeof x,1,in.get())==1) {
         auto y=tank->tick(x);
-        if(fwrite(y.data(),sizeof(float),2,out)!=2) return 3;
+        if(fwrite(y.data(),sizeof(float),2,out.get())!=2) return 3;
     }
-    return ferror(in) || fclose(out);
+    return ferror(in.get()) || fclose(out.release());
 }

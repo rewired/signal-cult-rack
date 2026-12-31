@@ -24,7 +24,10 @@ struct ECC83Map {
                 ia[j][i] = float(ECC83::plate(i, j / 64. - 6));
     }
 };
-inline const ECC83Map ecc83Map;
+inline const ECC83Map& ecc83Map() {
+    static const ECC83Map table;
+    return table;
+}
 
 struct MountedECC83 : ECC83 {
     static Currents currents(double p, double g) noexcept {
@@ -33,7 +36,7 @@ struct MountedECC83 : ECC83 {
         double x = std::clamp(p, 0., 300.), y = std::clamp((g + 6) * 64, 0., 512.);
         int i = std::min(int(x), 299), j = std::min(int(y), 511);
         auto at = [&](int row) {
-            const auto* a = ecc83Map.ia[row];
+            const auto* a = ecc83Map().ia[row];
             return double(a[i]) + (x - i) * (double(a[i + 1]) - a[i]);
         };
         return {at(j) * (1 - (y - j)) + at(j + 1) * (y - j), grid(g)};
@@ -49,7 +52,7 @@ template <class Device> struct ValveCircuit {
         OperatingPoint tube;
     };
     TriodeStage<Device> stage{};
-    double inputCap = 0, outputCap = 0;
+    double inputCap = 0, outputCap = 0, output = 0;
     bool ready = false;
     Sample process(Settings s, double input, double rate) noexcept {
         Load network{s.supply, s.load, s.bias, 1e6, 0};
@@ -69,11 +72,12 @@ template <class Device> struct ValveCircuit {
         auto sink = [&](double g) { return (g + inputCap - input) * (k / (1 + 33e3 * k)); };
         auto pt = stage.processDriven(network, 0, rate, sink);
         if (!pt.valid)
-            return {0, pt};
+            return {output, pt};
         inputCap -= sink(pt.grid) / k;
         // Buffered output with a 22 nF / 1M high-pass.
         outputCap += (pt.plate - outputCap) / (1 + .022 * rate);
-        return {pt.plate - outputCap, pt};
+        output = pt.plate - outputCap;
+        return {output, pt};
     }
 };
 using ECC83Circuit = ValveCircuit<MountedECC83>;

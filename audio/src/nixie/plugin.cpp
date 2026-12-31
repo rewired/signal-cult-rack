@@ -113,6 +113,10 @@ struct Nixie : sc::ui::CvBankModule {
             configParam(depth(i), -1, 1, 0, std::string(labels[i]) + " influence", "%", 0, 100);
             configInput(cv(i), i == Digit ? "Digit CV (up to 3 channels)" : std::string(labels[i]) + " CV");
         }
+        for (int i : {Mesh, Room}) {
+            getParamQuantity(i)->randomizeEnabled = false;
+            getParamQuantity(depth(i))->randomizeEnabled = false;
+        }
         configInput(AudioIn, "Audio");
         configOutput(Main, "Dry / wet");
         configOutput(Amps, "AC-coupled discharge current");
@@ -269,6 +273,8 @@ struct Nixie : sc::ui::CvBankModule {
             k = 0;
         dcI += k * (i - dcI);
         dcV += k * (u - dcV);
+        if (std::abs(dcI) < 1e-30f) dcI = 0;
+        if (std::abs(dcV) < 1e-30f) dcV = 0;
         float wet = 10.f * std::tanh(.16f * (i - dcI)) * startup;
         float volts = 10.f * std::tanh(.055f * (u - dcV)) * startup;
         if (settle > 0) {
@@ -291,6 +297,7 @@ struct Nixie : sc::ui::CvBankModule {
         float glow = std::min(1.f, block.mean / 3.5f);
         outputs[Glow].setVoltage(10.f * glow);
         indicated += std::min(1.f, args.sampleTime * 25.f) * (block.mean - indicated);
+        if (std::abs(indicated) < 1e-30f) indicated = 0;
         // Average multiplexed cathodes for the eye, independently of gas decay.
         float persistence = std::min(1.f, args.sampleTime * 80.f);
         for (int n = 0; n < 11; ++n) {
@@ -333,6 +340,7 @@ struct Panel : sc::ui::CvBankPanel {
             tube->body(vg, value(Room));
         };
         screen->emission = [tube, value, m](NVGcontext* vg, Vec) {
+            tube->invertedFive = m && m->params[Nixie::Five].getValue() > .5f;
             std::array<float, 11> energy{};
             if (m)
                 for (int i = 0; i < 11; ++i)
@@ -376,7 +384,7 @@ struct Panel : sc::ui::CvBankPanel {
                         s.cvConnected = m->inputs[Nixie::cv(i)].isConnected();
                         s.spanLow = v.spanLow;
                         s.spanHigh = v.spanHigh;
-                        s.liveNorm = m->live[i].load();
+                        s.liveNorm = m->live[i].load(std::memory_order_relaxed);
                     }
                     return s;
                 },
@@ -417,7 +425,7 @@ struct Panel : sc::ui::CvBankPanel {
             nvgText(vg, 54, 19, "IN-12B", nullptr);
             nvgFontSize(vg, 12);
             nvgFillColor(vg, sc::displayAccent(sc::productAccent(sc::ProductId::Audio)));
-            unsigned mask = m ? m->selected.load() : (1u << 8);
+            unsigned mask = m ? m->selected.load(std::memory_order_relaxed) : (1u << 8);
             std::string line;
             for (int d = 0; d < 10; ++d)
                 if (mask & (1u << d))
@@ -433,7 +441,7 @@ struct Panel : sc::ui::CvBankPanel {
             }
             if (!line.empty())
                 line += "  ";
-            line += string::f("%.2f mA", m ? m->meter.load() : 3.f);
+            line += string::f("%.2f mA", m ? m->meter.load(std::memory_order_relaxed) : 3.f);
             nvgText(vg, 54, 44, line.c_str(), nullptr);
         };
         addChild(readout);

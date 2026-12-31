@@ -44,7 +44,8 @@ struct TubeQuantity : engine::ParamQuantity {
     float getDisplayValue() override { return knobValue(module,paramId,getValue()); }
     void setDisplayValue(float value) override {
         float a=knobValue(module,paramId,0), b=knobValue(module,paramId,1);
-        setValue((value-a)/(b-a));
+        if (std::isfinite(value) && b != a)
+            setValue((value-a)/(b-a));
     }
 };
 
@@ -102,9 +103,12 @@ struct Channel {
             z = float(scale * next.audio);
         }
         float wet = down.process(block);
-        dc += (wet - dc) * (31.416f / rate);
+        if (!std::isfinite(wet)) wet = 0;
+        dc += (wet - dc) * std::min(1.f, 31.416f / rate);
         float signal = dry + v[Mix] * (v[Level] * (wet - dc) - dry);
-        light += (float(pt.current.plate * 1e6) - light) * (55.f / rate);
+        float current = float(pt.current.plate * 1e6);
+        if (std::isfinite(current))
+            light += (current - light) * std::min(1.f, 55.f / rate);
         return std::clamp(signal, -12.f, 12.f);
     }
 };
@@ -122,7 +126,14 @@ struct HotCathode : sc::ui::CvBankModule {
     std::atomic<float> live[Count], microamps[2];
     int frame = 0;
     bool started = false;
+    tubes::power::Options options;
+    int stereo = 0, monitor = 0;
     HotCathode() {
+        // Materialize the immutable curves before the first audio callback.
+        tubes::tubeMap();
+        tubes::fittedMap();
+        tubes::ecc83Map();
+        tubes::specimens();
         config(Parameters, Count + 2, Outputs, 0);
         configSwitch(gridModel, 0, 1, 1, "ECC83 circuit", {"A - Original", "B - Coupled"});
         configSwitch(specimenSeed, 0, 8, 0, "Specimen seed",
@@ -139,6 +150,8 @@ struct HotCathode : sc::ui::CvBankModule {
         configSwitch(Stereo,0,2,0,"Stereo coupling",{"Dual mono","Shared supply","Shared supply and bias"});
         configSwitch(Monitor,0,3,0,"GRID A/B outputs",{"Control current","Supply sag","Flux","Screen current"});
         configSwitch(ModelSelect, 0, 1, 1, "Circuit", {"A - Original", "B - Calibrated"});
+        for (int id : {int(Monitor), int(Stereo), int(ModelSelect), int(gridModel)})
+            getParamQuantity(id)->randomizeEnabled = false;
         setDefaultAccent(sc::ProductId::Audio);
         for (int i = 0; i < Count; i++) {
             live[i] = defaults[i];
@@ -181,9 +194,12 @@ struct HotCathode : sc::ui::CvBankModule {
     void process(const ProcessArgs& args) override {
         int t=typeOf(this);
         bool outputStage=t>=2, selectValve=t==1;
-        int key=-1, stereo=0, monitor=0;
-        tubes::power::Options options;
-        if (outputStage) {
+        // Poll power menu settings at the meter rate, always refreshing on type changes.
+        int key = powerKey;
+        if (!outputStage) {
+            key = -1;
+            stereo = monitor = 0;
+        } else if (!frame || !started || powerKey < 0 || options.type != t - 2) {
             options.type=t-2;
             options.push=choice(this,Topology,1);
             options.cathode=choice(this,BiasMode,1);
@@ -196,6 +212,7 @@ struct HotCathode : sc::ui::CvBankModule {
             options.reserve=reserve==0 ? .5 : reserve==1 ? 1. : 47./16;
             options.core=core;
             stereo=choice(this,Stereo,2);
+            if (!options.cathode && stereo == 2) stereo = 1;
             monitor=choice(this,Monitor,3);
             if (t==6 && monitor==3) monitor=0;
             key=t+8*options.push+16*options.cathode+32*wire+128*voltage+
@@ -281,15 +298,16 @@ struct Panel : sc::ui::CvBankPanel {
             return;
         menu->addChild(new ui::MenuSeparator);
         const auto id = module->id;
-        auto submenu = [&](int param, bool direct=false) {
+        auto submenu = [&](int param, bool hideLast=false) {
             auto* q = static_cast<engine::SwitchQuantity*>(module->getParamQuantity(param));
             auto items=q->labels;
-            if (direct) items.pop_back();
+            if (hideLast) items.pop_back();
             menu->addChild(createIndexSubmenuItem(
                 q->name, items,
-                [id, param, direct] {
+                [id, param, maximum = int(items.size()) - 1] {
                     auto* m = sc::findModule<HotCathode>(id);
-                    return m && !(direct && choice(m,param,3)==3) ? size_t(m->params[param].getValue()) : size_t(0);
+                    if (param == Monitor && maximum == 2 && choice(m, param, 3) == 3) return size_t(0);
+                    return size_t(choice(m, param, maximum));
                 },
                 [id, param](size_t option) {
                     auto* m = sc::findModule<HotCathode>(id);
@@ -317,7 +335,7 @@ struct Panel : sc::ui::CvBankPanel {
             submenu(Sag);
             submenu(Reserve);
             submenu(Core);
-            submenu(Stereo);
+            submenu(Stereo, !choice(module, BiasMode, 1));
             submenu(Monitor,t==6);
         } else if (t==0)
             submenu(HotCathode::ModelSelect);
@@ -384,7 +402,8 @@ struct Panel : sc::ui::CvBankPanel {
             int t=typeOf(m);
             Glass{vg}.light(m ? m->microamps[0].load() : 20.f, m ? m->microamps[1].load() : 20.f,
                             knobValue(m, Supply, live(Supply)), knobValue(m, Bias, live(Bias)),
-                            knobValue(m, Load, live(Load)), t);
+                            knobValue(m, Load, live(Load)), t,
+                            sc::displayAccent(m ? m->getAccentSpec() : sc::productAccent(sc::ProductId::Audio)));
         };
         addChild(screen);
     }

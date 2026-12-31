@@ -54,10 +54,13 @@ struct CurrentTable {
         return {lerp(a[0].p, a[1].p, b[0].p, b[1].p), lerp(a[0].g, a[1].g, b[0].g, b[1].g)};
     }
 };
-inline const CurrentTable tubeMap;
+inline const CurrentTable& tubeMap() {
+    static const CurrentTable table;
+    return table;
+}
 
 struct Mounted6P1 : Nutube6P1 {
-    static Currents currents(double p, double g) noexcept { return tubeMap.read(p, g); }
+    static Currents currents(double p, double g) noexcept { return tubeMap().read(p, g); }
     // Includes grounded shield and estimated Q2 input + wiring capacitance.
     static constexpr Capacitances capacitance{4.3e-12 + 4.5e-12 + 5e-12, 9.1e-12 + 10.9e-12, 2.5e-12};
 };
@@ -78,7 +81,7 @@ struct BufferedStage {
     static constexpr double rSource = 10e3, rOut = 100e3;
 
     static Load network(Settings s) noexcept {
-        double w = s.bias / 3.3;
+        double w = std::clamp(s.bias / 3.3, 0., 1.);
         return {s.supply, s.load, s.bias, 33e3 + 10e3 * w * (1 - w), 0.};
     }
 

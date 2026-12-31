@@ -28,11 +28,14 @@ struct Specimen {
         return {std::max(0., cathode(g + p / mu) - ig), ig};
     }
 };
-inline const Specimen specimens[] = {
-    {103.2, {.002242, 3.40, 1.26}, {.0006177, 9.901, 1.314}},
-    {100.2, {.002173, 3.19, 1.28}, {.0005911, 11.76, 1.358}},
-    {86.9, {.001371, 4.56, 1.349}, {.0003263, 11.99, 1.156}}
-};
+inline const Specimen* specimens() {
+    static const Specimen table[] = {
+        {103.2, {.002242, 3.40, 1.26}, {.0006177, 9.901, 1.314}},
+        {100.2, {.002173, 3.19, 1.28}, {.0005911, 11.76, 1.358}},
+        {86.9, {.001371, 4.56, 1.349}, {.0003263, 11.99, 1.156}}
+    };
+    return table;
+}
 
 struct CoupledECC83 {
     static constexpr auto capacitance = ECC83::capacitance;
@@ -52,10 +55,10 @@ struct CoupledECC83 {
     Currents currents(double p, double g) const noexcept {
         if (!std::isfinite(p) || !std::isfinite(g))
             return {};
-        auto a = specimens[primary].currents(p, g);
+        auto a = specimens()[primary].currents(p, g);
         if (!weight)
             return a;
-        auto b = specimens[secondary].currents(p, g);
+        auto b = specimens()[secondary].currents(p, g);
         return {a.plate + weight * (b.plate - a.plate), a.grid + weight * (b.grid - a.grid)};
     }
 };

@@ -46,6 +46,12 @@ void sweep(int type, bool push, bool sag) {
            v*(push?2.:.5)/r.load,100*std::sqrt(h/v),1000*ia,1000*screen,drop,shift,10*std::log10(late/early));
 }
 int main(){
+    Options invalid;
+    for (int i : {-1, int(Types)}) {
+        invalid.type = i;
+        assert(invalid.rating().bias == single[Direct].bias);
+        assert(invalid.rating().load == single[Direct].load);
+    }
     Rails supply;
     for (int i=0;i<9600;++i) supply.update(.046,.008,593,5000,16e-6,48000);
     printf("5E3 drops %.3f %.3f\n",supply.b,supply.screen);

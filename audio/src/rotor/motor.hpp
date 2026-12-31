@@ -47,8 +47,8 @@ inline const auto sineTable = [] {
 }();
 inline float sine(double turns) {
     double x = turns * 4096.;
-    int i = int(x);
-    int j = i & 4095;
+    double i = std::floor(x);
+    int j = int(i) & 4095;
     return sineTable[j] + float(x - i) * (sineTable[j + 1] - sineTable[j]);
 }
 struct Mode {
@@ -93,6 +93,7 @@ struct Rate {
     int pulseSamples = 0;
     Mode shell[designCount], bearing[designCount];
     explicit Rate(double fs = 48000) {
+        if (!std::isfinite(fs) || fs < 1) fs = 48000;
         dt = 1 / fs;
         dc = -std::expm1(-tau * 7 * dt);
         noiseScale = std::sqrt(fs / 48000.);
@@ -229,7 +230,7 @@ struct Motor {
         for (int i = 0; i < Rpm; i++)
             old[i] = out[i];
         *this = Motor{};
-        seed = initialSeed;
+        seed = initialSeed ? initialSeed : 1;
         for (int i = 0; i < Rpm; i++)
             from[i] = old[i];
         fade = 1;
@@ -240,7 +241,8 @@ struct Motor {
         double old = pos;
         pos += inc;
         if (pos >= 1 || pos < 0) {
-            pos += pos < 0 ? 1 : -1;
+            pos -= std::floor(pos);
+            if (pos >= 1) pos = 0;
             bool hit = ready;
             ready = false;
             return hit;

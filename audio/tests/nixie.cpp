@@ -16,6 +16,20 @@ using namespace nixie;
 
 static void check(float rate) {
     Nixie a, b;
+    for (int id : {Mesh, Room}) {
+        REQUIRE(!a.getParamQuantity(id)->randomizeEnabled);
+        REQUIRE(!a.getParamQuantity(Nixie::depth(id))->randomizeEnabled);
+    }
+    auto data = json_object();
+    auto initial = a.seed;
+    a.dataFromJson(data);
+    REQUIRE(a.seed == initial);
+    json_object_set_new(data, "tubeSeed", json_integer(-1));
+    a.dataFromJson(data);
+    REQUIRE(a.seed == initial);
+    json_decref(data);
+    a.onSampleRateChange({rate, 1.f / rate});
+    a.onReset({});
     REQUIRE(a.params[Nixie::Five].getValue() == 0.f);
     a.params[Nixie::Five].setValue(1);
     a.params[Digit].setValue(5);
@@ -37,6 +51,7 @@ static void check(float rate) {
             float y = a.outputs[i].getVoltage();
             REQUIRE(y == b.outputs[i].getVoltage() && std::isfinite(y) && std::abs(y) <= 10.001f);
         }
+        REQUIRE(a.cell.surfaces[5].center == .5f);
         if (n == int(rate / 5)) {
             REQUIRE(std::abs(a.meter.load() - 3.f) < .04f);
             REQUIRE(std::abs(a.outputs[Nixie::Main].getVoltage()) < .01f);
@@ -197,6 +212,16 @@ static void checkExpander() {
         tick();
         REQUIRE(ext.linked && host.linked && host.cell.active == (1u << 8));
         ext.inputs[0].channels = 1;
+        for (float v : {NAN, INFINITY, -INFINITY}) {
+            ext.inputs[0].setVoltage(v);
+            host.inputs[Current].channels = 1;
+            host.inputs[Current].setVoltage(v);
+            tick(8);
+            REQUIRE(host.cell.active == 0);
+        }
+        host.inputs[Current].setVoltage(0);
+        host.inputs[Current].channels = 0;
+        ext.inputs[0].setVoltage(0);
         tick();
         REQUIRE(host.cell.active == 0);
         for (int i = 0; i < 11; ++i) {
@@ -426,6 +451,14 @@ static void checkModel() {
             ++edges;
     }
     REQUIRE(edges == 1);
+    pulses.onReset({});
+    pulses.params[Nixie::PulseWidth].setValue(1);
+    edges = 0;
+    for (int n = 0; n < 512; ++n) {
+        pulses.process({48000, 1.f / 48000, n});
+        edges += pulses.outputs[Nixie::Strike].getVoltage() > 0;
+    }
+    REQUIRE(edges == 5);
     Nixie a, b;
     REQUIRE(a.seed != b.seed && a.seed && b.seed);
     auto* data = a.dataToJson();

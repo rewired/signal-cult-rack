@@ -65,7 +65,7 @@ struct Tube {
             return (i - .5f + t) * (intervals / zones);
         };
         auto at = [&](float t) {
-            int i = std::min(int(t), intervals - 1);
+            int i = std::clamp(int(t), 0, intervals - 1);
             auto a = wire[i], b = wire[i + 1];
             return Site{a.x + (t - i) * (b.x - a.x), a.y + (t - i) * (b.y - a.y)};
         };
@@ -205,12 +205,12 @@ struct Tube {
                 }
                 continue;
             }
-            lit = true;
             if (d != 10) {
                 e = *std::max_element(std::begin(bands[d]), std::end(bands[d]));
                 if (e < .002f)
                     continue;
             }
+            lit = true;
             float b = std::sqrt(e);
             luminousTrace(vg, d, .24f * e);
             nvgGlobalCompositeOperation(vg, NVG_LIGHTER);

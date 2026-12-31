@@ -184,6 +184,11 @@ int main() {
         assert(box.outputs[2].channels == 1 && box.outputs[2].getVoltage() == 0);
         assert(box.outputs[1].channels == 1 && box.outputs[1].getVoltage() == 0);
         box.outputs[0].channels = 8;
+        box.linked = true;
+        for (auto& o : box.outputs) o.setVoltage(5.f);
+        box.processBypass({48000, 1.f / 48000, frame});
+        assert(!box.linked);
+        for (auto& o : box.outputs) assert(o.getVoltage() == 0);
         box.leftExpander.module = nullptr;
         box.process({48000, 1.f / 48000, frame + 1});
         assert(box.outputs[1].getVoltage() == 0);
@@ -200,6 +205,17 @@ int main() {
         json_decref(saved);
         for (int k = 0; k < Params; ++k)
             assert(m.params[k].getValue() == restored.params[k].getValue());
+        m.onReset({});
+        assert(!m.linked && m.live.voice == 1 && m.speed == 0 && m.skip == 0);
+        m.inputs[Key].channels = m.inputs[Torque].channels = 4;
+        m.params[Torque].setValue(NAN);
+        m.params[Count + Torque].setValue(INFINITY);
+        m.params[Angle].setValue(-INFINITY);
+        m.params[AngleDepth].setValue(NAN);
+        assert(m.base(Torque) == 0 && m.sensorNorm(Angle) == 0);
+        run(64);
+        m.process({96000, 1.f / 96000, frame++});
+        for (int c = 0; c < 4; ++c) assert(std::isfinite(m.voices[c].motor.shaft));
     }
     contextSet(nullptr);
     std::puts("rotor Rack PASS");

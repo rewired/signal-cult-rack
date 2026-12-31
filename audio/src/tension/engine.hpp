@@ -57,6 +57,7 @@ template <int M> struct Cascade {
 
 // Four contiguous lanes let GCC/Clang vectorize across the independent
 // springs on x86 and ARM. The last lane is silent. No ISA-specific ABI.
+// Keep the dispersion order fixed across rates to bound the per-sample cost.
 struct Wide {
     using Frame = std::array<float, 4>;
     alignas(16) Frame state[200]{};
@@ -109,7 +110,7 @@ struct Spring {
     Biquad bite;
     Butter lp[2], hp[2], limit[2], cut[2];
     int k, length, align, early, quick;
-    float a, low = 0, high = 0, air = 0, drip = 0, loss, feedback, fastGain, earlyGain;
+    float a, low = 0, high = 0, air = 0, airCoeff = 0, drip = 0, loss, feedback, fastGain, earlyGain;
 
     void setup(float rate, int stretch, int samples, float coeff) {
         a = coeff;
@@ -133,6 +134,7 @@ struct Spring {
             limit[i].setup(rate, fc * .97);
             cut[i].setup(rate, fc * .98);
         }
+        airCoeff = 1.f - std::pow(.33f, 48000.f / rate);
         loss = 1.f - std::exp(-75000.f / rate);
     }
     void decay(float logGainPerSample) {
@@ -157,12 +159,12 @@ struct Spring {
         low += loss * (y - low);
         drip = float(cut[1].tick(cut[0].tick(hit)));
         high = sample;
-        air += .67f * (high - air);
+        air += airCoeff * (high - air);
         return y + .25f * air + 1.35f * amount * drip;
     }
 };
 
-inline float seconds(float value) { return .3f + 11.7f * value; }
+inline float seconds(float value) { return .3f + 11.7f * std::clamp(value, 0.f, 1.f); }
 
 // One resonant mode per spring. Rotation preserves energy when retuning a
 // ringing mode. Its frequency is independent of the dispersive echo delay.
@@ -256,6 +258,7 @@ struct BeatClock {
     }
 
     float decay(float knob, float rate) {
+        knob = std::isfinite(knob) ? std::clamp(knob, 0.f, 1.f) : 0.f;
         if (!period) {
             index = -1;
             return seconds(knob);

@@ -235,8 +235,8 @@ struct Engine {
             control[i] = specs[i].initial;
     }
     void prepare(float rate) {
-        sr = rate;
-        len = int(rate * 2) + 4;
+        sr = std::max(8000.f, rate);
+        len = int(sr * 2) + 4;
         for (auto &r : ring)
             r.assign(len, {});
         snapshot.assign(len, {});
@@ -268,6 +268,16 @@ struct Engine {
         seed ^= seed << 5;
         return (seed >> 8) * (1.f / 8388608) - 1;
     }
+    double advance(double pos, double step) const {
+        pos += step;
+        if (pos < 0) {
+            // Materialize the rounded sum before comparing. Fast-math can
+            // otherwise simplify (pos + len >= len) to (pos >= 0).
+            volatile double wrapped = pos + len;
+            return wrapped >= len ? 0. : wrapped;
+        }
+        return pos >= len ? pos - len : pos;
+    }
     int wrap(int p) const { return p >= len ? p - len : p < 0 ? p + len : p; }
     Stereo read(int k, int i) const {
         if (k == 0 && held && wrap(i - heldStart) < copied)
@@ -282,6 +292,12 @@ struct Engine {
             int n = std::min(int(f), Kernel::phases - 1);
             const auto& table = kernel.weights[g.band];
             Stereo sum;
+            if (i >= 15 && i + 16 < len && (k || !held || copied >= len)) {
+                const Stereo* taps = (k == 0 && held ? snapshot : ring[k]).data() + (i - 15);
+                for (int j = 0; j < Kernel::taps; ++j)
+                    sum = sum + taps[j] * lerp(table[n][j], table[n + 1][j], f - n);
+                return sum;
+            }
             for (int j = 0; j < Kernel::taps; ++j)
                 sum = sum + read(k, wrap(i - 15 + j)) * lerp(table[n][j], table[n + 1][j], f - n);
             return sum;
@@ -353,7 +369,7 @@ struct Engine {
             const int pad = quality == Sinc ? 17 : 2;
             if (held && !k) {
                 // A frozen reader may circle the snapshot any number of times.
-                g.pos = heldStart - double(lerp(float(g.total), float(len - pad), offset));
+                g.pos = heldStart - double(lerp(float(std::min(g.total, len - pad)), float(len - pad), offset));
             } else {
                 float travel = backwards ? std::max(2.f, 1 - g.rate) : std::abs(1 - g.rate);
                 if (travel > 0)
@@ -373,6 +389,7 @@ struct Engine {
             if (g.pos < 0) g.pos += len;
             if (g.pos >= len) g.pos -= len;
             g.source = g.pos;
+            g.total = std::max(2, g.total);
             g.life = g.total;
             g.invDuration = 1.f / (g.total - 1);
             g.due = frame + delay;
@@ -454,9 +471,7 @@ struct Engine {
             if (std::abs(g.rate) != 1.f) {
                 int a = int(g.source);
                 source = blend(read(k, a), read(k, wrap(a + 1)), float(g.source - a));
-                g.source += g.rate < 0 ? -1 : 1;
-                if (g.source >= len) g.source -= len;
-                if (g.source < 0) g.source += len;
+                g.source = advance(g.source, g.rate < 0 ? -1 : 1);
             }
             g.lastPre = source * w;
             g.lastWet = Stereo{raw.l * g.left, raw.r * g.right} * w;
@@ -466,11 +481,7 @@ struct Engine {
                 out.phase = p * 10;
                 newest = g.serial;
             }
-            g.pos += g.rate;
-            if (g.pos >= len)
-                g.pos -= len;
-            if (g.pos < 0)
-                g.pos += len;
+            g.pos = advance(g.pos, g.rate);
             if (--g.life == 0)
                 voices[i] = voices[--active];
             else

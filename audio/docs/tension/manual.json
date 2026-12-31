@@ -140,7 +140,7 @@
           108,
           32,
           "Decay",
-          "Set the nominal low-frequency decay time from 0.3 to 12 seconds. The time estimates a 60 dB drop. Different frequencies decay at different rates. Modulation changes the ringing tail as it plays. With a stable CLK input the knob and its CV select 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12 or 16 quarter notes. Read the actual length in Q on the display. The Rack parameter tooltip shows the free-running time."
+          "Set the nominal low-frequency decay time from 0.3 to 12 seconds. The time estimates a 60 dB drop. Different frequencies decay at different rates. The high-frequency damping follows the sample rate to keep its time constant. Modulation changes the ringing tail as it plays. With a stable CLK input the knob and its CV select 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12 or 16 quarter notes. Read the actual length in Q on the display. The Rack parameter tooltip shows the free-running time."
         ],
         [
           12,

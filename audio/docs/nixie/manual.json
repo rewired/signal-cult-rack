@@ -222,7 +222,7 @@
           192,
           300,
           "Tube and glass",
-          "Each digit has 16 regions that retain local charge. At low current you can see separate patches of glow. The light lingers briefly after current stops. Right-click for Optics. Anode mesh opacity and Ambient light change only the picture."
+          "Each digit has 16 regions that retain local charge. At low current you can see separate patches of glow. The light lingers briefly after current stops. Right-click for Optics. Anode mesh opacity and Ambient light change only the picture. Randomize leaves both settings unchanged."
         ],
         [
           438,

@@ -1,6 +1,7 @@
 #include "../shared/plugin.hpp"
 #include <sc/ui.hpp>
 #include <sc/passive_display.hpp>
+#include <sc/dock_light.hpp>
 #include "motor.hpp"
 #include <limits>
 
@@ -101,6 +102,7 @@ struct GearMessage {
 };
 struct Rotor : sc::ui::CvBankModule {
     GearMessage inbox[2];
+    std::atomic<bool> linked{false};
     std::atomic<int> external{0};
     Voice voices[16];
     std::atomic<float> speed{0}, angle{0}, energy{0};
@@ -111,8 +113,25 @@ struct Rotor : sc::ui::CvBankModule {
     float sampleRate = 48000;
     struct Readout {
         std::atomic<float> torque{0}, load{0}, drive{0}, resistance{0}, brake{0}, rpm{0};
-        std::atomic<int> run{0}, status{0}, voice{0}, model{0};
+        std::atomic<int> run{0}, status{0}, voice{1}, model{0};
+        // A single audio writer never waits for the menu reader.
+        std::atomic<unsigned> generation{0};
+        struct Snapshot {
+            float torque, load, drive, resistance, brake, rpm;
+            int run, status, voice, model;
+        };
+        bool read(Snapshot& s) const {
+            auto start = generation.load(std::memory_order_acquire);
+            if (start & 1) return false;
+            s = {torque.load(), load.load(), drive.load(), resistance.load(), brake.load(), rpm.load(),
+                 run.load(), status.load(), voice.load(), model.load()};
+            std::atomic_thread_fence(std::memory_order_acquire);
+            return generation.load(std::memory_order_relaxed) == start;
+        }
         void capture(const Motor& m, const double* p, bool enabled, int reason, int c) {
+            unsigned start = generation.load(std::memory_order_relaxed);
+            generation.store(start + 1, std::memory_order_relaxed);
+            std::atomic_thread_fence(std::memory_order_release);
             torque.store(p[Torque] * 100, std::memory_order_relaxed);
             load.store(p[Load] * 100, std::memory_order_relaxed);
             drive.store(m.available, std::memory_order_relaxed);
@@ -123,6 +142,7 @@ struct Rotor : sc::ui::CvBankModule {
             run.store(enabled, std::memory_order_relaxed);
             voice.store(c + 1, std::memory_order_relaxed);
             model.store(int(m.lastDesign), std::memory_order_relaxed);
+            generation.store(start + 2, std::memory_order_release);
         }
     } live, switched;
     std::atomic<float> beforeRPM{0};
@@ -199,27 +219,31 @@ struct Rotor : sc::ui::CvBankModule {
         float v = inputs[i].getPolyVoltage(c);
         return std::isfinite(v) ? std::clamp(v, -12.f, 12.f) : 0.f;
     }
-    float base(int i) { return (params[i].getValue() - low(i)) / (range(i) - low(i)); }
+    static float bounded(float v, float minimum = 0.f) {
+        return std::isfinite(v) ? std::clamp(v, minimum, 1.f) : 0.f;
+    }
+    float influenceOf(int id) { return bounded(params[id].getValue(), -1.f); }
+    float base(int i) { return bounded((params[i].getValue() - low(i)) / (range(i) - low(i))); }
     auto mod(int i, int c) {
-        return sc::ui::evaluateCvModulation(base(i), params[Count + i].getValue(), volts(i, c), -10, 10,
+        return sc::ui::evaluateCvModulation(base(i), influenceOf(Count + i), volts(i, c), -10, 10,
                                             false);
     }
     float sensorNorm(int param) {
         if (param == Angle)
-            return .5f + params[Angle].getValue() / 360.f;
+            return bounded(.5f + params[Angle].getValue() / 360.f);
         if (param == Width)
-            return (params[Width].getValue() - 5.f) / 90.f;
-        return param == Gap ? (params[Gap].getValue() - .5f) / 4.5f : (params[Bars].getValue() - 1) / 63.f;
+            return bounded((params[Width].getValue() - 5.f) / 90.f);
+        return bounded(param == Gap ? (params[Gap].getValue() - .5f) / 4.5f : (params[Bars].getValue() - 1) / 63.f);
     }
     static float receiverNorm(float base, float depth, float voltage) {
         float v = base + depth * (std::clamp(voltage, -10.f, 10.f) * .1f);
         return v < 0 ? v + 1 : v > 1 ? v - 1 : v;
     }
     auto sensorMod(int param, int c) {
-        auto r = sc::ui::evaluateCvModulation(sensorNorm(param), params[param + 1].getValue(),
+        auto r = sc::ui::evaluateCvModulation(sensorNorm(param), influenceOf(param + 1),
                                               volts(GapCV + (param - Gap) / 2, c), -10, 10, false);
         if (param == Angle) {
-            float depth = params[AngleDepth].getValue();
+            float depth = influenceOf(AngleDepth);
             float base = sensorNorm(Angle);
             r.liveNorm = receiverNorm(base, depth, volts(AngleCV, c));
             if (std::abs(depth) >= .5f) {
@@ -234,10 +258,24 @@ struct Rotor : sc::ui::CvBankModule {
             r.liveNorm = std::round(r.liveNorm * 63.f) / 63.f;
         return r;
     }
+    void onBypass(const BypassEvent& e) override {
+        CvBankModule::onBypass(e);
+        external = 0;
+        linked = false;
+    }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
         previousType.store(-1);
-        channels = 0;
+        channels = skip = 0;
+        speed = angle = energy = beforeRPM = shownReceiver = 0.f;
+        linked = false;
+        external = state = viewed = 0;
+        active = 1;
+        shownDuty = .5f;
+        shownBars = 8;
+        double idle[Count]{};
+        live.capture(Motor{}, idle, false, 0, 0);
+        switched.capture(Motor{}, idle, false, 0, 0);
     }
     void process(const ProcessArgs& args) override {
         if (args.sampleRate != sampleRate) {
@@ -270,8 +308,10 @@ struct Rotor : sc::ui::CvBankModule {
                 packed = (multiplication << 8) | division;
             }
         }
-        if (external.load(std::memory_order_relaxed) != packed)
+        if (external.load(std::memory_order_relaxed) != packed) {
             external.store(packed, std::memory_order_relaxed);
+            linked.store(packed != 0, std::memory_order_relaxed);
+        }
         if (division != lastTurns || multiplication != lastCycles) {
             lastCycles = multiplication;
             lastTurns = division;
@@ -305,7 +345,7 @@ struct Rotor : sc::ui::CvBankModule {
             p[i] = norm;
             if (!inputs[port].isConnected())
                 continue;
-            const float depth = params[influence].getValue();
+            const float depth = influenceOf(influence);
             if (depth == 0)
                 continue;
             if (inputs[port].isMonophonic() || n == 1) {
@@ -556,6 +596,11 @@ struct Gearbox : sc::ui::CvBankModule {
         return sc::ui::evaluateCvModulation(base(i), std::isfinite(depth) ? depth : 0.f,
                                             std::isfinite(v) ? v : 0.f, -10, 10, false);
     }
+    void processBypass(const ProcessArgs&) override {
+        sendOutputs(nullptr);
+        linked.store(false, std::memory_order_relaxed);
+        speed.store(0, std::memory_order_relaxed);
+    }
     int value(int i) { return 1 + choice(modulation(i).liveNorm * span(i), span(i)); }
     void process(const ProcessArgs& args) override {
         auto* left = leftExpander.module;
@@ -588,6 +633,7 @@ struct GearPanel : sc::ui::CvBankPanel {
         setPanel(createPanel(asset::plugin(pluginInstance, "res/RotorGearbox.svg"),
                              asset::plugin(pluginInstance, "res/RotorGearbox-dark.svg")));
         addPanelScrews(*this, m);
+        addDockLight(*this, m ? &m->linked : nullptr, true);
         auto* chrome = addPanelBrand(*this, pluginInstance, "gearbox", 20, 0, true, "SIGNAL CULT AUDIO");
         auto* d = new PassiveDisplay;
         d->box = {{12, 50}, {126, 140}};
@@ -659,6 +705,7 @@ struct Panel : sc::ui::CvBankPanel {
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Rotor.svg"),
                              asset::plugin(pluginInstance, "res/Rotor-dark.svg")));
         addPanelScrews(*this, m);
+        addDockLight(*this, m ? &m->linked : nullptr, false);
         auto* chrome = addPanelBrand(*this, pluginInstance, "rotor", 20, 0, true, "SIGNAL CULT AUDIO");
         using K = SectionCard::Kind;
         auto label = [&](float x, float y, const char* s, bool inv = false) {
@@ -787,7 +834,7 @@ struct Panel : sc::ui::CvBankPanel {
                         [id = m->id, param, i] {
                             auto* r = sc::findModule<Rotor>(id);
                             return r && (param == Monitor ? r->viewed.load()
-                                                          : choice(r->params[param].getValue(), 5)) == i;
+                                                          : choice(r->params[param].getValue(), int(r->getParamQuantity(param)->maxValue))) == i;
                         },
                         [id = m->id, param, i] {
                             auto* r = sc::findModule<Rotor>(id);
@@ -897,14 +944,19 @@ struct Panel : sc::ui::CvBankPanel {
                 q->setValue(a->newValue);
                 APP->history->push(a);
             }));
-        auto display = [menu](const Rotor::Readout& d) {
+        auto display = [menu](const Rotor::Readout& source) {
+            Rotor::Readout::Snapshot d{};
+            if (!source.read(d) && !source.read(d)) {
+                menu->addChild(createMenuLabel("Diagnostics updating"));
+                return;
+            }
             auto label = [menu](std::string value) { menu->addChild(createMenuLabel(value)); };
-            label(string::f("Voice %d   %s   %s   %.0f RPM", d.voice.load(), profiles[d.model.load()].name,
-                            states[d.status.load()], d.rpm.load()));
-            label(string::f("Drive %s   Torque %.2f%%   Load %.2f%%", d.run.load() ? "on" : "off",
-                            d.torque.load(), d.load.load()));
-            label(string::f("Applied %.1f   Resistance %.1f   Brake %.1f", d.drive.load(),
-                            d.resistance.load(), d.brake.load()));
+            label(string::f("Voice %d   %s   %s   %.0f RPM", d.voice, profiles[d.model].name,
+                            states[d.status], d.rpm));
+            label(string::f("Drive %s   Torque %.2f%%   Load %.2f%%", d.run ? "on" : "off",
+                            d.torque, d.load));
+            label(string::f("Applied %.1f   Resistance %.1f   Brake %.1f", d.drive,
+                            d.resistance, d.brake));
         };
         menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuLabel("Motor diagnostics at menu open"));

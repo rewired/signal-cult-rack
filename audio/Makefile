@@ -35,7 +35,7 @@ DRIFT_BINS := $(addprefix build/drift-tests/,check drift_regression scenes_sync)
 FILTERCULT_BINS := $(addprefix build/filtercult-tests/,check extended sum dsp_verify regression)
 RACK_RUNTIME ?= $(RACK_DIR)
 RACK_TEST_FLAGS := -D_USE_MATH_DEFINES -O3 -funsafe-math-optimizations -fno-finite-math-only \
-	-I$(SC_KIT_DIR)/cpp/include -I$(RACK_DIR)/include -I$(RACK_DIR)/dep/include
+	-I$(SC_KIT_DIR)/cpp/include -isystem $(RACK_DIR)/include -isystem $(RACK_DIR)/dep/include
 ifdef ARCH_MAC
 RACK_TEST_FLAGS += $(MAC_SDK_FLAGS) -Wl,-rpath,"$(RACK_RUNTIME)"
 RACK_TEST_ENV := DYLD_LIBRARY_PATH="$(RACK_RUNTIME)"
@@ -95,7 +95,7 @@ test-ampcone:
 .PHONY: test-tension
 test-tension:
 	@mkdir -p build
-	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/tension.cpp -o build/check-tension
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/tension.cpp -o build/check-tension
 	./build/check-tension
 
 .PHONY: test-tape
@@ -127,10 +127,16 @@ benchmark-effects:
 	$(CXX) -std=c++17 -O3 -fno-finite-math-only tests/benchmark-effects.cpp -o build/benchmark-effects
 	./build/benchmark-effects
 
+.PHONY: test-ambience-rack
+test-ambience-rack:
+	@mkdir -p build
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 -Wall -Wextra -Werror tests/ambience_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-ambience-rack
+	$(RACK_TEST_ENV) ./build/check-ambience-rack
+
 .PHONY: test-revenant
 test-revenant:
 	@mkdir -p build
-	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror tests/revenant.cpp -o build/check-revenant
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -ffast-math -fno-finite-math-only tests/revenant.cpp -o build/check-revenant
 	./build/check-revenant
 
 .PHONY: test-tubes
@@ -142,6 +148,8 @@ test-tubes:
 	./build/check-basic
 	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/ecc83.cpp -o build/check-ecc83
 	./build/check-ecc83
+	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/power.cpp -o build/check-power
+	./build/check-power
 
 .PHONY: test-tube-distortion
 test-tube-distortion:
@@ -152,13 +160,13 @@ test-tube-distortion:
 .PHONY: test-hot-cathode
 test-hot-cathode:
 	@mkdir -p build
-	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/hotcathode.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-hot-cathode
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 -Wall -Wextra -Werror tests/hotcathode.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-hot-cathode
 	$(RACK_TEST_ENV) ./build/check-hot-cathode
 
 .PHONY: test-nixie
 test-nixie:
 	@mkdir -p build
-	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/nixie.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-nixie
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 -Wall -Wextra -Werror tests/nixie.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-nixie
 	$(RACK_TEST_ENV) ./build/check-nixie
 
 .PHONY: test-rotor
@@ -166,7 +174,7 @@ test-rotor:
 	@mkdir -p build
 	$(CXX) -std=c++17 -O3 -Wall -Wextra -Werror -fno-finite-math-only tests/rotor.cpp -o build/check-rotor
 	./build/check-rotor
-	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 tests/rotor_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-rotor-rack
+	$(CXX) $(RACK_TEST_FLAGS) -std=c++17 -Wall -Wextra -Werror tests/rotor_rack.cpp -L"$(RACK_RUNTIME)" -L$(RACK_DIR) -lRack -pthread -o build/check-rotor-rack
 	$(RACK_TEST_ENV) ./build/check-rotor-rack
 
-test-native: test-rotor test-hot-cathode test-tubes test-tube-distortion test-nixie test-revenant test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-tension test-rift test-rift-rack
+test-native: test-ambience-rack test-rotor test-hot-cathode test-tubes test-tube-distortion test-nixie test-revenant test-score test-drift test-filtercult test-overchoir test-ampcone test-tape test-tension test-rift test-rift-rack

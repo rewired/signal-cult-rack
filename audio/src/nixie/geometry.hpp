@@ -76,7 +76,8 @@ inline void measureCathodes(const std::string& path) {
             while (hi + 1 < samples.size() && samples[hi].distance < target)
                 ++hi;
             auto a = samples[hi - 1], b = samples[hi];
-            float t = (target - a.distance) / (b.distance - a.distance);
+            float span = b.distance - a.distance;
+            float t = span > 0 ? (target - a.distance) / span : 0.f;
             g.wire[i] = {a.x + t * (b.x - a.x), a.y + t * (b.y - a.y)};
         }
         g.width = right - left;

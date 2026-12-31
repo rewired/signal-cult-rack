@@ -10,6 +10,22 @@ int main() {
     contextSet(&ctx);
     {
         HotCathode m;
+        assert(!m.getParamQuantity(Monitor)->randomizeEnabled);
+        m.params[Monitor].setValue(NAN);
+        assert(choice(&m, Monitor, 3) == 0);
+        for (int i : {Bias, Load, hot::Level, Mix}) {
+            m.inputs[i].channels = 1;
+            m.inputs[i].setVoltage(INFINITY);
+            m.params[i + Count].setValue(-1);
+            assert(std::isfinite(m.mod(i).liveNorm));
+            m.inputs[i].setVoltage(10);
+            assert(m.mod(i).liveNorm == 0);
+            m.inputs[i].channels = 0;
+        }
+        m.onReset({});
+        m.onBypass({});
+        m.onSampleRateChange({96000, 1.f / 96000});
+        assert(!m.started);
         for (int model : {0, 1, 2, 3}) {
             m.params[gridModel].setValue(model == 3);
             m.params[tubeType].setValue(model >= 2);
@@ -93,6 +109,23 @@ int main() {
                 printf("Type %d PP %d %.2f%% core %.3f Vrms\n",t,pair,elapsed*100,std::sqrt(power/48000));
                 assert(power>1000 && power<48e5);
             }
+            for (float sr : {96000.f, 192000.f}) {
+                m.onSampleRateChange({sr, 1.f / sr});
+                m.params[Stereo].setValue(2);
+                m.params[BiasMode].setValue(1);
+                m.inputs[m.Right].channels = 1;
+                m.inputs[m.Right].setVoltage(0);
+                for (int n = 0; n < 1024; ++n) {
+                    m.params[Monitor].setValue((n / 256) % 4);
+                    m.inputs[m.Left].setVoltage(4.f * std::sin(.1 * n));
+                    m.process({sr, 1.f / sr, n});
+                    assert(m.channels[0].power.rails.b == m.channels[1].power.rails.b);
+                    assert(m.channels[0].power.shift == m.channels[1].power.shift);
+                    assert(m.monitor == (t == 6 && n >= 768 ? 0 : n / 256));
+                    for (auto& o : m.outputs) assert(std::isfinite(o.getVoltage()));
+                }
+            }
+            m.onSampleRateChange({48000, 1.f / 48000});
             for(int i=0; i<16384; ++i) {
                 m.params[Stereo].setValue((i/3000)%3);
                 m.params[Wiring].setValue((i/1300)%3);

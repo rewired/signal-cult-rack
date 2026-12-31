@@ -194,9 +194,9 @@ struct Discharge {
             }
             response[k] = cache.response;
             fullCurrent[k] = cache.fullCurrent;
+            seed[k] = .5f;
             if (c.character > 0) {
                 float neighbor = 0, strongest = 0;
-                seed[k] = .5f;
                 for (int n = 0; n < 10; ++n) {
                     if (n == d || surfaces[n].ions == 0)
                         continue;

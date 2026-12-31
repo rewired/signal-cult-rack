@@ -26,7 +26,7 @@ struct Options {
     int type = 0;
     bool push = false, cathode = true;
     double sag = 1, reserve = 1, screen = 1, tap = 0, core = 1;
-    Rating rating() const { return (push ? pair : single)[type]; }
+    Rating rating() const { return (push ? pair : single)[type >= 0 && type < Types ? type : Direct]; }
 };
 using Flow = std::array<double,2>;
 inline Flow law(int type, double a, double g, double s) {

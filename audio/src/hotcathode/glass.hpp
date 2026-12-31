@@ -36,7 +36,8 @@ struct Glass {
         nvgText(vg, x, y, str, nullptr);
     }
     bool font() {
-        auto face = APP->window->loadFont(rack::asset::system("res/fonts/ShareTechMono-Regular.ttf"));
+        static const auto path = rack::asset::system("res/fonts/ShareTechMono-Regular.ttf");
+        auto face = APP->window->loadFont(path);
         if (!face)
             return false;
         nvgFontFaceId(vg, face->handle);
@@ -280,12 +281,11 @@ struct Glass {
         }
     }
 
-    void light(float left, float right, float supply, float bias, float load, int type) {
+    void light(float left, float right, float supply, float bias, float load, int type, NVGcolor accent) {
         bool ecc=type!=0;
         if (!font())
             return;
         auto ink = sc::surfacePalette(true).panelInk;
-        auto accent = sc::displayAccent(sc::productAccent(sc::ProductId::Audio));
         char str[32];
         for (int i = 0; i < 2; ++i) {
             float x = i ? 165 : 81, u = i ? right : left;

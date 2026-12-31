@@ -3,7 +3,6 @@
 #include <sc/transport.hpp>
 #include <sc/passive_display.hpp>
 #include "engine.hpp"
-#include <new>
 
 namespace tension {
 using namespace rack;
@@ -76,8 +75,7 @@ struct Tension : sc::ui::CvBankModule {
         for (auto& value : motion)
             value = 0;
         knock = 0.f;
-        tank.~Tank();
-        new (&tank) Tank(rate);
+        tank = Tank(rate);
         first = true;
         displayCountdown = 0;
     }
@@ -97,7 +95,7 @@ struct Tension : sc::ui::CvBankModule {
             displayCountdown = int(args.sampleRate / 60);
         for (int i = 0; i < Count; ++i) {
             float target = mod(i).liveNorm;
-            smooth[i] += (first ? 1.f : args.sampleTime * 250.f) * (target - smooth[i]);
+            smooth[i] += (first ? 1.f : std::clamp(args.sampleTime * 250.f, 0.f, 1.f)) * (target - smooth[i]);
             if (display)
                 live[i].store(smooth[i], std::memory_order_relaxed);
         }
@@ -105,7 +103,7 @@ struct Tension : sc::ui::CvBankModule {
         auto audio = [](float v) { return std::isfinite(v) ? std::clamp(v, -20.f, 20.f) : 0.f; };
         float l = audio(inputs[Left].getVoltage()), r = audio(inputs[Right].getNormalVoltage(l));
         // A brief mechanical impulse into the wet path only. A held gate strikes once.
-        const bool triggered = ping.process(inputs[Ping].getVoltage());
+        const bool triggered = ping.process(audio(inputs[Ping].getVoltage()));
         const bool pressed = button.process(params[Strike].getValue() > .5f);
         if (triggered || pressed) {
             knock = 1.f;
@@ -118,7 +116,7 @@ struct Tension : sc::ui::CvBankModule {
         if (knock > .001f) {
             noise = noise * 1664525u + 1013904223u;
             hit = knock * (.14f + .38f * (float(noise >> 8) / 8388608.f - 1.f));
-            knock *= 1.f - 720.f * args.sampleTime;
+            knock *= std::clamp(1.f - 720.f * args.sampleTime, 0.f, 1.f);
         }
         float pitch[3]{};
         const int channels = std::min(3, int(inputs[Pitch].getChannels()));
@@ -136,7 +134,7 @@ struct Tension : sc::ui::CvBankModule {
         for (int i = 0; i < 3; ++i)
             if (outputs[2 + i].isConnected())
                 tank.directMask |= 1u << i;
-        tank.eco = params[Quality].getValue() > .5f;
+        tank.eco = params[Quality].getValue() >= .5f;
         auto wet = tank.tick((l + r) * .1f, smooth[Drip], smooth[Decay], smooth[Tone],
                              pitch, channels, pressed || triggered, strength, params[Collide].getValue() > .5f,
                              beat.period ? decay : 0.f, pulse, hit);
@@ -183,7 +181,8 @@ struct Panel : sc::ui::CvBankPanel {
             float t = m ? m->live[Decay].load() : defaults[Decay];
             auto ink = sc::surfacePalette(true);
             auto color = sc::displayAccent(accent());
-            auto font = APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf"));
+            static const auto path = asset::system("res/fonts/ShareTechMono-Regular.ttf");
+            auto font = APP->window->loadFont(path);
             auto text = [&](float x, float y, float size, NVGcolor c, const std::string& value) {
                 if (!font)
                     return;
@@ -334,7 +333,7 @@ struct Panel : sc::ui::CvBankPanel {
         auto* quantity = static_cast<engine::SwitchQuantity*>(module->getParamQuantity(Tension::Quality));
         menu->addChild(createIndexSubmenuItem(quantity->name, quantity->labels, [id] {
             auto* m = sc::findModule<Tension>(id);
-            return m ? size_t(m->params[Tension::Quality].getValue()) : size_t(0);
+            return m ? size_t(m->params[Tension::Quality].getValue() >= .5f) : size_t(0);
         }, [id](size_t i) {
             auto* m = sc::findModule<Tension>(id);
             if (!m || m->params[Tension::Quality].getValue() == float(i))

@@ -189,6 +189,13 @@ static void testLanes() {
 }
 
 int main() {
+    tension::BeatClock clock;
+    clock.period = 48000;
+    assert(clock.decay(-1, 48000) == .5f && clock.decay(2, 48000) == 16);
+    assert(clock.decay(NAN, 48000) == .5f);
+    tension::Spring spring;
+    spring.setup(96000, 6, 1891, .66f);
+    assert(std::abs(std::pow(1 - spring.airCoeff, 2) - .33) < 1e-6);
     testLanes();
     testHeldShake();
     testClockAndContact();

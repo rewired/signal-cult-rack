@@ -441,6 +441,15 @@ void transitions(int fs) {
     assert(stopped.out[Opt] == 0);
 }
 int main(int argc, char** argv) {
+    for (int i = 0; i < 4096; ++i) {
+        double x = (i + .5) / 4096.;
+        assert(sine(-x) == sine(1 - x));
+        assert(std::abs(sine(-x)) <= 1);
+    }
+    bool ready = true;
+    double phase = .25;
+    assert(Motor::advance(phase, -3.5, ready) && phase == .75);
+    assert(Rate(0).dt == Rate().dt);
     for (int fs : {44100, 48000, 96000, 192000}) {
         opticalReference(fs);
         transitions(fs);
