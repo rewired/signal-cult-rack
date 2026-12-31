@@ -1,5 +1,11 @@
 # Signal Cult Video · 72 modules for video synthesis inside VCV Rack
 
+[Signal Cult manuals and downloads](https://docs.signal-cult.works/) · VCV Rack 2 on Windows x64, Linux x64 or **macOS 11.0 Big Sur or later** (Intel or Apple Silicon).
+
+**Video clips and export require separate tools.** Install both `ffmpeg` and `ffprobe` for full video support. Media uses `ffprobe` to read metadata and `ffmpeg` to decode video clips, clip audio and animated GIFs. Recorder uses `ffmpeg` for video export. You can generate visuals in Rack without either tool.
+
+Signal Cult does not bundle these programs. Choose an FFmpeg build for your platform and the codecs you need. Available codecs and license terms vary by build. [Installation instructions](#installing-ffmpeg-and-ffprobe)
+
 **Shader Rite Audio** feeds live levels, spectrum and history to Shader Rite. Try the Telemetry preset to see the response. [Imprint](../particles/) scans an image for pitch, triggers and dynamics. Its chapter is in the Particles manual.
 
 **Pitch Halo** · Patch up to 16 pitch and gate pairs into a moving piano roll. Choose one of eight styles and use Trace to draw changes in colour, width or motion along each note. Send IMAGE to Monitor or process the notes through VEC and Vector Render.
@@ -42,13 +48,20 @@ Right-click [Format Master](https://docs.signal-cult.works/video/#FormatMaster) 
 
 Media automatically converts eligible limited-range BT.709 4:2:0 clips on the GPU, including ping-pong previews. Disable **Native BT.709 4:2:0** for RGB interpolation. Existing takes keep their recorded path. Software decoding defaults to Auto, with 4 or 6 threads available. Experimental **D3D11VA** uses P010 for compatible 10-bit HEVC clips outside ping-pong on Windows. Set these options before recording. See [performance checks](tests/Performance.md) for controlled comparisons.
 
-## Recording and video clips on Windows
+## Installing FFmpeg and ffprobe
 
-Recorder uses `ffmpeg.exe` to export video with Rack audio. For video clips and animated GIFs in Media, install both `ffmpeg.exe` and `ffprobe.exe`. Media uses ffprobe to read clip metadata. Without the pair, Windows can still decode some clips at 8 bits.
+### Recording and video clips on Windows
 
 1. Open the [official FFmpeg download page](https://ffmpeg.org/download.html) and choose a [Windows build from Gyan](https://www.gyan.dev/ffmpeg/builds/). The release essentials ZIP contains both tools.
 2. Extract the ZIP and add the absolute path of its `bin` folder to your Windows user `Path`.
-3. Open a new terminal, run `ffmpeg -version` and `ffprobe -version`, then restart Rack.
+
+### macOS and Linux
+
+Install a package that includes both tools with your package manager or visit the [FFmpeg download page](https://ffmpeg.org/download.html). Make sure both programs are on your PATH.
+
+### Check the installation
+
+Open a new terminal, run `ffmpeg -version` and `ffprobe -version`, then restart Rack once both commands print a version. Without the pair, Windows can still decode some clips at 8 bits.
 
 Wait for Media to show the source before recording. Keep each original file unchanged at its recorded path. A take stores frame selections and blend amounts. It references the original files for every render. Patch Media OUT to Recorder VIDEO and Media L/R to Recorder L/MONO and R. Recorder captures stereo.
 

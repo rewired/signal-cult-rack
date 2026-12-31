@@ -2,7 +2,11 @@
 
 **[Open the manuals and downloads](https://docs.signal-cult.works/)**
 
-Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. Use Audio and Video in one patch, or use Link to play in time with another Rack session. Download [the latest Signal Cult release](https://github.com/rewired/signal-cult-rack/releases/latest) for Windows, macOS or Linux. Audio, Video and Link share one package (`SignalCult`) and keep their own manuals and patch downloads. Keep earlier builds for older projects.
+Signal Cult brings sequencing, sound design and video synthesis into VCV Rack. Use Audio and Video in one patch, or use Link to play in time with another Rack session. Download [the latest Signal Cult release](https://github.com/rewired/signal-cult-rack/releases/latest) for Windows x64, Linux x64 or **macOS 11.0 Big Sur or later** (Intel or Apple Silicon). Audio, Video and Link share one package (`SignalCult`) and keep their own manuals and patch downloads. Keep earlier builds for older projects.
+
+**Video clips and export require separate tools.** Install both `ffmpeg` and `ffprobe` for full video support. Media uses `ffprobe` to read metadata and `ffmpeg` to decode video clips, clip audio and animated GIFs. Recorder uses `ffmpeg` for video export. You can generate visuals in Rack without either tool.
+
+Signal Cult does not bundle these programs. Choose an FFmpeg build for your platform and the codecs you need. Available codecs and license terms vary by build. Follow the [installation guide for Windows, macOS and Linux](https://docs.signal-cult.works/video/#ffmpeg), run `ffmpeg -version` and `ffprobe -version` in a new terminal, then restart Rack.
 
 | Project | Try it | Download |
 | --- | --- | --- |
