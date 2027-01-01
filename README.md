@@ -57,6 +57,12 @@ Try [a first video patch](https://docs.signal-cult.works/video/#rings), [an eigh
 
 Project guide · [English](docs/PROJECT.md) · [Deutsch](docs/PROJECT.de.md)
 
+## What's new in 2.4.0
+
+Open **Nine Lives** and start Drift to hear the kick, snare and hi-hat change across four bars. Each drum voice switches between three models on a trigger. The Analog Suite adds four stereo effects, a bass voice, a pitch tracker and a CV processor for glide and accents.
+
+Use **Scan** to turn a vector shape into an oscillator. Patch its X and Y outputs into **AS-01** to see the path you hear. [See the new modules and migration notes for early test patches](CHANGELOG.md#240).
+
 ## What's new in 2.3.3
 
 **Breaking change — Rift is now Strange Pact.** Rack cannot automatically restore modules saved as `Rift`. Back up your patches before upgrading. Record the settings and wiring in 2.3.2, then add Strange Pact and reconnect it in a copy of each patch. [Migration steps and fixes](CHANGELOG.md#233)

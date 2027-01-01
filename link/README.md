@@ -10,7 +10,7 @@ Link creates a session key automatically on first use. Two Rack instances using 
 
 **Rack 2** · [Polyphony](https://docs.signal-cult.works/link/#poly) · [Polyphonie auf Deutsch](https://docs.signal-cult.works/link/#poly-de) · [Test two computers on a LAN](https://docs.signal-cult.works/link/#lan) · [LAN-Test auf Deutsch](https://docs.signal-cult.works/link/#lan-de)
 
-[LAN16 test patches for Signal Cult 2.3.3 (ZIP)](https://github.com/rewired/signal-cult-rack/releases/download/v2.3.3/SignalCultLink-2.3.3-LAN16.zip) · [English instructions](https://docs.signal-cult.works/link/#lan) · [Deutsche Anleitung](https://docs.signal-cult.works/link/#lan-de)
+[Download the LAN16 ZIP from the latest Signal Cult release](https://github.com/rewired/signal-cult-rack/releases/latest) · [English instructions](https://docs.signal-cult.works/link/#lan) · [Deutsche Anleitung](https://docs.signal-cult.works/link/#lan-de)
 
 Extract the archive and open the matching PC A or PC B patch on each computer. The saved routes carry 16 channels each of CV, V/OCT, gates and triggers in both directions. Select a private adapter on each computer and share the key privately.
 
