@@ -46,7 +46,11 @@ def assemble(job, folder, version):
     src = job/'src'
     assets = folder/'assets'
     assets.mkdir(exist_ok=True)
-    for file in (folder/'downloads').iterdir():
+    downloads = list((folder/'downloads').iterdir())
+    expected = {f'SignalCultAudio-{version}-Patches.zip', f'SignalCultVideo-{version}-Patches.zip',
+                f'SignalCultLink-{version}-LAN16.zip'}
+    require({p.name for p in downloads} == expected, 'Expected only the three example ZIPs')
+    for file in downloads:
         shutil.copyfile(file, assets/file.name)
     packages = []
     for arch, cpu in TARGETS.items():
@@ -59,7 +63,7 @@ def assemble(job, folder, version):
     for package in packages:
         run(src, 'shared/kit/check_licenses.py', package)
     paths = sorted(p for p in assets.iterdir() if p.name != 'SHA256SUMS.txt')
-    require(len(paths) == 2 * len(TARGETS) + len(hashes(folder/'downloads')), 'Unexpected release contents')
+    require(len(paths) == 2 * len(TARGETS) + len(expected), 'Unexpected release contents')
     from pages import digest
     (assets/'SHA256SUMS.txt').write_bytes(''.join(f'{digest(p)}  {p.name}\n' for p in paths).encode())
     return hashes(assets)

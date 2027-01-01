@@ -94,7 +94,17 @@ class ReleaseTest(unittest.TestCase):
         for word in ('/blob/v2.2.0/docs/a.md', 'Drift.html', 'Score.html', 'FilterRite.html', 'signal cult.vcvm',
                      'Signal Cult Link.html', 'Signal Cult - Visual Manual.html', 'Extract'):
             self.assertIn(word, body)
-        self.assertNotIn('old', body.split('## Downloads')[0])
+        self.assertNotIn('old', body.splitlines())
+        base = f'{ci.URL}/releases/download/v{VERSION}/'
+        links = [part.split(')')[0] for part in body.split(base)[1:]]
+        expected = {'SHA256SUMS.txt', f'SignalCultAudio-{VERSION}-Patches.zip',
+                    f'SignalCultVideo-{VERSION}-Patches.zip', f'SignalCultLink-{VERSION}-LAN16.zip'}
+        for arch in assets.TARGETS:
+            ext = 'zip' if arch == 'win-x64' else 'tar.gz'
+            expected.add(f'SignalCult-{VERSION}-{arch}.vcvplugin')
+            expected.add(f'SignalCultLink-{VERSION}-Desktop-{arch}.{ext}')
+        self.assertCountEqual(links, expected)
+        self.assertLess(body.index('| Platform'), body.index('[Guide]'))
         with self.assertRaises(ValueError):
             delivery.notes(self.root, '2.2.1')
 

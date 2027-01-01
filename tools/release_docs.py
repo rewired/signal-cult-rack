@@ -75,17 +75,11 @@ def examples(job, dest):
                 file = name+'.html'
                 data = z.read(file)
                 require(data == (base/file).read_bytes(), file)
-                standalone = prefix+(name.replace(' ', '')+'-' if product == 'audio' else '')+'Manual.html'
                 if product == 'audio':
                     for other in names:
                         if other != name:
                             link = f'href="{other}.html#'.encode()
                             require(link in data, f'Missing link to {other} in {file}')
-                            filename = other.replace(' ', '')
-                            data = data.replace(link, f'href="{prefix}{filename}-Manual.html#'.encode())
-                origin = base/file if product == 'link' else folder/standalone
-                require(origin.read_bytes() == data, standalone)
-                shutil.copyfile(origin, dest/standalone)
     run(src, 'verify.py', *zips)
 
 
@@ -118,7 +112,7 @@ def build(sha, folder):
         examples(job, target)
         info = dict(source=sha, driver=key, job=job.name, files=hashes(target),
                     inputs=pages.fingerprints(job), build_seconds=round(time.monotonic()-start, 2))
-        require(len(info['files']) == len(pages.MANUALS) - 1 + 3, 'Unexpected documentation downloads')
+        require(len(info['files']) == 3, 'Unexpected documentation downloads')
         write(state, info)
     if not info.get('checked') or not (job/'qa.json').exists() or pages.digest(job/'qa.json') != info['checked']:
         start = time.monotonic()

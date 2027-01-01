@@ -166,6 +166,17 @@ comments. It posts at most one combined update to VCVRack/library#1083 and
 reads the result back. Report the permalink and pending review. Keep Patchport
 out of this submission.
 
+## Public downloads
+
+Publish exactly 12 assets. Start the notes with a platform table linking the
+four Rack packages and four optional Link Desktop archives. Link the Audio,
+Video and Link LAN16 ZIPs, online manuals and SHA256SUMS.txt below the table.
+Keep migration warnings visible and list the included manuals and preset.
+Rebuild and check the offline manuals inside each extracted ZIP. Keep the
+Audio files together for local navigation. Never upload standalone HTML
+manuals. Check that the checksum file covers exactly the other 11 assets
+and that every direct link resolves to the corresponding tagged asset.
+
 ## Reproducible ZIP downloads
 
 Use `ReleaseZip` from `shared/kit/docs/reproducible_zip.py` for example bundles,

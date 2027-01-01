@@ -37,13 +37,33 @@ def notes(src, version):
     section = re.split(r'^## ', log[match.end():], maxsplit=1, flags=re.M)[0].strip()
     require(section, 'Empty changelog entry')
     section = re.sub(r'\]\((?!https?://|#)([^)]+)\)', rf']({URL}/blob/v{version}/\1)', section)
-    return f"""Signal Cult {version} combines Audio, Video and Link for VCV Rack 2. Install one .vcvplugin for your platform. [Manuals and downloads]({PUBLIC_HOME})
+    base = f'{URL}/releases/download/v{version}'
+    rows = []
+    for label, platform in [('Windows x64', 'win-x64'), ('macOS Apple Silicon', 'mac-arm64'),
+                            ('macOS Intel', 'mac-x64'), ('Linux x64', 'lin-x64')]:
+        ext = 'zip' if platform == 'win-x64' else 'tar.gz'
+        rows.append(f'| {label} | [Rack plugin]({base}/SignalCult-{version}-{platform}.vcvplugin) '
+                    f'| [Link Desktop]({base}/SignalCultLink-{version}-Desktop-{platform}.{ext}) |')
+    table = '\n'.join(rows)
+    return f"""Signal Cult {version} includes Audio, Video and Link for VCV Rack 2. Install one .vcvplugin for your platform.
+
+**Before updating, back up your patches and presets and check the release notes below for breaking changes.**
+
+## Downloads
+
+| Platform | VCV Rack 2 | Optional companion |
+| --- | --- | --- |
+{table}
+
+**Patches and offline manuals** · [Audio ZIP]({base}/SignalCultAudio-{version}-Patches.zip) · [Video ZIP]({base}/SignalCultVideo-{version}-Patches.zip) · [Link LAN16 ZIP]({base}/SignalCultLink-{version}-LAN16.zip)
+
+[Online manuals]({PUBLIC_HOME}) · [SHA256 checksums]({base}/SHA256SUMS.txt)
 
 {section}
 
-## Downloads and installation
+## Installation and offline manuals
 
-Use win-x64 for Windows, lin-x64 for Linux, mac-x64 for Intel Macs or mac-arm64 for Apple Silicon. Back up your patches and close Rack before installation. The optional Link desktop companion runs separately. The macOS companion is ad hoc signed and has no Apple notarization.
+Close Rack before installation. The optional Link desktop companion runs separately. The macOS companion is ad hoc signed and has no Apple notarization.
 
 **Extract each patches ZIP before opening the manuals.** Every example ZIP includes the nine-color Inklen Cable Colour Key preset `signal cult.vcvm` at its root.
 
@@ -51,7 +71,7 @@ Use win-x64 for Windows, lin-x64 for Linux, mac-x64 for Intel Macs or mac-arm64 
 - Video Patches includes Signal Cult - Visual Manual.html.
 - Link LAN16 includes Signal Cult Link.html.
 
-Separate HTML downloads are optional. Keep all thirteen versioned Audio manuals together. SHA256SUMS.txt covers all other downloads. [Patchport]({PUBLIC_HOME}patchport/download/) is independent."""
+[Patchport]({PUBLIC_HOME}patchport/download/) is independent."""
 
 
 def verify_delivery(info, tag_sha, sha, version, files, body):
