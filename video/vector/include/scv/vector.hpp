@@ -211,6 +211,25 @@ public:
         return out;
     }
 
+    // Only the path coordinates change. Keep instance placement, IDs,
+    // attributes, styles and shared geometry references intact.
+    template <class Fn>
+    Scene deformPaths(Fn change) const {
+        auto next = std::make_shared<Topology>(*topology_);
+        Id seed = 0;
+        for (auto& geometry : next->library) {
+            geometry.outlineRevision = 0;
+            for (auto& path : geometry.paths) {
+                change(path, seed);
+                seed += path.segments.size() + 1;
+            }
+        }
+        Scene out = *this;
+        out.topology_ = std::move(next);
+        out.revision_.topology = nextRevision();
+        return out;
+    }
+
     // Replicate a whole input scene. Keep shared outlines, remap parents within
     // each copy and regenerate only the built-in identity-dependent columns.
     template <class Placement>

@@ -1,0 +1,1534 @@
+{
+  "showCover": false,
+  "outsideMarkers": true,
+  "product": "audio",
+  "brandSubtitle": "Signal Cult Audio",
+  "crossLinks": {
+    "rotor": {
+      "site": "../rotor/#rotor",
+      "offline": "rotor.html#rotor",
+      "versioned": "SignalCultAudio-{version}-rotor-Manual.html#rotor"
+    },
+    "hotcathode": {
+      "site": "../hot-cathode/#hot-cathode",
+      "offline": "Hot Cathode.html#hot-cathode",
+      "versioned": "SignalCultAudio-{version}-HotCathode-Manual.html#hot-cathode"
+    },
+    "nixie": {
+      "site": "../nixie/#nixie",
+      "offline": "Cold Cathode.html#nixie",
+      "versioned": "SignalCultAudio-{version}-ColdCathode-Manual.html#nixie"
+    },
+    "tension": {
+      "site": "../tension/#tension",
+      "offline": "Tension.html#tension",
+      "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
+    "ampcone": {
+      "site": "../ampcone/#amp",
+      "offline": "AmpCone.html#amp",
+      "versioned": "SignalCultAudio-{version}-AmpCone-Manual.html#amp"
+    },
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterRite.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterRite-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://docs.signal-cult.works/audio/",
+      "versioned": "https://docs.signal-cult.works/audio/"
+    },
+    "score": {
+      "site": "../score/#score",
+      "offline": "Score.html#score",
+      "versioned": "SignalCultAudio-{version}-Score-Manual.html#score"
+    },
+    "overchoir": {
+      "site": "../overchoir/#overchoir",
+      "offline": "Overchoir.html#overchoir",
+      "versioned": "SignalCultAudio-{version}-Overchoir-Manual.html#overchoir"
+    },
+    "strange-pact": {
+      "site": "../strange-pact/#strange-pact",
+      "offline": "Strange Pact.html#strange-pact",
+      "versioned": "SignalCultAudio-{version}-StrangePact-Manual.html#strange-pact"
+    },
+    "revenant": {
+      "site": "../revenant/#revenant",
+      "offline": "Revenant.html#revenant",
+      "versioned": "SignalCultAudio-{version}-Revenant-Manual.html#revenant"
+    },
+    "tape": {
+      "site": "../tape/#tape",
+      "offline": "Tape.html#tape",
+      "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    },
+    "particles": {
+      "site": "../particles/#imprint",
+      "offline": "Particles.html#imprint",
+      "versioned": "SignalCultAudio-{version}-Particles-Manual.html#imprint"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "drums": {
+      "site": "../drums/#kick",
+      "offline": "Drums.html#kick",
+      "versioned": "SignalCultAudio-{version}-Drums-Manual.html#kick"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Filter Rite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Signal Cult",
+      "href": "https://docs.signal-cult.works/"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "projectRoot": "../..",
+  "productLabel": "Analog Suite",
+  "brandTitle": "analog suite",
+  "title": "Analog Suite · Signal Cult Audio",
+  "titleSuffix": "Analog Suite · Signal Cult Audio",
+  "assets": {
+    "PoleMix15-light": "media/PoleMix15-light.webp",
+    "PoleMix15-dark": "media/PoleMix15-dark.webp",
+    "OptoDyn-light": "media/OptoDyn-light.webp",
+    "OptoDyn-dark": "media/OptoDyn-dark.webp",
+    "SlewClip-light": "media/SlewClip-light.webp",
+    "SlewClip-dark": "media/SlewClip-dark.webp",
+    "HPLPMatrix-light": "media/HPLPMatrix-light.webp",
+    "HPLPMatrix-dark": "media/HPLPMatrix-dark.webp",
+    "TieglideCV-light": "media/TieglideCV-light.webp",
+    "TieglideCV-dark": "media/TieglideCV-dark.webp",
+    "TieglideBass-light": "media/TieglideBass-light.webp",
+    "TieglideBass-dark": "media/TieglideBass-dark.webp",
+    "PitchTrace-light": "media/PitchTrace-light.webp",
+    "PitchTrace-dark": "media/PitchTrace-dark.webp"
+  },
+  "pages": [
+    {
+      "id": "morph",
+      "name": "Pole Mix 15",
+      "group": "Filters",
+      "title": "Pole Mix 15 — Stereo pole mixer with 15 response shapes and independent stage taps",
+      "lead": "Shape one four-stage cascade by mixing its taps. Select two responses, then move between them while the filter keeps running. Up to 16 channels. A mono source is shared across voices. Drag a knob centre vertically for its base and the ring for signed Influence (−100% to +100%). With full positive Influence, +5 V adds half the range. Negative Influence reverses the response. The arc shows the span and the dot follows the result. The CV input position menu can reverse a bank.",
+      "image": "PoleMix15",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          127,
+          50,
+          119,
+          188,
+          "Display",
+          "Read the selected A and B shapes. The bars sample the labelled outputs on channel one. Centre is zero. Positive voltage extends to the right. The trace below follows the first output."
+        ],
+        [
+          12,
+          306,
+          109,
+          32,
+          "IN L input",
+          "Left audio input. A mono cable feeds both sides until IN R is patched."
+        ],
+        [
+          12,
+          274,
+          109,
+          32,
+          "IN R input",
+          "Right audio input. Plug in an independent signal to separate the two sides."
+        ],
+        [
+          12,
+          50,
+          109,
+          32,
+          "FREQ · Frequency",
+          "Move the shared cutoff. Range 20 to 18000 Hz. Default 1100 Hz."
+        ],
+        [
+          12,
+          82,
+          109,
+          32,
+          "PEAK · Resonance",
+          "Raise feedback toward oscillation. Start with low monitoring gain. Range 0 to 1. Default 0.35."
+        ],
+        [
+          12,
+          114,
+          109,
+          32,
+          "MORPH · Shape interpolation",
+          "Move from shape A to B. Opposite phases can cancel. Range 0 to 1. Default 0.3."
+        ],
+        [
+          12,
+          146,
+          109,
+          32,
+          "SPREAD · Pole spacing",
+          "Separate successive pole frequencies in octaves around the centre. Range 0 to 1 oct. Default 0 oct."
+        ],
+        [
+          12,
+          178,
+          109,
+          32,
+          "DRIVE · Input drive",
+          "Push the input into saturation. Range 0 to 1. Default 0.05."
+        ],
+        [
+          12,
+          210,
+          109,
+          32,
+          "BIAS · Asymmetry",
+          "Offset the saturation curve for asymmetric peaks. Range -1 to 1. Default 0."
+        ],
+        [
+          12,
+          242,
+          109,
+          32,
+          "STEREO · Stereo offset",
+          "Shift the two channels in opposite directions. Range -1 to 1 oct. Default 0 oct."
+        ],
+        [
+          127,
+          242,
+          119,
+          32,
+          "MIX · Wet mix",
+          "Blend dry input with the mixed response. Range 0 to 1. Default 1."
+        ],
+        [
+          127,
+          274,
+          119,
+          32,
+          "A · Shape A",
+          "Select the starting response. LP and HP pass lows and highs, BP passes a band and AP shifts phase. The number gives the order at equal spacing. Range 0 to 14. Default 0."
+        ],
+        [
+          127,
+          306,
+          119,
+          32,
+          "B · Shape B",
+          "Select the destination. Notch rejects a band. LP1 AP and LP2 AP combine low-pass and phase shift. Resonance and pole spacing change the nominal shapes. Range 0 to 14. Default 12."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "L output",
+          "Stereo mix, left."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "R output",
+          "Stereo mix, right."
+        ],
+        [
+          252,
+          82,
+          66,
+          32,
+          "P1 output",
+          "First stage of the left filter."
+        ],
+        [
+          252,
+          114,
+          66,
+          32,
+          "P2 output",
+          "Second left stage."
+        ],
+        [
+          252,
+          146,
+          66,
+          32,
+          "P3 output",
+          "Third left stage."
+        ],
+        [
+          252,
+          178,
+          66,
+          32,
+          "P4 output",
+          "Fourth left stage."
+        ],
+        [
+          252,
+          210,
+          66,
+          32,
+          "RES L output",
+          "Left cascade input minus the selected wet response, independent of Mix."
+        ],
+        [
+          252,
+          242,
+          66,
+          32,
+          "RES R output",
+          "Right residual with the same subtraction."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Feed a saw to IN L. Keep LP4 and HP4 selected. Sweep MORPH from zero to one. The body fades and the upper harmonics emerge. Compare P1 and P4 for successively stronger treble loss.",
+      "keywords": "Pole Mix 15 Stereo pole mixer with 15 response shapes and independent stage taps IN L IN R L R P1 P2 P3 P4 RES L RES R"
+    },
+    {
+      "id": "afterglow",
+      "name": "Opto Dyn",
+      "group": "Dynamics",
+      "title": "Opto Dyn — Stereo optical dynamics with external light and exposure memory",
+      "lead": "An optical level controller remembers sustained exposure. The longer the detector stays bright, the longer the tail of the gain reduction can last. Up to 16 channels. A mono source is shared across voices. Drag a knob centre vertically for its base and the ring for signed Influence (−100% to +100%). With full positive Influence, +5 V adds half the range. Negative Influence reverses the response. The arc shows the span and the dot follows the result. The CV input position menu can reverse a bank. Gate inputs switch on at 1 V and off at 0.1 V.",
+      "image": "OptoDyn",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          127,
+          50,
+          191,
+          124,
+          "Display",
+          "Watch reduction, illumination and memory. The bars sample the labelled outputs on channel one. Centre is zero. Positive voltage extends to the right."
+        ],
+        [
+          12,
+          306,
+          109,
+          32,
+          "IN L input",
+          "Left audio input. A mono cable feeds both sides until IN R is patched."
+        ],
+        [
+          12,
+          274,
+          109,
+          32,
+          "IN R input",
+          "Right audio input. Plug in an independent signal to separate the two sides."
+        ],
+        [
+          12,
+          242,
+          109,
+          32,
+          "SIDE input",
+          "External detector audio for both sides. Leave empty for internal detection."
+        ],
+        [
+          12,
+          210,
+          109,
+          32,
+          "LIGHT input",
+          "Add positive CV to the detector. 10 V gives full illumination."
+        ],
+        [
+          12,
+          178,
+          109,
+          32,
+          "RESET input",
+          "Hold high to clear exposure and pass dry audio. Release to restart detection."
+        ],
+        [
+          12,
+          50,
+          109,
+          32,
+          "REDUCE · Peak reduction",
+          "Drive the detector harder to increase attenuation. Range 0 to 2. Default 0.65."
+        ],
+        [
+          12,
+          82,
+          109,
+          32,
+          "GAIN · Makeup gain",
+          "Restore wet output level in decibels. Range -12 to 24 dB. Default 6 dB."
+        ],
+        [
+          12,
+          114,
+          109,
+          32,
+          "MEMORY · Exposure memory",
+          "Increase the contribution of stored exposure. Range 0 to 1. Default 0.45."
+        ],
+        [
+          12,
+          146,
+          109,
+          32,
+          "RETURN · Recovery",
+          "Lengthen the return of both attenuation states. Range 0 to 1. Default 0.35."
+        ],
+        [
+          127,
+          178,
+          119,
+          32,
+          "GLOW · Persistence",
+          "Slow the fading light source. Range 0 to 1. Default 0.15."
+        ],
+        [
+          127,
+          210,
+          119,
+          32,
+          "COLOR · Colour",
+          "Blend in soft saturation after gain. Range 0 to 1. Default 0.2."
+        ],
+        [
+          127,
+          242,
+          119,
+          32,
+          "FOCUS · Sidechain bass rejection",
+          "Reduce bass in the detector while retaining it in the audio path. Range 0 to 1. Default 0.3."
+        ],
+        [
+          127,
+          274,
+          119,
+          32,
+          "LINK · Stereo link",
+          "Move from independent cells toward common gain based on the stronger channel. Range 0 to 1. Default 1."
+        ],
+        [
+          127,
+          306,
+          119,
+          32,
+          "MIX · Wet mix",
+          "Mix compressed and original audio. Range 0 to 1. Default 1."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "L output",
+          "Left processed audio."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "R output",
+          "Right processed audio."
+        ],
+        [
+          252,
+          178,
+          66,
+          32,
+          "GR output",
+          "Gain reduction CV. 0 V means unity and 5 V means half the amplitude on the more attenuated channel."
+        ],
+        [
+          252,
+          210,
+          66,
+          32,
+          "LIGHT output",
+          "Brighter cell, 0 to 10 V."
+        ],
+        [
+          252,
+          242,
+          66,
+          32,
+          "MEM output",
+          "Greater stored exposure, 0 to 10 V."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Send a steady tone and pulse LIGHT with 5 V for a moment, then for two seconds. Watch MEM linger after the longer pulse. Patch a gate to RESET to clear the history.",
+      "keywords": "Opto Dyn Stereo optical dynamics with external light and exposure memory IN L IN R SIDE LIGHT RESET L R GR LIGHT MEM"
+    },
+    {
+      "id": "corrosion",
+      "name": "Slew Clip",
+      "group": "Dynamics",
+      "title": "Slew Clip — Stereo distortion with variable slew and continuous clipper blend",
+      "lead": "Shape distortion before and after the clipper. Both dry and wet paths pass through the same twofold oversampling filters. Up to 16 channels. A mono source is shared across voices. Drag a knob centre vertically for its base and the ring for signed Influence (−100% to +100%). With full positive Influence, +5 V adds half the range. Negative Influence reverses the response. The arc shows the span and the dot follows the result. The CV input position menu can reverse a bank.",
+      "image": "SlewClip",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          127,
+          50,
+          191,
+          188,
+          "Display",
+          "Read the closest clipper curve. The bars sample the labelled outputs on channel one. Centre is zero. Positive voltage extends to the right. The trace below follows the first output."
+        ],
+        [
+          12,
+          306,
+          109,
+          32,
+          "IN L input",
+          "Left audio input. A mono cable feeds both sides until IN R is patched."
+        ],
+        [
+          12,
+          274,
+          109,
+          32,
+          "IN R input",
+          "Right audio input. Plug in an independent signal to separate the two sides."
+        ],
+        [
+          12,
+          50,
+          109,
+          32,
+          "DRIVE · Drive",
+          "Raise frequency-shaped gain before limiting. Range 0 to 1. Default 0.28."
+        ],
+        [
+          12,
+          82,
+          109,
+          32,
+          "WEIGHT · Bass weight",
+          "Retain more bass in the driven signal. Range 0 to 1. Default 0.35."
+        ],
+        [
+          12,
+          114,
+          109,
+          32,
+          "SLEW · Slew limit",
+          "Allow the amplifier to change voltage faster. Range 0 to 1. Default 0.5."
+        ],
+        [
+          12,
+          146,
+          109,
+          32,
+          "CLIP · Threshold",
+          "Raise the clipper threshold. Range 0 to 1. Default 0.45."
+        ],
+        [
+          12,
+          178,
+          109,
+          32,
+          "BIAS · Asymmetry",
+          "Give positive and negative peaks different headroom. Range -1 to 1. Default 0."
+        ],
+        [
+          12,
+          210,
+          109,
+          32,
+          "FILTER · Post low-pass",
+          "Roll off treble after clipping. Range 200 to 18000 Hz. Default 4300 Hz."
+        ],
+        [
+          12,
+          242,
+          109,
+          32,
+          "SUPPLY · Supply headroom",
+          "Increase amplifier headroom, including with Open selected. Range 0 to 1. Default 0.5."
+        ],
+        [
+          127,
+          242,
+          119,
+          32,
+          "MIX · Wet mix",
+          "Blend the aligned dry and wet paths. Range 0 to 1. Default 1."
+        ],
+        [
+          127,
+          274,
+          119,
+          32,
+          "LEVEL · Wet level",
+          "Set wet output amplitude. Range 0 to 3 x. Default 1 x."
+        ],
+        [
+          127,
+          306,
+          119,
+          32,
+          "CURVE · Clipper position",
+          "Interpolate between Silicon, Germanium, LED, Asymmetric, Soft and Open. The display names the nearest setting. These are illustrative curves. Range 0 to 5. Default 0."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "L output",
+          "Left processed audio."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "R output",
+          "Right processed audio."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Patch a bright sustained note. Raise DRIVE, then lower SLEW to soften fast edges. Move CURVE from Silicon to Open and listen for the change in clipping.",
+      "keywords": "Slew Clip Stereo distortion with variable slew and continuous clipper blend IN L IN R L R"
+    },
+    {
+      "id": "feral",
+      "name": "HP LP Matrix",
+      "group": "Filters",
+      "title": "HP LP Matrix — Dual resonant high-pass and low-pass with six routings and feedback",
+      "lead": "Two resonant sections can run in series, side by side or in a feedback loop. Start quietly when using high peak or loop settings. Up to 16 channels. A mono source is shared across voices. Drag a knob centre vertically for its base and the ring for signed Influence (−100% to +100%). With full positive Influence, +5 V adds half the range. Negative Influence reverses the response. The arc shows the span and the dot follows the result. The CV input position menu can reverse a bank.",
+      "image": "HPLPMatrix",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          127,
+          50,
+          191,
+          156,
+          "Display",
+          "Read the selected routing. The bars sample the labelled outputs on channel one. Centre is zero. Positive voltage extends to the right. The trace below follows the first output."
+        ],
+        [
+          12,
+          306,
+          109,
+          32,
+          "IN A input",
+          "Main audio source. Also feeds B when B is empty."
+        ],
+        [
+          12,
+          274,
+          109,
+          32,
+          "IN B input",
+          "Second audio source in Cross, Split and Dual."
+        ],
+        [
+          12,
+          242,
+          109,
+          32,
+          "V/OCT input",
+          "Common cutoff shift in volts per octave at full positive tracking."
+        ],
+        [
+          12,
+          50,
+          109,
+          32,
+          "HP FREQ · High-pass cutoff",
+          "Set the high-pass cutoff. Range 20 to 16000 Hz. Default 150 Hz."
+        ],
+        [
+          12,
+          82,
+          109,
+          32,
+          "HP PK · High-pass resonance",
+          "Emphasise the high-pass edge and approach self-oscillation. Range 0 to 1. Default 0.5."
+        ],
+        [
+          12,
+          114,
+          109,
+          32,
+          "LP FREQ · Low-pass cutoff",
+          "Set the low-pass cutoff. Range 20 to 16000 Hz. Default 2200 Hz."
+        ],
+        [
+          12,
+          146,
+          109,
+          32,
+          "LP PK · Low-pass resonance",
+          "Emphasise the low-pass edge. Range 0 to 1. Default 0.45."
+        ],
+        [
+          12,
+          178,
+          109,
+          32,
+          "DRIVE · Drive",
+          "Saturate the inputs. Range 0 to 1. Default 0.15."
+        ],
+        [
+          12,
+          210,
+          109,
+          32,
+          "COUPLE · Coupling",
+          "Blend into the first stage output in series modes or raise cross-coupling in Cross mode. Range 0 to 1. Default 1."
+        ],
+        [
+          127,
+          210,
+          119,
+          32,
+          "LOOP · Feedback",
+          "Feed the previous combined sample back with either polarity. Dual disables the loop. Range -1 to 1. Default 0."
+        ],
+        [
+          127,
+          242,
+          119,
+          32,
+          "COLOR · Colour",
+          "Change damping and stage saturation. Range 0 to 1. Default 0.25."
+        ],
+        [
+          127,
+          274,
+          119,
+          32,
+          "TRACK · Pitch tracking",
+          "Scale common pitch tracking. Negative values reverse movement. Range -1 to 1. Default 1."
+        ],
+        [
+          127,
+          306,
+          119,
+          32,
+          "ROUTE · Routing",
+          "Choose HP to LP, LP to HP, parallel sum, opposing cross-feedback, stereo split with shared feedback or independent dual operation. Range 0 to 5. Default 0."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "L output",
+          "Combined audio, or high-pass in Split and Dual."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "R output",
+          "Combined audio, or low-pass in Split and Dual."
+        ],
+        [
+          252,
+          210,
+          66,
+          32,
+          "HP output",
+          "High-pass tap."
+        ],
+        [
+          252,
+          242,
+          66,
+          32,
+          "LP output",
+          "Low-pass tap."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Feed noise to IN A. Sweep HP FREQ upward and LP FREQ downward until little passes. Change ROUTE to Parallel and compare the two separate taps.",
+      "keywords": "HP LP Matrix Dual resonant high-pass and low-pass with six routings and feedback IN A IN B V/OCT L R HP LP"
+    },
+    {
+      "id": "articulation",
+      "name": "Tieglide CV",
+      "group": "Expression",
+      "title": "Tieglide CV — Monophonic glide, tied gates and velocity-sensitive accent envelopes",
+      "lead": "Turn monophonic note events into independently patchable pitch, gate and contour signals. Pitch changes under a held gate are ties. Switch off upstream glide if this module supplies it. Only the first channel is used. Drag a knob centre vertically for its base and the ring for signed Influence (−100% to +100%). With full positive Influence, +5 V adds half the range. Negative Influence reverses the response. The arc shows the span and the dot follows the result. The CV input position menu can reverse a bank. Gate inputs switch on at 1 V and off at 0.1 V.",
+      "image": "TieglideCV",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          127,
+          50,
+          119,
+          124,
+          "Display",
+          "Compare the pitch, gate and contour signals. The bars sample the labelled outputs on channel one. Centre is zero. Positive voltage extends to the right."
+        ],
+        [
+          12,
+          306,
+          109,
+          32,
+          "PITCH input",
+          "Monophonic pitch at one volt per octave."
+        ],
+        [
+          12,
+          274,
+          109,
+          32,
+          "GATE input",
+          "A rising gate starts a contour. Hold it across pitch changes for a tie."
+        ],
+        [
+          12,
+          242,
+          109,
+          32,
+          "VEL input",
+          "Velocity from 0 to 10 V controls accent detection when ACCENT is empty."
+        ],
+        [
+          12,
+          210,
+          109,
+          32,
+          "ACCENT input",
+          "Patch a gate to override velocity. A rising accent during a held note can restart the filter contour."
+        ],
+        [
+          12,
+          178,
+          109,
+          32,
+          "SLIDE input",
+          "Hold high across a pitch change to glide. Leave low for immediate pitch changes."
+        ],
+        [
+          12,
+          50,
+          109,
+          32,
+          "DECAY · Envelope decay",
+          "Set normal contour decay. Range 10 to 1800 ms. Default 350 ms."
+        ],
+        [
+          12,
+          82,
+          109,
+          32,
+          "A DEC · Accent decay",
+          "Set decay for a stressed note. Range 10 to 700 ms. Default 95 ms."
+        ],
+        [
+          12,
+          114,
+          109,
+          32,
+          "ACCENT · Accent amount",
+          "Raise the extra sweep and amplifier emphasis. Range 0 to 1. Default 0.8."
+        ],
+        [
+          12,
+          146,
+          109,
+          32,
+          "SLIDE · Glide time",
+          "Set the glide time constant while the slide input is high. Range 0 to 500 ms. Default 65 ms."
+        ],
+        [
+          127,
+          178,
+          119,
+          32,
+          "MEMORY · Accent memory",
+          "Retain more of the preceding accents. Range 0 to 1. Default 0.55."
+        ],
+        [
+          127,
+          210,
+          119,
+          32,
+          "SENSE · Velocity threshold",
+          "Set the velocity threshold when ACCENT is empty. Range 0 to 10 V. Default 7 V."
+        ],
+        [
+          127,
+          242,
+          119,
+          32,
+          "ATTACK · Amplifier attack",
+          "Set the amplifier rise time. Range 0.1 to 100 ms. Default 1.5 ms."
+        ],
+        [
+          127,
+          274,
+          119,
+          32,
+          "REL · Amplifier release",
+          "Set release after gate falls. Range 1 to 800 ms. Default 35 ms."
+        ],
+        [
+          127,
+          306,
+          119,
+          32,
+          "SWEEP · Sweep inertia",
+          "Slow the accent sweep independently of envelope decay. Range 0 to 1. Default 0.45."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "PITCH output",
+          "Gliding pitch in V/oct."
+        ],
+        [
+          252,
+          146,
+          66,
+          32,
+          "GATE output",
+          "Regenerated 0 or 10 V gate."
+        ],
+        [
+          252,
+          178,
+          66,
+          32,
+          "ENV output",
+          "Decaying filter contour, up to 10 V."
+        ],
+        [
+          252,
+          210,
+          66,
+          32,
+          "VCA output",
+          "Amplifier contour, up to 10 V."
+        ],
+        [
+          252,
+          242,
+          66,
+          32,
+          "SWP output",
+          "Accent sweep, limited to 12 V."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "MEM output",
+          "Recent accent history, 0 to 10 V."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Connect pitch and gate from Drift. Feed VEL alternating 4 and 9 V. Watch SWP rise on the louder notes. Patch a filter cutoff to the sweep via its CV input.",
+      "keywords": "Tieglide CV Monophonic glide, tied gates and velocity-sensitive accent envelopes PITCH GATE VEL ACCENT SLIDE PITCH GATE ENV VCA SWP MEM"
+    },
+    {
+      "id": "venom",
+      "name": "Tieglide Bass",
+      "group": "Expression",
+      "title": "Tieglide Bass — Mono bass voice with external audio, slide and interacting accent sweeps",
+      "lead": "A saw-to-pulse bass voice combines a resonant filter with the same accent and glide engine as Tieglide CV. With ACCENT empty, velocity at or above 7 V stresses a note. Only the first channel is used. Drag a knob centre vertically for its base and the ring for signed Influence (−100% to +100%). With full positive Influence, +5 V adds half the range. Negative Influence reverses the response. The arc shows the span and the dot follows the result. The CV input position menu can reverse a bank. Gate inputs switch on at 1 V and off at 0.1 V.",
+      "image": "TieglideBass",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          127,
+          50,
+          191,
+          28,
+          "Display",
+          "BASS VOICE identifies the internal instrument. The EXT input overrides its filter source."
+        ],
+        [
+          12,
+          306,
+          109,
+          32,
+          "PITCH input",
+          "Monophonic pitch at one volt per octave."
+        ],
+        [
+          12,
+          274,
+          109,
+          32,
+          "GATE input",
+          "A rising gate starts a contour. Hold it across pitch changes for a tie."
+        ],
+        [
+          12,
+          242,
+          109,
+          32,
+          "VEL input",
+          "Velocity from 0 to 10 V controls accent detection when ACCENT is empty."
+        ],
+        [
+          12,
+          210,
+          109,
+          32,
+          "ACCENT input",
+          "Patch a gate to override velocity. A rising accent during a held note can restart the filter contour."
+        ],
+        [
+          12,
+          178,
+          109,
+          32,
+          "SLIDE input",
+          "Hold high across a pitch change to glide. Leave low for immediate pitch changes."
+        ],
+        [
+          12,
+          146,
+          109,
+          32,
+          "EXT input",
+          "Replace the internal oscillator at the filter input with external mono audio."
+        ],
+        [
+          12,
+          50,
+          109,
+          32,
+          "DECAY · Envelope decay",
+          "Set normal contour decay. Range 10 to 1800 ms. Default 350 ms."
+        ],
+        [
+          12,
+          82,
+          109,
+          32,
+          "A DEC · Accent decay",
+          "Set the shorter or longer accented decay. Range 10 to 700 ms. Default 95 ms."
+        ],
+        [
+          12,
+          114,
+          109,
+          32,
+          "ACCENT · Accent amount",
+          "Raise the accent sweep and amplifier emphasis. Range 0 to 1. Default 0.8."
+        ],
+        [
+          127,
+          82,
+          119,
+          32,
+          "SLIDE · Glide time",
+          "Set glide time while SLIDE is high. Range 0 to 500 ms. Default 65 ms."
+        ],
+        [
+          127,
+          114,
+          119,
+          32,
+          "MEMORY · Accent memory",
+          "Let previous accents influence new sweeps. Range 0 to 1. Default 0.55."
+        ],
+        [
+          127,
+          146,
+          119,
+          32,
+          "TUNE · Tuning",
+          "Transpose in semitones. Range -24 to 24 st. Default -12 st."
+        ],
+        [
+          127,
+          178,
+          119,
+          32,
+          "SHAPE · Saw to pulse",
+          "Blend saw and pulse. Range 0 to 1. Default 0.2."
+        ],
+        [
+          127,
+          210,
+          119,
+          32,
+          "CUTOFF · Cutoff",
+          "Set the filter starting frequency. Range 20 to 12000 Hz. Default 370 Hz."
+        ],
+        [
+          127,
+          242,
+          119,
+          32,
+          "PEAK · Resonance",
+          "Raise resonance and slow the accent sweep. Range 0 to 1. Default 0.62."
+        ],
+        [
+          127,
+          274,
+          119,
+          32,
+          "ENV · Envelope depth",
+          "Add the envelope in octaves or invert it below zero. Range -4 to 6 oct. Default 3 oct."
+        ],
+        [
+          127,
+          306,
+          119,
+          32,
+          "DRIVE · Drive",
+          "Increase drive inside the filter. Range 0 to 1. Default 0.2."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "OUT output",
+          "Filtered and gated bass audio."
+        ],
+        [
+          252,
+          146,
+          66,
+          32,
+          "OSC output",
+          "Free-running internal oscillator even with EXT connected."
+        ],
+        [
+          252,
+          178,
+          66,
+          32,
+          "ENV output",
+          "Decaying filter contour, up to 10 V."
+        ],
+        [
+          252,
+          210,
+          66,
+          32,
+          "VCA output",
+          "Amplifier contour, up to 10 V."
+        ],
+        [
+          252,
+          242,
+          66,
+          32,
+          "SWP output",
+          "Accent sweep, limited to 12 V."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "MEM output",
+          "Accent history, 0 to 10 V."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Send pitch and gates. Alternate accented and ordinary gates. Raise PEAK and shorten A DEC to hear the accented notes snap. Feed another oscillator to EXT and compare OUT with OSC.",
+      "keywords": "Tieglide Bass Mono bass voice with external audio, slide and interacting accent sweeps PITCH GATE VEL ACCENT SLIDE EXT OUT OSC ENV VCA SWP MEM"
+    },
+    {
+      "id": "extract",
+      "name": "Pitch Trace",
+      "group": "Analysis",
+      "title": "Pitch Trace — Monophonic audio analysis with transient, pitch and confidence outputs",
+      "lead": "Analyse one pitched signal at a time. Pitch is estimated from repeating waveforms and held when confidence falls. Chords, noise and strong overtones can produce incorrect octaves. The trigger path works independently. Only the first channel is used. Drag a knob centre vertically for its base and the ring for signed Influence (−100% to +100%). With full positive Influence, +5 V adds half the range. Negative Influence reverses the response. The arc shows the span and the dot follows the result. The CV input position menu can reverse a bank.",
+      "image": "PitchTrace",
+      "w": 330,
+      "h": 380,
+      "pinMode": "rect",
+      "points": [
+        [
+          127,
+          50,
+          119,
+          252,
+          "Display",
+          "Compare envelope, held pitch, gate, onset, filtered audio and confidence. The bars sample the labelled outputs on channel one. Centre is zero. Positive voltage extends to the right. The trace below follows the first output."
+        ],
+        [
+          12,
+          306,
+          109,
+          32,
+          "AUDIO input",
+          "Connect one audio channel, ideally a single clear voice."
+        ],
+        [
+          12,
+          50,
+          109,
+          32,
+          "GAIN · Input gain",
+          "Scale audio before filtering. Range 0 to 5 x. Default 1 x."
+        ],
+        [
+          12,
+          82,
+          109,
+          32,
+          "LOW · Low cut",
+          "Reject low-frequency rumble. Range 10 to 800 Hz. Default 45 Hz."
+        ],
+        [
+          12,
+          114,
+          109,
+          32,
+          "HIGH · High cut",
+          "Reduce high-frequency content. Range 900 to 18000 Hz. Default 4500 Hz."
+        ],
+        [
+          12,
+          146,
+          109,
+          32,
+          "ATTACK · Envelope attack",
+          "Set envelope rise time. Range 0.1 to 80 ms. Default 2 ms."
+        ],
+        [
+          12,
+          178,
+          109,
+          32,
+          "REL · Envelope release",
+          "Set envelope fall time. Range 1 to 800 ms. Default 70 ms."
+        ],
+        [
+          12,
+          210,
+          109,
+          32,
+          "GATE · Gate threshold",
+          "Set the opening threshold. The gate closes at 65 percent of this value. Range 0.01 to 5 V. Default 0.25 V."
+        ],
+        [
+          12,
+          242,
+          109,
+          32,
+          "ONSET · Transient rejection",
+          "Require a larger rise relative to recent level to fire a transient. Range 0 to 1. Default 0.2."
+        ],
+        [
+          12,
+          274,
+          109,
+          32,
+          "FLOOR · Pitch floor",
+          "Set the lowest pitch searched. A lower floor increases detection time. Allow several tens of milliseconds for analysis. Range 45 to 180 Hz. Default 55 Hz."
+        ],
+        [
+          127,
+          306,
+          119,
+          32,
+          "TRUST · Minimum confidence",
+          "Only update pitch when the correlation score reaches this threshold. Range 0.1 to 1. Default 0.75."
+        ],
+        [
+          252,
+          306,
+          66,
+          32,
+          "ENV output",
+          "Rectified, smoothed level in volts."
+        ],
+        [
+          252,
+          146,
+          66,
+          32,
+          "V/OCT output",
+          "Held pitch. Middle C is 0 V and one octave adds 1 V."
+        ],
+        [
+          252,
+          178,
+          66,
+          32,
+          "GATE output",
+          "10 V while above the gate threshold with hysteresis."
+        ],
+        [
+          252,
+          210,
+          66,
+          32,
+          "TRIG output",
+          "A 1 ms, 10 V pulse on each detected onset."
+        ],
+        [
+          252,
+          242,
+          66,
+          32,
+          "BAND output",
+          "Filtered audio before rectification."
+        ],
+        [
+          252,
+          274,
+          66,
+          32,
+          "CONF output",
+          "Periodicity estimate from 0 to 10 V. Zero when the gate closes."
+        ]
+      ],
+      "markerEdges": [
+        "right",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right"
+      ],
+      "tryIt": "Feed a 440 Hz sine at about 5 V peak. Look for high CONF and around +0.75 V at V/OCT. Double the frequency and check for a one-volt rise. Stop the tone and watch GATE close while pitch holds.",
+      "keywords": "Pitch Trace Monophonic audio analysis with transient, pitch and confidence outputs AUDIO ENV V/OCT GATE TRIG BAND CONF"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "rotor",
+      "href": "@@LINK:rotor@@"
+    },
+    {
+      "label": "Hot Cathode",
+      "href": "@@LINK:hotcathode@@"
+    },
+    {
+      "label": "Cold Cathode",
+      "href": "@@LINK:nixie@@"
+    },
+    {
+      "label": "Tension",
+      "href": "@@LINK:tension@@"
+    },
+    {
+      "label": "YouTube ↗",
+      "href": "https://www.youtube.com/@Signal-Cult"
+    },
+    {
+      "label": "Overchoir",
+      "href": "@@LINK:overchoir@@"
+    },
+    {
+      "label": "Strange Pact",
+      "href": "@@LINK:strange-pact@@"
+    },
+    {
+      "label": "Revenant",
+      "href": "@@LINK:revenant@@"
+    },
+    {
+      "label": "Tape",
+      "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Particles",
+      "href": "@@LINK:particles@@"
+    },
+    {
+      "label": "Drums",
+      "href": "@@LINK:drums@@"
+    },
+    {
+      "label": "Score",
+      "href": "@@LINK:score@@"
+    },
+    {
+      "label": "FilterRite",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "AmpCone",
+      "href": "@@LINK:ampcone@@"
+    }
+  ]
+}

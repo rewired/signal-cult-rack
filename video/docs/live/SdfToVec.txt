@@ -1,0 +1,9 @@
+90,53|Status|Read the detected contour count before choosing an ID.
+149,81|Level|Choose the distance at which to trace a boundary. Use zero for the original edge. Each row has a signed CV ring.
+149,115|Min length|Raise the threshold to discard short fragments.
+149,149|ID A|Select the first contour from the detected set.
+149,183|ID B|Choose the destination for Morph A/B.
+149,217|Mix|Move between A and B or sweep through the entire set in Morph All.
+90,258|Contours|All emits every contour. Pick A isolates one. Morph A/B blends a pair. Morph All follows the sequence of IDs.
+31,306|DIST|Connect a signed distance field.
+149,306|VEC|Send the resulting paths to Vector Render or Scan.

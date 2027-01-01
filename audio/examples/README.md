@@ -10,6 +10,14 @@ Install [PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster), 
 
 Peach labels identify voices and mixing. Yellow marks timing and modulation. Keep GLUE in the rack to display the labels.
 
+## Drum Voices
+
+[Nine Lives](drums/README.md) switches all nine drum sounds with Drift over four bars.
+
+## Analog Suite
+
+[Ember Relay](analog/README.md) pairs a D minor bass and glass melody with kick-driven compression, three-bar spring accents and echoes in fifths. Try the seven individual [Listening Lab stations](analog/listening/README.md) to compare sounds.
+
 ## Overchoir
 
 [Four Currents](overchoir/Overchoir%20-%20Four%20Currents.vcv) plays four-note chords at 88 BPM. Use the [lab guide](overchoir/README.md) to compare the internal oscillator, spectral captures and an external input. Requires a Signal Cult build with Overchoir and Score.

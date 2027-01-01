@@ -31,7 +31,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html') + read(root.parent / 'shared/kit/docs/install.html'))
 
 
-manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'strange-pact': 'Strange Pact', 'tape': 'Tape', 'tension': 'Tension', 'revenant': 'Revenant', 'nixie': 'Cold Cathode', 'hot-cathode': 'Hot Cathode', 'rotor': 'rotor', 'particles': 'Particles'}
+manual_names = {'drift': 'Drift', 'score': 'Score', 'filtercult': 'FilterRite', 'overchoir': 'Overchoir', 'ampcone': 'AmpCone', 'strange-pact': 'Strange Pact', 'tape': 'Tape', 'tension': 'Tension', 'revenant': 'Revenant', 'nixie': 'Cold Cathode', 'hot-cathode': 'Hot Cathode', 'rotor': 'rotor', 'analog': 'Analog Suite', 'drums': 'Drums', 'particles': 'Particles'}
 for key, name in manual_names.items():
     config = root.parent / "particles/docs" if key == "particles" else root / "docs" / key
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
@@ -68,6 +68,8 @@ if site:
         root / 'docs/rotor/media/Rotor-dark.png',
         root / 'docs/rotor/media/Gearbox-dark.png',
         root / 'docs/nixie/media/NixieOverdrive-dark.webp',
+        *sorted((root / 'docs/analog/media').glob('*-dark.webp')),
+        *sorted((root / 'docs/drums/media').glob('*-dark.webp')),
         *(root.parent / f'particles/docs/captures/{name}-dark.png'
           for name in ('Imprint', 'Dust', 'Decay', 'Corrupt')),
     ]:
@@ -127,7 +129,7 @@ if not site and not args.manuals_only:
         stage = Path(folder)
         archive = stage / f'{prefix}-Patches.zip'
         with ReleaseZip(archive, compresslevel=2) as z:
-            for path in [*patches, examples / 'README.md', *sorted(examples.glob('*/Guide.md')), examples / 'rotor/Iron Return.wav']:
+            for path in [*patches, examples / 'README.md', *sorted(examples.glob('*/Guide.md')), examples / 'drums/README.md', examples / 'analog/README.md', examples / 'rotor/Iron Return.wav']:
                 z.write(path, path.relative_to(examples))
             for path in [root / 'LICENSE', root / 'NOTICES.md', *sorted((root / 'licenses').glob('*.txt'), key=Path.as_posix)]:
                 z.write(path, path.relative_to(root))

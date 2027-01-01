@@ -11,6 +11,8 @@ void registerStrangePact(rack::Plugin*);
 void registerScore(rack::Plugin*);
 void registerOverchoir(rack::Plugin*);
 void registerAmpCone(rack::Plugin*);
+void registerDrums(rack::Plugin*);
+void registerAnalog(rack::Plugin*);
 void registerAudio(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
     constexpr const char* plateSlug = "Plate4P";
@@ -32,6 +34,8 @@ void registerAudio(rack::Plugin* plugin) {
     registerNixie(plugin);
     registerHotCathode(plugin);
     registerRotor(plugin);
+    registerAnalog(plugin);
+    registerDrums(plugin);
 }
 
 #ifndef SC_COMBINED

@@ -386,6 +386,35 @@ struct BaseCenterKnob : rack::app::Knob {
     }
 };
 
+// A snapped quantity rounds each write. Accumulate sub-step motion locally
+// so ordinary mouse events still advance a short list of choices. Rack's
+// Knob base owns drag start/end, cursor locking, mapping and undo history.
+struct SteppedBaseCenterKnob : BaseCenterKnob {
+    float position = 0.f;
+
+    SteppedBaseCenterKnob() {
+        smooth = false;
+        snap = true;
+    }
+
+    void onDragStart(const DragStartEvent& e) override {
+        BaseCenterKnob::onDragStart(e);
+        if (auto* q = getParamQuantity())
+            position = q->getValue();
+    }
+
+    void onDragMove(const DragMoveEvent& e) override {
+        auto* q = getParamQuantity();
+        if (!q || e.button != GLFW_MOUSE_BUTTON_LEFT || !e.mouseDelta.y)
+            return;
+        const float fine = (APP->window->getMods() & GLFW_MOD_SHIFT) ? .1f : 1.f;
+        const float range = q->getMaxValue() - q->getMinValue();
+        const float delta = -e.mouseDelta.y * rack::settings::knobLinearSensitivity * range * speed * fine;
+        position = rack::math::clamp(position + delta, q->getMinValue(), q->getMaxValue());
+        q->setValue(std::round(position));
+    }
+};
+
 struct CvKnobPairHandle {
     InfluenceRingKnob* ring = nullptr;
     BaseCenterKnob* center = nullptr;

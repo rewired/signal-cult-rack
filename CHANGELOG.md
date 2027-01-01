@@ -2,6 +2,29 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
+## Unreleased
+
+### Breaking change for local test builds
+
+The module ID for Analog Scope changed from `AnalogScope` to `AS-01`.
+Use the updated Petal Voice example. For other patches, keep a backup and
+record the settings and connections in the previous build. Add AS-01 to
+a copy of the patch, restore its controls and reconnect the cables.
+
+## 2.4.0
+
+### Audio
+
+- Build a stereo effects chain with Pole Mix 15, Opto Dyn, Slew Clip and HP LP Matrix. Shape slides and accents with Tieglide CV, play Tieglide Bass and extract pitch, level and triggers with Pitch Trace.
+- Search for DV Kick, DV Snare and DV Hats. Each voice samples its model and dynamics on a trigger. Nine Lives changes all nine sounds over four bars using Drift.
+- All published 2.3.3 IDs remain in place. If you used development builds, back up your patches and recreate the affected modules using their original settings and connections. The development names Morph, Afterglow, Corrosion, Feral, Articulation, Venom and Extract now use PoleMix15, OptoDyn, SlewClip, HPLPMatrix, TieglideCV, TieglideBass and PitchTrace respectively. Kick, Snare and Hats now use DVKick, DVSnare and DVHats. Port and parameter indices are unchanged. There are no aliases.
+
+### Video
+
+- Turn distance fields into contours with SDF to VEC, animate their points with Vector Motion, play them with Scan and inspect signals on AS-01.
+- Process image, mask, individual colour channels, distance and vector signals through Rack modules. Analog scans can lose detail. Use Split and Join to treat RGBA channels independently.
+- Format Master can mark native cables with digital spiral styling. Existing saved preferences are preserved. Shape previews follow modulation, live previews remain visible in low room light and the external monitor waits for the first frame.
+
 ## 2.3.3
 
 ### ⚠️ Breaking change — Rift is now Strange Pact

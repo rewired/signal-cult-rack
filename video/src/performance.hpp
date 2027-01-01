@@ -198,11 +198,14 @@ struct Snapshot {
 		std::unique_ptr<Module> decoder(model->createModule());
 		// Rack assigns live IDs within the JSON-safe 53-bit range.
 		decoder->id=(int64_t(1)<<60)+index;
-		decoder->params[LumaDrive::MODE].setValue((options&15) ? (options&15) : int(luma::Adaptive));
+		const int mode=geometryInput::decodeMode(jack->kind, options&15);
+		const bool geometry=mode>=geometryInput::Closed;
+		decoder->params[LumaDrive::MODE].setValue(geometry ? int(luma::Mono) : mode ? mode : int(luma::Adaptive));
 		decoder->params[LumaDrive::ANALOG_RANGE].setValue((options>>4)&3);
 		decoder->params[LumaDrive::SYNC_DELAY].setValue(options>>6);
 		auto* node=decoder->toJson();
-		json_object_set_new(node,"takeAnalog",json_boolean((options&15)==0));
+		json_object_set_new(node,"takeAnalog",json_boolean(mode==0));
+		if (geometry) json_object_set_new(node,"takeGeometry",json_integer(mode));
 		json_array_append_new(nodes,node);
 		inputs.push_back(&dest->inputs.at(key.port));
 		json_array_append_new(lanes,json_pack("[ii]",index,LumaDrive::SIGNAL));
@@ -616,6 +619,12 @@ struct Export {
 				check(decoder && decoder->takePhase && json_is_boolean(marker)
 					&& decoder->mode()>=luma::Mono,"Invalid analog take decoder");
 				decoder->takeAuto=json_is_true(marker);
+				if (auto* type=json_object_get(j,"takeGeometry")) {
+					const auto mode=json_integer_value(type);
+					check(!decoder->takeAuto && mode>=geometryInput::Closed && mode<=geometryInput::DistributedDistance,
+						"Invalid geometry decoder");
+					decoder->takeGeometry=int(mode);
+				}
 			} else {
 				for(auto& p:m->params) params.push_back(&p);
 			}

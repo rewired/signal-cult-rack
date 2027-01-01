@@ -1,0 +1,25 @@
+145,66|Size|Scale both axes together. Each CV row has a signed Influence ring around its base knob.
+145,98|Gain X|Scale horizontal deflection.
+145,130|Gain Y|Scale vertical deflection.
+145,162|Focus|Adjust the sharpness of the trace.
+317,66|Bloom|Spread light around bright strokes.
+317,98|Decay|Lengthen or shorten the afterglow.
+317,130|Brightness|Set the intensity of the beam.
+317,162|Grid|Adjust graticule brightness.
+145,194|Graticule|Select Off, Classic, Dotted, XY or Polar by menu, knob or CV.
+111,245|Preview|Inspect the current image before connecting a monitor.
+224,199|Skip Off|Exclude the blank grid from CV selection.
+308,199|Phosphor|Use a single beam color or a second color for the trail.
+224,231|Beam|Choose the active beam color.
+308,231|Trail|Choose the afterglow color in two-color mode.
+224,263|Grid color|Choose the graticule color.
+308,263|Resolution|Set the image dimensions in pixels.
+31,306|X|Horizontal deflection, ±5 V.
+63,306|Y|Vertical deflection, ±5 V.
+95,306|Z|Modulate beam intensity with 0–10 V.
+127,306|Video in|Feed an external video trace into the phosphor.
+159,306|Reset|Use a trigger to clear the phosphor.
+233,306|Video out|Connect the combined picture to a monitor.
+265,306|Trace|Send the beam and afterglow without the grid.
+297,306|Grid out|Use the graticule as a separate video layer.
+329,306|Mask|Use the beam as a mask for another image.

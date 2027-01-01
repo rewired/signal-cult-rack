@@ -1,5 +1,6 @@
 #pragma once
 #include "luma_analysis.hpp"
+#include "analog_geometry.hpp"
 
 namespace video {
 
@@ -14,11 +15,13 @@ struct AnalogCapture {
 	std::atomic<unsigned> generation{0};
 	int format = -1;
 	bool collecting = false;
+	sc::SchmittGate pen;
 	void invalidateAnalog() {
 		++generation;
 		captureKey=-1;
 		historyPos=filled=0;
 		collecting=false;
+		pen.reset();
 		format=-1;
 	}
 	void accept(engine::Input& port,const Module::ProcessArgs& args,int selected,int range,int delay) {
@@ -34,6 +37,8 @@ struct AnalogCapture {
 		auto read=[&](int c) {
 			float v=port.getVoltage(c);
 			if (!std::isfinite(v)) return 0.f;
+			if (selected == geometryInput::Gated && c == 2) return pen.isHigh() ? 1.f : 0.f;
+			if (selected >= geometryInput::Closed && range == 2) return v * .5f;
 			if (range==1) v-=5.f;
 			if (range==2 && channels==1) v/=16.f;
 			return clamp(v,-80.f,80.f);
@@ -41,7 +46,7 @@ struct AnalogCapture {
 		// Rack propagates a direct cable one sample later. Delay adds the
 		// number of extra cable samples or fixed-latency DSP samples.
 		const int i=luma::phaseIndex(args.frame,1+delay);
-		if (selected>=luma::Adaptive) {
+		if (geometryInput::analysisMode(selected)) {
 			const int capacity=int(history.size());
 			history[historyPos]=clamp(read(0)*.2f,-1.f,1.f);
 			historyPos=(historyPos+1)%capacity;
@@ -55,10 +60,17 @@ struct AnalogCapture {
 			windows.publishWritten();
 			return;
 		}
+		if (selected == geometryInput::Gated && channels >= 3) {
+			const float gate = port.getVoltage(2);
+			pen.process(std::isfinite(gate) ? gate : 0.f);
+		}
 		if (!i) collecting=true;
 		if (!collecting) return;
 		auto& next=pictures->writing();
-		next.channels=channels==16 && selected!=luma::Mono ? 16 : 1;
+		if (geometryInput::vectorMode(selected))
+			next.channels=std::min(channels,selected==geometryInput::Gated ? 3 : 2);
+		else
+			next.channels=channels==16 && selected!=luma::Mono && selected!=geometryInput::Distance ? 16 : 1;
 		for (int c=0;c<next.channels;++c) next.blocks[i][c]=read(c);
 		if (i==luma::count-1) {
 			next.mode=selected;
@@ -79,7 +91,9 @@ struct LumaDrive : StyledModule, AnalogCapture {
 	// point in a raster, including after waiting in the armed state.
 	const engine::Input* takePhase = nullptr;
 	bool takeAuto = false;
+	int takeGeometry = 0;
 	int mode() {
+		if (takeGeometry) return takeGeometry;
 		if (takeAuto) return inputs[SIGNAL].getChannels()==16 ? luma::Distributed : luma::Adaptive;
 		return clamp(int(std::round(getParam(MODE).getValue())),0,7);
 	}
@@ -214,6 +228,7 @@ struct LumaDriveState : EvaluationState {
 	VideoProgram projection;
 	bool fresh=false;
 	int displayMode=-1;
+	Frame traceFrame;
 	const char* status="Waiting for input";
 	void drainAnalog(AnalogCapture& m,int selected) {
 		auto revision=m.generation.load();
@@ -221,9 +236,10 @@ struct LumaDriveState : EvaluationState {
 			window=nullptr;
 			picture=nullptr;
 			displayMode=selected;
+			traceFrame={};
 			status="Waiting for input";
 		}
-		if (selected>=luma::Adaptive) {
+		if (geometryInput::analysisMode(selected)) {
 			if (auto* p=m.windows.consume()) {
 				window=p->generation==revision && p->mode==selected ? p : nullptr;
 				fresh=true;
@@ -236,13 +252,26 @@ struct LumaDriveState : EvaluationState {
 
 	Frame renderAnalog(const RenderContext& context,AnalogCapture& m,int selected,Size canvas,bool take=false) {
 		drainAnalog(m,selected);
+		if (geometryInput::vectorMode(selected)) {
+			if (!picture || picture->channels < (selected==geometryInput::Gated ? 3 : 2)) {
+				if (!take && !picture) return {{}, "Waiting for XY scan"};
+				if (!take) return {{},selected==geometryInput::Gated ? "Need X/Y/gate" : "Need X/Y pair"};
+				if (!traceFrame.scene) traceFrame=VectorState::result(scv::Scene{});
+			} else if (fresh) {
+				traceFrame=VectorState::result(geometryInput::trace(*picture));
+				traceFrame.version=contentVersion();
+				fresh=false;
+			}
+			return traceFrame;
+		}
 		auto& target=targets[0];
 		if (!picture && !window) {
 			if (!take) return {{}, "Waiting for analog input"};
 			// A take has no pre-roll. Never borrow a frame from the future.
 			if (!target.resize({1,1},GL_RGBA16)) return {{}, "Analog target unavailable"};
 			glBindFramebuffer(GL_FRAMEBUFFER,target.fbo);
-			glClearColor(0.f,0.f,0.f,1.f);
+			const float bg = selected >= geometryInput::Distance ? 1.f : 0.f;
+			glClearColor(bg,bg,bg,1.f);
 			glClear(GL_COLOR_BUFFER_BIT);
 			return {target.texture,nullptr};
 		}
@@ -276,7 +305,7 @@ struct LumaDriveState : EvaluationState {
 				gray.resize(size.width*size.height*4);
 				for (int i=0;i<luma::count;++i) {
 					const auto& block=picture->blocks[i];
-					const auto pixels=poly && selected==luma::Distributed ? luma::codec.decode(block) : block;
+					const auto pixels=poly && (selected==luma::Distributed || selected==geometryInput::DistributedDistance) ? luma::codec.decode(block) : block;
 					for (int c=0;c<picture->channels;++c) {
 						int pos=poly ? luma::offset(i,c) : textureIndex(size,i);
 						float* rgba=gray.data()+4*pos;

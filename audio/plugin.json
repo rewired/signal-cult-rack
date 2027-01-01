@@ -53,7 +53,10 @@
       "slug": "FilterRiteCV",
       "name": "Filter Rite CV",
       "description": "8 HP left expander for Filter Rite with four modulation controls and CV, step and reset inputs",
-      "tags": ["Expander", "Controller"],
+      "tags": [
+        "Expander",
+        "Controller"
+      ],
       "manualUrl": "https://docs.signal-cult.works/audio/filtercult/#control"
     },
     {
@@ -115,14 +118,22 @@
       "name": "AMP",
       "manualUrl": "https://docs.signal-cult.works/audio/ampcone/#amp",
       "description": "Mono preamp and power stage with sag, three-band tone controls and optional CONE load feedback",
-      "tags": ["Distortion", "Equalizer", "Effect"]
+      "tags": [
+        "Distortion",
+        "Equalizer",
+        "Effect"
+      ]
     },
     {
       "slug": "Cone",
       "name": "CONE",
       "manualUrl": "https://docs.signal-cult.works/audio/ampcone/#cone",
       "description": "Nonlinear mono speaker with motion and heat outputs, standalone or coupled to AMP",
-      "tags": ["Physical modeling", "Distortion", "Effect"]
+      "tags": [
+        "Physical modeling",
+        "Distortion",
+        "Effect"
+      ]
     },
     {
       "slug": "StrangePact",
@@ -161,43 +172,164 @@
       "slug": "Revenant",
       "name": "Revenant",
       "description": "Stereo granular feedback with eight generations, morphing windows, freeze and external insert",
-      "tags": ["Granular", "Delay", "Effect"],
+      "tags": [
+        "Granular",
+        "Delay",
+        "Effect"
+      ],
       "manualUrl": "https://docs.signal-cult.works/audio/revenant/#revenant"
     },
     {
       "slug": "Nixie",
       "name": "Cold Cathode",
       "description": "IN-12B gas discharge distortion with current and voltage taps, optical CV and ignition triggers",
-      "tags": ["Distortion", "Effect", "Visual"],
+      "tags": [
+        "Distortion",
+        "Effect",
+        "Visual"
+      ],
       "manualUrl": "https://docs.signal-cult.works/audio/nixie/#nixie"
     },
     {
       "slug": "NixieOverdrive",
       "name": "Cathode Overdrive",
       "description": "Left expander for Cold Cathode with ten digit gates and one decimal point gate",
-      "tags": ["Expander"],
+      "tags": [
+        "Expander"
+      ],
       "manualUrl": "https://docs.signal-cult.works/audio/nixie/#overdrive"
     },
     {
       "slug": "HotCathode",
       "name": "Hot Cathode",
       "description": "Stereo tube stages with 6P1, ECC83, EL84, 6V6GT, EL34, KT88 and 300B",
-      "tags": ["Distortion", "Effect", "Visual"],
+      "tags": [
+        "Distortion",
+        "Effect",
+        "Visual"
+      ],
       "manualUrl": "https://docs.signal-cult.works/audio/hot-cathode/#hot-cathode"
     },
     {
       "slug": "Rotor",
       "name": "rotor",
       "description": "Electromechanical oscillator with six motor designs, Servo, Free and Coast modes, bearing noise and shaft motion",
-      "tags": ["Oscillator", "Noise", "Polyphonic"],
+      "tags": [
+        "Oscillator",
+        "Noise",
+        "Polyphonic"
+      ],
       "manualUrl": "https://docs.signal-cult.works/audio/rotor/#rotor"
     },
     {
       "slug": "RotorGearbox",
       "name": "gearbox",
       "description": "Right-hand rotor expander for CV control of PHASE and INDEX division and multiplication",
-      "tags": ["Expander", "Clock modulator"],
+      "tags": [
+        "Expander",
+        "Clock modulator"
+      ],
       "manualUrl": "https://docs.signal-cult.works/audio/rotor/#gearbox"
+    },
+    {
+      "slug": "PoleMix15",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#morph",
+      "name": "Pole Mix 15 — Stereo Multimode Filter",
+      "description": "Stereo pole mixer with 15 response shapes and independent stage taps",
+      "tags": [
+        "Filter",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "OptoDyn",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#afterglow",
+      "name": "Opto Dyn — Optical Dynamics Processor",
+      "description": "Stereo optical dynamics with external light and exposure memory",
+      "tags": [
+        "Compressor",
+        "Envelope follower"
+      ]
+    },
+    {
+      "slug": "SlewClip",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#corrosion",
+      "name": "Slew Clip — Stereo Distortion",
+      "description": "Stereo distortion with variable slew and continuous clipper blend",
+      "tags": [
+        "Distortion",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "HPLPMatrix",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#feral",
+      "name": "HP LP Matrix — Dual Resonant Filter",
+      "description": "Dual resonant high-pass and low-pass with six routings and feedback",
+      "tags": [
+        "Filter",
+        "Dual"
+      ]
+    },
+    {
+      "slug": "TieglideCV",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#articulation",
+      "name": "Tieglide CV — Accent & Glide Processor",
+      "description": "Monophonic glide, tied gates and velocity-sensitive accent envelopes",
+      "tags": [
+        "Envelope generator",
+        "Slew limiter"
+      ]
+    },
+    {
+      "slug": "TieglideBass",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#venom",
+      "name": "Tieglide Bass — Monophonic Bass Voice",
+      "description": "Mono bass voice with external audio, slide and interacting accent sweeps",
+      "tags": [
+        "Synth voice",
+        "Oscillator"
+      ]
+    },
+    {
+      "slug": "PitchTrace",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#extract",
+      "name": "Pitch Trace — Audio Analysis & CV",
+      "description": "Monophonic audio analysis with transient, pitch and confidence outputs",
+      "tags": [
+        "Envelope follower",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "DVKick",
+      "name": "DV Kick",
+      "description": "Drum Voice — Kick with Short, Deep and Punch models, velocity and per-hit CV",
+      "tags": [
+        "Drum",
+        "Synth voice"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drums/#kick"
+    },
+    {
+      "slug": "DVSnare",
+      "name": "DV Snare",
+      "description": "Drum Voice — Snare with Tight, Body and Crack models, velocity and per-hit CV",
+      "tags": [
+        "Drum",
+        "Synth voice"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drums/#snare"
+    },
+    {
+      "slug": "DVHats",
+      "name": "DV Hats",
+      "description": "Drum Voice — Hats with Thin, Metal and Grain models, velocity and per-hit CV",
+      "tags": [
+        "Drum",
+        "Synth voice"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drums/#hats"
     }
   ],
   "pluginUrl": "https://github.com/rewired/signal-cult-rack/tree/main/audio",

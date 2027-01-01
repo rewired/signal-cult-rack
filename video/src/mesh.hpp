@@ -1092,7 +1092,7 @@ struct MeshPanel : VideoNode {
         if (!evaluator) evaluator=std::make_unique<MeshEvaluator>(*static_cast<Mesh*>(module));
         return *evaluator;
     }
-    struct ModelTile : widget::OpenGlWidget {
+    struct ModelTile : VideoScreen {
         MeshPanel& panel;
         explicit ModelTile(MeshPanel& owner) : panel(owner) {
             box=math::Rect({63,287},{50,50});

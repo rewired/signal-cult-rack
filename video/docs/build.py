@@ -68,6 +68,27 @@ if not args.site and not args.preview:
    for item in [root/'LICENSE',root/'NOTICES.md',*sorted((root/'licenses').glob('*.txt'),key=Path.as_posix)]:
     z.write(item,item.relative_to(root))
    z.write(brand/'Signal-Cult.txt','licenses/Signal-Cult.txt')
+   for demo in (
+    'Analog Returns - Five Signals + VCF',
+    'Analog Returns - Five Signals',
+    'Filter Light - RGB Ring',
+    'Filter Light - RGB Tides',
+    'Filter Light - RGB',
+    'Five Islands - Morph All',
+    'HP LP Matrix - RGB Tides',
+    'Petal Voice - AS-01',
+    'Petal Voice - SC-01',
+    'Petal Voice - Vector Motion',
+    'Three Islands - Round Trip',
+    'Three Islands - Scan',
+    'VEC and DIST - Analog Returns',
+    'VEC and DIST - Scan',
+    'VEC and DIST - Scope',
+   ):
+    for suffix in ('.vcv','.md'):
+     item=root/(demo+suffix)
+     if item.exists() or suffix=='.vcv':
+      z.write(item,item.name)
    z.write(tape,tape.name)
    z.write(tidal,tidal.name)
    z.write(docs/'Tidal Memory.md','Tidal Memory.md')

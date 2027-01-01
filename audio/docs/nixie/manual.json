@@ -68,6 +68,16 @@
       "site": "../tension/#tension",
       "offline": "Tension.html#tension",
       "versioned": "SignalCultAudio-{version}-Tension-Manual.html#tension"
+    },
+    "analog": {
+      "site": "../analog/#morph",
+      "offline": "Analog Suite.html#morph",
+      "versioned": "SignalCultAudio-{version}-AnalogSuite-Manual.html#morph"
+    },
+    "drums": {
+      "site": "../drums/#kick",
+      "offline": "Drums.html#kick",
+      "versioned": "SignalCultAudio-{version}-Drums-Manual.html#kick"
     }
   },
   "headerLinks": [
@@ -474,6 +484,14 @@
     {
       "label": "Particles",
       "href": "@@LINK:particles@@"
+    },
+    {
+      "label": "Analog Suite",
+      "href": "@@LINK:analog@@"
+    },
+    {
+      "label": "Drums",
+      "href": "@@LINK:drums@@"
     }
   ]
 }

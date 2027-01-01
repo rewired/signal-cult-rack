@@ -48,18 +48,25 @@ struct ExportSettings {
 };
 
 struct FormatMaster : StyledModule {
-	std::atomic<bool> digitalCables{true};
+	enum CableStyle { Native, Markers, Spiral };
+	std::atomic<int> cableStyle{Spiral};
 	bool halfPreview=false;
 
 	json_t* dataToJson() override {
 		json_t* root = StyledModule::dataToJson();
-		json_object_set_new(root, "digitalCables", json_boolean(digitalCables.load()));
+		json_object_set_new(root, "digitalCables", json_boolean(cableStyle.load() != Native));
+		json_object_set_new(root, "videoCableStyle", json_integer(cableStyle.load()));
 		return root;
 	}
 
 	void dataFromJson(json_t* root) override {
 		StyledModule::dataFromJson(root);
-		digitalCables.store(!json_is_false(json_object_get(root, "digitalCables")));
+		auto* style = json_object_get(root, "videoCableStyle");
+		auto* legacy = json_object_get(root, "digitalCables");
+		if (json_is_integer(style) && json_integer_value(style) >= Native && json_integer_value(style) <= Spiral)
+			cableStyle.store(int(json_integer_value(style)));
+		else
+			cableStyle.store(json_is_false(legacy) ? Native : Spiral);
 	}
 
 	enum { RESOLUTION, FREE_WIDTH, FREE_HEIGHT, RATE, MEDIA_FIT, OUTPUT_SIZE, OUTPUT_RATE, CODEC, DEPTH, AUTO_RENDER, GATE, SHOW_RENDER, PARAMS };

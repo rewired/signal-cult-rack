@@ -1,0 +1,1405 @@
+{
+  "version": "2.6.6",
+  "zoom": 0.75,
+  "gridOffset": [
+    -2.0,
+    -0.3
+  ],
+  "modules": [
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "version": "2.0.3",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#e548d0",
+          "#343438",
+          "#ff8126",
+          "#d1d1d5",
+          "#24d9dc"
+        ]
+      }
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "version": "2.7.0",
+      "pos": [
+        4,
+        0
+      ],
+      "params": [],
+      "data": {
+        "centerModule": 1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "jumpPoints": [
+          {
+            "moduleId": 24,
+            "zoom": 0.0
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": 23,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": 14,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": 12,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": 7,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": 6,
+            "zoom": -0.15
+          },
+          {
+            "moduleId": 8,
+            "zoom": -0.15
+          }
+        ]
+      }
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "version": "2.7.0",
+      "pos": [
+        7,
+        0
+      ],
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 2,
+            "x": 4.5,
+            "y": 1.0,
+            "width": 36.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Gate",
+            "font": 0,
+            "color": "#ffd788",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 3,
+            "x": 4.5,
+            "y": 1.0,
+            "width": 36.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Zero",
+            "font": 0,
+            "color": "#ffd788",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 4,
+            "x": 10.5,
+            "y": 1.0,
+            "width": 54.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Restart",
+            "font": 0,
+            "color": "#ffd788",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 5,
+            "x": 84.0,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Six petals",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 6,
+            "x": 28.5,
+            "y": 1.0,
+            "width": 78.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Jitter wave",
+            "font": 0,
+            "color": "#ffd788",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 9,
+            "x": 4.0,
+            "y": 1.0,
+            "width": 37.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Wiggle",
+            "font": 0,
+            "color": "#ffd788",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 8,
+            "x": 31.5,
+            "y": 1.0,
+            "width": 72.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Orbit wave",
+            "font": 0,
+            "color": "#ffd788",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 13,
+            "x": 4.5,
+            "y": 1.0,
+            "width": 36.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Spin",
+            "font": 0,
+            "color": "#ffd788",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 14,
+            "x": 51.0,
+            "y": 1.0,
+            "width": 78.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Petal drift",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 12,
+            "x": 141.0,
+            "y": 1.0,
+            "width": 78.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Petal voice",
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 7,
+            "x": 76.5,
+            "y": 1.0,
+            "width": 42.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Bloom",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 10,
+            "x": 4.5,
+            "y": 1.0,
+            "width": 36.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Left",
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 15,
+            "x": 4.0,
+            "y": 1.0,
+            "width": 37.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Right",
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 11,
+            "x": 16.5,
+            "y": 1.0,
+            "width": 42.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "L + R",
+            "font": 0,
+            "color": "#ffae88",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 20,
+            "x": 80.0,
+            "y": 1.0,
+            "width": 80.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Four scales",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 21,
+            "x": 80.0,
+            "y": 1.0,
+            "width": 80.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Scale atlas",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 22,
+            "x": 242.0,
+            "y": 1.0,
+            "width": 56.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "XY beam",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 23,
+            "x": 62.0,
+            "y": 1.0,
+            "width": 236.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "P1 Grid   P2 Ink   P3 Decay   P4 Glow",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          },
+          {
+            "moduleId": 24,
+            "x": 134.0,
+            "y": 1.0,
+            "width": 92.0,
+            "size": 10.0,
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "text": "Live phosphor",
+            "font": 0,
+            "color": "#7afcff",
+            "fontColor": "#121216"
+          }
+        ],
+        "skewLabels": false,
+        "cableLabels": []
+      }
+    },
+    {
+      "id": 601,
+      "plugin": "MindMeldModular",
+      "model": "PatchMaster",
+      "version": "2.5.1",
+      "params": [
+        {
+          "value": 0.0,
+          "id": 0
+        },
+        {
+          "value": 0.0,
+          "id": 1
+        },
+        {
+          "value": 0.0,
+          "id": 2
+        },
+        {
+          "value": 0.0,
+          "id": 3
+        },
+        {
+          "value": 0.0,
+          "id": 4
+        },
+        {
+          "value": 0.0,
+          "id": 5
+        },
+        {
+          "value": 0.0,
+          "id": 6
+        },
+        {
+          "value": 0.0,
+          "id": 7
+        }
+      ],
+      "data": {
+        "miscSettings": 65793,
+        "miscSettings2": 1,
+        "tileInfos": [
+          197,
+          196,
+          51,
+          51,
+          51,
+          51,
+          51,
+          51,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155,
+          155
+        ],
+        "tileNames": [
+          "RUN",
+          "RST",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "PLAY",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name",
+          "No name"
+        ],
+        "maps": [
+          {
+            "moduleId": 2,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": 3,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          },
+          {
+            "moduleId": -1,
+            "paramId": 0,
+            "rangeMax": 1.0,
+            "rangeMin": 0.0
+          }
+        ],
+        "radioLits": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "tileOrders": [
+          8,
+          0,
+          1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1,
+          -1
+        ],
+        "tileSettings": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "pos": [
+        66,
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "model": "Push",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "hold": false
+      },
+      "pos": [
+        0,
+        1
+      ]
+    },
+    {
+      "id": 3,
+      "model": "Push",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        }
+      ],
+      "data": {
+        "hold": false
+      },
+      "pos": [
+        3,
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "model": "Logic",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [],
+      "pos": [
+        6,
+        1
+      ]
+    },
+    {
+      "id": 5,
+      "model": "VectorSvg",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.72
+        }
+      ],
+      "data": {
+        "name": "Petals.svg",
+        "svg": "<svg width=\"200\" height=\"200\" viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#ffffff\" d=\"M100.0000,8.0000 C109.4600,8.0000 103.9716,52.6409 121.5000,62.7609 C139.0284,72.8809 174.9443,45.8074 179.6743,54.0000 C184.4043,62.1926 143.0000,79.7600 143.0000,100.0000 C143.0000,120.2400 184.4043,137.8074 179.6743,146.0000 C174.9443,154.1926 139.0284,127.1191 121.5000,137.2391 C103.9716,147.3591 109.4600,192.0000 100.0000,192.0000 C90.5400,192.0000 96.0284,147.3591 78.5000,137.2391 C60.9716,127.1191 25.0557,154.1926 20.3257,146.0000 C15.5957,137.8074 57.0000,120.2400 57.0000,100.0000 C57.0000,79.7600 15.5957,62.1926 20.3257,54.0000 C25.0557,45.8074 60.9716,72.8809 78.5000,62.7609 C96.0284,52.6409 90.5400,8.0000 100.0000,8.0000 Z\"/></svg>",
+        "grouping": 0,
+        "keepColors": true
+      },
+      "pos": [
+        11,
+        1
+      ]
+    },
+    {
+      "id": 6,
+      "model": "LFO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": -2.0
+        }
+      ],
+      "pos": [
+        27,
+        1
+      ]
+    },
+    {
+      "id": 9,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ],
+      "pos": [
+        36,
+        1
+      ]
+    },
+    {
+      "id": 8,
+      "model": "LFO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 0.0
+        },
+        {
+          "id": 2,
+          "value": -3.25
+        }
+      ],
+      "pos": [
+        39,
+        1
+      ]
+    },
+    {
+      "id": 13,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ],
+      "pos": [
+        48,
+        1
+      ]
+    },
+    {
+      "id": 14,
+      "model": "VectorMotion",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.0
+        },
+        {
+          "id": 1,
+          "value": 4.2
+        },
+        {
+          "id": 2,
+          "value": 0.0
+        },
+        {
+          "id": 3,
+          "value": 0.62
+        },
+        {
+          "id": 4,
+          "value": 0.24
+        },
+        {
+          "id": 5,
+          "value": 0.46
+        },
+        {
+          "id": 7,
+          "value": 0.56
+        }
+      ],
+      "pos": [
+        51,
+        1
+      ]
+    },
+    {
+      "id": 12,
+      "model": "Scan",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [
+        {
+          "id": 0,
+          "value": -1.0
+        },
+        {
+          "id": 6,
+          "value": 0.0
+        },
+        {
+          "id": 14,
+          "value": 1.0
+        },
+        {
+          "id": 16,
+          "value": 1.0
+        }
+      ],
+      "pos": [
+        63,
+        1
+      ]
+    },
+    {
+      "id": 7,
+      "model": "Scope",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.0
+        },
+        {
+          "id": 2,
+          "value": 1.0
+        },
+        {
+          "id": 4,
+          "value": 5.35
+        },
+        {
+          "id": 5,
+          "value": 1.0
+        },
+        {
+          "id": 7,
+          "value": 1.0
+        }
+      ],
+      "pos": [
+        94,
+        0
+      ]
+    },
+    {
+      "id": 10,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.23
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ],
+      "pos": [
+        107,
+        0
+      ]
+    },
+    {
+      "id": 15,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.23
+        },
+        {
+          "id": 1,
+          "value": 1.0
+        }
+      ],
+      "pos": [
+        110,
+        0
+      ]
+    },
+    {
+      "id": 11,
+      "model": "AudioInterface2",
+      "plugin": "Core",
+      "version": "2.6.6",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.5
+        }
+      ],
+      "data": {
+        "dcFilter": true
+      },
+      "pos": [
+        113,
+        0
+      ]
+    },
+    {
+      "id": 20,
+      "model": "VectorSvg",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [
+        {
+          "id": 0,
+          "value": 1.6666666666666667
+        },
+        {
+          "id": 4,
+          "value": 1.55
+        }
+      ],
+      "data": {
+        "name": "SC-01.svg",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2400\" height=\"1800\" viewBox=\"0 0 2400 1800\"><rect width=\"2400\" height=\"1800\" fill=\"#000000\"/><g transform=\"translate(0 0)\"><path fill=\"none\" stroke=\"#195349\" stroke-width=\"1.6\" d=\"M100 850L100 50M200 850L200 50M300 850L300 50M400 850L400 50M500 850L500 50M700 850L700 50M800 850L800 50M900 850L900 50M1000 850L1000 50M1100 850L1100 50M100 850L1100 850M100 750L1100 750M100 650L1100 650M100 550L1100 550M100 350L1100 350M100 250L1100 250M100 150L1100 150M100 50L1100 50\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"1.8\" d=\"M100 450L1100 450M600 850L600 50M100 462L100 438M120 455L120 445M140 455L140 445M160 455L160 445M180 455L180 445M200 462L200 438M588 850L612 850M220 455L220 445M595 830L605 830M240 455L240 445M595 810L605 810M260 455L260 445M595 790L605 790M280 455L280 445M595 770L605 770M300 462L300 438M588 750L612 750M320 455L320 445M595 730L605 730M340 455L340 445M595 710L605 710M360 455L360 445M595 690L605 690M380 455L380 445M595 670L605 670M400 462L400 438M588 650L612 650M420 455L420 445M595 630L605 630M440 455L440 445M595 610L605 610M460 455L460 445M595 590L605 590M480 455L480 445M595 570L605 570M500 462L500 438M588 550L612 550M520 455L520 445M595 530L605 530M540 455L540 445M595 510L605 510M560 455L560 445M595 490L605 490M580 455L580 445M595 470L605 470M620 455L620 445M595 430L605 430M640 455L640 445M595 410L605 410M660 455L660 445M595 390L605 390M680 455L680 445M595 370L605 370M700 462L700 438M588 350L612 350M720 455L720 445M595 330L605 330M740 455L740 445M595 310L605 310M760 455L760 445M595 290L605 290M780 455L780 445M595 270L605 270M800 462L800 438M588 250L612 250M820 455L820 445M595 230L605 230M840 455L840 445M595 210L605 210M860 455L860 445M595 190L605 190M880 455L880 445M595 170L605 170M900 462L900 438M588 150L612 150M920 455L920 445M595 130L605 130M940 455L940 445M595 110L605 110M960 455L960 445M595 90L605 90M980 455L980 445M595 70L605 70M1000 462L1000 438M588 50L612 50M1020 455L1020 445M1040 455L1040 445M1060 455L1060 445M1080 455L1080 445M1100 462L1100 438\"/></g><g transform=\"translate(1200 0)\"><circle cx=\"100\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"100\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"100\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"100\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"100\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"100\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"100\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"100\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"100\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"150\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"150\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"200\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"200\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"200\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"200\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"200\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"200\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"200\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"200\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"250\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"250\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"300\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"300\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"300\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"300\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"300\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"300\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"300\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"300\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"350\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"350\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"400\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"400\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"400\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"400\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"400\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"400\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"400\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"400\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"450\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"450\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"500\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"500\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"500\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"500\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"500\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"500\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"500\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"500\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"550\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"550\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"650\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"700\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"700\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"700\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"700\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"700\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"700\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"700\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"700\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"750\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"750\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"800\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"800\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"800\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"800\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"800\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"800\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"800\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"800\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"850\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"850\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"900\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"900\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"900\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"900\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"900\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"900\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"900\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"900\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"950\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"950\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"1000\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"1000\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"1000\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"1000\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"1000\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"1000\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"1000\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1000\" cy=\"50\" r=\"3\" fill=\"#307968\"/><circle cx=\"1050\" cy=\"850\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"750\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"650\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"550\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"350\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"250\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"150\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1050\" cy=\"50\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"850\" r=\"3\" fill=\"#307968\"/><circle cx=\"1100\" cy=\"800\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"750\" r=\"3\" fill=\"#307968\"/><circle cx=\"1100\" cy=\"700\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"650\" r=\"3\" fill=\"#307968\"/><circle cx=\"1100\" cy=\"600\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"550\" r=\"3\" fill=\"#307968\"/><circle cx=\"1100\" cy=\"500\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"400\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"350\" r=\"3\" fill=\"#307968\"/><circle cx=\"1100\" cy=\"300\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"250\" r=\"3\" fill=\"#307968\"/><circle cx=\"1100\" cy=\"200\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"150\" r=\"3\" fill=\"#307968\"/><circle cx=\"1100\" cy=\"100\" r=\"1.65\" fill=\"#195349\"/><circle cx=\"1100\" cy=\"50\" r=\"3\" fill=\"#307968\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"1.8\" d=\"M100 450L1100 450M600 850L600 50M100 462L100 438M120 455L120 445M140 455L140 445M160 455L160 445M180 455L180 445M200 462L200 438M588 850L612 850M220 455L220 445M595 830L605 830M240 455L240 445M595 810L605 810M260 455L260 445M595 790L605 790M280 455L280 445M595 770L605 770M300 462L300 438M588 750L612 750M320 455L320 445M595 730L605 730M340 455L340 445M595 710L605 710M360 455L360 445M595 690L605 690M380 455L380 445M595 670L605 670M400 462L400 438M588 650L612 650M420 455L420 445M595 630L605 630M440 455L440 445M595 610L605 610M460 455L460 445M595 590L605 590M480 455L480 445M595 570L605 570M500 462L500 438M588 550L612 550M520 455L520 445M595 530L605 530M540 455L540 445M595 510L605 510M560 455L560 445M595 490L605 490M580 455L580 445M595 470L605 470M620 455L620 445M595 430L605 430M640 455L640 445M595 410L605 410M660 455L660 445M595 390L605 390M680 455L680 445M595 370L605 370M700 462L700 438M588 350L612 350M720 455L720 445M595 330L605 330M740 455L740 445M595 310L605 310M760 455L760 445M595 290L605 290M780 455L780 445M595 270L605 270M800 462L800 438M588 250L612 250M820 455L820 445M595 230L605 230M840 455L840 445M595 210L605 210M860 455L860 445M595 190L605 190M880 455L880 445M595 170L605 170M900 462L900 438M588 150L612 150M920 455L920 445M595 130L605 130M940 455L940 445M595 110L605 110M960 455L960 445M595 90L605 90M980 455L980 445M595 70L605 70M1000 462L1000 438M588 50L612 50M1020 455L1020 445M1040 455L1040 445M1060 455L1060 445M1080 455L1080 445M1100 462L1100 438\"/></g><g transform=\"translate(0 900)\"><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"1.8\" d=\"M100 450L1100 450M600 850L600 50M100 462L100 438M120 455L120 445M140 455L140 445M160 455L160 445M180 455L180 445M200 462L200 438M588 850L612 850M220 455L220 445M595 830L605 830M240 455L240 445M595 810L605 810M260 455L260 445M595 790L605 790M280 455L280 445M595 770L605 770M300 462L300 438M588 750L612 750M320 455L320 445M595 730L605 730M340 455L340 445M595 710L605 710M360 455L360 445M595 690L605 690M380 455L380 445M595 670L605 670M400 462L400 438M588 650L612 650M420 455L420 445M595 630L605 630M440 455L440 445M595 610L605 610M460 455L460 445M595 590L605 590M480 455L480 445M595 570L605 570M500 462L500 438M588 550L612 550M520 455L520 445M595 530L605 530M540 455L540 445M595 510L605 510M560 455L560 445M595 490L605 490M580 455L580 445M595 470L605 470M620 455L620 445M595 430L605 430M640 455L640 445M595 410L605 410M660 455L660 445M595 390L605 390M680 455L680 445M595 370L605 370M700 462L700 438M588 350L612 350M720 455L720 445M595 330L605 330M740 455L740 445M595 310L605 310M760 455L760 445M595 290L605 290M780 455L780 445M595 270L605 270M800 462L800 438M588 250L612 250M820 455L820 445M595 230L605 230M840 455L840 445M595 210L605 210M860 455L860 445M595 190L605 190M880 455L880 445M595 170L605 170M900 462L900 438M588 150L612 150M920 455L920 445M595 130L605 130M940 455L940 445M595 110L605 110M960 455L960 445M595 90L605 90M980 455L980 445M595 70L605 70M1000 462L1000 438M588 50L612 50M1020 455L1020 445M1040 455L1040 445M1060 455L1060 445M1080 455L1080 445M1100 462L1100 438\"/><path fill=\"none\" stroke=\"#307968\" stroke-width=\"2\" d=\"M190 750L210 750M200 760L200 740M190 150L210 150M200 160L200 140M990 750L1010 750M1000 760L1000 740M990 150L1010 150M1000 160L1000 140\"/></g><g transform=\"translate(1200 900)\"><circle cx=\"600\" cy=\"450\" r=\"100\" fill=\"none\" stroke=\"#195349\" stroke-width=\"1.7\"/><circle cx=\"600\" cy=\"450\" r=\"200\" fill=\"none\" stroke=\"#195349\" stroke-width=\"1.7\"/><circle cx=\"600\" cy=\"450\" r=\"300\" fill=\"none\" stroke=\"#195349\" stroke-width=\"1.7\"/><circle cx=\"600\" cy=\"450\" r=\"400\" fill=\"none\" stroke=\"#307968\" stroke-width=\"1.7\"/><path fill=\"none\" stroke=\"#195349\" stroke-width=\"1.6\" d=\"M600 450L1000 450M600 450L946.41 250M600 450L800 103.59M600 450L600 50M600 450L400 103.59M600 450L253.59 250M600 450L200 450M600 450L253.59 650M600 450L400 796.41M600 450L600 850M600 450L800 796.41M600 450L946.41 650\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"1.8\" d=\"M1000 450L981 450M999.756 436.04L994.759 436.215M999.026 422.097L994.038 422.446M997.809 408.189L992.836 408.711M996.107 394.331L991.156 395.027M993.923 380.541L983.09 382.451M991.259 366.835L986.368 367.875M988.118 353.231L983.267 354.441M984.505 339.745L979.698 341.123M980.423 326.393L975.667 327.938M975.877 313.192L965.54 316.954M970.874 300.157L966.238 302.03M965.418 287.305L960.85 289.339M959.518 274.652L955.024 276.843M953.179 262.211L948.764 264.559M946.41 250L929.956 259.5M939.219 238.032L934.979 240.682M931.615 226.323L927.47 229.119M923.607 214.886L919.562 217.825M915.204 203.735L911.264 206.814M906.418 192.885L897.991 199.956M897.258 182.348L893.542 185.693M887.736 172.137L884.139 175.61M877.863 162.264L874.39 165.861M867.652 152.742L864.307 156.458M857.115 143.582L850.044 152.009M846.265 134.796L843.186 138.736M835.114 126.393L832.175 130.438M823.677 118.385L820.881 122.53M811.968 110.781L809.318 115.021M800 103.59L790.5 120.044M787.789 96.821L785.441 101.236M775.348 90.482L773.157 94.976M762.695 84.582L760.661 89.15M749.843 79.126L747.97 83.762M736.808 74.123L733.046 84.46M723.607 69.577L722.062 74.333M710.255 65.495L708.877 70.302M696.769 61.882L695.559 66.733M683.165 58.741L682.125 63.632M669.459 56.077L667.549 66.91M655.669 53.893L654.973 58.844M641.811 52.191L641.289 57.164M627.903 50.974L627.554 55.962M613.96 50.244L613.785 55.241M600 50L600 69M586.04 50.244L586.215 55.241M572.097 50.974L572.446 55.962M558.189 52.191L558.711 57.164M544.331 53.893L545.027 58.844M530.541 56.077L532.451 66.91M516.835 58.741L517.875 63.632M503.231 61.882L504.441 66.733M489.745 65.495L491.123 70.302M476.393 69.577L477.938 74.333M463.192 74.123L466.954 84.46M450.157 79.126L452.03 83.762M437.305 84.582L439.339 89.15M424.652 90.482L426.843 94.976M412.211 96.821L414.559 101.236M400 103.59L409.5 120.044M388.032 110.781L390.682 115.021M376.323 118.385L379.119 122.53M364.886 126.393L367.825 130.438M353.735 134.796L356.814 138.736M342.885 143.582L349.956 152.009M332.348 152.742L335.693 156.458M322.137 162.264L325.61 165.861M312.264 172.137L315.861 175.61M302.742 182.348L306.458 185.693M293.582 192.885L302.009 199.956M284.796 203.735L288.736 206.814M276.393 214.886L280.438 217.825M268.385 226.323L272.53 229.119M260.781 238.032L265.021 240.682M253.59 250L270.044 259.5M246.821 262.211L251.236 264.559M240.482 274.652L244.976 276.843M234.582 287.305L239.15 289.339M229.126 300.157L233.762 302.03M224.123 313.192L234.46 316.954M219.577 326.393L224.333 327.938M215.495 339.745L220.302 341.123M211.882 353.231L216.733 354.441M208.741 366.835L213.632 367.875M206.077 380.541L216.91 382.451M203.893 394.331L208.844 395.027M202.191 408.189L207.164 408.711M200.974 422.097L205.962 422.446M200.244 436.04L205.241 436.215M200 450L219 450M200.244 463.96L205.241 463.785M200.974 477.903L205.962 477.554M202.191 491.811L207.164 491.289M203.893 505.669L208.844 504.973M206.077 519.459L216.91 517.549M208.741 533.165L213.632 532.125M211.882 546.769L216.733 545.559M215.495 560.255L220.302 558.877M219.577 573.607L224.333 572.062M224.123 586.808L234.46 583.046M229.126 599.843L233.762 597.97M234.582 612.695L239.15 610.661M240.482 625.348L244.976 623.157M246.821 637.789L251.236 635.441M253.59 650L270.044 640.5M260.781 661.968L265.021 659.318M268.385 673.677L272.53 670.881M276.393 685.114L280.438 682.175M284.796 696.265L288.736 693.186M293.582 707.115L302.009 700.044M302.742 717.652L306.458 714.307M312.264 727.863L315.861 724.39M322.137 737.736L325.61 734.139M332.348 747.258L335.693 743.542M342.885 756.418L349.956 747.991M353.735 765.204L356.814 761.264M364.886 773.607L367.825 769.562M376.323 781.615L379.119 777.47M388.032 789.219L390.682 784.979M400 796.41L409.5 779.956M412.211 803.179L414.559 798.764M424.652 809.518L426.843 805.024M437.305 815.418L439.339 810.85M450.157 820.874L452.03 816.238M463.192 825.877L466.954 815.54M476.393 830.423L477.938 825.667M489.745 834.505L491.123 829.698M503.231 838.118L504.441 833.267M516.835 841.259L517.875 836.368M530.541 843.923L532.451 833.09M544.331 846.107L545.027 841.156M558.189 847.809L558.711 842.836M572.097 849.026L572.446 844.038M586.04 849.756L586.215 844.759M600 850L600 831M613.96 849.756L613.785 844.759M627.903 849.026L627.554 844.038M641.811 847.809L641.289 842.836M655.669 846.107L654.973 841.156M669.459 843.923L667.549 833.09M683.165 841.259L682.125 836.368M696.769 838.118L695.559 833.267M710.255 834.505L708.877 829.698M723.607 830.423L722.062 825.667M736.808 825.877L733.046 815.54M749.843 820.874L747.97 816.238M762.695 815.418L760.661 810.85M775.348 809.518L773.157 805.024M787.789 803.179L785.441 798.764M800 796.41L790.5 779.956M811.968 789.219L809.318 784.979M823.677 781.615L820.881 777.47M835.114 773.607L832.175 769.562M846.265 765.204L843.186 761.264M857.115 756.418L850.044 747.991M867.652 747.258L864.307 743.542M877.863 737.736L874.39 734.139M887.736 727.863L884.139 724.39M897.258 717.652L893.542 714.307M906.418 707.115L897.991 700.044M915.204 696.265L911.264 693.186M923.607 685.114L919.562 682.175M931.615 673.677L927.47 670.881M939.219 661.968L934.979 659.318M946.41 650L929.956 640.5M953.179 637.789L948.764 635.441M959.518 625.348L955.024 623.157M965.418 612.695L960.85 610.661M970.874 599.843L966.238 597.97M975.877 586.808L965.54 583.046M980.423 573.607L975.667 572.062M984.505 560.255L979.698 558.877M988.118 546.769L983.267 545.559M991.259 533.165L986.368 532.125M993.923 519.459L983.09 517.549M996.107 505.669L991.156 504.973M997.809 491.811L992.836 491.289M999.026 477.903L994.038 477.554M999.756 463.96L994.759 463.785\"/><path fill=\"none\" stroke=\"#307968\" stroke-width=\"1.6\" d=\"M200 450L1000 450M600 850L600 50M220 455L220 445M595 830L605 830M240 455L240 445M595 810L605 810M260 455L260 445M595 790L605 790M280 455L280 445M595 770L605 770M300 455L300 445M595 750L605 750M320 455L320 445M595 730L605 730M340 455L340 445M595 710L605 710M360 455L360 445M595 690L605 690M380 455L380 445M595 670L605 670M400 455L400 445M595 650L605 650M420 455L420 445M595 630L605 630M440 455L440 445M595 610L605 610M460 455L460 445M595 590L605 590M480 455L480 445M595 570L605 570M500 455L500 445M595 550L605 550M520 455L520 445M595 530L605 530M540 455L540 445M595 510L605 510M560 455L560 445M595 490L605 490M580 455L580 445M595 470L605 470M620 455L620 445M595 430L605 430M640 455L640 445M595 410L605 410M660 455L660 445M595 390L605 390M680 455L680 445M595 370L605 370M700 455L700 445M595 350L605 350M720 455L720 445M595 330L605 330M740 455L740 445M595 310L605 310M760 455L760 445M595 290L605 290M780 455L780 445M595 270L605 270M800 455L800 445M595 250L605 250M820 455L820 445M595 230L605 230M840 455L840 445M595 210L605 210M860 455L860 445M595 190L605 190M880 455L880 445M595 170L605 170M900 455L900 445M595 150L605 150M920 455L920 445M595 130L605 130M940 455L940 445M595 110L605 110M960 455L960 445M595 90L605 90M980 455L980 445M595 70L605 70\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M1014 441L1024 441\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M1024 441L1024 450\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M1024 450L1024 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M1014 459L1024 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M1014 450L1014 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M1014 441L1014 450\"/><circle cx=\"1030\" cy=\"444\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M950.061 228.5L960.061 228.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M960.061 228.5L960.061 237.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M950.061 237.5L960.061 237.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M960.061 237.5L960.061 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M950.061 246.5L960.061 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M964.061 228.5L974.061 228.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M974.061 228.5L974.061 237.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M974.061 237.5L974.061 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M964.061 246.5L974.061 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M964.061 237.5L964.061 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M964.061 228.5L964.061 237.5\"/><circle cx=\"980.061\" cy=\"231.5\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M794.5 72.939L804.5 72.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M794.5 72.939L794.5 81.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M794.5 81.939L804.5 81.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M794.5 81.939L794.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M794.5 90.939L804.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M804.5 81.939L804.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M808.5 72.939L818.5 72.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M818.5 72.939L818.5 81.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M818.5 81.939L818.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M808.5 90.939L818.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M808.5 81.939L808.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M808.5 72.939L808.5 81.939\"/><circle cx=\"824.5\" cy=\"75.939\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M582 16L592 16\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M592 16L592 25\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M582 16L582 25\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M582 25L592 25\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M592 25L592 34\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M582 34L592 34\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M596 16L606 16\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M606 16L606 25\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M606 25L606 34\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M596 34L606 34\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M596 25L596 34\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M596 16L596 25\"/><circle cx=\"612\" cy=\"19\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M372.5 72.939L372.5 81.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M372.5 81.939L372.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M376.5 72.939L386.5 72.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M386.5 72.939L386.5 81.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M376.5 81.939L386.5 81.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M376.5 81.939L376.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M376.5 90.939L386.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 72.939L400.5 72.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M400.5 72.939L400.5 81.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M400.5 81.939L400.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 90.939L400.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 81.939L390.5 90.939\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 72.939L390.5 81.939\"/><circle cx=\"406.5\" cy=\"75.939\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M216.939 228.5L216.939 237.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M216.939 237.5L216.939 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M220.939 228.5L230.939 228.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M220.939 228.5L220.939 237.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M220.939 237.5L230.939 237.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M230.939 237.5L230.939 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M220.939 246.5L230.939 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 228.5L244.939 228.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M244.939 228.5L244.939 237.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M244.939 237.5L244.939 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 246.5L244.939 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 237.5L234.939 246.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 228.5L234.939 237.5\"/><circle cx=\"250.939\" cy=\"231.5\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M160 441L160 450\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M160 450L160 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M164 441L174 441\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M174 441L174 450\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M174 450L174 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M164 459L174 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M164 450L164 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M164 441L164 450\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M164 450L174 450\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M178 441L188 441\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M188 441L188 450\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M188 450L188 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M178 459L188 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M178 450L178 459\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M178 441L178 450\"/><circle cx=\"194\" cy=\"444\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M206.939 653.5L216.939 653.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M216.939 653.5L216.939 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M206.939 662.5L216.939 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M206.939 662.5L206.939 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M206.939 671.5L216.939 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M230.939 653.5L230.939 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M230.939 662.5L230.939 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 653.5L244.939 653.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M244.939 653.5L244.939 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M244.939 662.5L244.939 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 671.5L244.939 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 662.5L234.939 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M234.939 653.5L234.939 662.5\"/><circle cx=\"250.939\" cy=\"656.5\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M362.5 809.061L372.5 809.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M372.5 809.061L372.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M362.5 818.061L372.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M362.5 818.061L362.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M362.5 827.061L372.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M376.5 809.061L376.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M376.5 818.061L386.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M386.5 809.061L386.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M386.5 818.061L386.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 809.061L400.5 809.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M400.5 809.061L400.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M400.5 818.061L400.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 827.061L400.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 818.061L390.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M390.5 809.061L390.5 818.061\"/><circle cx=\"406.5\" cy=\"812.061\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M575 866L585 866\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M585 866L585 875\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M575 875L585 875\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M575 875L575 884\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M575 884L585 884\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M589 866L599 866\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M599 866L599 875\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M599 875L599 884\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M603 866L613 866\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M613 866L613 875\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M613 875L613 884\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M603 884L613 884\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M603 875L603 884\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M603 866L603 875\"/><circle cx=\"619\" cy=\"869\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M787.5 809.061L797.5 809.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M797.5 809.061L797.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M787.5 818.061L797.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M797.5 818.061L797.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M787.5 827.061L797.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M801.5 809.061L811.5 809.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M811.5 809.061L811.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M811.5 818.061L811.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M801.5 827.061L811.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M801.5 818.061L801.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M801.5 809.061L801.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M815.5 809.061L825.5 809.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M825.5 809.061L825.5 818.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M825.5 818.061L825.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M815.5 827.061L825.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M815.5 818.061L815.5 827.061\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M815.5 809.061L815.5 818.061\"/><circle cx=\"831.5\" cy=\"812.061\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M943.061 653.5L953.061 653.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M953.061 653.5L953.061 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M943.061 662.5L953.061 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M953.061 662.5L953.061 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M943.061 671.5L953.061 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M957.061 653.5L967.061 653.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M967.061 653.5L967.061 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M957.061 662.5L967.061 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M967.061 662.5L967.061 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M957.061 671.5L967.061 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M971.061 653.5L981.061 653.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M981.061 653.5L981.061 662.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M981.061 662.5L981.061 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M971.061 671.5L981.061 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M971.061 662.5L971.061 671.5\"/><path fill=\"none\" stroke=\"#60ae90\" stroke-width=\"2\" d=\"M971.061 653.5L971.061 662.5\"/><circle cx=\"987.061\" cy=\"656.5\" r=\"2.6\" stroke=\"#60ae90\" stroke-width=\"1.7\" fill=\"none\"/></g></svg>",
+        "grouping": 0,
+        "keepColors": true
+      },
+      "pos": [
+        10,
+        0
+      ]
+    },
+    {
+      "id": 21,
+      "model": "VectorRender",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [],
+      "pos": [
+        26,
+        0
+      ]
+    },
+    {
+      "id": 22,
+      "model": "VectorScope",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [
+        {
+          "id": 3,
+          "value": 0.0
+        },
+        {
+          "id": 4,
+          "value": 0.565
+        },
+        {
+          "id": 8,
+          "value": 2.7
+        },
+        {
+          "id": 9,
+          "value": 0.0
+        },
+        {
+          "id": 11,
+          "value": 0.0
+        },
+        {
+          "id": 16,
+          "value": 0.0
+        },
+        {
+          "id": 21,
+          "value": 0.0
+        },
+        {
+          "id": 22,
+          "value": 10.0
+        },
+        {
+          "id": 23,
+          "value": 1.0
+        }
+      ],
+      "pos": [
+        87,
+        1
+      ]
+    },
+    {
+      "id": 23,
+      "model": "ShaderRite",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [
+        {
+          "id": 0,
+          "value": 0.375
+        },
+        {
+          "id": 1,
+          "value": 0.56
+        },
+        {
+          "id": 2,
+          "value": 0.4
+        },
+        {
+          "id": 3,
+          "value": 0.53
+        }
+      ],
+      "data": {
+        "name": "SC-01  Classic / Dotted / XY / Polar",
+        "bufferACode": "// SC-01 | P3 persistence. No scale marks in this pass.\nvoid mainImage(out vec4 c, in vec2 pixel) {\n vec2 st=pixel/iResolution.xy;\n float beam=texture(iChannel0,st).r;\n float old=(iFrame==0 || uReset!=0)?0.:texture(iFeedback,st).r;\n float tau=.002+.55*iParam[2]*iParam[2];\n float a=max(beam,old*exp(-max(iTimeDelta,.001)/tau)-.001);\n c=vec4(vec3(a),1.);\n}",
+        "bufferAEnabled": true,
+        "bufferAFeedback": true,
+        "imageCode": "// SC-01 | P1 Classic / Dotted / XY / Polar, P2 scale, P3 decay, P4 halo.\n// CH0 = live XY trace, CH1 = four SVG graticules from Vector Render.\nfloat light(vec2 p){return texture(iBufferA,p).r;}\nvoid mainImage(out vec4 c, in vec2 pixel){\n vec2 st=pixel/iResolution.xy;\n float k=min(floor(4.*iParam[0]),3.);\n vec2 quadrant=vec2(mod(k,2.)-.5,.5-floor(k*.5));\n float ar=iResolution.x/iResolution.y;\n vec2 q=vec2(.5)+vec2(2./(3.*ar),.5)*quadrant+(st-.5)*.5;\n vec3 ink=vec3(0.);\n if(abs(st.x-.5)<.655/ar) ink=texture(iChannel1,q).rgb;\n float v=light(st);\n vec2 d=vec2(1./iResolution.x,1./iResolution.y);\n float glow=0.;\n for(int i=0;i<8;i++){\n   float t=float(i)*.78539816;\n   vec2 r=d*vec2(cos(t),sin(t));\n   glow+=.085*light(st+2.*r)+.04*light(st+5.*r)+.018*light(st+10.*r);\n }\n vec3 beam=vec3(.025,.96,.68)*(v+1.5*iParam[3]*glow)+vec3(.70,.56,.52)*pow(v,4.);\n c=vec4(min(vec3(1.),vec3(.006,.039,.037)+beam+ink*(1.55*iParam[1])),1.);\n}",
+        "imageFeedback": false
+      },
+      "pos": [
+        42,
+        0
+      ]
+    },
+    {
+      "id": 24,
+      "model": "Monitor",
+      "plugin": "SignalCult",
+      "version": "2.3.3",
+      "params": [],
+      "pos": [
+        70,
+        0
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": 100,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 9,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 101,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 13,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 102,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 10,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 103,
+      "outputModuleId": 2,
+      "outputId": 1,
+      "inputModuleId": 15,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 104,
+      "outputModuleId": 2,
+      "outputId": 0,
+      "inputModuleId": 4,
+      "inputId": 0,
+      "color": "#3695ef"
+    },
+    {
+      "id": 105,
+      "outputModuleId": 3,
+      "outputId": 0,
+      "inputModuleId": 4,
+      "inputId": 1,
+      "color": "#3695ef"
+    },
+    {
+      "id": 106,
+      "outputModuleId": 4,
+      "outputId": 2,
+      "inputModuleId": 6,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 107,
+      "outputModuleId": 4,
+      "outputId": 2,
+      "inputModuleId": 8,
+      "inputId": 2,
+      "color": "#3695ef"
+    },
+    {
+      "id": 108,
+      "outputModuleId": 4,
+      "outputId": 2,
+      "inputModuleId": 12,
+      "inputId": 11,
+      "color": "#3695ef"
+    },
+    {
+      "id": 109,
+      "outputModuleId": 4,
+      "outputId": 2,
+      "inputModuleId": 14,
+      "inputId": 6,
+      "color": "#3695ef"
+    },
+    {
+      "id": 110,
+      "outputModuleId": 5,
+      "outputId": 0,
+      "inputModuleId": 14,
+      "inputId": 5,
+      "color": "#24d9dc"
+    },
+    {
+      "id": 111,
+      "outputModuleId": 14,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 7,
+      "color": "#24d9dc"
+    },
+    {
+      "id": 112,
+      "outputModuleId": 6,
+      "outputId": 0,
+      "inputModuleId": 9,
+      "inputId": 1,
+      "color": "#00b56e"
+    },
+    {
+      "id": 113,
+      "outputModuleId": 9,
+      "outputId": 0,
+      "inputModuleId": 14,
+      "inputId": 0,
+      "color": "#00b56e"
+    },
+    {
+      "id": 114,
+      "outputModuleId": 8,
+      "outputId": 1,
+      "inputModuleId": 13,
+      "inputId": 1,
+      "color": "#00b56e"
+    },
+    {
+      "id": 115,
+      "outputModuleId": 13,
+      "outputId": 0,
+      "inputModuleId": 14,
+      "inputId": 2,
+      "color": "#00b56e"
+    },
+    {
+      "id": 116,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 7,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 117,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 10,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 118,
+      "outputModuleId": 10,
+      "outputId": 0,
+      "inputModuleId": 11,
+      "inputId": 0,
+      "color": "#f3374b"
+    },
+    {
+      "id": 119,
+      "outputModuleId": 12,
+      "outputId": 1,
+      "inputModuleId": 7,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 120,
+      "outputModuleId": 12,
+      "outputId": 1,
+      "inputModuleId": 15,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 121,
+      "outputModuleId": 15,
+      "outputId": 0,
+      "inputModuleId": 11,
+      "inputId": 1,
+      "color": "#f3374b"
+    },
+    {
+      "id": 122,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 22,
+      "inputId": 18,
+      "color": "#f3374b"
+    },
+    {
+      "id": 123,
+      "outputModuleId": 12,
+      "outputId": 1,
+      "inputModuleId": 22,
+      "inputId": 19,
+      "color": "#f3374b"
+    },
+    {
+      "id": 124,
+      "outputModuleId": 22,
+      "outputId": 0,
+      "inputModuleId": 23,
+      "inputId": 0,
+      "color": "#e548d0"
+    },
+    {
+      "id": 125,
+      "outputModuleId": 20,
+      "outputId": 0,
+      "inputModuleId": 21,
+      "inputId": 5,
+      "color": "#24d9dc"
+    },
+    {
+      "id": 126,
+      "outputModuleId": 21,
+      "outputId": 0,
+      "inputModuleId": 23,
+      "inputId": 1,
+      "color": "#e548d0"
+    },
+    {
+      "id": 127,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 24,
+      "inputId": 0,
+      "color": "#e548d0"
+    },
+    {
+      "id": 128,
+      "outputModuleId": 4,
+      "outputId": 2,
+      "inputModuleId": 23,
+      "inputId": 13,
+      "color": "#3695ef"
+    }
+  ]
+}

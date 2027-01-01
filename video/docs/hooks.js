@@ -286,6 +286,47 @@ float mainCV(int ch) {
    <h2>Try it in Rack</h2><p>Dock the module, press STORE on Scenes and choose a pad here. ${large?'Send a polyphonic gate cable to PADS and give channel 1 a trigger. It plays the first pad on this panel.':'Switch between this pad and pad 1. Drift would hear the same scene number for pads 1 and 9.'}</p>`
   return
  }
+ const examples={
+  "AS-01": [
+    "Petal Voice - AS-01",
+    "Turn X and Y voltages into a glowing trace. Z controls the intensity.",
+    "Press RUN and watch the grid change at Shift+5. Toggle Skip Off to let the grid disappear once per cycle. Raise Decay to leave a longer trail."
+  ],
+  "VectorMotion": [
+    "Petal Voice - Vector Motion",
+    "Move the anchor points of a vector path before you draw or play it.",
+    "Press RUN and watch the six petals bend on the XY scope. Reduce Jitter to zero and raise Orbit to isolate the circular motion. Listen for changes as Scan follows the curve."
+  ],
+  "SdfToVec": [
+    "Five Islands - Morph All",
+    "Extract vector outlines from a signed distance field.",
+    "Press RUN. In Morph All, Mix sweeps through the five outlines. Select Pick A and turn ID A to hear individual shapes. Switch back to Morph All to reconnect the sweep."
+  ]
+}
+ if(Object.hasOwn(examples,k)){
+  const [file,lead,exercise]=examples[k],m=streams[k]
+  document.title=m.name+' · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>${m.name}</h1>
+   <p class="lead">${lead}</p><template data-panel></template>
+   <h2>Try it in Rack</h2><button class="cta" onclick="download('${k}')">${file} ↓</button>
+   <p>Start at low volume and choose a device in Audio 2. ${exercise}</p>${libraryLinks(m.patch)}`
+  return
+ }
+ if(k==='Scan'){
+  const m=streams[k]
+  document.title='Scan · Signal Cult Video'
+  view.innerHTML=`<div class="eyebrow">${chapterHeading(keys.indexOf(k))}</div><h1>Scan</h1>
+   <p class="lead">Play a contour as a note. Change the shape to change the timbre while the keyboard controls the pitch.</p>
+   <template data-panel></template>
+   <h2>Try it in Rack</h2>
+   <button class="cta" onclick="download('Scan')">VEC and DIST · Scan ↓</button>
+   <p>Start at low volume. Choose a device in <a href="https://library.vcvrack.com/Core/AudioInterface2">Audio 2</a>. Press RUN on HEAR to open the listening mixer. RST restarts the phase and the project clock. Both scopes run even while muted.</p>
+   <p>Turn MIX left to hear Circle from <a href="#VectorShape">Shape</a>. Switch to Star and watch the XY trace gain corners. Turn MIX right to hear a horizontal slice of Distance map from <a href="#VectorRender">Vector Render</a>. Sweep Position. A circular path around a centered circle can produce almost constant voltage.</p>
+   <p>Set channel 1 of Pitch 1 to +1 V and watch 261.63 Hz double to 523.25 Hz. Replace the yellow cable with a keyboard pitch output to play notes. Use an envelope and VCA after Scan for articulation.</p>
+   <p>Shift+1 HEAR · Shift+6 Contour voice · Shift+7 XY scope · Shift+8 DIST scope · Shift+9 Listen</p>
+   ${libraryLinks(m.patch)}`
+  return
+ }
  if(streams[k].group==='Vector'){
   const [lead,exercise]={
    TextCue:['Left-docked expander for Text that loads .lrc lyrics, .srt subtitles or plain text lines and drives Text by project time or trigger pulses.','Dock Text Cue directly to the left of Text until both seam LEDs glow red and Text shows < CUE. Click Load .lrc / .srt to import a timed file (or switch to Trigger mode for manual stepping). Patch TRIG into a visual effect envelope or ACTV into a gate to sync visuals to each line.'],
@@ -434,7 +475,11 @@ float mainCV(int ch) {
  <p class="quicklinks"><a href="#theia">Using Spout with Theia ↗</a></p>`
 }
 function download(k){
- if(k==='DrumKit')SCManual.download('Drum Visuals-Audio.vcv',Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)))
+ if(k==='Scan')SCManual.download('VEC and DIST - Scan.vcv',streams.Scan.patch)
+ else if(k==='AS-01')SCManual.download('Petal Voice - AS-01.vcv',streams[k].patch)
+ else if(k==='VectorMotion')SCManual.download('Petal Voice - Vector Motion.vcv',streams[k].patch)
+ else if(k==='SdfToVec')SCManual.download('Five Islands - Morph All.vcv',streams[k].patch)
+ else if(k==='DrumKit')SCManual.download('Drum Visuals-Audio.vcv',Uint8Array.from(atob(scope.archive),c=>c.charCodeAt(0)))
  else SCManual.download('Signal Cult - '+db[k].name+'.vcv',db[k].patch)
 }
 let current
@@ -674,17 +719,22 @@ ${bands.map((width,j)=>`<rect x="${9-(bands.reduce((a,b)=>a+b,0)+3*(bands.length
 }
 function digitalCables(){
 return `
-<p>Right-click the active <a class="accent" href="#FormatMaster">Format Master</a> and choose <b>Digital video cables</b>. This option is on by default. Switch it off to see the original Rack colors. The patch remembers the setting.</p>
-<p>Every digital video cable has a broad signal-color spiral with a narrower contrast stripe (11 parts signal color to 5 parts contrast) and matching white ring patterns at both ends. Narrow rings identify scalar fields. Wide rings identify structured image or vector data. The socket rings and digital cables use the primary colors from Rack palette slots 5–9. The socket ring remains visible without a cable, and outputs have wider rings. Inklen can still manage the Rack palette and the original cable colors.</p>
+<p>Right-click the active <a class="accent" href="#FormatMaster">Format Master</a> and open <b>Video cable appearance</b>. Choose <b>Native Rack</b> for plain cables, <b>Signal markers</b> for rings at both ends, or <b>Digital spiral</b> for rings and diagonal stripes. New masters start with Digital spiral. The patch saves your choice. Older patches with digital cables switched off open with Native Rack.</p>
+<p>Connect Pattern OUT to Split IN. Switch styles and change the cable color in Rack. The color and routing stay yours. In Digital spiral, each repeat shows 11 parts of the underlying cable and 5 parts of contrast. These examples use the Signal Cult palette. Socket rings use Rack palette slots 5–9 even when unplugged. Output rings are wider.</p>
+<p>Choose an analog mode on Split IN to remove the markings from this cable, then choose Auto to restore them. Tension and opacity follow Rack. Hover over a connected jack to see its cable at full opacity.</p>
 <div class="twos">${cableKinds.map(([,,name,description,marking],i)=>`<div class="note">
 ${cableDrawing(i,i)}
 <h3>${marking} · ${name}</h3>${description}</div>`).join('')}</div>
 <details class="setup"><summary>Compare all five cable types in Rack</summary>
-<figure><img style="width:100%" src="@@DIGITAL_CABLES_DARK@@" alt="Rack Dark with Image, Channel, Mask, Vector and Distance cables connected side by side"><figcaption>Dark panels</figcaption></figure>
-<figure><img style="width:100%" src="@@DIGITAL_CABLES_LIGHT@@" alt="The same five digital cable types on Light panels"><figcaption>Light panels</figcaption></figure>
+<figure><img style="width:100%" src="@@CABLE_MARKERS_DARK@@" alt="Image, Channel, Mask, Vector and Distance connections in Rack"><figcaption>Dark panels · Signal markers</figcaption></figure>
+<figure><img style="width:100%" src="@@DIGITAL_CABLES_DARK@@" alt="Image, Channel, Mask, Vector and Distance connections in Rack"><figcaption>Dark panels · Digital spiral</figcaption></figure>
+
+<figure><img style="width:100%" src="@@CABLE_MARKERS_LIGHT@@" alt="Image, Channel, Mask, Vector and Distance connections in Rack"><figcaption>Light panels · Signal markers</figcaption></figure>
+<figure><img style="width:100%" src="@@DIGITAL_CABLES_LIGHT@@" alt="Image, Channel, Mask, Vector and Distance connections in Rack"><figcaption>Light panels · Digital spiral</figcaption></figure>
+
 </details>
 <p><a href="#analog-video">Analog video over Rack cables ↗</a> explains the voltages on IMAGE, MASK and CHANNEL outputs.</p>
-<p>The output usually sets the markings. A picture patched into MASK gets two narrow rings. A cable into A, B, C or D on SDF Boolean gets three narrow rings. The markings follow the current Rack palette and do not change the stored cable colors.</p>`
+<p>The output usually sets the markings. A picture patched into MASK gets two narrow rings. A cable into A, B, C or D on SDF Boolean gets three narrow rings. On stacked outputs, the top plug shows the rings.</p>`
 }
 function hasVideoField(m){
  return m?.ref && Object.values(m.ref).some(r=>r[2].startsWith('Field modulation video'))
@@ -781,7 +831,7 @@ ${['https:','http:'].includes(location.protocol)?`<div class="quicklinks" id="mu
 <p>Start with these chapters to explore the additions in Signal Cult 2.1.4.</p>
 <ul><li><a href="#VectorSvg">SVG</a> imports artwork with separate pivots, <a href="#VectorMerge">Vector Merge</a> combines layers, <a href="#VectorSelect">Vector Select</a> targets individual objects and <a href="#VectorStyle">Vector Style</a> assigns their colors and outlines.</li><li><a href="#VectorShape">Shape</a> creates ten primitives. <a href="#VectorRender">Vector Render</a> produces VIDEO, MASK, ID and DIST, and VEC tooltips show a preview of the geometry.</li><li><a href="#TextCue">Text Cue</a> drives Text with lyrics, subtitles or triggered lines.</li><li><a href="#Mesh">Mesh</a> plays animated GLB models and supports video-driven materials and diagnostic render passes. <a href="#MeshCV">Mesh CV</a> adds animation, morph and material modulation.</li><li><a href="#ShaderRite">Shader Rite</a> runs custom GLSL for video, control and stereo sound. Dock <a href="#ShaderRiteAudio">Shader Rite Audio</a> on its left for live stereo analysis, clock and triggers. Up to four <a href="#ShaderRiteCV">Shader Rite CV</a> expanders add 32 parameter inputs and 32 voltage outputs.</li></ul>
 <h3>Playback and stability in 2.1.4</h3><p>Monitor initializes the floating preview's OpenGL state independently, including while Rack's module browser is open. This addresses <a href="https://github.com/rewired/signal-cult-rack/issues/1">the black external window reported in issue #1</a>. Mesh includes material, transparency, animation reset and model-switching corrections, Vector Render batches and caches scene geometry, and Shader Rite includes compilation, file-watch, memory and OpenGL compatibility improvements. Recorder also includes corrections for replaying captured expander controls.</p>
-<p>${SCManual.helpButton("cables")} Compare spiral colours and sleeve markings.</p>
+<p>${SCManual.helpButton("cables")} Compare native cables, signal markers and digital spirals.</p>
 <p><a href="#analog-video">Analog video over Rack cables ↗</a> · See a picture on a scope, filter it or patch a VCO into Monitor.</p>
 <h2>Rack cable colors</h2>
 <p>Each patch includes <a class="accent" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key ↗</a> at the far left of the top row. While dragging a cable, press a number to choose its color. Keys 1–4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5–9 for video. If Rack keeps your own colors, enable loading colors and key mappings in Inklen, then load <a download="signal cult.vcvm" href="@@PALETTE@@">signal cult.vcvm</a> via the module’s preset menu. This changes the Rack palette.</p>
@@ -1199,7 +1249,7 @@ ${k==='FormatMaster'?`<details class="setup"><summary>GPU profiling and playback
 <p>Right-click Format Master, enable profiling, let the patch play and reopen the menu. The readings update about once a second.</p>
 <p><b>GPU work.</b> Panel times measure each module’s own GPU work. The second value includes upstream inputs. Frame p95 and p99 show the slow end of recent live frame intervals. Targets estimates allocated render textures in MiB.</p>
 <p><b>Media decoding.</b> Decode counts direct uploads, pooled requests and extra allocations across the session. Each Media row identifies the current RGB, 420 or P010 path. Decoded fps counts completed reads, including prefetch. Uploaded fps counts new primary pictures sent to the GPU. Skipped/s counts pictures published between uploads. Pipe ms/frame measures average read time including waits.</p>
-<p><b>Comparing performance.</b> Graph fps can stay high while the same picture repeats. Compare Specialize Preview, Blend and Grade or Paired FM scan one at a time. These switches apply across the session and can affect export. Leave them off for the standard shader path.</p></details>`+'<p>Right-click the active master to switch Digital video cables on or off. See the guide above for the sleeve markings.</p>'+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the spiral, turn off Animate cable directions in Clarity.</div>':''}
+<p><b>Comparing performance.</b> Graph fps can stay high while the same picture repeats. Compare Specialize Preview, Blend and Grade or Paired FM scan one at a time. These switches apply across the session and can affect export. Leave them off for the standard shader path.</p></details>`+'<p>Right-click the active master and open Video cable appearance to choose Native Rack, Signal markers or Digital spiral. See the guide above for the sleeve markings.</p>'+'<div class="issue"><b>Missing markings?</b>Look for “Active in this patch” on Format Master. Bypassing the active master or removing it can hand control to another master. Wireworks draws bundled cables itself. Release the bundle to see the sleeves again. If moving dashes cover the spiral, turn off Animate cable directions in Clarity.</div>':''}
 ${hasVideoField(m)?'<div class="note"><b>Video field controls</b> '+Object.keys(m.cv).filter(id=>!({VectorScope:[...Array.from({length:17},(_,j)=>j),22,23,24,25,26,27],Noise:[2,6,15],DistanceField:[5,53],InterferenceField:[2,12,13],ColorSynth:[7],FieldOscillator:[2,4],Fractal:[26,44],DistanceField3D:[26,44],FastBlur:[3],Pixelate:[5],TimeField:[11]}[k]||[]).includes(Number(id.slice(1)))).map(id=>E(m.ref[id][2])).join(' · ')+'</div>':''}${visualGuides(k,m)}<h2 id="example">Example patch</h2>${libraryLinks(m.patch)}${motion(k,m)}${converterViews(k)}<div class="${result?'preview':''}">${result}<div class="lab"><div class="eyebrow">Try it</div><h3>${E(m.lab[0])}</h3>${E(m.lab[1])}</div></div>
 
 

@@ -137,3 +137,27 @@ available through labelled controls or a numeric readout independent of colour a
 ### Cyclic CV ranges
 
 Set `CvKnobVisualState::wrapsSpan` when a cyclic modulation range crosses the endpoints. Pass its high-side start as spanLow and its low-side end as spanHigh. The renderer draws both pieces on the normal 270-degree track. A whole cycle uses 0 to 1 without wrapping. The live dot follows the wrapped value and the pointer stays at the saved value. Keep the existing vertical center and Influence gestures and numeric parameter entry. Use a neutral track with no live dot when disconnected. Include units and the effective value in the display for users who cannot distinguish arc colors.
+
+### Palette menus
+
+Use a PanelActionButton with the palette symbol, a named target and a menu arrow.
+Show the current RGB value in the tooltip. For the menu use
+`sc::ui::palette::addColorEditor` from `sc/color_editor.hpp`.
+The 190 px wide editor contains a live swatch, an editable RRGGBB field
+(optional #) and Hue, Saturation and Brightness sliders. The numeric field
+and named presets provide alternatives to identifying colors by sight.
+Only complete hex entries apply. Sliders and the preview follow valid edits.
+While typing, keep the field focused and preserve its text. Optional presets
+use SwatchItem with a readable name. Keep the edit alive through the menu,
+resolve the target by module ID, and group the changes into one undo step
+when the menu closes. Scenes and AS-01 use this contract.
+
+### Stepped CV selectors
+
+Use `sc::ui::SteppedBaseCenterKnob` as the center in `addCvKnobPair`
+for a short integer choice list. Use a snapped parameter with smoothing
+disabled. Keep the standard 30 px target, outer signed Influence ring
+and live dot. Small vertical drags accumulate until a step changes.
+Shift gives fine motion. The pointer indicates the saved choice.
+Place a named selector beside the knob for direct selection and show the effective choice in text even with CV.
+AS-01 uses a separate Skip Off toggle for its graticule CV range.

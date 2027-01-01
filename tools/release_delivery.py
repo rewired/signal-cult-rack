@@ -67,7 +67,7 @@ Close Rack before installation. The optional Link desktop companion runs separat
 
 **Extract each patches ZIP before opening the manuals.** Every example ZIP includes the nine-color Inklen Cable Colour Key preset `signal cult.vcvm` at its root.
 
-- Audio Patches includes Drift.html, Score.html, FilterRite.html, Overchoir.html, AmpCone.html, Strange Pact.html, Tape.html, Tension.html, Revenant.html, Cold Cathode.html, Hot Cathode.html, rotor.html and Particles.html. FilterCult.html is a second copy of FilterRite.html. Keep all thirteen manuals in the same folder.
+- Audio Patches includes Drift.html, Score.html, FilterRite.html, Overchoir.html, AmpCone.html, Strange Pact.html, Tape.html, Tension.html, Revenant.html, Cold Cathode.html, Hot Cathode.html, rotor.html, Analog Suite.html, Drums.html and Particles.html. FilterCult.html is a second copy of FilterRite.html. Keep all fifteen manuals in the same folder.
 - Video Patches includes Signal Cult - Visual Manual.html.
 - Link LAN16 includes Signal Cult Link.html.
 

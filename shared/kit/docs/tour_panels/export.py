@@ -224,6 +224,10 @@ def job(folder, file, theme, mode, fonts):
     elif model in ("FilterRite", "FilterRiteCV"):
         dest = "audio/docs/filtercult"
         name = "control" if model == "FilterRiteCV" else "filter"
+    elif model in ("PoleMix15", "HPLPMatrix", "SlewClip", "OptoDyn", "TieglideBass", "TieglideCV", "PitchTrace"):
+        dest = "audio/docs/analog"
+    elif model in ("DVKick", "DVSnare", "DVHats"):
+        dest = "audio/docs/drums"
     elif model in ("Plate4P", "Score"):
         dest = "audio/docs"
     elif model in ("Session", "Send", "Receive", "Plate2P"):
@@ -241,6 +245,10 @@ def job(folder, file, theme, mode, fonts):
         if component == "video"
         else model
     )
+    if dest == "audio/docs/analog":
+        face = "AmpCone"
+    elif dest == "audio/docs/drums":
+        face = "Drums"
     dark = theme == "dark"
     path = ROOT / component / "res" / (face + ("-dark" if dark else "") + ".svg")
     base = vector(path)

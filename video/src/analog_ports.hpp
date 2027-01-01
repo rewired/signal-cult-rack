@@ -1,11 +1,22 @@
 #pragma once
+#include "vector_scan.hpp"
 
 namespace video {
+namespace geometryInput {
+inline int decodeMode(VideoKind kind, int choice) {
+	if (kind == VideoKind::Vector)
+		return vectorMode(choice) ? choice : Closed;
+	if (kind == VideoKind::Distance)
+		return choice == luma::Raw ? RawDistance : choice == luma::Distributed ? DistributedDistance : Distance;
+	return choice >= luma::Mono && choice <= luma::Phase ? choice : 0;
+}
+} // namespace geometryInput
 
 // Per-jack settings: mode, voltage range and extra cable delay. Zero mode
 // preserves native GPU routes and selects the receiver by channel count.
 struct AnalogReceiver : AnalogWire, AnalogCapture {
 	std::atomic<int> selected{0};
+	std::atomic<VideoKind> inputKind{VideoKind::Image};
 	std::atomic<bool> enabled{false};
 	void connectionChanged() override {
 		enabled=false;
@@ -13,13 +24,13 @@ struct AnalogReceiver : AnalogWire, AnalogCapture {
 		invalidateAnalog();
 	}
 	void tick(Module& module,const Module::ProcessArgs& args) override {
-		if (!enabled.load(std::memory_order_relaxed)) {
+		if (!enabled.load(std::memory_order_acquire)) {
 			if (captureKey!=-1) invalidateAnalog();
 			return;
 		}
 		auto& in=module.inputs[port];
 		int options=settings.load(std::memory_order_relaxed);
-		int mode=options&15;
+		int mode=geometryInput::decodeMode(inputKind.load(std::memory_order_relaxed),options&15);
 		if (!mode) mode=in.getChannels()==16 ? luma::Distributed : luma::Adaptive;
 		accept(in,args,mode,(options>>4)&3,options>>6);
 		selected.store(mode,std::memory_order_relaxed);
@@ -27,6 +38,14 @@ struct AnalogReceiver : AnalogWire, AnalogCapture {
 };
 
 struct AnalogSender : AnalogWire {
+	// Fixed output formats are inferred from the jack, never from patch JSON.
+	static constexpr int xy = 16;
+	std::atomic<int> fixedMode{0};
+	int outputMode() const {
+		if (const int mode = fixedMode.load(std::memory_order_relaxed)) return mode;
+		const int mode = settings.load(std::memory_order_relaxed);
+		return mode ? mode : int(luma::Distributed);
+	}
 	LatestFrame<luma::Picture> pictures;
 	const luma::Picture* current=nullptr;
 	std::atomic<unsigned> generation{0};
@@ -48,12 +67,11 @@ struct AnalogSender : AnalogWire {
 		if (!i) {
 			if (auto* p=pictures.consume()) current=p;
 		}
-		int mode=settings.load(std::memory_order_relaxed);
-		if (!mode) mode=luma::Distributed;
+		const int mode=outputMode();
 		// Keep the reader slot across a transient disconnect or mode switch.
 		const bool visible=current && current->mode==mode &&
 			current->generation==generation.load(std::memory_order_acquire);
-		int channels=mode==luma::Mono ? 1 : 16;
+		int channels=mode==xy ? 2 : mode==luma::Mono ? 1 : 16;
 		out.setChannels(channels);
 		for(int c=0;c<channels;++c)
 			out.setVoltage(visible ? current->blocks[i][c] : 0.f,c);
@@ -88,7 +106,7 @@ void VideoPorts::loadPortSettings(json_t* root) {
 		int id,output,mode,range,delay;
 		if(json_unpack(item,"{s:i,s:b,s:i,s:i,s:i}","port",&id,"output",&output,
 			"mode",&mode,"range",&range,"delay",&delay)) continue;
-		if(mode<0 || mode==1 || mode>(output?4:7) || range<0 || range>2 || delay<0 || delay>64) continue;
+		if(mode<0 || mode==1 || mode>(output?4:int(geometryInput::Gated)) || range<0 || range>2 || delay<0 || delay>64) continue;
 		if(auto* p=wire(id,output,true)) p->settings=output ? (mode==luma::Distributed ? 0 : mode) : mode+(range<<4)+(delay<<6);
 	}
 }
@@ -155,6 +173,7 @@ void main() {
 };
 
 struct AnalogPortState {
+	VectorScan vectorScan;
 	VideoProgram shader;
 	RenderTarget raster;
 	CableEncoder encoder;
@@ -189,8 +208,7 @@ struct AnalogPortState {
 
 	void send(AnalogSender& tx,VideoNode& node) {
 		const int64_t scan=APP->engine->getFrame()/luma::count;
-		int mode=tx.settings.load();
-		if(!mode) mode=luma::Distributed;
+		const int mode=tx.outputMode();
 		constexpr size_t bytes=luma::count*16*sizeof(float);
 		// Drain a completed transfer even on a skipped UI tick. In particular,
 		// a still image must reach the cable without a second GPU submission.
@@ -207,6 +225,23 @@ struct AnalogPortState {
 		if(!shader.initialize()){tx.silence();return;}
 		RenderContext context(shader,APP->window->getFrameTime());
 		const Frame source=node.render(context,tx.port);
+		if (mode == AnalogSender::xy) {
+			if (!source.scene || source.error) { tx.silence(); return; }
+			if (tx.valid && source.version && cachedVersion == source.version) return;
+			auto& picture = tx.pictures.writing();
+			try {
+				if (!vectorScan.encode(*source.scene, picture)) { tx.silence(); return; }
+			} catch (const std::exception&) {
+				tx.silence();
+				return;
+			}
+			picture.mode = mode;
+			picture.generation = tx.generation.load();
+			tx.pictures.publishWritten();
+			tx.valid = true;
+			cachedVersion = source.version;
+			return;
+		}
 		const Size size{luma::width*4,luma::height*4};
 		if(!source.texture.id){tx.silence();return;}
 		if(tx.valid && cachedVersion && cachedVersion==source.version && cachedMode==mode) return;
@@ -241,6 +276,7 @@ static Frame readAnalogPort(VideoPort* port,const RenderContext& context) {
 	if (!m) return {};
 	auto* rx=static_cast<AnalogReceiver*>(m->wire(port->portId,false,true));
 	if (!rx) return {};
+	rx->inputKind=port->kind;
 	rx->enabled=true;
 	int mode=rx->selected.load();
 	if(!mode) return {{}, "Waiting for analog video"};
@@ -258,8 +294,8 @@ static Frame readAnalogPort(VideoPort* port,const RenderContext& context) {
 void VideoPort::step() {
 	SignalPort::step();
 	auto* m=dynamic_cast<VideoPorts*>(module);
-	if(!m || !acceptsAnalog()) return;
 	bool output=type==engine::Port::OUTPUT;
+	if(!m || (!output && !acceptsAnalog())) return;
 	bool connected=getPort()->isConnected() && !module->isBypassed();
 	if(!output) {
 		// Arm every analog stage on the same UI pass, before a downstream
@@ -269,10 +305,13 @@ void VideoPort::step() {
 		if(connected) {
 			const auto& routes=LiveRoutes::current();
 			const GraphInput key{module->id,portId};
-			receive=routes.lanes.count(key) || (rx && (rx->settings.load()&15) && routes.graph.source(key));
+			receive=routes.lanes.count(key) || (forcedAnalog() && routes.graph.source(key));
 			if(receive && !rx) rx=static_cast<AnalogReceiver*>(m->wire(portId,false,true));
 		}
-		if(rx) rx->enabled.store(receive,std::memory_order_relaxed);
+		if (rx) {
+			rx->inputKind.store(kind, std::memory_order_relaxed);
+			rx->enabled.store(receive, std::memory_order_release);
+		}
 		return;
 	}
 	auto* tx=static_cast<AnalogSender*>(m->wire(portId,true,connected));
@@ -293,6 +332,10 @@ void VideoPort::step() {
 		analog->connection=connection;
 		tx->valid=false;
 	}
+	// DIST is opaque grayscale with 0.5 at the boundary. The mono scan
+	// maps that midpoint to 0 V, preserving the field sign on channel 1.
+	tx->fixedMode.store(kind == VideoKind::Vector ? AnalogSender::xy :
+		kind == VideoKind::Distance ? int(luma::Mono) : 0, std::memory_order_relaxed);
 	tx->attached=true;
 	analog->send(*tx,*node);
 }
@@ -305,8 +348,13 @@ void VideoPort::onContextDestroy(const ContextDestroyEvent& event) {
 void VideoPort::appendContextMenu(ui::Menu* menu) {
 	SignalPort::appendContextMenu(menu);
 	auto* m=dynamic_cast<VideoPorts*>(module);
-	if(!m || !acceptsAnalog()) return;
+	if(!m) return;
 	bool out=type==engine::Port::OUTPUT;
+	if (!acceptsAnalog()) {
+		if (out) menu->addChild(createMenuLabel(kind == VideoKind::Vector
+			? "XY scan · 1 X, 2 Y · ±5 V" : "Distance scan · inside −, outside + · ±5 V"));
+		return;
+	}
 	auto lane=[id=module->id,port=portId,out](bool create=false)->AnalogWire* {
 		auto* target=sc::findModule<VideoPorts>(id);
 		return target ? target->wire(port,out,create) : nullptr;
@@ -331,15 +379,23 @@ void VideoPort::appendContextMenu(ui::Menu* menu) {
 		}));
 	};
 	menu->addChild(new ui::MenuSeparator);
-	menu->addChild(createMenuLabel(out?"Analog video output":"Analog video input"));
-	if(!out) item(menu,"Auto (native / poly / oscillator)",15,0);
-	for(int i=2;i<=(out?4:7);++i) {
-		if(out && i==4) item(menu,"Distributed",15,0);
-		else item(menu,LumaDrive::modes()[i],15,i);
+	const bool xy = kind == VideoKind::Vector;
+	const bool dist = kind == VideoKind::Distance;
+	if (xy) {
+		menu->addChild(createMenuLabel("Analog VEC input · 1 X, 2 Y"));
+		item(menu,"Auto (native / closed XY)",15,0);
+		item(menu,"Closed XY",15,geometryInput::Closed);
+		item(menu,"Open XY",15,geometryInput::Open);
+		item(menu,"XY + pen gate (channel 3)",15,geometryInput::Gated);
+	} else {
+		menu->addChild(createMenuLabel(dist ? "Analog DIST input" : out ? "Analog video output" : "Analog video input"));
+		if (!out) item(menu,dist ? "Auto (native / mono 48)" : "Auto (native / poly / oscillator)",15,0);
+		for (int i=2;i<=((out || dist)?4:7);++i)
+			item(menu,LumaDrive::modes()[i],15,out && i==4 ? 0 : i);
 	}
 	if(out) return;
-	menu->addChild(createSubmenuItem("Voltage range","",[item](ui::Menu* list){
-		for(int i=0;i<3;++i) item(list,LumaDrive::ranges()[i],48,i<<4);
+	menu->addChild(createSubmenuItem("Voltage range","",[item,xy,dist](ui::Menu* list){
+		for(int i=0;i<3;++i) item(list,(xy || dist) && i==2 ? "±10 V" : LumaDrive::ranges()[i],48,i<<4);
 	}));
 	menu->addChild(createSubmenuItem("Extra delay","",[item](ui::Menu* list){
 		for(int n:{0,1,2,3,4,5,6,7,8,12,16,24,32,48,64})

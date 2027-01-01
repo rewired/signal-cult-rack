@@ -52,6 +52,8 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<DistanceTransformState>>(m);
 	if (auto* m = dynamic_cast<Pixelate*>(module))
 		return std::make_unique<ModuleEvaluator<PixelateState>>(m);
+	if (auto* m = dynamic_cast<AnalogScope*>(module))
+		return std::make_unique<ModuleEvaluator<AnalogScopeState>>(m);
 	if (auto* m = dynamic_cast<VectorScope*>(module))
 		return std::make_unique<ModuleEvaluator<VectorScopeState>>(m);
 	if (auto* m = dynamic_cast<TransferFunction*>(module))
@@ -72,6 +74,8 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<VectorShapeState>>(m);
 	if (auto* m = dynamic_cast<VectorSvg*>(module))
 		return std::make_unique<ModuleEvaluator<VectorSvgState>>(m);
+	if (auto* m = dynamic_cast<VectorMotion*>(module))
+		return std::make_unique<ModuleEvaluator<VectorMotionState>>(m);
 	if (auto* m = dynamic_cast<VectorArray*>(module))
 		return std::make_unique<ModuleEvaluator<VectorArrayState>>(m);
 	if (auto* m = dynamic_cast<VectorMerge*>(module))
@@ -82,6 +86,8 @@ std::unique_ptr<VideoEvaluator> makeModuleEvaluator(StyledModule* module) {
 		return std::make_unique<ModuleEvaluator<VectorTransformState>>(m);
 	if (auto* m = dynamic_cast<VectorStyle*>(module))
 		return std::make_unique<ModuleEvaluator<VectorStyleState>>(m);
+	if (auto* m = dynamic_cast<SdfToVec*>(module))
+		return std::make_unique<ModuleEvaluator<SdfToVecState>>(m);
 	if (auto* m = dynamic_cast<VectorRender*>(module))
 		return std::make_unique<ModuleEvaluator<VectorRenderState>>(m);
 	if (auto* m = dynamic_cast<VectorText*>(module))

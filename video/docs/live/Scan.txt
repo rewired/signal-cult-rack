@@ -1,0 +1,21 @@
+144,66|Tune the contour|Frequency adds −5 to +5 octaves. On all seven rows drag the knob center vertically for the base and the outer ring for Influence from −100% to +100%. Each left input accepts −10 to +10 V. At full Influence, 10 V adds the whole parameter span, limited at the endpoints. Negative Influence reverses the response. The arc shows travel and the dot shows the result. Row CV uses channel one for all voices.
+144,98|Fine tuning|Offset the pitch by up to 100 cents either way. One cent is a hundredth of a semitone.
+144,130|Set linear FM depth|Choose 0–200%. At 100%, +5 V at FM doubles the speed and −5 V stops it. Negative speeds clamp to zero.
+144,162|Offset the starting point|Phase rotates the read position by 0–360°. The underlying cycle clock keeps running through this offset.
+144,194|Move the slice|Position sets the row from top to bottom or the column from left to right, 0–100%. It sets the vertical center of circular and spiral paths. Raster ignores it.
+144,226|Scale the orbit|Radius sets 0–100% of half the field height for Circular and Spiral. Samples outside the field hold the nearest edge.
+144,258|Crossfade two signals|Mix moves from X at 0% to DIST at 100%. Center gives equal gains. With only one source, turn toward that source.
+260,62|Choose the clock|Audio starts at C4 (261.63 Hz). LFO starts at 1 Hz and keeps DC offsets. Both follow pitch. Playback is limited to 45% of the sample rate.
+260,98|Trace the distance field|Raster reads all 48 × 27 values row by row. Horizontal reads one row and Vertical one column. Circular makes one turn. Spiral expands for four turns before returning to the center. One path equals one cycle. The return jump changes the sound.
+260,134|Choose coupling|DC filter removes slow offsets in Audio mode with a high-pass around 10 Hz. DC coupled preserves position offsets for control or XY drawing. A constant signal becomes silent through the filter.
+260,211|Watch the first voice|The display shows scan frequency, the captured XY path and the chosen distance trace. Dots mark phase. Symmetry can make the strongest audible harmonic higher than the scan rate. The preview shows source data before filtering.
+31,306|Capture VEC|Patch a vector output directly here. Scan reads X and Y from the first two channels at up to ±5 V. It follows the existing scan order including jumps between contours. A mono feed gives no XY trace.
+63,306|Capture DIST|Connect DIST directly from Vector Render or a distance source. A capture takes 1,296 Rack samples (27 ms at 48 kHz). Extra cable processing can shift the raster. Position, Radius and source changes refresh on complete captures at the panel update rate. Pitch, phase, FM and sync run at audio rate.
+95,306|Play notes|Patch 1 V/oct pitch here. Each extra volt doubles the rate. One semitone is 1/12 V. This input sets the voice count from 1 to 16. All voices read the same form.
+127,306|Modulate frequency|Use bipolar audio or CV for linear FM. A mono input reaches every voice. Polyphonic inputs address the corresponding pitch channels.
+159,306|Restart the cycle|Hard sync restarts at the Phase offset on a rising edge at 1 V. Drop to 0.1 V or less to rearm. A mono trigger resets all voices.
+201,306|Hear X|The horizontal coordinate plays as a periodic signal. X, Y, DIST and MIX are limited to ±5 V. Higher pitches use progressively fewer harmonics.
+233,306|Draw with Y|Feed X and Y to the two channels of an XY scope to reconstruct the path. Switching to LFO makes the moving point easier to follow.
+265,306|Hear DIST|This is the repeating voltage along the selected path. Listen for changes where the slice crosses the boundary. Connect to a scope or VCA.
+297,306|Listen to the blend|Send MIX to a VCA or mixer before Audio 2. Start with the level down. The oscillator runs continuously without a gate.
+329,306|Clock another module|EOC outputs a 10 V pulse at each wrap, up to 1 ms or half a cycle, whichever is shorter, rounded to Rack samples. The clock also runs without an input shape.

@@ -5,6 +5,7 @@
 #include <map>
 #include "scenes.hpp"
 #include <sc/pad.hpp>
+#include <sc/color_editor.hpp>
 
 namespace video {
 
@@ -13,24 +14,13 @@ using sc::ui::PadArt;
 inline constexpr const char* sceneNames[] = {"Intro", "Verse", "Hook", "Chorus", "Bridge", "Build", "Drop",
 	"Break", "Solo", "Outro"};
 
-struct SwatchItem : ui::MenuItem {
-	unsigned color = 0;
-	void draw(const DrawArgs& args) override {
-		ui::MenuItem::draw(args);
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, box.size.x - 40.f, 4.f, 18.f, box.size.y - 8.f, 2.5f);
-		nvgFillColor(args.vg, rgb(color));
-		nvgFill(args.vg);
-	}
-};
+using sc::ui::palette::SwatchItem;
 
 // Shared by the widgets of one color editor. The last one to close records a single undo step.
-struct ColorEdit {
+struct ColorEdit : sc::ui::palette::ColorEdit {
 	int64_t moduleId;
 	int entry; // -1 until the first change of a new color.
 	Scenes::Document before;
-	unsigned color;
-	float hsv[3];
 	std::vector<int> pads; // Fixed on opening. A drag may pass the color of another pad.
 
 	ColorEdit(Scenes* m, int pad, int index) : moduleId(m->id), entry(index), before(m->document()) {
@@ -56,28 +46,7 @@ struct ColorEdit {
 		sc::pushPropertyAction<Scenes, Scenes::Document>(m, "edit color", before, after,
 			[](Scenes* target, const Scenes::Document& doc) { target->setDocument(doc); });
 	}
-	void readColor() {
-		const auto c = rgb(color);
-		const float high = std::max({c.r, c.g, c.b}), low = std::min({c.r, c.g, c.b}), span = high - low;
-		if (span > 0.f) {
-			const float sector = high == c.r ? (c.g - c.b) / span : high == c.g ? 2.f + (c.b - c.r) / span : 4.f + (c.r - c.g) / span;
-			hsv[0] = (sector < 0.f ? sector + 6.f : sector) / 6.f;
-		}
-		else
-			hsv[0] = 0.f;
-		hsv[1] = high > 0.f ? span / high : 0.f;
-		hsv[2] = high;
-	}
-	static unsigned fromHsv(const float* hsv) {
-		unsigned result = 0;
-		for (float offset : {5.f, 3.f, 1.f}) {
-			const float k = std::fmod(offset + hsv[0] * 6.f, 6.f);
-			const float level = hsv[2] * (1.f - hsv[1] * clamp(std::min(k, 4.f - k), 0.f, 1.f));
-			result = result << 8 | unsigned(std::round(level * 255.f));
-		}
-		return result;
-	}
-	void apply(unsigned next) {
+	void apply(unsigned next) override {
 		auto* m = sc::findModule<Scenes>(moduleId);
 		if (!m || next == color)
 			return;
@@ -93,68 +62,9 @@ struct ColorEdit {
 	}
 };
 
-struct ColorSlider : ui::Slider {
-	struct Part : Quantity {
-		std::shared_ptr<ColorEdit> edit;
-		int index;
-		float getValue() override { return edit->hsv[index]; }
-		void setValue(float value) override {
-			edit->hsv[index] = clamp(value, 0.f, 1.f);
-			edit->apply(ColorEdit::fromHsv(edit->hsv));
-		}
-		float getDefaultValue() override { return index ? 1.f : 0.f; }
-		std::string getLabel() override { return std::array<const char*, 3>{"Hue", "Saturation", "Brightness"}[index]; }
-		std::string getDisplayValueString() override { return string::f("%.0f", getValue() * (index ? 100.f : 360.f)); }
-		std::string getUnit() override { return index ? "%" : "°"; }
-	} part;
-	ColorSlider(std::shared_ptr<ColorEdit> edit, int index) {
-		part.edit = std::move(edit);
-		part.index = index;
-		quantity = &part;
-		box.size.x = 190.f;
-	}
-};
-
-struct ColorField : ui::TextField {
-	std::shared_ptr<ColorEdit> edit;
-	void step() override {
-		// Follow the sliders unless the user is typing here.
-		if (APP->event->getSelectedWidget() != this && text != Scenes::hexColor(edit->color))
-			text = Scenes::hexColor(edit->color);
-		ui::TextField::step();
-	}
-	void onChange(const ChangeEvent&) override {
-		const int color = Scenes::parseColor(string::trim(text));
-		if (color < 0 || unsigned(color) == edit->color)
-			return;
-		edit->apply(color);
-		edit->readColor();
-	}
-};
-
-struct ColorPreview : widget::Widget {
-	std::shared_ptr<ColorEdit> edit;
-	ColorPreview() { box.size = Vec(190.f, 22.f); }
-	void draw(const DrawArgs& args) override {
-		nvgBeginPath(args.vg);
-		nvgRoundedRect(args.vg, 6.f, 3.f, box.size.x - 12.f, box.size.y - 6.f, 3.f);
-		nvgFillColor(args.vg, rgb(edit->color));
-		nvgFill(args.vg);
-	}
-};
-
 inline void addColorEditor(ui::Menu* menu, Scenes* m, int scene, int entry) {
 	auto edit = std::make_shared<ColorEdit>(m, scene, entry);
-	auto* preview = new ColorPreview;
-	preview->edit = edit;
-	menu->addChild(preview);
-	auto* field = new ColorField;
-	field->box.size.x = 190.f;
-	field->edit = edit;
-	field->setText(Scenes::hexColor(edit->color));
-	menu->addChild(field);
-	for (int i = 0; i < 3; ++i)
-		menu->addChild(new ColorSlider(edit, i));
+	sc::ui::palette::addColorEditor(menu, edit);
 }
 
 // Applies on Enter and when the menu closes.
@@ -205,16 +115,11 @@ struct ScenePad : app::Switch {
 
 	Scenes* scenes() const { return scene < scenes::total ? scenesHost(module) : nullptr; }
 	unsigned color() const {
-		static constexpr unsigned preview[] = {Scenes::gray, 0x3695ef, 0xffb437, Scenes::gray};
-		if (module)
-			return scenes() ? scenes()->colors[scene] : Scenes::gray;
-		return preview[scene % 4];
+		return scenes() ? scenes()->colors[scene] : Scenes::gray;
 	}
-	bool used() const { return module ? scenes() && scenes()->available(scene) : scene < 5 || scene == 8 || scene == 10; }
+	bool used() const { return scenes() && scenes()->available(scene); }
 	bool queued() const { return scenes() && scenes()->queuedScene.load(std::memory_order_relaxed) == scene; }
 	std::string name() const {
-		if (!module)
-			return used() ? scene < 5 ? sceneNames[std::array<int, 5>{0, 1, 6, 7, 9}[scene]] : "Scene " + std::to_string(scene + 1) : "";
 		if (!scenes())
 			return "";
 		const auto& given = scenes()->names[scene];
@@ -695,7 +600,6 @@ struct ScenesPanel : Panel {
 		for (int i = 0; i < scenes::count; ++i) {
 			auto* pad = createParam<ScenePad>(Vec(inset + padPitchX * (i % 4), padTop + padPitchY * (i / 4)), m, Scenes::PAD + i);
 			pad->scene = i;
-			pad->light = !m && i == 2 ? 1.f : 0.f;
 			lights.pads.push_back(pad);
 			addParam(pad);
 		}

@@ -61,7 +61,7 @@ int main() {
             REQUIRE(!a.linked && !c.linked);
             c.inputs[0].channels = 0;
             REQUIRE(run(5, 0, 4000) > .1);
-            REQUIRE(a.linked && c.linked && c.load > 0 && a.amp.supply < 24);
+            REQUIRE(a.linked && c.linked && c.load > 0 && a.unit.supply < 24);
             a.params[6].setValue(0);
             REQUIRE(run(5, 0, int(rate / 2)) < .001);
             REQUIRE(prePeak > .1);

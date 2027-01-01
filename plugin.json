@@ -3,7 +3,7 @@
   "name": "Signal Cult",
   "brand": "Signal Cult",
   "author": "Signal Cult",
-  "version": "2.3.3",
+  "version": "2.4.0",
   "license": "GPL-3.0-or-later",
   "manualUrl": "https://docs.signal-cult.works/",
   "sourceUrl": "https://github.com/rewired/signal-cult-rack",
@@ -237,6 +237,106 @@
         "Clock modulator"
       ],
       "manualUrl": "https://docs.signal-cult.works/audio/rotor/#gearbox"
+    },
+    {
+      "slug": "PoleMix15",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#morph",
+      "name": "Pole Mix 15 — Stereo Multimode Filter",
+      "description": "Stereo pole mixer with 15 response shapes and independent stage taps",
+      "tags": [
+        "Filter",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "OptoDyn",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#afterglow",
+      "name": "Opto Dyn — Optical Dynamics Processor",
+      "description": "Stereo optical dynamics with external light and exposure memory",
+      "tags": [
+        "Compressor",
+        "Envelope follower"
+      ]
+    },
+    {
+      "slug": "SlewClip",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#corrosion",
+      "name": "Slew Clip — Stereo Distortion",
+      "description": "Stereo distortion with variable slew and continuous clipper blend",
+      "tags": [
+        "Distortion",
+        "Effect"
+      ]
+    },
+    {
+      "slug": "HPLPMatrix",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#feral",
+      "name": "HP LP Matrix — Dual Resonant Filter",
+      "description": "Dual resonant high-pass and low-pass with six routings and feedback",
+      "tags": [
+        "Filter",
+        "Dual"
+      ]
+    },
+    {
+      "slug": "TieglideCV",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#articulation",
+      "name": "Tieglide CV — Accent & Glide Processor",
+      "description": "Monophonic glide, tied gates and velocity-sensitive accent envelopes",
+      "tags": [
+        "Envelope generator",
+        "Slew limiter"
+      ]
+    },
+    {
+      "slug": "TieglideBass",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#venom",
+      "name": "Tieglide Bass — Monophonic Bass Voice",
+      "description": "Mono bass voice with external audio, slide and interacting accent sweeps",
+      "tags": [
+        "Synth voice",
+        "Oscillator"
+      ]
+    },
+    {
+      "slug": "PitchTrace",
+      "manualUrl": "https://docs.signal-cult.works/audio/analog/#extract",
+      "name": "Pitch Trace — Audio Analysis & CV",
+      "description": "Monophonic audio analysis with transient, pitch and confidence outputs",
+      "tags": [
+        "Envelope follower",
+        "Utility"
+      ]
+    },
+    {
+      "slug": "DVKick",
+      "name": "DV Kick",
+      "description": "Drum Voice — Kick with Short, Deep and Punch models, velocity and per-hit CV",
+      "tags": [
+        "Drum",
+        "Synth voice"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drums/#kick"
+    },
+    {
+      "slug": "DVSnare",
+      "name": "DV Snare",
+      "description": "Drum Voice — Snare with Tight, Body and Crack models, velocity and per-hit CV",
+      "tags": [
+        "Drum",
+        "Synth voice"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drums/#snare"
+    },
+    {
+      "slug": "DVHats",
+      "name": "DV Hats",
+      "description": "Drum Voice — Hats with Thin, Metal and Grain models, velocity and per-hit CV",
+      "tags": [
+        "Drum",
+        "Synth voice"
+      ],
+      "manualUrl": "https://docs.signal-cult.works/audio/drums/#hats"
     },
     {
       "slug": "Dust",
@@ -600,6 +700,18 @@
       ]
     },
     {
+      "slug": "Scan",
+      "manualUrl": "https://docs.signal-cult.works/video/#Scan",
+      "name": "Scan",
+      "description": "Play vector contours and signed distance fields as a polyphonic 1 V/oct oscillator or LFO",
+      "tags": [
+        "Visual",
+        "Oscillator",
+        "LFO",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Grade",
       "manualUrl": "https://docs.signal-cult.works/video/#Grade",
       "name": "Grade",
@@ -706,6 +818,15 @@
       ]
     },
     {
+      "slug": "AS-01",
+      "manualUrl": "https://docs.signal-cult.works/video/#AS-01",
+      "name": "AS-01",
+      "description": "XY and video phosphor display with separate beam, afterglow and graticule colors",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
       "slug": "VectorScope",
       "manualUrl": "https://docs.signal-cult.works/video/#VectorScope",
       "name": "Vector Scope",
@@ -803,6 +924,15 @@
       ]
     },
     {
+      "slug": "VectorMotion",
+      "manualUrl": "https://docs.signal-cult.works/video/#VectorMotion",
+      "name": "Vector Motion",
+      "description": "Animate vector anchors and Bezier handles with smooth jitter and circular motion under CV control",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
       "slug": "VectorArray",
       "manualUrl": "https://docs.signal-cult.works/video/#VectorArray",
       "name": "Array",
@@ -845,6 +975,15 @@
       "manualUrl": "https://docs.signal-cult.works/video/#VectorStyle",
       "name": "Vector Style",
       "description": "Style per-object vector fill, opacity and strokes with CV and attributes",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
+      "slug": "SdfToVec",
+      "manualUrl": "https://docs.signal-cult.works/video/#SdfToVec",
+      "name": "SDF to VEC",
+      "description": "Trace signed distance contours with dynamic IDs, CV selection and morphing",
       "tags": [
         "Visual"
       ]

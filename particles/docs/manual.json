@@ -594,6 +594,16 @@
       "site": "../tape/#tape",
       "offline": "Tape.html#tape",
       "versioned": "SignalCultAudio-{version}-Tape-Manual.html#tape"
+    },
+    "analog": {
+      "site": "../analog/#morph",
+      "offline": "Analog Suite.html#morph",
+      "versioned": "SignalCultAudio-{version}-AnalogSuite-Manual.html#morph"
+    },
+    "drums": {
+      "site": "../drums/#kick",
+      "offline": "Drums.html#kick",
+      "versioned": "SignalCultAudio-{version}-Drums-Manual.html#kick"
     }
   },
   "siblingLinks": [
@@ -644,6 +654,14 @@
     {
       "label": "Tape",
       "href": "@@LINK:tape@@"
+    },
+    {
+      "label": "Analog Suite",
+      "href": "@@LINK:analog@@"
+    },
+    {
+      "label": "Drums",
+      "href": "@@LINK:drums@@"
     }
   ]
 }

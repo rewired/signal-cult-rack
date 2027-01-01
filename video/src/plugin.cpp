@@ -496,6 +496,8 @@ static Frame profileRender(VideoEvaluator*, const RenderContext&, GraphOutput, G
 #endif
 
 static Frame readAnalogPort(VideoPort*,const RenderContext&);
+static constexpr char needVector[] = "Rack voltage: VEC required";
+static constexpr char needDistance[] = "Rack voltage: DIST required";
 static Frame readGraphInput(GraphInput key, const RenderContext& context, bool* patched) {
 	if (patched) *patched = false;
 	const auto* replay = context.offline;
@@ -506,8 +508,11 @@ static Frame readGraphInput(GraphInput key, const RenderContext& context, bool* 
 		auto* panel=APP->scene->rack->getModule(key.module);
 		auto* port=panel ? dynamic_cast<VideoPort*>(panel->getInput(key.port)) : nullptr;
 		auto* m=port ? dynamic_cast<VideoPorts*>(port->module) : nullptr;
-		auto* lane=m ? m->wire(key.port,false) : nullptr;
-		if (port && m && port->acceptsAnalog() && (!output || (lane && (lane->settings.load()&15)))) {
+		if (port && !port->acceptsAnalog() && !output) {
+			if (patched) *patched = true;
+			return {{}, port->kind == VideoKind::Vector ? needVector : needDistance};
+		}
+		if (port && m && port->acceptsAnalog() && (!output || port->forcedAnalog())) {
 			if (patched) *patched=true;
 			return readAnalogPort(port,context);
 		}
@@ -935,7 +940,21 @@ struct VectorRenderState;
 static Frame vectorHoverFrame(Frame source, Size canvas, Vec viewport,
 	std::shared_ptr<VectorRenderState>& renderer);
 
-struct Preview : widget::OpenGlWidget {
+// Rack dims the panel pass. Draw each live framebuffer exactly once, in
+// the light pass for instruments or the regular pass for scene overlays.
+struct VideoScreen : widget::OpenGlWidget {
+	bool overlay = false;
+	void draw(const DrawArgs& args) override {
+		if (overlay)
+			OpenGlWidget::draw(args);
+	}
+	void drawLayer(const DrawArgs& args, int layer) override {
+		if (!overlay && layer == 1)
+			OpenGlWidget::draw(args);
+	}
+};
+
+struct Preview : VideoScreen {
 	VideoProgram program;
 	PortWidget* input = nullptr;
 	std::function<Frame(const RenderContext&)> source;
@@ -944,6 +963,14 @@ struct Preview : widget::OpenGlWidget {
 	bool vectorScenePreview = false;
 	Size vectorCanvas{};
 	std::shared_ptr<VectorRenderState> vectorRenderer;
+
+	const char* missingFrameStatus() const {
+		if (frame.error)
+			return frame.error;
+		// Rack can defer the first framebuffer even after restoring the cable.
+		return input && input->module && input->getPort()->isConnected()
+			? "Waiting for video frame" : "Connect a video source";
+	}
 
 	Frame readSource(const RenderContext& context) {
 		if ((!input || !input->module) && !source)
@@ -1004,6 +1031,7 @@ struct VideoHoverPreview : widget::TransparentWidget {
 		box.size = Vec(174, 114);
 		preview->box = math::Rect(Vec(5, 5), Vec(164, 87));
 		slot = this;
+		preview->overlay = true;
 		preview->fullscreen = true;
 		addChild(preview);
 	}
@@ -1057,7 +1085,8 @@ struct VideoHoverPreview : widget::TransparentWidget {
 		TransparentWidget::draw(args);
 		const auto& frame = preview->frame;
 		const size_t count = frame.scene ? frame.scene->size() : 0;
-		const std::string info = preview->vectorScenePreview
+		const std::string info = (frame.error == needVector || frame.error == needDistance)
+			? frame.error : preview->vectorScenePreview
 			? (frame.scene && frame.texture.id ? string::f("VEC · %zu %s", count, count == 1 ? "element" : "elements")
 				: (frame.error ? "Vector error" : "No VEC scene"))
 			: (frame.texture.id ? sizeLabel(frame.texture.size) : (frame.error ? "Video error" : "No video frame"));
@@ -1073,7 +1102,7 @@ void VideoPort::closeHoverPreview() {
 
 void VideoPort::onEnter(const EnterEvent& event) {
 	SignalPort::onEnter(event);
-	if ((type != engine::Port::OUTPUT && kind != VideoKind::Vector) || !module || !settings::tooltips || APP->event->getDraggedWidget() || hoverPreview)
+	if ((type != engine::Port::OUTPUT && kind != VideoKind::Vector && kind != VideoKind::Distance) || !module || !settings::tooltips || APP->event->getDraggedWidget() || hoverPreview)
 		return;
 	if (previewNeedsCable && type == engine::Port::OUTPUT && !module->outputs[portId].isConnected())
 		return;
@@ -1108,6 +1137,7 @@ struct FullscreenPreview : widget::OpaqueWidget {
 		: moduleId(id), wasFullscreen(APP->window->isFullScreen()) {
 		box.size = APP->scene->box.size;
 		preview->box.size = box.size;
+		preview->overlay = true;
 		preview->fullscreen = true;
 		addChild(preview);
 	}
@@ -1139,7 +1169,7 @@ struct FullscreenPreview : widget::OpaqueWidget {
 		nvgFill(args.vg);
 		OpaqueWidget::draw(args);
 		if (!preview->frame.texture.id) {
-			const char* status = preview->frame.error ? preview->frame.error : "Connect a video source";
+			const char* status = preview->missingFrameStatus();
 			drawText(args.vg, box.size.div(2.f), status, 16.f, NVG_ALIGN_CENTER, rgb(0xf4f3ef), "Nunito-Bold.ttf");
 		}
 	}
@@ -1274,7 +1304,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 		Panel::draw(args);
 		const Frame& frame = preview->frame;
 		const std::string info = windowFailed ? "Could not open the preview window" : frame.texture.id ? sizeLabel(frame.texture.size)
-			: (frame.error ? frame.error : "Connect a video source");
+			: preview->missingFrameStatus();
 		drawText(args.vg, Vec(box.size.x / 2, 264), info, 11.f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
 	}
 };
@@ -1303,6 +1333,7 @@ struct MonitorPanel : Panel, VideoConsumer {
 #include "luma_probe.hpp"
 #include "luma_drive.hpp"
 #include "analog_ports.hpp"
+#include "scan.hpp"
 #include "broken_fm.hpp"
 #include "video_synth.hpp"
 #include "shape_noise.hpp"
@@ -1327,8 +1358,11 @@ struct MonitorPanel : Panel, VideoConsumer {
 
 #include "plate.hpp"
 #include "vector_text.hpp"
+#include "vector_motion.hpp"
+#include "sdf_to_vec.hpp"
 #include "vector_extended.hpp"
 #include "scenes_panel.hpp"
+#include "analog_scope.hpp"
 #include "ascend.hpp"
 
 #ifdef SC_COMBINED
@@ -1374,11 +1408,13 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createPortModel<TextCue, TextCuePanel>("TextCue"));
 	plugin->addModel(createPortModel<VectorShape, VectorShapePanel>("VectorShape"));
 	plugin->addModel(createPortModel<VectorSvg, VectorSvgPanel>("VectorSvg"));
+	plugin->addModel(createPortModel<VectorMotion, VectorMotionPanel>("VectorMotion"));
 	plugin->addModel(createPortModel<VectorArray, VectorArrayPanel>("VectorArray"));
 	plugin->addModel(createPortModel<VectorMerge, VectorMergePanel>("VectorMerge"));
 	plugin->addModel(createPortModel<VectorSelect, VectorSelectPanel>("VectorSelect"));
 	plugin->addModel(createPortModel<VectorTransform, VectorTransformPanel>("VectorTransform"));
 	plugin->addModel(createPortModel<VectorStyle, VectorStylePanel>("VectorStyle"));
+	plugin->addModel(createPortModel<SdfToVec, SdfToVecPanel>("SdfToVec"));
 	plugin->addModel(createPortModel<VectorRender, VectorRenderPanel>("VectorRender"));
 	plugin->addModel(createPortModel<TimeField, StudioPanel<TimeField>>("TimeField"));
 	plugin->addModel(createPortModel<Filter, StudioPanel<Filter>>("Filter"));
@@ -1407,6 +1443,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createPortModel<ChannelJoin, ChannelJoinPanel>("ChannelJoin"));
 	plugin->addModel(createPortModel<LumaProbe, LumaProbePanel>("LumaProbe"));
 	plugin->addModel(createPortModel<LumaDrive, LumaDrivePanel>("LumaDrive"));
+	plugin->addModel(createPortModel<Scan, ScanPanel>("Scan"));
 	plugin->addModel(createPortModel<ImageEffect<Pass::Grade>, ImageEffectPanel<Pass::Grade>>("Grade"));
 	plugin->addModel(createPortModel<Curves, CurvesPanel>("Curves"));
 	plugin->addModel(createPortModel<ColorRamp, ColorRampPanel>("ColorRamp"));
@@ -1422,6 +1459,7 @@ void registerVideo(rack::Plugin* plugin) {
 	plugin->addModel(createPortModel<DistanceField, VideoGeneratorPanel<DistanceField>>("DistanceField"));
 	plugin->addModel(createPortModel<SdfBoolean, VideoGeneratorPanel<SdfBoolean>>("SdfBoolean"));
 	plugin->addModel(createPortModel<Noise, VideoGeneratorPanel<Noise>>("Noise"));
+	plugin->addModel(createPortModel<AnalogScope, AnalogScopePanel>("AS-01"));
 	plugin->addModel(createPortModel<VectorScope, VectorScopePanel>("VectorScope"));
 	plugin->addModel(createPortModel<InterferenceField, VideoGeneratorPanel<InterferenceField>>("InterferenceField"));
 	plugin->addModel(createPortModel<RasterRupture, RasterRupturePanel>("RasterRupture"));

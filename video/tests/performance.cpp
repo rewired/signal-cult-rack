@@ -2246,6 +2246,7 @@ struct ManualTestClock {
 };
 
 #include "luma_analog.inc"
+#include "geometry_inputs.inc"
 
 void runPerformanceTests(){
 	static bool once=false;
@@ -2256,6 +2257,12 @@ void runPerformanceTests(){
 	std::ofstream log(std::filesystem::u8path(asset::user("perf.txt")));
 	try{
 		log<<glGetString(GL_RENDERER)<<std::endl;
+		if (std::getenv("SC_TEST_GEOMETRY")) {
+			ManualTestClock clock(APP->engine->getModule(1));
+			checkGeometryInputs(log);
+			APP->window->close();
+			return;
+		}
 		if (std::getenv("SC_TEST_LUMA")) {
 			ManualTestClock clock(APP->engine->getModule(1));
 			checkLuma(log);

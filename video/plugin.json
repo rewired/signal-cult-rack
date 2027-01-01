@@ -328,6 +328,18 @@
       ]
     },
     {
+      "slug": "Scan",
+      "manualUrl": "https://docs.signal-cult.works/video/#Scan",
+      "name": "Scan",
+      "description": "Play vector contours and signed distance fields as a polyphonic 1 V/oct oscillator or LFO",
+      "tags": [
+        "Visual",
+        "Oscillator",
+        "LFO",
+        "Polyphonic"
+      ]
+    },
+    {
       "slug": "Grade",
       "manualUrl": "https://docs.signal-cult.works/video/#Grade",
       "name": "Grade",
@@ -434,6 +446,15 @@
       ]
     },
     {
+      "slug": "AS-01",
+      "manualUrl": "https://docs.signal-cult.works/video/#AS-01",
+      "name": "AS-01",
+      "description": "XY and video phosphor display with separate beam, afterglow and graticule colors",
+      "tags": [
+        "Visual"
+      ]
+    },
+    {
       "slug": "VectorScope",
       "manualUrl": "https://docs.signal-cult.works/video/#VectorScope",
       "name": "Vector Scope",
@@ -522,6 +543,13 @@
       "tags": ["Visual"]
     },
     {
+      "slug": "VectorMotion",
+      "manualUrl": "https://docs.signal-cult.works/video/#VectorMotion",
+      "name": "Vector Motion",
+      "description": "Animate vector anchors and Bezier handles with smooth jitter and circular motion under CV control",
+      "tags": ["Visual"]
+    },
+    {
       "slug": "VectorArray",
       "manualUrl": "https://docs.signal-cult.works/video/#VectorArray",
       "name": "Array",
@@ -554,6 +582,13 @@
       "manualUrl": "https://docs.signal-cult.works/video/#VectorStyle",
       "name": "Vector Style",
       "description": "Style per-object vector fill, opacity and strokes with CV and attributes",
+      "tags": ["Visual"]
+    },
+    {
+      "slug": "SdfToVec",
+      "manualUrl": "https://docs.signal-cult.works/video/#SdfToVec",
+      "name": "SDF to VEC",
+      "description": "Trace signed distance contours with dynamic IDs, CV selection and morphing",
       "tags": ["Visual"]
     },
     {

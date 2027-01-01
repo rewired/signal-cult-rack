@@ -299,7 +299,7 @@ struct BlendPlusPanel : VideoNode {
 	static constexpr float routeButtonY = stripButtonY + stripButtonHeight + 3.f;
 
 	// One framebuffer for the whole row. Layer taps precede mute and opacity.
-	struct PreviewRow : widget::OpenGlWidget {
+	struct PreviewRow : VideoScreen {
 		BlendPlusPanel* panel;
 		VideoProgram program;
 		double lastDraw = -1.;

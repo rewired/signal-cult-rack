@@ -15,7 +15,7 @@ struct FormatMasterPanel : Panel {
 #endif
 		if (module) projectStorage().refresh();
 		auto* master = static_cast<FormatMaster*>(module);
-		if (!master || !master->digitalCables.load() || master->isBypassed()
+		if (!master || master->cableStyle.load() == FormatMaster::Native || master->isBypassed()
 				|| master->id < 0 || currentProjectFormat().master != master->id) {
 			cableOwner.reset();
 			return;
@@ -23,9 +23,9 @@ struct FormatMasterPanel : Panel {
 		if (!cableOwner) {
 			auto* rack = APP->scene->rack;
 			cableOwner = std::make_shared<DigitalCableLayer::Owner>();
-			rack->addChildBelow(new DigitalCableLayer::NativeCableLayer(cableOwner), rack->getCableContainer());
 			rack->addChildAbove(new DigitalCableLayer(cableOwner), rack->getCableContainer());
 		}
+		cableOwner->spiral = master->cableStyle.load() == FormatMaster::Spiral;
 	}
 
 	explicit FormatMasterPanel(FormatMaster* master) : Panel(master, 18, "Format Master") {
@@ -116,16 +116,24 @@ struct FormatMasterPanel : Panel {
 					if (auto* m = sc::findModule<FormatMaster>(id))
 						m->getParamQuantity(FormatMaster::SHOW_RENDER)->setValue(!m->outputSettings().monitor);
 				}));
-			menu->addChild(createCheckMenuItem("Digital video cables", "",
-				[id] { auto* m = sc::findModule<FormatMaster>(id); return m && m->digitalCables.load(); },
-				[id] {
-					if (auto* m = sc::findModule<FormatMaster>(id)) {
-						const bool before = m->digitalCables.load();
-						m->digitalCables.store(!before);
-						sc::pushPropertyAction<FormatMaster, bool>(m, "toggle digital video cables", before, !before,
-							[](FormatMaster* fm, bool v) { fm->digitalCables.store(v); });
-					}
-				}));
+			menu->addChild(createSubmenuItem("Video cable appearance", "", [id](ui::Menu* list) {
+				auto choice = [list, id](const char* label, int style) {
+					list->addChild(createCheckMenuItem(label, "", [id, style] {
+						auto* m = sc::findModule<FormatMaster>(id);
+						return m && m->cableStyle.load() == style;
+					}, [id, style] {
+						if (auto* m = sc::findModule<FormatMaster>(id)) {
+							int before = m->cableStyle.exchange(style);
+							if (before != style)
+								sc::pushPropertyAction<FormatMaster, int>(m, "change video cable appearance", before, style,
+									[](FormatMaster* fm, int v) { fm->cableStyle.store(v); });
+						}
+					}));
+				};
+				choice("Native Rack", FormatMaster::Native);
+				choice("Signal markers", FormatMaster::Markers);
+				choice("Digital spiral", FormatMaster::Spiral);
+			}));
 			menu->addChild(createCheckMenuItem("Half-size live canvas", "",
 				[id] { auto* m = sc::findModule<FormatMaster>(id); return m && m->halfPreview; },
 				[id] {

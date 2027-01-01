@@ -69,9 +69,9 @@ struct VectorControls : StyledModule {
 	TimedValue<bool> neutral{false};
 
 	VectorControls(std::array<VectorParam, N> controls, bool input, bool attributes, bool render,
-		const std::vector<std::string>& choices = {}, int extraParams = 0, int extraInputs = 0)
+		const std::vector<std::string>& choices = {}, int extraParams = 0, int extraInputs = 0, int extraOutputs = 0)
 		: specs(controls), choiceNames(choices) {
-		config(N * (attributes ? 3 : 2) + extraParams, N + int(input) + int(attributes) + extraInputs, render ? 4 : 1, 0);
+		config(N * (attributes ? 3 : 2) + extraParams, N + int(input) + int(attributes) + extraInputs, (render ? 4 : 1) + extraOutputs, 0);
 		for (int i = 0; i < N; ++i) {
 			const auto& p = specs[i];
 			if (!i && !choices.empty())
@@ -410,6 +410,37 @@ struct VectorShapePanel : EvaluationPanel<VectorPanel, VectorShapeState> {
 	explicit VectorShapePanel(VectorShape* m) : Adapter(m, "Shape") {
 		rows<5>(m, {"SHAPE", "RADIUS", "ASPECT", "SIDES", "DETAIL"}, true);
 		ports(-1);
+		constexpr float left = 49.f;
+		const float width = box.size.x - inset - portGroupWidth(1) - 8.f - left;
+		constexpr float top = 242.f;
+		constexpr float height = ioTop + ioHeight - top;
+		addChild(new Section({{left, top}, {width, height}}, Section::Glass));
+		if (!m) return;
+		auto* preview = new Preview;
+		preview->box = {{left + 2.f, top + 2.f}, {width - 4.f, height - 4.f}};
+		preview->fullscreen = true;
+		preview->vectorScenePreview = true;
+		preview->vectorCanvas = {int(width - 4.f), int(height - 4.f)};
+		preview->source = [this, last = std::shared_ptr<const scv::Scene>{}, thumb = Frame{}]
+				(const RenderContext& context) mutable {
+			auto frame = render(context, 0);
+			if (!frame.scene || renderer.keyScratch.size() < 3) return frame;
+			if (last == frame.scene) return thumb;
+			// Compress the radius range for legibility while preserving aspect
+			// and visible size modulation. Only the thumbnail gets this zoom.
+			const double r = renderer.keyScratch[1];
+			const double aspect = renderer.keyScratch[2];
+			const double zoom = .63 * std::pow(r, -.82) / std::max(1., aspect);
+			thumb = VectorShapeState::result(frame.scene->transform([zoom](size_t) {
+				scv::Transform t;
+				t.scale.x = t.scale.y = zoom;
+				return t;
+			}));
+			thumb.version = frame.version;
+			last = frame.scene;
+			return thumb;
+		};
+		addChild(preview);
 	}
 };
 

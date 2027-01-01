@@ -1,7 +1,8 @@
 param(
     [string]$RackHome = 'D:\Program Files\VCV',
     [string]$Fundamental = "$env:LOCALAPPDATA\Rack2\plugins-win-x64\Fundamental",
-    [string]$Probe = 'video\build\qaVideo.dll'
+    [string]$Probe = 'video\build\qaVideo.dll',
+    [switch]$Geometry
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot)
@@ -24,11 +25,14 @@ $wires = @()
 $fixture = Join-Path $session 'probe.json'
 @{version='2.6.6';modules=$modules;cables=$wires} | ConvertTo-Json -Depth 10 | Set-Content $fixture -Encoding ascii
 $previous = $env:SC_TEST_LUMA
+$previousGeometry = $env:SC_TEST_GEOMETRY
 try {
-    $env:SC_TEST_LUMA = "1"
+    $env:SC_TEST_LUMA = if (!$Geometry) { "1" } else { $null }
+    $env:SC_TEST_GEOMETRY = if ($Geometry) { "1" } else { $null }
     $process = Start-Process -FilePath (Join-Path $RackHome 'Rack.exe') -WorkingDirectory $RackHome -WindowStyle Hidden -PassThru -ArgumentList "-u `"$session`" -s `"$RackHome`" `"$fixture`""
 } finally {
     $env:SC_TEST_LUMA = $previous
+    $env:SC_TEST_GEOMETRY = $previousGeometry
 }
 if (!$process.WaitForExit(60000)) {
     $process.Kill()
@@ -36,4 +40,5 @@ if (!$process.WaitForExit(60000)) {
 }
 $report = Get-Content (Join-Path $session 'perf.txt')
 $report
-if ($process.ExitCode -ne 0 -or @($report)[-1] -notlike 'PASS Luma analog*') { throw 'Luma Rack probe failed' }
+$pass = if ($Geometry) { 'PASS geometry replay DIST' } else { 'PASS Luma analog*' }
+if ($process.ExitCode -ne 0 -or @($report)[-1] -notlike $pass) { throw 'Luma Rack probe failed' }

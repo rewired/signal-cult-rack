@@ -316,42 +316,8 @@ struct LockableCvKnob : sc::ui::LockableCvKnob<CvKnob> {
     }
 };
 
-struct SignalPort : sc::ui::ConnectionPort<PJ301MPort> {
-	const bool videoSignal;
-
-	explicit SignalPort(bool video) : videoSignal(video) {}
-
-	static bool isVideo(const PortWidget* port) {
-		const auto* typed = dynamic_cast<const SignalPort*>(port);
-		return typed && typed->videoSignal;
-	}
-
-	virtual bool acceptsAnalog() const { return false; }
-	bool acceptsDraggedCables() const {
-		for (CableWidget* cable : APP->scene->rack->getIncompleteCables()) {
-			PortWidget* fixed = type == engine::Port::INPUT ? cable->outputPort : cable->inputPort;
-			if (fixed && isVideo(fixed) != videoSignal) {
-				auto* video = videoSignal ? this : dynamic_cast<const SignalPort*>(fixed);
-				if (!video || !video->acceptsAnalog()) return false;
-			}
-		}
-		return true;
-	}
-
-	void onDragEnter(const DragEnterEvent& event) override {
-		if (acceptsDraggedCables())
-			PJ301MPort::onDragEnter(event);
-	}
-
-	void onDragDrop(const DragDropEvent& event) override {
-		if (acceptsDraggedCables())
-			PJ301MPort::onDragDrop(event);
-	}
-};
-
-struct CvPort : SignalPort {
-	CvPort() : SignalPort(false) {}
-};
+using SignalPort = sc::ui::ConnectionPort<PJ301MPort>;
+struct CvPort : SignalPort {};
 
 struct VideoHoverPreview;
 
@@ -379,13 +345,20 @@ struct VideoPort : SignalPort {
 	bool previewNeedsCable = false;
 
 	std::shared_ptr<AnalogPortState> analog;
-	bool acceptsAnalog() const override {
-		return kind==VideoKind::Image || kind==VideoKind::Mask || kind==VideoKind::Channel;
+	// Scan consumes voltages directly in its own DSP. Graph inputs use the shared decoder.
+	bool directScan = false;
+	bool acceptsAnalog() const {
+		return !directScan && (type == engine::Port::INPUT ||
+			kind==VideoKind::Image || kind==VideoKind::Mask || kind==VideoKind::Channel);
+	}
+	bool forcedAnalog() const {
+		auto* ports = dynamic_cast<VideoPorts*>(module);
+		auto* lane = ports && type == engine::Port::INPUT && acceptsAnalog() ? ports->wire(portId, false) : nullptr;
+		return lane && (lane->settings.load() & 15);
 	}
 	void step() override;
 	void appendContextMenu(ui::Menu*) override;
 	void onContextDestroy(const ContextDestroyEvent&) override;
-	VideoPort() : SignalPort(true) {}
 	~VideoPort() override;
 
 	void onEnter(const EnterEvent& event) override;

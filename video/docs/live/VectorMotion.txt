@@ -1,0 +1,9 @@
+149,81|Jitter|Increase random displacement of the anchors. Use the center for the base and the outer ring for signed CV depth on each row.
+149,115|Jitter Hz|Set the speed of the smooth random motion in Hz.
+149,149|Orbit|Increase the radius of circular motion.
+149,183|Orbit Hz|Set the orbit frequency in Hz.
+149,217|Handles|Adjust how much the curve handles move with the animation.
+90,259|Load|Check the anchor count. Reduce the input complexity if the warning lights up.
+31,306|VEC in|Connect the original vector scene.
+63,306|Reset|A rising gate restarts the motion.
+149,306|VEC out|Send the animated paths to Vector Render or Scan.
