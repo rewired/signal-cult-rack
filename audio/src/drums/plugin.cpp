@@ -44,6 +44,9 @@ template <Instrument I> struct Drum : sc::ui::CvBankModule {
         return sc::ui::evaluateCvModulation(base(i), params[i + Count].getValue(), volts(i), -10, 10, false);
     }
     int selectedModel() { return int(2 * mod(ModelSelect).liveNorm + .5f); }
+    void onSampleRateChange(const SampleRateChangeEvent& e) override {
+        voice.changeRate(e.sampleRate);
+    }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
         hit.reset();

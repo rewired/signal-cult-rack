@@ -1,5 +1,6 @@
 #pragma once
 #include "luma_codec.hpp"
+#include <array>
 #include "../vector/include/scv/mesh.hpp"
 
 namespace video {
@@ -29,13 +30,38 @@ struct VectorScan {
 		// Cap expansion of instanced outlines independently of the scene's
 		// source point limit. Keep the first complete paths in scene order.
 		constexpr size_t budget = 65536;
+		// Array instances share local curves. Keep a small, per-scan cache so
+		// animated geometry never reuses a previous frame's points. The slot
+		// is only a hint: check both path identity and flattening tolerance.
+		struct Outline {
+			const scv::Path* path = nullptr;
+			double tolerance = 0.;
+			size_t cost = 0;
+			std::vector<scv::Vec> line;
+		};
+		std::array<Outline, 32> outlines;
 		size_t points = 0;
 		auto trace = [&](size_t index, const scv::Affine& matrix) {
 			const double scale = std::max(std::hypot(matrix.a, matrix.b), std::hypot(matrix.c, matrix.d));
 			if (!(scale > 0.)) return;
+			const double tolerance = .0002 / scale;
+			size_t slot = index;
 			for (const auto& path : topology.library[index].paths) {
 				if (points >= budget) return;
-				auto line = scv::flattenPath(path, .0002 / scale, points);
+				auto& entry = outlines[slot++ % outlines.size()];
+				if (entry.path != &path || entry.tolerance != tolerance) {
+					const auto before = points;
+					entry.line = scv::flattenPath(path, tolerance, points);
+					entry.path = &path;
+					entry.tolerance = tolerance;
+					// Closed paths can discard a duplicate endpoint after counting it.
+					entry.cost = points - before;
+				} else {
+					points += entry.cost;
+					if (points > scv::maxPoints)
+						throw std::length_error("Flattening limit");
+				}
+				const auto& line = entry.line;
 				if (line.size() < 2) continue;
 				auto first = matrix(line.front()), prev = first;
 				for (size_t j = 1; j < line.size(); ++j) {

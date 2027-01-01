@@ -2,7 +2,7 @@
 
 [Manuals and downloads](https://docs.signal-cult.works/) · [Published releases](https://github.com/rewired/signal-cult-rack/releases) · [2.2.0 guide](docs/2.2.0.md)
 
-## Unreleased
+## 2.4.0
 
 ### Breaking change for local test builds
 
@@ -11,7 +11,11 @@ Use the updated Petal Voice example. For other patches, keep a backup and
 record the settings and connections in the previous build. Add AS-01 to
 a copy of the patch, restore its controls and reconnect the cables.
 
-## 2.4.0
+### Maintenance
+
+- Preserve XY voltages on native VEC cables while reusing repeated curves. Scan builds its harmonic tables without a panel and includes the highest band at low pitch.
+- Keep stereo effects normalized from left to right in bypass. Slew Clip uses the 48 kHz pole response at other rates. DV voices retain their noise clock above 48 kHz and follow rate changes during a hit.
+- Keep the color editor selection within the refreshed text. SDF to VEC requests a connection before reporting contour counts. AS-01 spans successive frames within its retained history.
 
 ### Audio
 

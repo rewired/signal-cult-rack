@@ -25,8 +25,28 @@ template <Instrument I> struct Voice {
     float low = 0, high = 0, pole = 0, edge = 0, texture = 0, mix = 0, gain = 0;
     float previous = 0, bridge = 0, bridgeRate = 0, crossfade = 0;
 
+    // Clock the noise source at the reference rate above 48 kHz. A held
+    // sample keeps the noise power in the audio band without a gain boost.
+    float noisePhase = 0, noiseStep = 1, heldNoise = 0, priorNoise = 0, sampleRate = 48000;
+
+    void changeRate(float rate) {
+        if (rate <= 0 || rate == sampleRate) return;
+        const float ratio = sampleRate / rate;
+        for (float& increment : step) increment *= ratio;
+        for (float* coefficient : {&fade, &drop, &attack, &bridgeRate})
+            *coefficient = std::pow(*coefficient, ratio);
+        pole = 1 - std::pow(1 - pole, ratio);
+        edge = 1 - std::pow(1 - edge, ratio);
+        sampleRate = rate;
+        noiseStep = std::min(1.f, 48000.f / rate);
+    }
+
     void strike(float rate, Machine machine, float tune, float decay, float tone, float snap, float level,
                 float velocity, bool open = false) {
+        sampleRate = rate;
+        noiseStep = std::min(1.f, 48000.f / rate);
+        noisePhase = 1.f;
+        heldNoise = priorNoise = 0;
         model = machine;
         const Profile& p = profiles[I][model];
         const float ratio = std::exp2((tune - .5f) * (I == Hats ? 1.f : 2.f));
@@ -57,8 +77,17 @@ template <Instrument I> struct Voice {
     float next() {
         if (env < .00001f)
             return previous = 0;
-        seed = seed * 1664525u + 1013904223u;
-        const float noise = float(seed >> 8) * (1.f / 8388608) - 1;
+        if (noisePhase >= 1.f) {
+            noisePhase -= 1.f;
+            seed = seed * 1664525u + 1013904223u;
+            priorNoise = heldNoise;
+            heldNoise = float(seed >> 8) * (1.f / 8388608) - 1;
+        }
+        // Interpolate the cymbal excitation to limit high-band images
+        // before the resonant high-pass stage at higher engine rates.
+        const float noise = I == Hats && noiseStep < 1.f
+            ? priorNoise + (heldNoise - priorNoise) * noisePhase : heldNoise;
+        noisePhase += noiseStep;
         float sample;
         if constexpr (I == Hats) {
             float metal = 0;
@@ -93,9 +122,9 @@ template <Instrument I> struct Voice {
             }
         }
         env *= fade;
-        bend *= drop;
-        transient *= attack;
-        crossfade *= bridgeRate;
+        bend = bend < 1e-20f ? 0.f : bend * drop;
+        transient = transient < 1e-20f ? 0.f : transient * attack;
+        crossfade = crossfade < 1e-20f ? 0.f : crossfade * bridgeRate;
         const float hit = std::clamp(sample * env, -2.f, 2.f) * gain;
         previous = bridge * crossfade + hit * (1 - crossfade);
         return previous;

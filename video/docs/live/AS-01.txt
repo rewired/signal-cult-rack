@@ -1,7 +1,7 @@
 145,66|Size|Scale both axes together. Each CV row has a signed Influence ring around its base knob.
 145,98|Gain X|Scale horizontal deflection.
 145,130|Gain Y|Scale vertical deflection.
-145,162|Focus|Adjust the sharpness of the trace.
+145,162|Focus|Adjust the sharpness of the trace. The beam covers at least 17 ms when available and includes new samples since the last draw, up to 16,384 samples.
 317,66|Bloom|Spread light around bright strokes.
 317,98|Decay|Lengthen or shorten the afterglow.
 317,130|Brightness|Set the intensity of the beam.

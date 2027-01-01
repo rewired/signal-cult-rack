@@ -47,11 +47,14 @@ struct Pedal {
     cone::Decimator down;
     double bass = 0, amp = 0, tone = 0, dc = 0;
     double tick(double input, double fs, const Controls& p) {
+        // Preserve the 48 kHz response at the oversampled processing rate.
+        const double alpha = .1 + .8 * p[2];
+        const double pole = fs == 48000 ? alpha : 1 - std::pow(1 - alpha, 48000. / fs);
         auto step = [&](double x) {
             double pre = x - (1 - p[1]) * follow(bass, x, fs * .001);
             double target = (1 + 90 * p[0] * p[0]) * pre;
             double stepLimit = (800 + 180000 * p[2] * p[2]) / (2 * fs);
-            amp += std::clamp((target - amp) * (.1 + .8 * p[2]), -stepLimit, stepLimit);
+            amp += std::clamp((target - amp) * pole, -stepLimit, stepLimit);
             double rail = .45 + 3 * p[6], v = rail * sat(amp / rail);
             double t = (.08 + p[3]) * (1 + (v < 0 ? -1 : 1) * p[4] * .75);
             double q = v / t;

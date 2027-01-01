@@ -254,6 +254,7 @@
       "name": "Opto Dyn — Optical Dynamics Processor",
       "description": "Stereo optical dynamics with external light and exposure memory",
       "tags": [
+        "Polyphonic",
         "Compressor",
         "Envelope follower"
       ]
@@ -264,6 +265,7 @@
       "name": "Slew Clip — Stereo Distortion",
       "description": "Stereo distortion with variable slew and continuous clipper blend",
       "tags": [
+        "Polyphonic",
         "Distortion",
         "Effect"
       ]
@@ -274,6 +276,7 @@
       "name": "HP LP Matrix — Dual Resonant Filter",
       "description": "Dual resonant high-pass and low-pass with six routings and feedback",
       "tags": [
+        "Polyphonic",
         "Filter",
         "Dual"
       ]

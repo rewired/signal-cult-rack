@@ -126,6 +126,10 @@ struct SdfToVecPanel : EvaluationPanel<VectorPanel, SdfToVecState> {
 				status->text = "DIST";
 				return;
 			}
+			if (!m->outputs[0].isConnected()) {
+				status->text = "Connect VEC";
+				return;
+			}
 			int n = int(renderer.curves.size());
 			if (n > 0 && m->mode() == 3) {
 				auto pos = contours::morphPosition(n, m->value(SdfToVec::MIX));

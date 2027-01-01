@@ -312,6 +312,7 @@ void VideoPort::step() {
 			rx->inputKind.store(kind, std::memory_order_relaxed);
 			rx->enabled.store(receive, std::memory_order_release);
 		}
+		if (!receive && analog && glfwGetCurrentContext()) analog.reset();
 		return;
 	}
 	auto* tx=static_cast<AnalogSender*>(m->wire(portId,true,connected));

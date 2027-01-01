@@ -149,8 +149,14 @@ test-text-cue:
 	$(CXX) -std=c++17 -Wall -Wextra -Werror tests/text_cue.cpp -o build/text-cue-test
 	./build/text-cue-test
 
+.PHONY: test-vector-scan
+test-vector-scan:
+	mkdir -p build
+	$(CXX) -std=c++17 -Wall -Wextra -Werror tests/vector_scan.cpp -o build/vector-scan-test
+	./build/vector-scan-test
+
 .PHONY: test-native
-test-native: test-sdf-contours test-glb test-shader-rite test-vector-mesh test-svg-document test-text-cue
+test-native: test-vector-scan test-sdf-contours test-glb test-shader-rite test-vector-mesh test-svg-document test-text-cue
 	$(CXX) -std=c++17 tests/resolution.cpp -o build/resolution
 	./build/resolution
 	$(CXX) -std=c++17 -Wall -Wextra -Werror tests/vector_motion.cpp -o build/vector-motion-test

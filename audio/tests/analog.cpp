@@ -35,6 +35,18 @@ template <class T> void stress(double fs) {
 }
 int main() {
     for (double fs : {44100., 48000., 96000., 192000.}) {
+        // Small-signal Pole response at minimum slew, referenced to 48 kHz.
+        Pedal pedal;
+        double inputEnergy = 0, outputEnergy = 0;
+        for (int i = 0; i < fs / 2; ++i) {
+            double x = .001 * std::sin(2 * pi * 4000 * i / fs);
+            double y = pedal.tick(x, fs, {0, 1, 0, .5, 0, 12000, 1, 1, 1, 5});
+            if (i >= fs / 4) {
+                inputEnergy += x * x;
+                outputEnergy += y * y;
+            }
+        }
+        assert(std::abs(10 * std::log10(outputEnergy / inputEnergy) + 8.97) < .1);
         stress<PoleMix15>(fs);
         stress<OptoDyn>(fs);
         stress<SlewClip>(fs);

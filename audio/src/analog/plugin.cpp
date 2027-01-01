@@ -50,12 +50,29 @@ template <class T> struct Voice : sc::ui::CvBankModule {
             configBypass(1, 1);
         }
     }
+    void clearDisplay() {
+        for (auto& level : levels) level.store(0.f, std::memory_order_relaxed);
+        for (auto& point : trace) point.store(0.f, std::memory_order_relaxed);
+        head.store(0, std::memory_order_release);
+    }
+    void processBypass(const ProcessArgs& args) override {
+        Module::processBypass(args);
+        if constexpr (!mono) {
+            if (!inputs[1].isConnected() && inputs[0].isConnected()) {
+                const int channels = inputs[0].getChannels();
+                outputs[1].setChannels(channels);
+                for (int ch = 0; ch < channels; ++ch)
+                    outputs[1].setVoltage(inputs[0].getVoltage(ch), ch);
+            }
+        }
+    }
     void onReset(const ResetEvent& e) override {
+        clearDisplay();
         Module::onReset(e);
         active = 0;
     }
     void onSampleRateChange(const SampleRateChangeEvent&) override { active = 0; }
-    void onBypass(const BypassEvent&) override { active = 0; }
+    void onBypass(const BypassEvent&) override { active = 0; clearDisplay(); }
     float base(int i) {
         auto c = L::controls[i];
         return (params[i].getValue() - c.low) / (c.high - c.low);

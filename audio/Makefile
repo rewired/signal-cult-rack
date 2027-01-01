@@ -6,6 +6,7 @@ SOURCES += src/rotor/plugin.cpp
 build/src/rotor/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 build/src/nixie/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 SOURCES += src/ampcone/plugin.cpp src/analog/plugin.cpp src/drums/plugin.cpp
+build/src/drums/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 build/src/analog/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
 build/src/ampcone/plugin.cpp.o: CXXFLAGS += -fno-finite-math-only
 # The combined build registers the same instrument through the video node adapter.

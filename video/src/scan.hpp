@@ -2,6 +2,8 @@
 #include "latest_frame.hpp"
 #include "luma_codec.hpp"
 #include <dsp/fft.hpp>
+#include <chrono>
+#include <thread>
 #include <sc/passive_display.hpp>
 
 namespace video {
@@ -42,7 +44,7 @@ struct ScanCapture {
 	}
 };
 
-// The panel prepares harmonic-limited tables off the audio thread.
+// A module-owned worker prepares harmonic-limited tables off the audio thread.
 // The audio thread owns its reader slot until the next consume().
 struct ScanBank {
 	static constexpr int size = 2048, levels = 11;
@@ -119,11 +121,37 @@ struct Scan : StyledModule {
 		configOutput(X,"Vector X"); configOutput(Y,"Vector Y");
 		configOutput(FIELD,"Distance waveform"); configOutput(SUM,"X / distance mix");
 		configOutput(EOC,"End of cycle");
+		worker = std::thread([this] { prepareBanks(); });
+	}
+	~Scan() override {
+		stopping.store(true);
+		worker.join();
 	}
 	json_t* dataToJson() override { return sc::ui::CvBankModule::dataToJson(); }
 	void dataFromJson(json_t* j) override { sc::ui::CvBankModule::dataFromJson(j); }
 
-	LatestFrame<ScanCapture> captures;
+	// Separate SPSC queues for engine -> worker and worker -> optional display.
+	LatestFrame<ScanCapture> captures, display;
+	std::atomic<bool> stopping{false};
+	std::thread worker;
+	void prepareBanks() {
+		dsp::RealFFT fft{ScanBank::size};
+		ScanCapture last;
+		while (!stopping.load()) {
+			auto* c = captures.consume();
+			if (!c) {
+				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+				continue;
+			}
+			if (c->generation==last.generation && c->vec==last.vec && c->dist==last.dist &&
+				c->path==last.path && c->position==last.position && c->radius==last.radius &&
+				c->x==last.x && c->y==last.y && c->field==last.field) continue;
+			banks.writing().build(*c,fft);
+			banks.publishWritten();
+			display.publish(*c);
+			last=*c;
+		}
+	}
 	LatestFrame<ScanBank> banks;
 	const ScanBank* active = nullptr;
 	std::atomic<unsigned> generation{1};
@@ -201,7 +229,7 @@ struct Scan : StyledModule {
 			float p=float(voice.phase)+v[PHASE];
 			p-=std::floor(p);
 			if(!n && !(args.frame&31)) { frequency.store(hz); cursor.store(p); }
-			const float level=clamp(std::log2(std::max(1.f,delta*ScanBank::size))+1.f,0.f,10.f);
+			const float level=clamp(std::log2(std::max(.5f,delta*ScanBank::size))+1.f,0.f,10.f);
 			float signal[3];
 			for(int a=0;a<3;++a) {
 				const float raw=valid ? active->sample(a,p,level) : 0.f;
@@ -223,7 +251,6 @@ struct Scan : StyledModule {
 };
 
 struct ScanPanel : Panel {
-	dsp::RealFFT fft{ScanBank::size};
 	ScanCapture last;
 	ScanPanel(Scan* m) : Panel(m,24,"Scan") {
 		addChild(new Section({Vec(inset,50),Vec(150,224)},Section::Controls,7));
@@ -302,14 +329,7 @@ struct ScanPanel : Panel {
 		Panel::step();
 		auto* m=static_cast<Scan*>(module);
 		if(!m) return;
-		auto* c=m->captures.consume();
-		if(!c) return;
-		if(c->generation==last.generation && c->vec==last.vec && c->dist==last.dist &&
-			c->path==last.path && c->position==last.position && c->radius==last.radius &&
-			c->x==last.x && c->y==last.y && c->field==last.field) return;
-		m->banks.writing().build(*c,fft);
-		m->banks.publishWritten();
-		last=*c;
+		if (auto* c=m->display.consume()) last=*c;
 	}
 };
 

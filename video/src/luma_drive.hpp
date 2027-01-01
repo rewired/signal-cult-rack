@@ -38,7 +38,7 @@ struct AnalogCapture {
 			float v=port.getVoltage(c);
 			if (!std::isfinite(v)) return 0.f;
 			if (selected == geometryInput::Gated && c == 2) return pen.isHigh() ? 1.f : 0.f;
-			if (selected >= geometryInput::Closed && range == 2) return v * .5f;
+			if (selected >= geometryInput::Closed && range == 2) return clamp(v * .5f,-80.f,80.f);
 			if (range==1) v-=5.f;
 			if (range==2 && channels==1) v/=16.f;
 			return clamp(v,-80.f,80.f);
