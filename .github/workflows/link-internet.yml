@@ -74,8 +74,34 @@ jobs:
           done
       - if: runner.os != 'Windows'
         run: bash check.sh
-      - if: runner.os == 'Windows'
-        run: cargo test --locked --release --lib
+      - name: Install Windows probe toolchain
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc make tar curl
+      - name: Build Windows Rack engine probe
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")/link/internet"
+          # Match the Jansson version used by the Rack transport tests.
+          curl -fsSL --retry 3 https://github.com/akheron/jansson/releases/download/v2.12/jansson-2.12.tar.gz -o target/jansson.tar.gz
+          echo "5f8dec765048efac5d919aded51b26a32a05397ea207aa769ff6b53c7027d2c9  target/jansson.tar.gz" | sha256sum -c -
+          tar xzf target/jansson.tar.gz -C target
+          (cd target/jansson-2.12 && ./configure --disable-shared --enable-static CFLAGS="-O2 -std=gnu11" && make -C src -j3)
+          # Use independent discovery ports, as in check.ps1 and check.sh.
+          sed 's/constexpr uint16_t discoveryPort = 53549;/const uint16_t discoveryPort = uint16_t(std::atoi(std::getenv("PROBE_PORT")));/' ../src/network.cpp > target/network.cpp
+          grep -q PROBE_PORT target/network.cpp
+          g++ -std=c++17 -I../src -Itarget/jansson-2.12/src probe.cpp target/network.cpp ../src/crypto.cpp \
+            target/jansson-2.12/src/.libs/libjansson.a -lws2_32 -liphlpapi -lbcrypt -o target/probe.exe
+          echo "SC_TEST_PROBE=$(cygpath -aw target/probe.exe)" >> "$GITHUB_ENV"
+          cygpath -aw /mingw64/bin >> "$GITHUB_PATH"
+      - name: Test Windows TCP and WebRTC with both Rack engines
+        if: runner.os == 'Windows'
+        run: cargo test --locked --release --lib -- --include-ignored --nocapture
       - name: Exercise both streams through a local TURN relay
         if: runner.os == 'Linux'
         run: |
