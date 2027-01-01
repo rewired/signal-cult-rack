@@ -2,8 +2,6 @@
 #include "latest_frame.hpp"
 #include "luma_codec.hpp"
 #include <dsp/fft.hpp>
-#include <chrono>
-#include <thread>
 #include <sc/passive_display.hpp>
 
 namespace video {
@@ -44,30 +42,32 @@ struct ScanCapture {
 	}
 };
 
-// A module-owned worker prepares harmonic-limited tables off the audio thread.
+// The panel prepares harmonic-limited tables off the audio thread.
 // The audio thread owns its reader slot until the next consume().
 struct ScanBank {
 	static constexpr int size = 2048, levels = 11;
 	using Wave = std::array<float,size>;
 	alignas(16) Wave waves[3][levels];
 	unsigned generation = 0;
-	void build(const ScanCapture& c, dsp::RealFFT& fft) {
-		generation = c.generation;
-		alignas(16) float bins[2*size]{};
-		for (int axis=0;axis<3;++axis) {
-			auto& w = waves[axis];
-			for (int i=0;i<size;++i) {
-				float t = float(i)/size;
-				w[0][i] = axis==2 ? c.distance(t) : ScanCapture::periodic(axis ? c.y : c.x,t);
+	// One bounded slice per audio sample. A bank is never heard while being written.
+	static constexpr int chunks=32, steps=chunks+levels;
+	void buildStep(const ScanCapture& c, dsp::RealFFT& fft, float* bins, int step) {
+		const int axis=step/steps, part=step%steps;
+		auto& w=waves[axis];
+		if(part<chunks) {
+			for(int i=part*(size/chunks);i<(part+1)*(size/chunks);++i) {
+				const float t=float(i)/size;
+				w[0][i]=axis==2 ? c.distance(t) : ScanCapture::periodic(axis ? c.y : c.x,t);
 			}
+		} else if(part==chunks) {
 			fft.rfft(w[0].data(),bins);
 			bins[1]=0.f;
-			for (int j=1;j<levels;++j) {
-				const int harmonics = size >> (j+1);
-				std::fill(bins+2*(harmonics+1),bins+size,0.f);
-				fft.irfft(bins,w[j].data());
-				fft.scale(w[j].data());
-			}
+		} else {
+			const int j=part-chunks;
+			const int harmonics=size>>(j+1);
+			std::fill(bins+2*(harmonics+1),bins+size,0.f);
+			fft.irfft(bins,w[j].data());
+			fft.scale(w[j].data());
 		}
 	}
 	float sample(int axis,float phase,float level) const {
@@ -121,39 +121,28 @@ struct Scan : StyledModule {
 		configOutput(X,"Vector X"); configOutput(Y,"Vector Y");
 		configOutput(FIELD,"Distance waveform"); configOutput(SUM,"X / distance mix");
 		configOutput(EOC,"End of cycle");
-		worker = std::thread([this] { prepareBanks(); });
-	}
-	~Scan() override {
-		stopping.store(true);
-		worker.join();
 	}
 	json_t* dataToJson() override { return sc::ui::CvBankModule::dataToJson(); }
 	void dataFromJson(json_t* j) override { sc::ui::CvBankModule::dataFromJson(j); }
 
-	// Separate SPSC queues for engine -> worker and worker -> optional display.
-	LatestFrame<ScanCapture> captures, display;
-	std::atomic<bool> stopping{false};
-	std::thread worker;
-	void prepareBanks() {
-		dsp::RealFFT fft{ScanBank::size};
-		ScanCapture last;
-		while (!stopping.load()) {
-			auto* c = captures.consume();
-			if (!c) {
-				std::this_thread::sleep_for(std::chrono::milliseconds(2));
-				continue;
-			}
-			if (c->generation==last.generation && c->vec==last.vec && c->dist==last.dist &&
-				c->path==last.path && c->position==last.position && c->radius==last.radius &&
-				c->x==last.x && c->y==last.y && c->field==last.field) continue;
-			banks.writing().build(*c,fft);
-			banks.publishWritten();
-			display.publish(*c);
-			last=*c;
-		}
+	LatestFrame<ScanCapture> captures;
+	ScanCapture pending;
+	ScanBank banks[2]{};
+	dsp::RealFFT fft{ScanBank::size};
+	alignas(16) float bins[2*ScanBank::size]{};
+	ScanBank* active = nullptr;
+	int writer=0, stepIndex=-1;
+	bool advanceBank() {
+		if(stepIndex<0) return false;
+		auto& bank=banks[writer];
+		bank.buildStep(pending,fft,bins,stepIndex++);
+		if(stepIndex<3*ScanBank::steps) return false;
+		bank.generation=pending.generation;
+		active=&bank;
+		writer=1-writer;
+		stepIndex=-1;
+		return true;
 	}
-	LatestFrame<ScanBank> banks;
-	const ScanBank* active = nullptr;
 	std::atomic<unsigned> generation{1};
 	std::atomic<float> frequency{0}, cursor{0};
 	std::atomic<float> live[KNOBS]{};
@@ -196,14 +185,19 @@ struct Scan : StyledModule {
 		if(i==luma::count-1 && c.generation==gen) {
 			c.path=choice(PATH);
 			c.position=value(POSITION); c.radius=value(RADIUS);
-			captures.publishWritten();
+			if(c.generation!=pending.generation || c.vec!=pending.vec || c.dist!=pending.dist ||
+				c.path!=pending.path || c.position!=pending.position || c.radius!=pending.radius ||
+				c.x!=pending.x || c.y!=pending.y || c.field!=pending.field) {
+				pending=c;
+				stepIndex=0;
+				captures.publishWritten();
+			}
 		}
 	}
 	void process(const ProcessArgs& args) override {
 		const unsigned gen=generation.load(std::memory_order_relaxed);
 		capture(args.frame,gen);
-		const auto* next=banks.consume();
-		if(next) active=next;
+		const bool next=advanceBank();
 		const bool valid=active && active->generation==gen;
 		float v[KNOBS];
 		for(int i=0;i<KNOBS;++i) {
@@ -329,7 +323,9 @@ struct ScanPanel : Panel {
 		Panel::step();
 		auto* m=static_cast<Scan*>(module);
 		if(!m) return;
-		if (auto* c=m->display.consume()) last=*c;
+		auto* c=m->captures.consume();
+		if(!c) return;
+		last=*c;
 	}
 };
 

@@ -140,7 +140,7 @@ struct DigitalCableLayer : widget::TransparentWidget {
 			auto* output = out->getPort();
 			float opacity = settings::cableOpacity;
 			if (hover == out || hover == in) opacity = 1.f;
-			else if (output->getChannels() == 0) opacity *= .5f;
+			else if (out->missingFrame || output->getChannels() == 0) opacity *= .5f;
 			if (opacity <= 0.f || cable->color.a <= 0.f) continue;
 
 			// Match Rack 2.6.6 CableWidget endpoints and slump. Only the

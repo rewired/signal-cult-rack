@@ -343,6 +343,7 @@ struct VideoPort : SignalPort {
 	VideoKind kind = VideoKind::Image;
 	VideoHoverPreview* hoverPreview = nullptr;
 	bool previewNeedsCable = false;
+	bool missingFrame = false; // UI-only signal presence, independent of voltage.
 
 	std::shared_ptr<AnalogPortState> analog;
 	// Scan consumes voltages directly in its own DSP. Graph inputs use the shared decoder.

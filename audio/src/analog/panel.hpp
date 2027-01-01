@@ -116,14 +116,19 @@ template <class T> struct Panel : sc::ui::CvBankPanel {
                   k = j < first ? 105 : 230;
             auto* port = createInputCentered<InputPort>({x, y}, m, V::ni + i);
             addInput(port);
+            const std::string unit = L::controls[i].unit;
+            const bool tapered = unit == " Hz" || unit == " ms";
             auto addPair = (m && m->paramQuantities[i]->snapEnabled)
                 ? &addCvKnobPair<InfluenceRingKnob, SteppedBaseCenterKnob>
-                : &addCvKnobPair<>;
+                : tapered ? &addCvKnobPair<InfluenceRingKnob, LogBaseCenterKnob> : &addCvKnobPair<>;
             auto pair = addPair(
                 *this, {k, y}, m, i, V::n + i,
-                [m, i] {
+                [m, i, tapered] {
                     CvKnobVisualState s;
                     auto c = L::controls[i];
+                    auto display = [=](float v) {
+                        return tapered ? LogBaseCenterKnob::travel(v,c.low,c.high) : v;
+                    };
                     s.baseNorm = (c.initial - c.low) / (c.high - c.low);
                     if (m) {
                         auto mod = m->mod(i, 0);
@@ -138,11 +143,15 @@ template <class T> struct Panel : sc::ui::CvBankPanel {
                                 static thread_local float dots[16];
                                 s.polyVoices = cv.getChannels();
                                 for (int v = 0; v < s.polyVoices; v++)
-                                    dots[v] = m->mod(i, v).liveNorm;
+                                    dots[v] = display(m->mod(i, v).liveNorm);
                                 s.polyLiveNorms = dots;
                             }
                         }
                     }
+                    s.baseNorm = display(s.baseNorm);
+                    s.spanLow = display(s.spanLow);
+                    s.spanHigh = display(s.spanHigh);
+                    s.liveNorm = display(s.liveNorm);
                     return s;
                 },
                 [m]() -> const sc::AccentSpec& {

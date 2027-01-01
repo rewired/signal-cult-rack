@@ -127,7 +127,7 @@ struct SdfToVecPanel : EvaluationPanel<VectorPanel, SdfToVecState> {
 				return;
 			}
 			if (!m->outputs[0].isConnected()) {
-				status->text = "Connect VEC";
+				status->text = "Connect VEC to count IDs";
 				return;
 			}
 			int n = int(renderer.curves.size());

@@ -96,7 +96,7 @@ struct Section {
 };
 struct HPLPMatrix {
     Section hp, lp;
-    double h = 0, l = 0, loop = 0;
+    double h = 0, l = 0, loop = 0, loopBias = 0;
     Frame tick(double fs, const Frame& in, const Controls& p) {
         int route = int(std::round(p[9]));
         double drive = 1 + 6 * p[4], fb = p[6] * sat(loop), tracking = in[2] * p[8];
@@ -115,7 +115,10 @@ struct HPLPMatrix {
             l = lp.tick(feed, lf, p[3], p[7], fs, false);
         }
         double y = route == 0 ? l : route == 1 ? h : (h + l) * .5;
-        loop = route == 5 ? 0 : y;
+        // AC-couple the feedback return. Bound the small-signal loop gain
+        // of the coloured LP path without reducing resonance in either section.
+        const double bias = follow(loopBias, y, fs * .02);
+        loop = route == 5 ? 0 : (y - bias) / (1. + 1.15 * p[7]);
         return {5 * (route >= 4 ? h : y), 5 * (route >= 4 ? l : y), 5 * h, 5 * l};
     }
 };

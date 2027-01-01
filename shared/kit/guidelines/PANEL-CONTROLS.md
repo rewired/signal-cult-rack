@@ -161,3 +161,12 @@ and live dot. Small vertical drags accumulate until a step changes.
 Shift gives fine motion. The pointer indicates the saved choice.
 Place a named selector beside the knob for direct selection and show the effective choice in text even with CV.
 AS-01 uses a separate Skip Off toggle for its graticule CV range.
+
+### Logarithmic travel for physical units
+
+Use LogBaseCenterKnob with addCvKnobPair on a continuous Hz or ms control.
+Keep the standard geometry and the independent signed Influence ring. Drag the
+centre up to increase frequency or time. Hold Shift for one tenth speed. Apply
+travel() to the pointer, both span endpoints and all live dots in both themes.
+A zero minimum uses a one-unit offset. Numeric entry, saved values, automation
+and CV response stay in physical units. Read the value from the Rack tooltip.

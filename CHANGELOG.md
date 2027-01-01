@@ -11,11 +11,11 @@ Use the updated Petal Voice example. For other patches, keep a backup and
 record the settings and connections in the previous build. Add AS-01 to
 a copy of the patch, restore its controls and reconnect the cables.
 
-### Maintenance
+### Review fixes
 
-- Preserve XY voltages on native VEC cables while reusing repeated curves. Scan builds its harmonic tables without a panel and includes the highest band at low pitch.
-- Keep stereo effects normalized from left to right in bypass. Slew Clip uses the 48 kHz pole response at other rates. DV voices retain their noise clock above 48 kHz and follow rate changes during a hit.
-- Keep the color editor selection within the refreshed text. SDF to VEC requests a connection before reporting contour counts. AS-01 spans successive frames within its retained history.
+- Analog frequency and timing controls have finer travel at low values. Existing patch values and CV scaling stay in physical units. Stereo bypass follows the left input when the right input is empty.
+- HP LP Matrix blocks DC in its feedback return. Slew Clip and Drum Voices respond more consistently at different sample rates.
+- Scan builds tables without a panel. Vector scans reuse repeated paths. Monitor and contour status, colour editing and AS-01 capture have been corrected.
 
 ### Audio
 

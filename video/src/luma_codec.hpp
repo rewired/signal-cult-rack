@@ -54,10 +54,13 @@ struct Codec {
 	}
 	Block decode(const Block& x) const {
 		Block out;
-		out.fill(x[0]);
+		// Bound the inverse transform before accumulation, including the
+        // geometry decoder and the direct polyphonic path.
+        auto safe = [](float v) { return std::isfinite(v) ? std::clamp(v, -80.f, 80.f) : 0.f; };
+        out.fill(safe(x[0]));
 		for (int i = 0; i < 15; ++i)
 			for (int j = 0; j < 16; ++j)
-				out[j] += scale * x[i+1] * matrix[i][j];
+				out[j] += scale * safe(x[i+1]) * matrix[i][j];
 		return out;
 	}
 };

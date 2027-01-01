@@ -78,11 +78,8 @@ struct ColorField : rack::ui::TextField {
 	std::shared_ptr<ColorEdit> edit;
 	void step() override {
 		// Follow the sliders unless the user is typing here.
-		if (APP->event->getSelectedWidget() != this && text != ColorEdit::hexColor(edit->color)) {
-			text = ColorEdit::hexColor(edit->color);
-			cursor = std::clamp(cursor, 0, int(text.size()));
-			selection = std::clamp(selection, 0, int(text.size()));
-		}
+		if (APP->event->getSelectedWidget() != this && text != ColorEdit::hexColor(edit->color))
+			setText(ColorEdit::hexColor(edit->color));
 		rack::ui::TextField::step();
 	}
 	void onChange(const ChangeEvent&) override {

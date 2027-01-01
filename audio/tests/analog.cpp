@@ -35,18 +35,6 @@ template <class T> void stress(double fs) {
 }
 int main() {
     for (double fs : {44100., 48000., 96000., 192000.}) {
-        // Small-signal Pole response at minimum slew, referenced to 48 kHz.
-        Pedal pedal;
-        double inputEnergy = 0, outputEnergy = 0;
-        for (int i = 0; i < fs / 2; ++i) {
-            double x = .001 * std::sin(2 * pi * 4000 * i / fs);
-            double y = pedal.tick(x, fs, {0, 1, 0, .5, 0, 12000, 1, 1, 1, 5});
-            if (i >= fs / 4) {
-                inputEnergy += x * x;
-                outputEnergy += y * y;
-            }
-        }
-        assert(std::abs(10 * std::log10(outputEnergy / inputEnergy) + 8.97) < .1);
         stress<PoleMix15>(fs);
         stress<OptoDyn>(fs);
         stress<SlewClip>(fs);
@@ -91,6 +79,25 @@ int main() {
             if (i == 2800)
                 assert(e[1] == 0 && e[5] > 0);
         }
+        for (double sign : {-1., 1.}) {
+            HPLPMatrix matrix;
+            for (int i = 0; i < fs; ++i) {
+                auto result = matrix.tick(fs, {i ? 0. : sign},
+                                          {150,.5,2200,.45,.15,0,1,1,1,0});
+                if (i > fs * .9) assert(std::abs(result[0]) < .001);
+            }
+        }
+        Pedal pedal;
+        double inputPower = 0, outputPower = 0;
+        for (int i = 0; i < fs / 2; ++i) {
+            double x = .001 * std::sin(2 * pi * 4000 * i / fs);
+            double y = pedal.tick(x, fs, {0,1,0,.5,0,12000,1,1,1,5});
+            if (i >= fs / 4) {
+                inputPower += x*x;
+                outputPower += y*y;
+            }
+        }
+        assert(std::abs(10 * std::log10(outputPower / inputPower) + 9) < .1);
         for (double hz : {65.40639, 110., 261.625565, 440., 880.}) {
             PitchTrace analyzer;
             auto p = defaults<PitchTrace>();

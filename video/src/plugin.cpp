@@ -965,6 +965,8 @@ struct Preview : VideoScreen {
 	std::shared_ptr<VectorRenderState> vectorRenderer;
 
 	const char* missingFrameStatus() const {
+		if(input && input->module && !input->getPort()->isConnected())
+			return "Connect a video source";
 		if (frame.error)
 			return frame.error;
 		// Rack can defer the first framebuffer even after restoring the cable.
@@ -1303,9 +1305,8 @@ struct MonitorPanel : Panel, VideoConsumer {
 	void draw(const DrawArgs& args) override {
 		Panel::draw(args);
 		const Frame& frame = preview->frame;
-		const bool connected = module && preview->input && preview->input->getPort()->isConnected();
-		const std::string info = windowFailed ? "Could not open the preview window" :
-			!connected ? "Connect a video source" : frame.texture.id ? sizeLabel(frame.texture.size)
+		const bool disconnected = preview->input && preview->input->module && !preview->input->getPort()->isConnected();
+		const std::string info = disconnected ? "Connect a video source" : windowFailed ? "Could not open the preview window" : frame.texture.id ? sizeLabel(frame.texture.size)
 			: preview->missingFrameStatus();
 		drawText(args.vg, Vec(box.size.x / 2, 264), info, 11.f, NVG_ALIGN_CENTER, brandRed(true), "ShareTechMono-Regular.ttf");
 	}

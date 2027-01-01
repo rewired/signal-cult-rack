@@ -5,7 +5,7 @@ namespace analog {
 struct Cell {
     double bass = 0, light = 0, fast = 0, stored = 0;
     double detect(double x, double fs, double emphasis) {
-        return std::abs(x - emphasis * follow(bass, x, fs * .001));
+        return std::abs(x - emphasis * follow(bass, x, 2 * fs * .001));
     }
     double gain(double detector, double external, double fs, const Controls& p) {
         double energy = unit(detector * p[0] * 2 + external);
@@ -47,14 +47,13 @@ struct Pedal {
     cone::Decimator down;
     double bass = 0, amp = 0, tone = 0, dc = 0;
     double tick(double input, double fs, const Controls& p) {
-        // Preserve the 48 kHz response at the oversampled processing rate.
-        const double alpha = .1 + .8 * p[2];
-        const double pole = fs == 48000 ? alpha : 1 - std::pow(1 - alpha, 48000. / fs);
+        // Match the original 48 kHz response at the internal 2x sample rate.
+        const double gain = 1 - std::pow(.9 - .8 * p[2], 48000. / fs);
         auto step = [&](double x) {
-            double pre = x - (1 - p[1]) * follow(bass, x, fs * .001);
+            double pre = x - (1 - p[1]) * follow(bass, x, 2 * fs * .001);
             double target = (1 + 90 * p[0] * p[0]) * pre;
             double stepLimit = (800 + 180000 * p[2] * p[2]) / (2 * fs);
-            amp += std::clamp((target - amp) * pole, -stepLimit, stepLimit);
+            amp += std::clamp((target - amp) * gain, -stepLimit, stepLimit);
             double rail = .45 + 3 * p[6], v = rail * sat(amp / rail);
             double t = (.08 + p[3]) * (1 + (v < 0 ? -1 : 1) * p[4] * .75);
             double q = v / t;
@@ -67,7 +66,7 @@ struct Pedal {
             int i = std::min(4, int(p[9]));
             double clipped = mix(curves[i], curves[i + 1], p[9] - i);
             tone += (clipped - tone) * (1 - std::exp(-pi * p[5] / fs));
-            double wet = tone - follow(dc, tone, fs * .04);
+            double wet = tone - follow(dc, tone, 2 * fs * .04);
             return mix(x, wet * p[8], p[7]);
         };
         double half = 2 * up.push(input / 5);

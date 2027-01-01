@@ -25,29 +25,25 @@ template <Instrument I> struct Voice {
     float low = 0, high = 0, pole = 0, edge = 0, texture = 0, mix = 0, gain = 0;
     float previous = 0, bridge = 0, bridgeRate = 0, crossfade = 0;
 
-    // Clock the noise source at the reference rate above 48 kHz. A held
-    // sample keeps the noise power in the audio band without a gain boost.
-    float noisePhase = 0, noiseStep = 1, heldNoise = 0, priorNoise = 0, sampleRate = 48000;
-
+    float sampleRate = 0, noisePhase = 1, noise = 0, smoothNoise = 0;
     void changeRate(float rate) {
-        if (rate <= 0 || rate == sampleRate) return;
-        const float ratio = sampleRate / rate;
-        for (float& increment : step) increment *= ratio;
-        for (float* coefficient : {&fade, &drop, &attack, &bridgeRate})
-            *coefficient = std::pow(*coefficient, ratio);
-        pole = 1 - std::pow(1 - pole, ratio);
-        edge = 1 - std::pow(1 - edge, ratio);
+        if (sampleRate > 0 && sampleRate != rate && env > 0) {
+            const float ratio = sampleRate / rate;
+            for (float& x : step) x *= ratio;
+            for (auto* x : {&fade, &drop, &attack, &bridgeRate})
+                *x = std::pow(*x, ratio);
+            for (auto* x : {&pole, &edge})
+                *x = 1 - std::pow(1 - *x, ratio);
+        }
         sampleRate = rate;
-        noiseStep = std::min(1.f, 48000.f / rate);
     }
 
     void strike(float rate, Machine machine, float tune, float decay, float tone, float snap, float level,
                 float velocity, bool open = false) {
-        sampleRate = rate;
-        noiseStep = std::min(1.f, 48000.f / rate);
-        noisePhase = 1.f;
-        heldNoise = priorNoise = 0;
         model = machine;
+        sampleRate = rate;
+        noisePhase = 1;
+        smoothNoise = 0;
         const Profile& p = profiles[I][model];
         const float ratio = std::exp2((tune - .5f) * (I == Hats ? 1.f : 2.f));
         const float length = p.seconds * std::exp2(4 * decay - 2) * (open && I == Hats ? 6 : 1);
@@ -77,17 +73,17 @@ template <Instrument I> struct Voice {
     float next() {
         if (env < .00001f)
             return previous = 0;
-        if (noisePhase >= 1.f) {
-            noisePhase -= 1.f;
+        // Keep the random source at the reference rate. Interpolate the
+        // held samples to suppress images on high-rate engines.
+        const float increment = std::min(1.f, 48000.f / sampleRate);
+        if (noisePhase >= 1) {
+            noisePhase -= 1;
+            smoothNoise = noise;
             seed = seed * 1664525u + 1013904223u;
-            priorNoise = heldNoise;
-            heldNoise = float(seed >> 8) * (1.f / 8388608) - 1;
+            noise = float(seed >> 8) * (1.f / 8388608) - 1;
         }
-        // Interpolate the cymbal excitation to limit high-band images
-        // before the resonant high-pass stage at higher engine rates.
-        const float noise = I == Hats && noiseStep < 1.f
-            ? priorNoise + (heldNoise - priorNoise) * noisePhase : heldNoise;
-        noisePhase += noiseStep;
+        noisePhase += increment;
+        const float grain = smoothNoise + (noise - smoothNoise) * std::min(noisePhase, 1.f);
         float sample;
         if constexpr (I == Hats) {
             float metal = 0;
@@ -98,7 +94,7 @@ template <Instrument I> struct Voice {
             }
             // Metallic pulse bank for the analog voices. A grainier, noise-rich
             // source for Nine keeps the cymbal independent of sampled material.
-            float source = metal + texture * noise;
+            float source = metal + texture * grain;
             if (model == Nine)
                 source = std::round(source * 48) / 48;
             low += pole * (source - low);
@@ -108,23 +104,25 @@ template <Instrument I> struct Voice {
             phase[0] += step[0] * (1 + bend);
             phase[0] -= std::floor(phase[0]);
             float body = std::sin(tau * phase[0]);
-            low += pole * (noise - low);
+            low += pole * (grain - low);
             if constexpr (I == Kick) {
                 if (model == Nine)
                     body = std::tanh(2.2f * (1 - 4 * std::abs(phase[0] - .5f)));
                 sample =
-                    body + transient * (mix * .65f * std::sin(3 * tau * phase[0]) + texture * (noise - low));
+                    body + transient * (mix * .65f * std::sin(3 * tau * phase[0]) + texture * (grain - low));
             } else {
                 phase[1] += step[1] * (1 + bend);
                 phase[1] -= std::floor(phase[1]);
                 float shell = body * (1 - mix * .65f) + mix * std::sin(tau * phase[1]);
-                sample = shell * env * .85f + texture * (noise - low) * (.8f + transient);
+                sample = shell * env * .85f + texture * (grain - low) * (.8f + transient);
             }
         }
         env *= fade;
-        bend = bend < 1e-20f ? 0.f : bend * drop;
-        transient = transient < 1e-20f ? 0.f : transient * attack;
-        crossfade = crossfade < 1e-20f ? 0.f : crossfade * bridgeRate;
+        bend *= drop;
+        transient *= attack;
+        crossfade *= bridgeRate;
+        for (auto* x : {&crossfade, &bend, &transient})
+            if (*x < 1e-20f) *x = 0;
         const float hit = std::clamp(sample * env, -2.f, 2.f) * gain;
         previous = bridge * crossfade + hit * (1 - crossfade);
         return previous;
