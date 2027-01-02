@@ -1,5 +1,7 @@
 https://docs.signal-cult.works/audio/ampcone/
+https://docs.signal-cult.works/audio/analog/
 https://docs.signal-cult.works/audio/drift/
+https://docs.signal-cult.works/audio/drums/
 https://docs.signal-cult.works/audio/filtercult/
 https://docs.signal-cult.works/audio/hot-cathode/
 https://docs.signal-cult.works/audio/
@@ -15,6 +17,7 @@ https://docs.signal-cult.works/audio/tension/
 https://docs.signal-cult.works/
 https://docs.signal-cult.works/link/
 https://docs.signal-cult.works/modules/amp/
+https://docs.signal-cult.works/modules/as-01/
 https://docs.signal-cult.works/modules/ascend/
 https://docs.signal-cult.works/modules/audio-out/
 https://docs.signal-cult.works/modules/blend/
@@ -41,6 +44,9 @@ https://docs.signal-cult.works/modules/drift/
 https://docs.signal-cult.works/modules/drift-in-poly/
 https://docs.signal-cult.works/modules/drift-out-poly/
 https://docs.signal-cult.works/modules/dust/
+https://docs.signal-cult.works/modules/dvhats/
+https://docs.signal-cult.works/modules/dvkick/
+https://docs.signal-cult.works/modules/dvsnare/
 https://docs.signal-cult.works/modules/fast-blur/
 https://docs.signal-cult.works/modules/feedback/
 https://docs.signal-cult.works/modules/field-oscillator/
@@ -53,6 +59,7 @@ https://docs.signal-cult.works/modules/fractal/
 https://docs.signal-cult.works/modules/grade/
 https://docs.signal-cult.works/modules/grid-rot/
 https://docs.signal-cult.works/modules/hot-cathode/
+https://docs.signal-cult.works/modules/hplpmatrix/
 https://docs.signal-cult.works/modules/imprint/
 https://docs.signal-cult.works/modules/
 https://docs.signal-cult.works/modules/interference-field/
@@ -67,13 +74,16 @@ https://docs.signal-cult.works/modules/monitor/
 https://docs.signal-cult.works/modules/nixie/
 https://docs.signal-cult.works/modules/nixie-overdrive/
 https://docs.signal-cult.works/modules/noise/
+https://docs.signal-cult.works/modules/opto-dyn/
 https://docs.signal-cult.works/modules/overchoir/
 https://docs.signal-cult.works/modules/pattern/
+https://docs.signal-cult.works/modules/pitch-trace/
 https://docs.signal-cult.works/modules/pixelate/
 https://docs.signal-cult.works/modules/plate2-p/
 https://docs.signal-cult.works/modules/plate4-p/
 https://docs.signal-cult.works/modules/plate8-p/
 https://docs.signal-cult.works/modules/plugin-host/
+https://docs.signal-cult.works/modules/pole-mix15/
 https://docs.signal-cult.works/modules/raster-rupture/
 https://docs.signal-cult.works/modules/reaction-diffusion/
 https://docs.signal-cult.works/modules/receive/
@@ -82,6 +92,7 @@ https://docs.signal-cult.works/modules/relief/
 https://docs.signal-cult.works/modules/revenant/
 https://docs.signal-cult.works/modules/rotor/
 https://docs.signal-cult.works/modules/rotor-gearbox/
+https://docs.signal-cult.works/modules/scan/
 https://docs.signal-cult.works/modules/scatter/
 https://docs.signal-cult.works/modules/scenes/
 https://docs.signal-cult.works/modules/scenes-plus/
@@ -90,16 +101,20 @@ https://docs.signal-cult.works/modules/score/
 https://docs.signal-cult.works/modules/score-in/
 https://docs.signal-cult.works/modules/score-out/
 https://docs.signal-cult.works/modules/sdf-boolean/
+https://docs.signal-cult.works/modules/sdf-to-vec/
 https://docs.signal-cult.works/modules/send/
 https://docs.signal-cult.works/modules/session/
 https://docs.signal-cult.works/modules/shader-rite/
 https://docs.signal-cult.works/modules/shader-rite-audio/
 https://docs.signal-cult.works/modules/shader-rite-cv/
+https://docs.signal-cult.works/modules/slew-clip/
 https://docs.signal-cult.works/modules/splice/
 https://docs.signal-cult.works/modules/strange-pact/
 https://docs.signal-cult.works/modules/tape/
 https://docs.signal-cult.works/modules/tension/
 https://docs.signal-cult.works/modules/text-cue/
+https://docs.signal-cult.works/modules/tieglide-bass/
+https://docs.signal-cult.works/modules/tieglide-cv/
 https://docs.signal-cult.works/modules/tile-sampler/
 https://docs.signal-cult.works/modules/time-field/
 https://docs.signal-cult.works/modules/transfer-function/
@@ -107,6 +122,7 @@ https://docs.signal-cult.works/modules/transform/
 https://docs.signal-cult.works/modules/trigger-notes/
 https://docs.signal-cult.works/modules/vector-array/
 https://docs.signal-cult.works/modules/vector-merge/
+https://docs.signal-cult.works/modules/vector-motion/
 https://docs.signal-cult.works/modules/vector-render/
 https://docs.signal-cult.works/modules/vector-scope/
 https://docs.signal-cult.works/modules/vector-select/
